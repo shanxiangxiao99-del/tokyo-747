@@ -1,0 +1,979 @@
+/* Loose bits by the thousand: torn skin, ribs, seats, bags, glass, broken concrete. Cheap ballistic bodies that bounce and settle. */
+const Sh = { k: {}, L: [] };
+{
+  const MAX = 3400,
+    rn = () => Math.random() - 0.5,
+    m4 = new THREE.Matrix4(),
+    q = new THREE.Quaternion(),
+    e = new THREE.Euler(),
+    sc = V3(),
+    c0 = new THREE.Color();
+  const sheet = (seed) => {
+    const R = RNG(seed),
+      n = 9,
+      p = [],
+      I = [],
+      P = [],
+      C = [];
+    const kx = (R() - 0.5) * 1.6,
+      kz = (R() - 0.5) * 1.3,
+      H = (x, z) => kx * x * x * 0.6 + kz * z * z * 0.6 + 0.07 * Math.sin(x * 7 + seed) + 0.06 * Math.sin(z * 8);
+    for (let i = 0; i < n; i++) {
+      const a = ((i + R() * 0.7) / n) * TAU,
+        r = 0.32 + R() * 0.42;
+      P.push([Math.cos(a) * r, Math.sin(a) * r * 0.75]);
+    }
+    p.push(0, H(0, 0), 0);
+    for (const f of [0.5, 1])
+      for (const v of P) p.push(v[0] * f, H(v[0] * f, v[1] * f) + (f === 1 ? (R() - 0.5) * 0.16 : 0), v[1] * f);
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      I.push(0, 1 + j, 1 + i, 1 + i, 1 + j, 1 + n + i, 1 + j, 1 + n + j, 1 + n + i);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute(
+      'uv',
+      new THREE.Float32BufferAttribute(
+        p.filter((_, i) => i % 3 !== 1),
+        2,
+      ),
+    );
+    g.setIndex(I);
+    const h = g.toNonIndexed();
+    h.computeVertexNormals();
+    h.setAttribute(
+      'color',
+      new THREE.Float32BufferAttribute(new Float32Array(h.attributes.position.count * 3).fill(1), 3),
+    );
+    void C;
+    return h;
+  };
+  /* a lump of broken concrete: a slab corner with chipped edges, one face still painted */
+  const rock = (seed) => {
+    const R = RNG(seed),
+      g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(),
+      p = g.attributes.position,
+      dm = [1.05, 0.42 + R() * 0.3, 0.72 + R() * 0.25],
+      K = new Map(),
+      c = [];
+    for (let i = 0; i < p.count; i++) {
+      const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => (v > 0 ? 1 : 0)).join('');
+      if (!K.has(k))
+        K.set(
+          k,
+          [0, 1, 2].map((q) => (+k[q] ? 0.5 : -0.5) * (1 - 0.62 * R() * R() - (k === '111' || k === '010' ? 0.3 : 0))),
+        );
+      const f = K.get(k);
+      p.setXYZ(i, f[0] * dm[0], f[1] * dm[1], f[2] * dm[2]);
+    }
+    g.computeVertexNormals();
+    for (let i = 0; i < p.count; i++) {
+      const f = (i / 6) | 0,
+        v = f === 2 ? 1.18 : f === 3 ? 0.62 : 0.72 + 0.22 * R();
+      c.push(v, v * (f === 2 ? 0.99 : 0.97), v * (f === 2 ? 0.95 : 0.92));
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    return g;
+  };
+  const merge = (...b) => {
+    const m = new Wr.Mesh2();
+    for (const a of b) m.box(...a);
+    const g = m.geo().toNonIndexed();
+    g.computeVertexNormals();
+    return g;
+  };
+  Sh.init = () => {
+    const back = (c) => {
+      const m = new THREE.MeshStandardMaterial({
+        vertexColors: !0,
+        roughness: 0.4,
+        metalness: 0.35,
+        side: THREE.DoubleSide,
+        ...c,
+      });
+      m.onBeforeCompile = (s) => {
+        s.fragmentShader = s.fragmentShader
+          .replace(
+            '#include <color_fragment>',
+            '#include <color_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb=vec3(.2,.22,.1)*(.4+diffuseColor.r);',
+          )
+          .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.;');
+      };
+      m.customProgramCacheKey = () => 'sh';
+      return m;
+    };
+    const skin = (() => {
+        const m = new THREE.MeshStandardMaterial({
+          vertexColors: !0,
+          map: Jet.M.skin.map,
+          roughness: 0.36,
+          metalness: 0.2,
+          side: THREE.DoubleSide,
+        });
+        m.onBeforeCompile = (s) => {
+          s.vertexShader =
+            'attribute vec4 iU;varying float vBu;\n' +
+            s.vertexShader.replace(
+              '#include <uv_vertex>',
+              '#include <uv_vertex>\nvMapUv=uv*vec2(.01422,.0488)*iU.z+iU.xy;vBu=iU.w;',
+            );
+          s.fragmentShader =
+            'varying float vBu;\n' +
+            s.fragmentShader
+              .replace(
+                '#include <color_fragment>',
+                '#include <color_fragment>\nif(!gl_FrontFacing){vec2 g=vMapUv*vec2(70.3,20.5);float fr=smoothstep(.42,.48,abs(fract(g.x/.52)-.5)),st=smoothstep(.4,.48,abs(fract(g.y/.24)-.5));diffuseColor.rgb=mix(vec3(.27,.3,.14),vec3(.11,.13,.05),max(fr,st*.7));}diffuseColor.rgb*=1.-vBu;',
+              )
+              .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.;');
+        };
+        m.customProgramCacheKey = () => 'shs';
+        return m;
+      })(),
+      solid = back({ roughness: 0.8, metalness: 0.05 }),
+      con = back({ roughness: 0.95, metalness: 0 });
+    for (const m of [solid, con]) {
+      m.onBeforeCompile = (s) => {
+        s.fragmentShader = s.fragmentShader.replace(
+          '#include <dithering_fragment>',
+          '#include <dithering_fragment>\ngl_FragColor.a=1.;',
+        );
+      };
+      m.customProgramCacheKey = () => 'sh2';
+    }
+    const al = COL('#c4c9cc'),
+      pr = COL('#8d9560'),
+      bl = COL('#24406f'),
+      w = COL('#ffffff'),
+      dk = COL('#33383c'),
+      hd = COL('#e9e6e0');
+    const add = (Sh.reg = (k, g, m, n, o) => {
+      const a = new THREE.InstancedMesh(g, m, n);
+      a.count = 0;
+      a.frustumCulled = !1;
+      a.castShadow = !!o?.sh;
+      a.receiveShadow = !0;
+      a.setColorAt(0, w);
+      a.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      G.scene.add(a);
+      Sh.k[k] = { m: a, n, L: [], d: !0, ...o };
+    });
+    for (let i = 0; i < 6; i++) {
+      const g = sheet(11 + i * 7),
+        n = G.level ? 950 : 300;
+      g.setAttribute('iU', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
+      add('s' + i, g, skin, n, { sh: 1, vt: i < 4 ? 24 : 18, r: 0.1, u: g.attributes.iU });
+    }
+    Sh.uv = [];
+    const R0 = RNG(3),
+      th = (s, y) => {
+        let a = 0,
+          b = Math.PI;
+        for (let i = 0; i < 18; i++) {
+          const m = (a + b) / 2;
+          Jet.sect(s, m)[1] > y ? (a = m) : (b = m);
+        }
+        return (a + b) / 2;
+      };
+    for (let i = 0; i < 400; i++) {
+      const s = 5 + R0() * 60,
+        q = R0();
+      let t =
+        q < 0.42
+          ? th(s, 0.42 + (R0() - 0.5) * 0.8)
+          : q < 0.52 && s < 24
+            ? th(s, 3.5)
+            : q < 0.62
+              ? th(clamp(s, 20, 34), 1.9 + (R0() - 0.5))
+              : R0() * Math.PI;
+      if (R0() < 0.5) t = TAU - t;
+      Sh.uv.push([s / 70.3, 1 - t / TAU]);
+    }
+    add(
+      'beam',
+      merge([0, 0, 0, 0.09, 0.16, 1.6, pr], [0, 0.09, 0, 0.2, 0.02, 1.6, pr], [0, -0.09, 0, 0.2, 0.02, 1.3, al]),
+      solid,
+      900,
+      { sh: 1, vt: 45, r: 0.12 },
+    );
+    add(
+      'rib',
+      (() => {
+        const m = new Wr.Mesh2(),
+          n = 8;
+        for (let i = 0; i < n; i++) {
+          const a = -0.45 + (i / n) * 0.9,
+            b = -0.45 + ((i + 1) / n) * 0.9,
+            r = 1.9,
+            f = (t, q, z) => [Math.sin(t) * q, Math.cos(t) * q - r, z];
+          m.quad(f(a, r, 0), f(b, r, 0), f(b, r - 0.13, 0), f(a, r - 0.13, 0), pr);
+          m.quad(f(a, r - 0.13, 0), f(b, r - 0.13, 0), f(b, r - 0.13, 0.07), f(a, r - 0.13, 0.07), pr);
+          m.quad(f(a, r, 0), f(b, r, 0), f(b, r, -0.05), f(a, r, -0.05), al);
+        }
+        const g = m.geo().toNonIndexed();
+        g.computeVertexNormals();
+        return g;
+      })(),
+      solid,
+      700,
+      { sh: 1, vt: 36, r: 0.12 },
+    );
+    add(
+      'liner',
+      (() => {
+        const g = new THREE.CylinderGeometry(1.6, 1.6, 0.9, 5, 1, !0, 0, 0.62).toNonIndexed();
+        g.translate(-0.48, 0, -1.5);
+        g.rotateX(1.2);
+        g.computeVertexNormals();
+        g.setAttribute(
+          'color',
+          new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3),
+        );
+        return g;
+      })(),
+      solid,
+      620,
+      { sh: 1, vt: 18, r: 0.12 },
+    );
+    add('insul', sheet(91), solid, 520, { vt: 9, r: 0.08 });
+    add(
+      'blade',
+      (() => {
+        const g = new THREE.BoxGeometry(0.26, 0.02, 1.05, 1, 1, 6),
+          p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const z = p.getZ(i),
+            a = z * 0.9,
+            x = p.getX(i),
+            y = p.getY(i);
+          p.setXY(i, x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a));
+        }
+        const h = g.toNonIndexed();
+        h.computeVertexNormals();
+        h.setAttribute(
+          'color',
+          new THREE.Float32BufferAttribute(new Float32Array(h.attributes.position.count * 3).fill(1), 3),
+        );
+        return h;
+      })(),
+      back({ roughness: 0.25, metalness: 0.9 }),
+      260,
+      { vt: 60, r: 0.05 },
+    );
+    add(
+      'cable',
+      (() => {
+        const c = new THREE.CatmullRomCurve3(
+            [
+              [0, 0, -1],
+              [0.25, 0.1, -0.5],
+              [-0.1, 0.2, 0],
+              [0.2, 0, 0.5],
+              [0, 0.15, 1.1],
+            ].map((a) => V3(...a)),
+          ),
+          g = new THREE.TubeGeometry(c, 14, 0.022, 4).toNonIndexed();
+        g.setAttribute(
+          'color',
+          new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3),
+        );
+        return g;
+      })(),
+      solid,
+      420,
+      { vt: 26, r: 0.06 },
+    );
+    add(
+      'seat',
+      merge(
+        [0, -0.1, 0, 0.47, 0.13, 0.48, bl],
+        [0, 0.3, 0.22, 0.45, 0.72, 0.11, bl],
+        [0, 0.66, 0.24, 0.3, 0.16, 0.08, hd],
+        [0, -0.3, 0.05, 0.36, 0.3, 0.06, dk],
+      ),
+      solid,
+      480,
+      { sh: 1, vt: 38, r: 0.35 },
+    );
+    add('bag', merge([0, 0, 0, 0.42, 0.62, 0.26, w]), solid, 360, { sh: 1, vt: 36, r: 0.25 });
+    add(
+      'glass',
+      new THREE.TetrahedronGeometry(0.5).scale(1, 0.12, 0.8),
+      new THREE.MeshStandardMaterial({ color: '#bcd4d6', roughness: 0.05, metalness: 0.6, side: THREE.DoubleSide }),
+      G.level ? 2800 : 700,
+      { vt: 16, r: 0.02 },
+    );
+    Sh.k.glass.m.geometry.setAttribute(
+      'color',
+      new THREE.Float32BufferAttribute(
+        new Float32Array(Sh.k.glass.m.geometry.attributes.position.count * 3).fill(1),
+        3,
+      ),
+    );
+    for (let i = 0; i < 3; i++) add('c' + i, rock(40 + i * 9), con, G.level ? 1500 : 400, { sh: 1, vt: 60, r: 0.4 });
+    add(
+      'bar',
+      merge(
+        [0, 0, 0, 0.03, 0.03, 1.8, COL('#7a4a30')],
+        [0.12, 0.02, 0.1, 0.03, 0.03, 1.5, COL('#6b4028')],
+        [-0.13, -0.02, -0.1, 0.03, 0.03, 1.6, COL('#7a4a30')],
+        [0, 0.03, 0.4, 0.4, 0.025, 0.025, COL('#6b4028')],
+        [0, 0.03, -0.3, 0.4, 0.025, 0.025, COL('#6b4028')],
+      ),
+      solid,
+      620,
+      { vt: 40, r: 0.1 },
+    );
+  };
+  /* whole recognisable parts: a piece of cabin wall with its windows, a row of seats, a cargo container, a wheel */
+  Sh.parts = () => {
+    const m0 = new THREE.MeshStandardMaterial({
+      vertexColors: !0,
+      roughness: 0.5,
+      metalness: 0.2,
+      side: THREE.DoubleSide,
+    });
+    m0.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        '#include <dithering_fragment>\ngl_FragColor.a=1.;',
+      );
+    };
+    m0.customProgramCacheKey = () => 'sh2';
+    const C = COL,
+      mk = (f) => {
+        const m = new Wr.Mesh2();
+        f(m);
+        const g = m.geo().toNonIndexed();
+        g.computeVertexNormals();
+        return g;
+      },
+      f1 = G.level > 1 ? 1 : 0.5,
+      reg = (k, n, f, o) => Sh.reg(k, mk(f), m0, Math.ceil(n * f1), { sh: 1, ...o });
+    const wh = C('#e3e4e1'),
+      gr = C('#a9afb2'),
+      pr = C('#8d9560'),
+      pd = C('#5f673c'),
+      dk = C('#1b1f22'),
+      al = C('#b9bfc2'),
+      bl = C('#24406f'),
+      hd = C('#e9e6e0');
+    /* curved shell: r radius, a0..a1 arc, L length, holes: function(i,j) says skip */
+    const shell = (m, r, a0, a1, L, na, nz, out, inn, sd, skip) => {
+      const R = RNG(sd),
+        ja = [],
+        jb = [];
+      for (let i = 0; i <= nz; i++) {
+        ja.push(a0 + (R() - 0.3) * 0.05 * (R() < 0.4 ? 2.4 : 1));
+        jb.push(a1 - (R() - 0.3) * 0.05 * (R() < 0.4 ? 2.4 : 1));
+      }
+      const jz = [...Array(na + 1)].map(() => [(R() - 0.4) * 0.22, (R() - 0.4) * 0.22]);
+      const P = (i, j, q) => {
+        const t = mix(ja[j], jb[j], i / na),
+          z = mix(-L / 2 + jz[i][0], L / 2 - jz[i][1], j / nz),
+          w = 0.035 * Math.sin(i * 2.1 + j * 1.7 + sd);
+        return [Math.sin(t) * (q + w), Math.cos(t) * (q + w) - r * Math.cos((a0 + a1) / 2), z];
+      };
+      for (let j = 0; j < nz; j++)
+        for (let i = 0; i < na; i++) {
+          if (skip?.(i, j)) continue;
+          m.quad(P(i, j + 1, r), P(i + 1, j + 1, r), P(i + 1, j, r), P(i, j, r), out);
+          m.quad(P(i, j, r - 0.025), P(i + 1, j, r - 0.025), P(i + 1, j + 1, r - 0.025), P(i, j + 1, r - 0.025), inn);
+        }
+      return P;
+    };
+    const frames = (m, r, a0, a1, L, n, zs, c) => {
+      for (const z of zs)
+        for (let i = 0; i < n; i++) {
+          const s = mix(a0, a1, i / n),
+            t = mix(a0, a1, (i + 1) / n),
+            y = r * Math.cos((a0 + a1) / 2),
+            f = (a, q) => [Math.sin(a) * q, Math.cos(a) * q - y, z];
+          m.quad(f(s, r - 0.03), f(t, r - 0.03), f(t, r - 0.15), f(s, r - 0.15), c);
+        }
+      void L;
+    };
+    for (const v of [0, 1])
+      reg(
+        'wallp' + v,
+        90,
+        (m) => {
+          const nz = v ? 12 : 16,
+            L = v ? 1.55 : 2.06,
+            win = (i, j) => i >= 4 && i <= 5 && j % 4 >= 1 && j % 4 <= 2;
+          shell(m, 3.25, 0.95, 1.72, L, 9, nz, wh, pr, 5 + v * 7, win);
+          frames(m, 3.25, 0.97, 1.7, L, 8, v ? [-0.52, 0, 0.52] : [-1, -0.51, 0, 0.51, 1], pd);
+          for (let j = 0; j < (v ? 3 : 4); j++) {
+            const z = -L / 2 + ((j + 0.5) * L) / (v ? 3 : 4);
+            for (const [y, h] of [
+              [0.33, 0.03],
+              [-0.33, 0.03],
+            ])
+              (void y, h);
+            const t = 1.335,
+              y0 = 3.25 * Math.cos(1.335);
+            const p = [Math.sin(t) * 3.24, Math.cos(t) * 3.24 - y0];
+            m.box(p[0] - 0.01, p[1] + 0.19, z, 0.05, 0.035, 0.3, gr);
+            m.box(p[0] - 0.01, p[1] - 0.2, z, 0.05, 0.035, 0.3, gr);
+          }
+          for (const a of [1.05, 1.16, 1.52, 1.63])
+            m.box(Math.sin(a) * 3.2, Math.cos(a) * 3.2 - 3.25 * Math.cos(1.335), 0, 0.05, 0.03, L * 0.9, pd);
+        },
+        { vt: 26, r: 0.18, flat: 1 },
+      );
+    reg(
+      'row3',
+      150,
+      (m) => {
+        for (let i = -1; i < 2; i++) {
+          const x = i * 0.5;
+          m.box(x, 0.05, 0, 0.46, 0.13, 0.48, bl);
+          m.box(x, 0.43, 0.22, 0.44, 0.7, 0.11, bl, 0.12);
+          m.box(x, 0.78, 0.33, 0.3, 0.16, 0.08, hd, 0.02);
+          m.box(x, 0.3, 0.3, 0.33, 0.24, 0.02, C('#8c8f92'), 0.03);
+        }
+        for (const x of [-0.76, -0.25, 0.25, 0.76]) m.box(x, 0.2, 0, 0.045, 0.05, 0.42, dk);
+        for (const x of [-0.42, 0.42]) {
+          m.box(x, -0.2, 0.12, 0.05, 0.36, 0.05, al);
+          m.box(x, -0.2, -0.14, 0.05, 0.36, 0.05, al);
+          m.box(x, -0.37, 0, 0.07, 0.04, 0.56, al);
+        }
+        m.box(0, -0.04, 0, 1.4, 0.05, 0.05, al);
+      },
+      { vt: 42, r: 0.38 },
+    );
+    reg(
+      'uld',
+      44,
+      (m) => {
+        const a = C('#c3c8ca'),
+          e = C('#7d858a'),
+          q = (p, c) => m.quad(...p, c),
+          w = 1.56,
+          h = 1.6,
+          d = 1.5,
+          o = [
+            [-0.78, -0.8],
+            [0.42, -0.8],
+            [0.95, -0.2],
+            [0.95, 0.8],
+            [-0.78, 0.8],
+          ];
+        for (let i = 0; i < 5; i++) {
+          const A = o[i],
+            B = o[(i + 1) % 5];
+          q(
+            [
+              [A[0], A[1], -d / 2],
+              [B[0], B[1], -d / 2],
+              [B[0], B[1], d / 2],
+              [A[0], A[1], d / 2],
+            ],
+            i === 2 ? C('#b7bcbf') : a,
+          );
+          m.box(
+            (A[0] + B[0]) / 2,
+            (A[1] + B[1]) / 2,
+            d / 2,
+            Math.abs(A[0] - B[0]) + 0.07,
+            Math.abs(A[1] - B[1]) * 0.0 + 0.07,
+            0.07,
+            e,
+          );
+          m.box(A[0], A[1], 0, 0.08, 0.08, d, e);
+        }
+        for (const z of [-d / 2, d / 2]) {
+          q(
+            [
+              [o[0][0], o[0][1], z],
+              [o[1][0], o[1][1], z],
+              [o[2][0], o[2][1], z],
+              [o[3][0], o[3][1], z],
+            ],
+            z > 0 ? C('#3f6d9e') : a,
+          );
+          q(
+            [
+              [o[0][0], o[0][1], z],
+              [o[3][0], o[3][1], z],
+              [o[4][0], o[4][1], z],
+              [o[0][0], o[0][1], z],
+            ],
+            z > 0 ? C('#3f6d9e') : a,
+          );
+        }
+        for (let i = 0; i < 4; i++) m.box(-0.6 + i * 0.42, 0.1, d / 2 + 0.03, 0.04, 1.35, 0.03, e);
+        void w;
+        void h;
+      },
+      { vt: 48, r: 0.62 },
+    );
+    reg(
+      'cart',
+      46,
+      (m) => {
+        m.box(0, 0.02, 0, 0.3, 0.98, 0.8, al);
+        m.box(0, 0.55, 0, 0.31, 0.05, 0.82, C('#8d9498'));
+        m.box(0, 0.02, 0.41, 0.26, 0.86, 0.02, C('#b03036'));
+        m.box(0, 0.42, 0.43, 0.18, 0.04, 0.03, dk);
+        for (const x of [-0.11, 0.11]) for (const z of [-0.33, 0.33]) m.cyl(x, -0.52, z, 0.05, 0.03, 8, dk, 'x');
+      },
+      { vt: 52, r: 0.3 },
+    );
+    reg(
+      'tyre',
+      40,
+      (m) => {
+        const n = 18,
+          pr2 = [
+            [0.34, -0.2],
+            [0.52, -0.23],
+            [0.61, -0.17],
+            [0.62, 0],
+            [0.61, 0.17],
+            [0.52, 0.23],
+            [0.34, 0.2],
+          ];
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * TAU,
+            b = ((i + 1) / n) * TAU,
+            f = (t, p) => [p[1], Math.sin(t) * p[0], Math.cos(t) * p[0]];
+          for (let k = 0; k < 6; k++)
+            m.quad(
+              f(a, pr2[k]),
+              f(b, pr2[k]),
+              f(b, pr2[k + 1]),
+              f(a, pr2[k + 1]),
+              k === 2 || k === 3 ? C('#1c1d1e') : C('#17181a'),
+            );
+        }
+        m.cyl(0, 0, 0, 0.34, 0.34, 14, C('#a5abae'), 'x', 0.34);
+        m.cyl(0, 0, 0, 0.13, 0.44, 10, C('#6d7377'), 'x', 0.13);
+      },
+      { vt: 62, r: 0.24 },
+    );
+    reg(
+      'bin',
+      110,
+      (m) => {
+        const c = C('#d6d8d5'),
+          n = 5,
+          P = (i, z) => {
+            const a = -0.4 + (i / n) * 1.9;
+            return [Math.cos(a) * 0.42, Math.sin(a) * 0.32, z];
+          };
+        for (let i = 0; i < n; i++) m.quad(P(i, -0.75), P(i + 1, -0.75), P(i + 1, 0.75), P(i, 0.75), c);
+        m.quad([-0.35, -0.22, -0.75], [0.39, -0.13, -0.75], [0.39, -0.13, 0.75], [-0.35, -0.22, 0.75], C('#b9bdbb'));
+        m.quad([-0.35, -0.22, -0.75], [-0.35, 0.3, -0.75], [-0.35, 0.3, 0.75], [-0.35, -0.22, 0.75], pd);
+        m.box(0.42, -0.05, 0, 0.03, 0.05, 0.16, dk);
+        for (const z of [-0.74, 0, 0.74]) m.box(0, 0.02, z, 0.7, 0.42, 0.03, C('#aeb3b1'));
+      },
+      { vt: 26, r: 0.3 },
+    );
+    reg(
+      'floorp',
+      130,
+      (m) => {
+        const R = RNG(8);
+        m.box(0, 0, 0, 1.5, 0.05, 1.1, C('#59606a'));
+        m.box(0, -0.035, 0, 1.46, 0.03, 1.06, C('#c4b27a'));
+        for (const x of [-0.45, 0.45]) m.box(x, 0.035, 0, 0.07, 0.03, 1.16, al);
+        m.box(0, -0.12, -0.3, 1.7, 0.16, 0.06, pr);
+        if (R() < 2) m.box(0.2, -0.12, 0.3, 1.3, 0.16, 0.06, pr);
+      },
+      { vt: 30, r: 0.14, flat: 1 },
+    );
+    reg(
+      'cowlp',
+      34,
+      (m) => {
+        shell(m, 1.55, -0.7, 0.75, 2.5, 8, 6, wh, al, 21);
+        for (const z of [-1, 0, 1])
+          for (let i = 0; i < 8; i++) {
+            const a = -0.66 + (i / 8) * 1.36,
+              b = -0.66 + ((i + 1) / 8) * 1.36,
+              f = (t, q) => [Math.sin(t) * q, Math.cos(t) * q - 1.55, z];
+            m.quad(f(a, 1.52), f(b, 1.52), f(b, 1.42), f(a, 1.42), C('#8c9296'));
+          }
+      },
+      { vt: 30, r: 0.3, flat: 1 },
+    );
+    reg(
+      'flapp',
+      46,
+      (m) => {
+        const P = [
+          [-0.55, -0.02],
+          [-0.4, 0.09],
+          [0, 0.12],
+          [0.55, 0.01],
+          [0, -0.06],
+        ];
+        for (let i = 0; i < 5; i++) {
+          const A = P[i],
+            B = P[(i + 1) % 5];
+          m.quad([-1.5, A[1], A[0]], [-1.5, B[1], B[0]], [1.4, B[1], B[0]], [1.4, A[1], A[0]], i < 3 ? wh : gr);
+        }
+        for (const x of [-1.1, -0.3, 0.5, 1.2]) m.box(x, 0.03, 0, 0.03, 0.12, 0.9, pr);
+        m.box(1.5, 0.02, -0.1, 0.3, 0.05, 0.06, al);
+        m.box(-1.6, 0, 0.1, 0.35, 0.05, 0.05, al);
+      },
+      { vt: 34, r: 0.14, flat: 1 },
+    );
+    /* whole parts burst out where the cabin opens */
+    Sh.big = (p, v, a, sp = 9) => {
+      if (Sh.live > Bd.shm * 1.1) return;
+      const go = (k, n) => {
+        const c = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
+        if (c) Sh.bits(k, p, v, c, sp, { r: 4, w: 6 });
+      };
+      go('wallp0', a * 1.6);
+      go('wallp1', a * 1.7);
+      go('row3', a * 2.2);
+      go('bin', a * 1.6);
+      go('floorp', a * 2);
+      go('uld', a * 0.5);
+      go('cart', a * 0.45);
+    };
+  };
+  Sh.clear = () => {
+    for (const k in Sh.k) {
+      Sh.k[k].L.length = 0;
+      Sh.k[k].m.count = 0;
+      Sh.k[k].w = 0;
+    }
+  };
+  /* p, v: where and how fast; o: size, spread, colour, burning, spin */
+  Sh.add = (k, p, v, o = {}) => {
+    const K = Sh.k[k];
+    if (!K) return;
+    const L = K.L;
+    let b;
+    if (L.length < K.n) {
+      b = {};
+      L.push(b);
+    } else {
+      K.w = ((K.w || 0) + 1) % K.n;
+      b = L[K.w];
+    }
+    const s = o.s || 1;
+    b.x = p.x;
+    b.y = p.y;
+    b.z = p.z;
+    b.vx = v.x;
+    b.vy = v.y;
+    b.vz = v.z;
+    b.a = Math.random() * 6.28;
+    b.b = Math.random() * 6.28;
+    b.c = Math.random() * 6.28;
+    const w = (o.w ?? 9) / Math.max(0.5, Math.sqrt(s));
+    b.wa = rn() * w * 2;
+    b.wb = rn() * w * 2;
+    b.wc = rn() * w * 2;
+    b.s = s;
+    b.st = o.st || 1;
+    b.z0 = o.park ? 3 : 0;
+    b.t = 0;
+    b.g0 = GY;
+    b.fl = -99;
+    b.f = o.fire || 0;
+    b.gy = 0;
+    b.own = o.park || 0;
+    if (o.park) {
+      b.a = o.ax || 0;
+      b.b = o.turn || 0;
+      b.c = 0;
+    }
+    const i = K.w !== undefined && L.length >= K.n && L[K.w] === b ? K.w : L.length - 1;
+    if (K.u) {
+      const u = Sh.uv[(Math.random() * Sh.uv.length) | 0];
+      K.u.setXYZW(
+        i,
+        o.uv ? o.uv[0] : u[0],
+        o.uv ? o.uv[1] : u[1],
+        s,
+        o.burn ?? (Math.random() < 0.2 ? Math.random() * 0.8 : Math.random() * 0.12),
+      );
+      K.u.needsUpdate = !0;
+    }
+    K.m.setColorAt(i, c0.copy(o.c || c0.setRGB(1, 1, 1)));
+    K.m.instanceColor.needsUpdate = !0;
+    K.d = !0;
+    return b;
+  };
+  const SK = ['#ffffff', '#ffffff', '#f2f2f2'].map(COL),
+    BG = ['#24324a', '#5a2230', '#2f2f31', '#7a6a4c', '#3c5a48', '#8a8d90', '#9a3b22'].map(COL),
+    IN = ['#d9cfa8', '#c9c19c', '#e0dbc4'].map(COL),
+    CB = ['#d8d4c8', '#8a3a20', '#23292e', '#c9a23a', '#2f5c8a'].map(COL),
+    LI = ['#e4e4df', '#d5d6d2', '#c9ccd0'].map(COL),
+    CO = ['#a8a39a', '#989389', '#b7b1a5', '#8b8880', '#c2b9a8'].map(COL);
+  Sh.skin = (p, v, n, spread, size = 1, o = {}) => {
+    for (let i = 0; i < n; i++) {
+      const t = Math.random(),
+        s = size * (0.35 + Math.pow(Math.random(), 2.2) * 2.6);
+      Sh.add(
+        's' + ((Math.random() * 6) | 0),
+        {
+          x: p.x + rn() * (o.r || 2.5),
+          y: Math.max(p.y + rn() * (o.r || 2.5), GY + 0.2),
+          z: p.z + rn() * (o.r || 2.5),
+        },
+        {
+          x: v.x * (0.2 + t * 0.75) + rn() * spread * 2,
+          y: v.y * (0.2 + t * 0.6) + (Math.random() * 0.9 - 0.2) * spread,
+          z: v.z * (0.2 + t * 0.75) + rn() * spread * 2,
+        },
+        { s, c: o.c || SK[(Math.random() * SK.length) | 0], fire: Math.random() < (o.fire || 0) ? 1 : 0, w: 14 },
+      );
+    }
+  };
+  Sh.bits = (k, p, v, n, spread, o = {}) => {
+    if (Sh.live > Bd.shm) n = Math.random() < 0.4 ? Math.ceil(n * 0.3) : 0;
+    const cs = o.c ? null : k === 'bag' ? BG : k === 'insul' ? IN : k === 'cable' ? CB : k === 'liner' ? LI : null;
+    for (let i = 0; i < n; i++) {
+      const t = Math.random();
+      Sh.add(
+        k,
+        {
+          x: p.x + rn() * (o.r || 2.5),
+          y: Math.max(p.y + rn() * (o.r || 2.5), GY + 0.2),
+          z: p.z + rn() * (o.r || 2.5),
+        },
+        {
+          x: v.x * (0.2 + t * 0.75) + rn() * spread * 2,
+          y: v.y * (0.2 + t * 0.6) + (Math.random() * 0.9 - 0.15) * spread,
+          z: v.z * (0.2 + t * 0.75) + rn() * spread * 2,
+        },
+        {
+          s: (o.s || 1) * (0.7 + Math.random() * 0.6),
+          c: o.c || (cs ? cs[(Math.random() * cs.length) | 0] : undefined),
+          fire: o.fire && Math.random() < o.fire ? 1 : 0,
+          w: o.w,
+        },
+      );
+    }
+  };
+  Sh.rubble = (p, v, n, spread, size = 1, o = {}) => {
+    if (Sh.live > Bd.shm) n = Math.random() < 0.35 ? Math.ceil(n * 0.3) : 0;
+    for (let i = 0; i < n; i++) {
+      const t = Math.random(),
+        s = size * (0.18 + Math.pow(Math.random(), 2.6) * 2.2);
+      Sh.add(
+        'c' + ((Math.random() * 3) | 0),
+        { x: p.x + rn() * (o.r || 4), y: Math.max(p.y + rn() * (o.r || 4), GY + 0.2), z: p.z + rn() * (o.r || 4) },
+        {
+          x: v.x * (0.15 + t * 0.7) + rn() * spread * 2,
+          y: v.y * (0.15 + t * 0.6) + (Math.random() - 0.25) * spread,
+          z: v.z * (0.15 + t * 0.7) + rn() * spread * 2,
+        },
+        { s, c: o.c || CO[(Math.random() * 5) | 0], w: 6 },
+      );
+    }
+  };
+  Sh.floor = (x, z) => {
+    const c = City.cls(x, z);
+    return c === 0 || c < 0 ? -3 : Gd.on ? GY - Gd.at(x, z) : GY;
+  };
+  let fr = 0;
+  Sh.live = 0;
+  const wm = (a, o, b) => {
+    const c1 = Math.cos(b.a),
+      s1 = Math.sin(b.a),
+      c2 = Math.cos(b.b),
+      s2 = Math.sin(b.b),
+      c3 = Math.cos(b.c),
+      s3 = Math.sin(b.c),
+      s = b.s;
+    a[o] = c2 * c3 * s;
+    a[o + 1] = (c1 * s3 + s1 * c3 * s2) * s;
+    a[o + 2] = (s1 * s3 - c1 * c3 * s2) * s;
+    a[o + 3] = 0;
+    a[o + 4] = -c2 * s3 * s;
+    a[o + 5] = (c1 * c3 - s1 * s3 * s2) * s;
+    a[o + 6] = (s1 * c3 + c1 * s3 * s2) * s;
+    a[o + 7] = 0;
+    a[o + 8] = s2 * s;
+    a[o + 9] = -s1 * c2 * s;
+    a[o + 10] = c1 * c2 * s;
+    a[o + 11] = 0;
+    a[o + 12] = b.x;
+    a[o + 13] = b.y;
+    a[o + 14] = b.z;
+    a[o + 15] = 1;
+  };
+  Sh.hot = [];
+  Sh.step = (dt0) => {
+    let lv = 0;
+    Sh.hot.length = 0;
+    fr++;
+    const cx = G.cam.position.x,
+      cz = G.cam.position.z,
+      W = Wr.wall,
+      bl = Bd.L.length > 0;
+    for (const k in Sh.k) {
+      const K = Sh.k[k],
+        L = K.L;
+      if (!L.length) continue;
+      const A = K.m.instanceMatrix.array,
+        all = K.d;
+      let live = K.d;
+      const vt = K.vt,
+        flat =
+          K.flat ||
+          ((k[0] === 's' || k === 'liner' || k === 'insul' || k === 'chood' || k === 'cdoor') &&
+            k !== 'seat' &&
+            k !== 'shelf' &&
+            k !== 'sofa' &&
+            k !== 'stack' &&
+            k !== 'screen');
+      for (let i = 0; i < L.length; i++) {
+        const b = L[i];
+        if (b.z0 > 1) {
+          if (b.f > 0 && b.s > 0) {
+            b.f -= dt0 * 0.12;
+            if (Sh.hot.length < 60) Sh.hot.push(b);
+          }
+          if (all) wm(A, i * 16, b);
+          continue;
+        }
+        live = !0;
+        lv++;
+        let dt = dt0;
+        {
+          const dx = b.x - cx,
+            dz = b.z - cz;
+          if (dx * dx + dz * dz > 19600) {
+            if ((i + fr) & 1) continue;
+            dt *= 2;
+          }
+        }
+        b.t += dt;
+        const sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz),
+          d = 1 - Math.min(0.3, ((9.81 * sp) / (vt * vt)) * dt);
+        b.vy -= 9.81 * dt;
+        b.vx *= d;
+        b.vy *= d;
+        b.vz *= d;
+        if (K.flut) {
+          b.vx += Math.sin(b.t * 3.1 + b.a) * dt * 9 - 3 * dt;
+          b.vz += Math.cos(b.t * 2.7 + b.c) * dt * 9 - 2 * dt;
+          b.wa += Math.sin(b.t * 4 + i) * dt * 30;
+          b.wc += Math.cos(b.t * 3 + i) * dt * 30;
+          b.wa *= 1 - dt * 2;
+          b.wc *= 1 - dt * 2;
+        }
+        const ox = b.x,
+          oz = b.z;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.z += b.vz * dt;
+        b.a += b.wa * dt;
+        b.b += b.wb * dt;
+        b.c += b.wc * dt;
+        let g = GY;
+        if (b.y < GY + 70 || bl) {
+          if (W && b.y < W.h) {
+            const u = (b.x - W.x) * W.nx + (b.z - W.z) * W.nz;
+            if (u < 0.1 && u > -W.t && Math.abs(-(b.x - W.x) * W.nz + (b.z - W.z) * W.nx) < W.w) {
+              const vn = b.vx * W.nx + b.vz * W.nz;
+              if (vn < 0) {
+                b.vx -= W.nx * vn * 1.25;
+                b.vz -= W.nz * vn * 1.25;
+              }
+              b.x += W.nx * (0.1 - u);
+              b.z += W.nz * (0.1 - u);
+            }
+          }
+          if ((i + fr) % 8 === 0) b.g0 = Sh.floor(b.x, b.z);
+          if (b.y > GY + 0.6 && sp > 2 && (i + fr) % 8 === 0) {
+            const h = City.hit(b.x, b.y, b.z);
+            if (h) {
+              Sh.onHit?.(b, h, sp);
+              const top = h.b[4] - b.y;
+              if (top < 1.6 && b.vy <= 0) {
+                g = h.b[4];
+              } else {
+                b.x = ox;
+                b.z = oz;
+                b.vx *= -0.25;
+                b.vz *= -0.25;
+              }
+            }
+          }
+          if (g === GY) g = b.g0 ?? GY;
+          if (b.y < GY + 22 && Sh.pile) g = Math.max(g, Sh.pile(b.x, b.z));
+          if (bl && b.y > GY + 2.5) {
+            if ((i + fr) % 6 === 0) b.fl = Bd.floor(b.x, b.y, b.z);
+            if (b.fl > g && b.y > b.fl - 1.2) g = b.fl;
+          }
+          const r = K.r * Math.min(b.s, 1.6);
+          if (b.y < g + r) {
+            if (g < 0) {
+              b.vx *= 0.9;
+              b.vz *= 0.9;
+              b.vy = Math.max(b.vy, -1.4);
+              if (b.y < -2.8) {
+                b.z0 = 2;
+                b.s = 0;
+              }
+            } else {
+              b.y = g + r;
+              if (b.vy < -1.2) b.vy *= -0.26;
+              else b.vy = 0;
+              b.vx *= 0.62;
+              b.vz *= 0.62;
+              b.wa *= 0.45;
+              b.wb *= 0.45;
+              b.wc *= 0.45;
+              if (K.base) {
+                if (Math.abs(b.vy) + sp < 3) {
+                  const t = (Math.round(b.a / (Math.PI / 2)) * Math.PI) / 2,
+                    u = (Math.round(b.c / (Math.PI / 2)) * Math.PI) / 2;
+                  b.a += (t - b.a) * 0.4;
+                  b.c += (u - b.c) * 0.4;
+                }
+              } else if (flat) {
+                b.a += (Math.round(b.a / Math.PI) * Math.PI - b.a) * 0.4;
+                b.c += (Math.round(b.c / Math.PI) * Math.PI - b.c) * 0.4;
+              }
+              if (Math.abs(b.vx) + Math.abs(b.vz) + Math.abs(b.vy) < 0.6 || b.t > 9) b.z0 = 2;
+            }
+          }
+        }
+        if (b.f > 0) {
+          b.f -= dt * 0.12;
+          if (b.f > 0 && Sh.hot.length < 60) Sh.hot.push(b);
+        }
+        wm(A, i * 16, b);
+      }
+      K.m.count = L.length;
+      if (live) {
+        const m = K.m.instanceMatrix;
+        m._updateRange.offset = 0;
+        m._updateRange.count = L.length * 16;
+        m.needsUpdate = !0;
+      }
+      K.d = !1;
+    }
+    Sh.live = lv;
+  };
+  const V1 = V3();
+  Fx.flSrc.push(() => {
+    for (const b of Sh.hot)
+      if (b.f > 0) {
+        const k = Math.min(1, b.f * 2.2);
+        Fx.fire(
+          b.x,
+          b.y,
+          b.z,
+          0.13 + b.s * 0.2,
+          0.45 + b.s * 0.95 * k,
+          0.35 + 0.65 * k,
+          b.a * 0.13 + b.s,
+          b.vx,
+          b.vy,
+          b.vz,
+        );
+      }
+  });
+}

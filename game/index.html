@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>东京 747</title>
+<meta name="claude:search" content="A realistic 3D flight simulator of a four-engine 747 jumbo jet over Tokyo, for computers (东京 747). Built on real coastline, rail and Haneda runway data with Tokyo Tower, Skytree and Rainbow Bridge. Take off, tour the city, fly the approach, handle an engine fire, with cockpit view, ground proximity voice alarms, volumetric clouds, parts that break off and large explosions. Also: 飞行模拟器, 波音 747 游戏, flight sim, crash physics.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Noto+Serif+SC:wght@900&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f3f6f7;--deep:#0b1720;--red:#e8324f;--glass:#0b1720c7}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0b1720;color:var(--ink);font:400 16px/1.45 B612,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+h1,h2{font-family:"Noto Serif SC","Songti SC",SimSun,serif;font-weight:900;line-height:1.05;margin:0}
+p{margin:0;text-wrap:pretty}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+#view canvas{display:block;width:100%!important;height:100%!important}
+#load{position:fixed;inset:0;z-index:5;display:grid;place-content:center;gap:18px;padding:24px;text-align:center;background:linear-gradient(#152a3c,#5b4a52 62%,#c97a54)}
+#load h1{font-size:clamp(52px,9vw,96px)}
+#bar{width:min(420px,80vw);height:4px;background:#ffffff33;margin:auto}#bar i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+#menu{position:fixed;inset:0;overflow:auto;display:flex;padding:28px max(5vw,20px);background:linear-gradient(90deg,#08121be0,#08121b85 38%,#08121b00 66%)}
+#menu>div{width:min(440px,100%);margin:auto 0}
+#menu h1{font-size:clamp(52px,7.4vw,92px)}
+#menu .sub{margin:12px 0 22px;font-size:17px;max-width:24em}
+.go{position:relative;display:flex;align-items:baseline;gap:14px;width:100%;padding:10px 14px 10px 18px;margin:0;text-align:start;background:none;border-radius:0;border-top:1px solid #ffffff26;transition:background .16s,padding .16s}.go:last-of-type{border-bottom:1px solid #ffffff26}
+.go b{flex:none;font-size:21px;line-height:1.3}.go span{font-size:14px;opacity:.88;text-wrap:pretty}
+.go::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--red);transform:scaleY(0);transition:transform .16s}.go:hover,.go:focus-visible{background:linear-gradient(90deg,#ffffff2e,#ffffff05);padding-left:26px}.go:hover::before,.go:focus-visible::before,#m_tour::before{transform:none}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 8px}
+.opts button{min-height:38px;padding:4px 13px;border-radius:8px;background:#ffffff1c;font-size:14.5px;transition:background .15s}.opts button:hover{background:#ffffff38}
+#note{min-height:1.4em;font-size:14px}
+#ver{margin-top:14px;font-size:12px;opacity:.75;max-width:34em}
+#new{margin:0 0 18px;padding:14px 18px 15px;border-radius:12px;background:#0a1218c0}#new>b{font-size:18px}#new ul{margin:5px 0 0;padding:0 0 0 1.1em;font-size:14px;line-height:1.5}@media(min-width:1000px){#new{position:fixed;right:28px;bottom:28px;width:min(380px,34vw);margin:0;z-index:1}}
+#keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;font-size:14px;margin-top:8px}
+</style>
+<div id="view" role="img" aria-label="东京上空的 747"></div>
+<div id="load"><h1 data-k="title">东京 747</h1><p id="loadT" data-k="load">正在搭建东京</p><div id="bar"><i></i></div></div>
+
+<style>
+#hud{pointer-events:none}
+#task{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);font-size:clamp(17px,1.5vw,22px);line-height:1.6;font-weight:700;width:max-content;max-width:min(38vw,620px);text-align:center;text-wrap:balance;text-shadow:0 1px 3px #000,0 0 12px #000c}#task em{font-style:normal;color:#ffd23f}kbd{display:inline-block;min-width:1.7em;padding:0 .42em;margin:0 .12em;border-radius:5px;background:#f3f6f7;color:#0b1720;font:700 .86em/1.55 B612,"Microsoft YaHei",sans-serif;text-align:center;box-shadow:0 2px 0 #7f8b93,0 3px 8px #0008;text-shadow:none}
+#warn{position:fixed;top:16px;left:22px;padding:7px 15px;font:700 17px/1.35 B612,"Microsoft YaHei",sans-serif;white-space:nowrap;color:#1c1200;background:linear-gradient(#ffc24a,#f09a12);border:2px solid #15191c;border-radius:6px;box-shadow:0 0 0 1px #5a6268,0 0 18px #ff9d1a66}
+#warn.v3,#warn.v4{color:#fff;background:linear-gradient(#ff5148,#c9160f);box-shadow:0 0 0 1px #5a6268,0 0 20px #ff2d2080}#warn.v4{animation:bl .7s steps(2) infinite}@keyframes bl{50%{color:#c9a19e;background:#4a0f0c;box-shadow:0 0 0 1px #5a6268}}
+#toast{position:fixed;top:22px;left:50%;transform:translateX(-50%);font-size:19px;font-weight:700;text-shadow:0 1px 3px #000,0 0 12px #000b;transition:opacity .35s;white-space:nowrap}
+#map{position:fixed;left:22px;bottom:22px;width:clamp(190px,22vw,330px);height:auto;filter:drop-shadow(0 3px 12px #0007)}
+#inst{position:fixed;right:22px;bottom:22px;width:clamp(270px,31vw,470px);height:auto;filter:drop-shadow(0 3px 12px #0008)}#big{position:fixed;right:26px;bottom:calc(30px + clamp(270px,31vw,470px)*.584);display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 12px #000a;white-space:nowrap}#big b{font-size:clamp(30px,3.3vw,50px);line-height:1;letter-spacing:-.02em;font-style:italic}#big i{font-style:normal;font-size:14px;margin-right:16px;opacity:.95}#big i:last-child{margin-right:0}#big b+i+b{font-size:clamp(22px,2.2vw,34px)}
+#state{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:18px;align-items:center;padding:7px 16px;background:var(--glass);border-radius:4px;font-size:15px;white-space:nowrap}
+#state .g{color:#5dff86}#state .a{color:#ffb84a}#state span:empty{display:none}
+#tb{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:220px;height:3px;background:#ffffff40}#thr{display:block;height:100%;background:var(--red)}
+#mark{position:fixed;left:0;top:0;text-align:center;font-size:14px;line-height:1.25;text-shadow:0 1px 4px #000e;padding-bottom:16px;white-space:nowrap}
+#mark::after{content:"";position:absolute;left:50%;bottom:0;width:12px;height:12px;margin-left:-7px;background:#d06bff;border:2px solid #fff;transform:rotate(45deg);box-shadow:0 0 0 1.5px #000a}
+#mark b{display:block}
+#card{position:fixed;inset:0;display:grid;align-items:center;padding:24px max(5vw,20px);background:linear-gradient(90deg,#08121bd9,#08121b70 45%,#08121b00 75%);overflow:auto}
+#card>div{width:min(400px,100%)}
+#card h2{font-size:clamp(38px,4.6vw,56px)}#card>div>p{margin:10px 0 4px;font-size:17px}
+#rows{margin:14px 0 20px}#rows div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid #ffffff2e}
+.btns{display:flex;gap:8px}.btns button{flex:1;min-height:48px;border-radius:9px;background:#24394a;font-weight:700}.btns #again{background:var(--red)}
+#hurt{position:fixed;inset:0;pointer-events:none;overflow:hidden}#hurt div{position:absolute;left:0;top:0;padding:2px 8px;border-radius:3px;background:#0b1720c9;font-size:12px;white-space:nowrap;border-left:3px solid #d8c04a}#hurt .h1{border-color:#e0812c}#hurt .h2{border-color:#d3141f}
+#perf{position:fixed;left:16px;top:16px;z-index:4;padding:10px 12px;border-radius:4px;background:#08121bd0;font-size:12px}#perf pre{margin:0 0 8px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;max-width:300px;user-select:text}#perf button{min-height:32px;padding:2px 12px;border-radius:4px;background:var(--red);font-weight:700}
+#bar3{position:fixed;right:20px;top:16px;z-index:3;display:flex;gap:6px}#bar3>*{height:40px;border-radius:8px;background:#0a1218b8;font-size:15px}#slow,#hold{padding:0 15px;min-width:92px}#slow{min-width:118px}#slow:hover,#hold:hover{background:#24394a}#slow.on,#hold.on{background:var(--red);font-weight:700}#vol{padding:0 13px}#vol span{display:none}#vol::before{content:"";width:17px;height:16px;flex:none;background:#f3f6f7;clip-path:polygon(0 32%,28% 32%,58% 4%,58% 96%,28% 68%,0 68%,0 32%,70% 30%,78% 22%,96% 50%,78% 78%,70% 70%,82% 50%)}#vol input{width:96px}.vol{display:flex;align-items:center;gap:10px;font-size:14px}.vol input{width:112px;height:26px;accent-color:var(--red);cursor:pointer}.vol b{min-width:3em;text-align:right;font-weight:600}.vol.m{margin:14px 0 4px;font-size:16px}.vol.m input{flex:1}#ice{position:fixed;right:22px;top:64px;z-index:3;margin:0;font-size:15px;text-shadow:0 1px 5px #000d}
+#card.mini{inset:auto 0 0 0;display:block;padding:0 20px 18px;background:none;overflow:visible;pointer-events:none}#card.mini>div{width:min(900px,calc(100vw - 580px));min-width:min(560px,94vw);margin:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px}#card.mini p{display:none}#card.mini h2{position:fixed;left:26px;bottom:calc(28px + var(--rh,250px));font-size:clamp(34px,3.6vw,54px);text-shadow:0 2px 14px #000b}#card.mini #rows{position:fixed;left:22px;bottom:22px;width:246px;margin:0;padding:8px 14px;font-size:14px;line-height:1.35;background:linear-gradient(90deg,#0a1218cc,#0a121880);border-radius:10px}#card.mini #rows div{border:0;padding:3.5px 0;gap:10px}#card.mini #rows div+div{border-top:1px solid #ffffff1c}#card.mini #rows div:last-child{position:fixed;right:22px;top:66px;display:block;border:0;padding:0;text-align:right}#card.mini #rows div:last-child span{display:block;font-size:14px;text-shadow:0 1px 4px #000}#card.mini #rows div:last-child b{color:#74e08a;font-size:clamp(28px,3vw,46px);line-height:1.1;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #06210d,0 0 16px #000a}@media(max-width:900px){#card.mini #rows{position:static;width:auto;flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 16px}#card.mini h2{display:none}}#rows b.nw{color:#ffd23f}#tip{flex-basis:100%;order:3;text-align:center;font-size:13px;text-shadow:0 1px 4px #000,0 0 8px #000a}#card:not(.mini) #tip{display:none}#shot{position:fixed;left:20px;top:18px;z-index:4;width:300px;padding:6px;border-radius:4px;background:var(--glass);font-size:13px}#shot img{display:block;width:100%;border-radius:3px;margin-bottom:5px}#card.mini .btns{pointer-events:auto;background:#0a1218c4;border-radius:12px;padding:4px;gap:4px;box-shadow:0 4px 18px #0006}#card.mini .btns button{min-height:42px;padding:0 17px;flex:none;border-radius:9px;background:none;font-size:15px}#card.mini .btns button:hover{background:#ffffff22}#card.mini .btns #again{background:var(--red)}#card.mini .btns #again:hover{filter:brightness(1.12)}
+#sk{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);display:grid;justify-items:center;gap:3px;pointer-events:none;text-align:center;white-space:nowrap}#sk b{font-size:19px;text-shadow:0 1px 6px #000c;animation:pop .35s ease-out}#sk span{font-size:26px;font-weight:700;color:#ffd05a;text-shadow:0 1px 6px #000c}#sk i{display:none;width:190px;height:6px;border-radius:3px;background:#0b1720b0;overflow:hidden;margin-top:4px}#sk u{display:block;height:100%;background:#ffb02e;transform-origin:left}#sk i.on u{background:#ff5a3c}@keyframes pop{0%{transform:scale(1.5);opacity:0}100%{transform:none;opacity:1}}
+#ang{display:flex;pointer-events:auto;background:#0a1218c4;border-radius:12px;padding:4px;box-shadow:0 4px 18px #0006}#ang[hidden]{display:none}#ang button{position:relative;min-width:50px;min-height:42px;padding:4px 12px;border-radius:9px;background:none;font-size:15px;transition:background .15s,color .15s}#ang button:hover{background:#ffffff22}#ang [aria-pressed=true]{background:#f3f6f7;color:var(--deep);font-weight:700}#ang button:nth-child(4),#ang button:nth-child(8),#ang button:nth-child(10){margin-left:9px}#ang button:nth-child(4)::before,#ang button:nth-child(8)::before,#ang button:nth-child(10)::before{content:"";position:absolute;left:-5px;top:11px;bottom:11px;width:1px;background:#ffffff38}#card:not(.mini) #ang{display:none}#ping{position:fixed;width:44px;height:44px;margin:-22px;border:3px solid #fff;border-radius:50%;pointer-events:none;z-index:3;animation:ping .6s ease-out both}@keyframes ping{0%{transform:scale(.25);opacity:1}100%{transform:scale(1.15);opacity:0}}
+#ct{position:fixed;inset:0;pointer-events:none;z-index:2}#ct canvas{position:absolute;right:20px;top:70px;width:min(350px,27vw);height:auto;border-radius:4px}#ct .cta{position:absolute;left:20px;top:18px;width:min(330px,40vw);display:grid;gap:10px;padding:14px;border-radius:4px;background:var(--glass);pointer-events:auto}#ct button{min-height:40px;padding:4px 12px;border-radius:4px;background:#24394a;font-size:15px}#ct button:hover{background:#34506a}#ct .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ct .seg [aria-pressed=true]{background:#f3f6f7;color:var(--deep);font-weight:700}#ct .rg{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;font-size:15px}#ct .rg b{justify-self:end;font-size:19px}#ct .rg input{grid-column:1/-1;width:100%;accent-color:var(--red);height:26px}#ct .tg{display:flex;flex-wrap:wrap;gap:6px}#ct .go2{min-height:50px;background:var(--red);font-weight:700;font-size:18px}#ct .go2:hover{background:#ff4865}
+@media(max-width:760px){#task{bottom:auto;top:66px;max-width:90vw}#toast{top:130px}}
+</style>
+<div id="hurt" aria-hidden="true"></div><i id="ping" hidden></i>
+<div id="perf" hidden><pre></pre><button></button></div>
+<div id="bar3"><label class="vol" id="vol" hidden><span data-k="vol"></span><input type="range" min="0" max="100" step="1" aria-label="音量"><b></b></label><button id="hold" hidden></button><button id="slow" hidden></button></div><p id="ice" hidden></p><div id="shot" hidden><img alt=""><span></span></div>
+<div id="hud" hidden>
+  <div id="task" aria-live="polite"></div><div id="warn" hidden></div><div id="toast" style="opacity:0"></div>
+  <div id="mark" hidden><b></b><span></span></div>
+  <canvas id="map" width="600" height="438"></canvas><div id="big"><b></b><i></i><b></b><i></i></div><canvas id="inst" width="960" height="560"></canvas>
+</div>
+<div id="menu" hidden><div>
+  <h1 data-k="title">东京 747</h1><p class="sub" data-k="sub"></p>
+  <div id="new"><b>版本 20</b> <span>12 月 22 日 14:56 更新</span><ul><li><b>界面全部重做</b>：导航地图、真的飞行仪表、发动机和机身状态，哪里坏了哪里变色</li><li><b>坐窗边看雨</b>（按 3）：真的舷窗，水珠挂在玻璃上，飞起来往后跑</li><li><b>雨打玻璃的声音</b>：一滴一滴敲在窗上，飞得越快越密</li><li><b>飞机不再像果冻</b>：机翼变硬，画面补到每一帧，慢动作也顺</li><li><b>航行灯换成真的</b>：左红右绿，尾巴白，只从对的方向看得见</li><li><b>店招牌能看懂了</b>：拉面、寿司、CAFE、HOTEL</li><li>修好：撞完按暂停变黑；雨穿进飞机；驾驶舱侧面的缝</li></ul></div>
+  <button class="go" id="m_tour"><b data-k="tour"></b><span data-k="tour2"></span></button>
+  <button class="go" id="m_free"><b data-k="free"></b><span data-k="free2"></span></button>
+  <button class="go" id="m_land"><b data-k="land"></b><span data-k="land2"></span></button>
+  <button class="go" id="m_fire"><b data-k="fire"></b><span data-k="fire2"></span></button>
+  <button class="go" id="m_race"><b data-k="race"></b><span data-k="race2"></span></button>
+  <button class="go" id="m_test"><b data-k="test"></b><span data-k="test2"></span></button>
+  <label class="vol m"><span data-k="vol"></span><input type="range" min="0" max="100" step="1" aria-label="音量"><b></b></label>
+  <div class="opts"><button id="oQ"></button><button id="oSky"></button><button id="oAst"></button><button id="oSmk"></button><button id="oTrb"></button><button id="oSnd"></button><button id="oPf"></button><button id="oLang"></button></div>
+  <p id="note"></p><div id="keys"></div><p id="ver">声音素材：FilmCow 音效库，ESC-50 数据集（freesound.org 录音，CC BY-NC）</p>
+</div></div>
+<div id="card" hidden><div role="dialog" aria-labelledby="cT"><h2 id="cT"></h2><p id="cP"></p><div id="ang" hidden></div><div id="tip" hidden></div><div id="rows"></div><div class="btns"><button id="replay" data-k="replay" hidden></button><button id="again"></button><button id="home"></button></div></div></div>
+<script src="three.min.js"></script>
+<script src="base.js"></script><script src="signs.js"></script><script src="city.js"></script><script src="live.js"></script><script src="places.js"></script><script src="fx.js"></script><script src="env.js"></script><script src="jet.js"></script><script src="wreck.js"></script><script src="shards.js"></script><script src="office.js"></script><script src="bldg.js"></script><script src="fluid.js"></script><script src="sim.js"></script><script src="pit.js"></script><script src="hud.js"></script><script src="snd.js"></script><script src="blast.js"></script><script src="cars.js"></script><script src="street.js"></script><script src="roof.js"></script><script src="ground.js"></script><script src="loads.js"></script><script src="rescue.js"></script><script src="struct.js"></script><script src="rain.js"></script><script src="trouble.js"></script><script src="test.js"></script><script src="stunt.js"></script><script src="main.js"></script>
+</body>
+</html>

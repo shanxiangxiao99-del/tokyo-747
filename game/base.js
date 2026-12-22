@@ -1,0 +1,428 @@
+/* Shared settings, maths, GLSL and the physically based sky. */
+const G = { q: {}, u: {}, t: 0 };
+{
+  const qs = new URLSearchParams(location.search);
+  const LV = [
+    { n: 'test', hm: 2048, lod: 3200, rad: 7500, cloud: 0.33, cs: 30, trees: 1500, msaa: 0, dpr: 1, bl: 5 },
+    { n: 'high', hm: 4096, lod: 7000, rad: 16500, cloud: 0.4, cs: 44, trees: 3200, msaa: 4, dpr: 1.25, bl: 6 },
+    { n: 'ultra', hm: 8192, lod: 11000, rad: 16500, cloud: 0.5, cs: 64, trees: 5500, msaa: 4, dpr: 2, bl: 7 },
+  ];
+  let lv = 2;
+  try {
+    lv = +(localStorage.getItem('tk-q') ?? 2);
+  } catch {}
+  if (qs.has('q')) lv = +qs.get('q');
+  G.level = lv;
+  G.q = LV[lv] || LV[2];
+  /* how much smoke and dust: 0 almost none, 1 little, 2 as in real life */
+  G.SMK = [0.06, 0.32, 1];
+  G.smkI = 0;
+  try {
+    G.smkI = Math.min(2, +(localStorage.getItem('tk-smk') ?? 0) || 0);
+  } catch {}
+  G.smk = G.SMK[G.smkI];
+  G.save = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {}
+  };
+  G.load = (k, d) => {
+    try {
+      return localStorage.getItem(k) ?? d;
+    } catch {
+      return d;
+    }
+  };
+}
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
+  mix = (a, b, t) => a + (b - a) * t,
+  ss = (a, b, v) => {
+    const t = clamp((v - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  },
+  DEG = Math.PI / 180,
+  TAU = Math.PI * 2;
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
+  V4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w),
+  COL = (c) => new THREE.Color().setStyle(c, THREE.SRGBColorSpace);
+/* local metres: x east, z south, origin 139.770E 35.630N */
+const LL = (lon, lat) => [(lon - 139.77) * 90562, (35.63 - lat) * 110940];
+const HX = -16884,
+  HS = 32768,
+  GY = 4; /* height-map corner, size; land level */
+const hashI = (i, j, k = 0) => {
+  let n = Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263) + Math.imul(k | 0, 974634777);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  n = Math.imul(n ^ (n >>> 15), 2246822519);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+};
+const RNG = (s) => () => {
+  s = (s + 0x6d2b79f5) | 0;
+  let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+/* ---------- sky: single scattering + simple multiple scattering, solved on the CPU ---------- */
+G.sky = {
+  presets: [
+    { k: 'gold', el: 7.4, az: 247, haze: 5.8, expo: 0.27, cov: 0.36, nt: 0.16 },
+    { k: 'noon', el: 48, az: 205, haze: 4.2, expo: 0.125, cov: 0.4, nt: 0 },
+    { k: 'blue', el: -3.2, az: 250, haze: 4.5, expo: 2.5, cov: 0.33, nt: 0.9 },
+    { k: 'night', el: 36, az: 150, haze: 4, expo: 4.2, cov: 0.3, nt: 1, moon: 0.0011 },
+    { k: 'rain', rain: 1, el: 48, az: 205, haze: 9, fog: 34, expo: 0.42, cov: 0.87, nt: 0.45 },
+    { k: 'storm', rain: 1.4, el: 48, az: 150, haze: 9, fog: 24, expo: 4, cov: 0.9, nt: 1 },
+  ],
+  W: 128,
+  H: 96,
+};
+{
+  const S = G.sky,
+    Re = 6371e3,
+    Ra = 6471e3,
+    bR = [5.802e-6, 13.558e-6, 33.1e-6],
+    oz = [0.65e-6, 1.881e-6, 0.085e-6];
+  const sph = (r, mu, R) => {
+    const b = r * mu,
+      c = r * r - R * R,
+      d = b * b - c;
+    return d < 0 ? -1 : -b + Math.sqrt(d);
+  };
+  S.compute = (p) => {
+    const mE = 4.4e-6 * p.haze * 0.5,
+      mS = 4.0e-6 * p.haze * 0.5,
+      W = S.W,
+      H = S.H;
+    const dens = (h) => [Math.exp(-h / 8000), Math.exp(-h / 1200), Math.max(0, 1 - Math.abs(h - 25000) / 15000)];
+    const TH = 40,
+      TM = 96,
+      tab = new Float32Array(TH * TM * 3);
+    for (let i = 0; i < TH; i++)
+      for (let j = 0; j < TM; j++) {
+        const h = (i / (TH - 1)) ** 2 * 99e3,
+          r = Re + h + 1,
+          mu = -0.22 + 1.22 * (j / (TM - 1)) ** 1.6,
+          o = (i * TM + j) * 3;
+        const hor = -Math.sqrt(Math.max(0, 1 - (Re / r) ** 2));
+        if (mu < hor - 0.004) continue;
+        const L = sph(r, mu, Ra);
+        let a = 0,
+          b = 0,
+          c = 0;
+        for (let k = 0; k < 32; k++) {
+          const t = ((k + 0.5) / 32) ** 2 * L,
+            dt = (L * ((2 * (k + 0.5)) / 32)) / 32,
+            hh = Math.max(0, Math.sqrt(r * r + t * t + 2 * r * mu * t) - Re),
+            d = dens(hh);
+          a += d[0] * dt;
+          b += d[1] * dt;
+          c += d[2] * dt;
+        }
+        const ed = ss(hor - 0.004, hor + 0.004, mu);
+        for (let q = 0; q < 3; q++) tab[o + q] = Math.exp(-(bR[q] * a + mE * b + oz[q] * c)) * ed;
+      }
+    const Tr = (h, mu, out) => {
+      const y = clamp(Math.sqrt(clamp(h, 0, 99e3) / 99e3) * (TH - 1), 0, TH - 1.001),
+        x = clamp(Math.pow(clamp((mu + 0.22) / 1.22, 0, 1), 1 / 1.6) * (TM - 1), 0, TM - 1.001),
+        i = y | 0,
+        j = x | 0,
+        f = y - i,
+        g = x - j;
+      for (let q = 0; q < 3; q++) {
+        const A = (i * TM + j) * 3 + q,
+          B = A + TM * 3;
+        out[q] = mix(mix(tab[A], tab[A + 3], g), mix(tab[B], tab[B + 3], g), f);
+      }
+      return out;
+    };
+    const E = 20 * (p.moon || 1),
+      el = p.el * DEG,
+      sy = Math.sin(el),
+      sx = Math.cos(el),
+      d = new Float32Array(W * H * 4),
+      T = [0, 0, 0],
+      r0 = Re + 150;
+    const amb = [0, 0, 0],
+      side = [0, 0, 0];
+    for (let j = 0; j < H; j++)
+      for (let i = 0; i < W; i++) {
+        const az = (i / (W - 1)) * Math.PI,
+          e = ((j / (H - 1)) ** 2 * Math.PI) / 2 + 0.0006,
+          vy = Math.sin(e),
+          vx = Math.cos(e) * Math.cos(az),
+          vz = Math.cos(e) * Math.sin(az),
+          nu = vx * sx + vy * sy;
+        const L = sph(r0, vy, Ra),
+          pr = 0.0597 * (1 + nu * nu),
+          g = 0.76,
+          pm = (0.1194 * (1 - g * g) * (1 + nu * nu)) / ((2 + g * g) * Math.pow(1 + g * g - 2 * g * nu, 1.5));
+        let a = 0,
+          b = 0,
+          c = 0,
+          R = [0, 0, 0];
+        const M = 32;
+        for (let k = 0; k < M; k++) {
+          const t = ((k + 0.5) / M) ** 2.4 * L,
+            dt = (L * 2.4 * ((k + 0.5) / M) ** 1.4) / M,
+            x = vx * t,
+            y = r0 + vy * t,
+            z = vz * t,
+            r = Math.sqrt(x * x + y * y + z * z),
+            h = Math.max(0, r - Re),
+            D = dens(h);
+          a += D[0] * dt * 0.5;
+          b += D[1] * dt * 0.5;
+          c += D[2] * dt * 0.5;
+          const ms = (x * sx + y * sy) / r;
+          Tr(h, ms, T);
+          const mf = 0.05 * ss(-0.16, 0.25, ms) * (1 + 0.6 * ss(0, 0.5, ms));
+          for (let q = 0; q < 3; q++) {
+            const tv = Math.exp(-(bR[q] * a + mE * b + oz[q] * c));
+            R[q] +=
+              tv *
+              dt *
+              E *
+              (T[q] * (bR[q] * D[0] * pr + mS * D[1] * pm) +
+                mf * [0.92, 0.96, 1][q] * (bR[q] * D[0] + mS * D[1]) * (T[q] * 0.6 + 0.4));
+          }
+          a += D[0] * dt * 0.5;
+          b += D[1] * dt * 0.5;
+          c += D[2] * dt * 0.5;
+        }
+        if (p.rain) {
+          /* a closed grey lid; at night the city lights it from below */ const v = Math.exp(-vy * 4.5);
+          if (p.k === 'rain') {
+            const l = 0.62 * (0.5 + 0.5 * vy) + 0.3 * v;
+            R = [l * 0.88, l * 0.95, l * 1.04];
+          } else R = [0.0052 + 0.0125 * v, 0.0052 + 0.0095 * v, 0.0066 + 0.0072 * v];
+        } else if (p.k === 'night') {
+          const v = Math.exp(-vy * 4.5),
+            v2 = Math.exp(-vy * 14);
+          R[0] = R[0] * 0.6 + 0.0052 * v + 0.006 * v2 + 0.0009;
+          R[1] = R[1] * 0.8 + 0.0046 * v + 0.0036 * v2 + 0.0017;
+          R[2] = R[2] * 1.15 + 0.0062 * v + 0.0018 * v2 + 0.0042;
+        } else if (p.k === 'blue') {
+          const v = Math.exp(-vy * 16);
+          R[0] += 0.003 * v;
+          R[1] += 0.002 * v;
+          R[2] += 0.0012 * v;
+        }
+        const o = (j * W + i) * 4;
+        d[o] = R[0];
+        d[o + 1] = R[1];
+        d[o + 2] = R[2];
+        d[o + 3] = 1;
+        const dw =
+          (((i === 0 || i === W - 1 ? 0.5 : 1) * 2 * Math.PI) / (W - 1)) *
+          Math.cos(e) *
+          ((((2 * (j / (H - 1))) / (H - 1)) * Math.PI) / 2);
+        for (let q = 0; q < 3; q++) {
+          amb[q] += R[q] * dw * vy;
+          side[q] += R[q] * dw * Math.cos(e) * 0.32;
+        }
+      }
+    const h16 = new Uint16Array(d.length);
+    for (let i = 0; i < d.length; i++) h16[i] = THREE.DataUtils.toHalfFloat(Math.min(d[i], 6e4));
+    Tr(150, sy, T);
+    const sun = T.map((v) => v * E * (p.k === 'blue' || p.rain ? 0 : 1));
+    return { h16, sun, amb, side };
+  };
+  S.tex = new THREE.DataTexture(new Uint16Array(S.W * S.H * 4), S.W, S.H, THREE.RGBAFormat, THREE.HalfFloatType);
+  S.tex.magFilter = S.tex.minFilter = THREE.LinearFilter;
+  S.tex.needsUpdate = !0;
+}
+/* tiling 2D noise: r value noise (128 cells), g another, b four-octave fbm (64 cells), a value noise at 256 cells */
+G.noise2 = () => {
+  const n = 1024,
+    d = new Uint16Array(n * n * 4),
+    H = THREE.DataUtils.toHalfFloat,
+    lat = (m, s) => {
+      const a = new Float32Array(m * m);
+      for (let i = 0; i < m * m; i++) a[i] = hashI(i % m, (i / m) | 0, s);
+      return a;
+    };
+  const oct = (m, s) => {
+    const L = lat(m, s),
+      o = new Float32Array(n * n),
+      k = n / m;
+    const w = new Float32Array(k);
+    for (let i = 0; i < k; i++) {
+      const f = i / k;
+      w[i] = f * f * (3 - 2 * f);
+    }
+    for (let y = 0; y < n; y++) {
+      const j = (y / k) | 0,
+        fy = w[y % k],
+        a = j * m,
+        b = ((j + 1) % m) * m;
+      for (let x = 0; x < n; x++) {
+        const i = (x / k) | 0,
+          i1 = (i + 1) % m,
+          fx = w[x % k],
+          p = L[a + i] + (L[a + i1] - L[a + i]) * fx,
+          q = L[b + i] + (L[b + i1] - L[b + i]) * fx;
+        o[y * n + x] = p + (q - p) * fy;
+      }
+    }
+    return o;
+  };
+  const A = oct(128, 1),
+    B = oct(128, 2),
+    C = [oct(64, 3), oct(128, 4), oct(256, 5), oct(512, 6)],
+    D = oct(256, 7);
+  for (let i = 0; i < n * n; i++) {
+    d[i * 4] = H(A[i]);
+    d[i * 4 + 1] = H(B[i]);
+    d[i * 4 + 2] = H(C[0][i] * 0.5 + C[1][i] * 0.27 + C[2][i] * 0.15 + C[3][i] * 0.08);
+    d[i * 4 + 3] = H(D[i]);
+  }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = !0;
+  t.needsUpdate = !0;
+  return t;
+};
+/* uniforms every world shader shares */
+Object.assign(G.u, {
+  uSky: { value: G.sky.tex },
+  uSun: { value: V3(0, 1, 0) },
+  uSunC: { value: V3(1, 1, 1) },
+  uAmb: { value: V3() },
+  uSide: { value: V3() },
+  uHaze: { value: 4 },
+  uNt: { value: 0 },
+  uT: { value: 0 },
+  uTT: { value: 0 },
+  uTr: { value: V4(0, 0, -1, 0) },
+  uNr: { value: V4(0, 0, -1, 0) },
+  uCr: { value: Array.from({ length: 6 }, () => V4(0, 0, -1, 0)) },
+  uCam: { value: V3() },
+  uCov: { value: 0.5 },
+  tHm: { value: null },
+  tSh: { value: null },
+  tMask: { value: null },
+  tSeed: { value: null },
+  tN3: { value: null },
+  tN2: { value: G.noise2() },
+  uZ: { value: 0 },
+  uImpN: { value: 0 },
+  uWet: { value: 0 },
+  tPs: { value: null },
+  uPsM: { value: new THREE.Matrix4() },
+  uPsOn: { value: 0 },
+  uL: { value: Array.from({ length: 4 }, () => V4(0, -9999, 0, 1)) },
+  uLc: { value: Array.from({ length: 4 }, () => V3()) },
+  uImp: { value: Array.from({ length: 10 }, () => V4(0, -9999, 0, 1)) },
+  uSpare: { value: 0 },
+  uRf: { value: V3() },
+  tGd: { value: null },
+  uGd: { value: V4() },
+});
+G.setSky = (i) => {
+  const p = G.sky.presets[i],
+    r = G.sky.compute(p),
+    u = G.u;
+  G.skyI = i;
+  G.skyP = p;
+  G.sky.tex.image.data.set(r.h16);
+  G.sky.tex.needsUpdate = !0;
+  const el = Math.max(p.el, p.k === 'blue' ? 2 : p.el) * DEG,
+    az = p.az * DEG;
+  u.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+  G.sunEl = p.el;
+  u.uSunC.value.set(...r.sun);
+  {
+    const k = p.k === 'night' ? 1.3 : 1.75,
+      w = p.k === 'noon' ? 0.5 : p.k === 'gold' ? 0.3 : 0.2,
+      gr = (c) => {
+        const l = c[0] * 0.27 + c[1] * 0.6 + c[2] * 0.13;
+        return [mix(c[0], l * 1.03, w), mix(c[1], l, w), mix(c[2], l * 0.97, w)];
+      };
+    /* light that has bounced about a city loses most of its blue */ u.uAmb.value.set(...gr(r.amb)).multiplyScalar(k);
+    u.uSide.value.set(...gr(r.side)).multiplyScalar(k);
+  }
+  u.uHaze.value = (p.fog || p.haze) * 0.5;
+  u.uNt.value = p.nt;
+  u.uCov.value = p.cov;
+  G.expo = p.expo;
+  G.shDirty = !0;
+};
+G.glsl = `
+#define PI 3.14159265
+uniform sampler2D uSky,tHm,tSh,tMask,tSeed;uniform sampler2D tPs;uniform highp sampler3D tN3;
+uniform vec3 uSun,uSunC,uAmb,uSide,uCam;uniform vec4 uNr,uCr[6];uniform float uTT;uniform float uHaze,uNt,uT,uCov,uPsOn;uniform mat4 uPsM;
+uniform sampler2D tN2;uniform int uZ,uImpN;uniform float uWet;
+uniform vec3 uRf;uniform vec4 uGd;
+#define GDT .008
+#define DUG(p) if(uGd.w>.5){vec2 gq=((p)-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;}}
+uniform vec4 uL[4];uniform vec3 uLc[4];uniform vec4 uImp[10];
+#define T3(p) textureLod(tN3,p,0.)
+#define TSK(p) textureLod(uSky,p,0.)
+#define TSH(p) textureLod(tSh,p,0.)
+#define TMK(p) textureLod(tMask,p,0.)
+#define TPS(p) textureLod(tPs,p,0.)
+const vec2 HX=vec2(-16884.);const float HS=32768.;
+float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+vec2 h2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
+float gL=-9.; /* log2 of metres per pixel: keeps noise from shimmering far away */
+float vn(vec2 p){return textureLod(tN2,p*.0078125,0.).r;}
+float fb(vec2 p){return textureLod(tN2,p*.015625,0.).b;}
+float VN(vec2 p,float f){return textureLod(tN2,p*(f*.0078125),max(gL+log2(f*8.),0.)).r;}
+float FB(vec2 p,float f){return textureLod(tN2,p*(f*.015625),max(gL+log2(f*16.),0.)).b;}
+/* scorching from impacts: 0 clean .. 1 black */
+/* rings where drops hit a puddle */
+vec2 rip(vec2 p){vec2 o=vec2(0.);for(int k=uZ;k<2;k++){vec2 g=p*(k==0?2.3:3.7)+float(k)*5.3,i=floor(g),f=fract(g)-.5;vec2 r=h2(i);float t=fract(uT*(.9+.5*r.x)+r.y);vec2 d=f-(r-.5)*.5;float l=length(d),e=l-t*.42;o+=d/max(l,.02)*sin(clamp(e*46.,-3.14,3.14))*exp(-e*e*260.)*(1.-t);}return o;}
+float burnt(vec3 p){float k=-9.;for(int i=uZ;i<uImpN;i++)k=max(k,1.-length(p-uImp[i].xyz)/uImp[i].w);if(k<-.55)return 0.;return 1.-smoothstep(.25,1.1,1.-k+(fb(p.xz*.3+p.y*.4)-.5)*1.1);}
+vec2 huv(vec2 p){return(p-HX)/HS;}
+vec3 skyL(vec3 d){float hz=length(d.xz)+1e-5;float a=acos(clamp(dot(d.xz/hz,normalize(uSun.xz)),-1.,1.))/PI;float e=sqrt(clamp(asin(clamp(d.y,0.,1.))/(PI*.5),0.,1.));return TSK(vec2(a*(127./128.)+.5/128.,e*(95./96.)+.5/96.)).rgb;}
+float odens(float a,float b,float H){float d=b-a;return abs(d)<4.?exp(-max(a,0.)/H):H*(exp(-max(a,0.)/H)-exp(-max(b,0.)/H))/d;}
+vec3 airT(vec3 ro,vec3 p){float L=length(p-ro);return exp(-L*(vec3(5.802,13.558,33.1)*1e-6*odens(ro.y,p.y,8000.)+4.4e-6*uHaze*odens(ro.y,p.y,1200.)));}
+vec3 aerial(vec3 c,vec3 ro,vec3 p){vec3 d=p-ro;float L=length(d);vec3 T=airT(ro,p);d/=L;return c*T+skyL(normalize(vec3(d.x,max(d.y,.003),d.z)))*(1.-T);}
+float cloudSh(vec3 p){float t=(1700.-p.y)/max(uSun.y,.16);vec2 q=p.xz+uSun.xz*min(t,9000.)+vec2(uT*6.,0.);float b=T3(vec3(q/22000.,.37)).b,c=T3(vec3(q/4200.,.4)).r;return 1.-.6*smoothstep(.02,.22,c*.8+b*.5-(1.18-uCov));}
+float sunVis(vec3 p,vec3 n){
+  if(uSunC.g<1e-6)return 0.;
+  vec2 u=huv(p.xz+n.xz*6.5);float s=1.;
+  if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)s=smoothstep(-1.2,2.,p.y-TSH(u).r+.6*n.y);
+  if(uPsOn>.5){vec4 q=uPsM*vec4(p+n*.35,1.);q.xyz/=q.w;if(all(greaterThan(q.xyz,vec3(.002)))&&all(lessThan(q.xyz,vec3(.998)))){float a=0.;for(int i=uZ;i<4;i++){vec2 o=vec2(float(i%2)-.5,float(i/2)-.5)/1400.;vec4 d=TPS(q.xy+o);float z=dot(d,vec4(255./256./16777216.,255./256./65536.,255./256./256.,255./256.));a+=step(q.z-.0006,z);}s*=a*.25;}}
+  return s*cloudSh(p);}
+float skyAO(vec3 p,vec3 n){vec2 u=huv(p.xz+n.xz*7.);float a=textureLod(tHm,u,2.5).r,b=textureLod(tHm,u,4.).r,c=textureLod(tHm,u,6.).r;
+  /* even at the foot of tall towers some sky and a lot of light off the opposite walls arrives */return .46+.54/(1.+max(0.,a-p.y)/20.+max(0.,b-p.y)/38.+max(0.,c-p.y)/100.);}
+vec3 dynL(vec3 p,vec3 n){vec3 s=vec3(0.);for(int i=uZ;i<4;i++){vec3 d=uL[i].xyz-p;float r=dot(d,d);s+=uLc[i]*(.25+.75*max(dot(n,d)*inversesqrt(r+1.),0.))/(r+uL[i].w*uL[i].w);}return s;}
+vec3 bounce(){return .16*(uSunC*max(uSun.y,0.)+uAmb);}
+/* light a matte surface */
+vec3 litv(vec3 alb,vec3 p,vec3 n,float ao,float v){vec3 a=mix(uSide*1.5,uAmb,n.y*.5+.5)*ao+bounce()*(.5-.5*n.y)*.8*ao;
+  a+=uSunC*vec3(1.05,.97,.84)*(.03+.035*(1.-abs(n.y)))*ao*smoothstep(.02,.35,uSun.y+.1);vec3 st=vec3(1.,.62,.3)*.05*uNt*uNt*exp(-max(p.y-4.,0.)/11.)*(1.-n.y*.4);
+  return alb/PI*(uSunC*max(dot(n,uSun),0.)*v+a+bounce()*.25*ao+dynL(p,n))+alb*st;}
+vec3 lit(vec3 alb,vec3 p,vec3 n,float ao){return litv(alb,p,n,ao,sunVis(p,n));}
+/* march a ray through the city height field: distance to the first building, or -1 */
+float traceCity(vec3 ro,vec3 rd,float mx,int N){float t=9.,pt=0.;for(int i=uZ;i<N;i++){vec3 p=ro+rd*t;if(p.y>640.||t>mx)return-1.;vec2 u=huv(p.xz);if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return-1.;float h=textureLod(tHm,u,0.).r;if(h>5.&&p.y<h){for(int k=uZ;k<4;k++){float m=.5*(pt+t);vec3 q=ro+rd*m;if(q.y<textureLod(tHm,huv(q.xz),0.).r)t=m;else pt=m;}return t;}pt=t;t+=N<20?max(8.,t*.23):max(5.,t*.055);}return-1.;}
+vec3 cityHit(vec3 p,vec3 rd){vec2 c=floor(p.xz/26.);float a=h1(c);float s=uSunC.g<1e-6?0.:smoothstep(-2.,6.,p.y-TSH(huv(p.xz-rd.xz*8.)).r);
+  float f=clamp(dot(-normalize(rd.xz+1e-4),normalize(uSun.xz)),0.,1.);vec3 alb=mix(vec3(.2,.22,.25),vec3(.5,.47,.43),a);
+  float w=step(.5,fract(p.y/3.6))*step(.35,fract((p.x+p.z)/4.));float li=step(1.-.42*uNt,h1(floor(vec2((p.x+p.z)/4.,p.y/3.6))+c));
+  return alb*(1.-.45*w)/PI*(uSunC*f*s*.9+uSide*1.6)+vec3(1.,.74,.46)*w*li*.05*uNt*uNt;}
+`;
+const VG =
+  G.glsl.slice(G.glsl.indexOf('float h1('), G.glsl.indexOf('float gL=-9.')) +
+  `float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+`;
+const VH = 'uniform vec3 uCam;uniform float uT,uNt,uHaze;\n' + VG;
+const MATS = [];
+G.mat = (vs, fs, o = {}) => {
+  const m = new THREE.ShaderMaterial({
+    vertexShader: VH + vs,
+    fragmentShader: 'precision highp float;precision highp int;\n' + G.glsl + fs,
+    uniforms: { ...G.u, ...(o.u || {}) },
+    side: o.side ?? THREE.FrontSide,
+    defines: o.d || {},
+    transparent: !!o.tr,
+    depthWrite: o.dw ?? !0,
+    polygonOffset: !!o.po,
+    polygonOffsetFactor: o.po || 0,
+    polygonOffsetUnits: (o.po || 0) * 4,
+    vertexColors: !!o.vc,
+  });
+  MATS.push(m);
+  return m;
+};
