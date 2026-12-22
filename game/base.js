@@ -7,10 +7,18 @@ const G = { q: {}, u: {}, t: 0 };
     { n: 'high', hm: 4096, lod: 7000, rad: 16500, cloud: 0.4, cs: 44, trees: 3200, msaa: 4, dpr: 1.25, bl: 6 },
     { n: 'ultra', hm: 8192, lod: 11000, rad: 16500, cloud: 0.5, cs: 64, trees: 5500, msaa: 4, dpr: 2, bl: 7 },
   ];
-  // Start at High on a fresh browser. Explicit presets and saved choices win.
+  // On a fresh browser strong desktop cards start at Ultra, everything else at High. Explicit presets and saved choices win.
   let lv = 1;
   try {
-    lv = +(localStorage.getItem('tk-q') ?? 1);
+    const kept = localStorage.getItem('tk-q');
+    if (kept !== null) lv = +kept;
+    else {
+      const g = document.createElement('canvas').getContext('webgl2'),
+        x = g?.getExtension('WEBGL_debug_renderer_info'),
+        n = g ? String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : '';
+      g?.getExtension('WEBGL_lose_context')?.loseContext();
+      if (/RTX (30[789]0|40|50)|RX (6[89]|7[89]|90)\d\d|M\d+ (Max|Ultra)/.test(n)) lv = 2;
+    }
   } catch {}
   if (qs.has('q')) lv = +qs.get('q');
   G.level = LV[lv] ? lv : 1;

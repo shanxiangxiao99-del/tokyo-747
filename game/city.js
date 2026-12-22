@@ -53,6 +53,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;vec3 p=position,l,n=norma
     Surfaces.glsl +
     Sg.glsl +
     `
+`+Rm.shat+`
+#ifndef HOUSE
+`+Rm.glsl+`
+#endif
 varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;uniform vec4 uNeon[8];
 #ifdef PIECE
 varying vec3 vH;varying vec3 vQ;flat varying vec4 vJ;flat varying float vCut;
@@ -152,7 +156,7 @@ void main(){
   if(dt>.05&&w>.01&&gr<.5&&D<900.){vec3 T=normalize(cross(vec3(0,1,0),n));float s1=dot(dpx,T)*dux<0.?-1.:1.;vec2 pv=vec2(dot(V,T)*s1,V.y)/max(-dot(V,n),.2)*(gl>.9?.16:.34);vec2 f2=abs(fm+pv)-hf;jam=step(0.,max(f2.x,f2.y))*dt*smoothstep(900.,500.,D);a=mix(a,a*.62,jam*w);w*=1.-jam;}
   if(w>.002){
    vec3 N2=normalize(n+(vec3(h2(c+sd),cr)-.5)*.02*nr+(vec3(vn(vP.xz*.35+vP.y*.2),vn(vP.yx*.3),.5)-.5)*.012*gl);vec3 R=reflect(V,N2);
-   float ndv=max(dot(-V,N2),0.),F=mix(mix(.06,r2>.52&&r2<.72?.62:.42,gl),1.,pow(1.-ndv,5.)),ht=-1.;
+   float rk=vF>3.5?0.:(1.-smoothstep(430.,680.,D))*smoothstep(1.,.4,max(px.x,px.y));float ndv=max(dot(-V,N2),0.),F=mix(mix(mix(.06,r2>.52&&r2<.72?.62:.42,gl),mix(.05,r2>.52&&r2<.72?.24:.13,gl),rk),1.,pow(1.-ndv,5.)),ht=-1.;
    vec3 env,Rs=vec3(R.x,max(R.y,.01),R.z);
 #ifdef TRACE
    if(D<1500.&&gl>.3&&nr>.2)ht=traceCity(vP+n*7.,R,900.,TRACE);
@@ -160,33 +164,32 @@ void main(){
    float sm=R.y<0.?smoothstep(-.12,0.,R.y)*.4:mix(clamp(ao*1.25,0.,1.),1.,smoothstep(.05,.5,R.y));env=mix(mix(vec3(.3),a,.4)/PI*(uSide*1.3+uSunC*.12),skyL(Rs),sm);if(ht>0.)env=mix(env,cityHit(vP+R*ht,R),smoothstep(1500.,950.,D)*smoothstep(.2,.5,nr));
    float rs=max(dot(R,uSun),0.);env+=uSunC*sv*(pow(rs,2600.)*90.+pow(rs,180.)*2.2*gl);
    vec3 inn=vec3(.03,.032,.034)*(uSide+uAmb)*.35*(.5+cr);
-   float cur=step(.5,h1(c+sd+31.))*step(st,2.6);float cw=st<1.5?step(abs(fract(q.x*2.)-.5),.2+.3*cr):1.;inn=mix(inn,mix(vec3(.36,.34,.3),vec3(.3,.33,.36),h1(c+sd+3.))/PI*(uSide*1.3+uSunC*max(dot(n,uSun),0.)*sv*.5)*.6,cur*.8*cw);
+   vec3 Ein=(uSide*1.3+uAmb*.35+uSunC*(.05+.1*max(dot(n,uSun),0.)*sv))/PI;float cur=step(mix(.5,.74,rk),h1(c+sd+31.))*step(st,2.6);float cw=st<1.5?step(abs(fract(q.x*2.)-.5),.2+.3*cr):1.;inn=mix(inn,mix(vec3(.36,.34,.3),vec3(.3,.33,.36),h1(c+sd+3.))/PI*(uSide*1.3+uSunC*max(dot(n,uSun),0.)*sv*.5)*.6,cur*.8*cw);
    inn*=1.-.6*dt*smoothstep(hf.y-.45,hf.y,fm.y)*(1.-gl);
-   if(st>1.5){float bh=h1(c+sd+29.)*step(.42,h1(c+sd+23.));inn=mix(inn,mix(vec3(.46,.44,.4),vec3(.36,.38,.4),r4)/PI*(uSide*1.3+uSunC*max(dot(n,uSun),0.)*sv*.5)*(.72+.28*pul(fm.y/.09,.6,pxy.y/.09)),.7*dt*step(hf.y*(1.-1.7*bh),fm.y));}
+   float bh=0.;if(st>1.5){bh=h1(c+sd+29.)*step(mix(.42,.72,rk),h1(c+sd+23.))*mix(1.,.6,rk);inn=mix(inn,mix(vec3(.46,.44,.4),vec3(.36,.38,.4),r4)/PI*(uSide*1.3+uSunC*max(dot(n,uSun),0.)*sv*.5)*(.72+.28*pul(fm.y/.09,.6,pxy.y/.09)),.7*dt*step(hf.y*(1.-1.7*bh),fm.y));}
    /* lights on: per room in homes, per floor in offices, with a ray-cast room behind near windows */
    float oc=min(.25+1.8*r2*r3,1.15);float p=clamp((st<1.5?.5:mix(.7,.28,step(.5,cf)))*oc,0.,.9),on=mix(p*.85,step(1.-p,st<1.5?cr:mix(cr,cf,.62)),nr);
    vec3 lc=st<1.5?mix(vec3(1.,.66,.36),vec3(1.,.88,.7),h1(c+sd+5.)):mix(vec3(1.,.8,.55),vec3(.93,.96,1.),step(.62,r4));float li=on*uNt*(st<1.5?.17:.22)*(.55+.9*h1(c+sd+17.));
-   if(D<900.&&li>0.&&gr<.5){vec3 T=normalize(cross(vec3(0,1,0),n));vec3 d=vec3(dot(V,T),V.y,max(-dot(V,n),.02));if(dot(dpx,T)*dux<0.)d.x=-d.x;vec3 P0=vec3(fract(q.x*.5)*bw*2.,fract(q.y)*fh,0.),S=vec3(bw*2.,fh,5.5);vec3 t3=vec3(((d.x>0.?S.x:0.)-P0.x)/d.x,((d.y>0.?S.y:0.)-P0.y)/d.y,S.z/d.z);float t=min(t3.x,min(t3.y,t3.z));vec3 hp=P0+d*t;
+   if(D<900.&&li>0.&&gr<.5&&rk<.99){vec3 T=normalize(cross(vec3(0,1,0),n));vec3 d=vec3(dot(V,T),V.y,max(-dot(V,n),.02));if(dot(dpx,T)*dux<0.)d.x=-d.x;vec3 P0=vec3(fract(q.x*.5)*bw*2.,fract(q.y)*fh,0.),S=vec3(bw*2.,fh,5.5);vec3 t3=vec3(((d.x>0.?S.x:0.)-P0.x)/d.x,((d.y>0.?S.y:0.)-P0.y)/d.y,S.z/d.z);float t=min(t3.x,min(t3.y,t3.z));vec3 hp=P0+d*t;
      float sh=t==t3.y?(d.y>0.?.9+2.4*step(abs(fract(hp.x/2.4)-.5),.09):.34):t==t3.z?.75-.3*step(hp.y,1.1)*step(.4,h1(floor(hp.xx*1.3)+c)):.5;li*=mix(sh,1.,smoothstep(500.,900.,D))/(1.+t*.05);}
    if(gr>.5){li=uNt*.24*step(.45,ur);lc=mix(vec3(1.,.8,.55),vec3(.95,.97,1.),h1(vec2(uc,sd+6.)));}
+   vec3 raw=inn;
+   if(rk>0.){vec3 T=normalize(cross(vec3(0,1,0),n));if(dot(dpx,T)*dux<0.)T=-T;vec3 dl=vec3(dot(V,T),V.y,max(-dot(V,n),.02));
+#ifdef PIECE
+    {vec3 e=normalize(vH-vE);dl=vF>1.5?vec3(e.z,e.y,vF<2.5?-e.x:e.x):vec3(e.x,e.y,vF<.5?-e.z:e.z);}
+#endif
+    float H=gr>.5?4.3:fh,W=st<1.5?bw*2.:gr>.5?10.4:st<2.5?max(bw*2.,5.):9.+floor(h1(vec2(c.y,sd+41.))*3.)*3.,rh=h1(vec2(c.y+floor(u/W)*7.,sd+43.)),ty=gr>.5?(st<1.5&&ur>.5?4.:5.):st<1.5?4.:rh<.62?0.:rh<.75?1.:rh<.9?2.:3.;
+    float o2=step(1.-p,h1(vec2(c.y*3.1+floor(u/W)*7.3,sd+51.)));vec3 lp2=lc*(uNt*.42*(gr>.5?1.:st<1.5?on:mix(on,o2,.9))*(.6+.8*h1(c.yy+sd+17.))+.085*dot(Ein,vec3(.34)));
+    raw=room(vec2(u,gr>.5?v:v-c.y*fh),dl,H,W,h1(vec2(c.y,sd+47.))*61.,ty,Ein,uSunC*sv/PI,vec3(dot(uSun,T),uSun.y,-dot(uSun,n)),lp2)*(1.-soot*.9);
+    /* blinds and curtains hang in front of it */float cv=max(cur*.8*cw*step(st,2.6),st>1.5?.8*dt*step(hf.y*(1.-1.7*bh),fm.y)*step(.01,bh):0.)*(1.-step(.5,gr));inn=mix(inn,mix(raw*mix(vec3(1.),tint,.45*gl),inn,cv),rk);li*=1.-rk;}
 #ifdef TK_SURFACE
-   // Sunlit floor and darker ceiling behind nearby office glazing. Project
-   // the sightline in metres so the recess moves with the viewer.
-   if(gl>.3 && D<750. && gr<.5 && dt>.01){
-     float depth=min(4.2,1.6/max(ndv,.15));
-     float h=fract((v+V.y*depth)/fh);
-     float floorLit=(1.-smoothstep(.12,.4,h))*max(dot(n,uSun),0.)*sv;
-     float reveal=smoothstep(.0,.12,h)*(1.-smoothstep(.84,1.,h));
-     vec3 room=inn*(.56+.42*reveal)+uSunC*vec3(.079,.063,.046)*floorLit;
-     inn=mix(inn,room,dt*(1.-smoothstep(360.,750.,D)));
-   }
    // Slight panel-to-panel variation without adding any new ray marches.
    F=clamp(F*(1.+(cr-.5)*.16*nr*gl),0.,1.);
    env*=mix(vec3(1.),vec3(.86,.96,1.04),gl*.55*(1.-uNt));
 #endif
    gc=mix(env*tint*F+inn*(1.-F),vec3(.004),soot*.95)+lc*li*(1.-soot);
    /* blown-out windows around an impact */
-   float bk=0.;for(int i=uZ;i<uImpN;i++)bk=max(bk,1.-length(vP-uImp[i].xyz)/(uImp[i].w*3.4));if(bk>0.&&h1(c+sd+61.)<bk*1.7){float sh=step(.55,vn(vec2(u*2.3,v*2.3)+sd)+max(abs(fm.x)/hf.x,abs(fm.y)/hf.y)*.35-.2);gc=mix(vec3(.004)+lc*li*.5,gc,sh);}
+   float bk=0.;for(int i=uZ;i<uImpN;i++)bk=max(bk,1.-length(vP-uImp[i].xyz)/(uImp[i].w*3.4));if(bk>0.&&h1(c+sd+61.)<bk*1.7){vec3 q=shat(fm,hf,h1(c+sd+71.)*97.,clamp(bk*.9,.05,1.),max(pxy.x,pxy.y));vec3 op=max(raw,Ein*.035)*(1.-soot*.8)+lc*li*.5;gc=mix(gc,op,q.x)+Ein*vec3(.8,1.,.95)*(q.y*.16+q.z*.3)*(1.-soot);}
   }
   /* neon districts */
   if(st<5.5&&v<46.){float nz=0.;for(int i=uZ;i<8;i++)nz=max(nz,uNeon[i].w*(1.-length(vP.xz-uNeon[i].xy)/uNeon[i].z));if(nz>0.){vec2 g=vec2(u/5.2,v/7.),k=floor(g);if(h1(k+sd*.3+3.)<nz*step(3.,v)){vec2 f=fract(g);float b=step(.08,f.x)*step(f.x,.92)*step(.12,f.y)*step(f.y,.9);float ka=h1(k+sd+8.);vec3 nc=vivid(ka);nc=mix(vec3(dot(nc,vec3(.33)))*.8,nc,.12+.88*uNt);vec2 q=vec2((f.x-.5)*fs*5.2/4.1+.5,.5-(f.y-.51)*7./1.03);vec2 dq=vec2(.2439*fs,.9709);vec2 tx=sgg(32.+floor(h1(k+sd+21.)*31.99),q,vec2(dFdx(u)*dq.x,-dFdx(v)*dq.y),vec2(dFdy(u)*dq.x,-dFdy(v)*dq.y));float lt=max(tx.r,tx.g*.8);vec3 ink=dot(nc,vec3(.3,.6,.1))>.45?vec3(.03):vec3(1.);b*=step(vL.w,75.);vec3 bc=mix(nc,ink,lt);a=mix(a,bc*.45,b);w*=1.-b;em=mix(em,bc*uNt*(.75+.3*sin(uT*3.+ka*40.)*step(.85,ka)),b*(1.-soot));}}}

@@ -135,7 +135,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
 `;
   const INW = `
 #ifdef PIECE
-  if(vTy>3.5&&vTy<4.5){if(vJ.x>1.5){float w2=st>3.5&&st<5.5?step(abs(fract(q.x)-.5),.47)*step(abs(fract(q.y)-.52),.41)*inb:w;if(w2>.5)discard;}else if(w>.5&&h1(c+sd+61.)<vJ.x){float sh=step(.6,vn(vec2(u*2.3,v*2.3)+sd)+max(abs(fm.x)/hf.x,abs(fm.y)/hf.y)*.42-.2);if(sh<.5)discard;}
+  if(vTy>3.5&&vTy<4.5){if(vJ.x>1.5){float w2=st>3.5&&st<5.5?step(abs(fract(q.x)-.5),.47)*step(abs(fract(q.y)-.52),.41)*inb:w;if(w2>.5)discard;}else if(w>.5&&h1(c+sd+61.)<vJ.x*1.15){vec3 q=shat(fm,hf,h1(c+sd+71.)*97.,clamp(vJ.x*.95,.1,1.),max(pxy.x,pxy.y));if(q.x>.5)discard;gc+=(uSide*1.3+uAmb*.35)/PI*vec3(.8,1.,.95)*(q.y*.16+q.z*.3)*(1.-soot);}
    if(vCut>1.5&&vCut<2.5){a=vec3(.56,.55,.51)*(.85+.2*fb(vec2(u,v)));aom=.6;em*=0.;gc=mix(skyL(normalize(vec3(V.x,abs(V.y)+.05,V.z)))*.7,vec3(.04),.25);}}
 #endif
 `;
