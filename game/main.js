@@ -367,6 +367,11 @@
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
     for (const e of document.querySelectorAll('[data-k]')) e.textContent = t[e.dataset.k];
     $('oQ').textContent = t.q + '：' + t.qs[G.level];
+    $('oLook').hidden = !G.level;
+    $('oLook').textContent = lang === 'zh'
+      ? (G.enhanced ? '画面：增强' : '画面：原版')
+      : (G.enhanced ? 'Look: Enhanced' : 'Look: Original');
+    $('oLook').title = t.reload;
     $('oSky').textContent = t.sky + '：' + t.skies[skyI];
     $('oAst').textContent = t.ctl + '：' + t.ctls[S.gta ? 0 : 1];
     $('oSmk').textContent = t.smk + '：' + t.smks[G.smkI];
@@ -408,13 +413,18 @@
       gone = !0;
       const k = +G.load('tk-lost', 0) + 1;
       G.save('tk-lost', k);
-      if (k === 2 || k === 3) G.save('tk-q', Math.max(1, G.level - 1));
+      const retry = new URL(location.href);
+      if (k === 2 || k === 3) {
+        const lower = Math.max(0, G.level - 1);
+        G.save('tk-q', lower);
+        retry.searchParams.set('q', lower);
+      }
       Snd.mute();
       $('hud').hidden = $('menu').hidden = $('card').hidden = !0;
       $('load').hidden = !1;
       bar(0);
       $('loadT').textContent = k < 2 ? L().gpu : k < 4 ? L().gpu2 : L().gpu3;
-      if (k < 4) setTimeout(() => location.reload(), 1600 + k * 1200);
+      if (k < 4) setTimeout(() => location.replace(retry), 1600 + k * 1200);
       else {
         G.save('tk-lost', 0);
         $('load').onclick = () => location.reload();
@@ -429,7 +439,7 @@
     G.setSky(skyI);
     Pl.before();
     Pl.terminals();
-    const tr = await City.load(bar);
+    const [tr] = await Promise.all([City.load(bar), Surfaces.load()]);
     City.build(tr);
     bar(0.7);
     await new Promise((r) => setTimeout(r));
@@ -451,7 +461,9 @@
     scene.add(jet);
     sun = new THREE.DirectionalLight(0xffffff, 1);
     sun.castShadow = !0;
-    sun.shadow.mapSize.set(G.level ? 4096 : 1024, G.level ? 4096 : 1024);
+    // The moving shadow covers 96 m. High keeps ~4.7 cm/texel on the aircraft.
+    const shadowSize = G.enhanced && G.level === 1 ? 2048 : G.level ? 4096 : 1024;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
     Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 9000 });
     sun.shadow.bias = -0.0003;
     sun.shadow.normalBias = 0.1;
@@ -2647,17 +2659,22 @@
     $('slow').blur();
     setSlow((Math.max(0, slow) + 1) % 4);
   };
-  $('oQ').onclick = () => {
-    const l = (G.level % 2) + 1;
-    G.save('tk-q', l);
+  const reloadGraphics = (u) => {
     $('note').textContent = L().reload;
-    setTimeout(() => {
-      const u = new URL(location.href);
-      if (u.searchParams.has('q')) {
-        u.searchParams.delete('q');
-        location.replace(u);
-      } else location.reload();
-    }, 500);
+    setTimeout(() => location.replace(u), 350);
+  };
+  $('oQ').onclick = () => {
+    const l = (G.level + 1) % 3;
+    G.save('tk-q', l);
+    const u = new URL(location.href);
+    u.searchParams.set('q', l);
+    reloadGraphics(u);
+  };
+  $('oLook').onclick = () => {
+    const u = new URL(location.href);
+    if (G.enhanced) u.searchParams.set('look', 'original');
+    else u.searchParams.delete('look');
+    reloadGraphics(u);
   };
   $('oSky').onclick = nextSky;
   $('oAst').onclick = () => {
@@ -3204,7 +3221,10 @@
     hemi.color.setRGB(...u.uAmb.value.toArray());
     hemi.groundColor.setRGB(...u.uSide.value.toArray()).multiplyScalar(0.7);
     hemi.intensity = 0.5;
-    sun.castShadow = u.uSunC.value.y > 1e-5;
+    // Keep the warmed Three.js shader variant across weather transitions.
+    // With zero sunlight there is no need to redraw the shadow map.
+    const directSun = u.uSunC.value.y > 1e-5;
+    sun.shadow.autoUpdate = directSun;
     Fx.envStep(sun.target.position, !1);
     if (Fx.envNew) {
       scene.environment = Fx.envTex;
@@ -3214,7 +3234,7 @@
     if (sun.shadow.map) {
       u.tPs.value = sun.shadow.map.texture;
       u.uPsM.value = sun.shadow.matrix;
-      u.uPsOn.value = sun.castShadow ? 1 : 0;
+      u.uPsOn.value = directSun ? 1 : 0;
     }
     const ck = camI === 1 && S.alive && mode !== 'menu';
     if (S.alive) {
@@ -3321,6 +3341,7 @@
       w = PF.worst;
     return [
       '版本 20  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
       '每帧 ' + PF.txt,

@@ -7,13 +7,15 @@ const G = { q: {}, u: {}, t: 0 };
     { n: 'high', hm: 4096, lod: 7000, rad: 16500, cloud: 0.4, cs: 44, trees: 3200, msaa: 4, dpr: 1.25, bl: 6 },
     { n: 'ultra', hm: 8192, lod: 11000, rad: 16500, cloud: 0.5, cs: 64, trees: 5500, msaa: 4, dpr: 2, bl: 7 },
   ];
-  let lv = 2;
+  // Start at High on a fresh browser. Explicit presets and saved choices win.
+  let lv = 1;
   try {
-    lv = +(localStorage.getItem('tk-q') ?? 2);
+    lv = +(localStorage.getItem('tk-q') ?? 1);
   } catch {}
   if (qs.has('q')) lv = +qs.get('q');
-  G.level = lv;
-  G.q = LV[lv] || LV[2];
+  G.level = LV[lv] ? lv : 1;
+  G.q = LV[G.level];
+  G.enhanced = G.level > 0 && qs.get('look') !== 'original';
   /* how much smoke and dust: 0 almost none, 1 little, 2 as in real life */
   G.SMK = [0.06, 0.32, 1];
   G.smkI = 0;
@@ -320,10 +322,12 @@ Object.assign(G.u, {
   tGd: { value: null },
   uGd: { value: V4() },
 });
+const skyCache = new Map();
 G.setSky = (i) => {
   const p = G.sky.presets[i],
-    r = G.sky.compute(p),
+    r = skyCache.get(p) || G.sky.compute(p),
     u = G.u;
+  skyCache.set(p, r);
   G.skyI = i;
   G.skyP = p;
   G.sky.tex.image.data.set(r.h16);
@@ -344,6 +348,8 @@ G.setSky = (i) => {
     u.uSide.value.set(...gr(r.side)).multiplyScalar(k);
   }
   u.uHaze.value = (p.fog || p.haze) * 0.5;
+  // Keep the distance cue, but let mid-distance buildings stand out in clear air.
+  if (G.enhanced && !p.rain && p.el > 0 && p.nt < 1) u.uHaze.value *= 0.81;
   u.uNt.value = p.nt;
   u.uCov.value = p.cov;
   G.expo = p.expo;

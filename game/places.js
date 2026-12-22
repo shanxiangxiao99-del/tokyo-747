@@ -1175,6 +1175,7 @@ const Pl = { trains: [], lights: [], ships: [] };
     const ang = Math.atan2(uz, ux);
     const fs =
       VCOM +
+      Surfaces.glsl +
       `uniform vec4 uR[4];uniform vec4 uRd[4];uniform vec4 uO;
   float bx(float d,float h,float px){return clamp((h+px*.5-abs(d))/px,0.,1.)*min(1.,2.*h/px);}
   void main(){vec2 p=vP.xz;float px=max(length(fwidth(p))*.7,1e-3),mid=FB(p,.03),D=length(vP-uCam);vec3 up=vec3(0,1,0);gL=log2(px);
@@ -1182,6 +1183,18 @@ const Pl = { trains: [], lights: [], ships: [] };
    vec2 d=p-uO.xy,ax=uO.zw,q=vec2(dot(d,ax),dot(d,vec2(-ax.y,ax.x)));
    vec3 con=vec3(.3,.295,.28)*(.82+.3*mid);con*=1.-.22*max(bx(fract(q.x/7.5)*7.5-3.75-3.6,.05,px),bx(fract(q.y/7.5)*7.5-3.75-3.6,.05,px));con*=1.-.3*smoothstep(.55,.8,FB(p+40./.05,.05));
    vec3 asp=vec3(.082,.083,.086)*(.85+.35*mid);float tw=0.,cl=0.,ed=0.;
+#ifdef TK_SURFACE
+   vec2 mp=vec2(p.x,-p.y);
+   vec4 tar=surfaceMap(tAsphalt,mp,6.,px);
+   vec4 slab=surfaceMap(tConcrete,mp,7.5,px);
+   float field=surfaceMap(tTurf,mp,8.,px).r;
+   // A second footprint breaks up repetition on long, oblique views down the runway.
+   float bed=surfaceMap(tAsphalt,mat2(.8,.6,-.6,.8)*mp,39.,px).r;
+   float grain=(.38+.62*tar.r)*(.79+.21*bed);
+   asp*=grain;
+   con*=.4+.6*slab.r;
+   a*=.53+.47*field;
+#endif
    for(int k=uZ;k<4;k++){float b=k==0?-625.:k==1?-520.:k==2?520.:625.;float e=abs(q.y-b),on=step(abs(q.x),1560.);tw=max(tw,on*(1.-smoothstep(14.,14.+px,e)));cl=max(cl,on*bx(e,.12,px));ed=max(ed,on*bx(e-12.8,.1,px));}
    for(int k=uZ;k<6;k++){float x=-1450.+580.*float(k);float s=step(520.,abs(q.y))*step(abs(q.y),850.);float e=abs(q.x-x-(abs(q.y)-520.)*(k%2==0?.35:-.35));tw=max(tw,s*(1.-smoothstep(13.,13.+px,e)));cl=max(cl,s*bx(e,.12,px));}
    a=mix(a,asp,tw);
@@ -1192,9 +1205,23 @@ const Pl = { trains: [], lights: [], ships: [] };
     vec2 oi=vec2(sx,g-262.);a*=1.-.35*smoothstep(.55,.8,FB(p,.3))*exp(-dot(oi,oi)/900.)*st;
     if(g<96.){a=asp*1.1;a=mix(a,vec3(.58),bx(abs(g-60.)-7.,.08,px)+bx(g-60.,.08,px)*step(fract(q.x/8.),.5));}}
    a=mix(a,vec3(.66,.5,.05),clamp(cl+ed*tw,0.,1.));
+#ifdef TK_SURFACE
+   float paved=max(ap,tw);
+   vec4 matInfo=mix(tar,slab,ap);
+#endif
    for(int i=uZ;i<4;i++){vec2 k=p-uR[i].xy,u=uR[i].zw;float s=dot(k,u),t=dot(k,vec2(-u.y,u.x)),L=uRd[i].x,Wd=uRd[i].y;float as=abs(s),at=abs(t);if(as>L+75.||at>Wd+16.)continue;
     float in1=1.-smoothstep(Wd+7.5,Wd+7.5+px,at);vec3 r=vec3(.088,.088,.09)*(.82+.3*FB(p,.06))*(.9+.18*bx(fract(t/6.)*6.-3.,.1,px));r*=1.-.12*step(.5,vn(vec2(s*.02,t*.4)));
-    float fr=L-as;float rub=exp(-pow((fr-420.)/260.,2.))*exp(-pow((at-5.5)/3.6,2.))*(.6+.6*vn(vec2(s*.05,t*3.)));r=mix(r,vec3(.022),clamp(rub,0.,.82));
+    float fr=L-as;
+#ifdef TK_SURFACE
+    paved=max(paved,in1);
+    matInfo=mix(matInfo,tar,in1);
+    r*=grain;
+    vec2 tyre=vec2((fr-420.)/260.,(at-5.5)/3.6);
+    float rub=exp(-dot(tyre,tyre))*(.6+.6*vn(vec2(s*.05,t*3.)));
+#else
+    float rub=exp(-pow((fr-420.)/260.,2.))*exp(-pow((at-5.5)/3.6,2.))*(.6+.6*vn(vec2(s*.05,t*3.)));
+#endif
+    r=mix(r,vec3(.022),clamp(rub,0.,.82));
     float w=0.;float wear=.55+.45*smoothstep(.25,.6,FB(p,.5));
     if(as<L){w=max(w,bx(at-Wd+.9,.45,px));w=max(w,bx(at,.45,px)*step(fract(s/50.),.6)*step(90.,fr));
      w=max(w,step(6.,fr)*step(fr,36.)*step(1.8,at)*step(at,Wd-2.)*clamp((bx(fract((at-1.8)/3.4)*3.4-.9,.9,px)),0.,1.));
@@ -1202,8 +1229,25 @@ const Pl = { trains: [], lights: [], ships: [] };
     else{w=0.;r=mix(r,vec3(.6,.45,.05),bx(abs(fract((as-L-at*.9)/18.)*18.-9.),.8,px)*.8*step(as,L+60.));}
     r=mix(r,vec3(.62)*wear,w*wear);a=mix(a,r,in1);}
    float bk=burnt(vP);a=mix(a,vec3(.03,.028,.026)*(.7+.6*fb(p*1.7)),bk*.88);
+#ifdef TK_SURFACE
+   vec3 eye=normalize(uCam-vP);
+   vec2 slope=matInfo.gb*mix(.31,.095,uWet)*paved;
+   vec3 bump=normalize(vec3(slope.x,1.,-slope.y));
+   if(uWet>0.){
+     float puddle=smoothstep(.48,.62,FB(p,.05)+(VN(p,.6)-.5)*.1+.13*(.8-matInfo.a))*paved;
+     a*=mix(1.,mix(.69,.39,max(puddle,paved*.35)),uWet);
+     bump=normalize(mix(bump,up,puddle*.8));
+     vec3 sky=reflect(-eye,bump);
+     float f=.023+.977*pow(1.-clamp(dot(eye,bump),0.,1.),5.);
+     em+=skyL(vec3(sky.x,max(.01,sky.y),sky.z))*f*mix(.09,1.,max(puddle,paved*.46))*uWet;
+   }
+   vec3 color=paveLight(a,vP,bump,eye,skyAO(vP,up),matInfo.a,paved*(1.-bk));
+   gl_FragColor=vec4(aerial(color+em,uCam,vP),1.);
+#else
    if(uWet>0.){vec3 V=normalize(vP-uCam);float pv=step(a.g,a.r*1.1+.02),pu=smoothstep(.5,.6,FB(p,.05)+(VN(p,.6)-.5)*.1)*pv;a*=mix(1.,mix(.7,.42,max(pu,pv*.4)),uWet);em+=skyL(vec3(V.x,-V.y,V.z))*(.02+.98*pow(1.-max(-V.y,0.),5.))*mix(.12,1.,max(pu,pv*.55))*uWet;}
-   gl_FragColor=vec4(aerial(lit(a,vP,up,skyAO(vP,up))+em,uCam,vP),1.);}`;
+   gl_FragColor=vec4(aerial(lit(a,vP,up,skyAO(vP,up))+em,uCam,vP),1.);
+#endif
+  }`;
     const m = G.mat(gvs, fs, {
       po: -2,
       side: THREE.DoubleSide,

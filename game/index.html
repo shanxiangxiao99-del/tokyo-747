@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>东京 747</title>
 <meta name="claude:search" content="A realistic 3D flight simulator of a four-engine 747 jumbo jet over Tokyo, for computers (东京 747). Built on real coastline, rail and Haneda runway data with Tokyo Tower, Skytree and Rainbow Bridge. Take off, tour the city, fly the approach, handle an engine fire, with cockpit view, ground proximity voice alarms, volumetric clouds, parts that break off and large explosions. Also: 飞行模拟器, 波音 747 游戏, flight sim, crash physics.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=Noto+Serif+SC:wght@900&display=swap">
+<link rel="icon" href="data:,">
 <style>
 :root{color-scheme:dark;--ink:#f3f6f7;--deep:#0b1720;--red:#e8324f;--glass:#0b1720c7}
 *{box-sizing:border-box;min-width:0}
@@ -70,6 +70,10 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #ang{display:flex;pointer-events:auto;background:#0a1218c4;border-radius:12px;padding:4px;box-shadow:0 4px 18px #0006}#ang[hidden]{display:none}#ang button{position:relative;min-width:50px;min-height:42px;padding:4px 12px;border-radius:9px;background:none;font-size:15px;transition:background .15s,color .15s}#ang button:hover{background:#ffffff22}#ang [aria-pressed=true]{background:#f3f6f7;color:var(--deep);font-weight:700}#ang button:nth-child(4),#ang button:nth-child(8),#ang button:nth-child(10){margin-left:9px}#ang button:nth-child(4)::before,#ang button:nth-child(8)::before,#ang button:nth-child(10)::before{content:"";position:absolute;left:-5px;top:11px;bottom:11px;width:1px;background:#ffffff38}#card:not(.mini) #ang{display:none}#ping{position:fixed;width:44px;height:44px;margin:-22px;border:3px solid #fff;border-radius:50%;pointer-events:none;z-index:3;animation:ping .6s ease-out both}@keyframes ping{0%{transform:scale(.25);opacity:1}100%{transform:scale(1.15);opacity:0}}
 #ct{position:fixed;inset:0;pointer-events:none;z-index:2}#ct canvas{position:absolute;right:20px;top:70px;width:min(350px,27vw);height:auto;border-radius:4px}#ct .cta{position:absolute;left:20px;top:18px;width:min(330px,40vw);display:grid;gap:10px;padding:14px;border-radius:4px;background:var(--glass);pointer-events:auto}#ct button{min-height:40px;padding:4px 12px;border-radius:4px;background:#24394a;font-size:15px}#ct button:hover{background:#34506a}#ct .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ct .seg [aria-pressed=true]{background:#f3f6f7;color:var(--deep);font-weight:700}#ct .rg{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;font-size:15px}#ct .rg b{justify-self:end;font-size:19px}#ct .rg input{grid-column:1/-1;width:100%;accent-color:var(--red);height:26px}#ct .tg{display:flex;flex-wrap:wrap;gap:6px}#ct .go2{min-height:50px;background:var(--red);font-weight:700;font-size:18px}#ct .go2:hover{background:#ff4865}
 @media(max-width:760px){#task{bottom:auto;top:66px;max-width:90vw}#toast{top:130px}}
+/* Keep flight mode buttons accessible when comparing frame times. */
+body:has(#menu:not([hidden])) #perf{left:auto;right:16px;pointer-events:none}
+body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
+@media(max-width:860px){body:has(#menu:not([hidden])) #perf{max-width:42vw;opacity:.84}}
 </style>
 <div id="hurt" aria-hidden="true"></div><i id="ping" hidden></i>
 <div id="perf" hidden><pre></pre><button></button></div>
@@ -89,11 +93,41 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
   <button class="go" id="m_race"><b data-k="race"></b><span data-k="race2"></span></button>
   <button class="go" id="m_test"><b data-k="test"></b><span data-k="test2"></span></button>
   <label class="vol m"><span data-k="vol"></span><input type="range" min="0" max="100" step="1" aria-label="音量"><b></b></label>
-  <div class="opts"><button id="oQ"></button><button id="oSky"></button><button id="oAst"></button><button id="oSmk"></button><button id="oTrb"></button><button id="oSnd"></button><button id="oPf"></button><button id="oLang"></button></div>
+  <div class="opts"><button id="oQ"></button><button id="oLook"></button><button id="oSky"></button><button id="oAst"></button><button id="oSmk"></button><button id="oTrb"></button><button id="oSnd"></button><button id="oPf"></button><button id="oLang"></button></div>
   <p id="note"></p><div id="keys"></div><p id="ver">声音素材：FilmCow 音效库，ESC-50 数据集（freesound.org 录音，CC BY-NC）</p>
 </div></div>
 <div id="card" hidden><div role="dialog" aria-labelledby="cT"><h2 id="cT"></h2><p id="cP"></p><div id="ang" hidden></div><div id="tip" hidden></div><div id="rows"></div><div class="btns"><button id="replay" data-k="replay" hidden></button><button id="again"></button><button id="home"></button></div></div></div>
 <script src="three.min.js"></script>
-<script src="base.js"></script><script src="signs.js"></script><script src="city.js"></script><script src="live.js"></script><script src="places.js"></script><script src="fx.js"></script><script src="env.js"></script><script src="jet.js"></script><script src="wreck.js"></script><script src="shards.js"></script><script src="office.js"></script><script src="bldg.js"></script><script src="fluid.js"></script><script src="sim.js"></script><script src="pit.js"></script><script src="hud.js"></script><script src="snd.js"></script><script src="blast.js"></script><script src="cars.js"></script><script src="street.js"></script><script src="roof.js"></script><script src="ground.js"></script><script src="loads.js"></script><script src="rescue.js"></script><script src="struct.js"></script><script src="rain.js"></script><script src="trouble.js"></script><script src="test.js"></script><script src="stunt.js"></script><script src="main.js"></script>
+<script src="base.js?v=b89dfa303a"></script>
+<script src="surfaces.js?v=910acbe01e"></script>
+<script src="signs.js"></script>
+<script src="city.js?v=709c8985df"></script>
+<script src="live.js"></script>
+<script src="places.js?v=3de439e51d"></script>
+<script src="fx.js?v=73a8ff47e3"></script>
+<script src="env.js"></script>
+<script src="jet.js?v=3b81bd09a5"></script>
+<script src="wreck.js"></script>
+<script src="shards.js"></script>
+<script src="office.js"></script>
+<script src="bldg.js"></script>
+<script src="fluid.js"></script>
+<script src="sim.js"></script>
+<script src="pit.js"></script>
+<script src="hud.js"></script>
+<script src="snd.js?v=cd804be643"></script>
+<script src="blast.js"></script>
+<script src="cars.js"></script>
+<script src="street.js"></script>
+<script src="roof.js"></script>
+<script src="ground.js"></script>
+<script src="loads.js"></script>
+<script src="rescue.js"></script>
+<script src="struct.js"></script>
+<script src="rain.js"></script>
+<script src="trouble.js"></script>
+<script src="test.js"></script>
+<script src="stunt.js"></script>
+<script src="main.js?v=56458f07d8"></script>
 </body>
 </html>

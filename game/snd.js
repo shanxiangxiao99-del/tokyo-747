@@ -229,7 +229,9 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
   };
   /* electric and hydraulic drives: a whine that runs up, works, and runs down */
   Snd.servo = (d, f, v) => {
-    if (!ac) return;
+    if (!ac || !Number.isFinite(d) || d <= 0) return;
+    // A small flap correction can finish before the normal 0.35 s attack.
+    const ramp = Math.min(1, d / 0.7);
     const t = ac.currentTime,
       o = ac.createOscillator(),
       o2 = ac.createOscillator(),
@@ -247,13 +249,13 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
       [o2, 2.02],
     ]) {
       q.frequency.setValueAtTime(f * k * 0.6, t);
-      q.frequency.exponentialRampToValueAtTime(f * k, t + 0.35);
-      q.frequency.setValueAtTime(f * k, t + d - 0.3);
+      q.frequency.exponentialRampToValueAtTime(f * k, t + 0.35 * ramp);
+      q.frequency.setValueAtTime(f * k, t + d - 0.3 * ramp);
       q.frequency.exponentialRampToValueAtTime(f * k * 0.55, t + d);
     }
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(v, t + 0.25);
-    g.gain.setValueAtTime(v, t + Math.max(0.3, d - 0.25));
+    g.gain.linearRampToValueAtTime(v, t + 0.25 * ramp);
+    g.gain.setValueAtTime(v, t + d - 0.25 * ramp);
     g.gain.linearRampToValueAtTime(0.0001, t + d);
     o.connect(l);
     o2.connect(l);
@@ -268,7 +270,7 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     n.buffer = b;
     n.loop = !0;
     ng.gain.setValueAtTime(0.0001, t);
-    ng.gain.linearRampToValueAtTime(v * 2.4, t + 0.2);
+    ng.gain.linearRampToValueAtTime(v * 2.4, t + 0.2 * ramp);
     ng.gain.linearRampToValueAtTime(0.0001, t + d);
     n.connect(ng).connect(mas);
     for (const q of [o, o2, n]) {

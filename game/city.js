@@ -50,6 +50,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;vec3 p=position,l,n=norma
 }`;
   const bfs =
     VCOM +
+    Surfaces.glsl +
     Sg.glsl +
     `
 varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;uniform vec4 uNeon[8];
@@ -168,6 +169,21 @@ void main(){
    if(D<900.&&li>0.&&gr<.5){vec3 T=normalize(cross(vec3(0,1,0),n));vec3 d=vec3(dot(V,T),V.y,max(-dot(V,n),.02));if(dot(dpx,T)*dux<0.)d.x=-d.x;vec3 P0=vec3(fract(q.x*.5)*bw*2.,fract(q.y)*fh,0.),S=vec3(bw*2.,fh,5.5);vec3 t3=vec3(((d.x>0.?S.x:0.)-P0.x)/d.x,((d.y>0.?S.y:0.)-P0.y)/d.y,S.z/d.z);float t=min(t3.x,min(t3.y,t3.z));vec3 hp=P0+d*t;
      float sh=t==t3.y?(d.y>0.?.9+2.4*step(abs(fract(hp.x/2.4)-.5),.09):.34):t==t3.z?.75-.3*step(hp.y,1.1)*step(.4,h1(floor(hp.xx*1.3)+c)):.5;li*=mix(sh,1.,smoothstep(500.,900.,D))/(1.+t*.05);}
    if(gr>.5){li=uNt*.24*step(.45,ur);lc=mix(vec3(1.,.8,.55),vec3(.95,.97,1.),h1(vec2(uc,sd+6.)));}
+#ifdef TK_SURFACE
+   // Sunlit floor and darker ceiling behind nearby office glazing. Project
+   // the sightline in metres so the recess moves with the viewer.
+   if(gl>.3 && D<750. && gr<.5 && dt>.01){
+     float depth=min(4.2,1.6/max(ndv,.15));
+     float h=fract((v+V.y*depth)/fh);
+     float floorLit=(1.-smoothstep(.12,.4,h))*max(dot(n,uSun),0.)*sv;
+     float reveal=smoothstep(.0,.12,h)*(1.-smoothstep(.84,1.,h));
+     vec3 room=inn*(.56+.42*reveal)+uSunC*vec3(.079,.063,.046)*floorLit;
+     inn=mix(inn,room,dt*(1.-smoothstep(360.,750.,D)));
+   }
+   // Slight panel-to-panel variation without adding any new ray marches.
+   F=clamp(F*(1.+(cr-.5)*.16*nr*gl),0.,1.);
+   env*=mix(vec3(1.),vec3(.86,.96,1.04),gl*.55*(1.-uNt));
+#endif
    gc=mix(env*tint*F+inn*(1.-F),vec3(.004),soot*.95)+lc*li*(1.-soot);
    /* blown-out windows around an impact */
    float bk=0.;for(int i=uZ;i<uImpN;i++)bk=max(bk,1.-length(vP-uImp[i].xyz)/(uImp[i].w*3.4));if(bk>0.&&h1(c+sd+61.)<bk*1.7){float sh=step(.55,vn(vec2(u*2.3,v*2.3)+sd)+max(abs(fm.x)/hf.x,abs(fm.y)/hf.y)*.35-.2);gc=mix(vec3(.004)+lc*li*.5,gc,sh);}
@@ -180,6 +196,33 @@ void main(){
  }
 #endif
  if(vF<3.5||vF>4.5){em*=1.-soot;}
+#ifdef TK_SURFACE
+ // Local facade coordinates stay attached to the wall when it breaks.
+ float footprint=max(pxy.x,pxy.y);
+ if(footprint<1.4 && st<8.5 && vF<5.5){
+   bool roof=vF>3.5 && vF<4.5;
+   vec4 stone=surfaceMap(tConcrete,vL.xy+vec2(r1,r3)*20.,roof?10.:6.,footprint);
+   float weight=roof?.49:.32;
+   a*=1.+(stone.r-1.)*weight;
+   if(roof){
+     vec2 rim=vL.zw*.5-abs(vL.xy);
+     float edge=min(rim.x,rim.y);
+     float occl=(1.-smoothstep(.32,1.8,edge))*smoothstep(.24,.42,edge);
+     a*=1.-.22*occl;
+     vec2 slope=stone.gb*.28;
+     vec2 dir=vec2(cos(vS.z),sin(vS.z));
+     n=normalize(n+vec3(dir.x*slope.x-dir.y*slope.y,0.,dir.y*slope.x+dir.x*slope.y));
+     float gloss=clamp(1.-stone.a+.3*uWet,0.,1.);
+     float sunDot=clamp(dot(reflect(V,n),uSun),0.,1.);
+     float glint=pow(sunDot,16.+gloss*70.)*(.002+.023*gloss);
+     em+=uSunC*(glint*sv*ao*(1.-soot)*(1.-smoothstep(.5,1.4,footprint)));
+   }else if(vF<3.5){
+     // Contact shadow under the coping and along the foot of a facade.
+     float sill=1.-smoothstep(.05,.68,vL.w-vL.y);
+     aom*=1.-.17*sill-.23*(1.-smoothstep(0.,2.4,vL.y));
+   }
+ }
+#endif
  a=mix(a,vec3(.035,.032,.03)*(.6+.7*fb(vP.xz*1.1+vP.y*.8)),soot*.9);
  if(uWet>0.&&n.y>.6){float pu=smoothstep(.5,.62,FB(vP.xz,.09));a*=mix(.62,.4,pu);vec3 R=reflect(V,n);em+=skyL(vec3(R.x,max(R.y,.02),R.z))*(.02+.98*pow(1.-max(dot(-V,n),0.),5.))*mix(.35,.95,pu)*uWet*ao;}
  vec3 col=mix(litv(a,vP,n,ao*aom,sv),gc,w)+em;
@@ -193,6 +236,7 @@ void main(){
 void cellOf(vec2 p,out vec4 s,out float e,out vec2 nb){ivec2 c=ivec2(floor((p+17500.)/900.));float b=1e18;s=vec4(0.);for(int q=uZ;q<9;q++){vec4 k=seedAt(c+ivec2(q%3-1,q/3-1));float d=dot(p-k.xy,p-k.xy);if(d<b){b=d;s=k;}}e=1e9;nb=vec2(1,0);for(int q=uZ;q<25;q++){vec4 k=seedAt(c+ivec2(q%5-2,q/5-2));vec2 v=k.xy-s.xy;float L=length(v);if(L<1.)continue;float d=(dot(p-k.xy,p-k.xy)-b)/(2.*L);if(d<e){e=d;nb=v/L;}}}`;
   const gfs =
     VCOM +
+    Surfaces.glsl +
     GCAR +
     SEED +
     `uniform sampler2D tGd;
@@ -202,6 +246,9 @@ void main(){
  vec2 p=vP.xz;float dst=0.;if(uGd.w>.5){vec2 gq=(p-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;dst=gk.b;}}float D=length(vP-uCam),px=max(length(fwidth(p))*.7,1e-3);vec3 up=vec3(0,1,0),em=vec3(0.),a;gL=log2(px);
  vec2 jp=p+(vec2(VN(p,.21),vn(p*.21+50.))-.5)*9.;vec2 mu=huv(jp);float cl=mu.x>0.&&mu.y>0.&&mu.x<1.&&mu.y<1.?floor(TMK(mu).r*255.+.5):1.;
  float big=FB(p,.0021),mid=FB(p,.035);
+#ifdef TK_SURFACE
+ float tarmac=0.;
+#endif
  if(cl>1.5&&cl<2.5){vec2 pr=vec2(p.x*.829-p.y*.559,p.x*.559+p.y*.829);float g1=FB(pr,.42),g2=VN(pr*1.7+p.yx*.31,2.3),tuft=smoothstep(.45,.8,FB(p.yx,.16));a=mix(vec3(.062,.09,.026),vec3(.125,.155,.05),mid);a=mix(a,vec3(.17,.17,.075),smoothstep(.5,.75,FB(pr,.018))*.55);a*=.62+.5*g1+.26*g2;a*=mix(1.,.72,tuft*.6);
   /* worn paths and bare patches with soft, trodden edges */ float bare=FB(p+9./.012,.012)+(g1-.5)*.05;a=mix(a,mix(vec3(.21,.175,.12),vec3(.31,.27,.2),g1)*(.85+.3*g2),smoothstep(.612,.664,bare));{float w1=abs(FB(pr+700.,.0052)-.5);float pth=1.-smoothstep(.0045,.0075,w1+(g1-.5)*.0022);a=mix(a,mix(vec3(.25,.21,.155),vec3(.34,.3,.235),g1)*(.88+.24*g2),pth);}
   /* river-bank ball fields */ {vec2 c=floor(p/135.);float h=h1(c+5.);if(h<.34&&p.x>-20000.){vec2 f=(fract(p/135.)-.5)*135.;float an=floor(h*40.)*1.5708;f=vec2(cos(an)*f.x-sin(an)*f.y,sin(an)*f.x+cos(an)*f.y)+vec2(28.);float R=length(f);if(f.x>-6.&&f.y>-6.&&R<78.){a=mix(vec3(.12,.16,.055),vec3(.16,.2,.07),step(.5,fract((f.x+f.y)/9.)));if(R<40.)a=vec3(.36,.27,.17);vec2 dm=f-vec2(14.);if(max(abs(dm.x),abs(dm.y))<12.)a=vec3(.13,.17,.06);a=mix(a,vec3(.6),(bx(f.x,.08,px)*step(0.,f.y)+bx(f.y,.08,px)*step(0.,f.x))*.8);}}}}
@@ -240,14 +287,33 @@ void main(){
    }else{vec2 w=vec2(fract((rd.x<rd.y?l.y:l.x)/38.)*38.-19.,lr);em+=a*vec3(1.,.8,.55)*uNt*uNt*(1.25*exp(-dot(w,w)/75.)*(1.-lo)+.1);}
   }
   if(cl>3.5&&cl<4.5){float g1=FB(p,.33),g2=VN(p,2.7),wd=smoothstep(.5,.66,FB(p+41.,.055)+(g1-.5)*.25);a=mix(vec3(.14,.128,.115),vec3(.235,.22,.205),g1)*(.68+.62*g2)*(.75+.5*mid);a=mix(a,mix(vec3(.07,.1,.035),vec3(.2,.19,.09),g2)*(.7+.6*g1),wd*.85);}
+#ifdef TK_SURFACE
+  if(cl<3.5||cl>4.5)tarmac=max(road,1.-smoothstep(11.,11.+px,e));
+#endif
   /* far away, stand in for the roofs that are no longer drawn */
   float far=smoothstep(9000.,17000.,D);vec2 hc=floor(p/23.);float h=h1(hc);vec3 mo=mix(vec3(.13,.135,.14),vec3(.36,.35,.33),h*h)*(.7+.6*big);a=mix(a,mo,far*.85);em+=far*uNt*uNt*vec3(1.,.7,.42)*mix(.03*step(.86,h1(hc+4.)),.0016,smoothstep(8.,24.,px));
  }
+#ifdef TK_SURFACE
+ vec4 soil=vec4(1.,0.,0.,.85);
+ if(px<1.4){
+   vec2 mp=vec2(p.x,-p.y);
+   if(tarmac>.5)soil=surfaceMap(tAsphalt,mp,5.,px);
+   else if((cl>1.5 && cl<3.5) || a.g>1.12*a.r)soil=surfaceMap(tTurf,mp,7.,px);
+   else soil=surfaceMap(tConcrete,mp,6.,px);
+   a*=1.+(soil.r-1.)*mix(.39,.53,tarmac);
+ }
+#endif
  if(dst>0.){float n1=FB(p,.5),n2=VN(p,3.3);a=mix(a,mix(vec3(.09,.066,.045),vec3(.24,.19,.135),n2),smoothstep(.95,.35,n1+.55-dst)*.85);float ck=abs(FB(p+9.,.34)-.5);a*=1.-.75*smoothstep(.012,.0,ck)*smoothstep(.05,.4,dst)*step(px,.35);}
  {float k=burnt(vP);if(k>0.){a=mix(a,vec3(.03,.028,.026)*(.7+.6*fb(p*1.7)),k*.88);}}
  float ao=skyAO(vP,up);
  if(uWet>0.){vec3 V=normalize(vP-uCam);float pu=smoothstep(.52,.6,FB(p,.11)+(VN(p,.7)-.5)*.08)*step(cl,1.5)+.5*step(4.5,cl);a*=mix(1.,mix(.6,.38,pu),uWet);vec3 R=vec3(V.x,-V.y,V.z);if(px<.09&&uWet>.5){R.xz+=rip(p)*.34*pu*smoothstep(.09,.02,px);R=normalize(R);}{vec2 j=h2(gl_FragCoord.xy+fract(uT*3.1)*37.);float w=mix(1.,.16,pu);R.y*=1.+(j.x-.35)*.9*w;R.xz+=(j.yx-.5)*.05*w+(vec2(VN(p,1.3),VN(p+31.,1.7))-.5)*.035;R=normalize(R);}vec3 rf=px<.6?wref(vP,R):skyL(R);em+=rf*(.02+.98*pow(1.-max(-V.y,0.),4.))*mix(.42,.95,pu)*uWet*mix(ao,1.,.5);}
+#ifdef TK_SURFACE
+ vec3 bump=normalize(vec3(soil.g*.24,1.,-soil.b*.24));
+ vec3 surf=paveLight(a,vP,bump,normalize(uCam-vP),ao,soil.a,tarmac*(1.-smoothstep(.5,1.4,px)));
+ gl_FragColor=vec4(aerial(surf+em,uCam,vP),1.);
+#else
  gl_FragColor=vec4(aerial(lit(a,vP,up,ao)+em,uCam,vP),1.);
+#endif
 }`;
   /* ---------------- plain coloured solids (towers, bridges, trains, ships) ---------------- */
   const svs =
@@ -304,6 +370,7 @@ void main(){vec3 n=normalize(vN),a=vC,V=normalize(vP-uCam);if(!gl_FrontFacing)n=
   const rfs =
     '#define WAY\n' +
     VCOM +
+    Surfaces.glsl +
     GCAR +
     `varying vec4 vRd;varying float vS2;
 void main(){vec3 n=normalize(vN),a=vec3(.36,.36,.35),em=vec3(0.);float s=vS2,t=vRd.x,W=vRd.y,px=max(length(fwidth(vP.xz))*.7,1e-3);
@@ -311,6 +378,9 @@ void main(){vec3 n=normalize(vN),a=vec3(.36,.36,.35),em=vec3(0.);float s=vS2,t=v
   vec2 dir=normalize(vRd.zw)*(t>0.?-1.:1.);float al=t>0.?-s:s;if(px<9.&&e>.6){float li=floor((e-.6)/3.55);if(li<2.)lane(al,fract((e-.6)/3.55)*3.55-1.77,li+(t>0.?40.:11.),.55,19.,px,dir,a,em);}else em+=vec3(1.,.6,.3)*.02*uNt;
   vec2 sl=vec2(fract(s/36.)*36.-18.,e-W+1.);em+=a*vec3(1.,.62,.32)*2.6*uNt*uNt*(exp(-dot(sl,sl)/110.)+.1);}}
  else a*=.8+.25*step(.1,fract(s/20.));
+#ifdef TK_SURFACE
+ if(n.y>.6 && abs(t)<W-.7)a*=.5+.5*surfaceMap(tAsphalt,vP.xz,5.,px).r;
+#endif
  gl_FragColor=vec4(aerial(lit(a,vP,n,skyAO(vP,n))+em,uCam,vP),1.);}`;
   /* rail viaducts: ballast, sleepers and rails above; brick arches with small shops under them */
   const lfs =

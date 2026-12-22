@@ -498,19 +498,21 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 } } }
     const M = (Jet.M = {
       skin: PM({
         map: livery(),
-        roughness: 0.42,
+        ...Surfaces.paint?.(12, 4, 0.15),
+        roughness: Surfaces.paint ? 0.47 : 0.42,
         metalness: 0.0,
-        clearcoat: 0.38,
+        clearcoat: Surfaces.paint ? 0.46 : 0.38,
         clearcoatRoughness: 0.16,
-        envMapIntensity: 1.45,
+        envMapIntensity: Surfaces.paint ? 1.28 : 1.45,
       }),
       fin: PM({ map: finTex(), roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.12, envMapIntensity: 1.4 }),
       wing: PM(
         {
           map: wingTex(),
-          roughness: 0.45,
-          metalness: 0.3,
-          clearcoat: 0.25,
+          ...Surfaces.paint?.(7, 3, 0.26),
+          roughness: Surfaces.paint ? 0.5 : 0.45,
+          metalness: Surfaces.paint ? 0.39 : 0.3,
+          clearcoat: Surfaces.paint ? 0.38 : 0.25,
           clearcoatRoughness: 0.2,
           envMapIntensity: 1.3,
         },
