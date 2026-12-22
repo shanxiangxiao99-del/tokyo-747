@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>东京 747 改装车间</title>
+<link rel="stylesheet" href="lib/codemirror.css"><link rel="stylesheet" href="lib/dialog.css">
+<style>
+:root{color-scheme:dark;--bg:#0b131a;--pane:#101b24;--line:#243541;--ink:#e9eef0;--dim:#9fb0ba;--red:#e8324f;--gold:#ffc45a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template:auto minmax(0,1fr) auto/232px minmax(0,1fr) minmax(0,1fr);background:var(--bg);color:var(--ink);font:15px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:8px;padding:7px 14px;background:#1e2f3b;cursor:pointer;white-space:nowrap}button:hover{background:#2b4252}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.go{background:var(--red);font-weight:700}button.go:hover{background:#ff4865}
+header{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0 14px 0 0;white-space:nowrap}h1 small{font-weight:400;color:var(--dim);font-size:14px;margin-left:8px}
+header .sp{flex:1}
+nav{overflow:auto;border-right:1px solid var(--line);padding:8px}
+nav button{display:block;width:100%;text-align:left;padding:7px 10px;background:none;line-height:1.35;white-space:normal}nav button:hover{background:#1a2934}nav button[aria-current=true]{background:#24394a}
+nav b{display:block;font-size:14.5px}nav span{font-size:12.5px;color:var(--dim)}nav .ch b::after{content:" 已改";color:var(--gold);font-weight:400;font-size:12.5px}
+main{display:flex;flex-direction:column;border-right:1px solid var(--line)}
+#code{flex:1;min-height:0}.CodeMirror{height:100%;font:13.5px/1.55 ui-monospace,Consolas,Menlo,monospace;background:var(--bg);color:#dfe7ea}
+.CodeMirror-gutters{background:var(--bg);border-right:1px solid var(--line)}.CodeMirror-linenumber{color:#5f7480}.CodeMirror-cursor{border-color:#fff}.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:#2d4a5e}.CodeMirror-activeline-background{background:#13212b}.CodeMirror-matchingbracket{color:var(--gold)!important}
+.cm-keyword{color:#ff8fa0}.cm-number,.cm-atom{color:#8fd0ff}.cm-string,.cm-string-2{color:#a8dba0}.cm-comment{color:#7f939e}.cm-def,.cm-variable-2{color:#ffd79a}.cm-property{color:#cfe0ea}.cm-tag{color:#ff8fa0}.cm-attribute{color:#ffd79a}.CodeMirror-dialog{background:var(--pane);border-color:var(--line)}
+#tune{flex:1;overflow:auto;padding:18px 22px}#tune h2{font-size:17px;margin:0 0 4px}#tune>p{margin:0 0 16px;color:var(--dim);max-width:46em}
+.t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:12px 0;border-top:1px solid var(--line)}.t span{grid-column:1/-1;font-size:13px;color:var(--dim)}.t output{font-weight:700;font-variant-numeric:tabular-nums}.t input{grid-column:1/-1;width:100%;accent-color:var(--red)}
+#play{position:relative;background:#05090c}iframe{display:block;width:100%;height:100%;border:0}
+#cover{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:#0b131aee}#cover p{margin:0;max-width:26em;color:var(--dim)}
+#msg{grid-column:1/-1;min-height:38px;padding:8px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}#msg.bad{background:#4a1218;color:#ffd9dd}#msg.ok{color:#8be0a0}
+body.game{grid-template-columns:0 0 minmax(0,1fr)}body.game nav,body.game main{display:none}body.game #play{grid-column:1/-1}
+dialog{width:min(620px,92vw);border:1px solid var(--line);border-radius:14px;background:var(--pane);color:var(--ink);padding:22px 24px}dialog::backdrop{background:#000a}dialog h2{margin:0 0 6px;font-size:19px}dialog p{margin:6px 0 12px;color:#c6d2d8}dialog ol{margin:0 0 14px;padding-left:1.3em}dialog a{color:#8fd0ff}.row{display:flex;flex-wrap:wrap;gap:8px}.way{border-top:1px solid var(--line);padding:14px 0}
+[hidden]{display:none!important}
+@media(max-width:900px){body{grid-template:auto auto minmax(0,1fr) auto/1fr}nav{display:flex;border-right:0;border-bottom:1px solid var(--line);gap:4px}nav button{min-width:150px}main{border:0}#play{display:none}body.game nav{display:none}body.game #play{display:block}}
+</style>
+</head>
+<body>
+<header>
+  <h1>东京 747 改装车间<small id="ver"></small></h1>
+  <button class="go" id="run">运行我的版本</button>
+  <button id="big">只看游戏</button>
+  <span class="sp"></span>
+  <button id="ai">让 AI 帮我改</button><button id="undo">还原这个文件</button><button id="load">载入改动包</button><button class="go" id="send">提交我的改动</button>
+  <input type="file" id="pick" accept=".json" hidden>
+</header>
+<nav id="files" aria-label="文件"></nav>
+<main><div id="tune"></div><div id="code" hidden></div></main>
+<section id="play"><iframe id="frame" title="游戏" allow="autoplay; gamepad; fullscreen; clipboard-write"></iframe><div id="cover"><p>左边改好，点"运行我的版本"，这里就是你改过的游戏。改动只存在你自己的浏览器里，提交以后才会进正式版。</p><button class="go" id="run2">运行</button></div></section>
+<div id="msg" role="status">先拖左边的滑块试试。</div>
+<dialog id="dlg"></dialog>
+<script src="lib/codemirror.js"></script><script src="lib/javascript.js"></script><script src="lib/xml.js"></script><script src="lib/css.js"></script><script src="lib/htmlmixed.js"></script><script src="lib/searchcursor.js"></script><script src="lib/dialog.js"></script><script src="lib/search.js"></script><script src="lib/jump-to-line.js"></script><script src="lib/closebrackets.js"></script><script src="lib/matchbrackets.js"></script><script src="lib/active-line.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
