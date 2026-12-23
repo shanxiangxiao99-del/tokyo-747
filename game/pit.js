@@ -45,7 +45,7 @@ const Pit = {};
       RU = ink('#0d0e0f', 0.5),
       KN = ink('#232426', 0.5),
       YK = I.yk,
-      LE = ink('#4d3a2c', 0.52, 0, 0.8);
+      LE = ink('#40362d', 0.55, 0, 0.8);
     const quad = (p, k) => {
       const g = new THREE.BufferGeometry(),
         n = 7,

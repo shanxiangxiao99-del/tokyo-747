@@ -1083,7 +1083,7 @@ if(vY.y>.01){vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition);float fp=max(len
             '#include <emissivemap_fragment>',
             `{float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));totalEmissiveRadiance+=diffuseColor.rgb*(vec3(1.,.83,.6)*uK*vX.z*smoothstep(.17,.5,lm))+lc*vY.x+lv*uG;
  /* the strip light tucked under the lip of the glareshield washes down over the autopilot panel */
- if(vRl.z<-.66&&vRl.y<-.196&&vRl.y>-.33){vec3 d=vec3(clamp(vRl.x,.05,1.01),-.194,-.688)-vRl;float r=length(d);totalEmissiveRadiance+=diffuseColor.rgb*uF*max(dot(normalize(uVR*normal),d/r)*.8+.2,0.)*smoothstep(.13,.02,r)*.022/(r+.02);}}`,
+ if(vRl.z<-.66&&vRl.y<-.196&&vRl.y>-.33){vec3 d=vec3(clamp(vRl.x,.05,1.01),-.194,-.688)-vRl;float r=length(d);totalEmissiveRadiance+=diffuseColor.rgb*uF*max(dot(normalize(uVR*normal),d/r)*.8+.2,0.)*(1.-smoothstep(.02,.14,r))*.3/(r+.02);}}`,
           );
     };
     m.customProgramCacheKey = () => 'kit';
