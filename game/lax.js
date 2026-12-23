@@ -467,7 +467,9 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
   for (const s of [-1, 1]) {
     rd([[s > 0 ? 330 : 200, s * 228], [1578, s * 228]], 0, 4.2, [3]);
     rd([[s > 0 ? 330 : 200, s * 536], [2090, s * 536]], 0, 4.2, [3]);
-    for (const a of s > 0 ? [420, 830, 1330] : [350, 740, 1000]) void a;
+    /* where people walk across them, and across the arms of the horseshoe */
+    for (const [, q, a] of PIER) if (q === s) for (const u of [-26, 26]) seg('ht', a + u, s * 223, a + u, s * 233, 2.2, [0]);
+    for (const [, q, a] of PIER) if (q === s) for (const u of [-46, 46]) seg('ht', a + u, s * 142.5, a + u, s * 161.5, 2.4, [0]);
   }
   for (const a of [1727, 2093]) rd([[a, -532], [a, 532]], 0, 4.2, [3]);
   rd([[300, TA - 40], [1950, TA - 40]], 0, 4.2, [3]);
@@ -2950,6 +2952,31 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     City.group.add(m);
     Ax.crewM = m;
   };
+  /* the aerial of the radar: a curved lattice on a turning head, with the bar of the second radar on top */
+  const dish = () => {
+    const g = model(({ b, face }) => {
+        const c = COL('#e2571e'),
+          w = COL('#d9dddd');
+        b(0, 0, 0, 1.2, 1.1, 1.2, '#cfd4d5', 0);
+        for (let i = -6; i < 6; i++) {
+          const f = (z) => 1.1 - z * z * 0.05;
+          for (let j = 0; j < 4; j++) {
+            const y0 = 1 + j * 0.85,
+              y1 = y0 + 0.7,
+              q = (y) => (y - 2.7) * (y - 2.7) * -0.06;
+            face([[f(i) + q(y0), y0, i], [f(i + 0.9) + q(y0), y0, i + 0.9], [f(i + 0.9) + q(y1), y1, i + 0.9], [f(i) + q(y1), y1, i]], j % 2 ? w : c, 5);
+          }
+        }
+        b(0.9, 4.6, 0, 0.35, 0.5, 9, '#e6e9ea', 0);
+        b(3, 1.2, 0, 2.6, 0.16, 0.2, '#cfd4d5', 0);
+        b(4.2, 1, 0, 0.5, 0.7, 1, '#cfd4d5', 0);
+      }),
+      m = (Ax.dish = new THREE.InstancedMesh(g, Ax.vm, 1));
+    m.setColorAt(0, COL('#fff'));
+    m.userData.p = W(...Ax.radar);
+    m.frustumCulled = !1;
+    City.group.add(m);
+  };
   /* near the camera they are the real people of folk.js: its fire crew, their coats dyed orange or yellow */
   let dyed = 0,
     wav = -1;
@@ -3834,6 +3861,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   /* live: the player flies (no replay, no laboratory) */
   Ax.fly = (dt, add2, live = !0) => {
     if (!Ax.jm) return;
+    if (Ax.dish) {
+      const p = Ax.dish.userData.p;
+      Ax.dish.setMatrixAt(0, jM.makeRotationY(-G.t * 1.26).setPosition(p[0], GY + 24.4, p[1]));
+      Ax.dish.instanceMatrix.needsUpdate = !0;
+    }
     const c = G.cam.position,
       d = distA(c.x, c.z);
     G.cam.getWorldDirection(jD);
@@ -4200,6 +4232,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     machines();
     wayFit();
     crew();
+    dish();
     if (typeof Fk !== 'undefined') folkIn();
     traffic();
     plot();
