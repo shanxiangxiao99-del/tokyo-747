@@ -3260,7 +3260,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     T: TY[0],
     lv: 0,
     sd: 0,
-    m: 'cru' /* app: arriving, land: on the runway, line: waiting to go, dep: leaving, cru: on its way, hold: circling */,
+    m: 'cru' /* app: arriving, dep: leaving, cru: on its way, hold: circling, free: for the next app or dep */,
     x: 0,
     y: 1500,
     z: 0,
@@ -3359,7 +3359,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       p.z = Math.sin(a) * R + 3500;
       p.tx = Math.cos(b) * 19000 + 1200;
       p.tz = Math.sin(b) * 19000 + 3500;
-      p.y = p.ty = [2100, 1200, 2900, 1700][p.i % 4] + rn() * 200;
+      p.y = p.ty = [2250, 930, 2900, 2550][p.i % 4] + rn() * 40; /* clear of those who circle: 1250 to 1900 */
       p.h = Math.atan2(p.tx - p.x, -(p.tz - p.z));
       if (!first && seen(p.x, p.y, p.z)) return void (p.w = 4);
     } else {
@@ -3406,12 +3406,14 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
   };
   /* lax.js wants the next arrival for the stand of p: it starts far out, a little to the side, behind all others for that runway */
   Ft.call = (p) => {
+    const APART = 17500;
     const f = spare(),
       r = Pl.RW[p.r];
     if (!f) return null;
+    /* one at a time on the way down: he turns in when the one ahead is on the ground */
     let last = -17000;
-    for (const o of Ft.L) if (o.m === 'app' && o.r === p.r) last = Math.min(last, o.s - 7500);
-    for (const o of Ax.P) if (o !== p && o.on && !o.hit && o.r === p.r && o.st === 'in') last = Math.min(last, o.s - 15500 - 7500);
+    for (const o of Ft.L) if (o.m === 'app' && o.r === p.r) last = Math.min(last, o.s - APART);
+    for (const o of Ax.P) if (o !== p && o.on && !o.hit && o.r === p.r && o.st === 'in' && o.s < 15500) last = Math.min(last, o.s - 15500 - APART);
     const e = p.r ? -1 : 1,
       s = last,
       x = r.a[0] + r.ux * s - r.uz * e * 5200,
@@ -3441,6 +3443,27 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
   };
   const climb = (p, vs, dt, a = 1.6) => (p.vs += clamp(vs - p.vs, -a * dt, a * dt));
   const pace = (p, v, dt, a = 1.1) => (p.v += clamp(v - p.v, -a * dt, a * dt));
+  /* 300 m above or below each other: who climbs levels off beneath another, who cruises gives way in good time.
+     Returns how fast it should climb, null when the way is free */
+  const room = (p) => {
+    const dep = p.m === 'dep',
+      far2 = dep ? 36e6 : 81e6;
+    let v = null,
+      n = far2;
+    for (const q of Ft.L) {
+      if (q === p || q.m === 'free' || q.w > 0 || q.o) continue;
+      const dx = q.x - p.x,
+        dy = q.y - p.y,
+        dz = q.z - p.z,
+        d = dx * dx + dz * dz;
+      if (d > n || Math.abs(dy) > (dep ? 340 : 290) || (dep && dy < 0)) continue;
+      /* already going apart */
+      if (d > 4e6 && (q.vx - p.vx) * dx + (q.vz - p.vz) * dz > 0) continue;
+      n = d;
+      v = dep ? (dy < 260 && p.y > 600 ? -4 : 0) : (dy || p.i - q.i) > 0 ? (p.y > 860 ? -7 : 0) : 7;
+    }
+    return v;
+  };
   /* one step of one of them */
   const fly = (p, dt) => {
     const S0 = SP[p.T.k],
@@ -3497,7 +3520,10 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       pace(p, S0[2], dt, 0.9);
       const rot = p.v > S0[1] ? 1 : 0;
       p.pi += ((rot ? (air ? 0.06 + p.vs / Math.max(60, p.v) : 0.13) : 0) - p.pi) * Math.min(1, dt * (air ? 0.7 : 0.55));
-      if (rot && p.pi > 0.07) climb(p, (p.T.k === 'biz' ? 17 : p.T.k === 'prop' ? 8 : 12) * (alt > 2400 ? clamp((3000 - alt) / 600, 0, 1) : 1) + up, dt, 2);
+      if (rot && p.pi > 0.07) {
+        const v = alt > 400 ? room(p) : null;
+        climb(p, (v ?? (p.T.k === 'biz' ? 17 : p.T.k === 'prop' ? 8 : 12) * (alt > 2400 ? clamp((3000 - alt) / 600, 0, 1) : 1)) + up, dt, 2);
+      }
       p.y = Math.max(gy, p.y + p.vs * dt);
       p.ge = clamp(p.ge + clamp((alt < 35 ? 1 : 0) - p.ge, -0.12 * dt, 0.12 * dt), 0, 1);
       p.fl = clamp(p.fl + clamp((alt < 380 ? 0.45 : 0) - p.fl, -0.03 * dt, 0.03 * dt), 0, 1);
@@ -3538,7 +3564,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
         } else if (d < 0 && d < -1) b = p.h + 2.6;
       }
       steer(p, b, dt, p.m === 'hold' ? 0.38 : 0.36);
-      climb(p, clamp((p.ty - p.y) * 0.12, -6, 6) + up, dt);
+      climb(p, ((p.m === 'cru' ? room(p) : null) ?? clamp((p.ty - p.y) * 0.12, -6, 6)) + up, dt);
       p.y += p.vs * dt;
       pace(p, S0[2] * (p.m === 'hold' ? 0.84 : p.y < 1200 ? 0.86 : 1), dt);
       p.pi += (0.03 + p.vs / p.v - p.pi) * Math.min(1, dt * 0.8);
