@@ -763,7 +763,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
   const grid = (K, pos, ts) => {
     const { n, lo, hi, c, h, vol } = K,
       sz = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]],
-      g = (K.gs = clamp(Math.cbrt((sz[0] * sz[1] * sz[2]) / 90000), 0.9, 2.4)),
+      g = (K.gs = clamp(Math.cbrt((sz[0] * sz[1] * sz[2]) / 240000), 0.8, 2.2)),
       N = (K.gn = sz.map((v) => Math.max(1, Math.ceil(v / g + 0.02)))),
       hd = (K.gh = new Int32Array(N[0] * N[1] * N[2]).fill(-1));
     let cp = 1 << 15,
@@ -1563,7 +1563,14 @@ const Br = { L: [], C: [], n: 0, ev: null };
         if (hits) {
           y += Math.min(deep, Math.max(0.02, deep * 0.35));
           if (top > 5) {
-            const sh = kd[4] * (0.75 + 0.6 * h01(i + o.k * 7));
+            /* about half burst, the others stay blocks: a heap needs both */
+            const h = h01(i + o.k * 7),
+              sh = kd[4] * (h < 0.58 ? 3.4 : 0.3 + h);
+            if (top > kd[4] * 0.8 && top < sh && r > 0.8) {
+              P0.set(x, g + 0.2, z);
+              P1.set(vx * 0.4, top * 0.12, vz * 0.4);
+              if (G.t !== dT) Gt.burst?.(kd[5], P0, P1, 40, 3 + top * 0.12, { r });
+            }
             if (top > sh && r > 0.35) {
               /* it bursts */
               grit(o, i, x, y, z, vx, top * 0.2, vz, 1.2);
@@ -2403,7 +2410,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       const v = Math.min(hard || sp * 0.3, 40),
         j = shed(c, q, 0.35 + Math.random() * 0.4, v * 0.22, v * 0.5);
       /* the fastest go to crumbs at once */
-      if (j >= 0 && v > KL[K.kd[i]][4] * (0.8 + Math.random() * 1.2)) {
+      if (j >= 0 && Math.random() < 0.34 && v > KL[K.kd[i]][4] * (0.8 + Math.random() * 1.2)) {
         grit(o, i, SX[j], SY[j], SZ[j], c.vx * 0.5, 2 + v * 0.12, c.vz * 0.5);
         pile(SX[j], SZ[j], K.vol[i] * s ** 3 * 0.55, K.r[i] * s);
         gone(o, i);
