@@ -13,7 +13,9 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 | base.js | `G`, `V3`, `V4`, `clamp`, `mix`, `ss`, `RNG`, `COL` | shared state, sky, `G.glsl` (common shader code), `G.mat(vs, fs, opts)` |
 | signs.js | `Sg` | words on shop signs (one canvas atlas) |
 | city.js | `City` | city generator, facade and ground shaders, height map, `City.hit`, `City.top` |
-| live.js | `Lv` | boats, helicopters, airliners, wakes |
+| live.js | `Lv` | boats, wakes, light slots; calls `Ax.fly` and `Ft.step` |
+| break.js | `Br` | breaks any model made of pieces: bonds, load paths, rigid lumps, single pieces (see below) |
+| fleet.js | `Ft` | every other aircraft: models, liveries, sky traffic, helicopters, collisions (see below) |
 | places.js | `Pl` | runways `Pl.RW`, landmarks, point lights |
 | lax.js | `Ax` | the airport: land, ground shader, terminals, tower, life on the aprons, traffic, taxi routes (see below) |
 | fx.js, env.js | `Fx` | HDR pipeline: scene, clouds, water, particles, bloom, grading |
@@ -36,9 +38,15 @@ Metres. x east, y up, z south. Ground at `GY` = 4, sea at 0. The map is 32768 m 
 
 ## The airport (lax.js)
 Axes of its own: a metres along 34, b to the right of it, a = 0 abeam the beginning of 34L, b = 0 between the long runways. `Ax.W(a, b)` gives [x, z], `Ax.L(x, z)` gives [a, b]. Everything paved or painted is a line of twelve numbers (`seg`, `arc`, `lane`), sorted into 32 m cells that one ground shader reads: add a taxiway or a word there, no mesh. Halls, piers, hotels and sheds go through `City.add`; steel and concrete parts through `box`/`bar` with a surface number (`smat`), one draw for all, broken by struct.js by group name.
-- `Ax.jet(kind)` returns the shape of every other aircraft. Put better models there.
+- Aircraft at the airport use the models of fleet.js. `Ax.jet(T)` gives nose, wheelbase and height of type T; `Ax.planes` are those at the gates, `Ax.P` the ten that taxi, take off and land.
 - `Ax.stand[0]` is the player's gate, `Ax.taxi.push/out/in` the ways to and from it, `Ax.at(way, s)` a point on them, `Ax.hold`, `Ax.exits`, `Ax.names` the rest; `Ax.tower` the controller's eye, `Ax.busy(i)` whether runway i is taken, `Ax.tug(x, z, h)` moves his tractor.
 - `Ax.word` is the word beside the avenue.
+
+## Other aircraft (fleet.js) and what breaks (break.js)
+- Types are in `Ft.T` (wide, narrow, jumbo, biz, prop, then helicopters), liveries are painted in the shader. Near and far model of a type are one instanced draw each, for flying, taxiing and parked ones alike.
+- One traffic: `Ft.L` is the sky (arrivals, departures, cruising, circling), `Ax.P` the ground and the runways. `Ft.call(p)` sends an arrival for the free slot p, about 10 km out `Ax.take(p, f)` takes it over with type and livery; after take-off or a go-around `Ft.take(p)` takes it back. A runway belongs to one aircraft at a time, and so does the last 11 km before it. In the air they keep 300 m of height between them (`room`).
+- Struck: `Ft.plane` (player), `Ft.smash(b, T, where, speed, part, how hard)` for anything else. The whole model goes, the same in pieces takes its place. Pieces of a type are built when something comes near, one slice per frame. `Ax.out` takes a struck one off the taxiways, `Ax.back` and `Ax.mend` bring it back.
+- `Br.kit(pieces, o)` works out once what touches what, `Br.add(kit, {...})` puts one into the world, `Br.hit`, `Br.tear`, `Br.cut`, `Br.free` hurt it, `Br.step` moves it, `Br.reset` makes all whole again. The head of break.js has the details.
 
 ## Rules that keep it alive
 - **Windows compiles shaders through Direct3D.** Start loops in fragment shaders at the uniform `uZ` (always 0), or the compiler unrolls them and the page hangs or the GPU process restarts. At most 16 textures in one shader.

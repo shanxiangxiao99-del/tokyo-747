@@ -814,125 +814,6 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
     qq.setFromEuler(e0);
     m4.compose(v0.set(b.x, y, b.z), qq, one);
   };
-  /* ---------- the other airliners ---------- */
-  const liner = () =>
-    mk((m) => {
-      const R = 2.95,
-        L = 60,
-        w = '#e8eaea';
-      m.grid(
-        (u, v) => {
-          const g = v * TAU,
-            x = u * L,
-            k =
-              u < 0.12
-                ? Math.pow(Math.sin(((u / 0.12) * PI) / 2), 0.58)
-                : u > 0.7
-                  ? 1 - Math.pow((u - 0.7) / 0.3, 1.7) * 0.94
-                  : 1;
-          return [
-            Math.sin(g) * R * k,
-            Math.cos(g) * R * k + (u > 0.7 ? Math.pow((u - 0.7) / 0.3, 1.7) * 1.9 : u < 0.12 ? -(1 - k) * 0.5 : 0),
-            -L / 2 + x,
-          ];
-        },
-        34,
-        20,
-        (u, v) => {
-          const c = Math.cos(v * TAU);
-          if (u < 0.055 && c > 0.45 && c < 0.92 && u > 0.022) return COL('#11181d');
-          return c < -0.45 ? COL('#a9b0b4') : COL(w);
-        },
-      );
-      for (const s of [-1, 1])
-        for (let i = 0; i < 44; i++) {
-          const z = -L / 2 + 7 + i * 1;
-          if (Math.abs(i - 21) < 1) continue;
-          m.quad(
-            [s * (R + 0.012) * 0.985, 0.42, z - 0.19],
-            [s * (R + 0.012) * 0.985, 0.42, z + 0.19],
-            [s * (R + 0.012) * 0.955, 0.92, z + 0.19],
-            [s * (R + 0.012) * 0.955, 0.92, z - 0.19],
-            COL('#26333c'),
-          );
-        }
-      for (const s of [-1, 1])
-        for (const z of [-24.4, -9, 9, 20])
-          m.quad(
-            [s * (R + 0.01) * 0.997, -0.5, z - 0.5],
-            [s * (R + 0.01) * 0.997, -0.5, z + 0.5],
-            [s * (R + 0.01) * 0.86, 1.5, z + 0.5],
-            [s * (R + 0.01) * 0.86, 1.5, z - 0.5],
-            COL('#d3d7d8'),
-          );
-      for (const s of [-1, 1]) {
-        const W2 = [
-          [2.2, -1.4, -6, 12.5],
-          [10, -0.7, 1.2, 7.6],
-          [30, 1.5, 12.5, 2.2],
-        ];
-        for (let i = 0; i < 2; i++) {
-          const a = W2[i],
-            b = W2[i + 1],
-            t0 = 0.62 - i * 0.22,
-            t1 = 0.4 - i * 0.26;
-          m.quad(
-            [s * a[0], a[1] + t0, a[2]],
-            [s * b[0], b[1] + t1, b[2]],
-            [s * b[0], b[1], b[2] + b[3]],
-            [s * a[0], a[1], a[2] + a[3]],
-            COL('#c3c8ca'),
-          );
-          m.quad(
-            [s * a[0], a[1] - t0 * 0.5, a[2]],
-            [s * a[0], a[1], a[2] + a[3]],
-            [s * b[0], b[1], b[2] + b[3]],
-            [s * b[0], b[1] - t1 * 0.5, b[2]],
-            COL('#a9b0b4'),
-          );
-        }
-        m.quad([s * 30, 1.5, 12.5], [s * 31, 3.6, 14.5], [s * 31, 3.6, 15.8], [s * 30, 1.5, 14.7], COL('#e8eaea'));
-        m.grid(
-          (u, v) => {
-            const g = v * TAU,
-              r = 1.62 * (u < 0.2 ? mix(0.9, 1, u / 0.2) : u > 0.55 ? mix(1, 0.62, (u - 0.55) / 0.45) : 1);
-            return [s * 9.6 + Math.sin(g) * r, -2.5 + Math.cos(g) * r, -4.6 + u * 6];
-          },
-          8,
-          14,
-          (u, v) => (u < 0.13 ? COL('#b9bfc2') : COL('#e3e6e6')),
-        );
-        m.tube([s * 9.6, -2.5, -4.1], [s * 9.6, -2.5, -4], 1.4, 1.4, '#14181a', 12);
-        m.box(s * 9.6, -1, -1, 0.35, 1.6, 5, '#d5d9da');
-        m.quad([s * 0.8, 1.6, 23.5], [s * 10.5, 2.4, 29.4], [s * 10.5, 2.4, 31.4], [s * 0.8, 1.6, 29], COL('#d5d9da'));
-        m.quad([s * 0.8, 1.4, 23.5], [s * 0.8, 1.4, 29], [s * 10.5, 2.3, 31.4], [s * 10.5, 2.3, 29.4], COL('#a9b0b4'));
-      }
-    });
-  const fin = () =>
-    mk((m) => {
-      const a = [
-        [0, 2.4, 18.5],
-        [0, 12, 27.6],
-        [0, 12, 31.2],
-        [0, 2.4, 29],
-      ];
-      for (const s of [-0.22, 0.22]) m.quad(...a.map((p) => [s * (p[1] > 6 ? 0.4 : 1), p[1], p[2]]), COL('#ffffff'));
-    });
-  const gearG = () =>
-    mk((m) => {
-      for (const [x, z, r] of [
-        [0, -22, 0.55],
-        [-5, 3, 0.72],
-        [5, 3, 0.72],
-      ]) {
-        m.tube([x, -2, z], [x, -4.6 + r, z], 0.16, 0.13, '#b9bfc2', 7);
-        for (const s of [-1, 1])
-          for (const d of x ? [-0.9, 0.9] : [0])
-            m.tube([x + s * 0.35, -4.6 + r, z + d], [x + s * 0.8, -4.6 + r, z + d], r, r, '#15171a', 14);
-      }
-    });
-  /* body, fin, wheels: the airport's aircraft are cut from the same cloth (lax.js) */
-  Lv.shape = () => [liner(), fin(), gearG()];
   let cone;
   /* ---------- lights of everything that moves ---------- */
   let li = 0;
@@ -1128,6 +1009,9 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
       st[i].t += dt;
       if (st[i].t >= st[i].l) st.splice(i, 1);
     }
+    /* the aircraft first: their lamps matter more than those of the boats */
+    Ax.fly(dt, on);
+    Ft.step(dt, lit);
     const n = T.map(() => 0);
     for (const b of Lv.B) {
       const t = T[b.k];
@@ -1163,8 +1047,6 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
       o.count = n[k];
       if (n[k]) o.instanceMatrix.needsUpdate = !0;
     });
-    Ft.step(dt, lit);
-    /* taxiing, landing and leaving at the airport */ Ax.fly(dt, lit, on);
     Rs.lamps((x, y, z) => lit(x, y, z, cR, nt > 0.3 ? 26 : 14, 1.1));
     for (let i = li; i < LM; i++) Pl.lpos[(L0 + i) * 3 + 1] = -9999;
     if (on || Ft.re) Ft.plane(dt);
