@@ -225,7 +225,7 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
   const hold = (n, a, b, da, db, rw, r) => {
     seg('hd', a - da * 48, b - db * 48, a + da * 4, b + db * 4, HW);
     /* right of the line: the letter; left: the runway, white on red */
-    txt(rw, a - da * 6.5 + db * 7.6, b - db * 6.5 - da * 7.6, da, db, 3.7, 3);
+    txt(rw, a - da * 6.2 + db * 7.9, b - db * 6.2 - da * 7.9, da, db, 2.9, 3);
     txt(n, a - da * 6.5 - db * 7.6, b - db * 6.5 + da * 7.6, da, db, 3.7, 4);
     HOLDS.push({ n, a, b, da, db, rw, r });
   };
@@ -807,7 +807,7 @@ void main(){
  if(pav<1.){/* grass: tufts, straw where it is dry, the bands of the mower, bare earth along the edge */
   float dry=FB(p+vec2(310.,90.),.0075)*.7+FB(p,.05)*.3,g3=VN(p.yx+13.,6.3),g4=VN(p+vec2(5.,71.),17.),tf=n1*.42+n2*.26+g3*.2+g4*.12;
   a=mix(vec3(.084,.108,.036),vec3(.158,.17,.064),mid);a=mix(a,vec3(.285,.238,.132),smoothstep(.43,.66,dry+(n1-.5)*.2)*.75);
-  a*=.965+.07*pul(q.y/13.,.5,wb/13.);a*=.93+.14*big;
+  a*=1.+.07*(pul(q.y/13.,.5,wb/13.)-.5)*(1.-smoothstep(.5,2.2,px));a*=.93+.14*big;
   a=mix(a,mix(vec3(.05,.07,.02),vec3(.23,.215,.105),smoothstep(.3,.72,tf)),.45*near);a*=mix(1.,.45+1.1*tf,.35+.65*near);
   a=mix(a,vec3(.35,.31,.16)*(.6+.8*g4),smoothstep(.62,.8,g3*.55+g4*.45)*.5*near);
   float de=e+(n1-.5)*2.4+(n2-.5)*.9;a=mix(a,mix(vec3(.17,.135,.092),vec3(.29,.24,.17),n2)*(.75+.5*g3),smoothstep(1.7,.2,de)*.9);
@@ -1184,7 +1184,8 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);float px=max(length(fwidth
   };
   /* lit signs beside the taxiways: words from the sheet of painted letters, one mesh.
      col: 3 white on red, 4 yellow on black, 5 black on yellow, 6 white on blue, 7 white on dark, large */
-  const SIGN = [];
+  const SIGN = [],
+    WORDS = [];
   const sign = (s, a, b, da, db, h, col, y = 0.5) => {
     SIGNW.add(s);
     SIGN.push({ s, a, b, da, db, h, col, y });
@@ -1240,7 +1241,8 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);float px=max(length(fwidth
       A = [],
       I = [];
     for (const s of SIGN) {
-      const r = ATL[s.s],
+      const v0 = P.length / 3,
+        r = ATL[s.s],
         h = s.h / 2,
         w = h * r[4],
         fr2 = s.col === 8,
@@ -1261,7 +1263,11 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);float px=max(length(fwidth
           I.push(o2, o2 + 1, o2 + 2, o2, o2 + 2, o2 + 3);
         };
       quad(0.09, r[0], r[1], r[2], r[3], w, h, s.col);
-      if (fr2) continue;
+      if (fr2) {
+        /* letters on a wall: they go with it */
+        WORDS.push({ v: v0, x: c[0] - n[0] * 3, z: c[1] - n[1] * 3, y: GY + s.y, k: P.slice(v0 * 3, v0 * 3 + 12), gone: 0 });
+        continue;
+      }
       /* frame, back and legs: a dark box */
       const k = 20,
         hw = w + pad,
@@ -1650,7 +1656,7 @@ void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/
       f1 = s.w ? 5 : 3.5,
       R = P(w - 3.4, yr),
       dx = s.w ? -12.2 * k - 0.4 : 0,
-      E = s.used || s.mine ? P(dx, s.w ? 5.6 : 4.4) : P(3.6, s.w ? 13 + k * 4 : 8.5),
+      E = s.used ? P(dx, s.w ? 5.6 : 4.4) : P(3.6, s.w ? 13 + k * 4 : 8.5),
       l = Math.hypot(E[0] - R[0], E[1] - R[1]),
       ua = (E[0] - R[0]) / l,
       ub = (E[1] - R[1]) / l,
@@ -1674,7 +1680,7 @@ void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/
       Cb = E;
     box(Ca[0], Ca[1], 3.9, 3.9, 3.5, '#c9cfd1', f1 - 0.2, 0, an);
     const by = P(dx, s.w ? 3.5 : 2.5);
-    if (s.used || s.mine) box((Cb[0] + by[0]) / 2 - la * 0.2, (Cb[1] + by[1]) / 2 - lb * 0.2, 3.5, 2, 3, DRK, f1, 5, an);
+    if (s.used) box((Cb[0] + by[0]) / 2 - la * 0.2, (Cb[1] + by[1]) / 2 - lb * 0.2, 3.5, 2, 3, DRK, f1, 5, an);
     /* the lift under the outer tunnel: two posts, an axle, twin wheels */
     const g = at(l - 5.4);
     for (const v of [-1, 1]) {
@@ -2020,7 +2026,7 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
   };
   /* how many bars of approach lights a runway end has; those over the next island stop at its shore */
   Ax.appr = (r, e) => (r === R34R ? (e ? 16 : 22) : r === R34L ? (e ? 16 : 22) : r === YR ? 14 : 14);
-  const MASTS = (Ax.MASTS = []);
+  const ROOFM = [];
   const steel = (LT) => {
     o = new City.Solid();
     MT = [];
@@ -2290,7 +2296,11 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
     MATS.splice(MATS.indexOf(m.material), 1);
     m.material = smat();
     Ax.sm = m;
-    St.reg(m, (g) => ({ kind: g[0] === 'h' ? 'shed' : g[0] === 'c' ? 'box' : 'steel' }));
+    const G2 = St.reg(m, (g) => ({ kind: g[0] === 'h' ? 'shed' : g[0] === 'c' ? 'box' : 'steel' }));
+    /* masts on roofs fall when the roof goes */
+    FLOOD.forEach(([a, b, y], i) => {
+      if (y) ROOFM.push({ s: G2.get('f' + i), p: V3(W(a, b)[0], GY + y, W(a, b)[1]), gone: 0 });
+    });
     Ax.stat.boxes = MT.length;
   };
   /* panes of the cab: clear, with a little sky in them */
@@ -2744,8 +2754,10 @@ void main(){vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.);float D=length(V);V/
       if (s.mine) {
         /* what the captain sees: a man with wands ahead, the tractor at the nose, a power unit */
         put('tug', 10.4, 0, Math.PI, '#e8eaea');
+        want.tug.mine = want.tug.length - 1;
         put('gpu', 3, 6.5, 0.3, '#f0c02a');
-        man(5, -7, Math.PI, 0);
+        man(9.5, -5, Math.PI, 0);
+        CREW.mine = CREW.length - 1;
         man(-3, 11, 2.2, 1);
         put('van', 2, -22, 1.5);
         for (const v of [-34, 34]) put('cone', -38, v, 0);
@@ -3076,9 +3088,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     if (p.st === 'away') {
       if (p.t > p.w8) {
         /* back into the pattern when nobody else is close ahead on the same line */
-        for (const q of TR) if (q !== p && q.r === p.r && q.st === 'in' && q.s < 6500) return;
+        for (const q of TR) if (q !== p && q.r === p.r && q.st === 'in' && q.s < 9500) return;
+        const R = Pl.RW[p.r],
+          far = 15500 - 3400;
+        if (seenBy(R.a[0] - R.ux * far, GY + far * 0.0524, R.a[1] - R.uz * far, 7000)) return;
         paintNew(p);
-        go(p, 'in', 0);
+        go(p, 'in', 3400);
         p.v = 74;
         p.ga = 0;
       }
@@ -3086,7 +3101,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     }
     if (p.st === 'gate') {
       p.v = 0;
-      if (p.t > 70 + ((p.i * 37) % 60) && !alley.has(g.key)) {
+      if (p.t > 35 + ((p.i * 37) % 50) && !alley.has(g.key)) {
         alley.set(g.key, p);
         go(p, 'push');
       }
@@ -3181,14 +3196,14 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     p.s += p.v * dt;
     if (p.st === 'in') {
       if (p.ga ? p.s > p.gs + 16000 : 0) {
-        p.w8 = 15 + Math.random() * 30;
+        p.w8 = 8 + Math.random() * 16;
         go(p, 'away');
       } else if (p.s >= P.L - 0.3) {
         go(p, 'gate');
         alley.delete(g.key);
       }
-    } else if (p.s > P.line + 17500) {
-      p.w8 = 8 + Math.random() * 25;
+    } else if (p.s > P.line + 14500) {
+      p.w8 = 5 + Math.random() * 14;
       go(p, 'away');
     }
   };
@@ -3282,6 +3297,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   const WAYS = [];
   /* kind, how many; places on their ways are fixed, a whole way stops while an aircraft crosses it */
   const wayPlan = () => {
+    Ax.roll = { tug: 4 };
     const add = (p, R, v, list, y) => {
       const w = walk(p, R, 6);
       w.i = WAYS.length;
@@ -3327,6 +3343,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         f.m.count = i + 1;
         f.roll = 1;
       }
+    /* the last places of the tractors are for those that push */
+    const f = FLEET.tug;
+    f.push = f.n + (n.tug || 0);
+    f.mine = want.tug.mine;
+    for (let i = 0; i < 4; i++) f.m.setColorAt(f.push + i, COL('#e8eaea'));
+    f.m.count = f.push + 4;
   };
   const drive = (dt, cam) => {
     for (const w of WAYS) {
@@ -3621,10 +3643,97 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         if (f < 30 * k + r && t < 31 * k + r && (t < 3.2 * k + r || f < 9 * k + r)) wreckJet(q, v, m > 2e4);
       }
   };
+  /* what stood on a roof or hung on a wall that is no longer there */
+  let chk = 0;
+  const fallen = (dt) => {
+    if ((chk -= dt) > 0 || !Bd.L.length) return;
+    chk = 0.35;
+    for (const r of ROOFM)
+      if (!r.gone && City.top(r.p.x, r.p.z) < r.p.y - 1.4) {
+        r.gone = 1;
+        if (r.s) St.hit(r.s, r.p, 1.4, v5.set(0, -2, 0));
+      }
+    for (const w of WORDS)
+      if (!w.gone && City.top(w.x, w.z) < w.y) {
+        w.gone = 1;
+        words(w, 0);
+      }
+  };
+  const words = (w, on2) => {
+    const a = Ax.signM.geometry.attributes.position;
+    for (let i = 0; i < 12; i++) a.array[w.v * 3 + i] = on2 || i % 3 !== 1 ? w.k[i] : -99;
+    a.needsUpdate = !0;
+  };
+  /* tractors that push: one for each aircraft on its way out of a stand, backing off when it is done */
+  const TUGS = [null, null, null, null];
+  const tugs = (dt) => {
+    const f = FLEET.tug;
+    if (!f) return;
+    for (const p of TR) if (p.st === 'push' && p.on && !p.hit && !TUGS.some((t) => t && t.p === p)) {
+      const i = TUGS.indexOf(null);
+      if (i >= 0) TUGS[i] = { p, d: 0 };
+    }
+    for (let i = 0; i < TUGS.length; i++) {
+      const t = TUGS[i],
+        j = f.push + i;
+      if (!t) {
+        f.m.setMatrixAt(j, JZ);
+        continue;
+      }
+      const p = t.p,
+        c = Math.sin(p.a),
+        s = -Math.cos(p.a);
+      if (p.st === 'push' && !p.hit) {
+        const e = 22 * p.k + 5;
+        t.x = p.x + c * e;
+        t.z = p.z + s * e;
+        t.c = c;
+        t.s = s;
+      } else {
+        /* unhooked: away to the side of the way it came */
+        t.d += dt * Math.min(5, 0.5 + t.d * 0.6);
+        if (t.d > 70 || p.hit) {
+          TUGS[i] = null;
+          continue;
+        }
+      }
+      const q = t.d * 0.02,
+        x = t.x + t.c * t.d * 0.25 - t.s * t.d * 0.95 * t0(p),
+        z = t.z + t.s * t.d * 0.25 + t.c * t.d * 0.95 * t0(p);
+      f.m.setMatrixAt(j, jM.makeRotationY(-(Math.atan2(t.s, t.c) + Math.PI + Math.min(1.3, q * 3) * t0(p) * -1)).setPosition(x, GY, z));
+    }
+    f.m.instanceMatrix.needsUpdate = !0;
+  };
+  const t0 = (p) => (p.g.s.b > 0 ? 1 : -1);
+  /* the player's own tractor, for the main program: where its middle is, and where it looks, in degrees */
+  Ax.tug = (x, z, h) => {
+    const f = FLEET.tug,
+      c = f?.L[f.mine];
+    if (!c || !c.on) return !1;
+    c.x = x;
+    c.z = z;
+    c.t = (h - 90) * DEG;
+    f.m.setMatrixAt(c.i, jM.makeRotationY(-c.t).setPosition(x, GY, z));
+    f.m.instanceMatrix.needsUpdate = !0;
+    return !0;
+  };
+  /* the man at the player's gate lifts his wands when the aircraft comes in */
+  let wav = -1;
+  const marshal = () => {
+    const c = CREW[CREW.mine],
+      st = Ax.stand[0];
+    if (!c || c.run) return;
+    const w = S.alive && S.pos.y < GY + 9 && S.V > 0.3 && S.V < 16 && Math.hypot(S.pos.x - st.x, S.pos.z - st.z) < 170 ? 2 : 0;
+    if (w === wav) return;
+    wav = w;
+    Ax.crewM.setColorAt(CREW.mine, jC.setRGB(w / 4, c[4], 0));
+    Ax.crewM.instanceColor.needsUpdate = !0;
+  };
   const LATE = [],
     V00 = V3();
   /* ================= lights that move are lent by live.js: add(x, y, z, colour, strength, size, kind, phase) ================= */
-  Ax.fly = (dt, add2) => {
+  /* live: the player flies (no replay, no laboratory) */
+  Ax.fly = (dt, add2, live = !0) => {
     if (!Ax.jm) return;
     const c = G.cam.position,
       d = distA(c.x, c.z);
@@ -3636,7 +3745,14 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         if (p.on && !p.hit) set(p, dt);
       }
       for (let i = LATE.length; i--;) if ((LATE[i][1] -= dt) < 0) wreckJet(LATE.splice(i, 1)[0][0], V00, 0);
-      crash();
+      if (live) crash();
+      /* pieces of the player's aircraft tear through what stands about */
+      if (S.wreck && d < 3000)
+        for (const b of Wr.B)
+          if (b.on && !b.rest && b.p.y < GY + 9 && b.v.x * b.v.x + b.v.z * b.v.z > 120) Ax.thud(b.p, b.v, b.hull ? 3e4 : 4e3, b.hull ? 3.2 : 1.4);
+      fallen(dt);
+      tugs(dt);
+      marshal();
       if (FLY.length) tumble(dt);
       if (RUN.length) running(dt);
     }
@@ -3711,6 +3827,13 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           FLEET[k].m.instanceMatrix.needsUpdate = !0;
         }
     for (const w of WAYS) for (const c of w.cars) c.gone = 0;
+    for (const r of ROOFM) r.gone = 0;
+    for (const w of WORDS)
+      if (w.gone) {
+        w.gone = 0;
+        words(w, 1);
+      }
+    TUGS.fill(null);
     CREW.forEach((c, i) => {
       if (!c.run) return;
       c.run = 0;

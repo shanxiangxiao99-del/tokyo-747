@@ -1478,7 +1478,7 @@ const Lv = { B: [], H: [], P: [], N: 0 };
     });
     dc.count = bl.count = r;
     if (r) dc.instanceMatrix.needsUpdate = bl.instanceMatrix.needsUpdate = !0;
-    /* the other airliners belong to the airport */ Ax.fly(dt, lit);
+    /* the other airliners belong to the airport */ Ax.fly(dt, lit, on);
     Rs.lamps((x, y, z) => lit(x, y, z, cR, nt > 0.3 ? 26 : 14, 1.1));
     for (let i = li; i < LM; i++) Pl.lpos[(L0 + i) * 3 + 1] = -9999;
     if (on) {
