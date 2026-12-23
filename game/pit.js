@@ -177,6 +177,7 @@ const Pit = {};
       pane(mir([b, e, f, c], s), 0.04, FR);
       pane(mir([e, g0, h0, f], s), 0.045, FR);
       const M = (p) => [X + s * p[0], p[1], p[2]],
+        U = (p) => [X + s * p[0], p[1] + 0.016, p[2]],
         up = [
           [0.0, 0.6, -0.98],
           [0.5, 0.62, -0.72],
@@ -201,9 +202,9 @@ const Pit = {};
       quad([M(g0), M(gb), M(lb), M(lo(g0))], G2);
       quad([M([0.0, 0.72, E]), M(ub), M(up[3]), M([0.0, 0.7, 0.7])], G1);
       /* the seams between the panes and the lining are covered by a strip */ bar3(M(g0), M(h0), 0.06, FR);
-      bar3(M(h0), M(f), 0.05, FR);
-      bar3(M(f), M(c), 0.05, FR);
-      bar3(M(c), M(d), 0.05, FR);
+      bar3(U(h0), U(f), 0.034, FR);
+      bar3(U(f), U(c), 0.034, FR);
+      bar3(U(c), U(d), 0.034, FR);
       bar3(M(b), M(e), 0.05, G2);
       bar3(M(e), M(g0), 0.05, G2);
       bar3(M(a), M(b), 0.045, I.lt);
@@ -557,6 +558,7 @@ const Pit = {};
       L[20 + i] = q && q.fire ? 6 * e * lu : 0;
       L[24 + i] = q && (!q.on || q.lost) ? on * 1.1 : 0;
     }
+    L[29] = 0.12 * nt * e * lu;
     L[30] = (0.05 + 0.22 * nt) * e * lu;
     Pit.red.forEach((l) => (l.intensity = (al > 2 ? b * 0.05 : 0) * e * lu));
     Pit.fsh.intensity = (Dk.fls || 0) * 0.5 * e;

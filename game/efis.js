@@ -659,6 +659,16 @@
     }
     g.restore();
   };
+  /* the other airliners and the helicopters, as the transponder hears them: [x, z, height in feet] */
+  const TF = [];
+  const traffic = () => {
+    TF.length = 0;
+    if (typeof Lv === 'undefined' || !Lv.pm) return TF;
+    const a = Lv.pm.instanceMatrix.array;
+    for (let i = 0; i < Lv.pm.count; i++) TF.push([a[i * 16 + 12], a[i * 16 + 14], (a[i * 16 + 13] - 6) * 3.281]);
+    for (const h of Lv.H || []) if (h.on && !h.fall) TF.push([h.x, h.z, (h.y - 6) * 3.281]);
+    return TF;
+  };
   const NX = 318,
     NY = 524,
     NR = 452;
@@ -743,7 +753,7 @@
     }
     poly(g, [NX, NY, NX - 15, NY + 42, NX + 15, NY + 42], null, W, 3);
     /* other aircraft */
-    for (const p of D.tfc || []) {
+    for (const p of D.tfc || traffic()) {
       const dx = p[0] - D.x,
         dz = p[1] - D.z,
         s = Math.sin(D.hdg * DEG),

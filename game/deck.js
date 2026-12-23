@@ -653,17 +653,6 @@ radiance=mix(radiance,vec3(dot(radiance,vec3(.3,.55,.15)))*vec3(1.06,1.,.9),.82)
       hh(0.5, 0.507, -0.868, 0.17, -0.29);
       hh(1.0, 0.532, 0.06, 0.2, -1.47);
       b.add(tube([[0.95, 0.445, -0.76], [1.14, 0.452, -0.48], [1.27, 0.455, -0.22], [1.33, 0.452, 0.2], [1.36, 0.45, 0.56]].map((p) => [W(p[0]), p[1], p[2]]), 0.0055, 40, 8), '#303236');
-      b.add(cyl(0.075, 0.075, 0.012, 30), '#4e4a43', A(0.86, 0.684, 0.2, 0, 0, 0.02));
-      for (let i = 0; i < 37; i++) {
-        const r = i ? (i < 7 ? 0.021 : i < 19 ? 0.041 : 0.06) : 0,
-          a = i < 7 ? i * 1.047 : i < 19 ? i * 0.5236 : i * 0.349;
-        c.add(cyl(0.0052, 0.0052, 0.014, 8), '#050505', A(0.86 + Math.cos(a) * r, 0.6835, 0.2 + Math.sin(a) * r));
-      }
-      /* gaspers */
-      for (const z of [-0.38, 0.02]) {
-        c.add(cyl(0.026, 0.03, 0.022, 22), '#595c5e', A(0.74, 0.662, z, 0, 0, 0.1));
-        c.add(new THREE.SphereGeometry(0.018, 14, 10), '#111213', A(0.742, 0.652, z));
-      }
       /* pedals: cast frames with a ribbed tread, on their hanging arms */
       for (const q of [-0.11, 0.11]) {
         const F = A(0.53 + q * s, -1.195, -0.79, -0.5);
@@ -707,6 +696,7 @@ radiance=mix(radiance,vec3(dot(radiance,vec3(.3,.55,.15)))*vec3(1.06,1.,.9),.82)
     c.add(rb(0.11, 0.02, 0.018, 0.007, 3), '#c4c8cb', at(X + 0.16, -0.42, 1.235));
     c.add(cyl(0.011, 0.011, 0.02, 14), '#0b0c0d', at(X, 0.06, 1.262, Math.PI / 2));
     Pd.side();
+    Pd.lining();
     /* breaker panels beside the door */
     for (const s of [-1, 1]) {
       const M = at(X + s * 0.76, 0.02, 1.318, 0, Math.PI, 0),

@@ -689,7 +689,7 @@ const Pd = { S: [] };
       const M = (y, z, rx = 0, rz = 0) => E.clone().multiply(at(0, y, z, rx, 0, rz));
       box(0.011, 0.02, 0.15, 0.003, I.st, M(0, 0.118));
       box(0.017, 0.026, 0.034, 0.004, I.dm, M(0, 0.176));
-      const W = Kt.ink('#cdc7b5', 0.34),
+      const W = Kt.ink('#b3ac99', 0.34),
         w = 0.0135,
         r = 0.0265;
       const T = E.clone().multiply(at(0, 0, 0.2)).multiply(at(0, 0, 0, 0, Math.PI / 2, 0));

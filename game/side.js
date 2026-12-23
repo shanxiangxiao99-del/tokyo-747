@@ -221,6 +221,68 @@
     Kt.sheet((u, v) => [X + mix(-0.94, 0.94, u), mix(-1.35, -0.78, v), -0.978 + 0.06 * v], 30, 8, Kt.ink('#2f2a24', 0.8, 0, 0.5));
     for (let i = -4; i <= 4; i++) box(0.02, 0.56, 0.02, 0.003, Kt.ink('#3b342c', 0.7, 0, 0.5), at(X + i * 0.22, -1.07, -0.945));
   };
+  /* the lining over the pilots: panels with their seams, a reading lamp, an air outlet */
+  Pd.lining = () => {
+    const LN = Kt.ink('#a0968a', 0.8, 0, 0.7),
+      SM = Kt.ink('#6f675c', 0.7);
+    for (const s of [-1, 1]) {
+      const W = (p) => V3(X + s * p[0], p[1], p[2]);
+      [
+        [[0.97, 0.4, -0.8], [1.29, 0.41, -0.24], [0.62, 0.66, -0.2], [0.5, 0.62, -0.72], 0.4, 0.27, 0],
+        [[1.29, 0.41, -0.24], [1.37, 0.41, 0.58], [0.62, 0.68, 0.7], [0.62, 0.66, -0.2], 0.68, 0.42, 1],
+      ].forEach(([a, b, c, d, w, h, k]) => {
+        const A = W(a),
+          B = W(b),
+          C = W(c),
+          D = W(d),
+          m = A.clone().add(B).add(C).add(D).multiplyScalar(0.25),
+          x = B.clone().add(C).sub(A).sub(D).normalize(),
+          y0 = C.clone().add(D).sub(A).sub(B),
+          n = V3().crossVectors(x, y0).normalize();
+        if (n.dot(V3(X, -0.3, 0).sub(m)) < 0) n.negate();
+        const y = V3().crossVectors(n, x);
+        if (y.y < 0) {
+          y.negate();
+          x.negate();
+        }
+        const M = new THREE.Matrix4().makeBasis(x, y, n).setPosition(m.addScaledVector(n, 0.004));
+        const sh = (ww, hh, r) => {
+          const q = new THREE.Shape(),
+            p = ww / 2,
+            t = hh / 2;
+          q.moveTo(-p + r, -t);
+          q.lineTo(p - r, -t);
+          q.absarc(p - r, -t + r, r, -Math.PI / 2, 0);
+          q.lineTo(p, t - r);
+          q.absarc(p - r, t - r, r, 0, Math.PI / 2);
+          q.lineTo(-p + r, t);
+          q.absarc(-p + r, t - r, r, Math.PI / 2, Math.PI);
+          q.lineTo(-p, -t + r);
+          q.absarc(-p + r, -t + r, r, Math.PI, Math.PI * 1.5);
+          return q;
+        };
+        Kt.put(new THREE.ExtrudeGeometry(sh(w + 0.012, h + 0.012, 0.045), { depth: 0.001, bevelEnabled: !1, curveSegments: 6 }), SM, M);
+        Kt.put(new THREE.ExtrudeGeometry(sh(w, h, 0.04), { depth: 0.004, bevelEnabled: !0, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 6 }), LN, M);
+        for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) Kt.turn(M.clone().multiply(at(u * (w / 2 - 0.028), v * (h / 2 - 0.028), 0.0068)), [[0.0048, 0], [0.0046, 0.0009], [0, 0.0013]], 12, Kt.ink('#7e7568', 0.45, 0.4));
+        /* lamp and outlet */
+        const L = M.clone().multiply(at(k ? -0.17 : -0.04, k ? 0.02 : -0.02, 0.0065));
+        Kt.turn(L, [[0.041, 0], [0.041, 0.004], [0.034, 0.012], [0.029, 0.02], [0.0265, 0.012]], 30, I.bk);
+        Kt.l = 29;
+        Kt.turn(L, [[0.0268, 0.0125], [0.018, 0.0155], [0, 0.0165]], 24, Kt.ink('#e8dfc4', 0.2));
+        Kt.l = 0;
+        const G = M.clone().multiply(at(k ? 0.03 : 0.08, k ? 0.02 : -0.02, 0.0065));
+        Kt.turn(G, [[0.03, 0], [0.03, 0.003], [0.024, 0.007], [0.021, 0.004], [0.019, 0.012], [0.012, 0.016], [0.0105, 0.009], [0, 0.009]], 26, Kt.ink('#4a453d', 0.5, 0.2));
+      });
+      /* seams from the lining down to the window posts */
+      const v = (a, b) => {
+        const A = W(a),
+          B = W(b);
+        Kt.put(new THREE.BoxGeometry(0.005, A.distanceTo(B), 0.004), SM, new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), B.clone().sub(A).normalize()), V3(1, 1, 1)));
+      };
+      v([0.97, 0.4, -0.8], [0.5, 0.62, -0.72]);
+      v([1.29, 0.41, -0.24], [0.62, 0.66, -0.2]);
+    }
+  };
   /* the handset on its rest behind the stand, with a curly cord */
   Pd.phone = (R) => {
     const pc = Kt.ink('#a3967d', 0.46),
