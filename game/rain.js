@@ -151,7 +151,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
         g,
         G.mat(
           City.shaders.VCOM +
-            `attribute vec4 iP,iQ,iB;attribute float aK2;varying float vK;flat varying float vD;vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}void main(){float sd=iP.w;vK=aK2;vD=sd;vec3 p=position;p.y+=2.03+.06*fract(sd*17.);p.x+=.12;p.z+=.12;p.z+=(p.y-1.2)*.09;vP=iP.xyz+rq(p,iQ);vN=rq(normalize(vec3(position.x*1.4,.7,position.z*1.4)),iQ);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(fract(sd*37.7)>.86||iB.z>.25)gl_Position=vec4(2.,2.,2.,1.);}`,
+            `attribute vec4 iP,iQ,iB;attribute float aK2;varying float vK;flat varying float vD;vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}void main(){float sd=iP.w;vK=aK2;vD=sd;vec3 p=position;p.y+=2.03+.06*fract(sd*17.);p.x-=.115;p.z+=.255;p.z-=(p.y-1.2)*.10;vP=iP.xyz+rq(p,iQ);vN=rq(normalize(vec3(position.x*1.4,.7,position.z*1.4)),iQ);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(fract(sd*37.7)>.86||iB.z>.25)gl_Position=vec4(2.,2.,2.,1.);}`,
           City.shaders.VCOM +
             `varying float vK;flat varying float vD;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.&&vK<.5)n=-n;float r=fract(vD*91.3),q=fract(vD*23.1);vec3 a=r<.34?vec3(.62,.66,.68):r<.6?vec3(.02):r<.7?vec3(.05,.08,.2):r<.78?vec3(.45,.05,.05):r<.86?vec3(.55,.42,.08):r<.93?vec3(.1,.3,.28):vec3(.5,.3,.4);a*=.85+.3*q;if(vK>.5)a=vec3(.35);vec3 c=lit(a,vP,n,skyAO(vP,n));c+=skyL(reflect(V,vec3(0.,1.,0.)))*.06;gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
           { side: THREE.DoubleSide },
@@ -342,6 +342,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
     nT = 4 + Math.random() * 7;
     if (st) st.visible = Rn.on > 0;
     if (umb) umb.visible = Rn.on > 0;
+    Str.umb = () => umb?.visible;
     if (bolt) bolt.visible = !1;
   };
   const seg = (a, b, w, i, o) => {

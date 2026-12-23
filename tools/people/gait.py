@@ -117,9 +117,9 @@ def walk(B,ph,st=1.38,fem=0,arm=1.,lean=0.,limp=0.):
         B.foot(q,A,R,toe,kn=(.07-.05*fem,0,-1))
     B.chest(-4.5-lean,-(yaw+(5.5-1.*fem)*c(w*ph)),-tilt*.9+1.2*c(w*(ph-.27)),hg=(-3-lean*.4,-yaw*.15,0))
     for q in 'RL':
-        p=(ph+(0 if q=='R' else .5))%1;sw=-c(w*(p-.03));B.swingarm(q,(-2+(21-3*fem)*sw)*arm,18+(9+3*fem)*(sw+1)*arm,ab=7+1.5*fem,tw=22,h=(6,.1));hand(B,q,'rest')
+        p=(ph+(0 if q=='R' else .5))%1;sw=-c(w*(p-.03));B.swingarm(q,(-3+(18-2*fem)*sw)*arm,12+(7+3*fem)*(sw+1)*arm,ab=7+1.5*fem,tw=22,h=(6,.1));hand(B,q,'rest')
     return B
-FI={'rest':[(20,28,15),(24,32,17),(28,34,17),(32,32,17)],'open':[(2,10,6),(3,10,6),(4,11,6),(5,13,7)],'fist':[(60,80,42),(62,84,44),(64,84,44),(66,80,44)],'hold':[(38,48,24),(42,50,26),(46,50,26),(48,48,26)],'point':[(4,8,4),(62,88,42),(66,86,42),(66,82,42)]}
+FI={'rest':[(30,38,20),(34,42,22),(38,44,22),(42,42,22)],'open':[(2,10,6),(3,10,6),(4,11,6),(5,13,7)],'fist':[(60,80,42),(62,84,44),(64,84,44),(66,80,44)],'hold':[(38,48,24),(42,50,26),(46,50,26),(48,48,26)],'point':[(4,8,4),(62,88,42),(66,86,42),(66,82,42)]}
 def hand(B,q,k):pass                       # fingers are part of the figure: they do not move in the street
 def run(B,ph,st=2.75,fem=0,arm=1.):
     """one moment of running; ph 0: the right foot touches down"""
@@ -161,7 +161,7 @@ def armpose(B,k,fem=0,s=1):
     if k=='read':
         stand(B,s,fem,arms=False,head=(-27,-4,0),rx=-3);hang(B,'L',6,30,9);B.reach('R',E(.115,1.055,-.245),[.75,-1,.25],[-.42,.62,-.55],[-.55,.25,.72])
     elif k=='call':
-        stand(B,s,fem,arms=False,head=(-4,3,-5),rx=1);hang(B,'L',3,20,9);e=B.pos('head')+E(.088,.028,-.012);B.reach('R',e+E(.030,-.095,-.012),[.8,-1,-.35],[-.16,.93,.12],[-.93,-.1,-.25])
+        stand(B,s,fem,arms=False,head=(-4,3,-5),rx=1);hang(B,'L',3,20,9);e=B.pos('head')+E(.088,.028,-.012);B.reach('R',e+E(.010,-.165,-.085),[.45,-1,-.05],[-.02,.86,.40],[-.93,-.1,-.25])
     elif k=='film':
         stand(B,s,fem,arms=False,head=(4,0,0),rx=2);B.reach('R',E(.095,1.42,-.375),[.75,-1,.1],[-.25,.72,-.45],[-.72,.05,-.35]);B.reach('L',E(-.055,1.395,-.375),[-.75,-1,.1],[.35,.62,-.5],[.72,.2,-.2])
     elif k=='shade':
