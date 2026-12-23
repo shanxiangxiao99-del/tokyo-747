@@ -421,6 +421,68 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     s.start(t, Math.random());
     s.stop(t + 1.05);
   };
+  /* short noises made by people and loose things: filtered noise, or a voice built from a gliding saw */
+  const puff = (f0, f1, v, d, q = 1.2, at = 0) => {
+    if (!ac) return;
+    const t = ac.currentTime + at,
+      s = noise(),
+      f = ac.createBiquadFilter(),
+      g = ac.createGain();
+    f.type = 'bandpass';
+    f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t);
+    f.frequency.linearRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t + d * 0.4);
+    g.gain.linearRampToValueAtTime(0.0001, t + d);
+    s.connect(f).connect(g).connect(mas);
+    s.start(t, Math.random());
+    s.stop(t + d + 0.05);
+  };
+  Snd.breath = (v) => {
+    puff(900, 1500, v, 0.5);
+    puff(1100, 520, v * 0.8, 0.6, 1, 0.62);
+  };
+  Snd.beat = (v) => {
+    note(58, v, 0.14, 'sine');
+    note(46, v * 0.8, 0.16, 'sine', 0.17);
+  };
+  Snd.clink = (v) => {
+    const f = 1700 + Math.random() * 2600;
+    note(f, v, 0.09, 'triangle');
+    note(f * 1.52, v * 0.5, 0.06, 'triangle', 0.02 + Math.random() * 0.05);
+    if (Math.random() < 0.3) puff(240, 160, v * 2.4, 0.16, 0.8);
+  };
+  /* the whole cabin draws its breath or cries out, heard through a bulkhead */
+  Snd.gasp = (v) => {
+    if (!ac) return;
+    const lp = ac.createBiquadFilter(),
+      t0 = ac.currentTime;
+    lp.type = 'lowpass';
+    lp.frequency.value = 1150;
+    lp.connect(mas);
+    for (let i = 0; i < 9; i++) {
+      const t = t0 + Math.random() * 0.45,
+        d = 0.7 + Math.random() * 0.9,
+        o = ac.createOscillator(),
+        f = ac.createBiquadFilter(),
+        g = ac.createGain(),
+        p = 230 + Math.random() * 380;
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(p * 0.8, t);
+      o.frequency.linearRampToValueAtTime(p * 1.45, t + d * 0.3);
+      o.frequency.linearRampToValueAtTime(p * 0.95, t + d);
+      f.type = 'bandpass';
+      f.Q.value = 3;
+      f.frequency.value = 800 + Math.random() * 500;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(v * (0.3 + Math.random() * 0.5), t + 0.09);
+      g.gain.linearRampToValueAtTime(0.0001, t + d);
+      o.connect(f).connect(g).connect(lp);
+      o.start(t);
+      o.stop(t + d + 0.05);
+    }
+  };
   const note = (f, v, d, ty = 'triangle', at = 0) => {
     if (!ac) return;
     const t = ac.currentTime + at,

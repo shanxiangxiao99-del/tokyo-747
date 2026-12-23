@@ -11,8 +11,8 @@ const Str = { F: [], n: 0, off: 0 };
     hs = (a, b = 0) => fr(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
   /* ================= the plan of one district, worked out once ================= */
   const plans = new Map(),
-    SN = 40,
-    SX = -17500,
+    SN = 58,
+    SX = -25600,
     SC = 900;
   const plan = (i, j) => {
     const key = j * SN + i;

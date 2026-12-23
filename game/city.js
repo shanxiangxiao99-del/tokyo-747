@@ -1,10 +1,10 @@
 /* Tokyo: land, blocks, buildings, roads, rail, trees. Generated from real coastline, park, rail and road lines. */
 const City = { chunks: [], group: new THREE.Group(), prox: [], bridges: [] };
 const SC = 900,
-  SN = 40,
-  SX = -17500,
+  SN = 58,
+  SX = -25600,
   CH = 1024,
-  CN = 32;
+  CN = 48;
 {
   const GCAR = `
 float bx(float d,float h,float px){return clamp((h+px*.5-abs(d))/px,0.,1.)*min(1.,2.*h/px);}
@@ -47,7 +47,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
  vR=l.xz;vL=abs(normal.x)>.5?vec4(p.z*z.y,p.y*hB,z.y,iB.x):vec4(p.x*z.x,p.y*hB,z.x,iB.x);if(aK.y>.5)vL=vec4(l.xz,z);
  vP=vec3(iA.x+c*l.x-s*l.z,l.y,iA.y+s*l.x+c*l.z);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);
 #ifdef HP
- vec2 u=(vP.xz+16884.)/32768.;gl_Position=vec4(u*2.-1.,1.-2.*(vP.y+20.)/720.,1.);
+ vec2 u=(vP.xz+25076.)/49152.;gl_Position=vec4(u*2.-1.,1.-2.*(vP.y+20.)/720.,1.);
 #else
  gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 #endif
@@ -273,8 +273,8 @@ void main(){
   const gvs =
     VCOM +
     `void main(){vP=(modelMatrix*vec4(position,1.)).xyz;vN=vec3(0,1,0);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
-  const SEED = `vec4 seedAt(ivec2 c){return texelFetch(tSeed,clamp(c,ivec2(0),ivec2(39)),0);}
-void cellOf(vec2 p,out vec4 s,out float e,out vec2 nb){ivec2 c=ivec2(floor((p+17500.)/900.));float b=1e18;s=vec4(0.);for(int q=uZ;q<9;q++){vec4 k=seedAt(c+ivec2(q%3-1,q/3-1));float d=dot(p-k.xy,p-k.xy);if(d<b){b=d;s=k;}}e=1e9;nb=vec2(1,0);for(int q=uZ;q<25;q++){vec4 k=seedAt(c+ivec2(q%5-2,q/5-2));vec2 v=k.xy-s.xy;float L=length(v);if(L<1.)continue;float d=(dot(p-k.xy,p-k.xy)-b)/(2.*L);if(d<e){e=d;nb=v/L;}}}`;
+  const SEED = `vec4 seedAt(ivec2 c){return texelFetch(tSeed,clamp(c,ivec2(0),ivec2(57)),0);}
+void cellOf(vec2 p,out vec4 s,out float e,out vec2 nb){ivec2 c=ivec2(floor((p+25600.)/900.));float b=1e18;s=vec4(0.);for(int q=uZ;q<9;q++){vec4 k=seedAt(c+ivec2(q%3-1,q/3-1));float d=dot(p-k.xy,p-k.xy);if(d<b){b=d;s=k;}}e=1e9;nb=vec2(1,0);for(int q=uZ;q<25;q++){vec4 k=seedAt(c+ivec2(q%5-2,q/5-2));vec2 v=k.xy-s.xy;float L=length(v);if(L<1.)continue;float d=(dot(p-k.xy,p-k.xy)-b)/(2.*L);if(d<e){e=d;nb=v/L;}}}`;
   const gfs =
     VCOM +
     Surfaces.glsl +
@@ -286,6 +286,7 @@ vec3 wref(vec3 p,vec3 R){vec3 c=skyL(R);float h=traceCity(p+vec3(0.,.3,0.),R,700
 void main(){
  vec2 p=vP.xz;float dst=0.;if(uGd.w>.5){vec2 gq=(p-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;dst=gk.b;}}float D=length(vP-uCam),px=max(length(fwidth(p))*.7,1e-3);vec3 up=vec3(0,1,0),em=vec3(0.),a;gL=log2(px);
  vec2 jp=p+(vec2(VN(p,.21),vn(p*.21+50.))-.5)*9.;vec2 mu=huv(jp);float cl=mu.x>0.&&mu.y>0.&&mu.x<1.&&mu.y<1.?floor(TMK(mu).r*255.+.5):1.;
+ if(cl>5.5||(cl<.5&&isl4(p).r>-90.))discard;
  float big=FB(p,.0021),mid=FB(p,.035);
 #ifdef TK_SURFACE
  float tarmac=0.;
@@ -300,12 +301,20 @@ void main(){
   float lo=smoothstep(5.,14.,px);
   a=cl>4.5?mix(vec3(.31,.3,.285),vec3(.2,.2,.2),mid):vec3(.27,.265,.24);
   if(cl<1.5||cl>4.5){ /* what lies between the houses: car parks, paving, gravel, small gardens, plain concrete */
-   vec2 cs=vec2(23.,17.),gc=floor(l/cs),gf=(fract(l/cs)-.5)*cs;float gh=h1(gc+r*91.),gb=min(11.5-abs(gf.x),8.5-abs(gf.y)),n1=FB(p,.31),n2=VN(p,2.1);vec3 k;
-   if(gh<.24){k=vec3(.125,.127,.132)*(.75+.5*n1);float ro=abs(abs(gf.y)-5.7);k=mix(k,vec3(.5),bx(fract(gf.x/2.6)*2.6-1.3,.06,px)*step(ro,2.5)*.8);k=mix(k,vec3(.5),bx(ro-2.5,.05,px)*step(5.7,abs(gf.y))*.7);k*=1.-.45*smoothstep(.62,.8,FB(p+31.,.6))*step(ro,2.5);k=mix(k,vec3(.42,.41,.39),bx(ro-1.75,.09,px)*step(5.7,abs(gf.y))*bx(fract(gf.x/2.6+.5)*2.6-1.3,.85,px));}
-   else if(gh<.42){vec2 t=l/.62;float row=floor(t.y);t.x+=.5*mod(row,2.);float h=h1(vec2(floor(t.x),row)),fd=smoothstep(.35,.1,px);k=mix(vec3(.4,.33,.265),vec3(.41,.4,.38),step(.5,fract(gh*37.)));k*=1.+fd*((h-.5)*.24-.32*clamp(bx(fract(t.x)-.5,.47,px*1.6)<.99?1.-bx(fract(t.x)-.5,.47,px*1.6):0.,0.,1.)-.32*(1.-bx(fract(t.y)-.5,.47,px*1.6)));k*=.8+.4*n1;}
-   else if(gh<.5){k=mix(vec3(.24,.215,.17),vec3(.4,.37,.3),n1)*(.72+.56*n2);k=mix(k,vec3(.105,.16,.045),smoothstep(.52,.64,FB(p+77.,.14)));}
-   else if(gh<.88){float g1=smoothstep(.7,1.,gb+(n1-.5)*.12*step(px,.5));k=mix(vec3(.44,.425,.39),mix(vec3(.075,.135,.028),vec3(.155,.215,.055),mid)*(.6+.5*n1+.3*n2),g1);if(gh>.74)k=mix(k,mix(vec3(.045,.095,.025),vec3(.085,.155,.04),n2),smoothstep(1.,1.3,gb)*(1.-smoothstep(2.,2.3,gb)));}
-   else{k=vec3(.35,.342,.318)*(.74+.5*n1);float j=max(bx(abs(fract(l.x/3.6)-.5)*3.6-1.8,.025,px),bx(abs(fract(l.y/3.6)-.5)*3.6-1.8,.025,px));k*=1.-.5*j;k*=1.-.35*smoothstep(.6,.8,FB(p+13.,.23));}
+   /* every block has one kind of ground: a lawn with a winding path, a paved square with beds, or a car park */
+   vec2 cs=vec2(23.,17.),gc=floor(l/cs),gf=(fract(l/cs)-.5)*cs;float gh=h1(gc+r*91.),n1=FB(p,.31),n2=VN(p,2.1);vec3 k;vec2 b0=floor(vec2(l.x/bw,l.y/bd));float bh=h1(b0+floor(r*613.)),bl=h1(b0*1.7+floor(r*419.));
+   if(gh<.32&&bh<.3){k=vec3(.125,.127,.132)*(.75+.5*n1);float ro=abs(abs(gf.y)-5.7);k=mix(k,vec3(.5),bx(fract(gf.x/2.6)*2.6-1.3,.06,px)*step(ro,2.5)*.8);k=mix(k,vec3(.5),bx(ro-2.5,.05,px)*step(5.7,abs(gf.y))*.7);k*=1.-.45*smoothstep(.62,.8,FB(p+31.,.6))*step(ro,2.5);k=mix(k,vec3(.42,.41,.39),bx(ro-1.75,.09,px)*step(5.7,abs(gf.y))*bx(fract(gf.x/2.6+.5)*2.6-1.3,.85,px));}
+   else{
+    /* grass as in the parks, a gravel or stone path that wanders through it, planting beds in soft shapes */
+    vec3 gr=mix(vec3(.062,.112,.025),vec3(.13,.185,.05),mid)*(.62+.5*n1+.26*n2);gr=mix(gr,vec3(.18,.19,.075),smoothstep(.55,.78,FB(p,.021))*.45);
+    float wv=abs(FB(p+vec2(r*900.,b0.x*37.),.017)-.5),pw=1.-smoothstep(.021,.021+max(.003,px*.004),wv+(n1-.5)*.002);vec3 pc=bl<.5?mix(vec3(.36,.31,.235),vec3(.45,.4,.31),n1):mix(vec3(.4,.39,.36),vec3(.47,.455,.42),n1)*(1.-.22*max(bx(abs(fract(p.x/1.2)-.5)*1.2-.6,.02,px),bx(abs(fract(p.y/1.2)-.5)*1.2-.6,.02,px)));
+    float bd2=smoothstep(.6,.625,FB(p+57.,.032));vec3 bed=mix(vec3(.04,.075,.02),vec3(.095,.15,.04),n2);bed=mix(bed,(.5+.5*cos(6.28318*(floor(bl*7.)/7.+vec3(.02,.33,.67))))*.42,smoothstep(.56,.7,VN(p,1.7))*.55*step(.35,bl));gr=mix(gr,bed,bd2*(1.-pw));
+    vec3 lw=mix(gr,pc,pw);
+    /* paved squares: large light slabs in bands, with round beds of grass */
+    vec2 t=l/vec2(1.8,.9);float row=floor(t.y);t.x+=.5*mod(row,2.);float h=h1(vec2(floor(t.x),row)),fd=smoothstep(.5,.12,px);vec3 pv=mix(mix(vec3(.43,.41,.375),vec3(.37,.375,.38),step(.5,bl)),vec3(.3,.285,.265),smoothstep(.4,.42,abs(fract(l.x/13.+.25)-.5))*.55);pv*=(.86+.26*n1)*(1.+fd*((h-.5)*.16-.3*max(bx(abs(fract(t.x)-.5)*1.8-.9,.012,px),bx(abs(fract(t.y)-.5)*.9-.45,.012,px))));
+    float rb=length((fract(l/vec2(26.,22.))-.5)*vec2(26.,22.))-5.2;pv=mix(pv,vec3(.5,.49,.46),smoothstep(.5+px,.5,abs(rb)));pv=mix(pv,gr,smoothstep(.1,-.1-px,rb));
+    k=mix(lw,pv,step(.72,bh));
+   }
    a=mix(k,a,lo*.4);}
   float road=1.-smoothstep(4.1,4.1+px,lr);vec3 ra=vec3(.13,.13,.132)*(.85+.3*mid);if(px<1.2){float ln=rd.x<rd.y?l.y:l.x;ra=mix(ra,vec3(.5),bx(lr-3.65,.06,px)*.55);ra=mix(ra,vec3(.4,.4,.38),step(abs(max(rd.x,rd.y)-4.6),1.1)*step(.5,fract(ln*0.+lr*1.1))*.5*smoothstep(1.2,.4,px));}
   vec2 bi=floor(g);
@@ -668,10 +677,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   for (let j = 0; j < SN; j++)
     for (let i = 0; i < SN; i++) {
       const o = (j * SN + i) * 4;
-      seeds[o] = SX + (i + 0.14 + 0.72 * hashI(i, j, 1)) * SC;
-      seeds[o + 1] = SX + (j + 0.14 + 0.72 * hashI(i, j, 2)) * SC;
-      seeds[o + 2] = (hashI(i, j, 3) - 0.5) * 1.5;
-      seeds[o + 3] = hashI(i, j, 4);
+      /* counted from the old corner, so that the districts stay where they were when the world grew */
+      const a = i - 9,
+        b = j - 9;
+      seeds[o] = SX + (i + 0.14 + 0.72 * hashI(a, b, 1)) * SC;
+      seeds[o + 1] = SX + (j + 0.14 + 0.72 * hashI(a, b, 2)) * SC;
+      seeds[o + 2] = (hashI(a, b, 3) - 0.5) * 1.5;
+      seeds[o + 3] = hashI(a, b, 4);
     }
   City.seeds = seeds;
   const seedTex = new THREE.DataTexture(seeds, SN, SN, THREE.RGBAFormat, THREE.FloatType);
@@ -785,14 +797,35 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         .then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
     ]);
     City.data = d;
-    MN = im.width;
+    /* the detailed mask covers the middle; round it the outlines of the land are filled in */
+    MN = HS / 8;
     const c = document.createElement('canvas');
     c.width = c.height = MN;
     const g = c.getContext('2d', { willReadFrequently: !0 });
-    g.drawImage(im, 0, 0);
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, MN, MN);
+    g.fillStyle = 'rgb(1,1,1)';
+    for (const rg of d.land) {
+      g.beginPath();
+      for (const r of rg) {
+        for (let i = 0; i < r.length; i += 2) g[i ? 'lineTo' : 'moveTo']((r[i] - HX) / 8, (r[i + 1] - HX) / 8);
+        g.closePath();
+      }
+      g.fill('evenodd');
+    }
+    g.drawImage(im, (-16884 - HX) / 8, (-16884 - HX) / 8);
     const px = g.getImageData(0, 0, MN, MN).data;
     mask = new Uint8Array(MN * MN);
     for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4];
+    /* hairlines of water where two outlines meet at 20 km */
+    for (const L of [-20000, 20000]) {
+      const q = Math.round((L - HX) / 8);
+      for (let e = q - 3; e <= q + 3; e++)
+        for (let i = 0; i < MN; i++) {
+          if (!mask[i * MN + e] && mask[i * MN + q - 5] && mask[i * MN + q + 5]) mask[i * MN + e] = 1;
+          if (!mask[e * MN + i] && mask[(q - 5) * MN + i] && mask[(q + 5) * MN + i]) mask[e * MN + i] = 1;
+        }
+    }
     City.mask = mask;
     City.MN = MN;
     Ax.land(d, mask, MN);
@@ -830,7 +863,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           const a = r[k],
             c = r[(k + 1) % r.length],
             l = a.distanceTo(c);
-          if (l < 0.5 || Math.abs(a.x) > 21000 || Math.abs(a.y) > 21000) continue;
+          if (l < 0.5 || (Math.abs(a.x) > 19990 && Math.abs(a.x - c.x) < 1) || (Math.abs(a.y) > 19990 && Math.abs(a.y - c.y) < 1) || Math.abs(a.x) > 40000 || Math.abs(a.y) > 40000)
+            continue;
           const n = [(c.y - a.y) / l, 0, -(c.x - a.x) / l],
             o = WP.length / 3;
           WP.push(a.x, GY, a.y, c.x, GY, c.y, c.x, -3, c.y, a.x, -3, a.y);
@@ -2137,7 +2171,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const cx = HX + ((k % CN) + 0.5) * CH,
         cz = HX + (((k / CN) | 0) + 0.5) * CH;
       /* on the island they climb several hundred metres */
-      const up = Math.max(Math.abs(cx - Vs.I.x), Math.abs(cz - Vs.I.z)) < Vs.I.R + CH ? 300 : 0;
+      const up = [Vs.I, Vs.J].some((q) => Math.max(Math.abs(cx - q.x), Math.abs(cz - q.z)) < q.R + CH) ? 300 : 0;
       g.boundingSphere = g1.boundingSphere = new THREE.Sphere(V3(cx, 10 + up, cz), CH * 0.78 + up);
       const m = new THREE.Mesh(g, tm);
       City.group.add(m);

@@ -531,6 +531,8 @@ const Rf = { n: 0 };
             const gx = ci + d,
               gy = cj + e;
             if (Cars.h1(Math.fround(gx + q), Math.fround(gy + q)) >= 0.32) continue;
+            /* only blocks that are car parks (city.js) */
+            if (Cars.h1(Math.fround(Math.floor(((gx + 0.5) * 23) / g.bw) + Math.floor(g.r * 613)), Math.fround(Math.floor(((gy + 0.5) * 17) / g.bd) + Math.floor(g.r * 613))) >= 0.3) continue;
             const ky = id * 1e4 + (gx + 50) * 100 + gy + 50;
             let L = lotM.get(ky);
             if (!L) {

@@ -4,8 +4,8 @@ const G = { q: {}, u: {}, t: 0 };
   const qs = new URLSearchParams(location.search);
   const LV = [
     { n: 'test', hm: 2048, lod: 3200, rad: 7500, cloud: 0.33, cs: 30, trees: 1500, msaa: 0, dpr: 1, bl: 5 },
-    { n: 'high', hm: 4096, lod: 7000, rad: 16500, cloud: 0.4, cs: 44, trees: 3200, msaa: 4, dpr: 1.25, bl: 6 },
-    { n: 'ultra', hm: 8192, lod: 11000, rad: 16500, cloud: 0.5, cs: 64, trees: 5500, msaa: 4, dpr: 2, bl: 7 },
+    { n: 'high', hm: 4096, lod: 7000, rad: 20000, cloud: 0.4, cs: 44, trees: 3200, msaa: 4, dpr: 1.25, bl: 6 },
+    { n: 'ultra', hm: 8192, lod: 11000, rad: 23500, cloud: 0.5, cs: 64, trees: 5500, msaa: 4, dpr: 2, bl: 7 },
   ];
   // Cards with a lot of memory start at the very best picture, everything else at High: Ultra alone needs more than 8 GB. Explicit presets and saved choices win.
   let lv = 2;
@@ -56,8 +56,8 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   COL = (c) => new THREE.Color().setStyle(c, THREE.SRGBColorSpace);
 /* local metres: x east, z south, origin 139.770E 35.630N */
 const LL = (lon, lat) => [(lon - 139.77) * 90562, (35.63 - lat) * 110940];
-const HX = -16884,
-  HS = 32768,
+const HX = -25076,
+  HS = 49152,
   GY = 4; /* height-map corner, size; land level */
 const hashI = (i, j, k = 0) => {
   let n = Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263) + Math.imul(k | 0, 974634777);
@@ -314,6 +314,7 @@ Object.assign(G.u, {
   tMask: { value: null },
   tIs: { value: null },
   uIs: { value: new THREE.Vector4(1e7, 1e7, 1, 0) },
+  uIs2: { value: new THREE.Vector4(1e7, 1e7, 1, 0) },
   tSeed: { value: null },
   tN3: { value: null },
   tN2: { value: G.noise2() },
@@ -368,7 +369,7 @@ G.setSky = (i) => {
 };
 G.glsl = `
 #define PI 3.14159265
-uniform sampler2D uSky,tHm,tSh,tMask,tSeed,tIs;uniform vec4 uIs;uniform sampler2D tPs;uniform highp sampler3D tN3;
+uniform sampler2D uSky,tHm,tSh,tMask,tSeed,tIs;uniform vec4 uIs,uIs2;uniform sampler2D tPs;uniform highp sampler3D tN3;
 uniform vec3 uSun,uSunC,uAmb,uSide,uCam;uniform vec4 uNr,uCr[6];uniform float uTT;uniform float uHaze,uNt,uT,uCov,uPsOn;uniform mat4 uPsM;
 uniform sampler2D tN2;uniform int uZ,uImpN;uniform float uWet;
 uniform vec3 uRf;uniform vec4 uGd;
@@ -380,7 +381,7 @@ uniform vec4 uL[4];uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[
 #define TSH(p) textureLod(tSh,p,0.)
 #define TMK(p) textureLod(tMask,p,0.)
 #define TPS(p) textureLod(tPs,p,0.)
-const vec2 HX=vec2(-16884.);const float HS=32768.;
+const vec2 HX=vec2(-25076.);const float HS=49152.;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float gL=-9.; /* log2 of metres per pixel: keeps noise from shimmering far away */
@@ -394,7 +395,7 @@ vec2 rip(vec2 p){vec2 o=vec2(0.);for(int k=uZ;k<2;k++){vec2 g=p*(k==0?2.3:3.7)+f
 float burnt(vec3 p){float k=-9.;for(int i=uZ;i<uImpN;i++)k=max(k,1.-length(p-uImp[i].xyz)/uImp[i].w-1.9*(1.-smoothstep(.6,15.,uT-uImT[i])));if(k<-.55)return 0.;float q=fb(p.xz*.3+p.y*.4),r=fb(p.xz*1.3+p.y*1.1+7.);return (1.-smoothstep(.1,1.15,1.-k+(q-.5)*1.5+(r-.5)*.5))*(.62+.38*r);}
 vec2 huv(vec2 p){return(p-HX)/HS;}
 /* the mountain island: height above the sea, forest, village, cliffs; -99 outside of its square */
-vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;return uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.?textureLod(tIs,u,0.):vec4(-99.,0.,0.,0.);}
+vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;if(uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5,u.y),0.);u=(p-uIs2.xy)/uIs2.z;if(uIs2.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5+.5,u.y),0.);return vec4(-99.,0.,0.,0.);}
 vec3 skyL(vec3 d){float hz=length(d.xz)+1e-5;float a=acos(clamp(dot(d.xz/hz,normalize(uSun.xz)),-1.,1.))/PI;float e=sqrt(clamp(asin(clamp(d.y,0.,1.))/(PI*.5),0.,1.));return TSK(vec2(a*(127./128.)+.5/128.,e*(95./96.)+.5/96.)).rgb;}
 float odens(float a,float b,float H){float d=b-a;return abs(d)<4.?exp(-max(a,0.)/H):H*(exp(-max(a,0.)/H)-exp(-max(b,0.)/H))/d;}
 vec3 airT(vec3 ro,vec3 p){float L=length(p-ro);return exp(-L*(vec3(5.802,13.558,33.1)*1e-6*odens(ro.y,p.y,8000.)+4.4e-6*uHaze*odens(ro.y,p.y,1200.)));}
@@ -431,8 +432,8 @@ const VG =
 const VH =
   'uniform vec3 uCam;uniform float uT,uNt,uHaze;uniform vec4 uSee;\n' +
   VG +
-  `uniform sampler2D tIs;uniform vec4 uIs;
-vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;return uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.?textureLod(tIs,u,0.):vec4(-99.,0.,0.,0.);}
+  `uniform sampler2D tIs;uniform vec4 uIs,uIs2;
+vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;if(uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5,u.y),0.);u=(p-uIs2.xy)/uIs2.z;if(uIs2.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5+.5,u.y),0.);return vec4(-99.,0.,0.,0.);}
 ` +
   `float seeY(vec2 p,float r,float m){if(uSee.w<.001)return 1e5;vec2 d=uSee.xz-uCam.xz;float L=max(length(d),1.);d/=L;vec2 q=p-uCam.xz;float t=dot(q,d),s=abs(q.x*d.y-q.y*d.x),E=L-m,u=clamp((t+r)/L,0.,1.),rc=mix(3.,34.,u),y=mix(uCam.y,uSee.y,u)-rc*.55,k=max(smoothstep(rc+r,rc+r+30.,s),max(smoothstep(E-r-14.,E-r+10.,t),smoothstep(-r,-r-20.,t)));return max(y,7.)+(k+1.-uSee.w)*700.;}
 `;

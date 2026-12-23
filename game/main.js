@@ -2029,7 +2029,7 @@
       hv.y += ((1 - clamp(S.g || 1, 0.2, 2.2)) * 0.03 - hv.y) * Math.min(1, dt * 5);
       hv.x += (-S.ail * 0.012 - hv.x) * Math.min(1, dt * 4);
       tmp
-        .set(-0.53 + hv.x, 4.08 + hv.y + tk.y * 0.55, -26.9 + clamp(acS * 0.012, -0.05, 0.07))
+        .set(-0.53 + hv.x + Fe.x, 4.08 + hv.y + tk.y * 0.55 + Fe.y, -26.9 + clamp(acS * 0.012, -0.05, 0.07) + Fe.z)
         .applyQuaternion(S.q)
         .add(S.pos);
       c.position.copy(tmp);
@@ -3872,6 +3872,7 @@
     }
     Cab.draw(cam);
     Ar.in = Eye.on || Wk.on || camI === 1 || camI === 2 ? 1 : 0;
+    Fe.step(still() ? 0 : rdt * ts, rdt, mode === 'fly' && S.alive && !rep && game !== 'test', camI === 1);
     Ar.step(still() ? 0 : rdt * ts, mode !== 'menu' && mode !== 'load' && game !== 'test');
     Du.draw();
     Br.draw();
