@@ -605,7 +605,7 @@
   };
   const WP = () => [
     ['rb', LL(139.7636, 35.6365), 360],
-    ['tw', Pl.TOWER, 480],
+    ['tw', Pl.TOWER, 660],
     ['sj', Pl.TOCHO, 520],
     ['st', Pl.TREE, 700],
   ];

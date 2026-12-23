@@ -764,7 +764,7 @@ Atc.T = {
     /* ===== landmarks ===== */
     if (!F.em)
       for (const [w, h, a] of [
-        [Pl.TOWER, 333, F.tt ? ['tt2'] : ['tt1']],
+        [Pl.TOWER, 500, F.tt ? ['tt2'] : ['tt1']],
         [Pl.TREE, 634, ['sk1']],
       ]) {
         const dx = w[0] - p.x,

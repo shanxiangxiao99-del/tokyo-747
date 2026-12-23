@@ -801,6 +801,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     t.unpackAlignment = 1;
     t.needsUpdate = !0;
     G.u.tMask.value = t;
+    Vs.land(d, mask, MN);
     Vs.isle(mask, MN);
     t.needsUpdate = !0;
     Pl.quay();

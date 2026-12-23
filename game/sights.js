@@ -13,7 +13,12 @@ const Vs = {};
     opera: [1530, 2738, Math.PI, 4, 118],
     clock: [1478, -5190, 0.32, 4, 40],
     torii: [0, 0, 0, -0.9, 0],
-    arch: [-1215, -4850, 0.1, 4, 62],
+    arch: [8560, 2560, 0, 4, 66],
+    pearl: [7130, 1560, 0.3, 4, 78],
+    twist: [7560, 1390, 0.5, 4, 62],
+    opener: [7690, 1640, 1, 4, 62],
+    towerbridge: [1540, -4825, 0, 0, 0],
+    eiffel: [7440, 2560, Math.PI / 4, 4, 118],
     twins: [-130, -2790, 0.5, 4, 104],
     wheel: [3420, 2150, 0.6, 4, 44],
   };
@@ -56,6 +61,58 @@ const Vs = {};
     City.add(X, Z - 0, 150, 62, 20.5, A, 0.58, 4);
     City.add(X + s * 48, Z - c * 48, 110, 30, 12.3, A, 0.58, 3);
   };
+  /* plain road bridges on piers: from a to b, highest in the middle */
+  const link = (a, b, top, e0, e1, half) => {
+    const S = City.Solid,
+      dx = b[0] - a[0],
+      dz = b[1] - a[1],
+      L = Math.hypot(dx, dz),
+      n = Math.round(L / 16),
+      an = Math.atan2(dz, dx),
+      p = [],
+      sd = [],
+      y = [],
+      yd = (t) => mix(e0, e1, t / L) + (top - mix(e0, e1, t / L)) * Math.sin(Math.PI * clamp(t / L, 0, 1)) ** 1.3;
+    for (let i = 0; i <= n; i++) {
+      const t = (i / n) * L;
+      p.push([a[0] + (dx * t) / L, a[1] + (dz * t) / L]);
+      sd.push(t);
+      y.push(yd(t));
+    }
+    const way = { p, s: sd, y };
+    City.ways.push(way);
+    const rm = City.roadMesh(City.ribbon(p, half, (x, z) => yd(((x - a[0]) * dx + (z - a[1]) * dz) / L), 1.6)),
+      cut = [0],
+      pl = new S(),
+      ref = {};
+    for (let i = 3; i < n - 1; i += 3) {
+      cut.push(i);
+      if (y[i] < 8.2) continue;
+      pl.grp(0);
+      const [X, Z] = p[i];
+      for (const q of half > 8 ? [-0.55, 0.55] : [0]) pl.box(X - Math.sin(an) * q * half, y[i] / 2 - 2, Z + Math.cos(an) * q * half, 2.8, y[i] + 1.6, 3.2, an, '#a7a196');
+      pl.box(X, y[i] - 2.3, Z, 3, 2, half * 1.9, an, '#b3ada1');
+    }
+    cut.push(n);
+    ref.W = St.way(rm, p, sd, y, half, cut, { road: 1, way });
+    St.reg(pl.build(), () => ({ kind: 'pier', W: ref.W }));
+    for (let i = 1; i < n; i += 2)
+      for (const q of [-1, 1]) Pl.LT(p[i][0] - Math.sin(an) * q * half * 0.95, y[i] + 8.5, p[i][1] + Math.cos(an) * q * half * 0.95, '#ffc98a', 4, 1.2, 9);
+  };
+  Vs.roads = () => {
+    link([Vs.LK[0][0], Vs.LK[1][0]], [Vs.LK[0][1], Vs.LK[1][1]], 27, 4.5, 4.5, 11.5);
+    /* ramps up to the bascule bridge */
+    const [x, , z] = [Vs.P0.towerbridge[0], 0, Vs.P0.towerbridge[1]];
+    for (const e of [-1, 1]) {
+      const n = 8;
+      for (let i = 0; i < n; i++) {
+        const u = 122 + ((i + 0.5) / n) * 118,
+          y = mix(9, 4.1, (i + 0.5) / n);
+        City.proxy(x + e * u, z, 118 / n, 17, y - 1, 0, 0);
+      }
+      link([x + e * 121, z], [x + e * 244, z], 6.7, 9, 4.3, 8.4);
+    }
+  };
   /* what is made of steel: struts under the sky bridge, a big wheel by the bay */
   Vs.steel = () => {
     const S = City.Solid,
@@ -68,6 +125,154 @@ const Vs = {};
         o.beam(f(e * 15.4, 131, v * 0.4), f(e * 1.2, 168, v), 0.9, '#b9bec2');
         LT(...f(e * 40, 398, 0).toArray(), '#ff2a14', 6, 2, 1, 0.3 + e * 0.1);
       }
+    /* the iron tower of Paris, a quarter bigger than life: four curved legs that meet above the second platform */
+    {
+      o.grp('eif');
+      const [ex, ez, ea] = Vs.P0.eiffel,
+        K = 1.25,
+        /* outer edge of a leg and its width at a height */
+        ro = (y) => (y < 57 ? mix(62.5, 35.5, Math.pow(y / 57, 0.86)) : y < 115 ? mix(35.5, 20.2, Math.pow((y - 57) / 58, 0.9)) : mix(20.2, 5, Math.pow((y - 115) / 161, 0.62))),
+        lw = (y) => (y < 57 ? mix(25, 17.5, y / 57) : y < 115 ? mix(17.5, 13, (y - 57) / 58) : mix(13, 0, 1)),
+        at = (u, y, v) => V3(ex + (Math.cos(ea) * u - Math.sin(ea) * v) * K, GY + y * K, ez + (Math.sin(ea) * u + Math.cos(ea) * v) * K),
+        B1 = '#6b4c34',
+        B2 = '#7a583d',
+        B3 = '#5e432e',
+        ys = [];
+      for (let y = 0; y < 57; y += 8.15) ys.push(y);
+      for (let y = 57; y < 115; y += 8.3) ys.push(y);
+      ys.push(115);
+      const leg = (sx, sz, y, i) => {
+        /* corners of the leg, going round */
+        const r = ro(y),
+          q = r - lw(y),
+          a = [
+            [r, r],
+            [q, r],
+            [q, q],
+            [r, q],
+          ][i & 3];
+        return at(sx * a[0], y, sz * a[1]);
+      };
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1]) {
+          for (let k = 0; k < ys.length - 1; k++) {
+            const a = ys[k],
+              b = ys[k + 1],
+              t = mix(1.5, 0.9, a / 115) * K;
+            for (let i = 0; i < 4; i++) {
+              o.beam(leg(sx, sz, a, i), leg(sx, sz, b, i), t, B1);
+              o.beam(leg(sx, sz, b, i), leg(sx, sz, b, i + 1), t * 0.5, B2);
+              o.beam(leg(sx, sz, a, i), leg(sx, sz, b, i + 1), t * 0.36, B2);
+              o.beam(leg(sx, sz, a, i + 1), leg(sx, sz, b, i), t * 0.36, B2);
+            }
+          }
+          const f = at(sx * 50, -1, sz * 50);
+          o.grp(null);
+          o.box(f.x, GY + 1.2, f.z, 34 * K, 6, 34 * K, ea, '#b3a994');
+          o.grp('eif');
+        }
+      /* the arches between the feet */
+      for (let s = 0; s < 4; s++) {
+        const c = Math.round(Math.cos((s * Math.PI) / 2)),
+          d = Math.round(Math.sin((s * Math.PI) / 2)),
+          p = (u, y, r) => at(c * u - d * r, y, d * u + c * r),
+          n = 16;
+        for (const [R, y0] of [
+          [37, 11],
+          [40.4, 11],
+        ])
+          for (let i = 0; i < n; i++) {
+            const g = (k) => {
+              const a = Math.PI * (k / n),
+                y = y0 + Math.sin(a) * (R + 1.5);
+              return p(-Math.cos(a) * R, y, ro(Math.min(y, 56)) - 1.2);
+            };
+            o.beam(g(i), g(i + 1), 0.95 * K, B2);
+          }
+        for (let i = 1; i < n; i++) {
+          const a = Math.PI * (i / n),
+            f = (R) => p(-Math.cos(a) * R, 11 + Math.sin(a) * (R + 1.5), ro(Math.min(11 + Math.sin(a) * R, 56)) - 1.2);
+          o.beam(f(37), f(40.4), 0.45 * K, B2);
+          if (i > 2 && i < n - 2) o.beam(f(40.4), p(-Math.cos(a) * 40.4, 55, ro(55) - 1.2), 0.3 * K, B2);
+        }
+        /* rims of the platforms, with their galleries */
+        for (const [y, r, h] of [
+          [57, 38.5, 5.4],
+          [115, 22.5, 4.4],
+        ]) {
+          for (let i = 0; i < 6; i++) {
+            const u0 = -r + (i * r) / 3,
+              q = p(u0 + r / 6, y, r - 1);
+            o.box(q.x, q.y + 0.6 * K, q.z, (r / 3) * K + 0.05, h * K, 2.2 * K, ea + (s * Math.PI) / 2, i & 1 ? B1 : B3);
+          }
+          for (let i = 0; i <= 12; i++) o.beam(p(-r + (i * r) / 6, y + h / 2, r), p(-r + (i * r) / 6, y + h / 2 + 2.6, r), 0.22 * K, B2);
+          o.beam(p(-r, y + h / 2 + 2.6, r), p(r, y + h / 2 + 2.6, r), 0.35 * K, B2);
+        }
+      }
+      for (const [y, r] of [
+        [56, 37],
+        [114.5, 21.4],
+      ])
+        for (let i = 0; i < 9; i++) {
+          if (i === 4 && y < 60) continue;
+          const q = at(((i % 3) - 1) * r * 0.66, y, (((i / 3) | 0) - 1) * r * 0.66);
+          o.box(q.x, q.y, q.z, r * 0.66 * K, 1.1 * K, r * 0.66 * K, ea, B3);
+        }
+      /* the single shaft */
+      const c1 = (i, y) => {
+        const r = ro(y);
+        return at([1, -1, -1, 1][i & 3] * r, y, [1, 1, -1, -1][i & 3] * r);
+      };
+      let y = 115;
+      while (y < 274) {
+        const b = Math.min(276, y + Math.max(5.4, ro(y) * 0.62)),
+          t = mix(1.5, 0.7, (y - 115) / 160) * K;
+        for (let i = 0; i < 4; i++) {
+          o.beam(c1(i, y), c1(i, b), t, B1);
+          o.beam(c1(i, b), c1(i + 1, b), t * 0.5, B2);
+          const m0 = c1(i, y).lerp(c1(i + 1, y), 0.5),
+            m1 = c1(i, b).lerp(c1(i + 1, b), 0.5);
+          if (y < 205) {
+            o.beam(c1(i, y), m1, t * 0.38, B2);
+            o.beam(m0, c1(i, b), t * 0.38, B2);
+            o.beam(c1(i + 1, y), m1, t * 0.38, B2);
+            o.beam(m0, c1(i + 1, b), t * 0.38, B2);
+            o.beam(m0, m1, t * 0.45, B2);
+          } else {
+            o.beam(c1(i, y), c1(i + 1, b), t * 0.4, B2);
+            o.beam(c1(i + 1, y), c1(i, b), t * 0.4, B2);
+          }
+        }
+        y = b;
+      }
+      const bx = (Y, w, h, c) => o.box(ex, GY + Y * K, ez, w * K, h * K, w * K, ea, c);
+      bx(277, 15.5, 2.4, B3);
+      bx(280.4, 12, 4.4, B1);
+      bx(284, 13.4, 1.4, B3);
+      bx(287.5, 7, 6, B2);
+      bx(292.5, 5, 4.2, B1);
+      for (let q = 295; q < 330; q += 6) bx(q + 3, mix(2.2, 0.7, (q - 295) / 35), 6, B3);
+      /* lamps: gold all over, thousands of flashes once it is dark */
+      for (let i = 0; i < 190; i++) {
+        const v = hashI(i, 3, 9),
+          Y = 276 * v ** 1.5,
+          a = hashI(i, 5, 9),
+          r = ro(Y),
+          s = (i & 3) * (Math.PI / 2),
+          w = Y < 115 ? (hashI(i, 8, 9) < 0.5 ? -1 : 1) * (r - a * lw(Y)) : (a * 2 - 1) * r,
+          q = at(Math.cos(s) * w - Math.sin(s) * r, Y, Math.sin(s) * w + Math.cos(s) * r);
+        LT(q.x, q.y, q.z, i % 3 ? '#fff4e0' : '#ffbe6a', i % 3 ? 46 : 9, i % 3 ? 1.1 : 1.6, i % 3 ? 10 : 9, hashI(i, 6, 9));
+      }
+      for (const a of [0, 1]) LT(ex, GY + 331 * K, ez, a ? '#ff2a14' : '#eaf2ff', a ? 6 : 90, a ? 2 : 4, 1, a * 0.5);
+      for (const [Y, w, h] of [
+        [0, 60, 57],
+        [57, 42, 58],
+        [115, 20, 85],
+        [200, 9, 76],
+        [276, 4, 54],
+      ])
+        City.soft(ex, ez, w * 1.7 * K, w * 1.7 * K, h * K, ea, GY + Y * K);
+    }
     /* the wheel: two rims, spokes, thirty-six cabins, legs on both sides */
     o.grp('whl');
     const [wx, wz, wa] = Vs.P0.wheel,
@@ -104,20 +309,58 @@ const Vs = {};
           b = V3(wx + Math.cos(wa) * e * 25 - Math.sin(wa) * v * 15, GY - 0.5, wz + Math.sin(wa) * e * 25 + Math.cos(wa) * v * 15);
         o.beam(b, g, 2.1, W);
       }
-    St.reg(o.build('#ffffff', 0, 0.06), (g) => (g === 'whl' ? { towers: [{}] } : {}));
+    St.reg(o.build('#ffdcb0', 0, 0.09), (g) => (g === 'whl' || g === 'eif' ? { towers: [{}] } : {}));
+    Vs.roads();
 
   };
   Vs.clear = (x, z, m = 0) => {
+    if (Math.abs(z - 2560) < 52 && x > 7440 && x < 8560) return !0;
     for (const k in Vs.P0) {
       const q = Vs.P0[k];
       if (q[4] && (x - q[0]) ** 2 + (z - q[1]) ** 2 < (q[4] + m) ** 2) return !0;
     }
     return !1;
   };
+  /* the road from the old shore to the new district: x from, to; z from, to */
+  Vs.LK = [
+    [5560, 7420],
+    [560, 2080],
+  ];
+  /* a hub of towers and one of tall houses in the new district (x, z, radius, height) */
+  Vs.HB = [
+    [7480, 1520, 420, 290],
+    [8900, 1700, 420, 190],
+    [9050, 3350, 380, 150],
+  ];
+  City.MEGA.push(...Vs.HB);
+  City.HUBS.push(...Vs.HB);
+  const RING = [6780, 1180, 7050, 960, 8300, 900, 9250, 1050, 9780, 1620, 9860, 2700, 9620, 3560, 8950, 4040, 7900, 4130, 7120, 3820, 6760, 3150, 6700, 2100];
+  /* new ground in the bay: a district of its own, with a long lawn between the iron tower and the arch */
+  Vs.land = (d, m, N) => {
+    const k = 32768 / N,
+      inR = (x, z) => {
+        let c = !1;
+        for (let i = 0, j = RING.length - 2; i < RING.length; j = i, i += 2)
+          if (RING[i + 1] > z !== RING[j + 1] > z && x < ((RING[j] - RING[i]) * (z - RING[i + 1])) / (RING[j + 1] - RING[i + 1]) + RING[i]) c = !c;
+        return c;
+      };
+    for (let j = Math.floor((880 - HX) / k); j < (4150 - HX) / k; j++)
+      for (let i = Math.floor((6680 - HX) / k); i < (9880 - HX) / k; i++) {
+        const x = HX + (i + 0.5) * k,
+          z = HX + (j + 0.5) * k;
+        if (!inR(x, z)) continue;
+        /* the lawn, a round park behind the arch, a green shore in the west */
+        const g = (Math.abs(z - 2560) < 74 && x > 7390 && x < 8500) || Math.hypot(x - 9180, z - 2560) < 210 || (x < 6900 && z > 1900 && z < 3300);
+        m[j * N + i] = g ? 2 : 1;
+      }
+    d.land.push([RING]);
+  };
   Vs.keep = () => {
     for (const k in Vs.P0) if (Vs.P0[k][4]) City.keep.push([Vs.P0[k][0], Vs.P0[k][1], Vs.P0[k][4]]);
     /* the concert hall looks out over the water */
     City.keep.push([1590, 2880, 125], [1610, 2990, 90]);
+    for (const e of [-1, 1]) for (let u = 122; u < 260; u += 24) City.keep.push([Vs.P0.towerbridge[0] + e * u, Vs.P0.towerbridge[1], 26]);
+    for (let u = 0; u < 1; u += 0.03) City.keep.push([mix(...Vs.LK[0], u), mix(...Vs.LK[1], u), 26]);
     const [ax, az] = Vs.A,
       dx = Vs.B[0] - ax,
       dz = Vs.B[1] - az,
@@ -789,6 +1032,7 @@ const Vs = {};
   };
   /* ---------- the famous ones: built from pieces (land.js), broken by break.js ---------- */
   const FL = {
+    eiffel: [0, 0, 0],
     castle: [0.55, 0.42, 0.26],
     liberty: [0.42, 0.52, 0.4],
     tiananmen: [0.6, 0.4, 0.2],
@@ -826,6 +1070,9 @@ const Vs = {};
         if (Math.hypot(HX + (i + 0.5) * k - q[0], HX + (j + 0.5) * k - q[1]) < r) mask[j * MN + i] = 2;
   };
   Vs.gardens = (out) => {
+    for (let x = 7580; x < 8490; x += 12)
+      for (const e of [-1, 1])
+        for (const w of [54, 66]) out.push([x + hashI(x, w, 1) * 2, 2560 + e * w, 9 + 3 * hashI(x, w, e + 4), 3.4, hashI(x, w, e + 7) * 0.7 + (w < 60 ? 2 : 0)]);
     for (const k in Vs.M)
       for (const [x, z, h, r] of Vs.M[k].trees || []) {
         const p = put(Vs.P0[k], x, z);

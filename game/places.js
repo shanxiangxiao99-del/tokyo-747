@@ -15,13 +15,13 @@ const Pl = { trains: [], lights: [], ships: [] };
       0,
     ]); /* these move: the aircraft's, then boats, helicopters and airliners (live.js) */
   const LT = (x, y, z, c, i, size, kind = 0, ph = 0) =>
-    Pl.lights.push([x, y, z, c, i, size, kind, ph]); /* kind 0 steady 1 slow red blink 2 strobe 3 papi 4 rabbit, 5 to 8 with a direction (lax.js), 9 at night only */
+    Pl.lights.push([x, y, z, c, i, size, kind, ph]); /* kind 0 steady 1 slow red blink 2 strobe 3 papi 4 rabbit, 5 to 8 with a direction (lax.js), 9 at night only, 10 sparkling at night */
   Pl.TOWER = at(139.7454, 35.6586);
   Pl.TREE = at(139.8107, 35.7101);
   Pl.RB = [at(139.7583, 35.6377), at(139.769, 35.6353)];
   Pl.TOCHO = at(139.6917, 35.6896);
   City.keep.push(
-    [...Pl.TOWER, 95],
+    [...Pl.TOWER, 135],
     [...Pl.TREE, 120],
     [...Pl.TOCHO, 95],
     [...at(139.6966, 35.6914), 45],
@@ -39,8 +39,8 @@ const Pl = { trains: [], lights: [], ships: [] };
   Pl.before = () => {
     /* buildings made of the same facade shader */
     Vs.before();
-    cb(...Pl.TOWER, 46, 46, 19, 0.35, 0.37, 3);
-    cb(...Pl.TOWER, 30, 30, 24, 0.35, 0.37, 3);
+    cb(...Pl.TOWER, 68, 68, 24.6, 0.35, 0.37, 3);
+    cb(...Pl.TOWER, 44, 44, 32.8, 0.35, 0.37, 3);
     const oct = (x, z, w, h, sd, st, y = GY) => {
       for (let k = 0; k < 4; k++) cb(x, z, w, w * 0.72, h, (k * Math.PI) / 4 + 0.2, sd, st, y);
     };
@@ -192,6 +192,7 @@ const Pl = { trains: [], lights: [], ships: [] };
       const o = new S().grp('tt'),
         [X, Z] = Pl.TOWER,
         A = 0.35,
+        /* half as big again as the real one */ K = 1.5,
         hw = (y) =>
           y < 150
             ? mix(9.5, 42, Math.pow(1 - y / 150, 1.75))
@@ -200,8 +201,8 @@ const Pl = { trains: [], lights: [], ships: [] };
               : mix(0.9, 3, (333 - y) / 83);
       const cr = (k, y) => {
         const a = A + Math.PI / 4 + (k * Math.PI) / 2,
-          r = hw(y) * 1.414;
-        return V3(X + Math.cos(a) * r, GY + y, Z + Math.sin(a) * r);
+          r = hw(y) * 1.414 * K;
+        return V3(X + Math.cos(a) * r, GY + y * K, Z + Math.sin(a) * r);
       };
       const col = (y) =>
         [
@@ -229,7 +230,7 @@ const Pl = { trains: [], lights: [], ships: [] };
         const a = ys[i],
           b = ys[i + 1],
           q = col((a + b) / 2),
-          t = mix(1.7, 0.6, a / 250);
+          t = mix(1.7, 0.6, a / 250) * K;
         for (let k = 0; k < 4; k++) {
           o.beam(cr(k, a), cr(k, b), t, q);
           if (!(k >= 0 && a < 26)) o.beam(cr(k, b), cr(k + 1, b), t * 0.45, q);
@@ -246,19 +247,19 @@ const Pl = { trains: [], lights: [], ships: [] };
         for (let i = 0; i < 8; i++) {
           const u = i / 7,
             p = cr(k, 26).lerp(cr(k + 1, 26), u);
-          p.y = GY + 6 + 20 * Math.sin(u * Math.PI) ** 0.6;
+          p.y = GY + (6 + 20 * Math.sin(u * Math.PI) ** 0.6) * K;
           if (i) {
             const v = (i - 1) / 7,
               q = cr(k, 26).lerp(cr(k + 1, 26), v);
-            q.y = GY + 6 + 20 * Math.sin(v * Math.PI) ** 0.6;
-            o.beam(q, p, 1.1, '#ee4a16');
+            q.y = GY + (6 + 20 * Math.sin(v * Math.PI) ** 0.6) * K;
+            o.beam(q, p, 1.1 * K, '#ee4a16');
           }
         }
-      o.box(X, GY + 147, Z, 25, 5, 25, A, '#f4f0e8');
-      o.box(X, GY + 153, Z, 27, 6, 27, A, '#dfe3e6');
-      o.box(X, GY + 158, Z, 22, 3, 22, A, '#ee4a16');
-      o.box(X, GY + 250, Z, 10, 6, 10, A, '#f4f0e8');
-      for (let q = 250; q < 333; q += 6) o.box(X, GY + q + 3, Z, hw(q) * 1.5, 6, hw(q) * 1.5, A, col(q + 3));
+      o.box(X, GY + 147 * K, Z, 25 * K, 5 * K, 25 * K, A, '#f4f0e8');
+      o.box(X, GY + 153 * K, Z, 27 * K, 6 * K, 27 * K, A, '#dfe3e6');
+      o.box(X, GY + 158 * K, Z, 22 * K, 3 * K, 22 * K, A, '#ee4a16');
+      o.box(X, GY + 250 * K, Z, 10 * K, 6 * K, 10 * K, A, '#f4f0e8');
+      for (let q = 250; q < 333; q += 6) o.box(X, GY + (q + 3) * K, Z, hw(q) * 1.5 * K, 6 * K, hw(q) * 1.5 * K, A, col(q + 3));
       St.reg(o.build('#ff7a24', 0.0, 0.42), { towers: [{}] });
       for (const [y, w] of [
         [0, 40],
@@ -269,10 +270,10 @@ const Pl = { trains: [], lights: [], ships: [] };
         [200, 9],
         [250, 5],
       ])
-        City.soft(X, Z, w * 1.5, w * 1.5, y + 42, A, GY + (y > 20 ? y : 0));
-      City.soft(X, Z, 3, 3, 333, A);
-      LT(X, GY + 334, Z, '#ff2a14', 5, 2.6, 1);
-      LT(X, GY + 250, Z, '#ff2a14', 4, 2, 1, 0.5);
+        City.soft(X, Z, w * 1.5 * K, w * 1.5 * K, (y > 20 ? 42 : y + 42) * K, A, GY + (y > 20 ? y * K : 0));
+      City.soft(X, Z, 3, 3, 333 * K, A);
+      LT(X, GY + 334 * K, Z, '#ff2a14', 5, 2.6, 1);
+      LT(X, GY + 250 * K, Z, '#ff2a14', 4, 2, 1, 0.5);
     }
     /* Skytree */
     {
@@ -1259,6 +1260,7 @@ const Pl = { trains: [], lights: [], ships: [] };
     if(k>.5&&k<1.5)i*=mix(.12,1.,smoothstep(-.2,.5,sin(uT*2.1+aQ.w*6.283)))*smoothstep(.3,.75,uNt);
     else if(k>1.5&&k<2.5)i*=step(.94,fract(uT*.7+aQ.w));
     else if(k>2.5&&k<3.5){float a=atan(uCam.y-position.y,length(uCam.xz-position.xz))*57.29578;c=a>aQ.w?vec3(1.):vec3(1.,.04,.02);}
+    else if(k>9.5)i*=smoothstep(.5,.8,uNt)*step(.9,fract(uT*1.7+aQ.w*7.3));
     else if(k>8.5)i*=smoothstep(.3,.75,uNt);
     else if(k>3.5&&k<4.5){float f=fract(uT*2.+aQ.w);i*=smoothstep(.9,1.,f);}
     /* lamps with a direction: another colour from behind, or none */
