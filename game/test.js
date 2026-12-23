@@ -20,110 +20,29 @@ const Ct = { on: !1, ph: 'set', kind: 0, v: 300, cut: 1, fuel: 0, cam: 0 };
     return { x: r.cx, z: r.cz, ux: r.ux, uz: r.uz, rx: -r.uz, rz: r.ux, a, h: r.h };
   };
   const at = (s, t, y = 0) => V3(sit.x + sit.ux * s + sit.rx * t, GY + y, sit.z + sit.uz * s + sit.rz * t);
-  /* ---------- the dummies: one merged mesh per barrel, so they fold, tear and burn with it ---------- */
-  const figure = (m, x, y, z, sd, P) => {
-    const sk = COL('#c08a45'),
-      jt = COL('#23282c'),
-      sh = COL(sd < 0.33 ? '#2c4a72' : sd < 0.66 ? '#b2451f' : '#3f4a50'),
-      wt = COL('#f0ead8'),
-      n0 = () => m.p.length / 3,
-      tag = (w, f) => {
-        const a = n0();
-        f();
-        for (let i = a; i < n0(); i++) P.push(y + 0.6, z + 0.12, w, sd);
-      };
-    tag(0, () => {
-      m.box(x, y + 0.6, z + 0.08, 0.34, 0.2, 0.3, sh);
-      for (const e of [-1, 1]) {
-        m.box(x + e * 0.1, y + 0.585, z - 0.18, 0.14, 0.13, 0.44, sk);
-        m.box(x + e * 0.1, y + 0.57, z - 0.4, 0.12, 0.12, 0.1, jt);
-        m.box(x + e * 0.1, y + 0.31, z - 0.42, 0.105, 0.42, 0.11, sk);
-        m.box(x + e * 0.1, y + 0.055, z - 0.47, 0.095, 0.09, 0.25, jt);
-      }
-    });
-    tag(1, () => {
-      m.box(x, y + 0.93, z + 0.1, 0.37, 0.5, 0.22, sh);
-      m.box(x, y + 0.95, z - 0.016, 0.05, 0.5, 0.012, wt);
-      m.box(x, y + 0.72, z - 0.014, 0.37, 0.045, 0.012, wt);
-      for (const e of [-1, 1]) {
-        m.box(x + e * 0.235, y + 0.98, z + 0.08, 0.095, 0.36, 0.11, sk);
-        m.box(x + e * 0.235, y + 0.8, z + 0.03, 0.1, 0.09, 0.12, jt);
-        m.box(x + e * 0.225, y + 0.77, z - 0.14, 0.08, 0.085, 0.32, sk);
-        m.box(x + e * 0.22, y + 0.77, z - 0.33, 0.07, 0.05, 0.12, jt);
-      }
-      m.box(x, y + 1.21, z + 0.1, 0.11, 0.08, 0.11, jt);
-    });
-    tag(2, () => {
-      {
-        const R = [
-            [0.05, 1.24],
-            [0.082, 1.27],
-            [0.094, 1.33],
-            [0.1, 1.4],
-            [0.092, 1.47],
-            [0.062, 1.515],
-            [0.0, 1.53],
-          ],
-          n = 11,
-          q = (r, h, i) => {
-            const a = (i / n) * TAU,
-              c = Math.cos(a);
-            return [x + Math.sin(a) * r * 0.88, y + h, z + 0.07 - c * r * (c > 0 && h < 1.36 ? 1.12 : 1.04)];
-          };
-        for (let j = 0; j < 6; j++)
-          for (let i = 0; i < n; i++)
-            m.quad(
-              q(R[j][0], R[j][1], i + 1),
-              q(R[j][0], R[j][1], i),
-              q(R[j + 1][0], R[j + 1][1], i),
-              q(R[j + 1][0], R[j + 1][1], i + 1),
-              sk,
-            );
-        m.box(x, y + 1.365, z - 0.04, 0.028, 0.05, 0.03, sk);
-        m.box(x, y + 1.405, z - 0.025, 0.12, 0.022, 0.012, jt);
-      }
-      for (const e of [-1, 1])
-        for (let i = 0; i < 4; i++) {
-          const a = i & 1 ? 0.03 : -0.03,
-            b = i & 2 ? 0.03 : -0.03;
-          m.box(
-            x + e * 0.087,
-            y + 1.4 + b * 0.8,
-            z + 0.07 + a * 0.8,
-            0.01,
-            0.045,
-            0.045,
-            i === 0 || i === 3 ? jt : COL('#ece7d2'),
-          );
-        }
-    });
-  };
+  /* ---------- the dummies sit in the cabin (cabin.js); here are the ones who are thrown out of it ---------- */
   const people = () => {
-    const by = [];
-    for (const s of Wr.seats) (by[s.k] ??= []).push(s);
-    by.forEach((l, k) => {
-      const m = new Wr.Mesh2(),
-        P = [];
-      l.forEach((s, i) => {
-        s.sd = hashI(k, i, 7);
-        figure(m, s.x, s.y, s.z, s.sd, P);
-      });
-      const o = m.geo();
-      o.setAttribute('aP', new THREE.Float32BufferAttribute(P, 4));
-      const f = Wr.fus[k];
-      f.dum = Wr.dress(f, o);
-      f.dum.visible = !1;
+    for (const f of Wr.fus) {
+      f.dum = { visible: !1 };
       f.th = [0, 0, 0, 0];
-    });
-    const m = new Wr.Mesh2();
-    figure(m, 0, -0.75, 0, 0.2, []);
-    Sh.reg(
-      'dum',
-      m.geo(),
-      new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.6, side: THREE.DoubleSide }),
-      70,
-      { sh: 1, vt: 46, r: 0.25 },
+    }
+    const mt = Jet.lib.patch(
+      new THREE.MeshStandardMaterial({ map: Hm.map, vertexColors: !0, roughness: 0.7, alphaTest: 0.5, side: THREE.DoubleSide }),
     );
+    for (let i = 0; i < 6; i++) {
+      const g = Cab.manGeo('limp' + ((i % 3) + 1)),
+        c = g.attributes.color,
+        d = g.attributes.dg,
+        W = [[1, 1, 1], COL(Cab.TOP[(i * 5 + 2) % 12]).toArray(), COL(Cab.BOT[(i * 3) % 8]).toArray(), [0.8, 0.82, 0.86], [1, 1, 1], [0.7, 0.7, 0.7]];
+      for (let k = 0; k < c.count; k++) {
+        const w = W[d.getX(k)];
+        c.setXYZ(k, c.getX(k) * w[0], c.getY(k) * w[1], c.getZ(k) * w[2]);
+      }
+      g.translate(0, -0.95, 0);
+      g.rotateX(-Math.PI / 2);
+      for (const n of ['dg', 'p2', 'n2', 'bw']) if (g.attributes[n]) g.deleteAttribute(n);
+      Sh.reg('dum' + i, g, mt, 24, { sh: 1, vt: 46, r: 0.17, flat: 1 });
+    }
   };
   /* ---------- the site ---------- */
   const VS = () =>
@@ -510,30 +429,6 @@ const Ct = { on: !1, ph: 'set', kind: 0, v: 300, cut: 1, fuel: 0, cam: 0 };
     if (!Ct.on) return;
     if (Ct.ph === 'hit' && dt > 0) {
       Ct.t += dt;
-      for (const f of Wr.fus) {
-        if (!f.dum) continue;
-        /* belted bodies swing with what the frame does */ lz.copy(f.a || lz.set(0, 0, 0)).applyQuaternion(
-          q1.copy(f.q).invert(),
-        );
-        const h = f.th;
-        let n = Math.ceil(dt / 0.004);
-        const d = dt / n;
-        while (n--) {
-          h[1] += (clamp(lz.z, -60, 120) * 7 + Math.max(0, lz.y) * 2.2 - h[0] * 160 - h[1] * 11) * d;
-          h[0] += h[1] * d;
-          if (h[0] > 1.42) {
-            h[0] = 1.42;
-            h[1] *= -0.2;
-          }
-          if (h[0] < -0.2) {
-            h[0] = -0.2;
-            h[1] *= -0.2;
-          }
-          h[3] += (clamp(-lz.x, -60, 60) * 4 - h[2] * 160 - h[3] * 11) * d;
-          h[2] = clamp(h[2] + h[3] * d, -0.7, 0.7);
-        }
-        f.u.uDm.value.set(h[0], h[2], 0, 0);
-      }
       smp -= dt;
       if (smp <= 0 && Ct.t < 4) {
         smp = 0.004;
@@ -633,7 +528,7 @@ const Ct = { on: !1, ph: 'set', kind: 0, v: 300, cut: 1, fuel: 0, cam: 0 };
       let i = 11;
       while (i < 16 && Wr.fus[i].pul) i++;
       const b = Wr.fus[i];
-      of.set(0.0, 0.98, b.z0 + b.L * 0.55)
+      of.set(1.24, 0.92, b.z0 + b.L * 0.55)
         .sub(b.c)
         .applyQuaternion(b.q);
       c.position.copy(b.p).add(of);
@@ -908,15 +803,14 @@ const Ct = { on: !1, ph: 'set', kind: 0, v: 300, cut: 1, fuel: 0, cam: 0 };
   Ct.draw = draw;
   /* seats and dummies that come out where the hull parts */
   Ct.spill = (p, v, n) => {
-    if (!Ct.on) return;
-    for (let i = 0; i < n; i++)
+    for (const { p: q } of Cab.take(p, 5, n))
       Sh.add(
-        'dum',
-        { x: p.x + rn() * 5, y: Math.max(GY + 0.6, p.y + rn() * 3), z: p.z + rn() * 5 },
+        'dum' + ((Math.random() * 6) | 0),
+        { x: q.x, y: Math.max(GY + 0.6, q.y), z: q.z },
         {
-          x: v.x * (0.3 + Math.random() * 0.6) + rn() * 12,
+          x: v.x * (0.4 + Math.random() * 0.5) + rn() * 12,
           y: Math.max(0, v.y * 0.4) + 2 + Math.random() * 7,
-          z: v.z * (0.3 + Math.random() * 0.6) + rn() * 12,
+          z: v.z * (0.4 + Math.random() * 0.5) + rn() * 12,
         },
         { s: 1, w: 7 },
       );

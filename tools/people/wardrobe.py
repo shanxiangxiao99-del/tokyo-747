@@ -91,7 +91,7 @@ def rast(V,N=1024):
     return P,K
 def dummyskin(N=1536):
     """vinyl, rubber joints and seams painted where they lie on the body"""
-    V=world(calm(human(gender=1,age=34,eth=(.25,.35,.4),muscle=.55)),.1);r=Rig(V);B=Body(V);P,K=rast(V,N);bn=base().order;name=np.array([bn[k] if k>=0 else '' for k in range(len(bn))]);sk=np.array([.176,.52,.79],np.float32)  # b g r, srgb
+    V=world(calm(human(gender=1,age=34,eth=(.25,.35,.4),muscle=.55)),.1);r=Rig(V);B=Body(V);P,K=rast(V,N);bn=base().order;name=np.array([bn[k] if k>=0 else '' for k in range(len(bn))]);sk=np.array([.36,.61,.80],np.float32)  # b g r, srgb
     a=np.tile(sk,(N,N,1));rub=np.array([.075,.07,.065],np.float32);R=np.zeros((N,N),np.float32)
     def band(o,u,w,sel,soft=.0006):
         d=np.abs((P-o)@nrm(u));k=np.clip((w-d)/soft+.5,0,1)*sel;np.maximum(R,k,out=R)
@@ -107,6 +107,23 @@ def dummyskin(N=1536):
     a=a*(1-R[...,None])+rub*(1+.9*rid*ne)[...,None]*R[...,None];a=a*(1-seam[...,None])+rub*seam[...,None];return np.dstack([a,np.ones((N,N),np.float32)]).astype(np.float32)
 def mark(N=128):
     y,x=np.mgrid[0:N,0:N];x=(x+.5)/N*2-1;y=(y+.5)/N*2-1;r=np.hypot(x,y);a=np.zeros((N,N,4),np.float32);k=(x*y>0);a[k]=[.05,.05,.05,1];a[~k]=[.10,.76,.94,1];a[r>.86]=[.05,.05,.05,1];a[...,3]=np.clip((.97-r)*N/2,0,1);return a
+def tiles():
+    """small pictures for the cabin: seat screen, magazines, safety card, signs"""
+    from PIL import Image,ImageDraw,ImageFont
+    f=lambda z,b=1:ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf'%('-Bold' if b else ''),z);T={}
+    im=Image.new('RGB',(320,200),'#0d2436');d=ImageDraw.Draw(im)
+    d.polygon([(0,120),(40,96),(74,104),(96,80),(130,86),(150,60),(176,72),(190,110),(160,150),(110,170),(40,200),(0,200)],fill='#27543f');d.polygon([(240,40),(275,30),(320,52),(320,150),(280,140),(262,100)],fill='#2b5a43')
+    for i in range(18):a=i/17;d.ellipse([60+a*200-2,130-90*np.sin(a*3.14)*.7-a*30-2,60+a*200+2,130-90*np.sin(a*3.14)*.7-a*30+2],fill='#e9f1f4' if a<.35 else '#7d94a3')
+    d.polygon([(128,72),(150,64),(131,60),(126,50),(122,61),(112,66),(123,70),(124,80)],fill='#ffffff');d.rectangle([0,0,320,26],fill='#a51f3f');d.text((8,4),'SAKURA AIR',font=f(15),fill='#fff');d.text((214,6),'TYO  -  LAX',font=f(12),fill='#ffd9e2');d.rectangle([0,168,320,200],fill='#081824');d.text((8,174),'10 660 m    912 km/h    7 h 42',font=f(13,0),fill='#cfe0ea');T['ife']=im
+    im=Image.new('RGB',(150,200),'#c93a50');d=ImageDraw.Draw(im);d.rectangle([0,60,150,200],fill='#e9c9b0');d.polygon([(0,200),(0,130),(50,84),(92,132),(120,108),(150,140),(150,200)],fill='#6d86a8');d.polygon([(38,95),(50,84),(62,98),(54,104),(46,100)],fill='#fff');d.text((8,8),'SAKURA',font=f(28),fill='#fff');d.text((10,40),'winter',font=f(13,0),fill='#fff');T['mag']=im
+    im=Image.new('RGB',(150,200),'#f2f3f1');d=ImageDraw.Draw(im);d.rectangle([0,0,150,30],fill='#1f5fa8');d.text((8,6),'SAFETY 747',font=f(16),fill='#fff')
+    for i in range(3):
+        for j in range(2):
+            x,y=10+j*68,40+i*52;d.rectangle([x,y,x+62,y+46],outline='#8a949b');d.ellipse([x+22,y+6,x+34,y+18],fill='#e0a35c');d.rectangle([x+18,y+19,x+38,y+36],fill=['#d23c3c','#2f7f4f','#e0b52c'][i]);d.line([x+38,y+22,x+52,y+(12 if j else 34)],fill='#e0a35c',width=4)
+    T['card']=im
+    im=Image.new('RGB',(160,64),'#0f7a3d');d=ImageDraw.Draw(im);d.text((16,8),'EXIT',font=f(40),fill='#f4fff6');T['exit']=im
+    im=Image.new('RGB',(128,64),'#15191c');d=ImageDraw.Draw(im);d.ellipse([12,12,52,52],outline='#ff9d2e',width=4);d.line([18,46,46,18],fill='#ff9d2e',width=4);d.rectangle([20,30,44,35],fill='#ff9d2e');d.ellipse([84,10,98,24],fill='#ff9d2e');d.rectangle([80,26,102,50],fill='#ff9d2e');d.line([76,42,106,42],fill='#15191c',width=5);T['sign']=im
+    return {k:np.dstack([np.asarray(v)[...,::-1].astype(np.float32)/255,np.ones((v.size[1],v.size[0]),np.float32)]) for k,v in T.items()}
 def make():
     items=[];G={};lab={}
     for n in CL:
@@ -121,6 +138,7 @@ def make():
     for n,(p,bw) in SKINS.items():
         a=rd(ROOT+'as/skins/'+p+'.png');a=brows(a,bw,(.05,.04,.04) if n[-1]!='3' else (.5,.5,.52),.92);a[...,3]=1;items.append(Item('s_'+n,a,{0:np.array(HEADBOX)},.47));a2=a;items.append(Item('p_'+n,a2,{0:np.array(HANDBOX)},.34))
     a=dummyskin();items+=[Item('s_dum',a,{0:np.array(HEADBOX)},.62),Item('p_dum',a,{0:np.array(HANDBOX)},.62),Item('b_dum',a,{0:np.array(BODYBOX)},.24),Item('mark',mark(),{0:np.array([0,0,1.,1.])},.5)];cv2.imwrite(ROOT+'tx/dum.png',(np.clip(a[...,:3],0,1)*255).astype(np.uint8))
+    items+=[Item('t_'+k,v,{0:np.array([0,0,1.,1.])},.6) for k,v in tiles().items()]
     e=rd(ROOT+'as/eyes/materials/brown_eye.png');items.append(Item('eye',cv2.resize(e,(256,256),interpolation=cv2.INTER_AREA),{0:np.array([0,0,1.,1.])},.36));items.append(Item('white',np.ones((16,16,4),np.float32),{0:np.array([0,0,1.,1.])},1.))
     for it in items:
         a=it.img
