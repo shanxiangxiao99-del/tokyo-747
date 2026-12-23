@@ -588,7 +588,7 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.magFilter = THREE.LinearFilter;
     t.generateMipmaps = !0;
-    t.anisotropy = 8;
+    t.anisotropy = 16;
     t.needsUpdate = !0;
     return t;
   };
@@ -744,7 +744,7 @@ void main(){
   else if(kd<5.5){if(abs(t)<B.x+.7&&abs(s)<B.y+.5){vec2 pe=vec2(-e.y,e.x),k2=vec2((C.z-C.x)/(2.*B.x),(C.w-C.y)/(2.*B.y)),uv=vec2(mix(C.x,C.z,t/B.x*.5+.5),mix(C.y,C.w,s/B.y*.5+.5)),gx=vec2(dot(Jx,pe),dot(Jx,e))*k2,gy=vec2(dot(Jy,pe),dot(Jy,e))*k2;
     float g=abs(t)<B.x&&abs(s)<B.y?textureGrad(tAt,uv,gx,gy).r:0.,tf=max(length(gx),length(gy))*2048.;g=mix(smoothstep(.34,.66,g),g,clamp(tf,0.,1.));
     float m=mod(B.w,10.),bg=m>2.5?bx(t,B.x+.5,wt)*bx(s,B.y+.3,ws):0.;vec3 bc=m>3.5?vec3(.018):vec3(.4,.022,.02),fc=m<.5||(m>2.5&&m<3.5)?vec3(.68):vec3(.68,.47,.045);
-    vec4 c=vec4(mix(bc,fc,g),max(bg,g));tx=vec4(mix(tx.rgb,c.rgb,c.a),tx.a+(1.-tx.a)*c.a);if(B.w>9.5)txr=1.;}}
+    vec4 c=m>2.5?vec4(mix(bc,fc,g),max(bg,g)):vec4(fc,g);tx=vec4(mix(tx.rgb,c.rgb,c.a),tx.a+(1.-tx.a)*c.a);if(B.w>9.5)txr=1.;}}
   else if(kd<6.5){/* stand. x 1: wide body, z: length of the aircraft */
    float x=s-B.x+7.,L=C.z,at=abs(t),h=B.y;float y=bx(t,.15,wt)*clamp(.5-x/ws,0.,1.)*on;for(int j=uZ;j<4;j++)y=max(y,bx(x+2.3*float(j),.11,ws)*bx(t,1.25,wt));cl=max(cl,y);cb=max(cb,bx(t,.34,wt)*step(x,.3)*on);
    float in2=step(-L-3.,x)*step(x,5.6);rl=max(rl,bx(at-h+1.,.1,wt)*in2);rl=max(rl,bx(x-5.5,.1,ws)*step(at,h-1.));
@@ -808,12 +808,11 @@ void main(){
   float dry=FB(p+vec2(310.,90.),.0075)*.7+FB(p,.05)*.3,g3=VN(p.yx+13.,6.3),g4=VN(p+vec2(5.,71.),17.),tf=n1*.42+n2*.26+g3*.2+g4*.12;
   a=mix(vec3(.084,.108,.036),vec3(.158,.17,.064),mid);a=mix(a,vec3(.285,.238,.132),smoothstep(.43,.66,dry+(n1-.5)*.2)*.75);
   a*=1.+.07*(pul(q.y/13.,.5,wb/13.)-.5)*(1.-smoothstep(.5,2.2,px));a*=.93+.14*big;
-  a=mix(a,mix(vec3(.05,.07,.02),vec3(.23,.215,.105),smoothstep(.3,.72,tf)),.45*near);a*=mix(1.,.45+1.1*tf,.35+.65*near);
-  a=mix(a,vec3(.35,.31,.16)*(.6+.8*g4),smoothstep(.62,.8,g3*.55+g4*.45)*.5*near);
+  a=mix(a,mix(vec3(.05,.07,.02),vec3(.23,.215,.105),smoothstep(.25,.78,tf)),.3*near);a*=mix(1.,.55+.9*tf,.35+.65*near);
   float de=e+(n1-.5)*2.4+(n2-.5)*.9;a=mix(a,mix(vec3(.17,.135,.092),vec3(.29,.24,.17),n2)*(.75+.5*g3),smoothstep(1.7,.2,de)*.9);
   a=mix(a,vec3(.2,.165,.115)*(.7+.6*n1),smoothstep(.69,.76,FB(p+77.,.021)+(n1-.5)*.1)*.8);
 #ifdef TK_SURFACE
-  a*=.5+.5*sm(tTurf,mp,ga,gb,8.,px).r;a*=.72+.28*sm(tTurf,mp*mat2(.8,.6,-.6,.8),ga,gb,2.3,px).r;
+  a*=.35+.65*sm(tTurf,mp,ga,gb,8.,px).r;a*=.45+.55*sm(tTurf,mp*mat2(.8,.6,-.6,.8),ga,gb,2.7,px*1.4).r;
 #endif
   grass=tf;}
  {/* asphalt shoulder, with sealed cracks */vec3 c=vec3(.073,.073,.075)*(.78+.45*n1);c*=1.-.5*smoothstep(.009,.003,abs(FB(p+9.,.075)+(n2-.5)*.05-.5))*(1.-smoothstep(.1,.5,px));
@@ -1025,6 +1024,58 @@ void main(){vec3 n=normalize(vN);float px=max(length(fwidth(vU))*.7,1e-3);gL=log
     m.renderOrder = 1;
     City.group.add(m);
     Ax.gm = m;
+  };
+  /* blades of grass that stand up from the ground near the camera: the card places the clumps itself, on a grid that goes along, wherever nothing is paved */
+  const tufts = () => {
+    const n = 76,
+      P = [],
+      A = [],
+      R = RNG(8),
+      m = 20;
+    for (let i = 0; i < m; i++) {
+      const a = R() * TAU,
+        r = Math.sqrt(R()) * 1.15,
+        x = Math.cos(a) * r,
+        z = Math.sin(a) * r,
+        t = R() * TAU,
+        h = 0.5 + R() * 0.5,
+        l = 0.1 + R() * 0.24,
+        w = 0.6 + R() * 0.8;
+      /* foot left, foot right, tip: the card makes them wider the farther they are, so that they never flicker */
+      P.push(x, 0, z, x, 0, z, x + Math.sin(t) * l, h, z - Math.cos(t) * l);
+      A.push(-Math.cos(t) * w, -Math.sin(t) * w, Math.cos(t) * w, Math.sin(t) * w, 0, 0);
+    }
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('aS', new THREE.Float32BufferAttribute(A, 2));
+    g.instanceCount = n * n;
+    const V = City.shaders.VCOM,
+      o2 = new THREE.Mesh(
+        g,
+        G.mat(
+          V +
+            `attribute vec2 aS;uniform float uPix;uniform sampler2D tN2,tGd;uniform highp sampler2D tAx,tAc;uniform vec4 uAo,uR[4],uRd[4],uGd;uniform int uZ;varying vec3 vC;
+void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),float(id/${n}))-${n / 2}.,j=h2(c+.37);vec2 p=(c+j)*1.5;float d=distance(p,uCam.xz),k=1.-smoothstep(36.,55.,d);
+ vec2 o=p-uAo.xy,q=vec2(dot(o,uAo.zw),dot(o,vec2(-uAo.w,uAo.z)));float e=99.;
+ for(int i=uZ;i<4;i++){vec2 r=p-uR[i].xy;float s=abs(dot(r,uR[i].zw)),t=abs(dot(r,vec2(-uR[i].w,uR[i].z)));e=min(e,max(t-uRd[i].y-10.5,s-uRd[i].x-92.));}
+ vec2 ce=(q-vec2(${CA}.,${CB}.))/${CL}.;if(k>0.&&ce.x>0.&&ce.y>0.&&ce.x<${NA}.&&ce.y<${NB}.){vec2 cd=texelFetch(tAc,ivec2(ce),0).rg;int c0=int(cd.x),cn=int(cd.y);
+  for(int w=uZ;w<cn;w++){int i=(c0+w)*3;ivec2 u=ivec2(i%1536,i/1536);vec4 A=texelFetch(tAx,u,0),B=texelFetch(tAx,u+ivec2(1,0),0),C=texelFetch(tAx,u+ivec2(2,0),0);float kd=B.z,s,t;vec2 r=q-A.xy;
+   if(kd>49.){kd-=50.;float l=length(r),R=abs(B.w);vec2 h=r/max(l,.01);s=abs(R*atan(A.z*h.y-A.w*h.x,dot(A.zw,h)))-B.x*.5;t=abs(l-R)-B.y;}else{s=dot(r,A.zw);s=max(-s,s-B.x);t=abs(dot(r,vec2(-A.w,A.z)))-B.y;}
+   float sd=s>0.&&t>0.?length(vec2(s,t)):max(s,t);if(kd<1.5)e=min(e,sd-12.);else if(kd>2.5&&kd<3.5||kd>6.5&&kd<7.5||kd>9.5&&kd<10.5&&abs(C.x-3.)>.5){if(kd>9.&&C.y>.5)sd=length(r)-B.y;e=min(e,sd);}}}else e=-1.;
+ k*=smoothstep(.1,1.4,e+j.x*.6);if(uGd.w>.5){vec2 gq=(p-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.&&max(textureLod(tGd,gq,0.).r,textureLod(tGd,gq,0.).g)>.004)k=0.;}
+ if(k<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float mid=textureLod(tN2,p*.03*.015625,0.).b,dry=textureLod(tN2,(p+vec2(310.,90.))*.0075*.015625,0.).b*.7+textureLod(tN2,p*.05*.015625,0.).b*.3,n1=textureLod(tN2,p*.31*.015625,0.).b;
+ float an=j.y*6.283,ca=cos(an),sa=sin(an),h=(.1+.2*n1+.12*j.x)*k*(.7+.6*smoothstep(.35,.7,mid));vec2 f=position.xz+aS*max(.011,distance(vec3(p.x,4.,p.y),uCam)*uPix*.62);vec3 l=vec3(ca*f.x-sa*f.y,position.y*h,sa*f.x+ca*f.y);
+ l.x+=position.y*position.y*.05*sin(uT*2.3+p.x*.35+p.y*.2);
+ vec3 a=mix(vec3(.084,.108,.036),vec3(.158,.17,.064),mid);a=mix(a,vec3(.285,.238,.132),smoothstep(.43,.66,dry+(n1-.5)*.2)*.75);vC=a*(.55+.95*position.y)*(.85+.4*j.y);
+ vP=vec3(p.x+l.x,4.06+l.y,p.y+l.z);vN=vec3(0.,1.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+          V + `varying vec3 vC;void main(){vec3 n=vec3(0.,1.,0.);float bk=burnt(vP);gl_FragColor=vec4(aerial(lit(vC*(1.-.9*bk)*(1.-.35*uWet),vP,n,.9),uCam,vP),1.);}`,
+          { side: THREE.DoubleSide, u: { uPix: City.pix, tAx: Ax.gm.material.uniforms.tAx, tAc: Ax.gm.material.uniforms.tAc, uAo: Ax.gm.material.uniforms.uAo, uR: Ax.gm.material.uniforms.uR, uRd: Ax.gm.material.uniforms.uRd } },
+        ),
+      );
+    o2.frustumCulled = !1;
+    City.group.add(o2);
+    Ax.tuft = o2;
   };
   /* ================= palms, pylons of light, signs, the fence ================= */
   const PALM = (Ax.PALM = []);
@@ -1600,7 +1651,7 @@ void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/
  float side=1.-step(.5,abs(n.y)),n1=FB(vP.xz*.9+vP.y*.7,.6),w=0.;
  float ao=skyAO(vP,n);ao*=mix(1.,.55+.45*smoothstep(0.,1.6,vP.y-4.),side);
  if(m<.5){a*=1.-.22*bx(fract(q.x/2.4)*2.4-1.2,.014,px)*step(2.5,h.x);a*=.93+.12*n1;gl=.06;}
- else if(m<1.5){float r=pul(q.x/.32,.5,px/.32);a*=.8+.3*r;a*=.86+.26*n1;a*=1.-.25*bx(fract(q.y/3.)*3.-1.5,.02,px);}
+ else if(m<1.5){/* ribs: light on one flank, shade on the other */float ph=q.x/.32*6.2832,k=smoothstep(.55,.1,px/.32);n=normalize(n+(normalize(vec3(-n.z,.001,n.x))*(1.-abs(n.y))+vec3(1.,0.,0.)*step(.7,abs(n.y)))*clamp(cos(ph)*1.8,-1.,1.)*.42*k);a*=.93+.1*clamp(sin(ph)*2.,-1.,1.)*k;a*=.86+.26*n1;a*=1.-.25*bx(fract(q.y/3.)*3.-1.5,.02,px);}
  else if(m<2.5){a*=.74+.44*n1;a*=1.-.2*max(bx(fract(q.x/3.6)*3.6-1.8,.015,px)*step(2.,h.x),bx(fract(q.y/2.4)*2.4-1.2,.015,px)*step(1.3,h.y));a*=1.-.28*side*smoothstep(.5,.85,VN(vec2(q.x*1.3+vP.z*.0,q.y*.09),1.))*smoothstep(-.4,1.,q.y/h.y);}
  else if(m<3.5||m>6.5&&m<7.5){float s=1.5,t=m<3.5?h.y*2./max(1.,floor(h.y*2./2.2+.5)):h.y*2.;float fr=max(bx(fract(q.x/s+.5)*s-s*.5,.045,px),m<3.5?bx(fract((q.y+h.y)/t+.5)*t-t*.5,.05,px):0.);
   if(m>6.5){a*=.84+.24*pul(q.x/.4,.5,px/.4);w=side*bx(q.y-.25*h.y,.32*h.y,px)*pul(q.x/s-.2,.6,px/s)*step(.7,h.x);}else w=(1.-fr)*step(.02,min(e.x,e.y)+.02);
@@ -2873,7 +2924,7 @@ void main(){vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.);float D=length(V);V/
         g,
         G.mat(
           V +
-            `attribute float aM;varying vec3 vC;flat varying float vM;
+            `attribute float aM;varying vec3 vC;flat varying float vM;uniform float uNear;
 void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r=instanceColor.y*6.283,arm=step(.2,abs(q.z)),z=sign(q.z);
  /* 0 stands, 1 bends to his work, 2 waves the wands, 3 walks */
  float up=w>1.5&&w<2.5?2.25+.55*sin(uT*3.1+r):w>.5&&w<1.5?.75+.35*sin(uT*1.7+r*3.+z):w>2.5?.45*sin(uT*5.2+r)*z:.06*sin(uT*.9+r);
@@ -2882,10 +2933,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
  else if(q.y<.94&&w>2.5){float a=.5*sin(uT*5.2+r)*sign(q.z);float h=.94-q.y;q.x+=h*sin(a);}
  if(w>.5&&w<1.5){float a=.22+.18*sin(uT*.8+r*2.);float h=max(q.y-.95,0.);q.x+=h*sin(a);q.y-=h*(1.-cos(a));}
  if(vM>3.5&&vM<4.5&&arm>.5&&w<1.5)gl_Position=vec4(2.);
- vec4 p=instanceMatrix*vec4(q,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*n);gl_Position=projectionMatrix*viewMatrix*p;if(distance(p.xyz,uCam)>900.)gl_Position=vec4(2.,2.,2.,1.);}`,
+ vec4 p=instanceMatrix*vec4(q,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*n);gl_Position=projectionMatrix*viewMatrix*p;float D=distance(p.xyz,uCam);if(D>900.||D<uNear)gl_Position=vec4(2.,2.,2.,1.);}`,
           V +
             `varying vec3 vC;flat varying float vM;uniform vec4 uAo;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 a=vC;float sv=sunVis(vP,vec3(0.));vec3 c=litv(a,vP,n,.8,sv);c+=a*vec3(1.,.9,.74)*uNt*uNt*(.09+.1*max(n.y,0.));if(vM>3.5)c+=vC*uNt*uNt*(vC.g<.5?3.:.25);gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
-          { side: THREE.DoubleSide, vc: !0, u: { uAo: { value: V4(OX, OZ, ux, uz) } } },
+          { side: THREE.DoubleSide, vc: !0, u: { uAo: { value: V4(OX, OZ, ux, uz) }, uNear: { value: 0 } } },
         ),
         n,
       );
@@ -2898,6 +2949,54 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     m.frustumCulled = !1;
     City.group.add(m);
     Ax.crewM = m;
+  };
+  /* near the camera they are the real people of folk.js: its fire crew, their coats dyed orange or yellow */
+  let dyed = 0,
+    wav = -1;
+  const crewNear = () => {
+    const F = Fk.CH?.[12];
+    if (!Fk.on || !F) return;
+    if (!dyed) {
+      dyed = 1;
+      const L = F.L.slice();
+      L[0] = ['#f0560e', '#f0560e', '#c8d61e'].map((c) => COL(c));
+      L[1] = ['#1d2433', '#2a2e36'].map((c) => COL(c));
+      Fk.CH[15] = { ...F, L };
+      Fk.M[15] = Fk.M[12];
+      const who = Fk.who;
+      Fk.who = (sd) => (sd >= 6 ? 15 : who(sd));
+      Ax.crewM.material.uniforms.uNear.value = 120;
+    }
+    const cam = G.cam.position;
+    let n = 0;
+    for (const c of CREW) {
+      const r = c.run && c.q,
+        p = (c.p ??= W(c[0], c[1])),
+        x = r ? r.x : p[0],
+        z = r ? r.z : p[1],
+        dx = x - cam.x,
+        dy = GY - cam.y,
+        dz = z - cam.z,
+        d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d > 120 || n > 40) continue;
+      n++;
+      const t = c[2] + ANG,
+        ux2 = r ? r.ux : Math.cos(t),
+        uz2 = r ? r.uz : Math.sin(t),
+        w = c === CREW[CREW.mine] && wav > 0 ? 2 : c[3],
+        sd = 6 + c[4],
+        on2 = r && c.run < 11;
+      jQ.setFromAxisAngle(jUp, Math.atan2(ux2, uz2));
+      Fk.put(x, GY, z, jQ, sd, on2 ? c.run * 1.5 : 0, on2 ? 2 : 0, w === 2 ? 'wave' : w === 1 ? 'talk' : 0, w === 2 ? 1 : w === 1 ? 0.7 : 0, w === 1 && c[4] > 0.6 ? 0.35 : 0, 0, w === 1 ? -0.2 : 0, 0, null, 0, d, G.t);
+    }
+  };
+  const jUp = V3(0, 1, 0);
+  const folkIn = () => {
+    const end = Fk.end;
+    Fk.end = () => {
+      crewNear();
+      end();
+    };
   };
   /* ================= aircraft that come and go ================= */
   /* Each has a stand of its own. Its life is a circle of legs, every leg a line on the ground with a highest speed for each of its points:
@@ -3486,7 +3585,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         d = Math.hypot(dx, dz) || 1;
       if (d > r) return;
       c.run = 0.01;
-      RUN.push({ c, i, x: p[0], z: p[1], ux: dx / d, uz: dz / d, v: 4 + Math.random() * 1.6 });
+      RUN.push((c.q = { c, i, x: p[0], z: p[1], ux: dx / d, uz: dz / d, v: 4 + Math.random() * 1.6 }));
       Ax.crewM.setColorAt(i, jC.setRGB(0.75, c[4], 0));
       Ax.crewM.instanceColor.needsUpdate = !0;
     });
@@ -3718,7 +3817,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     return !0;
   };
   /* the man at the player's gate lifts his wands when the aircraft comes in */
-  let wav = -1;
+
   const marshal = () => {
     const c = CREW[CREW.mine],
       st = Ax.stand[0];
@@ -3795,6 +3894,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   };
   let lv0 = -1;
   const level = (d) => {
+    Ax.tuft.visible = d < 9000 && G.cam.position.y < GY + 42 && G.level > 0;
     const h = Math.max(d, (G.cam.position.y - GY) * 0.9),
       l = h < 650 ? 0 : h < 2600 ? 1 : h < 9000 ? 2 : 3;
     if (l === lv0) return;
@@ -4081,7 +4181,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     fence();
     signPlan();
     tick('shore');
+    /* sharper at the low angles one sees a runway from */
+    for (const k of ['tAsphalt', 'tConcrete', 'tTurf']) if (G.u[k]?.value) G.u[k].value.anisotropy = 8;
     field();
+    tufts();
     tick('field');
     steel(LT);
     tick('steel');
@@ -4097,6 +4200,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     machines();
     wayFit();
     crew();
+    if (typeof Fk !== 'undefined') folkIn();
     traffic();
     plot();
     Ax.reset();
