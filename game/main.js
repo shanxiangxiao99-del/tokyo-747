@@ -1421,6 +1421,7 @@
       if (S.nose && !tk.f) {
         tk.f = 1;
         if (S.V > 30) {
+          burn.push({ x: 0, z: -24.6, t: 0, k: 0.7, n: 2 });
           tk.v -= 0.7;
           tk.p = 0.06;
           Bl.shake = Math.max(Bl.shake || 0, 0.3);
@@ -1439,9 +1440,68 @@
       }
       if (!S.nose) tk.f = 0;
     }
+    burning(dt);
     tk.v += (-tk.y * 95 - tk.v * 7.5) * dt;
     tk.y = clamp(tk.y + tk.v * dt, -0.55, 0.3);
     tk.p *= Math.exp(-dt * 3);
+  };
+  /* tyres that hit the runway standing still: they howl, smoke and leave their rubber until they turn as fast as the ground goes by */
+  const burn = [],
+    bq = V3();
+  const burning = (dt) => {
+    /* the rubber gives way and springs back */
+    Gr.hv = (Gr.hv || 0) + (-(Gr.hit || 0) * 420 - (Gr.hv || 0) * 13) * dt;
+    Gr.hit = clamp((Gr.hit || 0) + Gr.hv * dt, -0.05, 0.16);
+    for (let i = burn.length; i--; ) {
+      const b = burn[i];
+      b.t -= dt;
+      if (b.t > 0) continue;
+      const age = -b.t,
+        D = b.n > 2 ? 0.62 : 0.4,
+        f = 1 - age / D;
+      if (f <= 0 || !S.alive || !S.gnd) {
+        burn.splice(i, 1);
+        continue;
+      }
+      if (!b.s) {
+        b.s = 1;
+        const c = G.cam.position.distanceTo(S.pos);
+        Snd.play('touch', (0.35 + b.k * 0.5) * clamp(120 / (c + 60), 0.2, 1), 0.82 + Math.random() * 0.3);
+        Snd.play('thud', 0.3 * b.k, 0.55 + Math.random() * 0.1);
+        Bl.shake = Math.max(Bl.shake || 0, 0.18 * b.k);
+      }
+      const v = clamp(S.V / 75, 0, 1.2) * b.k;
+      for (const sx of [-1, 1]) {
+        bq.set(b.x + sx * 0.56, -5.9, b.z).applyQuaternion(S.q).add(S.pos);
+        const l = (b['l' + sx] ??= [bq.x, bq.z]);
+        if (Math.hypot(bq.x - l[0], bq.z - l[1]) > 1.2) {
+          Bl.rubber(l[0], l[1], bq.x, bq.z, 0.2, Math.sqrt(f) * 0.9 * Math.min(1, v));
+          l[0] = bq.x;
+          l[1] = bq.z;
+        }
+      }
+      b.a = (b.a || 0) + dt * (G.level > 1 ? 130 : 85) * v * (b.n > 2 ? 1 : 0.5);
+      while (b.a > 1) {
+        b.a -= 1;
+        const s = Math.random() < 0.5 ? -1 : 1,
+          u = Math.random() * dt;
+        Fx.emit({
+          p: V3(b.x + s * (0.56 + Math.random() * 0.2), 0, b.z + 0.8 + Math.random())
+            .applyQuaternion(S.q)
+            .add(S.pos)
+            .addScaledVector(S.vel, -u)
+            .setY(GY + 0.35 + Math.random() * 0.3),
+          v: V3(S.vel.x * (0.1 + Math.random() * 0.3) + (Math.random() - 0.5) * 7, 0.8 + Math.random() * 3.2, S.vel.z * (0.1 + Math.random() * 0.3) + (Math.random() - 0.5) * 7),
+          s: 0.7 + Math.random() * 0.5,
+          gs: 5.5 + Math.random() * 5,
+          type: 0,
+          life: 1.6 + Math.random() * 2.6,
+          a: (0.32 + 0.4 * f) * Math.min(1, 0.4 + v),
+          c: Rn.on ? [0.78, 0.8, 0.84] : [0.74, 0.76, 0.8],
+          drag: 1.7,
+        });
+      }
+    }
   };
   G.onTouch = (vs, bank, pit, r) => {
     if (!S.air) return;
@@ -1458,28 +1518,11 @@
       S.spdSet = 1;
       toast(L().sb + ' ' + L().on);
     }
-    for (const w of Jet.anim.wheel) w.userData.sk = 1;
-    for (let i = 0; i < 26; i++) {
-      const k = i % 4,
-        x = [-1.9, 1.9, -5.5, 5.5][k],
-        p = V3(x, -5.8, k < 2 ? 3 : 0)
-          .applyQuaternion(S.q)
-          .add(S.pos);
-      Fx.emit({
-        p,
-        v: S.vel
-          .clone()
-          .multiplyScalar(0.25)
-          .add(V3((Math.random() - 0.5) * 5, 2, (Math.random() - 0.5) * 5)),
-        s: 1.3,
-        gs: 5,
-        type: 0,
-        life: 1.8 + Math.random() * 1.4,
-        a: 0.5,
-        c: [0.6, 0.6, 0.6],
-        drag: 1.4,
-      });
-    }
+    /* wing trucks first, the body trucks a moment later; the nose when it comes down */
+    Gr.hit = 0;
+    Gr.hv = 0.9 + vs * 0.75;
+    burn.length = 0;
+    for (const [x, z, t] of [[-5.5, 0, 0], [5.5, 0, 0.04], [-1.92, 3.05, 0.16], [1.92, 3.05, 0.19]]) burn.push({ x, z, t, k: clamp(0.55 + vs * 0.16, 0.5, 1.3), l: null, n: 4 });
     if (vs > 6.4 || Math.abs(bank) > 0.3) {
       S.wreckNow(S.pos.clone().setY(GY), V3(0, 1, 0), vs * 3, 'gnd');
       S.why = 'hard';

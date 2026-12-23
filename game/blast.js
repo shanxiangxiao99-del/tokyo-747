@@ -152,7 +152,7 @@ const Bl = { fires: [] };
       g,
       G.mat(
         `varying vec3 vP;varying vec2 vQ;varying float vS;attribute vec4 iA;attribute vec2 iB;void main(){vQ=position.xz;vS=iB.y;float c=cos(iA.z),s=sin(iA.z);vec2 q=position.xz*vec2(iA.w,iB.x);vP=vec3(iA.x+c*q.y+s*q.x,4.16,iA.y+s*q.y-c*q.x);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
-        `uniform sampler2D tGd;varying vec3 vP;varying vec2 vQ;varying float vS;void main(){DUG(vP.xz)float n=fb(vec2(vQ.x*4.+vS*9.,vQ.y*1.5+vS*30.)),m=fb(vP.xz*2.3);float a=smoothstep(1.,.35,abs(vQ.x)+(n-.5)*.7)*smoothstep(1.,.8,abs(vQ.y))*smoothstep(.2,.55,m+.2);vec3 c=mix(vec3(.03,.028,.026),vec3(.13,.1,.075),step(.62,m)*.8);gl_FragColor=vec4(aerial(lit(c,vP,vec3(0,1,0),1.),uCam,vP),a*.88);}`,
+        `uniform sampler2D tGd;varying vec3 vP;varying vec2 vQ;varying float vS;void main(){DUG(vP.xz)float n=fb(vec2(vQ.x*4.+vS*9.,vQ.y*1.5+vS*30.)),m=fb(vP.xz*2.3);if(vS>2.){/* rubber left by a tyre */float gr=smoothstep(.1,.2,abs(abs(abs(vQ.x)-.36)-.18)),ra=smoothstep(1.,.86,abs(vQ.x))*(.45+.55*gr)*(.5+.5*smoothstep(.25,.6,fb(vec2(vQ.x*9.+vS,vP.x*.31+vP.z*.27))))*fract(vS);gl_FragColor=vec4(aerial(lit(vec3(.012),vP,vec3(0,1,0),1.),uCam,vP),ra);return;}float a=smoothstep(1.,.35,abs(vQ.x)+(n-.5)*.7)*smoothstep(1.,.8,abs(vQ.y))*smoothstep(.2,.55,m+.2);vec3 c=mix(vec3(.03,.028,.026),vec3(.13,.1,.075),step(.62,m)*.8);gl_FragColor=vec4(aerial(lit(c,vP,vec3(0,1,0),1.),uCam,vP),a*.88);}`,
         { tr: !0, dw: !1, po: -8, side: THREE.DoubleSide },
       ),
     );
@@ -182,6 +182,17 @@ const Bl = { fires: [] };
       B = dm.geometry.attributes.iB;
     A.setXYZW(i, p.x, p.z, Math.atan2(v.z, v.x), w);
     B.setXY(i, w * 1.6, Math.random());
+    A.needsUpdate = B.needsUpdate = !0;
+    dm.geometry.instanceCount = Math.min(nD, DN);
+  };
+  /* a black mark from a to b, k how black (0 to 1) */
+  Bl.rubber = (ax, az, bx, bz, w, k) => {
+    const i = nD++ % DN,
+      A = dm.geometry.attributes.iA,
+      B = dm.geometry.attributes.iB,
+      l = Math.hypot(bx - ax, bz - az);
+    A.setXYZW(i, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bz - az, bx - ax), w);
+    B.setXY(i, l / 2 + 0.05, 3 + clamp(k, 0.02, 0.96));
     A.needsUpdate = B.needsUpdate = !0;
     dm.geometry.instanceCount = Math.min(nD, DN);
   };
