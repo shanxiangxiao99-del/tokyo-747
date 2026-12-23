@@ -389,6 +389,12 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
   float ph=dp*1.15+uT*.32+(fb(p.xz*.02)-.5)*2.6,w=fract(ph),br=smoothstep(4.6,1.4,dp)*smoothstep(-.1,.5,dp)*(1.-cl);s-=g*br*.5*(smoothstep(0.,.12,w)-smoothstep(.12,.45,w))*smoothstep(2600.,500.,tw);
   float fr=smoothstep(.0,.05,w)*smoothstep(.5,.06,w)*br*(.55+.9*fn),sw=smoothstep(.55,.0,dp)*(.45+.55*sin(uT*.8+fb(p.xz*.013)*14.));float rk=cl*smoothstep(3.2,.2,dp-1.3*vn(p.xz*.11+uT*.22))*(.4+.6*fn);
   foam=max(foam,clamp((max(fr,max(sw,rk)))*(.5+.8*vn(p.xz*1.3+uT*.3)),0.,1.));}}
+ /* the ocean beach in the south-west: its line is the one of lax.js. Swell from the open sea steepens, breaks from one end to the other, runs out as foam */
+ if(p.x<-21900.&&p.x>-22900.&&abs(p.z-17700.)<5250.){float u=(p.z-17000.)*.001,m=-.018*u+.036*cos(u*.9),D=(-21900.-9.*u*u+40.*sin(u*.9)-p.x)/sqrt(1.+m*m)-104.-5.*sin(p.z/46.)-9.*sin(p.z/310.),en=smoothstep(5250.,4500.,abs(p.z-17700.));
+  if(D<700.){dp=mix(30.,max(D*.055,0.),en);vec2 g=normalize(vec2(-1.,m));float ph=D/36.+uT*.094+(fb(vec2(p.z*.0032,uT*.008))-.5)*2.2,w=fract(ph),id=floor(ph),pe=smoothstep(.34,.62,vn(vec2(p.z*.0065+id*3.7,id*11.3+uT*.035))),br=smoothstep(168.,96.,D)*smoothstep(-1.,6.,D)*en*mix(pe,1.,smoothstep(70.,25.,D)),sw=smoothstep(330.,120.,D)*en;
+   s-=g*sw*.42*(smoothstep(0.,.13,w)-smoothstep(.13,.5,w))*smoothstep(3000.,600.,tw);
+   float lip=smoothstep(.0,.035,w)*smoothstep(.17,.05,w),tr=smoothstep(.02,.1,w)*smoothstep(.95,.16,w)*(.24+.7*smoothstep(.42,.62,vn(p.xz*vec2(.3,.13)+vec2(uT*.05,0.))*.6+vn(p.xz*.9)*.4)),run=smoothstep(9.,.5,D)*(.5+.4*sin(uT*.46+fb(vec2(p.z*.011,9.))*11.));
+   foam=max(foam,clamp(max(max(lip*1.25,tr)*br,run*en)*(.62+.6*vn(p.xz*1.4+uT*.3))*mix(1.,.35+1.1*smoothstep(.36,.62,vn(p.xz*vec2(1.1,.5)+uT*.12)*.65+vn(p.xz*2.7)*.35),smoothstep(700.,120.,tw)*smoothstep(3.,20.,D)),0.,1.));}}
  vec3 N=normalize(vec3(-s.x,1.,-s.y));float ndv=max(dot(-rd,N),.015);vec3 R=reflect(rd,N);R.y=abs(R.y)+.055*(1.-ndv)*(1.-ndv);R=normalize(R);float Fr=.02+.98*pow(1.-ndv,5.)*.86;
  vec3 ref=skyL(R);float hit=0.;
  {float m=max(3.,tw*.012);vec3 rr=normalize(vec3(R.x,max(R.y,.012),R.z));for(int i=uZ;i<SSR;i++){vec3 y=p+rr*m;vec4 k=uVP*vec4(y,1.);if(k.w<=0.)break;vec2 u=k.xy/k.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float zz=TZ(u).r;float l=lz(zz);if(k.w>l&&zz<FAR){if(k.w-l<m*.16+9.&&wpos(u,zz).y>.3){hit=smoothstep(0.,.07,min(min(u.x,1.-u.x),min(u.y,1.-u.y)));ref=mix(ref,TA(u).rgb,hit);}break;}m*=1.17;if(m>9000.)break;}

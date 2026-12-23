@@ -382,7 +382,8 @@ Atc.T = {
     let first = 1;
     const ch = { t: now };
     for (const x of list) {
-      if (!x) continue;
+      /* a runway whose number nobody has recorded is left out */
+      if (!x || (typeof x === 'string' && x[0] === 'R' && !Atc.T[x])) continue;
       const [k, g] = Array.isArray(x) && typeof x[1] === 'number' ? x : [x, null];
       q.push({ k, pri, ch, g: first ? (o.delay ?? 0.2) : (g ?? rnd(0.35, 0.8)), w: now + (o.delay ?? 0) + (o.wait ?? 7), v: o.v, first, if: o.if, on: first ? o.on : 0 });
       first = 0;
@@ -438,12 +439,20 @@ Atc.T = {
     return !0;
   };
   /* the eight runway ends: where they begin and which way they lead */
-  let RE = null;
-  const ends = () =>
-    (RE ??= Pl.RW.flatMap((r) => [
+  let RE = null,
+    RO = null;
+  const ends = () => {
+    if (RO !== Pl.RW) (RO = Pl.RW), (RE = null);
+    return (RE ??= Pl.RW.flatMap((r) => [
       { n: r.n, x: r.a[0], z: r.a[1], ux: r.ux, uz: r.uz, h: r.h },
       { n: r.m, x: r.b[0], z: r.b[1], ux: -r.ux, uz: -r.uz, h: (r.h + 180) % 360 },
     ]));
+  };
+  const hnd = () =>
+    Ax.all[0].RW.flatMap((r) => [
+      { n: r.n, x: r.a[0], z: r.a[1], ux: r.ux, uz: r.uz, h: r.h },
+      { n: r.m, x: r.b[0], z: r.b[1], ux: -r.ux, uz: -r.uz, h: (r.h + 180) % 360 },
+    ]);
   const wrap = (a) => ((((a + 180) % 360) + 360) % 360) - 180,
     brg = (x, z) => (Math.atan2(x - S.pos.x, -(z - S.pos.z)) / DEG + 360) % 360,
     clock = (b) => {
@@ -454,7 +463,8 @@ Atc.T = {
   const vector = () => {
     let b = null,
       bs = 1e9;
-    for (const e of ends()) {
+    /* he knows the runways of Haneda by name */
+    for (const e of ends().some((e) => Atc.T['R' + e.n]) ? ends() : hnd()) {
       const d = Math.hypot(e.x - S.pos.x, e.z - S.pos.z),
         a = Math.abs(wrap(brg(e.x, e.z) - e.h)),
         s = d + a * 38 + Math.abs(wrap(brg(e.x, e.z) - S.hdg())) * 12;

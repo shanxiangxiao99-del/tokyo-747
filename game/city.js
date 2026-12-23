@@ -765,6 +765,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   };
   City.ground = (x, z) => {
     const c = City.cls(x, z);
+    /* the sand of the ocean beach slopes */
+    if (c === 3 && x < -21860) return Ax.sand(x, z) ?? GY;
     return c === 0 ? 0 : c < 0 ? 0 : c === 6 ? Vs.h(x, z) : GY;
   };
   const bins = [];
@@ -772,6 +774,12 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     const i = ((x - HX) / CH) | 0,
       j = ((z - HX) / CH) | 0;
     if (i < 0 || j < 0 || i >= CN || j >= CN) return;
+    /* nothing tall under the aircraft that come in or climb out */
+    const top = City.mask && Ax.cap ? Ax.cap(x, z) : 1e9;
+    if (y + h > top) {
+      if (y > top - 4) return;
+      h = top - y;
+    }
     (bins[j * CN + i] ??= []).push(x, z, w, d, h, a, sd, st, y);
   };
   City.proxy = (x, z, w, d, h, a = 0, y = GY) => City.prox.push([x, z, w, d, h, a, 0.5, 8, y]);
@@ -869,6 +877,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             l = a.distanceTo(c);
           if (l < 0.5 || (Math.abs(a.x) > 19990 && Math.abs(a.x - c.x) < 1) || (Math.abs(a.y) > 19990 && Math.abs(a.y - c.y) < 1) || Math.abs(a.x) > 40000 || Math.abs(a.y) > 40000)
             continue;
+          /* no wall where a beach runs down into the water */
+          if (Ax.sandy?.(a.x, a.y) && Ax.sandy(c.x, c.y)) continue;
           const n = [(c.y - a.y) / l, 0, -(c.x - a.x) / l],
             o = WP.length / 3;
           WP.push(a.x, GY, a.y, c.x, GY, c.y, c.x, -3, c.y, a.x, -3, a.y);
@@ -1397,7 +1407,9 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           Z = seeds[o + 1],
           A = seeds[o + 2],
           r = seeds[o + 3];
-        const dc = Math.hypot(X - cx0, Z - cz0);
+        /* houses reach as far as the middle's own circle, and stand round every airport out there */
+        let dc = Math.hypot(X - cx0, Z - cz0);
+        for (const A of Ax.all || []) dc = Math.min(dc, Math.hypot(X - A.o[0], Z - A.o[1]) + rad - (G.level ? 6200 : 3500));
         if (dc > rad + 900) continue;
         const nb = [];
         for (let j = -2; j <= 2; j++)

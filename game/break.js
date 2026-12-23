@@ -290,7 +290,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
         cl[v] = (kn === 9 ? C[j] : Math.sqrt(C[j])) * 255;
         cl[v + 1] = (kn === 9 ? C[j + 1] : Math.sqrt(C[j + 1])) * 255;
         cl[v + 2] = (kn === 9 ? C[j + 2] : Math.sqrt(C[j + 2])) * 255;
-        cl[v + 3] = 255;
+        cl[v + 3] = m.ao ? m.ao[j / 3] * 255 : 255;
         ix[w] = i;
         ix[w + 1] = aux ? aux[j / 3] : 0;
         if (j >= Ls) continue;
@@ -765,7 +765,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
     gm.setAttribute('aC', new THREE.BufferAttribute(cl, 4, true));
     gm.setAttribute('aI', new THREE.BufferAttribute(ix, 2));
     /* the panes are drawn by themselves, so that one sees through them */
-    if (!o.paint && o.glass !== 0) {
+    if (!o.paint && o.glass !== 0 && o.clear === undefined) {
       let c = 0;
       for (let q = 0; q < T; q++) if (nk[q * 12 + 3] === 7) c++;
       if (c) {
@@ -781,6 +781,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
         for (const k in gm.attributes) g.setAttribute(k, gm.attributes[k]);
         g.setIndex(new THREE.BufferAttribute(I, 1));
       }
+    }
+    /* pieces from number o.clear on are panes one looks through: drawn last */
+    if (o.clear !== undefined) {
+      gm.addGroup(0, ts[o.clear] * 3, 0);
+      gm.addGroup(ts[o.clear] * 3, (T - ts[o.clear]) * 3, 1);
     }
     K.mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
     K.rad = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2;
@@ -810,7 +815,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
         cl[i * 4 + j] = Math.sqrt(m.c[i * 3 + j]) * 255;
       }
       nk[i * 4 + 3] = k;
-      cl[i * 4 + 3] = 255;
+      cl[i * 4 + 3] = m.a ? m.a[i] * 255 : 255;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(m.p, 3));
@@ -1219,7 +1224,12 @@ const Br = { L: [], C: [], n: 0, ev: null },
       G.scene.remove(o.me);
       if (o.fm) G.scene.remove(o.fm);
       if (o.gm) G.scene.remove(o.gm);
-      for (const m of [o.me.material, o.me.customDepthMaterial, o.fm?.material, o.gm?.material]) m?.dispose();
+      for (const m of [].concat(o.me.material, o.me.customDepthMaterial, o.fm?.material || [], o.gm?.material || [])) {
+        if (!m) continue;
+        m.dispose();
+        const k = MATS.indexOf(m);
+        if (k >= 0) MATS.splice(k, 1);
+      }
       Bu.drop(o);
     }
     o.tex.dispose();
@@ -3587,14 +3597,17 @@ void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(
  else if(k<14.5){a*=1.+.4*(t2.g-.55)*f2;mt=.6;gl=.6;ro=.38;}
  else if(k<15.5){a*=1.+.05*hv+.1*(t1.b-.5)*f1+.12*(t2.g-.55)*f2;gl=.1;ro=.9;}
  else if(k<16.5)em=a*(1.-vK.w)*(uAmb*.55+uNt*.4);
- else if(k>18.5){/* poured concrete: rings of formwork, holes of the anchors, thin runs of water */
+ else if(k>18.5&&k<19.5){/* poured concrete: rings of formwork, holes of the anchors, thin runs of water */
   float y=q.y/2.1,h=h1(vec2(floor(y),7.)),s=T3(vec3(q.x*.5,q.y*.012,q.z*.5)).b,e=min(fract(y),1.-fract(y))*2.1;a*=.96+.08*h+.22*(t0.b-.5)+.24*(t1.b-.5)*f1+.3*(t2.g-.55)*f2+.3*(t3.g-.55)*f3;a*=1.-.16*smoothstep(.52,.74,s)*(1.-abs(up))*f1*smoothstep(.5,.72,vA);
   a*=1.-.22*smoothstep(.045,.0,e-px)*smoothstep(.5,.05,px)*(1.-abs(up));gl=.2;ro=.88;n=normalize(n+(vec3(t2.g,t2.r,t2.b)-vec3(.55,.4,.5))*.14*f2+(t3.grb-.5)*.16*f3);}
- else if(k>17.5){/* bands of light whose colour changes and climbs */a*=.3;gl=.5;ro=.3;em=(.5+.5*cos(6.2832*(vL.y*.003-uT*.045+vec3(0.,.33,.67))))*(1.-vK.w)*uNt*uNt*.75;}
- else{/* milky glass, lit from behind at night */gl=.9;ro=.12;em=a*(1.-vK.w)*uNt*uNt*.16;}
- /* rooms have their own light */{float in0=smoothstep(.62,.42,vA)*(1.-vK.w)*step(.5,abs(k-9.))*(k>15.5&&k<18.5?0.:1.);em+=a*in0*(uAmb*.11+vec3(1.,.8,.55)*uNt*uNt*.07);}
- float so=burnt(vP);a*=1.-.92*so;mt*=1.-so;gl*=1.-so;if(uWet>0.){a*=1.-.3*uWet*(1.-mt);gl=mix(gl,1.,uWet*.5);ro=mix(ro,.22,uWet*.45*max(up,.3));}
- float ao=vA,sv=sunB(vP,n);
+ else if(k>17.5&&k<18.5){/* bands of light whose colour changes and climbs */a*=.3;gl=.5;ro=.3;em=(.5+.5*cos(6.2832*(vL.y*.003-uT*.045+vec3(0.,.33,.67))))*(1.-vK.w)*uNt*uNt*.75;}
+ else if(k<17.5){/* milky glass, lit from behind at night */gl=.9;ro=.12;em=a*(1.-vK.w)*uNt*uNt*.16;}
+ else{a*=1.+.4*(t2.g-.55)*f2;mt=.6;gl=.6;ro=.38;}
+ if(k>19.5){mt=0.;gl=.3;ro=.5;if(k<20.5){em+=vC*(uNt*uNt*.9+.3);}else if(k>21.5){a=vC*(1.+.1*(t1.b-.5)*f1+.08*(t2.g-.55)*f2);gl=.35;ro=.45;}else{vec2 g=abs(vM.y)>.6?q.xz:abs(vM.x)>.6?q.zy:q.xy;float ln=step(.3,fract(g.y*7.))*step(.28,h1(floor(g*vec2(4.,7.))));a=vC*.3;em+=vC*(.18+.5*ln*step(.5,abs(vM.x)+abs(vM.z)))*(.35+uNt*.3);}}
+ /* rooms have their own light */{float in0=smoothstep(.62,.42,vA)*(1.-vK.w)*step(.5,abs(k-9.))*step(k,19.5)*step(uRb.w,.5)*(k>15.5&&k<18.5?0.:1.);em+=a*in0*(uAmb*.11+vec3(1.,.8,.55)*uNt*uNt*.07);}
+ float so=burnt(vP);a*=1.-.92*so;mt*=1.-so;gl*=1.-so;em*=1.-so;if(uWet>0.){a*=1.-.3*uWet*(1.-mt);gl=mix(gl,1.,uWet*.5);ro=mix(ro,.22,uWet*.45*max(up,.3));}
+ float ao=vA,sv=sunB(vP,n),ins=0.;
+ /* the inside of a hall: no sun, but lamps */if(uRb.w>.5){ins=1.-smoothstep(.55,.7,vA);sv*=1.-ins;em+=a*ins*(uFl.rgb*(uNt*uNt*.085+.02)+uAmb*.12+uSunC*.012);}
 #ifdef PAINT
  sv*=sf;
 #endif
@@ -3606,7 +3619,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
 #ifdef PAINT
  em+=apron(a,n);
 #endif
- /* lit from its foot at night */if(uFl.w>0.)em+=a*uFl.rgb*uNt*uNt*(.35+.65*exp(-max(vP.y-uFl.w,0.)*.03))*(.6-.4*n.y)*ao*(1.-vK.w);
+ /* lit from its foot at night */if(uFl.w>0.)em+=a*uFl.rgb*uNt*uNt*(.35+.65*exp(-max(vP.y-uFl.w,0.)*.03))*(.6-.4*n.y)*ao*(1.-vK.w)*(uRb.w>.5?.12*(1.-ins):1.);
 #ifdef GLS
  {/* what is behind shows, less so the flatter one looks and the farther it is */float nv=max(dot(-V,n),0.),F=.04+.96*pow(1.-nv,5.),op=mix(.36,1.,smoothstep(70.,640.,D));op=max(op,so);op*=1.-.5*step(.5,vK.w)*step(op,.99);
  vec3 R=reflect(V,n),e=skyL(vec3(R.x,max(R.y,.012),R.z)),b=mix(litv(a,vP,n,ao,sv)+em,c,smoothstep(.6,1.,op));float s=pow(max(dot(R,uSun),0.),900.);vec3 q=mix(b*op*(1.-F)+e*F+uSunC*sv*s*18.*F,b,smoothstep(.85,1.,op));float al=op+(1.-op)*F;vec3 T=airT(uCam,vP);
@@ -3624,7 +3637,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
         tB: { value: o.tex },
         uO: { value: V4() },
         uQ: { value: V4() },
-        uRb: { value: V4(0, 0, R, 0) },
+        uRb: { value: V4(0, 0, R, o.K.o.clear !== undefined ? 1 : 0) },
         tSs: { value: null },
         uSs: { value: new THREE.Matrix4() },
         uSk: { value: 0 },
@@ -3638,7 +3651,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
         { u, d: p ? { OWN: 1, PAINT: 1, ...p.d } : { OWN: 1 } },
       ),
       d: new THREE.ShaderMaterial({
-        vertexShader: `${PV}void main(){vec3 p,n;float w;if(!piece(p,n,w)${g ? '||abs(aN.w*127.-7.)<.5' : ''}){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+        vertexShader: `${PV}void main(){vec3 p,n;float w;if(!piece(p,n,w)${g || o.K.o.clear !== undefined ? '||abs(aN.w*127.-7.)<.5' : ''}){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         fragmentShader: DP,
         uniforms: { tB: u.tB, uO: u.uO, uQ: u.uQ },
         side: THREE.DoubleSide,
@@ -3647,9 +3660,18 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
     };
   };
   let dress = null;
+  /* clear panes: the sky in them, and what lies behind */
+  const pane = (l) =>
+    G.mat(
+      l.m.vertexShader.slice(l.m.vertexShader.indexOf(VCOM)),
+      `${VCOM}${VO}${SUN}void main(){vec3 n=normalize(vN),V=vP-uCam;V=normalize(V);if(dot(n,V)>0.)n=-n;vec3 R=reflect(V,normalize(n+(vec3(vK.y,fract(vK.y*7.),fract(vK.y*13.))-.5)*.012));float nv=max(dot(-V,n),0.),F=.07+.93*pow(1.-nv,5.);
+ vec3 r=skyL(vec3(R.x,max(R.y,.012),R.z));r=mix(bounce()*1.1,r,smoothstep(-.05,.02,R.y))*F+uSunC*pow(max(dot(R,uSun),0.),1400.)*3.*F;float so=burnt(vP),al=clamp(.2+.75*F+.4*so,0.,1.);vec3 c=(r*(1.-so)+vC*(uAmb*.05+uSunC*.006))/al;gl_FragColor=vec4(aerial(c,uCam,vP),al);}`,
+      { u: l.u, tr: !0, dw: !1 },
+    );
   const dress0 = (o, a) => {
     const l = looks(o, a),
       m = (o.me = new THREE.Mesh(o.K.geo, l.m));
+    if (o.K.o.clear !== undefined) m.material = [l.m, pane(l)];
     m.customDepthMaterial = l.d;
     m.castShadow = true;
     m.matrixAutoUpdate = false;
