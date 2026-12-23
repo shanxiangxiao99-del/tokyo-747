@@ -802,8 +802,22 @@ vBn=bD.w;{int i=int(iT.z+.5);vDy=dg<.5?vec3(1.):dg<1.5?uTop[i%12]:dg<2.5?uBot[(i
     }
     return o;
   };
+  /* a stretch of cabin floor is torn away: its seats go with it */
+  Cab.rip = (p, r, n) => {
+    const o = [];
+    for (const s of Wr.seats) {
+      if (s.gone || o.length >= n) continue;
+      wp(s, Wr.fus[s.k], v1);
+      if (v1.distanceToSquared(p) < r * r) {
+        s.gone = 1;
+        o.push({ s, p: v1.clone(), out: s.out });
+        s.out = 1;
+      }
+    }
+    return o;
+  };
   Cab.reset = () => {
-    for (const s of Wr.seats) s.out = 0;
+    for (const s of Wr.seats) s.out = s.gone = 0;
     for (const f of Wr.fus) {
       f.th?.fill(0);
       f.u.uDm.value.set(0, 0, 0, 0);
@@ -912,6 +926,7 @@ vBn=bD.w;{int i=int(iT.z+.5);vDy=dg<.5?vec3(1.):dg<1.5?uTop[i%12]:dg<2.5?uBot[(i
     const px = 1 / Math.tan((cam.fov * DEG) / 2);
     for (const s of Wr.seats) {
       const f = F[s.k];
+      if (s.gone) continue;
       if (!fl && (!f.on || !f.g.visible || (cut && s.x < -0.4))) continue;
       wp(s, f, v2);
       v2.sub(cam.position);

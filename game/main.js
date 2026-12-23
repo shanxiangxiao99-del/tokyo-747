@@ -524,6 +524,7 @@
     Rf.init();
     Sh.parts();
     Fg.make();
+    Du.make();
     Gd.init(R);
     Ct.init();
     St.init();
@@ -3684,6 +3685,7 @@
       Cars.step(dt);
       Sh.step(dt);
       Fg.step(dt);
+      Du.step(dt);
       Gt.step();
       Dm.step(dt);
       if (S.alive && (Dm.hole || Wk.on)) Cab.step(dt);

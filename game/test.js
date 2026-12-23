@@ -801,9 +801,13 @@ const Ct = { on: !1, ph: 'set', kind: 0, v: 300, cut: 1, fuel: 0, cam: 0 };
     });
   };
   Ct.draw = draw;
+  const v0 = V3();
   /* seats and dummies that come out where the hull parts */
-  Ct.spill = (p, v, n) => {
-    for (const { p: q } of Cab.take(p, 5, n))
+  Ct.spill = (p, v, n, r = 5) => {
+    const sp = v.length();
+    for (const { p: q, q: tn } of Cab.take(p, r, n))
+      if (Du.M && G.level) Du.add(q, tn, v0.copy(v).multiplyScalar(0.75 + Math.random() * 0.25), { k: 5 + sp * 0.08, br: clamp((sp - 40) / 420, 0, 0.3), w: 9 });
+      else
       Sh.add(
         'dum' + ((Math.random() * 6) | 0),
         { x: q.x, y: Math.max(GY + 0.6, q.y), z: q.z },

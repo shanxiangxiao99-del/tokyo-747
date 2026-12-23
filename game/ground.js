@@ -31,12 +31,24 @@ const Gd = { on: !1 };
     `uniform sampler2D tGd;varying float vD;
 float H(vec2 p){vec4 k=textureLod(tGd,(p-uGd.xy)*uGd.z,0.);return(k.g-k.r)*4.;}
 float C(vec2 p){return FB(p,1.1)*.34+VN(p,2.9)*.13+VN(p.yx+7.,7.3)*.05;}
+/* distance to the nearest crack, its plate */
+vec4 vor(vec2 p){vec2 i=floor(p),f=fract(p),b=vec2(0.);float a=9.,c=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(float(x),float(y)),o=vec2(h1(i+g+.5),h1(i+g+31.7));float d=length(g+o-f);if(d<a){c=a;a=d;b=i+g;}else if(d<c)c=d;}return vec4((c-a)*.5,a,b);}
 void main(){vec2 p=vP.xz,g=(p-uGd.xy)*uGd.z;vec4 k=textureLod(tGd,g,0.);if(max(k.r,k.g)<=GDT)discard;float px=max(length(fwidth(p))*.7,1e-3);gL=log2(px);
  float e=max(.09,px),am=smoothstep(.02,.1,max(k.r,k.g)),c0=C(p);vec3 n=normalize(vec3(H(p-vec2(.7,0.))-H(p+vec2(.7,0.)),1.4,H(p-vec2(0.,.7))-H(p+vec2(0.,.7))));n=normalize(n+vec3(c0-C(p+vec2(e,0.)),0.,c0-C(p+vec2(0.,e)))/e*am*.85);
  float n1=FB(p,.42),n2=VN(p,3.1),d=vD+(n1-.5)*.24;vec3 soil=mix(vec3(.075,.05,.032),vec3(.2,.145,.092),n1*.65+n2*.35);soil=mix(soil,vec3(.045,.032,.022),smoothstep(.5,1.6,d)*.6);vec3 a=soil;
- if(k.a>.3){/* street: a crust of asphalt over crushed stone, lifted in slabs along the edge */vec3 st=mix(vec3(.2,.19,.175),vec3(.36,.345,.32),n2);a=mix(st,soil,smoothstep(.4,.62,d));vec2 q=p*.62+vec2(VN(p,.7),VN(p.yx,.8))*1.3,c=floor(q);float hh=h1(c+3.);vec2 f=abs(fract(q)-.5);float slab=step(.42,hh)*step(max(f.x,f.y),.46)*smoothstep(.3,.1,d);vec3 as=vec3(.062,.063,.067)*(.75+.5*n2);a=mix(a,as,slab);n=normalize(mix(n,normalize(n+vec3(h1(c+5.)-.5,.25,h1(c+9.)-.5)*1.1),slab*.8));}
+ if(k.a>.3){/* street: the asphalt is cracked into plates that tip into the hole, under it a hand of crushed stone, then earth */
+  vec2 w=p+vec2(VN(p,.55),VN(p.yx+9.,.55))*1.5;vec4 v1=vor(w*.72),v2=vor(w*2.3+17.);
+  float rim=smoothstep(.62,.12,d+(VN(p,1.7)-.5)*.3),pb=VN(p,9.),pb2=vor(p*7.).x;
+  vec3 st=mix(vec3(.235,.22,.195),vec3(.43,.41,.375),n2*.5+pb*.5)*(.55+.45*smoothstep(.02,.16,pb2));
+  a=mix(st,soil,smoothstep(.45,.95,d+(n2-.5)*.4));
+  /* lumps of the broken surface lie in the earth */float lm=step(.8,h1(v2.zw+3.))*smoothstep(.05,.1,v2.x);vec3 as=mix(vec3(.105,.105,.108),vec3(.165,.163,.158),n1*.6+pb*.4);
+  a=mix(a,as*(.8+.5*h1(v2.zw)),lm*(1.-rim));
+  /* cracks get finer away from the hole */float wd=mix(.012,.07,smoothstep(.0,.35,max(k.r,k.g)*4.))+px*.4,ck=smoothstep(wd,wd*.25,v1.x)*.85,c2=smoothstep(.02+px,.004,v2.x)*.45*smoothstep(.03,.2,max(k.r,k.g)*4.);
+  float pl=rim*step(.1,h1(v1.zw+1.));a=mix(a,mix(as*(.9+.2*h1(v1.zw+7.)),vec3(.05,.045,.04),max(ck,c2)),pl);
+  n=normalize(mix(n,normalize(n+vec3(h1(v1.zw+5.)-.5,.5,h1(v1.zw+9.)-.5)*.55*smoothstep(.02,.25,max(k.r,k.g)*4.)),pl));
+  n=normalize(n+vec3(pb-.5,0.,VN(p.yx,9.)-.5)*.35*(1.-pl));}
  else{float gr=smoothstep(.12,.0,vD+.05+(n2-.5)*.2)*smoothstep(.55,.35,k.g*4.);a=mix(a,mix(vec3(.05,.075,.022),vec3(.11,.14,.045),n2),gr*.7);}
- a*=1.-.94*burnt(vP);float ao=skyAO(vP,vec3(0.,1.,0.))*mix(1.,.42,smoothstep(.1,1.5,d))*(.7+.6*c0);vec3 col=lit(a,vP,n,ao);if(uWet>0.){vec3 V=normalize(vP-uCam);col*=1.-.4*uWet;vec3 R=reflect(V,n);col+=skyL(vec3(R.x,max(R.y,.01),R.z))*.05*uWet;}gl_FragColor=vec4(aerial(col,uCam,vP),1.);}`;
+ {float bu=burnt(vP);a=mix(a,mix(vec3(.022,.02,.019),vec3(.16,.155,.15),smoothstep(.55,.85,VN(p,1.3)*.6+n1*.4)),bu*.82);}float ao=skyAO(vP,vec3(0.,1.,0.))*mix(1.,.42,smoothstep(.1,1.5,d))*(.7+.6*c0);vec3 col=lit(a,vP,n,ao);if(uWet>0.){vec3 V=normalize(vP-uCam);col*=1.-.4*uWet;vec3 R=reflect(V,n);col+=skyL(vec3(R.x,max(R.y,.01),R.z))*.05*uWet;}gl_FragColor=vec4(aerial(col,uCam,vP),1.);}`;
   Gd.init = (r) => {
     R3 = r;
     tex = new THREE.DataTexture(F, N, N, THREE.RGBAFormat);

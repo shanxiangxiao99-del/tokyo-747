@@ -2,7 +2,8 @@
    While it is whole they are not drawn; when a part bursts each plate flies on by itself, turns over in the wind, strikes and comes to rest. */
 const Fg = { L: [], NP: 26 };
 {
-  const NP = Fg.NP,
+  const HI = G.level > 0 && G.vu >= 1000,
+    NP = (Fg.NP = HI ? 48 : 26),
     rn = () => Math.random() - 0.5,
     q1 = new THREE.Quaternion(),
     t0 = V3(),
@@ -40,7 +41,6 @@ const Fg = { L: [], NP: 26 };
       I = g.index ? g.index.array : Array.from({ length: P.count }, (_, i) => i),
       n = I.length / 3,
       own = new Uint8Array(n),
-      vb = new Uint32Array(P.count),
       /* the same place can be several corners */ ky = new Map(),
       kid = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) {
@@ -49,7 +49,9 @@ const Fg = { L: [], NP: 26 };
       if (j === undefined) ky.set(k, (j = ky.size));
       kid[i] = j;
     }
-    const kb = new Uint32Array(ky.size);
+    const kb = new Uint8Array(ky.size),
+      kf = new Int16Array(ky.size).fill(-1),
+      dd = new Float32Array(S.length);
     for (let t = 0; t < n; t++) {
       const a = I[t * 3],
         b = I[t * 3 + 1],
@@ -59,14 +61,24 @@ const Fg = { L: [], NP: 26 };
         z = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3;
       let m = 1e9,
         o = 0;
+      let m0 = 1e9;
       for (let i = 0; i < S.length; i++) {
         const s = S[i];
-        if (sk && !s[3]) continue;
+        if (sk && !s[3]) {
+          dd[i] = 1e9;
+          continue;
+        }
         const dx = (x - s[0]) * W[0],
           dy = (y - s[1]) * W[1],
-          dz = (z - s[2]) * W[2],
+          dz = (z - s[2]) * W[2];
+        dd[i] = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dd[i] < m0) m0 = dd[i];
+      }
+      for (let i = 0; i < S.length; i++) {
+        /* only the nearest few can win */ if (dd[i] > m0 * 1.95) continue;
+        const s = S[i],
           d =
-            Math.sqrt(dx * dx + dy * dy + dz * dz) *
+            dd[i] *
               (1 + 0.34 * (nz(x * 1.1, y * 1.1, z * 1.1, i) - 0.5) + 0.3 * (nz(x * 3.3, y * 3.3, z * 3.3, i + 40) - 0.5)) +
             (s[4] || 0);
         if (d < m) {
@@ -75,7 +87,11 @@ const Fg = { L: [], NP: 26 };
         }
       }
       own[t] = o;
-      for (const v of [a, b, c]) kb[kid[v]] |= 1 << o;
+      for (const v of [a, b, c]) {
+        const q = kid[v];
+        if (kf[q] < 0) kf[q] = o;
+        else if (kf[q] !== o) kb[q] = 1;
+      }
     }
     const map = new Map(),
       p = [],
@@ -102,8 +118,7 @@ const Fg = { L: [], NP: 26 };
             nx = N ? N.getX(i) : 0,
             ny = N ? N.getY(i) : 1,
             nzz = N ? N.getZ(i) : 0,
-            bt = kb[kid[i]],
-            ed = bt & (bt - 1) ? 1 : 0;
+            ed = kb[kid[i]];
           p.push(x, y, z);
           nn.push(nx, ny, nzz);
           u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0);
@@ -153,8 +168,8 @@ const Fg = { L: [], NP: 26 };
       S = [],
       j = (a) => (R() - 0.5) * a;
     if (b.hull) {
-      const n = b.L > 3 ? 2 : 1,
-        m = b.k === 'f0' ? 5 : b.L > 3 ? 7 : 6;
+      const n = HI ? (b.L > 3 ? 3 : 2) : b.L > 3 ? 2 : 1,
+        m = HI ? (b.k === 'f0' ? 8 : 11) : b.k === 'f0' ? 5 : b.L > 3 ? 7 : 6;
       for (let i = 0; i < n; i++)
         for (let k = 0; k < m; k++) {
           const s = clamp(b.z0 - Z0 + b.L * ((i + 0.5) / n + j(0.24)), 0.2, 69.9),
@@ -171,14 +186,14 @@ const Fg = { L: [], NP: 26 };
           [0, -2.4],
           ...(b.F < 9 ? [[0, 3]] : []),
         ])
-          for (const k of b.L > 3 ? [-0.24, 0.26] : [0]) S.push([x + j(0.6), y, z + b.L * k, 0]);
+          for (const k of b.L > 3 ? (HI ? [-0.34, 0.02, 0.35] : [-0.24, 0.26]) : [0]) S.push([x + j(0.9), y + j(0.4), z + b.L * k + j(0.4), 0]);
       return [S.slice(0, NP), [1, 1, 1]];
     }
     if (b.wi !== undefined) {
       const X = [2.4, 9.2, 16.4, 22.2, 27.4, 31.6],
         x0 = X[b.wi],
         x1 = X[b.wi + 1],
-        n = b.wi < 2 ? 3 : 2;
+        n = HI ? [7, 6, 5, 4, 4][b.wi] : b.wi < 2 ? 3 : 2;
       for (let i = 0; i < n; i++)
         for (const [u, d] of [
           [0.05, 0],
@@ -196,15 +211,16 @@ const Fg = { L: [], NP: 26 };
     }
     if (b.k[0] === 'e') {
       const { x, y, z } = b.eng;
-      for (let k = 0; k < 6; k++) {
-        const a = ((k + j(0.4)) / 6) * TAU;
-        S.push([x + Math.cos(a) * 1.4, y + Math.sin(a) * 1.4, z - 1.7, 1]);
+      for (let k = 0; k < (HI ? 9 : 6); k++) {
+        const a = ((k + j(0.4)) / (HI ? 9 : 6)) * TAU;
+        S.push([x + Math.cos(a) * 1.4, y + Math.sin(a) * 1.4, z - 1.7 + (HI ? (k % 2 ? 0.55 : -0.45) : 0), 1]);
       }
-      for (let k = 0; k < 5; k++) {
-        const a = ((k + 0.4 + j(0.4)) / 5) * TAU;
+      for (let k = 0; k < (HI ? 8 : 5); k++) {
+        const a = ((k + 0.4 + j(0.4)) / (HI ? 8 : 5)) * TAU;
         S.push([x + Math.cos(a) * 1.3, y + Math.sin(a) * 1.3, z + 0.9, 1]);
       }
       S.push([x, y, z + 2.6, 1], [x, y, z - 2, 1], [x, y + 1.6, z + 3.4, 1]);
+      if (HI) S.push([x, y, z - 0.6, 1], [x, y, z + 0.8, 1], [x, y + 1.9, z + 1.6, 1], [x, y + 1.7, z + 5, 1]);
       return [S, [1, 1, 1]];
     }
     /* tail surfaces */
@@ -214,9 +230,10 @@ const Fg = { L: [], NP: 26 };
       l0 = Math.min(...a),
       l1 = Math.max(...a),
       sg = b.k[1] === 'L' ? -1 : 1;
-    for (let i = 0; i < 2; i++)
+    const n2 = HI ? 4 : 2;
+    for (let i = 0; i < n2; i++)
       for (let k = 0; k < 3; k++) {
-        const s = mix(l0, l1, (i + 0.5) / 2) + j(0.8),
+        const s = mix(l0, l1, (i + 0.5) / n2) + j(0.8),
           z = b.c.z + (k - 1) * e[2] * 0.62 + j(0.8);
         S.push(f ? [0, s, z, 1] : [sg * s, b.c.y, z, 1]);
       }
@@ -360,7 +377,19 @@ const Fg = { L: [], NP: 26 };
         });
         t.V = null;
       });
-      b.fg = { P, g, on: 0, U: b.u.uB.value };
+      /* neighbours that come away together at first and part company in the air */
+      const fr = P.filter(Boolean);
+      let gi = 0;
+      for (const p of fr) p.gi = -1;
+      for (const p of fr) {
+        if (p.gi >= 0) continue;
+        p.gi = gi;
+        const want = HI ? [0, 0, 1, 1, 2, 3, 4][(Math.random() * 7) | 0] : (Math.random() * 2) | 0,
+          near = fr.filter((o) => o.gi < 0).sort((a, c) => a.c.distanceToSquared(p.c) - c.c.distanceToSquared(p.c));
+        for (let k = 0; k < want && k < near.length; k++) if (near[k].c.distanceTo(p.c) < 2.6) near[k].gi = gi;
+        gi++;
+      }
+      b.fg = { P, all: fr, g, on: 0, U: b.u.uB.value, pa: [0, 0], op: [0, 0], sp: [1, 1], left: 0 };
     }
   };
   /* where a point of a folded or flattened barrel really is */
@@ -384,31 +413,44 @@ const Fg = { L: [], NP: 26 };
     }
     return p;
   };
-  /* at: where it was struck, k: how hard the pieces are flung apart, v: extra speed, n: direction they are thrown, part: share of the pieces' own speed that is left */
-  Fg.burst = (b, o = {}) => {
-    const F = b.fg;
-    if (!F || F.on) return 0;
-    F.on = 1;
-    F.g.visible = !0;
-    b.g.visible = !1;
-    b.on = !1;
-    b.shat = 1;
-    let c = 0;
-    const at = o.at || b.p,
-      k = o.k ?? 9,
-      sp = b.v.length();
-    for (const P of F.P) {
-      if (!P) continue;
+  const tk = V3(),
+    kU = V3();
+  /* one clump comes away: the first of it leads, the others ride along until the wind or a blow parts them */
+  const free = (b, gi, o) => {
+    const F = b.fg,
+      at = o.at || b.p,
+      k = o.k ?? 9;
+    let L = null,
+      c = 0;
+    for (const P of F.all) {
+      if (P.gi !== gi || !P.att) continue;
+      P.att = 0;
+      F.left--;
       c++;
       P.c1 = fold(b, P.c1 ? P.c1.copy(P.c) : P.c.clone());
+      P.z = 0;
+      P.t = 0;
+      P.h = 0;
+      P.ch = null;
+      P.ka = (1.225 * 1.25 * P.A * P.fl) / (2 * P.m);
+      P.kd = (1.225 * (0.1 + 0.55 * (1 - P.fl)) * Math.min(P.A, P.r * P.r * 2)) / (2 * P.m);
+      P.fire = o.fire && Math.random() < o.fire ? 2 + Math.random() * 6 : 0;
+      Fg.L.push(P);
+      if (L) {
+        P.ld = L;
+        (L.ch ??= []).push(P);
+        P.ts = (o.sp ?? 1) * (0.12 + Math.random() * Math.random() * 1.9);
+        continue;
+      }
+      L = P;
+      P.ld = null;
       t0.copy(P.c1).sub(b.c).applyQuaternion(b.q);
       P.p.copy(b.p).add(t0);
       P.q.copy(b.q);
       const m = o.keep ? o.keep * (0.75 + Math.random() * 0.4) : 1;
       P.v.copy(b.w).cross(t0).add(b.v).multiplyScalar(m);
       t1.copy(P.p).sub(at);
-      const d = t1.length() || 1;
-      t1.divideScalar(d).multiplyScalar(1.1);
+      t1.divideScalar(t1.length() || 1).multiplyScalar(1.1);
       t2.copy(P.n)
         .applyQuaternion(b.q)
         .multiplyScalar(P.fl * 0.8);
@@ -417,16 +459,140 @@ const Fg = { L: [], NP: 26 };
       const e = k * (0.35 + Math.pow(Math.random(), 2) * 1.9);
       P.v.addScaledVector(t1, e);
       P.w.copy(b.w).add(t2.set(rn(), rn(), rn()).multiplyScalar(4 + (e * 1.6) / Math.max(0.8, P.r)));
-      P.z = 0;
-      P.t = 0;
-      P.h = 0;
-      P.ka = (1.225 * 1.25 * P.A * P.fl) / (2 * P.m);
-      P.kd = (1.225 * (0.1 + 0.55 * (1 - P.fl)) * Math.min(P.A, P.r * P.r * 2)) / (2 * P.m);
-      P.fire = o.fire && Math.random() < o.fire ? 2 + Math.random() * 6 : 0;
-      Fg.L.push(P);
-      mat(P);
     }
-    void sp;
+    if (L) {
+      mat(L);
+      if (L.ch) for (const P of L.ch) F.U[P.i].copy(F.U[L.i]);
+    }
+    return c ? L : null;
+  };
+  /* a rider goes its own way: it takes the speed of the place where it sat */
+  const part = (P, k) => {
+    const L = P.ld;
+    if (!L) return;
+    P.ld = null;
+    kU.copy(P.c1).sub(L.c1).applyQuaternion(L.q);
+    P.p.copy(L.p).add(kU);
+    P.q.copy(L.q);
+    P.v.copy(L.w).cross(kU).add(L.v);
+    P.w.copy(L.w);
+    kU.normalize();
+    P.v.addScaledVector(kU, k * (0.4 + Math.random()));
+    L.v.addScaledVector(kU, -k * 0.3);
+    P.w.add(tk.set(rn(), rn(), rn()).multiplyScalar(5 + k));
+    P.top = L.top;
+    P.z = 0;
+    P.t = L.t;
+    L.ch.splice(L.ch.indexOf(P), 1);
+    /* threads of insulation, rivets and wire where it gave */
+    if (Gt.n !== undefined) {
+      Gt.burst('skin', P.p, P.v, 10, 4, { r: P.r });
+      if (P.a0) Gt.burst('fluff', P.p, P.v, 5, 3, { r: P.r });
+    }
+  };
+  const scatter = (P, k) => {
+    while (P.ch && P.ch.length) part(P.ch[0], k);
+  };
+  /* the part begins to come apart but still flies as one: from now on it is drawn from its pieces. e: 0 from the front (or inner) end, 1 from the rear (outer) end */
+  Fg.open = (b, e) => {
+    const F = b.fg;
+    if (!F || F.on === 1 || F.on === 2) return;
+    if (!F.on) {
+      F.on = 3;
+      F.g.visible = !0;
+      F.left = F.all.length;
+      F.pa[0] = F.pa[1] = F.op[0] = F.op[1] = 0;
+      for (const P of F.all) {
+        P.att = 1;
+        P.ld = P.ch = null;
+        /* how far in from each end it sits, unevenly: the skin goes first, frames, floor and bins a moment later */
+        P.rk = Math.random();
+      }
+      for (const m of b.g.children) if (!b.keep?.includes(m)) m.visible = !1;
+      hold(b);
+    }
+    F.op[e] = 1;
+  };
+  /* what is still on moves with the part */
+  const hold = (b) => {
+    const F = b.fg;
+    M4.compose(b.p, b.q, ONE);
+    N4.makeTranslation(-b.c.x, -b.c.y, -b.c.z);
+    M4.multiply(N4);
+    for (const P of F.all) if (P.att) F.U[P.i].copy(M4);
+  };
+  Fg.hold = hold;
+  const inn = (b, P) => {
+    /* metres from the inner end, and from the outer */
+    if (b.hull) return [P.c.z - b.z0, b.z0 + b.L - P.c.z];
+    if (b.wi !== undefined || b.k[0] === 't') {
+      const x = Math.abs(P.c.x) - (Math.abs(b.c.x) - b.x[0]);
+      return [x, 2 * b.x[0] - x];
+    }
+    if (b.k[0] === 'f') {
+      const y = P.c.y - (b.c.y - b.x[1]);
+      return [y, 2 * b.x[1] - y];
+    }
+    return [P.rk * 5, P.rk * 5];
+  };
+  /* the wind works its way in from every open end */
+  Fg.tear = (b, dt) => {
+    const F = b.fg,
+      V = b.v.length(),
+      go = Math.pow(clamp((V - 9) / 120, 0, 1.5), 1.2) + (b.hit !== undefined && V > 12 ? 0.12 : 0);
+    if (go <= 0.001) return;
+    F.tm = (F.tm || 0) - dt;
+    if (F.tm <= 0) {
+      /* it goes in jerks */
+      F.tm = 0.05 + Math.random() * 0.22;
+      F.sp[0] = Math.random() * Math.random() * 3.2;
+      F.sp[1] = Math.random() * Math.random() * 3.2;
+      /* a panel far from the edge is sucked off by itself */
+      if (Math.random() < 0.3 * go) {
+        const P = F.all[(Math.random() * F.all.length) | 0];
+        if (P.att && P.A > 0.5) away(b, P);
+      }
+    }
+    for (let e = 0; e < 2; e++) if (F.op[e]) F.pa[e] += dt * go * (b.hull ? 9 : 11) * F.sp[e];
+    for (const P of F.all) {
+      if (!P.att) continue;
+      const d = (P.dq ??= inn(b, P)),
+        lag = P.A > 0.5 ? P.rk * 0.9 : 0.7 + P.rk * 1.3;
+      if ((F.op[0] && F.pa[0] > d[0] + lag) || (F.op[1] && F.pa[1] > d[1] + lag)) away(b, P);
+    }
+    if (F.left < F.all.length * 0.3) {
+      /* what is left cannot hold: the last frames go, and the next part along is open now */
+      Wr.lose(b);
+      Fg.burst(b, { k: 5, keep: 0.98, at: b.p });
+    }
+  };
+  const away = (b, P) => {
+    const L = free(b, P.gi, { k: 3 + b.v.length() * 0.035, keep: 0.97, fire: b.lit ? 0.35 : 0.02, sp: 0.8 });
+    if (!L) return;
+    Wr.ev('strip', L.p, L.v, b, L);
+  };
+  /* at: where it was struck, k: how hard the pieces are flung apart, v: extra speed, n: direction they are thrown, part: share of the pieces' own speed that is left */
+  Fg.burst = (b, o = {}) => {
+    const F = b.fg;
+    if (!F || F.on === 1 || F.on === 2) return 0;
+    if (!F.on) {
+      F.left = F.all.length;
+      for (const P of F.all) {
+        P.att = 1;
+        P.ld = P.ch = null;
+      }
+    }
+    F.on = 1;
+    F.g.visible = !0;
+    b.g.visible = !1;
+    b.on = !1;
+    b.shat = 1;
+    let c = 0;
+    for (const P of F.all)
+      if (P.att) {
+        free(b, P.gi, o);
+        c++;
+      }
     return c;
   };
   const M4 = new THREE.Matrix4(),
@@ -449,6 +615,12 @@ const Fg = { L: [], NP: 26 };
     for (let i = 0; i < Fg.L.length; i++) {
       const P = Fg.L[i];
       if (P.z > 1) continue;
+      if (P.ld) {
+        /* riding on another */
+        P.t += dt;
+        if ((P.ts -= dt * (0.4 + P.ld.v.length() * 0.012)) < 0) part(P, 3);
+        else continue;
+      }
       live++;
       P.t += dt;
       if (P.fire > 0) P.fire -= dt;
@@ -477,6 +649,7 @@ const Fg = { L: [], NP: 26 };
             const top = q.b ? q.b[4] - P.p.y : 9;
             if (sp > 26 && P.m > 30 && !P.pk) {
               P.pk = 1;
+              if (P.ch?.length) scatter(P, 6);
               Bd.poke(P.p, P.v, sp, 0.9 + P.r * 0.4);
               Gt.burst('glass', P.p, t1.copy(P.v).multiplyScalar(-0.12), 60, 7, { r: 2 });
             }
@@ -553,6 +726,7 @@ const Fg = { L: [], NP: 26 };
           P.w.multiplyScalar(Math.exp(-h * (1.2 + tc)));
           if (hv > 7 && P.t - P.h > 0.2) {
             P.h = P.t;
+            if (P.ch?.length && hv > 5) scatter(P, 2 + hv * 0.25);
             const a = Math.min(70, P.A * hv * 0.5);
             Gt.burst('skin', P.p, t1.copy(P.v).multiplyScalar(0.5), a, 3 + hv * 0.22, { r: P.r });
             if (P.r > 1.1) Sh.skin(P.p, t1, 1 + (hv > 20 ? 3 : 0), 3 + hv * 0.16, 0.6, { r: P.r });
@@ -563,17 +737,21 @@ const Fg = { L: [], NP: 26 };
           }
           if (P.v.lengthSq() < 0.5 && P.w.lengthSq() < 0.25) {
             P.z += h;
-            if (P.z > 0.5) P.z = 2;
+            if (P.z > 0.5) {
+              P.z = 2;
+              if (P.ch) for (const C of P.ch) C.z = 2;
+            }
           } else P.z = 0;
           if (P.t > 40) P.z = 2;
         }
       }
       mat(P);
+      if (P.ch) for (const C of P.ch) C.b.fg.U[C.i].copy(P.b.fg.U[P.i]);
     }
     Fg.live = live;
     /* where a shattered barrel is now, for the camera */
     for (const b of Wr.B) {
-      if (!b.shat || !b.hull || (fr + b.i) % 4) continue;
+      if (!b.shat || b.on || !b.hull || (fr + b.i) % 4) continue;
       let k = 0;
       t0.set(0, 0, 0);
       for (const P of b.fg.P)
@@ -592,9 +770,13 @@ const Fg = { L: [], NP: 26 };
         b.fg.on = 0;
         b.fg.g.visible = !1;
         b.shat = 0;
+        for (const m of b.meshes || []) m.visible = !0;
+        if (b.tat) for (const m of b.tat) if (m) m.visible = !1;
         for (const P of b.fg.P)
           if (P) {
             P.z = 9;
+            P.att = 0;
+            P.ld = P.ch = null;
             P.top = P.pk = P.sp = 0;
           }
       }

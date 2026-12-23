@@ -601,6 +601,7 @@ const Bl = { fires: [] };
   {
     let gT = 0,
       cT = 0,
+      rT = 0,
       bT = 0;
     const AL = COL('#c4c9cc'),
       dust = (p, v, n, s, c, a = 0.5) => {
@@ -717,6 +718,30 @@ const Bl = { fires: [] };
         spark(p, v, (s * 34) | 0, 0.7);
         Snd.at('crunch', p, cam, 0.7 + s * 0.5, 0.55 + Math.random() * 0.5);
         Snd.at('tear', p, cam, 0.8, 0.8 + Math.random() * 0.4);
+      } else if (k === 'strip') {
+        /* one clump of the hull has just been torn off: what was behind it follows */
+        const s = clamp(x.r, 0.6, 2.4);
+        Gt.burst('skin', p, v, 26 * s, 6, { r: s });
+        if (b.hull) {
+          Gt.burst('fluff', p, v, 22 * s, 5, { r: s });
+          Gt.burst('dark', p, v, 9 * s, 6, { r: s });
+          const q = Math.random();
+          if (q < 0.5) Sh.bits(q < 0.12 ? 'liner' : q < 0.24 ? 'insul' : q < 0.36 ? 'cable' : q < 0.44 ? 'rib' : 'bag', p, v, 1 + ((Math.random() * 3) | 0), 6, { r: 1.5 });
+          if (x.a && Math.random() < 0.3) Sh.big(p, v, 0.12, 6);
+          if (Math.random() < 0.4)
+            for (const t of Cab.rip(p, 2.4, 3)) {
+              Sh.add('seat', t.p, { x: v.x * 0.95 + rn() * 9, y: v.y * 0.95 + rn() * 9, z: v.z * 0.95 + rn() * 9 }, { w: 9 });
+              if (!t.out && Math.random() < 0.55) Du.add(t.p, b.q, v, { k: 7, w: 10, br: 0.05 });
+            }
+        } else {
+          Gt.burst('dark', p, v, 8 * s, 6, { r: s });
+          if (Math.random() < 0.3) Sh.bits(Math.random() < 0.6 ? 'beam' : 'cable', p, v, 2, 6, { r: 1.5 });
+        }
+        if (Math.random() < 0.22) spark(p, v, 6, 0.4);
+        if (G.t - rT > 0.07) {
+          rT = G.t;
+          Snd.at(Math.random() < 0.7 ? 'tear' : 'crunch', p, cam, 0.35 + Math.random() * 0.35, 0.75 + Math.random() * 0.7);
+        }
       } else if (k === 'pulp') {
         if (b.hull) Sh.big(p, v.clone().multiplyScalar(0.3), 2.6, 14);
         if (x?.y > 0.6) Gd.crater(p, 4.5, 1.5, v);

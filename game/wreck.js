@@ -343,8 +343,8 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         s = CUT[k] + J[i],
         p = sec(s, t),
         q = sec(s, t2);
-      if (R() < 0.62) {
-        const l = (0.15 + R() * R() * 1.5) * dir,
+      if (R() < 0.3) {
+        const l = (0.1 + R() * R() * 1.1) * dir,
           cu = (R() - 0.35) * l * 0.7,
           o = [(p[0] / 3.3) * cu, ((p[1] - 0.2) / 3.3) * cu],
           e = R();
@@ -490,7 +490,8 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
             l = 0.3 + Q() * 1.5;
           m.box(q[0] + sg * d * l * 0.4, q[1] - 0.05, q[2], l, 0.05, 0.08, Q() < 0.5 ? al : pr);
         }
-    return [g, m.geo()];
+    /* without its own colour the paint comes out black */
+    return [LIB().white(g), m.geo()];
   };
   /* ---------- bodies ---------- */
   const body = (k, c, mass, ext, o = {}) => {
@@ -965,7 +966,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     const ww = S.w.clone().applyQuaternion(S.q);
     let n = 0;
     for (const b of Wr.B) {
-      if (PART[b.k] !== k || !b.fg || b.fg.on) continue;
+      if (PART[b.k] !== k || !b.fg || (b.fg.on && b.fg.on < 3)) continue;
       if (o.from && Math.abs(b.c.x) < o.from) continue;
       place1(b, ww);
       n += Fg.burst(b, { at, ...o });
@@ -1052,6 +1053,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       j.ph = null;
       j.sn = 0;
       j.st = 0;
+      j.wr = 0.25 + Math.random() * Math.random() * 1.9;
     }
     for (const r of Wr.ride) {
       r.c.matrix.multiplyMatrices(M4, r.o.matrixWorld);
@@ -1067,10 +1069,20 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     Wr.group.visible = !0;
     Wr.sync();
   };
+  /* wounds from before: where a wing or the tail is missing the hull is already open */
+  Wr.open0 = () => {
+    if (Ct.on) return;
+    for (const j of Wr.J) {
+      if (j.on || !j.a.on || !j.a.fg) continue;
+      if (j.root) Fg.open(j.a, Math.random() < 0.5 ? 0 : 1);
+      else if (j.span) Fg.open(j.a, 1);
+    }
+  };
   Wr.stop = () => {
     Wr.on = !1;
     Wr.sled = Wr.air = !1;
     Fg.reset();
+    Du.reset();
     Wr.group.visible = !1;
     for (const b of Wr.B) b.g.visible = !1;
   };
@@ -1084,6 +1096,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       b.u.uC1.value.set(b.fd[0], b.fd[1], b.fl > 0 ? b.fr - b.fl : 99, b.fl > 0 ? 1 : 0);
       b.u.uC2.value.x = b.tear;
       b.u.uC2.value.y = b.burn;
+      if (b.fg?.on === 3) Fg.hold(b);
     }
   };
   /* the middle of what is left, for the camera */
@@ -1133,6 +1146,23 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     }
     if (j.cut) Ct.spill(p, v, 4);
     Wr.ev('snap', p, v, j);
+    /* the wind gets in at every break */
+    if (v.lengthSq() > 900 && !Ct.on) {
+      if (j.cut) {
+        Fg.open(a, 1);
+        Fg.open(b, 0);
+      } else if (j.span) {
+        Fg.open(a, 1);
+        Fg.open(b, 0);
+      } else if (j.root) {
+        Fg.open(b, 0);
+        Fg.open(a, 0);
+        if (Wr.air) Fg.open(a, 1);
+      } else if (j.pylon) Fg.open(b, 0);
+      else if (b.fg) {
+        Fg.open(b, 0);
+      }
+    }
     if (a.fuel > 0 && (j.span || j.root)) spill(a, p, v);
     if (b.fuel > 0 && (j.span || j.root)) spill(b, p, v);
   };
@@ -1375,7 +1405,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
   };
   /* nothing is left that could hold it together: it flies off as the plates and frames it was made of */
   const apart = (b, p, n, v, ins) => {
-    if (!b.fg || b.fg.on) return;
+    if (!b.fg || b.fg.on === 1 || b.fg.on === 2) return;
     const s = v.length(),
       vn = v.dot(n);
     if (!ins) b.v.copy(v).addScaledVector(n, -vn * 1.12).multiplyScalar(0.62);
@@ -1387,8 +1417,12 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     Gt.burst('skin', p, b.v, 420, 7 + s * 0.12, { r: b.hull ? 5 : 3, n: ins ? null : n });
     Gt.burst(b.hull ? 'fluff' : 'dark', p, b.v, b.hull ? 260 : 120, 6 + s * 0.08, { r: 4 });
   };
+  /* a part that has been torn away bit by bit lets go of its neighbours */
+  Wr.lose = (b) => {
+    for (const j of Wr.J) if (j.on && (j.a === b || j.b === b)) snap(j);
+  };
   Wr.shatter = (b, p, n, v) => {
-    if (!b.on || !b.fg || b.fg.on) return;
+    if (!b.on || !b.fg || b.fg.on === 1 || b.fg.on === 2) return;
     for (const j of Wr.J) if (j.on && (j.a === b || j.b === b)) snap(j);
     apart(b, p.clone(), n.clone(), v.clone(), !1);
   };
@@ -1536,6 +1570,17 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     /* yielding and cracking */
     for (const j of Wr.J) {
       if (!j.on) continue;
+      if ((j.cut || j.root || j.span) && (j.b.hit === undefined || Wr.t - j.b.hit > 0.2) && (Wr.air || j.b.p.y > GY + 12) && !Ct.on) {
+        /* out of control: the air stream beats on a hull that was made to meet it head on */
+        const B2 = j.b,
+          V2 = B2.v.lengthSq();
+        if (V2 > 2500) {
+          t1.set(0, 0, 1).applyQuaternion(B2.q);
+          const c = t1.dot(B2.v),
+            sl = Math.min(1, Math.max(0, 1 - (c * c) / V2) * 1.6);
+          j.d += h * (V2 / 19600) * (0.22 + sl * 2.4) * j.wr;
+        }
+      }
       const s = Math.max(j.sf, j.sm);
       j.st = Math.max(j.st * 0.98, Math.min(s, 1.5));
       if (s > 0.97) {
@@ -1615,6 +1660,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         if (b.leak < 2.2) Wr.ev('fuel', b.p, b.v, b, dt);
       }
       if (b.fire > 0) b.burn = Math.min(1, b.burn + dt * 0.35);
+      if (b.fg?.on === 3) Fg.tear(b, dt);
     }
     Wr.E = e;
     if ((Wr.wk = (Wr.wk || 0) + 1) % 6 === 1) Wr.weak();

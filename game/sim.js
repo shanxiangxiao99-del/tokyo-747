@@ -329,12 +329,24 @@ const S = {
       }
     }
     /* with a whole wing or the tail gone there is nothing left to fly: a few turns and it goes to pieces */
-    const lost = !on('wiL') || !on('wiR') ? 1 : (!on('stL') && !on('stR')) || !on('fin') ? 0.7 : 0;
+    const out = (on('woL') ? 0 : 1) + (on('woR') ? 0 : 1),
+      eo = Jet.eng.filter((e) => !e.p.userData.on).length,
+      lost = !on('wiL') || !on('wiR') ? 1.5 : (!on('stL') && !on('stR')) || !on('fin') ? 0.8 : out + eo * 0.45 > 2.2 ? 0.75 : out + eo * 0.45 > 1.8 ? 0.4 : 0;
     if (lost) {
+      /* long before it breaks up the wind is already undressing it */
+      S.str = (S.str || 0) - dt * lost * clamp(V / 110, 0.2, 1.6) * (1 + S.fail * 3);
+      if (S.str < 0) {
+        S.str = 0.1 + Math.random() * 0.4;
+        const p = V3((Math.random() - 0.5) * 6, 1 + Math.random() * 3, -18 + Math.random() * 44).applyQuaternion(S.q).add(S.pos);
+        Sh.skin(p, S.vel.clone().multiplyScalar(0.94), 3 + ((Math.random() * 5) | 0), 5, 0.8, { r: 1.5 });
+        Sh.bits(Math.random() < 0.5 ? 'insul' : 'cable', p, S.vel.clone().multiplyScalar(0.92), 3, 5, { r: 1.5 });
+        Snd.at('tear', p, G.cam.position, 0.3 + S.fail * 0.4, 0.8 + Math.random() * 0.6);
+        ev('crunch', p, 0.15 + S.fail * 0.3);
+      }
       const rate = S.w.length(),
         q = clamp((V - 60) / 120, 0.2, 1.6);
       S.fail += dt * lost * (0.16 + rate * 0.36 + (Math.abs(S.be) + Math.abs(S.al)) * 0.8) * q;
-      if (S.fail > 1 && S.pos.y > GY + 40) {
+      if (S.fail > 1 && S.pos.y > GY + 12) {
         const p = V3(0, 0, S.w.x > 0 ? 12 : -8).applyQuaternion(S.q).add(S.pos);
         wreck(p, S.vel.clone().normalize().negate(), V * 0.5, 'air');
       }
@@ -1062,6 +1074,12 @@ const S = {
     S.shake = 1.6;
     if (why === 'air') Wr.air = !0;
     Wr.start();
+    if (why === 'air') {
+      /* it parts where it was struck, or where a wing was torn out */
+      const q = pt.clone().sub(S.pos).applyQuaternion(S.q.clone().invert());
+      Wr.cutAt(clamp(q.z + 33 + rn2() * 6, 9, 60));
+      Wr.open0();
+    }
     ev('wreck', pt, nr, E, why);
   };
   S.wreckNow = wreck;
