@@ -426,7 +426,7 @@ vec3 bounce(){return .16*(uSunC*max(uSun.y,0.)+uAmb);}
 /* fresh snow: lies on whatever looks up and has nothing above it */
 float SNK=1.;
 vec3 snowA(vec3 a,vec3 p,vec3 n,float ao){float k=uWx.x*SNK;if(k<=0.||n.y<.12)return a;float q=vn(p.xz*.37)*.45+vn(p.xz*2.3+p.y*.7)*.3+vn(p.zx*7.1+p.y)*.25;
- float c=smoothstep(1.02,.55,q+1.05-k*1.1)*smoothstep(.18,.62,n.y+(q-.5)*.5)*smoothstep(.3,.5,ao);if(c<=0.)return a;c*=smoothstep(-3.6,-1.2,p.y-textureLod(tHm,huv(p.xz),0.).r);return mix(a,vec3(.8,.83,.88)*(.9+.14*q),c);}
+ float c=smoothstep(1.02,.55,q+1.05-k*1.1)*smoothstep(.18,.62,n.y+(q-.5)*.5)*smoothstep(.3,.5,ao);if(c<=0.)return a;{float hm=textureLod(tHm,huv(p.xz),0.).r;if(p.y<hm-1.2){hm=min(hm,min(min(textureLod(tHm,huv(p.xz+vec2(8.,0.)),0.).r,textureLod(tHm,huv(p.xz-vec2(8.,0.)),0.).r),min(textureLod(tHm,huv(p.xz+vec2(0.,8.)),0.).r,textureLod(tHm,huv(p.xz-vec2(0.,8.)),0.).r)));c*=smoothstep(-3.6,-1.2,p.y-hm);}}return mix(a,vec3(.8,.83,.88)*(.9+.14*q),c);}
 /* blocks go dark one by one, with a flicker */
 float pwr(vec2 p){float h=h1(floor(p/240.)+3.),k=uWx.y*1.12-h;return k<=0.?1.:k<.07?step(.55,h1(vec2(floor(uT*13.),h*91.))):0.;}
 /* light a matte surface */

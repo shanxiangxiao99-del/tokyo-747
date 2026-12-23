@@ -1480,7 +1480,10 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
       hs = 1;
     const cy = c.y + c.hy,
       s0 = Sh.floor(c.x, c.z);
-    if (s0 < 0) {
+    if (s0 < -50) {
+      /* into a crack in the ground */
+      if (c.y < -58) c.dead = 1;
+    } else if (s0 < 0) {
       if (c.y < -2) {
         c.vx *= 0.96;
         c.vz *= 0.96;

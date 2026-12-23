@@ -58,6 +58,7 @@
         ['P 或 空格', '随时暂停，撞到一半也行'],
         ['R M', '重来 / 静音'],
         ['N', '塔台通话开 / 关'],
+        ['J', '极端天气（GTA 模式），再按 1 到 7 选'],
         ['- +', '音量'],
         ['撞完或暂停时', '像无人机一样飞：W A S D 走，↑ ↓ 升降，← → 转向，按住鼠标转头，滚轮前进，Shift 加速，什么都能穿过去。1 到 9 换机位，K 截图'],
         ['Z', '一键诊断：截图和数据自动复制，贴给 Claude'],
@@ -227,6 +228,7 @@
         ['P or space', 'Pause at any moment'],
         ['R M', 'Restart / mute'],
         ['N', 'Tower radio on / off'],
+        ['J', 'Extreme weather (GTA mode), then 1 to 7'],
         ['- +', 'Volume'],
         ['Crashed or paused', 'Fly like a drone: W A S D, up and down arrows climb, left and right turn, drag to look, wheel forward, Shift faster. It goes through everything. 1 to 9 other views, K picture'],
         ['Z', 'Report: picture and data on the clipboard'],
@@ -524,6 +526,8 @@
     size();
     Rn.init();
     Rn.sky();
+    Wd.init();
+    Nw.init();
     addEventListener('resize', size);
     for (const c of [Pit.pfd, Pit.nd, Pit.eic]) {
     }
@@ -665,6 +669,8 @@
     St.reset();
     Tw.reset();
     Br.reset();
+    Wd.reset();
+    Nw.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
     Tb.reset();
@@ -755,6 +761,8 @@
     St.reset();
     Tw.reset();
     Br.reset();
+    Wd.reset();
+    Nw.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
     Jet.root.visible = !0;
@@ -947,6 +955,10 @@
     },
   });
   Sk.toast = (s) => toast(s, 2);
+  Wd.toast = (s) => toast(s, 2.4);
+  /* what weather and news have to know */
+  G.ctx = () => ({ mode, game, hide, esc: escOn, still: still(), rep: !!rep, lang, crashT, why: S.why });
+  G.cost = () => (S.impact ? cost() : null);
   /* pick the clearest side to watch from */
   const vantage = (p, dir) => {
     const h = Math.atan2(dir.z, dir.x);
@@ -2914,6 +2926,7 @@
     skyI = (skyI + 1) % 6;
     G.save('tk-sky', skyI);
     G.setSky(skyI);
+    Wd.sky(skyI);
     Fx.bakeShadow();
     Fx.envStep(S.pos, !0);
     cut = !0;
@@ -3628,6 +3641,8 @@
       Pl.step(dt);
       Rs.step(dt);
       Lv.step(dt, mode === 'fly' && !rep && game !== 'test');
+      Wd.step(dt, mode === 'fly' && !rep && game !== 'test', !!rep);
+      Nw.step(dt);
     } else if (Dir.on) {
       Bd.step(0);
       Sh.step(0);
@@ -3706,6 +3721,7 @@
         Fx.heal();
       }
     }
+    Wd.view(still() ? 0 : rdt);
     Rn.step(still() ? 0 : rdt * ts, rdt);
     if (Fx.scud) Fx.scud.material.uniforms.uSv.value.copy(S.alive ? S.vel : zero3);
     City.lod(cam.position);

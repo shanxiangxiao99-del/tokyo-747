@@ -1132,7 +1132,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     Fx.uHid.value = Fl.on ? 0.93 : 0;
     {
       const nf = fillF(cam.position);
-      if (Fx.parts.length || nf || Rn.on) {
+      if (Fx.parts.length || nf || Rn.on || Fx.air) {
         Fx.fillParts(cam.position);
         R.setRenderTarget(B);
         R.render(Fx.pScene, cam);

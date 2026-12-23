@@ -6,7 +6,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
     v1 = V3(),
     v2 = V3(),
     q0 = new THREE.Quaternion(),
-    NS = G.level > 1 ? 11000 : G.level ? 6000 : 1500,
+    NS = G.level > 1 ? 20000 : G.level ? 11000 : 2000 /* all of them only in a cloudburst */,
     BOX = V3(48, 30, 48),
     m4 = new THREE.Matrix4();
   let st,
@@ -349,6 +349,12 @@ const Rn = { on: 0, fl: 0, a: 0 };
     /* the lid may be there without rain (snow, ash) */
     if (st && Rn.on <= 0) Rn.wx = Rn.wz = 0;
   };
+  /* while the sky changes (wild.js) */
+  Rn.fade = (k) => {
+    Rn.on = k;
+    if (st) st.visible = k > 0;
+    if (umb) umb.visible = k > 0;
+  };
   const seg = (a, b, w, i, o) => {
     o.push([a.x, a.y, a.z, b.x, b.y, b.z, w, i]);
   };
@@ -476,6 +482,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
       .multiplyScalar(ts)
       .sub(Rn.cv || v0.set(0, 0, 0));
     U.uEx.value = 0.026;
+    st.geometry.instanceCount = (NS * clamp(0.3 + k * 0.36, 0.5, 1)) | 0;
     U.uK.value = k * (Ar.in ? 1 : 1.75);
     U.uJk.value = S.alive ? (S.V < 22 ? 2 : 1) : 0;
     if (S.alive) {
