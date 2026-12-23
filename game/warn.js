@@ -473,7 +473,7 @@ const Warn = {
       hy = [off('wiL') || off('woL'), off('fin'), off('fin') || (leak && Tb.h < 0.7), off('wiR') || off('woR')];
     if (leak) M.push(['HYD QTY LOW 3', 1]);
     hy.forEach((v, i) => v && M.push(['HYD PRESS SYS ' + (i + 1), 1]));
-    if (Fu.dry) M.push(['FUEL PRESS ENG 1-4', 1]);
+    if (Fu.dry) M.push(['FUEL PRESS 1-4', 1]);
     else if (Fu.level() < 0.12) M.push(['FUEL QTY LOW', 1]);
     if (Math.abs(Fu.q[0] - Fu.q[2]) > 0.12) M.push(['FUEL IMBALANCE', 1]);
     if (dead === 4) M.push(['ELEC AC BUS 1-4', 1], ['BAT DISCH MAIN', 1]);
@@ -521,7 +521,7 @@ const Warn = {
       gear: 'TOO LOW GEAR',
       flaps: 'TOO LOW FLAPS',
       sink: 'SINK RATE',
-      dont: "DON'T SINK",
+      dont: 'DONT SINK',
       gs: 'GLIDESLOPE',
       bank: 'BANK ANGLE',
     }[w];

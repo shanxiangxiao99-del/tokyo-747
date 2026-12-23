@@ -125,7 +125,7 @@ lo1d|D|Sakura 747, your altitude readout is very low. Confirm you are climbing|�
 lo1e|T|Sakura 747, the minimum over the city is 1,000 feet. You are below that|樱花 747，市区最低高度是 1000 英尺，你低于这个高度
 lo1f|D|Sakura 747, low altitude alert. Climb now, please|樱花 747，低高度警告，请马上爬升
 lo1g|T|Sakura 747, you are down where the elevators are. Climb, please|樱花 747，你都飞到电梯那么高了，请爬升
-lo2d|T|Sakura 747, you are lower than the rooftops! Pull up!|樱花 747，你比楼顶还低！拉起来！|!
+lo2d|T|Sakura 747, you are lower than the rooftops! Climb!|樱花 747，你比楼顶还低！爬升！|!
 lo2e|T|Sakura 747, that is a street, not a runway! Climb!|樱花 747，那是马路，不是跑道！爬升！|!
 lo2f|D|Sakura 747, we are losing you behind the buildings! Climb!|樱花 747，你飞到楼后面去了，雷达快看不到了！爬升！|!
 lo3c|T|Sakura 747, climb, or we have to report this flight|樱花 747，马上爬升，否则我们只能上报了

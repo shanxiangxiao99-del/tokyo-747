@@ -1650,7 +1650,8 @@ Atc.T = {
       );
     }
   };
-  let dt1 = 0.11;
+  let dt1 = 0.11,
+    rp = !1; /* a replay is running */
   /* ---------- for the other parts of the game: something happened that only they know about ---------- */
   const depart = () => (hnd() ? '34R' : AP.c === 'L' ? '25R' : '23');
   const EV = {
@@ -1681,7 +1682,7 @@ Atc.T = {
     bird: () => cd('bird', 60) && [['j19', 'bs', 'bst'], 6],
   };
   Atc.ev = (n, o = {}) => {
-    const e = Atc.on && EV[n]?.();
+    const e = Atc.on && !rp && EV[n]?.();
     return e ? talk(e[0], { pri: e[1], wait: 12, ...o }) : !1;
   };
   Atc.EV = EV;
@@ -1718,6 +1719,7 @@ Atc.T = {
   Atc.step = (dt, c = {}) => {
     dt = Math.min(dt, 0.1);
     hid = !!c.hide;
+    rp = !!c.rep;
     if ($a) $a.hidden = hid;
     if (!(dt > 0)) return;
     now += dt;

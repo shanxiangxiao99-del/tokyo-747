@@ -78,9 +78,9 @@ from scipy.signal import butter, sosfilt, resample_poly
 R = np.random.RandomState(7)
 bp = lambda x, a, b, n=3: sosfilt(butter(n, [a, b], 'band', fs=SR, output='sos'), x)
 # band, drive, noise, presence
-SND = dict(TH=(320, 2850, 1.9, .017, 3.5), TL=(300, 2950, 1.7, .012, 3), TY=(340, 3000, 1.8, .02, 3), G=(300, 2800, 1.8, .012, 3), D=(320, 2850, 1.9, .015, 3.5), A=(330, 2750, 2, .018, 3.5),
-           C=(240, 3400, 1.5, .011, 2.5), F=(240, 3400, 1.4, .010, 2), E=(280, 3400, 1.7, .006, 2), P=(340, 2900, 2.2, .026, 4.5), Q=(400, 2600, 2.6, .036, 4), H=(380, 2700, 2.5, .036, 4),
-           U=(360, 2800, 2.3, .03, 4), V=(380, 2700, 2.2, .028, 4), W=(340, 2750, 2.4, .032, 4))
+SND = dict(TH=(300, 3200, 1.5, .012, 3), TL=(290, 3300, 1.4, .009, 2.5), TY=(320, 3400, 1.45, .013, 2.5), G=(290, 3200, 1.5, .009, 2.5), D=(300, 3500, 1.35, .009, 2.5), A=(320, 3100, 1.6, .012, 3),
+           C=(240, 3600, 1.35, .008, 2.5), F=(240, 3700, 1.3, .008, 2), E=(280, 3500, 1.5, .006, 2), P=(330, 3200, 1.7, .016, 3.5), Q=(370, 3100, 1.8, .02, 3.5), H=(360, 3000, 1.9, .022, 3.5),
+           U=(350, 3100, 1.7, .018, 3.5), V=(360, 3200, 1.7, .017, 3.5), W=(340, 3000, 1.8, .02, 3.5))
 def peak(x, f, g, q=1.1):
     A = 10 ** (g / 40); w = 2 * np.pi * f / SR; al = np.sin(w) / (2 * q); c = np.cos(w)
     b = np.array([1 + al * A, -2 * c, 1 - al * A]); a = np.array([1 + al / A, -2 * c, 1 - al / A]); return sosfilt(np.r_[b / a[0], a / a[0]][None], x)
@@ -108,17 +108,17 @@ def make(v, x):
     w, sr = sf.read(path(v, x)[0]); w = trim(w.astype(float), sr); w = resample_poly(w, *((640, 990) if x['hot'] else (2, 3)))
     if v == 'N': return phone(w)
     a, b, dr, nz, pk = SND[v]
-    if x['hot']: dr *= 1.35
+    if x['hot']: dr *= 1.2
     y, e = comp(bp(w, a, b), .08, 6); y = peak(y, 1750, pk); y = bp(np.tanh(y / np.abs(y).max() * dr), a, b, 2); y = level(y, e); n = len(y); t = np.arange(n) / SR
     fade = 1 + (.05 if v[0] in 'TDCEGAF' else .13) * np.sin(2 * np.pi * R.uniform(.6, 1.4) * t + R.rand() * 6) * np.sin(2 * np.pi * R.uniform(2.5, 4.5) * t + R.rand() * 6)
     q = np.convolve(e, np.ones(400) / 400, 'same'); y = y * fade + hiss(n, a, b) * nz * (1 + 1.7 * np.clip(1 - q / (q.max() * .35), 0, 1)) * 3
     if x['part']: k = int(SR * .006); y[:k] *= np.linspace(0, 1, k); y[-k:] *= np.linspace(1, 0, k); return y
     c0, c1 = pops(v); return np.r_[c0, y, c1, tail(), np.zeros(200)]
 
-RATE = '24k'
+RATE = '28k'
 def enc(y):
     sf.write(WORK + 'a.wav', np.clip(y, -1, 1), SR)
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', WORK + 'a.wav', '-ar', str(SR), '-ac', '1', '-c:a', 'libmp3lame', '-b:a', RATE, '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', WORK + 'a.mp3'], check=True)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', WORK + 'a.wav', '-ar', str(SR), '-ac', '1', '-c:a', 'libmp3lame', '-abr', '1', '-b:a', RATE, '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', WORK + 'a.mp3'], check=True)
     return open(WORK + 'a.mp3', 'rb').read()
 
 def pack():
@@ -144,6 +144,12 @@ def words(s):
     for a, b in (('okay', 'ok'), ('all right', 'alright'), ('off ramp', 'offramp'), ('niner', 'nine')): s = s.replace(a, b)
     return re.sub('[^a-z ]', ' ', s.replace("'", '')).split()
 
+def cut(w, first):
+    """without the call sign, a name the recogniser hears in ten ways. first: the line begins with it"""
+    for i in range(len(w) - 2):
+        if w[i] == 'seven' and w[i + 1] == 'four' and w[i + 2] in ('seven', 'sevens'): return (w[i + 3:] if i < 6 else w) if first else w[:max(0, i - 1)] + w[i + 3:]
+    return w
+
 def check():
     import sherpa_onnx as so, difflib
     D = WHISPER; r = so.OfflineRecognizer.from_whisper(encoder=D + 'base.en-encoder.int8.onnx', decoder=D + 'base.en-decoder.int8.onnx', tokens=D + 'base.en-tokens.txt', num_threads=2, language='en', task='transcribe')
@@ -154,7 +160,7 @@ def check():
             if k[0] == '_' or only and k not in only and p not in only: continue
             open(WORK + 'c.mp3', 'wb').write(raw[a:a + l]); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', WORK + 'c.mp3', '-ar', '16000', '-ac', '1', WORK + 'c.wav'], check=True)
             y, _ = sf.read(WORK + 'c.wav'); st = r.create_stream(); st.accept_waveform(16000, np.r_[np.zeros(4000), y, np.zeros(8000)].astype(np.float32)); r.decode_stream(st); h = st.result.text.strip()
-            x = T[p, k]; a, b = words(x['sp']), words(h); q = difflib.SequenceMatcher(None, ' '.join(a), ' '.join(b)).ratio(); w = len(a) / s; n += 1
+            x = T[p, k]; a, b = words(x['sp']), words(h); c = a[0] == 'sakura'; a, b = cut(a, c), cut(b, c); q = difflib.SequenceMatcher(None, ' '.join(a), ' '.join(b)).ratio(); w = len(a) / s; n += 1
             if q < .93 or len(a) > 3 and not 1.2 < w < 5.4: bad.append(k); print(f'{p} {k:5} {q:.2f} {s:.1f}s {w:.1f}w/s | {x["sp"]} | {h}', flush=True)
     print('listened to', n, 'doubtful', len(bad))
 

@@ -582,7 +582,7 @@ const flights = async () => {
     () => ((Jet.parts.fin.userData.on = 0), (S.bad = 1)),
   );
   await T('fuel low', { y: 900 }, 4, ['tone caut', 'FUEL QTY LOW'], [], null, () => (Fu.q = [0.1, 0.1, 0.1]));
-  await T('all engines off', { y: 900 }, 4, ['ELEC AC BUS 1-4', 'FUEL PRESS ENG 1-4'], [], null, () => {
+  await T('all engines off', { y: 900 }, 4, ['ELEC AC BUS 1-4', 'FUEL PRESS 1-4'], [], null, () => {
     Fu.dry = 1;
     for (const e of Jet.eng) e.on = !1;
   });
