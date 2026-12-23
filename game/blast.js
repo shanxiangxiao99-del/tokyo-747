@@ -968,6 +968,7 @@ const Bl = { fires: [] };
       setTimeout(() => Snd.at('crunch', p, G.cam.position, 0.6, 1.3), 260);
       Bl.shake = Math.max(Bl.shake || 0, 1);
       /* everything that was inside comes out with it */
+      if (e) Po.off(p, v);
       Lo.mix(e ? 'eng' : w ? 'wing' : 'tail', p, v, e ? 60 : 90, 12, { r: e ? 1.6 : 6 });
       Sh.skin(p, v, e ? 26 : 64, 13, 0.85, { r: e ? 3 : 8 });
       Sh.bits('rib', p, v, e ? 4 : 18, 12, { r: e ? 2 : 8 });

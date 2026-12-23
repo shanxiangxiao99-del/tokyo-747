@@ -68,6 +68,23 @@ const Fy = { on: 0, t: 0, rest: 0, who: '', p: V3(), v: V3(), w: V3(), q: new TH
         w = wb.v.length();
       if (w > s) v.lerp(wb.v, 1 - Math.exp(-dt * 7 * clamp(1 - wd / 9, 0, 1)));
     }
+    if (Fy.who === 'cap' && Fy.t < 1.1) {
+      /* he left through the nose: what is left of the hull comes behind him, never past him */
+      f.copy(v).normalize();
+      for (let k = 0; k < Wr.fus.length; k++) {
+        const B = Wr.fus[k];
+        if (!B?.on || B.shat) continue;
+        a.copy(p).sub(B.p);
+        const d = a.dot(f),
+          r = Math.sqrt(Math.max(0, a.lengthSq() - d * d)),
+          m = B.x[2] + 3.2;
+        if (r < 4.6 && d < m && d > -m) {
+          p.addScaledVector(f, m - d);
+          const s = B.v.dot(f) * 1.04 - v.dot(f);
+          if (s > 0) v.addScaledVector(f, s);
+        }
+      }
+    }
     for (let i = 0; i < n; i++) {
       const sp = v.length(),
         c = inside(p);
@@ -76,7 +93,7 @@ const Fy = { on: 0, t: 0, rest: 0, who: '', p: V3(), v: V3(), w: V3(), q: new TH
         /* through the rooms: desks, boards and glass slow him, floors and ceilings keep him in the storey */
         const { B } = c,
           y0 = B.y0 + Math.floor((p.y - B.y0) / B.fh) * B.fh;
-        v.multiplyScalar(Math.exp(-h * (0.35 + 9 / (sp + 6))));
+        v.multiplyScalar(Math.exp(-h * (0.35 + 9 / (sp + 6)) * (Fy.who === 'cap' && Fy.t < 0.8 ? 0.3 : 1)));
         if (p.y < y0 + 0.42 && v.y < 0) {
           const k = -v.y;
           p.y = y0 + 0.42;

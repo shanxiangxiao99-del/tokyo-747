@@ -540,6 +540,7 @@
     Md.init();
     Cars.init();
     Bl.init();
+    Po.init();
     Str.init();
     Str.regs();
     Rf.init();
@@ -688,6 +689,7 @@
     zoom = clamp(zoom, 0.55, 5);
     look.x = look.y = 0;
     Bl.clear();
+    Po.clear();
     Fl.stop();
     Bd.reset();
     Cars.reset();
@@ -778,6 +780,7 @@
     Dir.on = !1;
     mode = 'menu';
     Bl.clear();
+    Po.clear();
     Fl.stop();
     Bd.reset();
     Cars.reset();
@@ -1221,6 +1224,7 @@
       return;
     }
     Bl.clear();
+    Po.clear();
     Fl.stop();
     Bd.reset();
     Cars.reset();
@@ -2696,7 +2700,8 @@
         if (!B) B = Bd.smash([0, 0, 0, 0, 0, 0, 0, b[7], b[8]], o.clone());
         if (!B) return null;
         /* the tier of it that has this floor */
-        if (B.grp && !(g.y >= B.y0 && g.y < B.y0 + B.h)) B = B.grp.find((t) => t.left && g.y >= t.y0 && g.y < t.y0 + t.h) || B;
+        if (B.grp && !(g.y >= B.y0 && g.y < B.y0 + B.h))
+          B = B.grp.find((t) => t.left && g.y >= t.y0 && g.y < t.y0 + t.h) || B;
         o.y = B.y0 + clamp(Math.floor((g.y - B.y0) / B.fh), 0, Math.max(0, Math.round(B.h / B.fh) - 1)) * B.fh + 1.72;
         E.set(g.x - x * 9, o.y + 0.8, g.z - z * 9);
         if (Bd.where(o.x, o.y, o.z) && Bd.stage({ r: B.r, k: B.k }, o, 21, E)) return o;
@@ -3545,6 +3550,14 @@
         if (!e.ch) {
           e.ch = 1;
           Jet.dent(V3(e.x + 0.5, e.y + 0.9, e.z + 0.4), V3(-0.3, -1, 0), 1.9, 0.14, 0.95);
+          Po.bang(
+            V3(e.x, e.y, e.z + 0.6)
+              .applyQuaternion(S.q)
+              .add(S.pos),
+            S.vel,
+            1,
+            1,
+          );
         }
         const F = e.fire,
           rnd = () => Math.random() - 0.5,
@@ -3558,6 +3571,11 @@
         Pl.lpos.set([lampT.x, lampT.y, lampT.z], o);
         Pl.lcol.set([1, 0.35, 0.06], o);
         Pl.lq.set([(18 + Math.random() * 26) * (0.25 + F), 1.2 + 2 * F, 0, 0], (10 + i) * 4);
+        /* one of the small tanks in it goes now and then */
+        if (F > 0.3 && Math.random() < dt * 0.4) {
+          loc(rnd() * 0.8, rnd() * 0.8, rnd() * 3);
+          Po.bang(lampT.clone(), S.vel, 0.45 + Math.random() * 0.35, 1);
+        }
         if (F > 0.4 && Math.random() < dt * 1.6) {
           loc(rnd() * 1.4, -0.4, 2);
           Sh.skin(lampT, S.vel.clone().multiplyScalar(0.93), 1, 3, 0.45, { r: 0.6, fire: 1 });
@@ -3907,6 +3925,7 @@
       Ld.off = !Ld.fly;
       Ld.step(dt, rdt);
       Bl.step(dt);
+      Po.step(dt);
       const ph0 = performance.now();
       Fl.tick(dt);
       Bd.step(dt);
