@@ -1277,7 +1277,22 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     const P = [];
     for (const m of pieces) {
       m.kind0 = m.kind;
-      P.push({ p: Float32Array.from(m.p), n: m.n, c: m.c, kind: KIND2[m.kind] ?? m.kind, k: LIT[m.kind] ? new Uint8Array(m.p.length / 3).fill(LIT[m.kind]) : null, fix: m.fix });
+      /* how much of the open sky a corner sees: little inside, where the lamps shine instead */
+      const n = m.p.length / 3,
+        ao = new Float32Array(n),
+        q = b.o,
+        sh2 = ROOF[q.roof ?? 'flat'];
+      let y1 = -1e9;
+      for (let i = 0; i < n; i++) y1 = Math.max(y1, m.p[i * 3 + 1]);
+      for (let i = 0; i < n; i++) {
+        const x = m.p[i * 3],
+          y = m.p[i * 3 + 1],
+          z = m.p[i * 3 + 2],
+          top = q.H + sh2(clamp((2 * x) / q.w, -0.999, 0.999), (2 * z) / q.d),
+          ins = y1 > q.f - 0.06 && Math.abs(z) < q.d / 2 - 0.3 && y < top - 0.1 && !(y1 <= q.f + 0.2 && m.n[i * 3 + 1] < -0.5);
+        ao[i] = m.kind === 'glass' || !ins ? 1 : 0.5;
+      }
+      P.push({ ao, p: Float32Array.from(m.p), n: m.n, c: m.c, kind: KIND2[m.kind] ?? m.kind, k: LIT[m.kind] ? new Uint8Array(m.p.length / 3).fill(LIT[m.kind]) : null, fix: m.fix });
       if (!(P.length & 63)) yield;
     }
     const o = b.o,
@@ -1299,13 +1314,14 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       F.bar('', [-o.w / 2, (y0 + y1) / 2 - 0.3, (zm * o.d) / 2], [o.w / 2, (y0 + y1) / 2 - 0.3, (zm * o.d) / 2], (o.d / n) * 1.12, 0.6 + Math.abs(y1 - y0) * 0.7, o.skin ?? '#d9dddd');
     }
     void top;
-    const far = { p: [], n: [], c: [] };
+    const far = { p: [], n: [], c: [], a: [] };
     for (const m of F.L) {
+      for (let i = 0; i < m.p.length / 3; i++) far.a.push(m === F.L[1] ? 0.5 : 1);
       far.p.push(...m.p);
       far.n.push(...m.n);
       far.c.push(...m.c);
     }
-    const j = Br.kitJob(P, { far: { p: Float32Array.from(far.p), n: far.n, c: far.c }, farKind: 'metal', name: 'bay', lod: o.lod ?? (G.level > 1 ? 520 : 380), ao: 0, clear });
+    const j = Br.kitJob(P, { far: { p: Float32Array.from(far.p), n: far.n, c: far.c, a: far.a }, farKind: 'metal', name: 'bay', lod: o.lod ?? (G.level > 1 ? 520 : 380), ao: 0, clear });
     for (;;) {
       const r = j.next();
       if (r.done) {
@@ -4783,7 +4799,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     };
     Object.assign(KT, {
       A, P, W, L: LC, RW, rp, rq, ux, uz, rx, rz, ang: ANG, HW, P2, seg, arc, lane, draw, walk, tw, tl, ent, ret, ap, ln, stand, mineAt, stands: STD, rd, pt, disc, lot, mast, pool, lamp, wearOf, txt,
-      sign, palm, pylon, add, oct, seed, box, bar, lt, soft, grp, part, spin, bay, hangar, tank, radar, waves, parking, arches, flower, cabin, letters, deck, goods, thing, svc, svcLine, APRON, keep: keepM, put, at: tp, plan: P, boxMat: () => smat(), hold,
+      sign, palm, pylon, add, oct, seed, box, bar, lt, soft, grp, part, spin, bay, hangar, tank, radar, waves, parking, arches, flower, cabin, letters, deck, goods, thing, svc, svcLine, APRON, keep: keepM, put, at: tp, plan: P, boxMat: () => smat(), thingMat: () => smat(1), model, hold,
       man: (a, b, t, w) => FOLK.push([a, b, t, w, hashI(a * 7, b * 7)]),
     });
     P.draw(KT);
@@ -4849,6 +4865,22 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     for (const A of [Ax.cur, ...Ax.all]) for (const r of A.RW) if (r.n === n || r.m === n) return Ax.use(A.i), r;
     return null;
   };
+  /* how high a building may be at a place, above the sea: low under the last miles before every runway */
+  let CAP = null;
+  Ax.cap = (x, z) => {
+    CAP ??= Ax.all.flatMap((A) => A.RW.flatMap((r) => [[r.a[0], r.a[1], -r.ux, -r.uz], [r.b[0], r.b[1], r.ux, r.uz]]));
+    let c = 1e9;
+    for (const [a, b, ux, uz] of CAP) {
+      const dx = x - a,
+        dz = z - b,
+        s = dx * ux + dz * uz;
+      if (s < 40 || s > 9000) continue;
+      const t = Math.abs(-dx * uz + dz * ux);
+      if (t < 170 + s * 0.09) c = Math.min(c, GY + 10 + s * 0.028 + Math.max(0, t - 90) * 0.12);
+    }
+    return c;
+  };
+  Ax.sandy = (x, z) => Ax.all.some((A) => A.plan.sandy?.(x, z));
   const NEAR = 14000;
   /* which one is nearest, and is it time to build it or to let it go? */
   Ax.tend = (x, z, all) => {
