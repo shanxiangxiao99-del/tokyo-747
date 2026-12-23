@@ -10,7 +10,7 @@
       kp = new Pic(480, 360, 1.3);
       const m = Object.create(Mo.prototype);
       Object.assign(m, { p: kp, w: 480, h: 360, ink: I.br });
-      Kt.clip(kp, () => kp.flood('#5b5146', 1, 1.6));
+      Kt.clip(kp, () => kp.flood('#5b5146', 1, 0.6));
       m.wear(3);
       m.dr((g) => {
         const r = Kt.rnd;

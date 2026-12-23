@@ -110,7 +110,7 @@
       );
     Kt.plate(F, -0.414, -LN / 1000 - 0.02, 0.414, -LN / 1000 - 0.004, -0.002, 0.007, BR, null, 0.002);
     Kt.plate(F, -0.414, 0.004, 0.414, 0.02, -0.002, 0.008, BR, null, 0.002);
-    const o = { s: 2.35, d: 3, cell: 0.06 },
+    const o = { s: 2.35, d: 3, cell: 0.06, st: 0.5 },
       xl = -388,
       xc = -147,
       xr = 151,
@@ -1067,7 +1067,7 @@
     const p = (Pd.cbp = new Pic(400, 260, 1.7)),
       m = Object.create(Mo.prototype);
     Object.assign(m, { p, w: 400, h: 260, ink: I.br });
-    Kt.clip(p, () => p.flood('#6a5e52', 1, 1));
+    Kt.clip(p, () => p.flood('#6a5e52', 1, 0.5));
     const V = [5, 3, 10, 15, 7, 25, 50],
       NM = [
         'ADC',
@@ -1126,7 +1126,9 @@
       }
     }
     /* flatter than the switches before it, close under the ceiling */
-    const G = F.clone().multiply(at(0, 0.022, 0)).multiply(at(0, 0, 0, 0.135));
+    const G = F.clone()
+      .multiply(at(0, 0.022, 0))
+      .multiply(at(0, 0, 0, 0.135));
     box(0.83, 0.33, 0.09, 0.014, BR, G.clone().multiply(at(0, 0.166, -0.048)), 3);
     Kt.plate(
       G,

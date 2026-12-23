@@ -621,7 +621,7 @@ const Kt = { lamp: new Float32Array(32) };
       this.M = F.clone().multiply(Kt.at(x / 1000, -y / 1000, 0));
       this.like = o.like;
       this.p = o.like ? o.like.p : new Pic(w, h, o.s ?? 3);
-      if (!o.like) Kt.clip(this.p, () => this.p.flood(o.css || this.ink.css, 1, 1));
+      if (!o.like) Kt.clip(this.p, () => this.p.flood(o.css || this.ink.css, 1, o.st ?? 1));
       if (!o.bare) {
         const R = this.p.uv(0, 0, w, h);
         Kt.plate(
