@@ -1268,6 +1268,61 @@ const Kt = { lamp: new Float32Array(32) };
 float kn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(kh(i),kh(i+vec3(1,0,0)),f.x),mix(kh(i+vec3(0,1,0)),kh(i+vec3(1,1,0)),f.x),f.y),mix(mix(kh(i+vec3(0,0,1)),kh(i+vec3(1,0,1)),f.x),mix(kh(i+vec3(0,1,1)),kh(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
   Kt.NZ = NZ;
+  /* what a pane in here mirrors: the windows, and behind the crew a light ceiling, a door and two dark seats; smudges catch the light */
+  Kt.RF = `uniform vec3 uEy,uAc;uniform int uZ;
+vec3 rfl(vec3 p,vec3 n){vec3 vd=normalize(p-uEy),r=reflect(vd,n);float F=.018+.6*pow(1.-max(dot(-vd,n),0.),5.),sm=kn(p*vec3(43.,31.,43.))*kn(p*vec3(170.,120.,170.)+4.);vec3 rc=vec3(0.);
+ for(int i=uZ;i<8;i++){vec3 w=uWn[i].xyz,d=uWc[i]-p;float q=dot(r,w),t=dot(d,w)/(abs(q)<.02?.02:q);if(t>.05){vec3 h=r*t-d;float a=sqrt(uWn[i].w);rc+=uAc*smoothstep(1.15,.85,max(abs(h.y)/(a*.36),length(h.xz)/(a*.8)));}}
+ {float t=(1.3-p.z)/max(r.z,.05);vec3 h=p+r*t;float sx=min(abs(h.x),abs(h.x-1.06)),c=mix(.16,.62,smoothstep(-.7,.5,h.y));c=mix(c,.95,(1.-smoothstep(.3,.36,abs(h.x-.53)))*.5);c*=1.-.75*(1.-smoothstep(.2,.32,sx))*(1.-smoothstep(-.05,.18,h.y));rc+=uAc*c*.42;}
+ return rc*F*(.75+1.6*sm)+uAc*(.0016+.016*sm*sm);}
+`;
+  Kt.mirror = (s) => Object.assign(s.uniforms, { uEy: Dk.E ? Dk.E.uEy : { value: V3() }, uAc: G.u.uAmb, uZ: G.u.uZ });
+  /* the glass over the round instruments adds only what it mirrors: [frame, radius, height] */
+  Kt.panes = [];
+  const glaze = (R) => {
+    const p = [],
+      n = [],
+      ix = [];
+    for (const [M, r, z] of Kt.panes) {
+      const o = p.length / 3;
+      n0.set(0, 0, 1).transformDirection(M);
+      for (let i = 0; i <= 32; i++) {
+        const a = (i / 32) * TAU,
+          k = i < 32 ? r : 0;
+        v0.set(Math.cos(a) * k, Math.sin(a) * k, z).applyMatrix4(M);
+        p.push(v0.x, v0.y, v0.z);
+        n.push(n0.x, n0.y, n0.z);
+        if (i < 32) ix.push(o + 32, o + i, o + ((i + 1) % 32));
+      }
+    }
+    Kt.panes = [];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+    g.setIndex(ix);
+    const m = new THREE.ShaderMaterial({
+      transparent: !0,
+      depthWrite: !1,
+      /* light is added, the alpha stays: it says where the deck covers the world */
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+      vertexShader: `varying vec3 vN;void main(){vN=normal;vec3 transformed=position;
+#include <project_vertex>
+}`,
+      fragmentShader:
+        'uniform vec3 uWc[8];uniform vec4 uWn[8];varying vec3 vRl,vN;\n' +
+        NZ +
+        Kt.RF +
+        'void main(){gl_FragColor=vec4(rfl(vRl,normalize(vN))*2.4,1.);}',
+    });
+    Kt.mirror(m);
+    const o = new THREE.Mesh(g, m);
+    o.frustumCulled = !1;
+    o.renderOrder = 4;
+    R.add(o);
+  };
   const BV = `attribute vec4 aY;uniform mat4 uB[${NB}];\n`;
   Kt.build = (R) => {
     Kt.sync(R);
@@ -1309,6 +1364,7 @@ float kn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(k
     m.defines.KIT = 1;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { uB: Kt.uB, uLm: Kt.uL, uK: Kt.uK, uF: Kt.uF, tM: Kt.uM, uG: Kt.uG });
+      Kt.mirror(s);
       s.vertexShader =
         `attribute vec4 aX;uniform float uLm[32];varying vec4 vX;varying vec3 vY;\n` +
         BV +
@@ -1322,6 +1378,7 @@ float kn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(k
       s.fragmentShader =
         `uniform float uK,uG;uniform vec3 uF;uniform sampler2D tM;varying vec4 vX;varying vec3 vY;\n` +
         NZ +
+        Kt.RF +
         s.fragmentShader
           .replace(
             '#include <map_fragment>',
@@ -1338,7 +1395,7 @@ float kn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(k
           )
           .replace(
             '#include <emissivemap_fragment>',
-            `{float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));totalEmissiveRadiance+=diffuseColor.rgb*(vec3(1.,.83,.6)*uK*vX.z*smoothstep(.17,.5,lm))+lc*vY.x+lv*uG;
+            `{float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));totalEmissiveRadiance+=diffuseColor.rgb*(vec3(1.,.83,.6)*uK*vX.z*smoothstep(.17,.5,lm))+lc*vY.x+lv*uG;if(vY.z>.5)totalEmissiveRadiance+=rfl(vRl,normalize(uVR*normal))*.4;
  /* the strip light tucked under the lip of the glareshield washes down over the autopilot panel */
  if(vRl.z<-.66&&vRl.y<-.2&&vRl.y>-.33){vec3 d=vec3(clamp(vRl.x,.05,1.01),-.197,-.6975)-vRl;float r=length(d);totalEmissiveRadiance+=diffuseColor.rgb*uF*max(dot(normalize(uVR*normal),d/r)*.8+.2,0.)*(1.-smoothstep(.02,.14,r))*.3/(r+.02);}}`,
           );
@@ -1357,6 +1414,7 @@ float kn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(k
     o.castShadow = o.receiveShadow = !0;
     o.frustumCulled = !1;
     R.add(o);
+    glaze(R);
     Kt.info = { v: n, t: J.length / 3, ms: Math.round(performance.now() - t0), ...Kt.fill(), bones: BO.length };
     P.length = N.length = T.length = C.length = X4.length = Y4.length = J.length = 0;
     return o;

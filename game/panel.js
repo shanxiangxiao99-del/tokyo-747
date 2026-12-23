@@ -303,6 +303,7 @@ const Pd = { S: [] };
         f(g);
       });
     Kt.disc(M, r * 0.97, 0.0016, I.dial, p.uv(d * 0.015, d * 0.015, d * 0.97, d * 0.97), 40);
+    Kt.panes.push([M, r * 0.985, 0.0058]);
     return { m, p, M };
   };
   const tick = (g, a, r0, r1, w, c = LT) => {
@@ -1036,7 +1037,7 @@ const Pd = { S: [] };
         o = 0.041 * 0.97,
         i = 0.0305;
       const g = new THREE.RingGeometry(i, o, 44, 1);
-      Kt.put(g, { ...I.dial, r: 0.6 }, q.M.clone().multiply(at(0, 0, 0.0125 - 0.0109)), (u, v, w) => [
+      Kt.put(g, { ...I.dial, r: 0.6 }, q.M.clone().multiply(at(0, 0, 0.0022)), (u, v, w) => [
         mix(cu[0], cu[2], w.x / 0.082 + 0.5),
         mix(cu[1], cu[3], w.y / 0.082 + 0.5),
       ]);
