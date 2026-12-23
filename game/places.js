@@ -1065,14 +1065,14 @@ const Pl = { trains: [], lights: [], ships: [] };
       }
       Pl.SH = SH;
       const Hs = hullG(),
-        h0 = City.copies(Hs[0], HM, HC),
+        h0 = City.copies(Hs[0], HM, HC, { d: { DECK: 2 } }),
         h1 = City.copies(Hs[1], HM, DC),
         h2 = City.copies(
           Hs[2],
           HM,
           HM.map(() => '#7a2a22'),
         );
-      St.reg(o.build('#ffe9c0', 0, 0.05), (g) => {
+      St.reg(o.build('#ffe9c0', 0, 0.05, { DECK: 1 }), (g) => {
         const n = +g.slice(1),
           q = SH[n];
         return {

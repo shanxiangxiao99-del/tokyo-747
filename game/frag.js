@@ -736,6 +736,7 @@ const Fg = { L: [], NP: 26 };
     let live = 0;
     for (let i = 0; i < Fg.L.length; i++) {
       const P = Fg.L[i];
+      if (P.fire > 0) P.fire -= dt;
       if (P.z > 1) continue;
       if (P.ld) {
         /* riding on another */
@@ -750,7 +751,6 @@ const Fg = { L: [], NP: 26 };
         Lo.crumble(P, 3 + P.v.length() * 0.03);
         continue;
       }
-      if (P.fire > 0) P.fire -= dt;
       for (let s = 0; s < n; s++) {
         const sp = P.v.length();
         P.v.y -= 9.81 * h;
@@ -934,7 +934,7 @@ const Fg = { L: [], NP: 26 };
   Fx.flSrc.push(() => {
     let n = 0;
     for (const P of Fg.L)
-      if (P.fire > 0 && n < 26) {
+      if (P.fire > 0 && !P.gone && !P.ld && n < 26) {
         n++;
         const k = Math.min(1, P.fire * 0.7);
         Fx.fire(P.p.x, P.p.y + 0.2, P.p.z, 0.4 + P.r * 0.3, 1 + P.r * 1.1 * k, 0.4 + 0.6 * k, P.i * 0.37, P.v.x, P.v.y, P.v.z);
