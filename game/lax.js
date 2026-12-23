@@ -691,10 +691,10 @@ float pul(float x,float w,float a){a=max(a,1e-4);float l=x-.5*a,h=x+.5*a;return 
 float ds(float s,float p,float l,float w){return pul(s/p,l/p,w/p);}
 float N2(vec2 u,vec2 a,vec2 b){return textureGrad(tN2,u*.0078125,a*.0078125,b*.0078125).r;}
 /* an airliner from above, sixty metres long, nose at +33: distance to its outline */
-float jet(vec2 p){p.y=abs(p.y);float f=length(vec2(max(abs(p.x-1.)-29.,0.),p.y))-2.9;
- vec2 w=vec2(p.x-3.+p.y*.6,p.y);float g=max(abs(w.x)-mix(5.2,1.4,clamp(p.y/31.,0.,1.)),p.y-31.);
- vec2 h=vec2(p.x+25.+p.y*.7,p.y);g=min(g,max(abs(h.x)-mix(2.9,1.2,clamp(p.y/11.,0.,1.)),p.y-11.));
- g=min(g,max(abs(p.x-6.5)-3.4,abs(p.y-9.6)-1.6));return min(f,g);}
+float jet(vec2 p){p.y=abs(p.y);float f=length(vec2(max(abs(p.x)-27.6,0.),p.y))-2.8;
+ vec2 w=vec2(p.x-1.+p.y*.5,p.y);float g=max(abs(w.x)-mix(6.2,1.2,clamp(p.y/31.,0.,1.)),p.y-31.);
+ vec2 h=vec2(p.x+26.+p.y*.42,p.y);g=min(g,max(abs(h.x)-mix(2.8,1.,clamp(p.y/10.5,0.,1.)),p.y-10.5));
+ g=min(g,max(abs(p.x-1.6)-3.,abs(p.y-9.6)-1.6));return min(f,g);}
 #ifdef TK_SURFACE
 vec4 sm(sampler2D t,vec2 u,vec2 a,vec2 b,float span,float px){float f=1.-smoothstep(.2,1.8,px);if(f<=0.)return vec4(1.,0.,0.,.85);vec4 m=textureGrad(t,u/span,a/span,b/span);return vec4(1.+(m.r*(255./128.)-1.)*f,(m.gb-vec2(128./255.))*2.*f,mix(.85,m.a,f));}
 #endif
@@ -1561,24 +1561,33 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);float px=max(length(fwidth
   /* ================= everything of steel, sheet and concrete: boxes with a surface each. They break with struct.js ================= */
   /* surfaces: 0 paint, 1 ribbed sheet, 2 concrete, 3 glass with frames, 4 lamp, 5 rubber and grille, 6 roof skin, 7 wall with a row of windows,
      8 screen, 9 roller door, 10 black and yellow, 11 lit letter */
-  const smat = () => {
-    const vs =
-        City.shaders.VCOM +
+  const smat = (model) => {
+    const vs = model
+      ? City.shaders.VCOM +
+        `attribute float aM;attribute vec4 aU;varying vec3 vC;varying vec4 vU;flat varying float vM;
+void main(){vM=aM>49.?aM-50.:aM;vC=aM>49.?color*instanceColor:color;vU=aU;vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`
+      : City.shaders.VCOM +
         `attribute float aM;varying vec3 vC,vL,vH;flat varying float vM;flat varying vec3 vF;
 void main(){vC=instanceColor;vec3 a=instanceMatrix[0].xyz,b=instanceMatrix[1].xyz,c=instanceMatrix[2].xyz;vec3 s=vec3(length(a),length(b),length(c));vH=s*.5;vL=position*s;vM=aM;vF=normal;
  vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(a/max(dot(a,a),1e-6)*normal.x+b/max(dot(b,b),1e-6)*normal.y+c/max(dot(c,c),1e-6)*normal.z);gl_Position=projectionMatrix*viewMatrix*p;}`,
       fs =
         City.shaders.VCOM +
-        `varying vec3 vC,vL,vH;flat varying float vM;flat varying vec3 vF;uniform float uPix;uniform vec4 uAo;
+        (model ? 'varying vec4 vU;varying vec3 vC;flat varying float vM;\n#define MODEL\n' : 'varying vec3 vC,vL,vH;flat varying float vM;flat varying vec3 vF;') +
+        `uniform float uPix;uniform vec4 uAo;
 float bx(float d,float h,float w){return clamp((h+w*.5-abs(d))/w,0.,1.)*min(1.,2.*h/w);}
 float pul(float x,float w,float a){a=max(a,1e-4);float l=x-.5*a,h=x+.5*a;return clamp((floor(h)*w+min(fract(h),w)-floor(l)*w-min(fract(l),w))/a,0.,1.);}
-void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/=D;float px=max(D*uPix/max(abs(dot(V,n)),.18),1e-3),m=floor(vM+.5),gl=.03;gL=log2(px);
+void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/=D;if(!gl_FrontFacing)n=-n;float px=max(D*uPix/max(abs(dot(V,n)),.18),1e-3),m=floor(vM+.5),gl=.03;gL=log2(px);
  /* u along the face, v up it */
- vec3 f=abs(vF);vec2 q=f.y>.5?vL.xz:f.x>.5?vL.zy:vL.xy,h=f.y>.5?vH.xz:f.x>.5?vH.zy:vH.xy;vec2 e=h-abs(q);float side=1.-step(.5,abs(n.y)),n1=FB(vP.xz*.9+vP.y*.7,.6),w=0.;
+#ifdef MODEL
+ vec2 q=vU.xy,h=vU.zw,e=h-abs(q);
+#else
+ vec3 f=abs(vF);vec2 q=f.y>.5?vL.xz:f.x>.5?vL.zy:vL.xy,h=f.y>.5?vH.xz:f.x>.5?vH.zy:vH.xy,e=h-abs(q);
+#endif
+ float side=1.-step(.5,abs(n.y)),n1=FB(vP.xz*.9+vP.y*.7,.6),w=0.;
  float ao=skyAO(vP,n);ao*=mix(1.,.55+.45*smoothstep(0.,1.6,vP.y-4.),side);
  if(m<.5){a*=1.-.22*bx(fract(q.x/2.4)*2.4-1.2,.014,px)*step(2.5,h.x);a*=.93+.12*n1;gl=.06;}
  else if(m<1.5){float r=pul(q.x/.32,.5,px/.32);a*=.8+.3*r;a*=.86+.26*n1;a*=1.-.25*bx(fract(q.y/3.)*3.-1.5,.02,px);}
- else if(m<2.5){a*=.74+.44*n1;a*=1.-.2*max(bx(fract(q.x/3.6)*3.6-1.8,.015,px)*step(2.,h.x),bx(fract(q.y/2.4)*2.4-1.2,.015,px)*step(1.3,h.y));a*=1.-.28*side*smoothstep(.5,.85,VN(vec2(q.x*1.3+vL.z,vL.y*.09),1.))*smoothstep(-.4,1.,q.y/h.y);}
+ else if(m<2.5){a*=.74+.44*n1;a*=1.-.2*max(bx(fract(q.x/3.6)*3.6-1.8,.015,px)*step(2.,h.x),bx(fract(q.y/2.4)*2.4-1.2,.015,px)*step(1.3,h.y));a*=1.-.28*side*smoothstep(.5,.85,VN(vec2(q.x*1.3+vP.z*.0,q.y*.09),1.))*smoothstep(-.4,1.,q.y/h.y);}
  else if(m<3.5||m>6.5&&m<7.5){float s=1.5,t=m<3.5?h.y*2./max(1.,floor(h.y*2./2.2+.5)):h.y*2.;float fr=max(bx(fract(q.x/s+.5)*s-s*.5,.045,px),m<3.5?bx(fract((q.y+h.y)/t+.5)*t-t*.5,.05,px):0.);
   if(m>6.5){a*=.84+.24*pul(q.x/.4,.5,px/.4);w=side*bx(q.y-.25*h.y,.32*h.y,px)*pul(q.x/s-.2,.6,px/s)*step(.7,h.x);}else w=(1.-fr)*step(.02,min(e.x,e.y)+.02);
   float id=h1(floor(vec2(q.x/s+.5,q.y/t))+floor(vP.xz*.02));vec3 R=reflect(V,normalize(n+(vec3(id,h1(vec2(id,2.)),h1(vec2(id,5.)))-.5)*.012));float F=.09+.91*pow(1.-max(dot(-V,n),0.),5.);
@@ -1596,7 +1605,7 @@ void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/
  /* the floodlights of the aprons fall on everything that stands there */
  if(uNt>.2&&m!=4.){vec2 o=vP.xz-uAo.xy,z=vec2(dot(o,uAo.zw),dot(o,vec2(-uAo.w,uAo.z)));float r=smoothstep(620.,480.,abs(z.y))*smoothstep(120.,300.,z.x)*smoothstep(2600.,2300.,z.x);r=max(r,smoothstep(120.,60.,abs(z.y+1110.))*smoothstep(200.,300.,z.x)*smoothstep(2250.,2100.,z.x)*.8);c+=a*vec3(1.,.9,.74)*uNt*uNt*r*(.18+.3*max(n.y,0.)+.2*side)*exp(-max(vP.y-22.,0.)/9.)*(1.-w);}
  gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`;
-    return G.mat(vs, fs, { u: { uPix: City.pix, uAo: { value: V4(OX, OZ, ux, uz) } } });
+    return G.mat(vs, fs, { vc: !!model, side: model ? THREE.DoubleSide : THREE.FrontSide, u: { uPix: City.pix, uAo: { value: V4(OX, OZ, ux, uz) } } });
   };
   let o, MT;
   const box = (a, b, la, lb, h, c, y = 0, m = 0, r = 0) => {
@@ -2306,6 +2315,550 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
     City.group.add(m);
     Ax.pane = m;
   };
+  /* ================= everything on wheels: small models of boxes that taper and lean, one mesh for each kind ================= */
+  /* x ahead, y up, z to the right; wheels stand on y = 0 */
+  const model = (f) => {
+    const P = [],
+      N = [],
+      C = [],
+      M = [],
+      U = [],
+      I = [],
+      face = (v, c, m) => {
+        const o2 = P.length / 3,
+          a = V3(...v[1]).sub(V3(...v[0])),
+          b = V3(...v[3]).sub(V3(...v[0])),
+          n = a.clone().cross(b).normalize(),
+          /* u level, v up the face */ u = Math.abs(n.y) > 0.75 ? V3(1, 0, 0) : V3(-n.z, 0, n.x).normalize(),
+          w = n.clone().cross(u).normalize(),
+          mid = v.reduce((s, p) => s.add(V3(...p)), V3()).multiplyScalar(1 / v.length),
+          q = v.map((p) => [V3(...p).sub(mid).dot(u), V3(...p).sub(mid).dot(w)]),
+          hu = Math.max(...q.map((p) => Math.abs(p[0]))),
+          hv = Math.max(...q.map((p) => Math.abs(p[1])));
+        if (w.y < 0) for (const p of q) p[1] = -p[1];
+        v.forEach((p, i) => {
+          P.push(...p);
+          N.push(n.x, n.y, n.z);
+          C.push(c.r, c.g, c.b);
+          M.push(m);
+          U.push(q[i][0], q[i][1], hu, hv);
+        });
+        for (let i = 2; i < v.length; i++) I.push(o2, o2 + i - 1, o2 + i);
+      };
+    /* tx, tz: size of the top against the foot; rk: how far the top leans back */
+    const b = (x, y, z, l, h, w, c, m = 0, { tx = 1, tz = 1, rk = 0, side = m, ends = m } = {}) => {
+      c = COL(c);
+      const v = (i, j, k) => [x + ((i * l) / 2) * (j ? tx : 1) - (j ? rk : 0), y + j * h, z + ((k * w) / 2) * (j ? tz : 1)];
+      face([v(-1, 0, 1), v(1, 0, 1), v(1, 1, 1), v(-1, 1, 1)], c, side);
+      face([v(1, 0, -1), v(-1, 0, -1), v(-1, 1, -1), v(1, 1, -1)], c, side);
+      face([v(1, 0, 1), v(1, 0, -1), v(1, 1, -1), v(1, 1, 1)], c, ends);
+      face([v(-1, 0, -1), v(-1, 0, 1), v(-1, 1, 1), v(-1, 1, -1)], c, ends);
+      face([v(-1, 1, 1), v(1, 1, 1), v(1, 1, -1), v(-1, 1, -1)], c, m);
+    };
+    /* a drum lying across, or along when way is x */
+    const d = (x, y, z, r, w, c, m = 5, n = 12, way = 'z') => {
+      c = COL(c);
+      const p = (i, s) => {
+        const t = (i * TAU) / n;
+        return way === 'z' ? [x + Math.cos(t) * r, y + Math.sin(t) * r, z + (s * w) / 2] : [x + (s * w) / 2, y + Math.sin(t) * r, z + Math.cos(t) * r];
+      };
+      const A = [],
+        B = [];
+      for (let i = 0; i < n; i++) {
+        face(way === 'z' ? [p(i, 1), p(i, -1), p(i + 1, -1), p(i + 1, 1)] : [p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1)], c, m);
+        A.push(p(i, 1));
+        B.unshift(p(i, -1));
+      }
+      face(A, c, m);
+      face(B, c, m);
+    };
+    const wh = (x, z, r = 0.45, w = 0.32) => {
+      d(x, r, z, r, w, '#15171a', 5, 12);
+      d(x, r, z + Math.sign(z) * (w / 2 + 0.005), r * 0.55, 0.03, '#8d9498', 0, 8);
+    };
+    /* a driver's cab: panes all round between body and roof */
+    const cab = (x, y, l, h, w, c, m = 50) => {
+      b(x, y, 0, l, h * 0.46, w, c, m);
+      b(x, y + h * 0.46, 0, l * 0.97, h * 0.42, w * 0.96, '#1a2228', 3, { tx: 0.84, tz: 0.9, rk: -l * 0.02 });
+      b(x, y + h * 0.88, 0, l * 0.84, h * 0.12, w * 0.88, c, m);
+    };
+    f({ b, d, wh, cab, face });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setAttribute('aM', new THREE.Float32BufferAttribute(M, 1));
+    g.setAttribute('aU', new THREE.Float32BufferAttribute(U, 4));
+    g.setIndex(I);
+    return g;
+  };
+  const W1 = '#ffffff',
+    KIND = {
+      /* tractor that pushes aircraft: long, low, a cab at the front */
+      tug: [9, 3.6, 1.7, ({ b, wh, cab }) => {
+        b(0, 0.45, 0, 8.6, 0.85, 3.3, W1, 50, { tx: 0.96, tz: 0.95 });
+        b(-1.4, 1.3, 0, 4.6, 0.35, 3, '#c7ccce', 0);
+        cab(3, 1.1, 1.9, 1.35, 2.7, W1);
+        for (const x of [-2.9, 2.6]) for (const z of [-1.35, 1.35]) wh(x, z, 0.62, 0.5);
+        b(-4.4, 0.35, 0, 0.5, 0.6, 2.2, '#2a2f33', 5);
+        b(3, 2.46, 0, 0.3, 0.16, 0.9, '#ff9a1e', 4);
+        for (const z of [-1.4, 1.4]) b(4.31, 0.75, z, 0.04, 0.2, 0.4, '#fff4da', 4);
+        for (const z of [-1.67, 1.67]) b(0, 0.6, z, 7.8, 0.22, 0.02, '#d9a52a', 10);
+      }],
+      /* baggage tractor with three carts */
+      bags: [15, 1.7, 1.9, ({ b, wh }) => {
+        b(5.6, 0.4, 0, 3, 0.7, 1.5, W1, 50, { tx: 0.96 });
+        b(5.1, 1.1, 0, 1.2, 0.85, 1.35, '#1a2228', 3, { tx: 0.8 });
+        b(5.1, 1.95, 0, 1.3, 0.08, 1.45, W1, 50);
+        for (const x of [4.7, 6.6]) for (const z of [-0.65, 0.65]) wh(x, z, 0.36, 0.26);
+        b(5.1, 2.03, 0, 0.2, 0.14, 0.2, '#ff9a1e', 4);
+        for (let k = 0; k < 3; k++) {
+          const x = 2.2 - k * 3.7;
+          b(x, 0.45, 0, 3, 0.16, 1.55, '#5c666c', 0);
+          for (const u of [-1.4, 1.4]) for (const z of [-0.72, 0.72]) b(x + u, 0.6, z, 0.06, 1.25, 0.06, '#8d9498', 0);
+          b(x, 1.85, 0, 3.1, 0.08, 1.65, '#c9d0d3', 0);
+          for (const u of [-1.05, 1.05]) for (const z of [-0.6, 0.6]) wh(x + u, z, 0.24, 0.16);
+          const cs = ['#29343d', '#5a2a2a', '#2b4a63', '#6d6552', '#1c1f22', '#7a5a34'];
+          for (let i = 0; i < 7; i++) b(x - 1.05 + (i % 4) * 0.7, 0.61 + (i > 3 ? 0.5 : 0), (i % 2 ? 0.3 : -0.32) * (i > 3 ? 0.6 : 1), 0.62, 0.48, 0.66, cs[(i * 5 + k * 2) % 6], 0);
+          b(x + 1.85, 0.5, 0, 0.8, 0.06, 0.08, '#2a2f33', 0);
+        }
+      }],
+      /* belt loader reaching up to the hold */
+      belt: [8, 2.2, 3.4, ({ b, wh, face, cab }) => {
+        b(-0.4, 0.45, 0, 6.4, 0.5, 1.9, W1, 50, { tx: 0.97 });
+        cab(-2.4, 0.9, 1.4, 1.35, 0.9, W1);
+        for (const x of [-2.6, 1.9]) for (const z of [-0.85, 0.85]) wh(x, z, 0.42, 0.3);
+        const c = COL('#1c1f22'),
+          e = COL('#d9a52a'),
+          p = (x, z, dy = 0) => [x, 0.95 + (x + 4) * 0.27 + dy, z];
+        face([p(-4, 1.05), p(4.4, 1.05), p(4.4, 0.35), p(-4, 0.35)], c, 5);
+        face([p(-4, 0.35), p(4.4, 0.35), p(4.4, -0.0), p(-4, 0)], c, 5);
+        for (const z of [1.08, 0]) face([p(-4, z, -0.25), p(4.4, z, -0.25), p(4.4, z, 0.12), p(-4, z, 0.12)], e, 0);
+        face([p(4.4, 1.05, -0.25), p(4.4, 0, -0.25), p(4.4, 0, 0.1), p(4.4, 1.05, 0.1)], c, 5);
+        for (const x of [-1, 1.6]) b(x, 0.9, 0.5, 0.18, 0.75 + (x + 1) * 0.3, 0.6, '#8d9498', 0);
+      }],
+      /* tanker */
+      fuel: [11.5, 2.6, 3.4, ({ b, d, wh, cab }) => {
+        cab(4.7, 0.75, 2, 2.2, 2.45, W1);
+        b(-0.6, 0.65, 0, 9.6, 0.35, 1.1, '#2a2f33', 0);
+        d(-1.2, 2.05, 0, 1.18, 7.6, '#e6e9ea', 0, 16, 'x');
+        b(-1.2, 1.6, 0, 7.2, 0.42, 2.41, W1, 50);
+        b(-1.2, 3.16, 0, 6.6, 0.12, 0.7, '#9aa1a4', 5);
+        for (const x of [4.6, -2.6, -3.9]) for (const z of [-1.05, 1.05]) wh(x, z, 0.5, 0.36);
+        b(1.2, 0.8, 1.1, 1.6, 0.8, 0.3, '#c0392b', 0);
+        b(4.4, 2.95, 0, 0.3, 0.16, 1, '#ff9a1e', 4);
+      }],
+      /* catering: the body lifted up to the door on crossed legs */
+      cater: [8.6, 2.5, 5.4, ({ b, wh, cab, face }) => {
+        cab(3.3, 0.7, 1.9, 2, 2.3, W1);
+        b(-0.4, 0.62, 0, 7.4, 0.3, 1.2, '#2a2f33', 0);
+        b(-0.9, 2.85, 0, 6, 2.35, 2.45, '#eceeed', 1);
+        b(-0.9, 3.2, 0, 5.4, 1, 2.47, W1, 50);
+        b(2.6, 2.85, 0, 1, 0.1, 2.2, '#8d9498', 5);
+        const c = COL('#70797d');
+        for (const z of [-0.8, 0.8]) for (const s of [-1, 1]) face([[-3 * s - 0.9, 0.95, z], [-3 * s - 0.65, 0.95, z], [3 * s - 0.65, 2.85, z], [3 * s - 0.9, 2.85, z]], c, 0);
+        for (const x of [3.2, -2.6]) for (const z of [-1, 1]) wh(x, z, 0.48, 0.36);
+      }],
+      /* loader for containers: two platforms, one up at the hold */
+      load: [9.4, 3.9, 3.3, ({ b, wh, face }) => {
+        b(0, 0.4, 0, 8.8, 0.4, 3.2, W1, 50);
+        b(-1.6, 0.8, 0, 5.4, 0.25, 3, '#5c666c', 5);
+        b(3, 2.7, 0, 3, 0.3, 3.5, W1, 50);
+        const c = COL('#8d9498');
+        for (const z of [-1.4, 1.4]) for (const s of [-1, 1]) face([[3 - 1.3 * s, 0.8, z], [3.2 - 1.3 * s, 0.8, z], [3.2 + 1.3 * s, 2.7, z], [3 + 1.3 * s, 2.7, z]], c, 0);
+        b(4.2, 3, -1.55, 0.7, 1.3, 0.5, '#1a2228', 3);
+        for (const z of [-1.7, 1.7]) for (let i = 0; i < 4; i++) b(1.7 + i * 0.85, 3, z, 0.05, 1, 0.05, '#d9a52a', 0);
+        b(-1.9, 1.05, 0, 3, 1.62, 2.3, '#cfd5d7', 1);
+        for (const x of [-3.4, 3.2]) for (const z of [-1.4, 1.4]) wh(x, z, 0.4, 0.4);
+      }],
+      /* ground power, air starter: a box on wheels */
+      gpu: [3.8, 1.8, 1.8, ({ b, wh }) => {
+        b(0, 0.5, 0, 3.2, 1.25, 1.6, W1, 50, { tx: 0.97 });
+        b(0.2, 0.75, 0, 1.6, 0.7, 1.63, '#2a2f33', 5);
+        for (const x of [-1, 1]) for (const z of [-0.72, 0.72]) wh(x, z, 0.3, 0.2);
+        b(2, 0.5, 0, 1, 0.07, 0.1, '#2a2f33', 0);
+      }],
+      /* container on a dolly */
+      dolly: [3.9, 2.4, 2.1, ({ b, wh }) => {
+        b(0, 0.4, 0, 3.4, 0.16, 2.4, '#5c666c', 0);
+        b(0, 0.56, 0, 3.05, 1.55, 2.25, W1, 51);
+        for (const x of [-1.2, 1.2]) for (const z of [-0.95, 0.95]) wh(x, z, 0.24, 0.18);
+        b(2, 0.45, 0, 0.7, 0.06, 0.08, '#2a2f33', 0);
+      }],
+      /* apron bus */
+      bus: [13.4, 3, 3.1, ({ b, wh }) => {
+        b(0, 0.32, 0, 13.2, 0.85, 2.95, W1, 50, { tx: 0.99 });
+        b(0, 1.17, 0, 13.05, 1.35, 2.9, '#1a2228', 3, { tx: 0.985, tz: 0.97 });
+        b(0, 2.52, 0, 12.85, 0.45, 2.82, W1, 50, { tx: 0.985, tz: 0.94 });
+        b(-1, 2.95, 0, 5, 0.22, 1.8, '#dfe3e3', 5);
+        for (const x of [-4, 4.2]) for (const z of [-1.3, 1.3]) wh(x, z, 0.5, 0.36);
+        for (const z of [-1.1, 1.1]) b(6.6, 0.6, z, 0.04, 0.2, 0.42, '#fff4da', 4);
+      }],
+      /* follow-me car */
+      follow: [5.2, 2, 2.2, ({ b, wh }) => {
+        b(0, 0.45, 0, 5, 0.55, 1.9, '#e6b11e', 10, { tx: 0.98 });
+        b(0.4, 1, 0, 2.2, 0.6, 1.8, '#1a2228', 3, { tx: 0.72, tz: 0.86 });
+        b(0.4, 1.6, 0, 1.5, 0.07, 1.5, '#e6b11e', 0);
+        b(-1.5, 1, 0, 1.8, 0.3, 1.8, '#e6b11e', 0);
+        b(-1.3, 1.65, 0, 0.12, 0.55, 1.7, '#ffcf3a', 4);
+        b(0.4, 1.67, 0, 0.3, 0.15, 1.1, '#ff9a1e', 4);
+        for (const x of [-1.5, 1.6]) for (const z of [-0.85, 0.85]) wh(x, z, 0.38, 0.26);
+      }],
+      /* van of the ground services */
+      van: [5.4, 2, 2.3, ({ b, wh }) => {
+        b(-0.3, 0.42, 0, 4.7, 0.75, 1.95, W1, 50);
+        b(-0.75, 1.17, 0, 3.8, 1.05, 1.9, W1, 50, { tx: 0.95, tz: 0.9, rk: 0.05 });
+        b(1.55, 1.17, 0, 1.1, 0.75, 1.85, '#1a2228', 3, { tx: 0.45, tz: 0.88, rk: 0.35 });
+        b(2.25, 0.42, 0, 0.8, 0.62, 1.9, W1, 50, { tx: 0.8, rk: 0.1 });
+        b(-0.4, 1.4, 0, 2.2, 0.5, 1.93, '#1a2228', 3, { tz: 0.95 });
+        b(0.6, 2.22, 0, 0.25, 0.15, 0.8, '#ff9a1e', 4);
+        for (const x of [-1.6, 1.7]) for (const z of [-0.88, 0.88]) wh(x, z, 0.36, 0.24);
+        for (const z of [-0.75, 0.75]) b(2.66, 0.65, z, 0.03, 0.16, 0.34, '#fff4da', 4);
+      }],
+      /* passenger car, for the lots, the car parks and the roads */
+      car: [4.6, 1.82, 1.46, ({ b, wh }) => {
+        b(0, 0.32, 0, 4.5, 0.5, 1.78, W1, 50, { tx: 0.97, tz: 0.97 });
+        b(-0.15, 0.82, 0, 2.7, 0.56, 1.68, '#1a2228', 3, { tx: 0.62, tz: 0.82, rk: 0.12 });
+        b(-0.27, 1.38, 0, 1.68, 0.05, 1.38, W1, 50);
+        for (const x of [-1.38, 1.4]) for (const z of [-0.78, 0.78]) wh(x, z, 0.33, 0.22);
+        for (const z of [-0.62, 0.62]) {
+          b(2.24, 0.56, z, 0.04, 0.13, 0.34, '#fff4da', 4);
+          b(-2.24, 0.6, z, 0.04, 0.12, 0.32, '#d01a10', 4);
+        }
+      }],
+      /* engine of the airfield's fire brigade */
+      fire: [11.6, 3, 3.7, ({ b, wh, cab }) => {
+        cab(4.2, 0.95, 2.6, 2.35, 2.95, '#c8d420', 0);
+        b(-1.4, 0.95, 0, 8, 2.3, 2.95, '#c8d420', 0, { tx: 0.98, tz: 0.96 });
+        b(-1.4, 1.5, 0, 7.4, 0.35, 2.98, '#e9ecec', 0);
+        b(3.2, 3.32, 0, 1.6, 0.3, 0.5, '#2a2f33', 0);
+        b(4.1, 3.3, 0, 0.35, 0.2, 2.2, '#2a6cff', 4);
+        for (const x of [3.9, 0.4, -2.2, -4]) for (const z of [-1.25, 1.25]) wh(x, z, 0.66, 0.46);
+      }],
+      cone: [0.5, 0.5, 0.75, ({ b }) => {
+        b(0, 0, 0, 0.42, 0.05, 0.42, '#1c1f22', 0);
+        b(0, 0.05, 0, 0.3, 0.68, 0.3, '#ef5a1c', 0, { tx: 0.16, tz: 0.16 });
+      }],
+    };
+  const LIVERY = ['#e8eaea', '#f0c02a', '#e8eaea', '#d8dcdc', '#e2622a', '#e8eaea', '#2f6fa8'],
+    PAINT = ['#d9dcdc', '#1b1d20', '#8a9094', '#c4c9cb', '#7d1c1c', '#1e3a63', '#e9e9e4', '#33383c', '#5c6166', '#9a2a1f', '#26463a', '#b9b2a2'];
+  /* ================= the other aircraft ================= */
+  /* Kinds: 0 wide body, 1 single aisle, 2 freighter. Everything that stands or rolls here asks this one function for its shape, so better models
+     are swapped in by returning theirs: g the geometry (nose towards -z, wheels at -up), m its material (none: the painted one below), s scale,
+     nose: metres from the origin ahead to the nose wheel, up: height of the origin over the ground, len, span. */
+  let jgeo = null;
+  Ax.jet = (i) => {
+    if (!jgeo) {
+      /* the airliner of live.js in one piece: aP tells body 0, fin 1, wheels 2 */
+      const L = Lv.shape(),
+        P = [],
+        N = [],
+        C = [],
+        A = [];
+      L.forEach((g, k) => {
+        P.push(...g.attributes.position.array);
+        N.push(...g.attributes.normal.array);
+        C.push(...g.attributes.color.array);
+        for (let j = 0; j < g.attributes.position.count; j++) A.push(k);
+      });
+      jgeo = new THREE.BufferGeometry();
+      jgeo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      jgeo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+      jgeo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+      jgeo.setAttribute('aP', new THREE.Float32BufferAttribute(A, 1));
+    }
+    const s = i === 1 ? 0.62 : 1;
+    return { g: jgeo, m: null, s, nose: 22 * s, up: 4.6 * s, len: 60 * s, span: 62 * s };
+  };
+  /* invented airlines: name, main colour, second colour, scheme (0 tail only, 1 belly, 2 whole rear, 3 stripes, 4 all over) */
+  const LINE = (Ax.LINE = [
+    ['PACIFICA', '#12407c', '#38b6d8', 2],
+    ['NORDWIND', '#0f2747', '#d8dee2', 0],
+    ['SOLARA', '#e2571e', '#f4b63a', 1],
+    ['KITE', '#c3122f', '#ffffff', 4],
+    ['AZUR AIR', '#1c86c9', '#0d2f5e', 3],
+    ['MERIDIAN', '#1f5b43', '#c9a54a', 0],
+    ['TRANSBAY', '#7d1428', '#c9ccd0', 3],
+    ['LUMEN', '#f2c12e', '#2b2f36', 2],
+    ['CORAL', '#ef6a5b', '#1f8f96', 1],
+    ['ORIENT STAR', '#8f1430', '#d9b45a', 0],
+    ['ALTA', '#3a2a78', '#9a86e0', 2],
+    ['BAY CARGO', '#b5321f', '#22262a', 3],
+  ]);
+  const jetMat = () => {
+    const V = City.shaders.VCOM;
+    return G.mat(
+      V +
+        `attribute float aP;attribute vec4 aL,aT;varying vec3 vO,vC,vA;flat varying vec4 vLv,vTx;flat varying vec2 vQ;varying float vPt;
+void main(){vO=position;vC=color;vA=instanceColor;vLv=aL;vTx=aT;vPt=aP;float s=length(instanceMatrix[0].xyz);vQ=vec2(s,instanceMatrix[3].x*.13+instanceMatrix[3].z*.07);vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`,
+      V +
+        `varying vec3 vO,vC,vA;flat varying vec4 vLv,vTx;flat varying vec2 vQ;varying float vPt;uniform sampler2D tAt;uniform float uPix;uniform vec4 uAo;
+float bx(float d,float h,float w){return clamp((h+w*.5-abs(d))/w,0.,1.)*min(1.,2.*h/w);}
+void main(){vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.);float D=length(V);V/=D;if(dot(n,V)>0.)n=-n;float s=vQ.x,px=max(D*uPix/max(abs(dot(V,n)),.2),1e-3)/s;vec3 o=vO,W=vec3(.79,.8,.8);float st=vLv.w,gl=.055;
+ bool body=vPt<.5&&abs(o.x)<3.05&&!(o.y<-1.3&&abs(o.x)>2.2),fin=vPt>.5&&vPt<1.5;vec3 m=vA,k=vLv.rgb;
+ if(body){float gr=o.y<-1.35?1.:0.;a=mix(W,vec3(.52,.54,.55),smoothstep(-1.25,-1.45,o.y));
+  /* the paint schemes */
+  float e=max(px,.02);
+  if(st<.5){a=mix(a,m,bx(o.y+.35,.16,e)*step(-26.,o.z));}
+  else if(st<1.5){float c=-1.05+.55*sin((o.z+8.)*.09)+3.4*smoothstep(10.,27.,o.z);a=mix(a,m,clamp((c-o.y)/e+.5,0.,1.));a=mix(a,k,bx(o.y-c-.22,.16,e));}
+  else if(st<2.5){float c=o.z-9.-(o.y)*1.7;a=mix(a,m,clamp(c/e+.5,0.,1.));a=mix(a,k,bx(c+1.1,.55,e));}
+  else if(st<3.5){a=mix(a,m,bx(o.y+.05,.2,e)*step(-27.5,o.z));a=mix(a,k,bx(o.y+.5,.12,e)*step(-27.5,o.z));}
+  else{a=m;a=mix(a,k,clamp((o.z-17.-o.y)/e+.5,0.,1.));}
+  a=mix(a,a*.82,smoothstep(-1.2,-1.5,o.y)*step(3.5,st));
+  float zz=o.z*s,yy=(o.y-.68)*s;bool ca=vTx.w<0.;
+  /* windows at their true size, doors, the flight deck */
+  float w=0.;if(!ca&&o.z>-23.&&o.z<20.5&&abs(yy)<.4){w=bx(fract(zz/.533)*.533-.2665,.115,px*s)*bx(yy,.17,px*s);}
+  float dr=0.;for(int i=uZ;i<4;i++){float z=i==0?-24.4:i==1?-9.:i==2?9.:20.;vec2 d=abs(vec2(o.z-z,o.y-.5))-vec2(.55,1.02);float q=max(d.x,d.y);if(q<.1)w*=step(.05,q);dr=max(dr,bx(q,.03,px));}
+  if(o.z<-26.4&&o.y>.55&&o.y<1.62){float q=bx(o.y-1.08+(o.z+28.)*.1,.3,px)*smoothstep(-28.9,-28.6,o.z)*(1.-bx(fract(o.z/.85)*.85-.42,.05,px)*step(.6,abs(o.x)));w=max(w,q);}
+  a*=1.-.45*dr;
+  /* the name above the windows, read from the left on both sides */
+  vec4 T=vec4(vTx.xyz,abs(vTx.w));float hT=.95,L=hT*vLv.w*0.+hT*(T.z-T.x)/(T.w-T.y);float x=(o.x<0.?o.z+21.5:-(o.z+21.5)+L)/L,y=(2.18-o.y)/hT;if(abs(o.x)>.9&&x>0.&&x<1.&&y>0.&&y<1.){vec2 uv=mix(T.xy,T.zw,vec2(x,y));float lod=log2(max(px/hT*(T.w-T.y)*2048.,1.));float g=textureLod(tAt,uv,lod).r;a=mix(a,st>3.5?vec3(.86):m,smoothstep(.35,.65,g));}
+  float on=step(.32,h1(vec2(floor(zz/.533),vQ.y)));vec3 R=reflect(V,n);vec3 wc=vec3(.018,.022,.027)+skyL(vec3(R.x,max(R.y,.01),R.z))*.12;a=mix(a,vec3(.02),w);em+=w*(wc+vec3(1.,.86,.66)*uNt*uNt*.42*on);gl=mix(gl,0.,w);
+ }else if(fin){a=st<3.5?m:mix(m,k,.0);float d=length(vec2(o.z-26.4,(o.y-7.4)*1.))-1.5;if(st<.5){a=mix(a,k,clamp(-d/px+.5,0.,1.));}else if(st<1.5)a=mix(a,k,clamp((o.y-5.5-1.2*sin(o.z*.9))/px+.5,0.,1.)*clamp((7.2+1.2*sin(o.z*.9)-o.y)/px+.5,0.,1.));else if(st<2.5)a=mix(a,k,bx(fract((o.z-o.y*.9)/3.2)*3.2-1.6,.35,px));else if(st<3.5){a=mix(a,k,bx(o.y-6.2,.5,px));a=mix(a,k,bx(o.y-7.8,.25,px));}else a=mix(a,k,clamp(-d/px+.5,0.,1.));}
+ else if(vPt<.5){/* wings, engines, tailplane */if(o.y<-1.&&abs(o.x)>7.&&abs(o.x)<12.&&o.z<2.){float f=clamp((o.z+3.6)/px+.5,0.,1.);if(vC.r>.2)a=mix(vec3(.55,.57,.58),st>.5&&st<4.5?m:W,f);gl=.09;}
+  else{a*=1.-.2*bx(abs(o.x)-14.,.02,px)-.16*bx(fract(abs(o.x)/4.)*4.-2.,.015,px)*step(3.,abs(o.x));}}
+ float bk=burnt(vP);a*=1.-.9*bk;float ao=skyAO(vP,n)*mix(1.,.6+.4*smoothstep(4.3,8.,vP.y),step(n.y,.1)),sv=sunVis(vP,vec3(0.));vec3 c=litv(a,vP,n,ao,sv);
+ vec3 R=reflect(V,n);float F=gl*(1.+9.*pow(1.-max(dot(-V,n),0.),4.));vec3 rf=R.y>0.?skyL(vec3(R.x,max(R.y,.01),R.z)):vec3(.2)/PI*(uAmb+uSunC*max(uSun.y,0.)*.7);c=mix(c,rf,clamp(F,0.,.6)*(vPt>1.5?.2:1.));c+=uSunC*sv*(pow(max(dot(R,uSun),0.),220.)*1.1+pow(max(dot(R,uSun),0.),24.)*.03)*step(vPt,1.5)*(1.-bk);
+ if(uNt>.2){vec2 q=vP.xz-uAo.xy,z=vec2(dot(q,uAo.zw),dot(q,vec2(-uAo.w,uAo.z)));float r=max(smoothstep(620.,480.,abs(z.y))*smoothstep(120.,300.,z.x)*smoothstep(2600.,2300.,z.x),smoothstep(150.,80.,abs(z.y+1110.))*smoothstep(200.,300.,z.x)*smoothstep(2250.,2100.,z.x)*.8);c+=a*vec3(1.,.9,.74)*uNt*uNt*(r*(.2+.42*max(n.y,0.)+.14*(1.-abs(n.y)))+.012)*step(vP.y,60.);}
+ gl_FragColor=vec4(aerial(c+em*(1.-bk),uCam,vP),1.);}`,
+      { side: THREE.DoubleSide, vc: !0, u: { tAt: { value: Ax.tAt }, uPix: City.pix, uAo: { value: V4(OX, OZ, ux, uz) } } },
+    );
+  };
+  /* one mesh for all of a shape: the parked ones first, then those that move */
+  const NMOVE = 14,
+    JM = [],
+    jM = new THREE.Matrix4(),
+    jQ = new THREE.Quaternion(),
+    jE = new THREE.Euler(0, 0, 0, 'YXZ'),
+    jP = V3(),
+    jS = V3(),
+    jC = new THREE.Color();
+  const jetMesh = (n) => {
+    const J = Ax.jet(0),
+      g = J.g.clone(),
+      m = new THREE.InstancedMesh(g, J.m || jetMat(), n);
+    g.setAttribute('aL', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
+    g.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
+    m.frustumCulled = !1;
+    m.setColorAt(0, jC.set('#fff'));
+    City.group.add(m);
+    return m;
+  };
+  const dress = (m, i, l, cargo) => {
+    const q = LINE[l],
+      r = ATL[q[0]],
+      c = COL(q[2]);
+    m.setColorAt(i, COL(q[1]));
+    m.geometry.attributes.aL.setXYZW(i, c.r, c.g, c.b, q[3]);
+    m.geometry.attributes.aT.setXYZW(i, r[0], r[1], r[2], r[3] * (cargo ? -1 : 1));
+  };
+  /* sets instance i: x, y, z of the origin, heading (radians, 0 north), pitch, bank, scale */
+  const pose = (m, i, x, y, z, h, pi, ro, s) => {
+    jQ.setFromEuler(jE.set(pi, -h, -ro));
+    m.setMatrixAt(i, jM.compose(jP.set(x, y, z), jQ, jS.set(s, s, s)));
+  };
+  Ax.planes = []; /* all aircraft that can be hit: the parked, then the moving */
+  let PK = [];
+  const parkPlan = () => {
+    const L = (PK = STD.filter((s) => s.used));
+    /* two inside the hangars, one on their apron */
+    const ex = [
+      { a: 2462, b: -430, da: 1, db: 0, w: 1, liv: 1 },
+      { a: 2300, b: -60, da: 0, db: -1, w: 1, liv: 6 },
+      { a: 2290, b: -478, da: 0, db: 1, w: 0, liv: 9 },
+    ];
+    for (const q of ex) L.push({ ...q, used: 1, L: 65, hw: 36, n: 'H' });
+    Ax.nPark = L.length;
+    for (const l of LINE) SIGNW.add(l[0]);
+    for (const s of L) {
+      const J = Ax.jet(s.pier === 'K' ? 2 : s.w ? 0 : 1),
+        x = s.a - s.da * J.nose,
+        b = s.b - s.db * J.nose;
+      s.slot = seg('sh', x, b, x + s.da, b + s.db, 48, [J.s]);
+    }
+  };
+  const parked = () => {
+    const m = (Ax.jm = jetMesh(PK.length + NMOVE));
+    PK.forEach((s, i) => {
+      const cargo = s.pier === 'K',
+        J = Ax.jet(cargo ? 2 : s.w ? 0 : 1),
+        x = s.a - s.da * J.nose,
+        b = s.b - s.db * J.nose,
+        p = W(x, b),
+        h = Math.atan2(ux * s.da + rx * s.db, -(uz * s.da + rz * s.db));
+      pose(m, i, p[0], GY + J.up, p[1], h, 0, 0, J.s);
+      dress(m, i, cargo ? [11, 1, 5, 11][i % 4] : s.liv % 11, cargo);
+      s.jet = i;
+      Ax.planes.push({ i, x: p[0], z: p[1], y: GY + J.up, h, s: J.s, on: 1, slot: s.slot, st: s });
+    });
+    m.count = PK.length;
+  };
+  /* ================= work on the stands: vehicles that wait, people ================= */
+  const FLEET = (Ax.FLEET = {}), /* kind -> { m mesh, n used, list of { x, z, h, y, ... } } */
+    want = {}; /* kind -> [[a, b, heading in the field's axes, colour, height]] */
+  const place = (k, a, b, t, c, y = 0) => (want[k] ??= []).push([a, b, t, c, y]);
+  const CREW = (Ax.CREW = []); /* a, b, way, what they do: 0 stand, 1 work, 2 wave the wands, 3 walk */
+  const equip = () => {
+    const R = RNG(61),
+      lv = () => LIVERY[(R() * LIVERY.length) | 0],
+      pick = (c) => c[(R() * c.length) | 0];
+    for (const s of STD) {
+      const t = Math.atan2(s.db, s.da),
+        /* x ahead of the nose wheel, y to the left of the aircraft */
+        P = (x, y) => [s.a + s.da * x + s.db * y, s.b + s.db * x - s.da * y],
+        put = (k, x, y, r, c = lv(), h = 0) => {
+          const p = P(x, y);
+          place(k, p[0], p[1], t + r, c, h);
+        },
+        man = (x, y, r, w) => {
+          const p = P(x, y);
+          CREW.push([p[0], p[1], t + r, w, hashI(p[0] * 7, p[1] * 7)]);
+        };
+      if (s.mine) {
+        /* what the captain sees: a man with wands ahead, the tractor at the nose, a power unit */
+        put('tug', 10.4, 0, Math.PI, '#e8eaea');
+        put('gpu', 3, 6.5, 0.3, '#f0c02a');
+        man(5, -7, Math.PI, 0);
+        man(-3, 11, 2.2, 1);
+        put('van', 2, -22, 1.5);
+        for (const v of [-34, 34]) put('cone', -38, v, 0);
+        continue;
+      }
+      if (!s.used) {
+        /* an empty stand still has its things in the boxes beside it */
+        const e = s.hw * 0.76;
+        if (R() < 0.7) put('belt', -6, e * pick([-1, 1]), 0.1);
+        if (R() < 0.8) for (let i = 0, n = 2 + ((R() * 4) | 0); i < n; i++) put('dolly', 2 - i * 4.1, s.w ? e : -e, 0, pick(['#c9d0d3', '#e2e5e5', '#9fb0b8']));
+        if (R() < 0.5) put('gpu', 1, -e, 0.2);
+        if (R() < 0.35) put('van', -11, -e, 0);
+        continue;
+      }
+      const W0 = s.w,
+        q = W0 ? 1 : 0.62;
+      /* right side: caterer, loaders, baggage; under the wing the tanker; left: power, a van */
+      if (R() < 0.72) put('cater', W0 ? -1.6 : 0.6, -(3 * q + 4.9), Math.PI * 0.5, '#e8eaea');
+      if (W0) {
+        if (R() < 0.85) put('load', -13.5, -8.4, -P2, lv());
+        if (R() < 0.75) put('load', -39, -8.2, -P2, lv());
+        for (let i = 0, n = 3 + ((R() * 3) | 0); i < n; i++) put('dolly', -11.5 - (i % 2) * 1, -15.5 - i * 4.1, P2, pick(['#c9d0d3', '#e2e5e5', '#9fb0b8']));
+        if (R() < 0.7) put('dolly', -39, -15.8, P2, '#d9dcdc');
+      } else {
+        put('belt', -6.6, -6.4, -P2, lv());
+        if (R() < 0.8) put('belt', -24, -6.2, -P2, lv());
+      }
+      if (R() < 0.8) put('bags', W0 ? -44 : -22.5, W0 ? -19 : -13.5, W0 ? P2 : 0.12, lv());
+      if (R() < 0.55) put('fuel', -23 * q + 1, -16 * q - (W0 ? 0 : 2), Math.PI, lv());
+      if (R() < 0.7) put('gpu', 3.4, 4.2, 0.2 + R() * 0.4, lv());
+      if (R() < 0.55) put('tug', W0 ? 9.6 : 7.4, 0, Math.PI, '#e8eaea');
+      if (R() < 0.5) put('van', -4, 13 * q + 5, 0.4 * R(), '#e8eaea');
+      for (const v of [-1, 1]) {
+        put('cone', -22 * q - 15 * q, v * 32.5 * q, 0);
+        if (W0) put('cone', -18, v * 9.6, 0);
+      }
+      man(W0 ? -10 : -8, -(W0 ? 11.4 : 9.6), R() * 6, 1);
+      man(W0 ? -14 : -5, -(W0 ? 12 : 10.2), R() * 6, 1);
+      if (R() < 0.6) man(4.4, 2.6, 2.6, 0);
+      if (R() < 0.5) man(-23 * q + 5, -(13 * q + 1.4), 1.4, 1);
+      if (R() < 0.4) man(-30 * q, -13, 0.4, 3);
+    }
+    /* cars: in the lots near the avenue as real ones, on top of the car parks, at the kerb upstairs */
+    const col = () => PAINT[(R() * PAINT.length) | 0];
+    for (const [a0, a1] of Ax.PARK)
+      for (const s of [-1, 1])
+        for (let r = 0; r < 6; r++)
+          for (let a = a0 + 6; a < a1 - 5; a += 2.75) {
+            if (R() < 0.3 || Math.abs(((a - a0) / (a1 - a0)) * 5 - Math.round(((a - a0) / (a1 - a0)) * 5 - 0.5) - 0.5) < 0.02) continue;
+            const b = s * 76 + [-46.4, -30.6, -25, 25, 30.6, 46.4][r];
+            place('car', a, b, P2 * (r % 2 ? 1 : -1), col(), 16.5);
+          }
+    for (const s of [-1, 1]) for (let a = 450; a < 1400; a += 7.4) if (R() < 0.6) place('car', a, s * 158.4, s > 0 ? 0 : Math.PI, col(), 6.3);
+    for (const h of HOTEL) for (let k = 0; k < 12; k++) if (R() < 0.6) place('car', h.a - h.la / 2 + (h.la * k) / 11, h.s * (Math.abs(h.b) - h.lb / 2 - 19), P2, col());
+    /* the fire station: one engine half out of its bay, two in front */
+    place('fire', 2093, TA - 74, P2, '#fff');
+    place('fire', 2064, TA - 68, P2 + 0.05, '#fff');
+    place('fire', 2121, TA - 67, P2 - 0.04, '#fff');
+    for (let i = 0; i < 9; i++) place(i % 3 ? 'van' : 'tug', 2265 + (i % 5) * 7, 60 - i * 9, 0.2 * R(), lv());
+  };
+  const machines = () => {
+    for (const k of Object.keys(KIND)) {
+      const g = model(KIND[k][3]),
+        L = want[k] || [],
+        extra = Ax.roll?.[k] || 0,
+        n = L.length + extra;
+      if (!n) continue;
+      const m = new THREE.InstancedMesh(g, (Ax.vm ??= smat(1)), n),
+        f = (FLEET[k] = { m, k, n: L.length, len: KIND[k][0], w: KIND[k][1], h: KIND[k][2], L: [] });
+      L.forEach(([a, b, t, c, y], i) => {
+        const p = W(a, b),
+          h = t + ANG; /* turn of local x in the world, from x towards z */
+        f.L.push({ x: p[0], z: p[1], y: GY + y, t: h, i, k, on: 1 });
+        m.setMatrixAt(i, jM.makeRotationY(-h).setPosition(p[0], GY + y, p[1]));
+        m.setColorAt(i, COL(c || '#fff'));
+      });
+      if (!L.length) m.setColorAt(0, COL('#fff'));
+      m.count = L.length;
+      m.frustumCulled = !1;
+      City.group.add(m);
+    }
+  };
+  /* people of the ground crew: vests, ear defenders, some with wands. Small figures whose arms the card moves */
+  const crew = () => {
+    const g = model(({ b, d }) => {
+      const vest = '#ff6a14',
+        nav = '#222a3a',
+        skin = '#b98a68';
+      for (const z of [-1, 1]) {
+        b(0, 0.02, z * 0.1, 0.27, 0.09, 0.1, '#191b1e', 0);
+        b(-0.02, 0.09, z * 0.1, 0.15, 0.44, 0.15, nav, 0, { tx: 1.1, tz: 1.1 });
+        b(-0.02, 0.52, z * 0.095, 0.17, 0.42, 0.17, nav, 0, { tx: 1.12, tz: 1.05 });
+      }
+      b(0, 0.92, 0, 0.21, 0.3, 0.33, vest, 0, { tx: 1.08, tz: 1.12 });
+      b(0, 1.22, 0, 0.23, 0.26, 0.38, vest, 0, { tx: 0.86, tz: 1.02 });
+      b(0, 1.06, 0, 0.245, 0.055, 0.375, '#f2f4e2', 4);
+      b(0, 1.3, 0, 0.245, 0.05, 0.4, '#f2f4e2', 4);
+      d(0.01, 1.57, 0, 0.055, 0.12, skin, 0, 8);
+      b(0.01, 1.55, 0, 0.17, 0.2, 0.15, skin, 0, { tx: 0.9, tz: 0.95 });
+      b(-0.005, 1.69, 0, 0.22, 0.1, 0.185, '#e8e9e6', 0, { tx: 0.7, tz: 0.7 });
+      b(0, 1.6, 0, 0.09, 0.1, 0.215, '#c22318', 0);
+      /* arms: |z| over 0.2 marks them for the shader */
+      for (const z of [-1, 1]) {
+        b(0, 0.78, z * 0.265, 0.1, 0.68, 0.1, vest, 0, { tx: 1.15 });
+        b(0, 0.7, z * 0.265, 0.09, 0.09, 0.08, skin, 0);
+        b(0.02, 0.36, z * 0.265, 0.045, 0.36, 0.045, '#ff4a16', 8 - 4);
+      }
+    });
+    const n = CREW.length,
+      V = City.shaders.VCOM,
+      m = new THREE.InstancedMesh(
+        g,
+        G.mat(
+          V +
+            `attribute float aM;varying vec3 vC;flat varying float vM;
+void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r=instanceColor.y*6.283,arm=step(.2,abs(q.z)),z=sign(q.z);
+ /* 0 stands, 1 bends to his work, 2 waves the wands, 3 walks */
+ float up=w>1.5&&w<2.5?2.25+.55*sin(uT*3.1+r):w>.5&&w<1.5?.75+.35*sin(uT*1.7+r*3.+z):w>2.5?.45*sin(uT*5.2+r)*z:.06*sin(uT*.9+r);
+ float out_=w>1.5&&w<2.5?.35+.3*sin(uT*3.1+r):.07;vec2 cs=vec2(cos(up),sin(up));
+ if(arm>.5){if(q.y<.72&&w<1.5||q.y<.72&&w>2.5){gl_Position=vec4(2.,2.,2.,1.);return;}vec3 s=vec3(0.,1.44,z*.265);q-=s;q=vec3(q.x*cs.x-q.y*cs.y,q.x*cs.y+q.y*cs.x,q.z);float o=out_*z;q=vec3(q.x,q.y*cos(o)-0.*q.z,q.z-q.y*sin(o));q+=s;}
+ else if(q.y<.94&&w>2.5){float a=.5*sin(uT*5.2+r)*sign(q.z);float h=.94-q.y;q.x+=h*sin(a);}
+ if(w>.5&&w<1.5){float a=.22+.18*sin(uT*.8+r*2.);float h=max(q.y-.95,0.);q.x+=h*sin(a);q.y-=h*(1.-cos(a));}
+ if(vM>3.5&&vM<4.5&&arm>.5&&w<1.5)gl_Position=vec4(2.);
+ vec4 p=instanceMatrix*vec4(q,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*n);gl_Position=projectionMatrix*viewMatrix*p;if(distance(p.xyz,uCam)>900.)gl_Position=vec4(2.,2.,2.,1.);}`,
+          V +
+            `varying vec3 vC;flat varying float vM;uniform vec4 uAo;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 a=vC;float sv=sunVis(vP,vec3(0.));vec3 c=litv(a,vP,n,.8,sv);c+=a*vec3(1.,.9,.74)*uNt*uNt*(.22+.25*max(n.y,0.));if(vM>3.5)c+=vC*uNt*uNt*(vC.g<.5?3.:.25);gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
+          { side: THREE.DoubleSide, vc: !0, u: { uAo: { value: V4(OX, OZ, ux, uz) } } },
+        ),
+        n,
+      );
+    const c = new THREE.Color();
+    CREW.forEach(([a, b, t, w, r], i) => {
+      const p = W(a, b);
+      m.setMatrixAt(i, jM.makeRotationY(-(t + ANG)).setPosition(p[0], GY, p[1]));
+      m.setColorAt(i, c.setRGB(w / 4, r, 0));
+    });
+    m.frustumCulled = !1;
+    City.group.add(m);
+    Ax.crewM = m;
+  };
   /* ================= everything, once the city stands: LT adds a point of light ================= */
   Pl.stands = [];
   Ax.build = (LT) => {
@@ -2316,6 +2869,7 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
       };
     numbers();
     take();
+    parkPlan();
     shore();
     fence();
     signPlan();
@@ -2329,5 +2883,11 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
     pylons(LT);
     signs({ value: Ax.tAt });
     tick('green');
+    parked();
+    tick('jets');
+    equip();
+    machines();
+    crew();
+    tick('apron');
   };
 }

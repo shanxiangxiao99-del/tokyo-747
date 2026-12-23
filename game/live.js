@@ -1160,6 +1160,8 @@ const Lv = { B: [], H: [], P: [], N: 0 };
             m.tube([x + s * 0.35, -4.6 + r, z + d], [x + s * 0.8, -4.6 + r, z + d], r, r, '#15171a', 14);
       }
     });
+  /* body, fin, wheels: the airport's aircraft are cut from the same cloth (lax.js) */
+  Lv.shape = () => [liner(), fin(), gearG()];
   const PC = ['#1c4fa0', '#b5202a', '#e07b1c', '#1f7a5a'];
   let fm, gm;
   /* position along a line: approach and landing, or take-off and climb, on 34L */
