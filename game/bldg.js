@@ -78,6 +78,10 @@ const Bd = { L: [], busy: 0, fires: [] };
     `
 attribute vec4 iA,iB,iC,iD,iP,iQ;attribute float iT;flat varying float vTm;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;varying vec3 vH;varying vec3 vB;flat varying vec3 vE;flat varying vec4 vJ;flat varying float vCut;flat varying float vTy;flat varying float vDs;
 vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+#ifdef HOUSE
+/* how high the roof stands over a point of the plan */
+float rise(vec2 p){float q=iB.z*977.,r3=h1(vec2(q,3.)),r5=h1(vec2(q,5.));if(r3>=.74)return 0.;bool al=iA.z>=iA.w;float mn=min(iA.z,iA.w),mx=max(iA.z,iA.w),k=1.-abs(al?p.y/iA.w:p.x/iA.z)*2.;if(r5<.45)k=min(k,(.5-abs(al?p.x/iA.z:p.y/iA.w))*mx/mn*2.);return mn*(.2+.13*r5)*clamp(k,0.,1.);}
+#endif
 void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=iC.xyz+z*position,hj=h0;float sd=floor(iB.z*977.);bool slab=ty>1.5&&ty<3.5,wal=ty>3.5&&ty<4.5,thin=ty>4.5;bool fx=z.x<z.z;
  /* shared corners get the same offset, so neighbours fit until they are pulled apart */
  vec3 k=floor((slab?vec3(h0.x,7.,h0.z):wal?(fx?vec3(3.,h0.y,h0.z):vec3(h0.x,h0.y,3.)):h0)*8.+.5);vec3 r=vec3(h1(k.xy+k.z*7.3+sd),h1(k.yz+k.x*5.1+sd+9.),h1(k.zx+k.y*3.7+sd+21.))-.5;
@@ -86,9 +90,14 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
  else if(slab)hj+=r*vec3(z.x*.6*(1.-ex),0.,z.z*.6*(1.-ez));
  else if(wal)hj+=r*(fx?vec3(0.,z.y*.34*(1.-ey),z.z*.5*(1.-ez)):vec3(z.x*.5*(1.-ex),z.y*.34*(1.-ey),0.));
 #ifdef HOUSE
- {float q=iB.z*977.,r3=h1(vec2(q,3.)),r5=h1(vec2(q,5.));if(r3<.74){bool al=iA.z>=iA.w;float rh=min(iA.z,iA.w)*(.2+.13*r5);if(h0.y>iB.x-.02)hj.y+=rh*(1.-abs(al?h0.z/iA.w:h0.x/iA.z)*2.);}}
+ bool rf=ty>2.5&&ty<3.5;/* the roof is a skin on rafters, not a block; the gable wall runs up under it */
+ if(rf||h0.y>iB.x-.02||wal&&position.y>.5&&h0.y>iB.x-.26)hj.y+=rise(hj.xz)-(wal?.05:0.);
 #endif
- vec3 n=normal,ctr=iC.xyz+z*.5,l=hj-ctr;vB=position;
+ vec3 n=normal,ctr=iC.xyz+z*.5;
+#ifdef HOUSE
+ if(rf)ctr.y+=rise(ctr.xz);
+#endif
+ vec3 l=hj-ctr;vB=position;
  bool ext=n.x>.5?h0.x>iA.z*.5-.02:n.x<-.5?h0.x<-iA.z*.5+.02:n.z>.5?h0.z>iA.w*.5-.02:n.z<-.5?h0.z<-iA.w*.5+.02:n.y>.5?h0.y>iB.x-.02:false;if(ty>1.5&&ty<2.5||thin)ext=false;if(ty>2.5&&ty<3.5&&n.y<.5)ext=false;
  vTm=iT;vTy=ty;vDs=ty>.5?smoothstep(.0003,.004,1.-abs(iQ.w)):0.;vF=n.x>.5?2.:n.x<-.5?3.:n.z>.5?0.:n.z<-.5?1.:4.;
  /* 0 outside, 1 painted rooms, 2 inside of a wall panel, 3 raw edge, 4 floor, 5 ceiling, 6 plaster */
@@ -96,6 +105,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
  if(wal){vF=fx?(iC.x+z.x*.5>0.?2.:3.):(iC.z+z.z*.5>0.?0.:1.);}
  vS=vec3(iB.z,iB.w,iB.y);vR=hj.xz;vH=hj;
  vL=(wal?fx:abs(n.x)>.5)?vec4(hj.z,hj.y,iA.w,iB.x):(wal||abs(n.z)>.5)?vec4(hj.x,hj.y,iA.z,iB.x):vec4(hj.xz,iA.zw);
+#ifdef HOUSE
+ if(n.y>.5&&(rf||ty<1.5)&&h0.y>iB.x-.02){vec2 m=ctr.xz,e=vec2(.35,0.);n=normalize(vec3(rise(m-e)-rise(m+e),.7,rise(m-e.yx)-rise(m+e.yx)));}
+#endif
  vec3 wl=vec3(c*l.x-s*l.z,l.y,s*l.x+c*l.z),wn=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);vP=iP.xyz+rq(wl,iQ);vN=rq(wn,iQ);
  vec4 qi=vec4(-iQ.xyz,iQ.w);vec3 e=rq(uCam-iP.xyz,qi);vE=ctr+vec3(c*e.x+s*e.z,e.y,-s*e.x+c*e.z);vJ=vec4(iP.w,ty>.5&&ty<1.5?1.:0.,fract(iD.w+.001),iC.w);
  gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(z.x<=0.||iP.y>seeY(iP.xz,6.,60.))gl_Position=vec4(2.,2.,2.,1.);}`;
@@ -110,7 +122,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   else if(vCut<5.5){a=co*.8;vec2 g=abs(fract(vH.xz/1.2)-.5);a=mix(a,vec3(.5,.5,.48),step(.35,h1(floor(vH.xz/1.2)+floor(vH.y)))*smoothstep(.49,.47,max(g.x,g.y)));a*=.75;}
 
 #ifdef HOUSE
-  if(vCut<3.5)a=mix(vec3(.42,.29,.17),vec3(.56,.53,.46),step(.5,n2))*(.75+.4*n1);
+  if(vCut<3.5){/* a broken edge: board, wool, plaster */a=mix(vec3(.4,.31,.21),vec3(.5,.47,.41),smoothstep(.25,.75,n1))*(.8+.28*n2);}
   else if(vCut<4.5){float hr=h1(floor((vH.xz+260.)/vec2(3.3))+floor(vH.y/2.9)*3.1);vec2 q=vH.xz;if(hr<.3){vec2 t=vec2(fract(q.x/.91)-.5,fract(q.y/1.82)-.5);a=vec3(.42,.43,.22)*(.85+.2*vn(q*vec2(160.,4.)))*(1.-.7*smoothstep(.44,.47,abs(t.x))*smoothstep(.06,.02,px));}else{float bd=floor(q.x/.11);a=mix(vec3(.36,.22,.12),vec3(.5,.34,.2),h1(vec2(bd,floor(q.y/1.2+h1(vec2(bd,4.))*3.))))*(.85+.25*vn(q*vec2(40.,3.)));a*=1.-.5*smoothstep(.45,.49,abs(fract(q.x/.11)-.5))*smoothstep(.05,.015,px);}}
   else if(vCut<5.5){a=vec3(.5,.36,.22)*(.8+.3*n2);a*=1.-.5*step(.36,abs(fract(vH.x/.455)-.5));}
   else if(vTy<5.5)a=vec3(.46,.32,.19)*(.8+.3*vn(vH.xy*vec2(30.,3.)));
@@ -237,6 +249,31 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   const roomLeft = () => MAXP * 0.86 - Bd.busy - Bd.stand;
   Bd.stand = 0;
   /* a box given in the building's own metres: corner u,y,v and size; q/ctr place it when it is already moving */
+  /* the same roof as in the shader */
+  const fr1 = (x) => x - Math.floor(x),
+    h1j = (x, y) => {
+      let a = fr1(x * 0.1031),
+        b = fr1(y * 0.1031),
+        c = a;
+      const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33);
+      a += d;
+      b += d;
+      c += d;
+      return fr1((a + b) * c);
+    };
+  const rise = (B, u, v) => {
+    if (B.rh === undefined) {
+      const q = B.sd * 977,
+        r5 = h1j(q, 5);
+      B.rh = h1j(q, 3) < 0.74 ? Math.min(B.w, B.d) * (0.2 + 0.13 * r5) : 0;
+      B.hip = r5 < 0.45;
+    }
+    if (!B.rh) return 0;
+    const al = B.w >= B.d;
+    let k = 1 - Math.abs(al ? v / B.d : u / B.w) * 2;
+    if (B.hip) k = Math.min(k, ((0.5 - Math.abs(al ? u / B.w : v / B.d)) * Math.max(B.w, B.d) * 2) / Math.min(B.w, B.d));
+    return B.rh * clamp(k, 0, 1);
+  };
   const piece = (B, ty, u, y, v, su, sy, sv, rho, st, c) => {
     const n = slot();
     if (n < 0) return -1;
@@ -249,7 +286,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       cv = v + sv / 2,
       x = B.x + B.c * cu - B.s * cv,
       z = B.z + B.s * cu + B.c * cv,
-      yy = B.y0 + y + sy / 2,
+      yy = B.y0 + y + sy / 2 + (ty === 3 && B.hou ? rise(B, cu, cv) : 0),
       o = n * 3;
     put('iP', n, x, yy, z, ty === 0 ? 0 : B.brk);
     crack(n);
@@ -968,7 +1005,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     const g = parts(B, c, lite, (ty, u, y, v, a, b, d, rho) => {
       const m = piece(B, ty, u, y, v, a, b, d, rho, 2, -1);
       if (m < 0 || m === n) return;
-      const p = place(u + a / 2, y + b / 2, v + d / 2),
+      const p = place(u + a / 2, y + b / 2 + (ty === 3 && B.hou ? rise(B, u + a / 2, v + d / 2) : 0), v + d / 2),
         i = m * 3,
         l = p.length() || 1,
         e = sp * (0.4 + Math.random() * 0.9);

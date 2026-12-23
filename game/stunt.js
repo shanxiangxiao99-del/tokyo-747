@@ -1,6 +1,6 @@
-/* The fun of flying it: near misses, tricks and chains, a boost that they fill, a race through the city,
+/* The fun of flying it: near misses, tricks and chains, a boost that they fill,
    vapour ribbons off the wing tips, and a street that notices when a jumbo passes just overhead. */
-const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0, race: null };
+const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0 };
 {
   const tip = V3(),
     out = V3(),
@@ -210,7 +210,6 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0, race:
     chn.textContent = Sk.sum ? Sk.sum.toLocaleString() + (Sk.mul > 1 ? '  ×' + Sk.mul : '') : '';
     if (!Sk.sum && Sk.t <= 0) lab.textContent = '';
     ribbons(dt, !0);
-    race(dt, D);
   };
   /* ---------- the street below a low pass ---------- */
   let lf = 0;
@@ -404,189 +403,6 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0, race:
       rib.push({ g, m, d: new Float32Array(N * 4), a: new Float32Array(N), h: 0, n: 0, t: 0 });
     }
   };
-  /* ---------- the race: over the bay, under the bridge, between the towers and back along the river ---------- */
-  const GT = [
-    [1321, 88, 3024, -2.089],
-    [1078, 118, 2532, -1.969],
-    [897, 128, 2016, -1.776],
-    [857, 108, 1468, -1.893],
-    [566, 140, 1024, -2.283],
-    [169, 104, 672, -2.271],
-    [-116, 74, 214, -2.077],
-    [-375, 44, -269, -2.111],
-    [-680, 26, -727, -2.15],
-    [-976, 97, -1189, -2.072],
-    [-1206, 179, -1688, -1.968],
-    [-1382, 261, -2207, -1.942],
-    [-1603, 345, -2709, -2.028],
-    [-1865, 310, -3189, -2.093],
-    [-2150, 237, -3659, -2.077],
-    [-2393, 194, -4141, -1.885],
-    [-2484, 193, -4687, -1.581],
-    [-2404, 201, -5239, -1.334],
-    [-2225, 185, -5762, -1.305],
-    [-2116, 113, -6301, -1.264],
-    [-1900, 88, -6787, -0.82],
-    [-1432, 168, -7034, -0.329],
-    [-889, 143, -7132, -0.006],
-    [-344, 157, -7040, 0.213],
-    [190, 169, -6898, 0.132],
-    [742, 192, -6896, 0.141],
-    [1260, 203, -6747, 0.595],
-    [1614, 113, -6306, 1.167],
-    [1691, 129, -5739, 1.336],
-    [1874, 87, -5220, 1.119],
-    [2172, 86, -4748, 1.02],
-    [2451, 95, -4279, 1.122],
-    [2645, 145, -3767, 1.107],
-    [2950, 168, -3283, 1.433],
-    [2788, 138, -2741, 1.899],
-    [2589, 181, -2222, 1.813],
-    [2526, 102, -1679, 1.686],
-  ];
-  let rings, dots, gU;
-  const RAD = 46;
-  Sk.gates = GT;
-  const mkRings = () => {
-    const g = new THREE.TorusGeometry(1, 0.028, 10, 72);
-    gU = { uK: { value: 0 }, uPu: { value: 0 } };
-    const mt = (vs, k) =>
-      G.mat(
-        City.shaders.VCOM +
-          `varying float vI;varying vec3 vL;void main(){vI=instanceColor.r;vL=position;vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);vP=p.xyz;vN=vec3(0.,1.,0.);gl_Position=projectionMatrix*viewMatrix*p;}`,
-        City.shaders.VCOM +
-          `varying float vI;varying vec3 vL;uniform float uK,uPu;void main(){if(vI<.01)discard;float a=atan(vL.y,vL.x);vec3 c=vI>.75?mix(vec3(1.,.62,.08),vec3(1.,.88,.5),.5+.5*sin(a*10.-uT*7.)):vI>.45?vec3(1.,.2,.32):vec3(.16,.5,1.);float L=vI>.75?1.7+.5*uPu:vI>.45?.75:.34;gl_FragColor=vec4(c*L*uK,vI>.45?.96:.55);}`,
-        { tr: !0, side: THREE.DoubleSide, u: gU },
-      );
-    rings = new THREE.InstancedMesh(g, mt(), GT.length);
-    dots = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), mt(), 240);
-    for (const m of [rings, dots]) {
-      m.frustumCulled = !1;
-      m.visible = !1;
-      m.renderOrder = 9;
-      m.setColorAt(0, COL('#fff'));
-      G.scene.add(m);
-    }
-    const M = new THREE.Matrix4(),
-      Y = V3(0, 1, 0),
-      s = V3();
-    GT.forEach((q, i) => {
-      q1.setFromAxisAngle(Y, -q[3] + Math.PI / 2);
-      M.compose(v1.set(q[0], q[1], q[2]), q1, s.set(RAD, i === 8 ? 21 : RAD, RAD));
-      rings.setMatrixAt(i, M);
-    });
-    rings.instanceMatrix.needsUpdate = !0;
-    /* a string of small markers along the curve through the gates */ const cu = new THREE.CatmullRomCurve3(
-        GT.map((q) => V3(q[0], q[1], q[2])),
-        !1,
-        'centripetal',
-      ),
-      n = GT.length - 1;
-    Sk.dl = [];
-    for (let i = 0; i < 240; i++) {
-      const t = i / 239,
-        p = cu.getPoint(t);
-      Sk.dl.push(t * n);
-      M.compose(p, q1.identity(), s.setScalar(1.1));
-      dots.setMatrixAt(i, M);
-    }
-    dots.instanceMatrix.needsUpdate = !0;
-  };
-  const paint = () => {
-    const R = Sk.race;
-    const C = rings.instanceColor.array,
-      E = dots.instanceColor.array;
-    for (let i = 0; i < GT.length; i++)
-      C[i * 3] = i < R.i ? 0 : i === R.i ? 1 : i === R.i + 1 ? 0.6 : i < R.i + 6 ? 0.3 : 0;
-    for (let i = 0; i < 240; i++) {
-      const t = Sk.dl[i];
-      E[i * 3] = t < R.i - 1.2 || t > R.i + 3 || Math.abs(t - Math.round(t)) < 0.07 ? 0 : 0.3;
-    }
-    rings.instanceColor.needsUpdate = dots.instanceColor.needsUpdate = !0;
-  };
-  const fmt = (t) => ((t / 60) | 0) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60).toFixed(1);
-  Sk.fmt = fmt;
-  Sk.begin = () => {
-    const q = GT[0],
-      ux = Math.cos(q[3]),
-      uz = Math.sin(q[3]);
-    S.set(q[0] - ux * 1150, GY + 92, q[2] - uz * 1150, (Math.atan2(ux, -uz) / DEG + 360) % 360, 128, {
-      thr: 1,
-      gear: 0,
-      pitch: 1.5,
-    });
-    Sk.race = { i: 0, t: 0, go: 0, miss: 0, px: null, sp: [], best: JSON.parse(G.load('tk-race', 'null') || 'null') };
-    rings.visible = dots.visible = !0;
-    paint();
-  };
-  /* once it has crashed they would only be in the way of the view */ Sk.hide = () => {
-    if (rings) rings.visible = dots.visible = !1;
-  };
-  Sk.end = () => {
-    Sk.race = null;
-    if (rings) rings.visible = dots.visible = !1;
-  };
-  const race = (dt, D) => {
-    const R = Sk.race;
-    if (!R) return;
-    gU.uK.value = (1 / G.expo) * 0.5;
-    gU.uPu.value = Math.sin(G.t * 6);
-    if (R.i >= GT.length) return;
-    if (R.go) R.t += dt;
-    const q = GT[R.i],
-      ux = Math.cos(q[3]),
-      uz = Math.sin(q[3]),
-      dx = S.pos.x - q[0],
-      dz = S.pos.z - q[2],
-      a = dx * ux + dz * uz;
-    Sk.mark = [
-      q[0],
-      q[1] + (R.i === 8 ? 24 : RAD + 4),
-      q[2],
-      (zh() ? '第 ' : 'Gate ') + (R.i + 1) + (zh() ? ' 门' : ''),
-      Math.hypot(dx, dz),
-    ];
-    const l = -dx * uz + dz * ux,
-      h = S.pos.y - q[1];
-    if (a >= 0 && R.a < 0 && Math.hypot(l, h) < 900) {
-      const ok = Math.hypot(l, h) < (R.i === 8 ? 52 : RAD + 14);
-      if (!R.go) R.go = 1;
-      if (ok) {
-        give('gate', 60);
-        Snd.chime2?.(R.i);
-      } else {
-        R.t += 5;
-        R.miss++;
-        Sk.toast?.(zh() ? '漏了一个门，加 5 秒' : 'Missed a gate, +5 s');
-      }
-      R.sp.push(R.t);
-      R.i++;
-      R.a = -1;
-      paint();
-      if (R.i === GT.length) Sk.finish?.();
-    } else R.a = a;
-    /* turned round or far past it: carry on with the next */
-  };
-  Sk.task = () => {
-    const R = Sk.race;
-    if (!R) return '';
-    const b = R.best?.sp?.[R.i - 1],
-      z = zh();
-    let s =
-      (z ? '第 ' : 'Gate ') + Math.min(R.i + 1, GT.length) + ' / ' + GT.length + (z ? ' 门' : '') + '　' + fmt(R.t);
-    if (b !== undefined && R.i) {
-      const d = R.sp[R.i - 1] - b;
-      s +=
-        '　' +
-        (d <= 0 ? (z ? '领先 ' : 'ahead ') : z ? '落后 ' : 'behind ') +
-        Math.abs(d).toFixed(1) +
-        (z ? ' 秒' : ' s');
-    }
-    if (!R.go)
-      s = z ? '穿过第一个金色圆环开始计时，按住 E 加力' : 'Fly through the first golden ring to start. Hold E to boost';
-    return s;
-  };
-  Sk.medal = (t) => (t < 148 ? 0 : t < 166 ? 1 : t < 190 ? 2 : 3);
   Sk.init = () => {
     $b = document.createElement('div');
     $b.id = 'sk';
@@ -595,6 +411,5 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0, race:
     document.body.append($b);
     [lab, chn, bar] = [$b.children[0], $b.children[1], $b.querySelector('u')];
     mkRib();
-    mkRings();
   };
 }

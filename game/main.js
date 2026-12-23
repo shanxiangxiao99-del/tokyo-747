@@ -18,8 +18,6 @@
       free2: '东京湾上空开始，想怎么飞都行',
       fire: '发动机起火',
       fire2: '2 号发动机着火，灭火并迫降',
-      race: '穿城竞速',
-      race2: '钻彩虹大桥，穿过高楼，37 个门抢时间',
       test: '碰撞测试',
       test2: '坐满假人的 747 撞混凝土墙、撞钢柱、平摔',
       q: '画质',
@@ -199,8 +197,6 @@
       free2: 'Start over Tokyo Bay, go anywhere',
       fire: 'Engine fire',
       fire2: 'Engine 2 burns. Put it out and land',
-      race: 'City race',
-      race2: 'Under the bridge, between the towers, 37 gates against the clock',
       test: 'Crash test',
       test2: 'A 747 full of dummies into concrete, steel, or flat onto the ground',
       q: 'Graphics',
@@ -656,7 +652,6 @@
     (Jet.reset(), Ld.reset(), Fu.reset());
     Tb.reset();
     Sk.reset();
-    Sk.end();
     S.bo = 0;
     Jet.root.visible = !0;
     setTimeout(Lv.reset, 0);
@@ -670,10 +665,6 @@
     if (g === 'test') {
       Ct.begin();
       step = 'test';
-    } else if (g === 'race') {
-      Sk.begin();
-      tgt = rw('22');
-      step = 'race';
     } else if (g === 'tour') {
       const t = rw('34R');
       S.set(t.p[0] + t.ux * 75, GY + 5.74, t.p[1] + t.uz * 75, t.h, 0, { flap: 0.33, flapSet: 0.33 });
@@ -710,7 +701,6 @@
       step = 'free';
     }
     if (g === 'test') for (const k of OSD) $(k).hidden = !0;
-    $('sk') && ($('sk').className = g === 'race' ? 'race' : '');
     Fx.envStep(S.pos, !0);
     show();
     toast('');
@@ -724,7 +714,6 @@
     Atc.reset('');
     Ct.end();
     Sk.reset();
-    Sk.end();
     Snd.freeze(!1);
     Snd.hush();
     Dir.on = !1;
@@ -930,41 +919,6 @@
     },
   });
   Sk.toast = (s) => toast(s, 2);
-  Sk.finish = () => {
-    const R = Sk.race,
-      z = lang === 'zh',
-      b = R.best?.t,
-      m = Sk.medal(R.t),
-      rec = !b || R.t < b;
-    if (rec) G.save('tk-race', JSON.stringify({ t: R.t, sp: R.sp }));
-    const st = Sk.rows();
-    card(
-      z ? '穿城竞速' : 'City race',
-      (z
-        ? [
-            '金牌！这架 747 被你开成了战斗机。',
-            '银牌，差一点就是金牌。',
-            '铜牌，还能更快。',
-            '跑完了。下次多用 E 加力。',
-          ]
-        : [
-            'Gold! You flew a jumbo like a fighter.',
-            'Silver, so close to gold.',
-            'Bronze. There is more in it.',
-            'Finished. Use the boost next time.',
-          ])[m],
-      [
-        [z ? '时间' : 'Time', Sk.fmt(R.t) + (rec && b ? (z ? '  新纪录' : '  New record') : '')],
-        [z ? '最好成绩' : 'Best', Sk.fmt(rec ? R.t : b)],
-        [z ? '漏门' : 'Missed', R.miss],
-        ...st,
-      ],
-      L().again,
-    );
-    mode = 'over';
-    Sk.hide();
-    Snd.chime();
-  };
   /* pick the clearest side to watch from */
   const vantage = (p, dir) => {
     const h = Math.atan2(dir.z, dir.x);
@@ -1031,14 +985,9 @@
     Dg.ev('撞 ' + why);
     Bd.foc = S.impact ? S.impact.pt.clone() : S.pos.clone();
     const inn = Eye.on || (camI === 1 && !rep && game !== 'test');
-    Sk.hide();
     crashT = 0;
     if (!rep) {
-      const R = Sk.race;
-      Sk.fin =
-        game === 'test'
-          ? []
-          : [...(R ? [[lang === 'zh' ? '过门' : 'Gates', R.i + ' / ' + Sk.gates.length]] : []), ...Sk.rows()];
+      Sk.fin = game === 'test' ? [] : Sk.rows();
     }
     for (const k of OSD) $(k).hidden = !0;
     Warn.reset();
@@ -1791,10 +1740,6 @@
       }
     }
     if (step === 'free') s = t.free;
-    if (step === 'race') {
-      s = Sk.task();
-      if (Sk.mark) mark(...Sk.mark);
-    }
     if (['app', 'final', 'flare', 'free', 'fire', 'fired'].includes(step)) {
       const g = tgt,
         ax = g.p[0] + g.ux * 400,
@@ -3153,7 +3098,7 @@
       { passive: !1 },
     );
   }
-  for (const g of ['tour', 'land', 'free', 'fire', 'race', 'test'])
+  for (const g of ['tour', 'land', 'free', 'fire', 'test'])
     $('m_' + g).onclick = async () => {
       if (!ready) return;
       await Snd.init();
@@ -3308,7 +3253,12 @@
         Pl.lpos.set([lampT.x, lampT.y, lampT.z], o);
         Pl.lcol.set([1, 0.35, 0.06], o);
         Pl.lq.set([(18 + Math.random() * 26) * (0.25 + F), 1.2 + 2 * F, 0, 0], (10 + i) * 4);
-        e.k = (e.k || 0) + dt * (8 + 26 * F);
+        if (F > 0.4 && Math.random() < dt * 1.6) {
+          loc(rnd() * 1.4, -0.4, 2);
+          Sh.skin(lampT, S.vel.clone().multiplyScalar(0.93), 1, 3, 0.45, { r: 0.6, fire: 1 });
+          Gt.burst('dark', lampT, S.vel.clone().multiplyScalar(0.9), 12, 4, { r: 1, s: 0.6 });
+        }
+        e.k = (e.k || 0) + dt * (10 + 42 * F);
         while (e.k > 1) {
           e.k--;
           loc(rnd() * 1.6, rnd() * 1.6, 1 + Math.random() * 2);
@@ -3320,23 +3270,23 @@
               .add(V3(rnd() * 16, rnd() * 14, rnd() * 16)),
             s: 0.04 + Math.random() * 0.05,
             type: 2,
-            life: 0.3 + Math.random() * 0.9,
+            life: 0.4 + Math.random() * 1.6,
             a: 1.4,
-            c: [1, 0.55, 0.16],
+            c: [1, 0.5, 0.13],
             drag: 0.5,
-            streak: 0.02,
+            streak: 0.018,
           });
-          if (Math.random() < 0.5) {
-            loc(0, 0.8, 5 + 6 * F);
+          if (Math.random() < 0.75) {
+            loc(rnd() * 1.2, 0.8 + rnd(), 7 + 13 * F + rnd() * 5);
             Fx.emit({
               p: lampT,
               v: S.vel.clone().multiplyScalar(0.5),
-              s: 1.1,
-              gs: 5,
+              s: 1.3 + F,
+              gs: 6,
               type: 0,
-              life: 3 + Math.random() * 2,
-              a: 0.4,
-              c: [0.05, 0.047, 0.045],
+              life: 3.5 + Math.random() * 3,
+              a: 0.3 + 0.3 * F,
+              c: [0.03, 0.028, 0.027],
               drag: 1.2,
             });
           }
@@ -3433,68 +3383,39 @@
       uc.set(0, 0, 0);
     }
   };
-  /* burning engine: one flame out of the seam behind the cowling and up round the pylon, one from the tail pipe */
+  /* burning engine: a sheet of fire round the back of the cowling that the wind draws out into a long torn tongue, licking over the wing,
+     with a bright root where the fuel comes out. It never stands still: it is ripped off, dies back, and flares again */
   Fx.flSrc.push(() => {
     if (!S.alive || S.wreck || !Jet.root.visible) return;
     for (const [i, e] of Jet.eng.entries()) {
       if (!(e.fire > 0 && e.p.userData.on)) continue;
       const F = e.fire,
-        k = 0.5 + 0.5 * F,
         q = S.q,
-        rt = (v) => (Math.max(16, S.V * 0.55) / v) * 0.052,
-        fl = 0.88 + 0.12 * Math.sin(G.t * 23 + i * 2) * Math.sin(G.t * 9.7),
+        t = G.t,
+        w = clamp(S.V / 130, 0.25, 1.35),
+        nz = (f, o) => 0.5 + 0.5 * Math.sin(t * f + i * 2.1 + o) * Math.sin(t * f * 0.37 + o * 1.7 + i),
+        gust = 0.62 + 0.5 * nz(7.3, 0) + 0.25 * nz(19, 2),
+        rt = (v) => (Math.max(22, S.V * 0.8) / v) * 0.052,
         up = S.fx * Math.pow(Math.max(Math.abs(e.x) - 3.2, 0) / 29, 2),
+        sd = Math.sign(e.x),
         P = (x, y, z) =>
           lampT
             .set(e.x + x, e.y + y + up, e.z + z)
             .applyQuaternion(q)
-            .add(S.pos);
-      let p = P(0, 0.25, 1.7);
-      Fx.flame(
-        p.x,
-        p.y,
-        p.z,
-        q.x,
-        q.y,
-        q.z,
-        q.w,
-        0.6 + 1.05 * F,
-        (3 + 10 * F) * fl,
-        0.35 + 0.65 * F,
-        0.13 + i * 0.21,
-        rt(0.7 + 1.3 * F),
-      );
-      p = P(Math.sign(e.x) * 0.5, 1.15, -0.4);
-      if (F > 0.12)
-        Fx.flame(
-          p.x,
-          p.y,
-          p.z,
-          q.x,
-          q.y,
-          q.z,
-          q.w,
-          0.5 + 0.75 * F,
-          (1.6 + 6 * F) * fl,
-          F,
-          0.57 + i * 0.13,
-          rt(0.5 + 0.75 * F),
-        );
-      p = P(0, 0, 4.6);
-      Fx.flame(
-        p.x,
-        p.y,
-        p.z,
-        q.x,
-        q.y,
-        q.z,
-        q.w,
-        0.75 * k,
-        (1.5 + 9 * F) * fl,
-        0.4 + 0.6 * F,
-        0.77 + i * 0.17,
-        rt(0.75 * k),
-      );
+            .add(S.pos),
+        put = (x, y, z, r, l, f, s) => {
+          const p = P(x, y, z);
+          Fx.flame(p.x, p.y, p.z, q.x, q.y, q.z, q.w, r, l, f, s + i * 0.21, rt(r));
+        };
+      /* the long tongue, a second one tearing beside it, the root, and a lick up the pylon and across the wing */
+      put(0, 0.35, 1.2, 0.75 + 1.25 * F, (6 + 27 * F) * gust * (0.6 + 0.4 * w), 0.4 + 0.55 * F, 0.13);
+      if (F > 0.2) {
+        put(sd * 0.5 * nz(3.1, 1), 0.9, 2.4, 0.5 + 0.9 * F, (4 + 14 * F) * (0.5 + 0.7 * nz(11, 4)), 0.3 + 0.5 * F, 0.47);
+        put(-sd * 0.7, -0.5 + 0.4 * nz(5, 3), 1.8, 0.4 + 0.6 * F, (3 + 9 * F) * (0.4 + 0.8 * nz(13, 6)), 0.3 + 0.45 * F, 0.71);
+        put(sd * 0.45, 1.25, -0.6, 0.4 + 0.55 * F, (3 + 8 * F) * (0.5 + 0.7 * nz(9, 8)), 0.25 + 0.5 * F, 0.36);
+      }
+      put(0, 0, 0.6, 0.95 + 0.35 * F, 2.6 + 2.4 * F, 0.55 + 0.45 * F, 0.9);
+      put(0, 0.05, 3.4, 0.5 + 0.35 * F, (2.5 + 6 * F) * gust, 0.6 + 0.4 * F, 0.62);
     }
   });
   let inT = 0,
@@ -3624,16 +3545,6 @@
         }
         if (S.alive) S.collide(dt);
         if (S.alive) Dm.feel(dt);
-      } else if (S.alive && mode === 'over' && game === 'race') {
-        /* past the last gate it climbs away by itself */ S.ail = clamp(-S.bank() * 1.2, -1, 1);
-        S.ele = S.pos.y < 520 && S.vel.y < S.V * 0.2 ? 0.5 : 0;
-        S.thr = 0.9;
-        acc += dt;
-        let n = 0;
-        while (acc >= H && n++ < 10) {
-          S.step(H);
-          acc -= H;
-        }
       }
       if (S.alive && game !== 'test' && acc > 0 && !still() && !Eye.lead) {
         ip.on = 1;
@@ -3704,7 +3615,7 @@
     instruments(dt);
     if (mode === 'fly' && S.alive && !rep && game !== 'test') {
       coach(dt);
-      if (game !== 'race') Warn.step();
+      Warn.step();
     } else if (Eye.on && S.alive && rep) Warn.step();
     if (!still()) {
       Sk.step(dt, K, mode === 'fly' && !rep && game !== 'test' && !hide, D);

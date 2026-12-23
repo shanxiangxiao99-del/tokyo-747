@@ -546,7 +546,6 @@ Atc.T = {
       V = S.V,
       vs = S.vel.y,
       gta = S.gta,
-      race = c.game === 'race',
       P = Jet.parts,
       L = air ? lined() : null;
     /* ===== what has broken ===== */
@@ -611,7 +610,7 @@ Atc.T = {
     if (air && (S.fail > 0.25 || (!P.wiL.userData.on || !P.wiR.userData.on)) && cd('gd', 45)) talk(['gd'], { pri: 9, wait: 8, delay: 2.2 });
     if (air && F.em && vs < -9 && ra < Math.max(170, -vs * 6) && !L && V > 45 && cd('bp', 60)) talk(['bp'], { pri: 9, wait: 3, delay: 0 });
     /* a knock that broke nothing off */
-    if (air && S.shake > 0.93 && !(F.sh > 0.93) && now - (F.new || -9) > 0.7 && V > 50 && !race && cd('hit', 60))
+    if (air && S.shake > 0.93 && !(F.sh > 0.93) && now - (F.new || -9) > 0.7 && V > 50 && cd('hit', 60))
       talk([one(['ht1', 'ht2'], 40), 'htr'], { pri: 6, wait: 8, delay: 1.3, if: () => now - (F.new || -9) > 1.5 });
     F.sh = S.shake;
     /* ===== fuel ===== */
@@ -665,7 +664,6 @@ Atc.T = {
         talk([pick(['sv1', 'sv2'])], { pri: 4, wait: 25 });
       }
     }
-    if (race) return;
     /* ===== the first words, and the tour ===== */
     if (!F.hi) {
       const k = c.game;
