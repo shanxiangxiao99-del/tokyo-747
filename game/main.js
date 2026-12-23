@@ -11,9 +11,9 @@
       gpu2: '显卡连续重启，已换成低一档画质',
       gpu3: '显卡程序一直起不来。关掉其他用显卡的网页或游戏，再点这里重试。',
       tour: '起飞环游',
-      tour2: '羽田 34R 起飞，飞过地标再降落',
+      tour2: '从登机口出发，起飞，飞过地标再降落',
       land: '城市进近',
-      land2: '从涩谷上空降落羽田 16L',
+      land2: '飞过城市上空，降落你选的机场',
       free: '自由飞行',
       free2: '东京湾上空开始，想怎么飞都行',
       fire: '发动机起火',
@@ -24,6 +24,9 @@
       qs: ['低', '高', '极致'],
       sky: '时间',
       skies: ['黄昏', '正午', '蓝调', '夜晚', '雨天', '雷雨夜'],
+      apt: '机场',
+      gt: '起飞',
+      gts: ['从登机口开始', '直接上跑道'],
       ast: '辅助驾驶',
       on: '开',
       off: '关',
@@ -74,7 +77,7 @@
         fire: '*2 号发动机起火！* 按 [X] 灭火',
         fired: '火灭了。少一台发动机，稳住，降落 *22 跑道*',
       },
-      wp: { rb: '彩虹大桥', tw: '东京塔', sj: '新宿都厅', st: '晴空塔' },
+      wp: { sea: '海湾沙滩', twist: '旋转高楼', tiananmen: '天安门', cntower: 'CN 塔', opener: '开瓶器大楼', towerbridge: '伦敦塔桥', rb: '彩虹大桥', tw: '东京塔', sj: '新宿都厅', st: '晴空塔' },
       rwy: '跑道',
       cams: ['追尾视角', '驾驶舱', '舷窗', '路过'],
       flaps: '襟翼',
@@ -177,9 +180,9 @@
       gpu2: 'It restarted again, so graphics went down one step',
       gpu3: 'The graphics process will not start. Close other pages or games that use the GPU, then click here.',
       tour: 'Takeoff tour',
-      tour2: 'Haneda 34R, past the landmarks, then land',
+      tour2: 'From the gate, up past the landmarks, then land',
       land: 'City approach',
-      land2: 'Down over Shibuya to Haneda 16L',
+      land2: 'Down over the city to the airport you choose',
       free: 'Free flight',
       free2: 'Start over Tokyo Bay, go anywhere',
       fire: 'Engine fire',
@@ -190,6 +193,9 @@
       qs: ['Low', 'High', 'Ultra'],
       sky: 'Time',
       skies: ['Sunset', 'Noon', 'Blue hour', 'Night', 'Rain', 'Night storm'],
+      apt: 'Airport',
+      gt: 'Take-off',
+      gts: ['from the gate', 'on the runway'],
       ast: 'Flight assist',
       on: 'on',
       off: 'off',
@@ -240,7 +246,7 @@
         fire: '*Engine 2 fire!* Press [X]',
         fired: 'Fire out. One engine down, steady, land on *22*',
       },
-      wp: { rb: 'Rainbow Bridge', tw: 'Tokyo Tower', sj: 'Shinjuku', st: 'Skytree' },
+      wp: { sea: 'the beach', twist: 'Twisting Tower', tiananmen: 'Tiananmen gate', cntower: 'CN Tower', opener: 'Opener Tower', towerbridge: 'Tower Bridge', rb: 'Rainbow Bridge', tw: 'Tokyo Tower', sj: 'Shinjuku', st: 'Skytree' },
       rwy: 'Runway',
       cams: ['Chase', 'Cockpit', 'Window seat', 'Fly-by'],
       flaps: 'Flaps',
@@ -348,6 +354,9 @@
   S.gta = G.load('tk-gta', '1') === '1';
   S.real = !S.gta;
   let skyI = clamp(+G.load('tk-sky', 0) | 0, 0, 5);
+  /* where one starts and lands: 0 Haneda, 1 Los Angeles, 2 Toronto */
+  let apI = clamp(+G.load('tk-ap', 0) | 0, 0, Ax.all.length - 1),
+    gateOn = G.load('tk-gate', '1') === '1';
   const night = { k: 1, g: 0, m: null };
   {
     const s0 = G.setSky;
@@ -374,6 +383,8 @@
       : (G.enhanced ? 'Look: Enhanced' : 'Look: Original');
     $('oLook').title = t.reload;
     $('oSky').textContent = t.sky + '：' + t.skies[skyI];
+    $('oAp').textContent = t.apt + '：' + (lang === 'zh' ? { HND: '东京羽田', LAX: '洛杉矶 LAX', YYZ: '多伦多' } : { HND: 'Tokyo', LAX: 'Los Angeles', YYZ: 'Toronto' })[Ax.all[apI].code];
+    $('oGate').textContent = t.gt + '：' + t.gts[gateOn ? 0 : 1];
     $('oAst').textContent = t.ctl + '：' + t.ctls[S.gta ? 0 : 1];
     $('oSmk').textContent = t.smk + '：' + t.smks[G.smkI];
     $('oPf').textContent = (lang === 'zh' ? '性能数据：' : 'Stats: ') + (pfOn ? t.on : t.off);
@@ -582,7 +593,25 @@
       if (r.m === n) return { r, n, p: r.b, ux: -r.ux, uz: -r.uz, h: (r.h + 180) % 360 };
     }
   };
-  const WP = () => [
+  const goAp = () => {
+    apI = clamp(apI, 0, Ax.all.length - 1);
+    const A = Ax.all[apI];
+    Ax.use(apI);
+    Ax.tend(A.o[0], A.o[1], !0);
+    return A.code;
+  };
+  const lm = (k, h) => [k, [Vs.P0[k][0], Vs.P0[k][1]], h];
+  const WP = () => Ax.all[apI].code === 'LAX' ? [
+    ['sea', [-24600, 15800], 420],
+    lm('twist', 620),
+    lm('tiananmen', 300),
+    ['tw', Pl.TOWER, 660],
+  ] : Ax.all[apI].code === 'YYZ' ? [
+    lm('cntower', 620),
+    lm('opener', 560),
+    lm('towerbridge', 300),
+    ['tw', Pl.TOWER, 660],
+  ] : [
     ['rb', LL(139.7636, 35.6365), 360],
     ['tw', Pl.TOWER, 660],
     ['sj', Pl.TOCHO, 520],
@@ -641,6 +670,8 @@
     Tb.reset();
     Sk.reset();
     Ar.reset();
+    S.gear = S.gearSet = 1;
+    Rd.reset();
     S.bo = 0;
     Jet.root.visible = !0;
     setTimeout(Lv.reset, 0);
@@ -656,12 +687,14 @@
       Ct.begin();
       step = 'test';
     } else if (g === 'tour') {
-      const t = rw('34R');
+      const c = goAp(),
+        t = rw(Rd.DEP[c]);
       S.set(t.p[0] + t.ux * 75, GY + 5.74, t.p[1] + t.uz * 75, t.h, 0, { flap: 0.33, flapSet: 0.33 });
       step = 'thr';
-      tgt = rw('22');
+      tgt = rw(Rd.BACK[c]);
+      if (gateOn && Rd.gate(Rd.DEP[c], t)) step = 'gate';
     } else if (g === 'land') {
-      const t = rw('16L'),
+      const t = rw(Rd.ARR[goAp()]),
         d = 13500;
       S.set(t.p[0] - t.ux * d - t.uz * 120, GY + (d + 400) * 0.0524 + 16, t.p[1] - t.uz * d + t.ux * 120, t.h, 82, {
         thr: 0.36,
@@ -674,6 +707,7 @@
       tgt = t;
       step = 'app';
     } else if (g === 'fire') {
+      Ax.use(0);
       const t = rw('22'),
         d = 17500;
       S.set(t.p[0] - t.ux * d, GY + 940, t.p[1] - t.uz * d, t.h, 112, {
@@ -687,6 +721,7 @@
       step = 'free';
     } else {
       S.set(3900, 430, 4300, 322, 122, { thr: 0.5, gear: 0, pitch: 2.5 });
+      Ax.use(0);
       tgt = rw('22');
       step = 'free';
     }
@@ -1395,6 +1430,7 @@
       if (S.nose && !tk.f) {
         tk.f = 1;
         if (S.V > 30) {
+          burn.push({ x: 0, z: -24.6, t: 0, k: 0.7, n: 2 });
           tk.v -= 0.7;
           tk.p = 0.06;
           Bl.shake = Math.max(Bl.shake || 0, 0.3);
@@ -1413,9 +1449,68 @@
       }
       if (!S.nose) tk.f = 0;
     }
+    burning(dt);
     tk.v += (-tk.y * 95 - tk.v * 7.5) * dt;
     tk.y = clamp(tk.y + tk.v * dt, -0.55, 0.3);
     tk.p *= Math.exp(-dt * 3);
+  };
+  /* tyres that hit the runway standing still: they howl, smoke and leave their rubber until they turn as fast as the ground goes by */
+  const burn = [],
+    bq = V3();
+  const burning = (dt) => {
+    /* the rubber gives way and springs back */
+    Gr.hv = (Gr.hv || 0) + (-(Gr.hit || 0) * 420 - (Gr.hv || 0) * 13) * dt;
+    Gr.hit = clamp((Gr.hit || 0) + Gr.hv * dt, -0.05, 0.16);
+    for (let i = burn.length; i--; ) {
+      const b = burn[i];
+      b.t -= dt;
+      if (b.t > 0) continue;
+      const age = -b.t,
+        D = b.n > 2 ? 0.62 : 0.4,
+        f = 1 - age / D;
+      if (f <= 0 || !S.alive || !S.gnd) {
+        burn.splice(i, 1);
+        continue;
+      }
+      if (!b.s) {
+        b.s = 1;
+        const c = G.cam.position.distanceTo(S.pos);
+        Snd.play('touch', (0.35 + b.k * 0.5) * clamp(120 / (c + 60), 0.2, 1), 0.82 + Math.random() * 0.3);
+        Snd.play('thud', 0.3 * b.k, 0.55 + Math.random() * 0.1);
+        Bl.shake = Math.max(Bl.shake || 0, 0.18 * b.k);
+      }
+      const v = clamp(S.V / 75, 0, 1.2) * b.k;
+      for (const sx of [-1, 1]) {
+        bq.set(b.x + sx * 0.56, -5.9, b.z).applyQuaternion(S.q).add(S.pos);
+        const l = (b['l' + sx] ??= [bq.x, bq.z]);
+        if (Math.hypot(bq.x - l[0], bq.z - l[1]) > 1.2) {
+          Bl.rubber(l[0], l[1], bq.x, bq.z, 0.2, Math.sqrt(f) * 0.9 * Math.min(1, v));
+          l[0] = bq.x;
+          l[1] = bq.z;
+        }
+      }
+      b.a = (b.a || 0) + dt * (G.level > 1 ? 130 : 85) * v * (b.n > 2 ? 1 : 0.5);
+      while (b.a > 1) {
+        b.a -= 1;
+        const s = Math.random() < 0.5 ? -1 : 1,
+          u = Math.random() * dt;
+        Fx.emit({
+          p: V3(b.x + s * (0.56 + Math.random() * 0.2), 0, b.z + 0.8 + Math.random())
+            .applyQuaternion(S.q)
+            .add(S.pos)
+            .addScaledVector(S.vel, -u)
+            .setY(GY + 0.35 + Math.random() * 0.3),
+          v: V3(S.vel.x * (0.1 + Math.random() * 0.3) + (Math.random() - 0.5) * 7, 0.8 + Math.random() * 3.2, S.vel.z * (0.1 + Math.random() * 0.3) + (Math.random() - 0.5) * 7),
+          s: 0.7 + Math.random() * 0.5,
+          gs: 5.5 + Math.random() * 5,
+          type: 0,
+          life: 1.6 + Math.random() * 2.6,
+          a: (0.32 + 0.4 * f) * Math.min(1, 0.4 + v),
+          c: Rn.on ? [0.78, 0.8, 0.84] : [0.74, 0.76, 0.8],
+          drag: 1.7,
+        });
+      }
+    }
   };
   G.onTouch = (vs, bank, pit, r) => {
     if (!S.air) return;
@@ -1432,28 +1527,11 @@
       S.spdSet = 1;
       toast(L().sb + ' ' + L().on);
     }
-    for (const w of Jet.anim.wheel) w.userData.sk = 1;
-    for (let i = 0; i < 26; i++) {
-      const k = i % 4,
-        x = [-1.9, 1.9, -5.5, 5.5][k],
-        p = V3(x, -5.8, k < 2 ? 3 : 0)
-          .applyQuaternion(S.q)
-          .add(S.pos);
-      Fx.emit({
-        p,
-        v: S.vel
-          .clone()
-          .multiplyScalar(0.25)
-          .add(V3((Math.random() - 0.5) * 5, 2, (Math.random() - 0.5) * 5)),
-        s: 1.3,
-        gs: 5,
-        type: 0,
-        life: 1.8 + Math.random() * 1.4,
-        a: 0.5,
-        c: [0.6, 0.6, 0.6],
-        drag: 1.4,
-      });
-    }
+    /* wing trucks first, the body trucks a moment later; the nose when it comes down */
+    Gr.hit = 0;
+    Gr.hv = 0.9 + vs * 0.75;
+    burn.length = 0;
+    for (const [x, z, t] of [[-5.5, 0, 0], [5.5, 0, 0.04], [-1.92, 3.05, 0.16], [1.92, 3.05, 0.19]]) burn.push({ x, z, t, k: clamp(0.55 + vs * 0.16, 0.5, 1.3), l: null, n: 4 });
     if (vs > 6.4 || Math.abs(bank) > 0.3) {
       S.wreckNow(S.pos.clone().setY(GY), V3(0, 1, 0), vs * 3, 'gnd');
       S.why = 'hard';
@@ -1560,6 +1638,11 @@
     D.wpd = 0;
     D.ils = null;
     D.vref = 0;
+    if (step === 'gate') {
+      Hud.rich($('task'), (Rd.txt || '') + (lang === 'zh' ? ' · 按住 [Shift] 快进 · [回车] 直接上跑道' : ' · hold [Shift] to go faster · [Enter] straight to the runway'));
+      $('task').hidden = !1;
+      return;
+    }
     if (step === 'thr') {
       s = t.thr;
       if (S.thr > 0.9) step = 'roll';
@@ -1826,6 +1909,7 @@
       c.quaternion.copy(S.q);
       c.rotateY(-look.x);
       c.rotateX(-0.125 - look.y + tk.v * 0.012);
+      Fe.cam?.(c);
     } else if (camI === 2) {
       near = 1;
       fov = 60;
@@ -1930,6 +2014,7 @@
     }
     if (Math.abs(c.near - near) > 1e-3 || Math.abs(c.fov - fov) > 0.02) {
       c.near = near;
+      fov += Rd.fov;
       c.fov = cut ? fov : mix(c.fov, fov, 1 - Math.exp(-dt * 6));
       c.updateProjectionMatrix();
     }
@@ -2655,6 +2740,11 @@
       }
       if (Ct.key(k, e)) return;
     }
+    if (k === 'Enter' && step === 'gate' && mode === 'fly' && Rd.on) {
+      e.preventDefault();
+      Rd.skip();
+      return;
+    }
     if (k === 'k' && !e.repeat && mode !== 'menu' && mode !== 'load') {
       shot();
       return;
@@ -3066,6 +3156,16 @@
     reloadGraphics(u);
   };
   $('oSky').onclick = nextSky;
+  $('oAp').onclick = () => {
+    apI = (apI + 1) % Ax.all.length;
+    G.save('tk-ap', apI);
+    words();
+  };
+  $('oGate').onclick = () => {
+    gateOn = !gateOn;
+    G.save('tk-gate', gateOn ? '1' : '0');
+    words();
+  };
   $('oAst').onclick = () => {
     S.gta = !S.gta;
     S.real = !S.gta;
@@ -3422,8 +3522,26 @@
         if (!rep) {
           controls(rdt);
           autoCfg();
-          Tb.step(dt, K, game === 'free' || game === 'tour');
+          if (!Rd.on) Tb.step(dt, K, game === 'free' || game === 'tour');
           Fu.step(dt);
+        }
+        if (step === 'gate' && !rep) {
+          Rd.zh = lang === 'zh';
+          Rd.say = (a, b) => toast(a, b);
+          if (Rd.on) Rd.txt = Rd.drive(dt * (K.Shift || K.shift ? 5 : 1));
+          if (!Rd.on) {
+            /* on the centre line, engines idling: his aircraft now */
+            const W = Rd.w,
+              P = Rd.at || [W.h.line[0] + W.g.ux * 100, W.h.line[1] + W.g.uz * 100],
+              k = (P[0] - W.g.p[0]) * W.g.ux + (P[1] - W.g.p[1]) * W.g.uz,
+              sl = S.fl;
+            Rd.at = null;
+            S.set(W.g.p[0] + W.g.ux * k, GY + 5.74, W.g.p[1] + W.g.uz * k, W.g.h, 0, { flap: 0.33, flapSet: 0.33 });
+            void sl;
+            for (const e of Jet.eng) e.n1 = 0.27;
+            step = 'thr';
+            Snd.chime();
+          }
         }
         if (!rep && (kT -= dt) <= 0) {
           kT = 0.1;
@@ -3431,11 +3549,12 @@
         }
         acc += dt;
         let n = 0;
+        if (Rd.on) acc = 0;
         while (acc >= H && n++ < 10 && S.alive) {
           S.step(H);
           acc -= H;
         }
-        if (S.alive) S.collide(dt);
+        if (S.alive && !Rd.on) S.collide(dt);
         if (S.alive) Dm.feel(dt);
       }
       if (S.alive && game !== 'test' && acc > 0 && !still() && !Eye.lead) {
@@ -3481,6 +3600,7 @@
       Ld.off = !Ld.fly;
       Ld.step(dt, rdt);
       Bl.step(dt);
+      const ph0 = performance.now();
       Fl.tick(dt);
       Bd.step(dt);
       St.step(dt);
@@ -3496,6 +3616,8 @@
       Lo.step(dt);
       Du.step(dt);
       Gt.step();
+      /* what the breaking costs, smoothed: when the machine cannot keep up, less is worked out, before the picture stutters */
+      G.phys += (Math.min(60, performance.now() - ph0) - G.phys) * 0.12;
       Dm.step(dt);
       if (S.alive && (Dm.hole || Wk.on)) Cab.step(dt);
       Pr.see = camI === 2 && S.alive;
@@ -3668,6 +3790,7 @@
     }
     Cab.draw(cam);
     Ar.in = Eye.on || Wk.on || camI === 1 || camI === 2 ? 1 : 0;
+    Rd.step(still() ? 0 : rdt * ts, camI === 1 || Wk.on, mode === 'fly' && !rep && game !== 'test');
     Fe.step(still() ? 0 : rdt * ts, rdt, mode === 'fly' && S.alive && !rep && game !== 'test', camI === 1);
     Ar.step(still() ? 0 : rdt * ts, mode !== 'menu' && mode !== 'load' && game !== 'test');
     Du.draw();

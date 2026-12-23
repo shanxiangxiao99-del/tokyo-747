@@ -21,7 +21,7 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 | fleet.js | `Ft` | every other aircraft: models, liveries, sky traffic, helicopters, collisions (see below) |
 | places.js | `Pl` | runways `Pl.RW`, landmarks, point lights |
 | apt.js | `Ax` | the machine for all airports: ground shader, taxiways, terminals in pieces, life on the aprons, traffic, taxi routes (see below) |
-| hnd.js, lax.js, (yyz.js) | | the plan of each airport: what stands where. lax.js also has the ocean beach |
+| hnd.js, lax.js, yyz.js | | the plan of each airport: what stands where. lax.js also has the ocean beach, yyz.js the elevated trains, the flag and the heaps of snow |
 | fx.js, env.js | `Fx` | HDR pipeline: scene, clouds, water, particles, bloom, grading |
 | hard.js | `Hd` | builder for metal parts (struts, pipes, looms, plates), their one material `Hd.mat()`, and `Hd.Rig`: many rigid parts in one draw |
 | gear.js | `Gr` | landing gear, doors, bays, belly fairing. `Gr.seq(gear)` is the order of retraction, `Gr.pose` moves it, `Gr.cut` the openings in the skin |
@@ -46,12 +46,14 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 ## Coordinates
 Metres. x east, y up, z south. Ground at `GY` = 4, sea at 0. The map is 32768 m wide, its corner at `HX` = -16884. Aircraft: x right, y up, nose toward -z.
 
-## The airports (apt.js, hnd.js, lax.js)
-`Ax.all` = [Haneda, Los Angeles, ...]. `Ax` shows the active one, the nearest to the player (`Ax.tend`, with hysteresis; `Ax.use(i)` by hand, `Ax.rw('34R')` by runway); `Pl.RW` are its runways, `Ax.rws` those of all. In `r.a` begins the end in use.
+## The airports (apt.js, hnd.js, lax.js, yyz.js)
+`Ax.all` = [Haneda, Los Angeles, Toronto]. `Ax` shows the active one, the nearest to the player (`Ax.tend`, with hysteresis; `Ax.use(i)` by hand, `Ax.rw('34R')` by runway); `Pl.RW` are its runways, `Ax.rws` those of all. In `r.a` begins the end in use.
 - From afar an airport is its ground, its largest boxes in one mesh, its facade buildings and its lamps: always there. Within 14 km `A.fine()` builds the rest in slices of a few ms per frame; beyond 16.5 km `A.free()` lets it go. Only one is ever complete.
 - Axes of its own: a along its heading, b to the right. `Ax.W(a, b)` gives [x, z], `Ax.L(x, z)` gives [a, b]. Everything paved or painted is a line of twelve numbers (`seg`, `arc`, `lane`), sorted into 32 m cells that one ground shader reads.
 - Taxiways are lines with a name (`tw`, `tl`); `weld` makes curves, stopping lines and a net of them, `route` finds the way in it. Traffic, `Ax.taxi.push/out/in`, `Ax.hold`, `Ax.exits` come from there.
 - Terminals are rows of bays (`Ax.bay`), one kit of break.js each, shared by all airports. Their panes are clear: pieces from number `clear` on are drawn last with a look of their own; corners with little sky (`ao` under 0.6) count as inside and are lit by lamps.
+- A bay with `bend: r` is bent round a centre r metres in front of its middle: a row of them (30 / r radians each) is a crescent or a ring without gaps. `arch: 1` arches instead of trusses, `sky: 2` one long window in the roof, roof `arc`.
+- `plan.snow` 0 to 1: snow on the grass and beside the pavement. `disc(a, b, r, 5 | 6 | 7)` orange fluid, green fluid, old snow. `K.maple(a, b, size, colour)`. `K.lost(group, h)`: has a steel group lost a piece? (for things of your own that hang on it)
 - Steel and concrete parts: `box`/`bar` with a surface number, a mesh per `part`, broken by struct.js by group name. `St.drop(mesh)` takes them out again.
 - `Ax.P` moving aircraft, `Ax.planes` those at the gates, `Ax.stand[0]` the player's gate, `Ax.at(way, s)`, `Ax.tower`, `Ax.busy(i)`, `Ax.tug(x, z, h)`. fleet.js keeps `p.r` as a number in `Pl.RW`; `Ft.swap` clears that up when the active airport changes.
 - `Ax.ready()` once behind the loading picture, after `Br.init`. The line of the beach stands in three places: lax.js (`xc`), fx.js (`sea`), tokyo.json (outline of the land).

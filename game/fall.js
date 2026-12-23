@@ -768,7 +768,7 @@ const Fw = { L: [], on: 0 };
         P[o + 2] += vz;
       }
       br += solve(F, 1);
-      solve(F, 0);
+      if (G.phys < 11 || (F.tick = (F.tick || 0) + 1) & 1) solve(F, 0);
       /* storeys that have lost their columns land on each other */
       for (let i = Math.max(M, i0); i < n; i++) {
         const k = col[i];

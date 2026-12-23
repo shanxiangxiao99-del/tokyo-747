@@ -42,3 +42,7 @@
 | --- | --- | --- | --- |
 | 机长、副驾驶和乘客假人的身体、衣服 | [MakeHuman](http://www.makehumancommunity.org/) 基础人体和系统素材包，经本项目的 `tools/people` 调整姿势、简化并改成碰撞假人 | CC0 | `crew.bin`、`crew.jpg`、`cabin.bin`、`people.webp` |
 | 塔台、机长和驾驶舱语音 | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) 语音模型离线合成，加无线电滤波 | Apache-2.0 | `atc.mp3`、`vox.mp3` |
+
+## 多伦多机场布局（yyz.js）
+
+跑道、滑行道、航站楼的位置参照 OpenStreetMap 数据（© OpenStreetMap contributors，[ODbL](https://www.openstreetmap.org/copyright)）量取后手工简化；跑道长度核对自 [OurAirports](https://ourairports.com/airports/CYYZ/runways.html)；一号航站楼屋顶尺寸参考 [Canadian Consulting Engineer](https://www.canadianconsultingengineer.com/features/pearson-international-new-terminal-1-building-structural-engineering/)。游戏文件中没有原始地图数据，旗上的枫叶图形为自绘。

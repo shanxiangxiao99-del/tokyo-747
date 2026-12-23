@@ -35,6 +35,7 @@ const G = { q: {}, u: {}, t: 0 };
       localStorage.setItem(k, v);
     } catch {}
   };
+  G.phys = 0;
   G.load = (k, d) => {
     try {
       return localStorage.getItem(k) ?? d;
