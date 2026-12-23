@@ -50,9 +50,8 @@ const Pit = {};
       KN = ink('#232426', 0.5),
       YK = I.yk,
       LE = ink('#40362d', 0.55, 0, 0.8);
-    const quad = (p, k) => {
+    const quad = (p, k, n = 7) => {
       const g = new THREE.BufferGeometry(),
-        n = 7,
         P = [],
         J = [];
       /* bent a little finer than its four corners, so that shade can lie on it */
@@ -196,7 +195,6 @@ const Pit = {};
       quad([M(d), M(c), M(up[1]), M(up[0])], G1);
       quad([M(c), M(f), M(up[2]), M(up[1])], G1);
       quad([M(f), M(h0), M(up[3]), M(up[2])], G1);
-      quad([M(up[0]), M(up[1]), M(up[2]), M(up[3])], G1);
       const lo = (p, k = 1.03, y = 1.22) => [p[0] * k, p[1] - y, p[2]];
       quad([M(b), M(e), M(lo(e)), M(lo(b))], G2);
       quad([M(e), M(g0), M(lo(g0)), M(lo(e))], G2);
@@ -209,7 +207,6 @@ const Pit = {};
       quad([M(g0), M(gb), M(hb), M(h0)], G1);
       quad([M(h0), M(hb), M(ub), M(up[3])], G1);
       quad([M(g0), M(gb), M(lb), M(lo(g0))], G2);
-      quad([M([0.0, 0.72, E]), M(ub), M(up[3]), M([0.0, 0.7, 0.7])], G1);
       /* the seams between the panes and the lining are covered by a strip */ bar3(M(g0), M(h0), 0.06, FR);
       bar3(U(h0), U(f), 0.034, FR);
       bar3(U(f), U(c), 0.034, FR);
@@ -281,15 +278,34 @@ const Pit = {};
         );
       }
     }
-    quad(
-      [
-        [X - 0.7, 0.66, -1.0],
-        [X + 0.7, 0.66, -1.0],
-        [X + 0.7, 0.74, 1.3],
-        [X - 0.7, 0.74, 1.3],
-      ],
-      G1,
-    );
+    /* the flat part of the ceiling, strip by strip from the windscreen to the back wall: [z, half its width, height] */
+    const TP = [
+      [-0.98, 0.02, 0.6],
+      [-0.72, 0.5, 0.62],
+      [-0.2, 0.62, 0.66],
+      [0.7, 0.62, 0.68],
+      [1.34, 0.62, 0.72],
+    ];
+    Pit.top = (z) => {
+      const i = clamp(TP.findIndex((t) => t[0] > z) - 1, 0, 3),
+        [z0, , y0] = TP[i],
+        [z1, , y1] = TP[i + 1];
+      return mix(y0, y1, (z - z0) / (z1 - z0));
+    };
+    for (let i = 0; i < 4; i++) {
+      const [z0, w0, y0] = TP[i],
+        [z1, w1, y1] = TP[i + 1];
+      quad(
+        [
+          [X - w0, y0, z0],
+          [X + w0, y0, z0],
+          [X + w1, y1, z1],
+          [X - w1, y1, z1],
+        ],
+        G1,
+        14,
+      );
+    }
     quad(
       [
         [X - 1.75, -1.42, 1.33],

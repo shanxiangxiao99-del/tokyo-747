@@ -1125,7 +1125,8 @@
         m.t(String(V[(hashI(i, r, 7) * V.length) | 0]), x, yy, 2.8, { w: 15 });
       }
     }
-    const G = F.clone().multiply(at(0, 0.022, 0));
+    /* flatter than the switches before it, close under the ceiling */
+    const G = F.clone().multiply(at(0, 0.022, 0)).multiply(at(0, 0, 0, 0.135));
     box(0.83, 0.33, 0.09, 0.014, BR, G.clone().multiply(at(0, 0.166, -0.048)), 3);
     Kt.plate(
       G,
