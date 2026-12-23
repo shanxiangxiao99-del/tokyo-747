@@ -30,10 +30,12 @@ const Br = { L: [], C: [], n: 0, ev: null },
     plaster: [15, 1300, 3e5, 22, 6, 'stone', 0.08, 0.75, 'crush'],
     lamp: [16, 600, 1e5, 14, 4, 'glass', 0.08, 0.6, 'glass'],
     opal: [17, 1500, 8e4, 12, 4, 'glass', 0.05, 0.4, 'glass'],
+    led: [18, 1500, 8e4, 12, 4, 'glass', 0.05, 0.4, 'glass'],
+    concrete: [19, 2300, 1.6e6, 40, 10, 'stone', 0.1, 0.75, 'crush'],
   };
   const KL = Object.values(KD),
     /* joules to break a square metre of joint */
-    TG = KL.map((k) => (k[0] === 7 ? 1.5e3 : k[0] === 1 ? 1.6e4 : k[0] === 0 ? 4e4 : k[0] > 14 ? 1.2e4 : k[0] === 2 ? 5e4 : k[0] === 12 ? 1e4 : 1.3e5));
+    TG = KL.map((k) => (k[0] === 7 ? 1.5e3 : k[0] === 1 ? 1.6e4 : k[0] === 0 ? 4e4 : k[0] === 19 ? 6e4 : k[0] > 14 ? 1.2e4 : k[0] === 2 ? 5e4 : k[0] === 12 ? 1e4 : 1.3e5));
   Br.KD = KD;
   /* ---------- turning a vector by a quaternion without making anything ---------- */
   let rx = 0,
@@ -1379,7 +1381,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
       const D = o.D,
         j = i * 8,
         q = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1,
-        m = clamp(4 + vol * 4, 4, 34) * (nS > MS * 0.6 ? 0.6 : 1);
+        m = clamp(5 + vol * 5 + r * 5, 5, 60) * (nS > MS * 0.6 ? 0.6 : 1);
       if (D[j + 4] ** 2 + D[j + 5] ** 2 + D[j + 6] ** 2 + D[j + 7] ** 2 > 0.5) Bu.chips(o, i, m, D[j], D[j + 1], D[j + 2], D[j + 4], D[j + 5], D[j + 6], D[j + 7], vx / q, vy / q, vz / q, q * 0.7, 0.3 + 3 / (q + 4));
       else Bu.chips(o, i, m, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, vx / q, vy / q, vz / q, q * 0.7, 0.3 + 3 / (q + 4));
     }
@@ -1540,6 +1542,13 @@ const Br = { L: [], C: [], n: 0, ev: null },
         m = K.m[i] * s * s * s,
         q3 = i * 3;
       ST[k] += dt;
+      if (r > 3.4 && !o.air && K.fixed && ST[k] > 0.12 + 1.3 * h01(i * 3 + 1) && h01(i * 5 + 2) < 0.75) {
+        /* nothing this large stays in one piece for long */
+        grit(o, i, SX[k], SY[k], SZ[k], VX[k], VY[k], VZ[k], 1);
+        gone(o, i);
+        kill(k);
+        continue;
+      }
       let vx = VX[k],
         vy = VY[k] - GR * dt,
         vz = VZ[k];
@@ -2215,7 +2224,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
         py = c.y - c.py,
         pz = c.z - c.pz,
         q = clamp(c.t / c.pin, 0, 1),
-        k = (0.04 + 0.96 * q * q) * GR,
+        k = (0.04 + 0.96 * q * q) * GR * (c.kk || 1),
         /* torque of its weight about the edge over its inertia about the edge, taken along the axis it falls about */
         l2 = px * px + py * py + pz * pz,
         ax = pz,
@@ -2232,9 +2241,9 @@ const Br = { L: [], C: [], n: 0, ev: null },
       wy *= f;
       wz *= f;
       vx = wy * pz - wz * py;
-      vy = wz * px - wx * pz - 0.1 * (1 - q);
+      vy = wz * px - wx * pz - 0.1 * (1 - q) - (c.sk || 0) * q;
       vz = wx * py - wy * px;
-      c.py -= 0.1 * (1 - q) * dt;
+      c.py -= (0.1 * (1 - q) + (c.sk || 0) * q) * dt;
       c.tilt += Math.sqrt(wx * wx + wz * wz) * dt;
       if (Math.random() < dt * 9) {
         P0.set(c.px + rn() * c.pr, c.py, c.pz + rn() * c.pr);
@@ -2245,6 +2254,31 @@ const Br = { L: [], C: [], n: 0, ev: null },
       if (c.t > (c.gn || 0)) {
         /* the edge it turns on is crushed bit by bit */
         c.gn = c.t + 0.1 + Math.random() * 0.12;
+        /* it settles into the hole: what it comes down on and its own lowest pieces grind each other to bits */
+        if (c.sk > 0.3)
+          for (let t = 0, m = 0; t < 60 && m < 5 && c.n > 12; t++) {
+            const k = (Math.random() * c.n) | 0,
+              i = id[k];
+            rot((K.c[i * 3] - c.lx) * s, (K.c[i * 3 + 1] - c.ly) * s, (K.c[i * 3 + 2] - c.lz) * s, c.a, c.b, c.c, c.d);
+            const X = c.x + rx,
+              Y = c.y + ry,
+              Z = c.z + rz;
+            if (Y > c.py + 9 || !inside(o, X, Y - K.h[i * 3 + 1] * s * 0.8, Z)) continue;
+            m++;
+            const h = res.i,
+              ax = c.pdx * 6 + (X - c.px) * 0.25,
+              az = c.pdz * 6 + (Z - c.pz) * 0.25;
+            if (Math.random() < 0.6) knock(o, h, 0.4 * K.m[h] * 900, K.m[i] * 9, ax, 2, az);
+            const j = shed(c, k, 0.3, 2.5, 2);
+            if (j < 0) continue;
+            VX[j] += ax * 0.6;
+            VZ[j] += az * 0.6;
+            if (Math.random() < 0.6) {
+              grit(o, i, SX[j], SY[j], SZ[j], ax, 2, az);
+              gone(o, i);
+              kill(j);
+            }
+          }
         for (let k = c.n, m = 0; k-- && m < 2 && c.n > 8; ) {
           const i = id[k];
           if (Math.abs(K.c[i * 3 + 1] - c.ly) * s > c.R) continue;
@@ -2259,7 +2293,16 @@ const Br = { L: [], C: [], n: 0, ev: null },
           }
         }
       }
-      if (c.tilt > c.pa || (c.pb >= 0 && o.st[c.pb]) || c.t > c.pin + 5) {
+      if (c.pb >= 0 && o.st[c.pb]) {
+        /* the edge gives under it: it drops a little and goes on leaning over the next one */
+        c.pb = -1;
+        c.py -= 0.35;
+        c.y -= 0.35;
+        c.wx *= 0.7;
+        c.wz *= 0.7;
+        G.onThud?.(P0.set(c.px, c.py, c.pz), 3, c.m * 0.02, c.pr);
+      }
+      if (c.tilt > c.pa || c.t > c.pin + 6) {
         c.pin = 0;
         c.t = 0.3;
         if (c.pb >= 0) bite(c, c.px, c.py, c.pz, c.pr * 0.5 + 0.8);
@@ -2957,9 +3000,9 @@ const Br = { L: [], C: [], n: 0, ev: null },
         const l = Math.hypot(Math.max(0, Math.abs(K.c[s0 * 3] - X) - h[s0 * 3] * 0.5), Math.max(0, Math.abs(K.c[s0 * 3 + 1] - Y) - h[s0 * 3 + 1] * 0.5), Math.max(0, Math.abs(K.c[s0 * 3 + 2] - Z) - h[s0 * 3 + 2] * 0.5)),
           vol = K.vol[s0] * s ** 3,
           tough = KL[kd[s0]][3] > 70 ? 0.55 : 1;
-        if (Math.random() < (l < R * 0.6 ? 0.92 : 0.45) * tough) {
+        if (Math.random() < (l < R * 0.6 || K.r[s0] * s > 4 ? 0.94 : 0.5) * tough) {
           mark[s0] = 0;
-          const n = clamp(12 + vol * 9 + K.r[s0] * 5, 14, 96);
+          const n = clamp(14 + vol * 12 + K.r[s0] * 7, 18, 135);
           Bu.chips(o, s0, n, tx, ty, tz, a, b, cc, d, ix, iy, iz, sp * (0.55 + 0.4 * Math.random()), 0.42);
           if (c) {
             let w = 0;
@@ -2978,7 +3021,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
           continue;
         }
         /* the others lose a corner or two */
-        if (K.r[s0] * s > 0.7) Bu.chips(o, s0, clamp(4 + vol * 2, 4, 16), tx, ty, tz, a, b, cc, d, ix, iy, iz, sp * 0.6, 0.5);
+        if (K.r[s0] * s > 0.7) Bu.chips(o, s0, clamp(5 + vol * 3, 5, 24), tx, ty, tz, a, b, cc, d, ix, iy, iz, sp * 0.6, 0.5);
       }
       /* one handful */
       let u = 0,
@@ -3435,8 +3478,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
     c.pdx = rx;
     c.pdz = rz;
     c.tilt = 0;
+    /* what stands on almost nothing settles at once, and tall things are given a hand, or they would hang there for seconds */
+    c.sk = clamp((u - 1.3) * 0.55, 0, 5.5) * clamp(c.R / 14, 0.3, 1);
+    c.kk = clamp(Math.sqrt((hh * o.s) / 16), 1, 3.4);
     /* tall things lean a long way before the last edge crumbles, squat ones slide off early */
-    c.pa = clamp(0.3 + (0.5 * hh * o.s) / (c.pr * 3 + 4), 0.35, 0.95) * (0.85 + Math.random() * 0.3) + (Math.abs(ny) < 0.5 ? 0.4 : 0);
+    c.pa = clamp(0.3 + (0.5 * hh * o.s) / (c.pr * 3 + 4), 0.4, 1.05) * (0.85 + Math.random() * 0.3) + (Math.abs(ny) < 0.5 ? 0.4 : 0);
     /* the more it is asked to carry, the sooner it goes */
     c.pin = clamp(1.5 / u, 0.16, 1.1) * (0.6 + Math.min(1, c.R / 14)) + 0.05;
     say(c.pk > 1 ? 'tear' : 'crunch', c.px, c.py, c.pz, 0.9, 0.55, 0.05);
@@ -3527,8 +3573,12 @@ void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(
  else if(k<14.5){a*=1.+.4*(t2.g-.55)*f2;mt=.6;gl=.6;ro=.38;}
  else if(k<15.5){a*=1.+.05*hv+.1*(t1.b-.5)*f1+.12*(t2.g-.55)*f2;gl=.1;ro=.9;}
  else if(k<16.5)em=a*(1.-vK.w)*(uAmb*.55+uNt*.4);
+ else if(k>18.5){/* poured concrete: rings of formwork, holes of the anchors, thin runs of water */
+  float y=q.y/2.1,h=h1(vec2(floor(y),7.)),s=T3(vec3(q.x*.5,q.y*.012,q.z*.5)).b,e=min(fract(y),1.-fract(y))*2.1;a*=.96+.08*h+.22*(t0.b-.5)+.24*(t1.b-.5)*f1+.3*(t2.g-.55)*f2+.3*(t3.g-.55)*f3;a*=1.-.16*smoothstep(.52,.74,s)*(1.-abs(up))*f1*smoothstep(.5,.72,vA);
+  a*=1.-.22*smoothstep(.045,.0,e-px)*smoothstep(.5,.05,px)*(1.-abs(up));gl=.2;ro=.88;n=normalize(n+(vec3(t2.g,t2.r,t2.b)-vec3(.55,.4,.5))*.14*f2+(t3.grb-.5)*.16*f3);}
+ else if(k>17.5){/* bands of light whose colour changes and climbs */a*=.3;gl=.5;ro=.3;em=(.5+.5*cos(6.2832*(vL.y*.003-uT*.045+vec3(0.,.33,.67))))*(1.-vK.w)*uNt*uNt*.75;}
  else{/* milky glass, lit from behind at night */gl=.9;ro=.12;em=a*(1.-vK.w)*uNt*uNt*.16;}
- /* rooms have their own light */{float in0=smoothstep(.62,.42,vA)*(1.-vK.w)*step(k,15.5)*step(.5,abs(k-9.));em+=a*in0*(uAmb*.11+vec3(1.,.8,.55)*uNt*uNt*.07);}
+ /* rooms have their own light */{float in0=smoothstep(.62,.42,vA)*(1.-vK.w)*step(.5,abs(k-9.))*(k>15.5&&k<18.5?0.:1.);em+=a*in0*(uAmb*.11+vec3(1.,.8,.55)*uNt*uNt*.07);}
  float so=burnt(vP);a*=1.-.92*so;mt*=1.-so;gl*=1.-so;if(uWet>0.){a*=1.-.3*uWet*(1.-mt);gl=mix(gl,1.,uWet*.5);ro=mix(ro,.22,uWet*.45*max(up,.3));}
  float ao=vA,sv=sunB(vP,n);
 #ifdef PAINT

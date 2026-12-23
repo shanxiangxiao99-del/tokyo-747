@@ -15,7 +15,7 @@ const Pl = { trains: [], lights: [], ships: [] };
       0,
     ]); /* these move: the aircraft's, then boats, helicopters and airliners (live.js) */
   const LT = (x, y, z, c, i, size, kind = 0, ph = 0) =>
-    Pl.lights.push([x, y, z, c, i, size, kind, ph]); /* kind 0 steady 1 slow red blink 2 strobe 3 papi 4 rabbit, 5 to 8 with a direction (lax.js), 9 at night only, 10 sparkling at night */
+    Pl.lights.push([x, y, z, c, i, size, kind, ph]); /* kind 0 steady 1 slow red blink 2 strobe 3 papi 4 rabbit, 5 to 8 with a direction (lax.js), 9 at night only, 10 sparkling at night, 11 at night in colours that change */
   Pl.TOWER = at(139.7454, 35.6586);
   Pl.TREE = at(139.8107, 35.7101);
   Pl.RB = [at(139.7583, 35.6377), at(139.769, 35.6353)];
@@ -1260,6 +1260,7 @@ const Pl = { trains: [], lights: [], ships: [] };
     if(k>.5&&k<1.5)i*=mix(.12,1.,smoothstep(-.2,.5,sin(uT*2.1+aQ.w*6.283)))*smoothstep(.3,.75,uNt);
     else if(k>1.5&&k<2.5)i*=step(.94,fract(uT*.7+aQ.w));
     else if(k>2.5&&k<3.5){float a=atan(uCam.y-position.y,length(uCam.xz-position.xz))*57.29578;c=a>aQ.w?vec3(1.):vec3(1.,.04,.02);}
+    else if(k>10.5){i*=smoothstep(.3,.75,uNt);c=.5+.5*cos(6.2832*(aQ.w-uT*.045+vec3(0.,.33,.67)));}
     else if(k>9.5)i*=smoothstep(.5,.8,uNt)*step(.9,fract(uT*1.7+aQ.w*7.3));
     else if(k>8.5)i*=smoothstep(.3,.75,uNt);
     else if(k>3.5&&k<4.5){float f=fract(uT*2.+aQ.w);i*=smoothstep(.9,1.,f);}

@@ -5,8 +5,8 @@
 const Bu = { n: 0, live: 0 };
 {
   const LV = G.level,
-    MX = LV > 1 ? 12000 : LV ? 7000 : 900 /* chunks */,
-    PF = LV > 1 ? 3000 : LV ? 1900 : 260 /* new ones per picture */,
+    MX = LV > 1 ? 16000 : LV ? 9000 : 900 /* chunks */,
+    PF = LV > 1 ? 4500 : LV ? 2600 : 260 /* new ones per picture */,
     MR = LV > 1 ? 3600 : LV ? 2200 : 300 /* rods */,
     GR = 9.81,
     rn = () => Math.random() - 0.5,
@@ -42,9 +42,9 @@ const Bu = { n: 0, live: 0 };
     thuds = 0,
     pokes = 0;
   /* what each material leaves: shape, share. 0 block, 1 thin plate, 2 long and thin, 3 board or bent sheet */
-  const pick = (k, n) => {
+  const pick = (k) => {
     const r = Math.random();
-    if (k === 0) return r < 0.74 ? 0 : r < 0.86 ? 1 : r < 0.95 ? 2 : 3;
+    if (k === 0 || k === 19) return r < 0.74 ? 0 : r < 0.86 ? 1 : r < 0.95 ? 2 : 3;
     if (k === 1) return r < 0.72 ? 1 : 0;
     if (k === 2) return r < 0.5 ? 2 : 3;
     if (k === 7) return r < 0.82 ? 1 : 2;
@@ -135,7 +135,7 @@ const Bu = { n: 0, live: 0 };
       const v = (t / 9) * 12;
       let kd = kn[v + 3];
       if (kd === 9) kd = 8;
-      let sh = pick(kd, m);
+      let sh = pick(kd);
       /* sizes: most are small, a few are large */
       const u = sz * (0.35 + 2.3 * Math.random() ** 2.6);
       let R = (col[v] / 255) ** 2,
@@ -156,7 +156,7 @@ const Bu = { n: 0, live: 0 };
         const pipe = kd === 2 ? 0.035 + 0.05 * Math.random() : Math.random() < 0.3 ? 0.07 + 0.06 * Math.random() : 0.022 + 0.02 * Math.random();
         hx = hz = pipe;
         hy = clamp(u * 3.2, 0.35, 2.2);
-        if (kd === 0 || kd === 15) {
+        if (kd === 0 || kd === 15 || kd === 19) {
           /* steel out of the concrete */
           kd = 4;
           R = RUST[0];
@@ -170,7 +170,7 @@ const Bu = { n: 0, live: 0 };
         hx = u * 1.5;
         hy = kd === 13 ? u * 0.4 : 0.018 + 0.03 * Math.random();
         hz = u * (0.35 + 0.4 * Math.random());
-        if (kd === 0) {
+        if (kd === 0 || kd === 19) {
           kd = 15;
           R = R * 0.4 + RAW[0] * 0.6;
           Gc = Gc * 0.4 + RAW[1] * 0.6;
@@ -278,7 +278,7 @@ const Bu = { n: 0, live: 0 };
       kd = K.kd[j];
     if (A < 0.12 || kd === 7 || kd === 12 || kd === 13 || kd === 9 || kd === 10) return;
     const old = OLD[K.name],
-      n = clamp(Math.round(A * (kd < 2 || kd === 15 ? 1.1 : 0.7) * (0.4 + Math.random())), Math.random() < 0.75 ? 1 : 0, 9),
+      n = clamp(Math.round(A * (kd < 2 || kd === 15 || kd === 19 ? 1.1 : 0.7) * (0.4 + Math.random())), Math.random() < 0.75 ? 1 : 0, 9),
       sg = K.ba[e] === j ? 1 : -1,
       e3 = e * 3,
       nx = K.bn[e3] * sg,
@@ -316,7 +316,7 @@ const Bu = { n: 0, live: 0 };
         mt = 2;
         const s = 0.8 + 0.5 * Math.random();
         c = [0.36 * s, 0.24 * s, 0.13 * s];
-      } else if (kd === 0 || kd === 1 || kd === 15 || kd === 16) {
+      } else if (kd === 0 || kd === 1 || kd > 14) {
         if (u < 0.68 || old) {
           L = 0.5 + 1.9 * Math.random() ** 1.5;
           R = 0.026 + 0.02 * Math.random();

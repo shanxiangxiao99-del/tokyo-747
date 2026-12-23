@@ -1143,9 +1143,9 @@ const Vs = {};
     for (const k in Vs.M) {
       const q = Vs.P0[k],
         c = new THREE.Color();
-      for (const [x, y, z, r, g, b, s] of Lm.K[k].emit || []) {
+      for (const [x, y, z, r, g, b, s, k2 = 9, ph = 0] of Lm.K[k].emit || []) {
         const p = put(q, x, z);
-        Pl.LT(p[0], q[3] + y, p[1], '#' + c.setRGB(r, g, b).getHexString(), s * 3, 0.7 + s * 0.25, 9);
+        Pl.LT(p[0], q[3] + y, p[1], '#' + c.setRGB(r, g, b).getHexString(), s * 3, 0.7 + s * 0.25, k2, ph);
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(Vs.M[k].far.p, 3));

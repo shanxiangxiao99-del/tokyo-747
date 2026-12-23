@@ -441,20 +441,23 @@ vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatri
         }
       }
       let lim = FAR * FAR,
+        lo = lim,
         c = 0;
       for (let q = 0; q < DU.length; q++) {
         c += cnt[q];
         if (c > MAX) {
           lim = Math.min(lim, DU[q]);
+          lo = q ? DU[q - 1] : 0;
           break;
         }
       }
       let left = MAX;
-      for (const e of L) {
+      /* the near ones first, then as many of the last ring as there is room for */
+      for (let w = 0; w < (lo < lim ? 2 : 1); w++) for (const e of L) {
         if (!e.on) continue;
         const o = e.o;
         for (const g of e.G) {
-          if (g.st === 9 || g.d > lim || left <= 0) continue;
+          if (g.st === 9 || left <= 0 || (w ? g.d <= lo || g.d > lim : g.d > lo)) continue;
           left--;
           let x, y, z;
           let a = g.a,
