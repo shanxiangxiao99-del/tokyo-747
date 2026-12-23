@@ -93,9 +93,9 @@ const Vs = {};
       o.box(p.x, p.y + 0.2, p.z, 2.4, 1.2, 2.4, wa, '#26343c');
       o.beam(w(a, R, 0), w(a, R + 1.3, 0), 0.2, W);
       const q = w(m, R - 2.4, 0);
-      LT(q.x, q.y, q.z, cl, 7, 1.5, 5);
+      LT(q.x, q.y, q.z, cl, 7, 1.5, 9);
       const u = w(a, R * 0.5, 0);
-      if (i % 2) LT(u.x, u.y, u.z, '#cfe6ff', 3, 1.1, 5);
+      if (i % 2) LT(u.x, u.y, u.z, '#cfe6ff', 3, 1.1, 9);
     }
     o.beam(w(0, 0, -9), w(0, 0, 9), 3.4, '#c4c9cc');
     for (const v of [-1, 1])
@@ -271,7 +271,7 @@ const Vs = {};
           o.beam(P(t, y, q * 12.3), P(t, y + 9, q * 12.3), 0.3, red2);
           o.beam(P(t, y + 9, q * 12.3), P(t, y + 9.3, q * 9.8), 0.24, red2);
           const p = P(t, y + 9, q * 9.7);
-          LT(p.x, p.y, p.z, '#ffb566', 4.4, 1.3, 5);
+          LT(p.x, p.y, p.z, '#ffb566', 4.4, 1.3, 9);
         }
     }
     /* main cables and hangers */
@@ -287,7 +287,7 @@ const Vs = {};
         for (const e of [-0.45, 0.45]) o.beam(P(t + e, cy(t), q), P(t + e, yd(t) - 0.4, q), 0.17, red2);
         if (i % 3 === 0) {
           const p = P(t, cy(t) + 1, q);
-          LT(p.x, p.y, p.z, '#ffd2a0', 0.8, 0.6, 5);
+          LT(p.x, p.y, p.z, '#ffd2a0', 0.8, 0.6, 9);
         }
       }
     }
@@ -839,7 +839,7 @@ const Vs = {};
         c = new THREE.Color();
       for (const [x, y, z, r, g, b, s] of Lm.K[k].emit || []) {
         const p = put(q, x, z);
-        Pl.LT(p[0], q[3] + y, p[1], '#' + c.setRGB(r, g, b).getHexString(), s * 3, 0.7 + s * 0.25, 5);
+        Pl.LT(p[0], q[3] + y, p[1], '#' + c.setRGB(r, g, b).getHexString(), s * 3, 0.7 + s * 0.25, 9);
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(Vs.M[k].far.p, 3));

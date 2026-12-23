@@ -756,9 +756,8 @@
   const TF = [];
   const traffic = () => {
     TF.length = 0;
-    if (typeof Lv === 'undefined' || !Lv.pm) return TF;
-    const a = Lv.pm.instanceMatrix.array;
-    for (let i = 0; i < Lv.pm.count; i++) TF.push([a[i * 16 + 12], a[i * 16 + 14], (a[i * 16 + 13] - 6) * 3.281]);
+    if (typeof Lv === 'undefined') return TF;
+    for (const p of Lv.P || []) if (p.on && !p.hit) TF.push([p.x, p.z, (p.y - 6) * 3.281]);
     for (const h of Lv.H || []) if (h.on && !h.fall) TF.push([h.x, h.z, (h.y - 6) * 3.281]);
     return TF;
   };

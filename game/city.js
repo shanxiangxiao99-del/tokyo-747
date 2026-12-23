@@ -795,6 +795,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4];
     City.mask = mask;
     City.MN = MN;
+    Ax.land(d, mask, MN);
     const t = new THREE.DataTexture(mask, MN, MN, THREE.RedFormat, THREE.UnsignedByteType);
     t.minFilter = t.magFilter = THREE.NearestFilter;
     t.unpackAlignment = 1;

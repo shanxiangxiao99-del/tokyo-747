@@ -473,8 +473,8 @@ Atc.T = {
     const a = wrap(brg(4600, 4200) - S.hdg());
     return Math.abs(a) < 35 ? 'byF' : Math.abs(a) > 135 ? 'byB' : a < 0 ? 'byL' : 'byR';
   };
-  const APT = [1500, 8900];
-  const inApt = (x, z, r = 2900) => Math.hypot(x - APT[0], z - APT[1]) < r;
+  const APT = [1250, 8400];
+  const inApt = (x, z, r = 3100) => Math.hypot(x - APT[0], z - APT[1]) < r;
   /* is it lined up with some runway: al metres to its beginning, lat metres off its line */
   const lined = () => {
     let b = null;
@@ -511,13 +511,7 @@ Atc.T = {
       o1.b = brg(x, z);
     };
     for (const h of Lv.H || []) if (h.on && !h.fall) t(h.x, h.y, h.z, Math.cos(h.a) * h.v, Math.sin(h.a) * h.v, 'h');
-    const r = Pl.RW[1];
-    for (const p of Lv.P || [])
-      if (!(p.w > 0)) {
-        const s = p.u,
-          y = GY + 4.6 + (p.k ? Math.max(0, s - 1700) * 0.16 : Math.max(0, 350 - s) * 0.0524);
-        if (y > GY + 60) t(r.a[0] + r.ux * s, y, r.a[1] + r.uz * s, r.ux * p.v, r.uz * p.v, 'a');
-      }
+    for (const p of Lv.P || []) if (p.on && !p.hit && p.y > GY + 60) t(p.x, p.y, p.z, p.vx, p.vz, 'a');
     return o1.d < 2200 ? o1 : null;
   };
   const good = () => S.alive && !(S.fail > 0.12) && Jet.parts.wiL.userData.on && Jet.parts.wiR.userData.on;

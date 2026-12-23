@@ -1160,77 +1160,12 @@ const Lv = { B: [], H: [], P: [], N: 0 };
             m.tube([x + s * 0.35, -4.6 + r, z + d], [x + s * 0.8, -4.6 + r, z + d], r, r, '#15171a', 14);
       }
     });
-  const PC = ['#1c4fa0', '#b5202a', '#e07b1c', '#1f7a5a'];
-  let fm, gm;
-  /* position along a line: approach and landing, or take-off and climb, on 34L */
-  const pathP = (p, o) => {
-    const r = Pl.RW[1],
-      s = p.u;
-    let y = GY + 4.6,
-      pi = 0,
-      v = 70,
-      al = s;
-    if (p.k === 0) {
-      /* landing: s from -15000 to the far end */ if (s < 350) {
-        y = GY + 4.6 + Math.max(0, 350 - s) * 0.0524;
-        pi = 0.05;
-      } else {
-        pi = 0.05 * (1 - ss(350, 700, s));
-      }
-      v = s < 350 ? mix(72, 92, ss(0, 9000, -s)) : Math.max(11, mix(70, 11, ss(350, 2050, s)));
-    } else {
-      const d = Math.max(0, s - 1700);
-      v = clamp(Math.sqrt(Math.max(0, s - 120) * 3.6) + 3, 3, mix(84, 125, ss(1700, 7000, s)));
-      pi = ss(1450, 1800, s) * 0.24 * (1 - 0.45 * ss(4000, 9000, s));
-      y = GY + 4.6 + d * 0.16 + Math.min(d, 600) ** 2 * 0.00003;
-    }
-    o.set(r.a[0] + r.ux * al, y, r.a[1] + r.uz * al);
-    p.v = v;
-    p.pi = pi;
-    p.h = Math.atan2(r.ux, -r.uz);
-    return o;
-  };
-  /* nothing appears or goes while you could be looking at it */
-  const seen = (v) => {
-    const c = G.cam;
-    v1.copy(v).sub(c.position);
-    const d = v1.length();
-    return d < 6000 && c.getWorldDirection(v2).dot(v1) > d * 0.3;
-  };
-  const stepP = (p, i, dt) => {
-    if (p.w > 0) {
-      p.w -= dt;
-      if (p.w <= 0) {
-        const k = p.k,
-          u = p.u;
-        p.k = 1 - k;
-        p.u = p.k ? 60 : -15500;
-        pathP(p, v0);
-        if (seen(v0) || (p.k && Lv.P.some((o) => o !== p && !(o.w > 0) && (o.k ? o.u < 2600 : o.u > -6500)))) {
-          p.k = k;
-          p.u = u;
-          p.w = 3;
-        }
-      }
-      return;
-    }
-    p.u += p.v * dt;
-    pathP(p, v0);
-    if (p.k === 0 && p.u > 2350) {
-      p.u = 2350;
-      p.v = 0;
-      p.hold = (p.hold || 0) + dt;
-      if (p.hold > 14 && !seen(v0)) {
-        p.w = 10;
-        p.hold = 0;
-      }
-    }
-    if (p.k === 1 && p.u > 21000) p.w = 12 + Math.random() * 20;
-  };
+  /* body, fin, wheels: the airport's aircraft are cut from the same cloth (lax.js) */
+  Lv.shape = () => [liner(), fin(), gearG()];
   /* ---------- lights of everything that moves ---------- */
   let li = 0;
   const L0 = 14,
-    LM = (Lv.LM = 120);
+    LM = (Lv.LM = 230);
   const lit = (x, y, z, c, i, s, k = 0, ph = 0) => {
     if (li >= LM) return;
     const o = L0 + li++;
@@ -1334,14 +1269,10 @@ const Lv = { B: [], H: [], P: [], N: 0 };
       cone.visible = !1;
       G.scene.add(cone);
     }
-    Lv.pm = inst(liner(), 4);
-    fm = inst(fin(), 4, PC.map(COL));
-    gm = inst(gearG(), 4);
-    for (let i = 0; i < 4; i++)
-      Lv.P.push({ k: i & 1, u: i & 1 ? 60 : -15500 + i * 5200, w: i === 1 ? 20 : i === 3 ? 70 : 0, v: 60, vis: 1, i });
     Lv.reset();
   };
   Lv.reset = () => {
+    Ax.reset();
     const c = S.pos;
     for (const b of Lv.B)
       if (!b.on || b.sk || Math.hypot(b.x - c.x, b.z - c.z) > 4200)
@@ -1352,6 +1283,7 @@ const Lv = { B: [], H: [], P: [], N: 0 };
   };
   /* something went off near them */
   Lv.blast = (p, r) => {
+    Ax.blast(p, r);
     for (const b of Lv.B)
       if (b.on && !b.sk && p.y < 40 && Math.hypot(b.x - p.x, b.z - p.z) < r + T[b.k].L * 0.4)
         Lv.sink(b, V3((b.x - p.x) * 0.5, 0, (b.z - p.z) * 0.5));
@@ -1437,22 +1369,6 @@ const Lv = { B: [], H: [], P: [], N: 0 };
         else if (x > 17) S.lose(loc.x < 0 ? 'woL' : 'woR', p, V3(0, 1, 0), S.vel.clone());
       } else Jet.dent(loc, V3(-loc.x, -loc.y, 0).normalize(), 3, 1.2, 0.8);
     }
-    for (const p of Lv.P) {
-      if (!p.vis || p.w > 0) continue;
-      pathP(p, v2);
-      if (v2.distanceTo(S.pos) > 62) continue;
-      loc.copy(v2).sub(S.pos).applyQuaternion(qi);
-      if (Math.abs(loc.y) < 9 && (Math.abs(loc.x) < 9 || (Math.abs(loc.z) < 30 && Math.abs(loc.x) < 40))) {
-        const q = v2.clone();
-        p.w = 40;
-        p.vis = 0;
-        Bl.boom(q, 46, { v: S.vel.clone().multiplyScalar(0.2) });
-        for (const k of ['wallp0', 'wallp1', 'row3', 'floorp', 'cowlp'])
-          Sh.bits(k, q, S.vel.clone().multiplyScalar(0.4), 14, 26, { r: 10 });
-        S.wreckNow(q, V3(-S.vel.x, 0, -S.vel.z).normalize(), S.V, 'bld');
-        return;
-      }
-    }
   };
   /* wash of four engines on the water, and foam torn off it by anything heavy */
   let wt = 0;
@@ -1476,7 +1392,7 @@ const Lv = { B: [], H: [], P: [], N: 0 };
   };
   /* ---------- every frame ---------- */
   Lv.step = (dt, on) => {
-    if (!Lv.pm) return;
+    if (!Lv.hm) return;
     const c = G.cam.position,
       nt = G.u.uNt.value;
     li = 0;
@@ -1562,40 +1478,7 @@ const Lv = { B: [], H: [], P: [], N: 0 };
     });
     dc.count = bl.count = r;
     if (r) dc.instanceMatrix.needsUpdate = bl.instanceMatrix.needsUpdate = !0;
-    let pn = 0,
-      gn = 0;
-    Lv.P.forEach((p, i) => {
-      stepP(p, i, dt);
-      if (p.w > 0 || !p.vis) return;
-      pathP(p, v0);
-      e0.order = 'YXZ';
-      e0.set(p.pi, -p.h, 0);
-      qq.setFromEuler(e0);
-      m4.compose(v0, qq, one);
-      Lv.pm.setMatrixAt(pn, m4);
-      fm.setMatrixAt(pn, m4);
-      fm.setColorAt(pn, COL(PC[i]));
-      pn++;
-      if (p.k ? p.u < 3400 : p.u > -9000) gm.setMatrixAt(gn++, m4);
-      const at = (x, y, z, ...a) => {
-        v1.set(x, y, z).applyQuaternion(qq).add(v0);
-        lit(v1.x, v1.y, v1.z, ...a);
-      };
-      at(-31, 3, 14, cR, 8, 0.5);
-      at(31, 3, 14, cG, 8, 0.5);
-      at(0, -3, 0, cR, 45, 1, 2, i * 0.3);
-      if (p.k === 0 || p.u < 3000) {
-        at(-4, -1, -8, cW, 60, 1.3);
-        at(4, -1, -8, cW, 60, 1.3);
-      }
-    });
-    Lv.pm.count = fm.count = pn;
-    gm.count = gn;
-    if (gn) gm.instanceMatrix.needsUpdate = !0;
-    if (pn) {
-      Lv.pm.instanceMatrix.needsUpdate = fm.instanceMatrix.needsUpdate = !0;
-      fm.instanceColor.needsUpdate = !0;
-    }
+    /* the other airliners belong to the airport */ Ax.fly(dt, lit, on);
     Rs.lamps((x, y, z) => lit(x, y, z, cR, nt > 0.3 ? 26 : 14, 1.1));
     for (let i = li; i < LM; i++) Pl.lpos[(L0 + i) * 3 + 1] = -9999;
     if (on) {
