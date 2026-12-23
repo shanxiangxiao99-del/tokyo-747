@@ -97,7 +97,7 @@
       g.lineJoin = g.lineCap = 'round';
       CH.forEach((m, i) => {
         g.setTransform(px / 100, 0, 0, px / 100, i * w + p, p);
-        g.lineWidth = Math.max(13.5, 135 / px);
+        g.lineWidth = Math.max(14.5, 140 / px);
         g.stroke(GL[m]);
       });
       SP.set(k, (s = { q, w, h: q.height, p, px }));
@@ -253,7 +253,7 @@
         if (y < -132 || y > 138) continue;
         const w = d % 10 === 0 ? 52 : d % 5 === 0 ? 26 : 13;
         ln(g, [-w, y, w, y], W, 2.4);
-        if (d % 10 === 0) {
+        if (d % 10 === 0 && y > -116 && y < 124) {
           tx(g, Math.abs(d), -w - 8, y, 16, W, 'r');
           tx(g, Math.abs(d), w + 9, y, 16, W);
         }
@@ -452,7 +452,7 @@
         q = -Math.cos(a),
         m = ((d % 360) + 360) % 360;
       ln(g, [s * 230, q * 230, s * (m % 10 ? 222 : 215), q * (m % 10 ? 222 : 215)], W, 2.4);
-      if (m % 10 === 0) {
+      if (m % 10 === 0 && Math.abs(a) < 0.56) {
         g.save();
         g.translate(s * 200, q * 200);
         g.rotate(a);
@@ -928,13 +928,13 @@
       ca = Math.round(Math.min(8000, (D.alt || 0) * 0.2) / 100) * 100;
     tx(g, 'CAB ALT', 20, 496, 14, CN);
     tx(g, ca, 176, 496, 17, W, 'r');
-    tx(g, 'RATE', 200, 496, 14, CN);
-    tx(g, (D.vs < -200 ? '-' : '') + Math.round(Math.min(500, Math.abs(D.vs) * 0.12) / 50) * 50, 300, 496, 17, W, 'r');
+    tx(g, 'RATE', 216, 496, 14, CN);
+    tx(g, (D.vs < -200 ? '-' : '') + Math.round(Math.min(500, Math.abs(D.vs) * 0.12) / 50) * 50, 340, 496, 17, W, 'r');
     tx(g, 'LDG ALT', 20, 524, 14, CN);
     tx(g, '30', 160, 524, 17, W, 'r');
     tx(g, 'AUTO', 170, 525, 12, W);
-    tx(g, 'DELTA P', 200, 524, 14, CN);
-    tx(g, Math.min(8.9, (D.alt || 0) * 0.00031).toFixed(1), 322, 524, 17, W, 'r');
+    tx(g, 'DELTA P', 216, 524, 14, CN);
+    tx(g, Math.min(8.9, (D.alt || 0) * 0.00031).toFixed(1), 340, 524, 17, W, 'r');
     tx(g, 'DUCT', 20, 552, 14, CN);
     tx(g, D.eng.some((e) => e.on) ? '38' : '6', 102, 552, 17, D.eng.some((e) => e.on) ? W : AM, 'r');
     tx(g, 'PRESS', 112, 552, 14, CN);
@@ -944,8 +944,8 @@
     tx(g, 'KGS X 1000', 612, 526, 12, CN, 'r');
     tx(g, 'GR WT', 20, 586, 14, CN);
     tx(g, (201.6 + fu).toFixed(1), 146, 586, 17, W, 'r');
-    tx(g, 'SAT', 200, 586, 14, CN);
-    tx(g, (tat - 6 < 0 ? '-' : '+') + Math.abs(tat - Math.round((D.kt / 100) ** 2 * 1.1)) + '~C', 246, 586, 17, W);
+    tx(g, 'SAT', 216, 586, 14, CN);
+    tx(g, (tat - 6 < 0 ? '-' : '+') + Math.abs(tat - Math.round((D.kt / 100) ** 2 * 1.1)) + '~C', 262, 586, 17, W);
     tx(g, 'FUEL TEMP', 380, 586, 15, CN);
     tx(g, '+' + (12 - Math.round((D.alt || 0) / 6000)) + '~C', 612, 586, 18, W, 'r');
   };

@@ -163,6 +163,28 @@
       }
       /* cup holder in the front mat */
       Kt.turn(F(1.12, -0.28, -0.567), [[0.045, 0], [0.045, 0.005], [0.041, 0.007], [0.0385, 0.005], [0.037, 0.0012], [0, 0.0012]], 34, I.bk);
+      /* the wall below the windows: riveted plates */
+      for (const [p, q, z0] of [
+        [[1.12, -0.2, -1.13], [1.48, -0.19, -0.3], 0.4],
+        [[1.48, -0.19, -0.3], [1.58, -0.18, 0.62], 0.02],
+      ]) {
+        const a = V3(X + s * p[0], p[1], p[2]),
+          c = V3(X + s * q[0], q[1], q[2]),
+          n = V3(-s, 0, 0),
+          dn = V3(X + s * p[0] * 1.03, p[1] - 1.22, p[2]).sub(a).normalize(),
+          x = c.clone().sub(a),
+          l = x.length();
+        x.normalize();
+        n.crossVectors(x, dn);
+        if (n.x * -s < 0) n.negate();
+        const up = dn.clone().negate(),
+          rt = V3().crossVectors(up, n),
+          t0 = z0,
+          w = l * (1 - t0) - 0.03,
+          m = a.clone().addScaledVector(x, l * (t0 + (1 - t0) / 2)).addScaledVector(dn, 0.225);
+        const M = new THREE.Matrix4().makeBasis(rt, up, n).setPosition(m.addScaledVector(n, 0.002));
+        kick(M, w, 0.27, { d: 0.005 });
+      }
       /* doors and drawers of the console, towards the seat */
       for (const [z, w] of [[-0.6, 0.5], [-0.06, 0.52], [0.5, 0.56]]) {
         const M = at(X + s * 1.004, -0.99, z, 0, (-s * Math.PI) / 2, 0);

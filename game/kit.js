@@ -1050,6 +1050,10 @@ float kn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(k
     const t = (Kt.tex = new THREE.CanvasTexture(Kt.cv));
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 12;
+    /* the drawing has done its work once it is on the graphics card */
+    t.onUpdate = () => {
+      if (!Kt.keep) Kt.cv.width = Kt.cv.height = 1;
+    };
     const m = (Kt.mat = new THREE.MeshStandardMaterial({ map: t, vertexColors: !0, side: THREE.DoubleSide }));
     m.defines.KIT = 1;
     m.onBeforeCompile = (s) => {

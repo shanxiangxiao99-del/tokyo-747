@@ -637,8 +637,6 @@ irradiance*=wk;iblIrradiance*=wk;radiance*=clamp(wk,.06,1.);}`,
       /* the shelf beside the seat; what is let into it is in side.js */
       b.add(rb(0.56, 0.05, 1.9, 0.018, 5), '#665b4f', A(1.27, -0.6, 0.06));
       b.add(rb(0.05, 0.78, 1.86, 0.018, 3), '#4e453c', A(1.03, -1.0, 0.06));
-      /* armoured wall panels with their seams */
-      for (const z of [-0.62, -0.02, 0.58]) b.add(rb(0.006, 0.29, 0.54, 0.002, 1), '#61564b', A(1.487 + (z + 0.3) * 0.075, -0.415, z, 0, -0.1));
       /* reading lamp on a bendy neck */
       b.add(tube([[1.47, -0.23, 0.3], [1.44, -0.12, 0.27], [1.36, -0.04, 0.2], [1.26, -0.03, 0.12]].map((p) => [W(p[0]), p[1], p[2]]), 0.0062, 22, 8), '#17181a');
       b.add(cyl(0.014, 0.024, 0.045, 18), '#17181a', A(1.245, -0.037, 0.105, 0.5, 0, 0.9));

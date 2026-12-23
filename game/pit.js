@@ -25,7 +25,9 @@ const Pit = {};
  totalEmissiveRadiance*=texture2D(emissiveMap,gu).rgb*ok+(textureLod(emissiveMap,gc,2.6).rgb+textureLod(emissiveMap,gc,4.4).rgb)*.05;
  vec3 nR=normalize(uVR*normal),vd=normalize(vRl-uEy),r=reflect(vd,nR);float F=.018+.6*pow(1.-max(dot(-vd,nR),0.),5.),sm=kn(vRl*vec3(43.,31.,43.))*kn(vRl*vec3(170.,120.,170.)+4.);vec3 rc=vec3(0.);
  for(int i=0;i<8;i++){vec3 w=uWn[i].xyz,d=uWc[i]-vRl;float q=dot(r,w),t=dot(d,w)/(abs(q)<.02?.02:q);if(t>.05){vec3 h=r*t-d;float a=sqrt(uWn[i].w);rc+=uAc*smoothstep(1.15,.85,max(abs(h.y)/(a*.36),length(h.xz)/(a*.8)));}}
- totalEmissiveRadiance+=(rc*F*(.75+1.6*sm)+uAc*(.0016+.012*sm*sm))*.32;}`,
+ /* behind the crew: a light ceiling, a door, two dark seats */
+ {float t=(1.3-vRl.z)/max(r.z,.05);vec3 h=vRl+r*t;float sx=min(abs(h.x),abs(h.x-1.06)),c=mix(.16,.62,smoothstep(-.7,.5,h.y));c=mix(c,.95,(1.-smoothstep(.3,.36,abs(h.x-.53)))*.5);c*=1.-.75*(1.-smoothstep(.2,.32,sx))*(1.-smoothstep(-.05,.18,h.y));rc+=uAc*c*.42;}
+ totalEmissiveRadiance+=(rc*F*(.75+1.6*sm)+uAc*(.0016+.016*sm*sm))*.32;}`,
         );
     };
     m.customProgramCacheKey = () => 'scr';
