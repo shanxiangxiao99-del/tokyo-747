@@ -104,7 +104,7 @@ vec4 pane(vec2 p,vec2 hf,vec2 c,float s,float k,float el,float px,out vec2 tl){
  bool go=rc<R||far;if(tmp&&fr<.02+.05*h1(id+9.))go=false;
  float gone=go?step(tf,el):0.;
  /* a piece about to let go leans out first */if(go)tl+=(h2(id+8.)-.5)*.5*smoothstep(tf-.13,tf,el);
- float w=.0012+px*.62,wk=min(1.,.0035/w+.1),vis=h1(vec2(i+i2*.5,j+s+5.))<.62?1.:.35;
+ float w=.0009+px*.5,wk=min(1.,.0028/w+.12),vis=h1(vec2(i+i2*.5,j+s+5.))<.62?1.:.35;
  float ln=max(smoothstep(w*2.,w*.3,dr),max(smoothstep(w*2.,w*.3,dc)*vis,smoothstep(w*2.,w*.3,dd)*(h1(id+2.)<.5?1.:.25)*step(.12,rc)))*wk*on*(.25+.6*hc+.9*smoothstep(.35,.8,vn(p*7.+s)));
  float ed=smoothstep(R*2.+.2,R*1.2,rc)*step(rc*.03+.4,el)*step(.02,R)*smoothstep(.006+px,.001,min(dr,min(dc,dd)))*min(1.,.006/(px+.003))*(.3+1.1*vn(p*11.+s*2.));
  float fz=(fine?.55:.12*smoothstep(.35,.0,r))*on*(.6+.8*hc)+.5*smoothstep(.03+px,.0,r-.03)*on;
