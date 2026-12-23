@@ -315,7 +315,7 @@ const Du = { L: [], n: 0 };
       /* a building in the way: looked for with the whole body, a few times a second */
       let gx = 0;
       if ((fr + di) % 2 === 0 && P[1] > GY + 1.2) {
-        const q = City.hit(P[0], P[1], P[2]) || (Bd.L.length && Bd.where(P[0], P[1], P[2]));
+        const q = City.hit(P[0], P[1], P[2]) || (Bd.L.length && Bd.where(P[0], P[1], P[2])) || (Vs.nb && Br.at(P[0], P[1], P[2]));
         if (q) {
           const top = q.b ? q.b[4] : -99;
           if (top - P[1] < 2.2 && top > 0) d.top = top;

@@ -8,10 +8,11 @@ const Vs = {};
   /* where the famous ones stand: x, z, turn, height of their foot, circle kept clear */
   Vs.P0 = {
     castle: [-1500, -6100, Math.PI, 4, 92],
-    liberty: [2950, 5750, Math.PI + 0.25, 4, 0],
+    liberty: [2950, 5750, Math.PI + 0.25, 4, 92],
     colos: [-6400, -5000, 0.4, 4, 104],
     opera: [1530, 2738, Math.PI, 4, 118],
     clock: [1478, -5190, 0.32, 4, 40],
+    torii: [0, 0, 0, -0.9, 0],
     arch: [-1215, -4850, 0.1, 4, 62],
     twins: [-130, -2790, 0.5, 4, 104],
     wheel: [3420, 2150, 0.6, 4, 44],
@@ -92,9 +93,9 @@ const Vs = {};
       o.box(p.x, p.y + 0.2, p.z, 2.4, 1.2, 2.4, wa, '#26343c');
       o.beam(w(a, R, 0), w(a, R + 1.3, 0), 0.2, W);
       const q = w(m, R - 2.4, 0);
-      LT(q.x, q.y, q.z, cl, 7, 1.5);
+      LT(q.x, q.y, q.z, cl, 7, 1.5, 5);
       const u = w(a, R * 0.5, 0);
-      if (i % 2) LT(u.x, u.y, u.z, '#cfe6ff', 3, 1.1);
+      if (i % 2) LT(u.x, u.y, u.z, '#cfe6ff', 3, 1.1, 5);
     }
     o.beam(w(0, 0, -9), w(0, 0, 9), 3.4, '#c4c9cc');
     for (const v of [-1, 1])
@@ -115,6 +116,8 @@ const Vs = {};
   };
   Vs.keep = () => {
     for (const k in Vs.P0) if (Vs.P0[k][4]) City.keep.push([Vs.P0[k][0], Vs.P0[k][1], Vs.P0[k][4]]);
+    /* the concert hall looks out over the water */
+    City.keep.push([1590, 2880, 125], [1610, 2990, 90]);
     const [ax, az] = Vs.A,
       dx = Vs.B[0] - ax,
       dz = Vs.B[1] - az,
@@ -268,7 +271,7 @@ const Vs = {};
           o.beam(P(t, y, q * 12.3), P(t, y + 9, q * 12.3), 0.3, red2);
           o.beam(P(t, y + 9, q * 12.3), P(t, y + 9.3, q * 9.8), 0.24, red2);
           const p = P(t, y + 9, q * 9.7);
-          LT(p.x, p.y, p.z, '#ffb566', 4.4, 1.3);
+          LT(p.x, p.y, p.z, '#ffb566', 4.4, 1.3, 5);
         }
     }
     /* main cables and hangers */
@@ -284,7 +287,7 @@ const Vs = {};
         for (const e of [-0.45, 0.45]) o.beam(P(t + e, cy(t), q), P(t + e, yd(t) - 0.4, q), 0.17, red2);
         if (i % 3 === 0) {
           const p = P(t, cy(t) + 1, q);
-          LT(p.x, p.y, p.z, '#ffd2a0', 0.8, 0.6);
+          LT(p.x, p.y, p.z, '#ffd2a0', 0.8, 0.6, 5);
         }
       }
     }
@@ -603,6 +606,17 @@ const Vs = {};
       City.add(x, z, w, d, inn ? 11 + R() * 5 : 5.6 + R() * 2.4, a, R(), inn ? 1 : 0);
     }
     Vs.vil = L;
+    /* the red gate stands in the shallows south of the harbour, open to the sea */
+    for (let r = 2900; r > 300; r -= 4) {
+      const x = I.x + Math.cos(2.66) * r,
+        z = I.z + Math.sin(2.66) * r;
+      raw(x, z);
+      if (Q.m > -46) {
+        Vs.P0.torii.splice(0, 3, x, z, 2.66 + Math.PI / 2);
+        break;
+      }
+    }
+    Vs.isles(mask, MN);
   };
   /* forest and cherry groves, handed over with the garden trees of the city */
   Vs.grove = (out) => {
@@ -772,5 +786,185 @@ const Vs = {};
     St.reg(o.build('#ffd9a0', 0, 0.1), { fix: (q, m) => 0 });
     for (const [x, z] of Vs.vil) if (hashI(x | 0, z | 0, 5) < 0.35) LT(x + 7, 7.5, z + 7, '#ffbe78', 1.5, 0.8);
     Vs.bay = [sh[0], sh[1], ux, uz];
+  };
+  /* ---------- the famous ones: built from pieces (land.js), broken by break.js ---------- */
+  const FL = {
+    castle: [0.55, 0.42, 0.26],
+    liberty: [0.42, 0.52, 0.4],
+    colos: [0.62, 0.4, 0.18],
+    opera: [0.4, 0.46, 0.55],
+    clock: [0.62, 0.44, 0.2],
+    arch: [0.6, 0.45, 0.24],
+    torii: [0.6, 0.36, 0.2],
+  };
+  Vs.M = {};
+  Vs.load = async () => {
+    await Lm.ready();
+    for (const k in Vs.P0) {
+      if (!Lm.K[k]) continue;
+      Vs.M[k] = Lm.K[k].build();
+      await new Promise((r) => setTimeout(r));
+    }
+  };
+  /* model to map: a turns from x towards z */
+  const put = (q, x, z) => {
+    const c = Math.cos(q[2]),
+      s = Math.sin(q[2]);
+    return [q[0] + c * x - s * z, q[1] + s * x + c * z];
+  };
+  /* the island the statue stands on is land for whatever falls there */
+  Vs.isles = (mask, MN) => {
+    const q = Vs.P0.liberty,
+      k = 32768 / MN,
+      r = 79;
+    for (let j = Math.floor((q[1] - r - HX) / k); j <= (q[1] + r - HX) / k; j++)
+      for (let i = Math.floor((q[0] - r - HX) / k); i <= (q[0] + r - HX) / k; i++)
+        if (Math.hypot(HX + (i + 0.5) * k - q[0], HX + (j + 0.5) * k - q[1]) < r) mask[j * MN + i] = 2;
+  };
+  Vs.gardens = (out) => {
+    for (const k in Vs.M)
+      for (const [x, z, h, r] of Vs.M[k].trees || []) {
+        const p = put(Vs.P0[k], x, z);
+        out.push([p[0], p[1], h, r, hashI(x | 0, z | 0, 3) * (hashI(x | 0, z | 0, 4) < 0.3 ? 1 : 0.9) + (hashI(x | 0, z | 0, 5) < 0.3 ? 2 : 0)]);
+      }
+  };
+  /* lamps, and what they block of the sun */
+  Vs.marks = () => {
+    for (const k in Vs.M) {
+      const q = Vs.P0[k],
+        c = new THREE.Color();
+      for (const [x, y, z, r, g, b, s] of Lm.K[k].emit || []) {
+        const p = put(q, x, z);
+        Pl.LT(p[0], q[3] + y, p[1], '#' + c.setRGB(r, g, b).getHexString(), s * 3, 0.7 + s * 0.25, 5);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(Vs.M[k].far.p, 3));
+      const m = new THREE.Mesh(
+        g,
+        new THREE.ShaderMaterial({
+          vertexShader:
+            'varying float y;void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;y=p.y;gl_Position=vec4((p.x+16884.)/32768.*2.-1.,(p.z+16884.)/32768.*2.-1.,1.-2.*(y+20.)/720.,1.);}',
+          fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(max(y,0.),0.,0.,1.);}',
+          side: THREE.DoubleSide,
+        }),
+      );
+      m.position.set(q[0], q[3], q[1]);
+      m.rotation.y = -q[2];
+      m.updateMatrixWorld();
+      m.frustumCulled = !1;
+      City.hScene.add(m);
+    }
+  };
+  Vs.place = () => {
+    Vs.O = {};
+    for (const k in Vs.M) {
+      const q = Vs.P0[k],
+        f = FL[k] || FL.arch;
+      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, lod: k === 'liberty' ? 1300 : 900 }), {
+        x: q[0],
+        y: q[3],
+        z: q[1],
+        a: q[2],
+        id: k,
+        flood: { r: f[0], g: f[1], b: f[2] },
+      });
+      Vs.M[k].pieces = null;
+    }
+  };
+  /* ---------- the aircraft flies into one of them ---------- */
+  const CP = [
+    [[0, 0, -33], [0, 0.4, 14], 2.6, 'f'],
+    [[0, 0.8, 14], [0, 2, 36], 1.7, 'f'],
+    [[-3, -1.9, -2], [-16, -0.6, 5], 0.6, 'wiL'],
+    [[3, -1.9, -2], [16, -0.6, 5], 0.6, 'wiR'],
+    [[-16, -0.6, 5], [-32, 1.2, 16], 0.3, 'woL'],
+    [[16, -0.6, 5], [32, 1.2, 16], 0.3, 'woR'],
+    [[0, 3, 30], [0, 13, 37], 0.4, 'fin'],
+    [[-2, 1.7, 33], [-10.5, 2.7, 36], 0.3, 'stL'],
+    [[2, 1.7, 33], [10.5, 2.7, 36], 0.3, 'stR'],
+    [[-21.2, -3.6, -1], [-21.2, -3.6, 4], 1.1, 'e1'],
+    [[21.2, -3.6, -1], [21.2, -3.6, 4], 1.1, 'e4'],
+    [[-11.9, -4.6, -7], [-11.9, -4.6, -1], 1.1, 'e2'],
+    [[11.9, -4.6, -7], [11.9, -4.6, -1], 1.1, 'e3'],
+  ].map((c) => ({ a: V3(...c[0]), b: V3(...c[1]), r: c[2], k: c[3] }));
+  const pa = V3(),
+    pb = V3(),
+    pc = V3(),
+    pr = V3(),
+    pu = V3();
+  Vs.nb = 0;
+  Vs.step = (dt) => {
+    if (!Br.L.length || !(dt > 0)) return;
+    const w = S.alive ? S.pos : (Wr.focus ? Wr.focus(pc) || pc : S.pos);
+    Vs.nb = Br.near(w.x, w.z, 190).length;
+    if (!Vs.nb || !S.alive) return;
+    let low = 1e9;
+    for (const o of Br.near(S.pos.x, S.pos.z, 46)) low = Math.min(low, S.pos.y - 34 - o.cy - o.cr);
+    if (low > 0) return;
+    const n = Math.max(1, Math.ceil((S.V * dt) / 1.4));
+    for (let i = n - 1; i >= 0; i--)
+      for (const c of CP) {
+        if (c.k !== 'f' && !Jet.parts[c.k].userData.on) continue;
+        pa.copy(c.a).applyQuaternion(S.q).add(S.pos).addScaledVector(S.vel, (-dt * i) / n);
+        pb.copy(c.b).applyQuaternion(S.q).add(S.pos).addScaledVector(S.vel, (-dt * i) / n);
+        const m = Math.ceil(pa.distanceTo(pb) / 2);
+        pr.copy(S.R || pr.set(1, 0, 0).applyQuaternion(S.q));
+        pu.set(0, 1, 0).applyQuaternion(S.q);
+        for (let j = 0; j <= m; j++)
+          for (let e = 0; e < 5; e++) {
+            pc.lerpVectors(pa, pb, j / m);
+            if (e) pc.addScaledVector(e < 3 ? pr : pu, e & 1 ? c.r : -c.r);
+            const q = Br.at(pc.x, pc.y, pc.z);
+            if (!q) continue;
+            const o = q.o,
+              ms = o.K.m[q.i] * o.s ** 3,
+              pt = pc.clone(),
+              nr = V3(q.nx, q.ny, q.nz);
+            if (nr.dot(S.vel) > 0) nr.negate();
+            Br.hit(o, pt, c.k === 'f' ? 4.6 : c.k[0] === 'w' ? 3 : 2.2, S.vel.clone(), 1);
+            Bl.shake = Math.max(Bl.shake || 0, 0.8);
+            const H = c.k === 'f' ? Jet.parts.fusF.userData : null;
+            if (H && ms < 2600 && H.hp > 0.3) {
+              H.hp -= 0.16 + ms * 3e-5;
+              S.vel.multiplyScalar(0.98);
+              S.shake = 1;
+              S.graze(pt, nr, S.vel, S.V, 0);
+            } else if (H) {
+              S.wreckNow(pt, nr, S.V, 'bld');
+              return;
+            } else {
+              S.lose(c.k, pt, nr, S.vel.clone());
+              S.w.y += clamp(-c.a.x / 30, -1, 1) * -0.3;
+              S.vel.multiplyScalar(0.95);
+              S.shake = 1.2;
+            }
+            return;
+          }
+      }
+  };
+  /* a piece of the wreck strikes one: true as long as something is still in the way */
+  Vs.strike = (p, b, h) => {
+    const q = Br.at(p.x, p.y, p.z);
+    if (!q) return !1;
+    const sp = b.v.length(),
+      o = q.o,
+      i = q.i;
+    h.n.set(q.nx, q.ny, q.nz);
+    if (h.n.dot(b.v) > 0) h.n.negate();
+    h.pen = 0.45;
+    h.wall = 1;
+    if (sp > 7 && !(G.t - (b.bt ?? -9) < 0.045)) {
+      b.bt = G.t;
+      const M = Wr.asm(b),
+        k = Br.hit(o, p.clone(), clamp(0.9 + Math.cbrt(M) * 0.07, 1.2, 4.6), b.v.clone(), 0.85);
+      if (k) {
+        const f = Math.min(0.3, (k * o.K.m[i] * o.s ** 3 * 0.4) / (M + 2e4));
+        b.v.multiplyScalar(1 - f);
+        b.w.add(pc.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(sp * 0.03));
+        for (const j of Wr.J) if (j.on && (j.a === b || j.b === b) && Math.random() < 0.5) j.d += 0.1 + sp * 0.0012;
+        return !!Br.at(p.x, p.y, p.z);
+      }
+    }
+    return !0;
   };
 }

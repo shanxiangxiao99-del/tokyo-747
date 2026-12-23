@@ -1672,6 +1672,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
     Lv.blast(p, r);
     St.blast(p, r, pw);
     Tw.blast(p, r, pw);
+    Br.blast(p, r * 0.8, clamp(pw / 60, 0.2, 1));
     G.folk?.blast(p, r, pw);
   };
   G.onThud = (p, v, m, r) => {

@@ -466,7 +466,8 @@
     G.setSky(skyI);
     Pl.before();
     Pl.terminals();
-    const [tr] = await Promise.all([City.load(bar), Surfaces.load(), Cab.load(), Fk.load()]);
+    const [tr] = await Promise.all([City.load(bar), Surfaces.load(), Cab.load(), Fk.load(), Lm.ready()]);
+    await Vs.load();
     City.build(tr);
     bar(0.7);
     await new Promise((r) => setTimeout(r));
@@ -525,6 +526,8 @@
     Gd.init(R);
     Ct.init();
     St.init();
+    Br.init();
+    Vs.place();
     Sk.init();
     Ar.init();
     Lv.init();
@@ -651,6 +654,7 @@
     Gd.reset();
     St.reset();
     Tw.reset();
+    Br.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
     Tb.reset();
@@ -733,6 +737,7 @@
     Gd.reset();
     St.reset();
     Tw.reset();
+    Br.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
     Jet.root.visible = !0;
@@ -1071,6 +1076,7 @@
     Gd.reset();
     St.reset();
     Tw.reset();
+    Br.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
     S.bodies.length = 0;
@@ -2189,7 +2195,7 @@
     Dir.i = 4;
     angs();
   };
-  const solid = (x, y, z) => y < City.ground(x, z) || !!(City.hit(x, y, z) || (Bd.L.length && Bd.where(x, y, z)));
+  const solid = (x, y, z) => y < City.ground(x, z) || !!(City.hit(x, y, z) || (Bd.L.length && Bd.where(x, y, z)) || Br.at(x, y, z));
   /* what is under the pointer: a piece of the aircraft, a wall, the ground */
   const under = (mx, my) => {
     cam.updateMatrixWorld();
@@ -3600,6 +3606,8 @@
       Bd.step(dt);
       St.step(dt);
       Tw.step(dt);
+      Vs.step(dt);
+      Br.step(dt);
       Str.step(dt);
       Cars.step(dt);
       Sh.step(dt);
@@ -3755,6 +3763,7 @@
     Ar.in = Eye.on || Wk.on || camI === 1 || camI === 2 ? 1 : 0;
     Ar.step(still() ? 0 : rdt * ts, mode !== 'menu' && mode !== 'load' && game !== 'test');
     Du.draw();
+    Br.draw();
     if (S.alive) {
       Jet.root.updateMatrix();
       Jet.root.matrixWorld.copy(Jet.root.matrix);

@@ -1240,6 +1240,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       }
     }
     hitR.wall = 0;
+    if (Vs.nb && Vs.strike(p, b, hitR)) return !0;
     if (p.y > GY + 0.2) {
       if (Bd.strike(p, b, hitR)) return !0;
       if (hitR.pulp) {

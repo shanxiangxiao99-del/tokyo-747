@@ -2102,6 +2102,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     City.trees = [];
     let nt = 0;
     Vs.grove(City.gard);
+    Vs.gardens(City.gard);
     for (const [x, z, h, r, sd] of City.gard) {
       const a = ((x - HX) / CH) | 0,
         b = ((z - HX) / CH) | 0;

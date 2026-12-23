@@ -999,6 +999,11 @@ const Sh = { k: {}, L: [] };
                 b.vx *= -0.25;
                 b.vz *= -0.25;
               }
+            } else if (Vs.nb && Br.at(b.x, b.y, b.z)) {
+              b.x = ox;
+              b.z = oz;
+              b.vx *= -0.25;
+              b.vz *= -0.25;
             }
           }
           if (g === GY) g = b.g0 ?? GY;
