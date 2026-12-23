@@ -1,0 +1,983 @@
+/* The airport, modelled on Los Angeles: two very long runways, the terminals between them, taxiways, aprons, roads, and all
+   that stands and moves there. It has axes of its own: a metres along 34, b metres to the right of it; a = 0 is abeam the
+   beginning of 34L, b = 0 half way between the two long runways. */
+const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
+{
+  const R34R = Pl.RW[0],
+    R34L = Pl.RW[1],
+    ux = R34R.ux,
+    uz = R34R.uz,
+    rx = -uz,
+    rz = ux,
+    HB = ((R34R.a[0] - R34L.a[0]) * rx + (R34R.a[1] - R34L.a[1]) * rz) / 2,
+    OX = R34L.a[0] + rx * HB,
+    OZ = R34L.a[1] + rz * HB,
+    ANG = Math.atan2(uz, ux);
+  const W = (Ax.W = (a, b) => [OX + ux * a + rx * b, OZ + uz * a + rz * b]),
+    LC = (Ax.L = (x, z) => [(x - OX) * ux + (z - OZ) * uz, (x - OX) * rx + (z - OZ) * rz]);
+  Ax.ang = ANG;
+  /* ================= land: the runways grew by a kilometre, so the islands had to ================= */
+  const ISL = [
+    [3100, 540, 3100, 1036, 3860, 1036, 3965, 940, 3965, 700, 3830, 540],
+    [3200, -1130, 4330, -1130, 4560, -1040, 4560, -610, 3350, -610],
+  ];
+  const inRing = (r, x, z) => {
+    let c = !1;
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+      if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c;
+    return c;
+  };
+  /* called while the city loads, before anything is built on the map: d the outlines, m the land classes, N its width */
+  Ax.land = (d, m, N) => {
+    const world = (r) => {
+        const o = [];
+        for (let i = 0; i < r.length; i += 2) o.push(...W(r[i], r[i + 1]));
+        return o;
+      },
+      fill = (r) => {
+        let x0 = 1e9,
+          x1 = -1e9,
+          z0 = 1e9,
+          z1 = -1e9;
+        for (let i = 0; i < r.length; i += 2) {
+          x0 = Math.min(x0, r[i]);
+          x1 = Math.max(x1, r[i]);
+          z0 = Math.min(z0, r[i + 1]);
+          z1 = Math.max(z1, r[i + 1]);
+        }
+        const k = HS / N,
+          f = (v) => clamp(Math.floor((v - HX) / k), 0, N - 1);
+        for (let j = f(z0); j <= f(z1); j++)
+          for (let i = f(x0); i <= f(x1); i++)
+            if (inRing(r, HX + (i + 0.5) * k, HX + (j + 0.5) * k)) m[j * N + i] = 3;
+      };
+    /* the island off the far end of 34L belongs to the field now: nothing tall may stand there */
+    const [kx, kz] = W(4300, -760),
+      kei = d.land.find((g) => inRing(g[0], kx, kz));
+    if (kei) {
+      fill(kei[0]);
+      d.airport.push(kei);
+    }
+    for (const r of ISL) {
+      const w = world(r);
+      fill(w);
+      d.land.push([w]);
+      d.airport.push([w]);
+    }
+    /* a clear lane for the approach lights where 16L comes in over the next island */
+    for (let a = 4240; a < 4560; a += 50) City.keep.push([...W(a, HB), 46]);
+  };
+  /* ================= the drawing: everything paved or painted, twelve numbers each, sorted into cells for the shader ================= */
+  const Q = [],
+    K = { tx: 0, ap: 1, ln: 2, rd: 3, hd: 4, tt: 5, st: 6, pk: 7, ht: 8, lp: 9, pt: 10, sh: 11 },
+    P2 = Math.PI / 2;
+  const seg = (k, a0, b0, a1, b1, hw, c = [], s0 = 0) => {
+    const l = Math.hypot(a1 - a0, b1 - b0) || 1;
+    Q.push([a0, b0, (a1 - a0) / l, (b1 - b0) / l, l, hw, K[k], s0, c[0] || 0, c[1] || 0, c[2] || 0, c[3] || 0]);
+    return Q.length - 1;
+  };
+  /* sg 1: turns right. am: direction from the centre to the middle of the arc */
+  const arc = (k, ca, cb, R, am, L, sg, hw, c = []) => {
+    Q.push([ca, cb, Math.cos(am), Math.sin(am), L, hw, K[k] + 50, sg * R, c[0] || 0, c[1] || 0, c[2] || 0, c[3] || 0]);
+    return Q.length - 1;
+  };
+  /* a line through corner points, its corners rounded: straight pieces and arcs. R: one radius or one for each corner */
+  const lane = (Ax.lane = (p, R = 50) => {
+    const o = [];
+    let q = p[0];
+    for (let i = 1; i < p.length; i++) {
+      let e = p[i],
+        nx = null;
+      if (i < p.length - 1) {
+        const r = Array.isArray(R) ? R[i - 1] : R,
+          l0 = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]),
+          l1 = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]),
+          d0 = [(p[i][0] - p[i - 1][0]) / l0, (p[i][1] - p[i - 1][1]) / l0],
+          d1 = [(p[i + 1][0] - p[i][0]) / l1, (p[i + 1][1] - p[i][1]) / l1],
+          cr = d0[0] * d1[1] - d0[1] * d1[0],
+          an = Math.atan2(cr, d0[0] * d1[0] + d0[1] * d1[1]);
+        if (Math.abs(an) > 0.01) {
+          const t = Math.min(r * Math.tan(Math.abs(an) / 2), l0 * 0.98, l1 * 0.98),
+            rr = t / Math.tan(Math.abs(an) / 2),
+            sg = Math.sign(an);
+          e = [p[i][0] - d0[0] * t, p[i][1] - d0[1] * t];
+          const ca = e[0] - d0[1] * rr * sg,
+            cb = e[1] + d0[0] * rr * sg,
+            a0 = Math.atan2(e[1] - cb, e[0] - ca);
+          nx = { arc: 1, ca, cb, R: rr, am: a0 + an / 2, a0, L: Math.abs(an) * rr, sg };
+          const n1 = [p[i][0] + d1[0] * t, p[i][1] + d1[1] * t];
+          nx.e = n1;
+        }
+      }
+      const L = Math.hypot(e[0] - q[0], e[1] - q[1]);
+      if (L > 0.05) o.push({ a0: q[0], b0: q[1], a1: e[0], b1: e[1], L });
+      if (nx) o.push(nx);
+      q = nx ? nx.e : e;
+    }
+    return o;
+  });
+  const draw = (k, L, hw, c) => {
+    for (const g of L)
+      if (g.arc) arc(k, g.ca, g.cb, g.R, g.am, g.L, g.sg, hw, c);
+      else seg(k, g.a0, g.b0, g.a1, g.b1, hw, c);
+  };
+  /* the same line as points every few metres: x, z, heading, distance so far */
+  const walk = (Ax.walk = (p, R = 50, step = 5) => {
+    const o = [];
+    let s = 0;
+    const put = (a, b) => {
+      const n = o.length;
+      if (n) {
+        const d = Math.hypot(a - o[n - 1][0], b - o[n - 1][1]);
+        if (d < 0.05) return;
+        s += d;
+      }
+      o.push([a, b, s]);
+    };
+    for (const g of lane(p, R)) {
+      const n = Math.max(1, Math.ceil(g.L / (g.arc ? step : step * 4)));
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        if (g.arc) {
+          const q = g.a0 + (g.sg * g.L * t) / g.R;
+          put(g.ca + Math.cos(q) * g.R, g.cb + Math.sin(q) * g.R);
+        } else put(mix(g.a0, g.a1, t), mix(g.b0, g.b1, t));
+      }
+    }
+    const X = new Float32Array(o.length * 3);
+    o.forEach((q, i) => {
+      const w = W(q[0], q[1]);
+      X[i * 3] = w[0];
+      X[i * 3 + 1] = w[1];
+      X[i * 3 + 2] = q[2];
+    });
+    return { X, n: o.length, L: s, ab: o };
+  });
+  /* ================= plan ================= */
+  const HW = 15,
+    TE = 669,
+    TD = 574, /* parallels beside 34R */
+    TB = -669,
+    TC = -574, /* beside 34L */
+    TA = -1029, /* the far side of 34L: cargo */
+    A0 = LC(...R34R.a)[0],
+    A1 = A0 + R34R.L,
+    L1 = R34L.L,
+    XR = Pl.RW[2],
+    X0 = LC(...XR.a),
+    X1 = LC(...XR.b),
+    xl = Math.hypot(X1[0] - X0[0], X1[1] - X0[1]),
+    xa = (X1[0] - X0[0]) / xl,
+    xb = (X1[1] - X0[1]) / xl,
+    YR = Pl.RW[3],
+    Y0 = LC(...YR.a),
+    Y1 = LC(...YR.b),
+    yl = Math.hypot(Y1[0] - Y0[0], Y1[1] - Y0[1]),
+    ya = (Y1[0] - Y0[0]) / yl,
+    yb = (Y1[1] - Y0[1]) / yl;
+  /* piers: name, side, where; the alleys between them have a taxilane down the middle */
+  const PIER = (Ax.PIER = [
+      ['1', 1, 560],
+      ['2', 1, 840],
+      ['3', 1, 1120],
+      ['7', -1, 470],
+      ['6', -1, 730],
+      ['5', -1, 990],
+      ['4', -1, 1250],
+    ]),
+    ALLEY = [
+      [1, 400],
+      [1, 700],
+      [1, 980],
+      [1, 1290],
+      [1, 1420],
+      [-1, 330],
+      [-1, 600],
+      [-1, 860],
+      [-1, 1120],
+      [-1, 1420],
+    ],
+    BI = [1590, 1640, 430], /* the international concourse: a from, a to, half length */
+    MS = [1964, 2006, 430]; /* the midfield concourse */
+  Ax.BI = BI;
+  Ax.MS = MS;
+  const ways = (Ax.ways = {});
+  const tw = (n, p, R, c) => {
+    draw('tx', lane(p, R), HW, c);
+    (ways[n] ??= []).push({ p, R });
+  };
+  /* quarter circles where two taxiways cross: q lists the corners as signs of a and b */
+  const J = (a, b, q, R = 50, c) => {
+    for (const [s, t] of q) draw('tx', lane([[a + s * (R + 1), b], [a, b], [a, b + t * (R + 1)]], R), 13.5, c);
+  };
+  const PP = [1, 1],
+    PM = [1, -1],
+    MP = [-1, 1],
+    MM = [-1, -1],
+    X4 = [PP, PM, MP, MM];
+  /* a holding point: the stopping line across a taxiway, the enhanced centre line that announces it, the red runway name and the
+     letter of the taxiway beside it. (a, b) the line, (da, db) the way to the runway */
+  const HOLDS = (Ax.holds = []);
+  const text = [], /* [string, big] -> rectangle in the atlas, filled in below */
+    txt = (s, a, b, da, db, h, col, big = 0, wk = 1) => {
+      text.push({ s, a, b, da, db, h, col, big, wk });
+    };
+  const hold = (n, a, b, da, db, rw, r) => {
+    seg('hd', a - da * 48, b - db * 48, a + da * 4, b + db * 4, HW);
+    /* right of the line: the letter; left: the runway, white on red */
+    txt(rw, a - da * 6.5 + db * 7.6, b - db * 6.5 - da * 7.6, da, db, 3.7, 3);
+    txt(n, a - da * 6.5 - db * 7.6, b - db * 6.5 + da * 7.6, da, db, 3.7, 4);
+    HOLDS.push({ n, a, b, da, db, rw, r });
+  };
+  const N34 = '34R-16L',
+    N4L = '34L-16R',
+    N04 = '4-22',
+    N05 = '5-23';
+  /* taxiways that run with the runways */
+  const D1 = 3300;
+  tw('E', [[A0 + 18, TE], [A1 - 18, TE]]);
+  tw('D', [[A0 + 18, TD], [D1, TD]]);
+  tw('B', [[18, TB], [L1 - 18, TB]]);
+  tw('C', [[18, TC], [3230, TC], [3400, TB], [3560, TB]], 150);
+  tw('A', [[18, TA], [2782, TA]]);
+  /* ends of the runways: two ways in at each, so that they can queue side by side */
+  const ent = (n, a, b, t, r, rw, far) => {
+    /* n name, a where, b runway, t the taxiways it joins (nearest first), far: 1 at the end with small a */
+    const s = Math.sign(b - t[0]),
+      f = far ? 1 : -1;
+    tw(n, [[a, b], [a, t.at(-1)]]);
+    draw('tx', lane([[a, b - s * 71], [a, b], [a + f * 71, b]], 70), 13.5, [1]);
+    if (t[0] !== TA) for (const q of t) J(a, q, q === t.at(-1) ? [[f, s]] : [[f, s], [f, -s]]);
+    else J(a, t[0], [[f, s]]);
+    hold(n, a, b - s * 95, 0, s, rw, r);
+  };
+  ent('E1', A0 + 18, HB, [TE, TD], 0, N34, 1);
+  ent('E2', A0 + 150, HB, [TE, TD], 0, N34, 1);
+  ent('E9', A1 - 150, HB, [TE], 0, N34, 0);
+  ent('E10', A1 - 18, HB, [TE], 0, N34, 0);
+  ent('B1', 18, -HB, [TB, TC], 1, N4L, 1);
+  ent('B2', 150, -HB, [TB, TC], 1, N4L, 1);
+  ent('B9', L1 - 150, -HB, [TB], 1, N4L, 0);
+  ent('B10', L1 - 18, -HB, [TB], 1, N4L, 0);
+  ent('A1', 18, -HB, [TA], 1, N4L, 1);
+  ent('A2', 150, -HB, [TA], 1, N4L, 1);
+  /* the corners where the outer parallels begin */
+  /* exits at speed: they leave the runway at thirty degrees */
+  const T30 = 180 / Math.tan(30 * DEG),
+    ret = (n, a, f, b, t, r, rw) => {
+      const s = Math.sign(b - t),
+        p = [[a - f * 161, b], [a, b], [a + f * T30, t], [a + f * (T30 + 81), t]],
+        R = [600, 300];
+      draw('tx', lane(p, R), HW, [1]);
+      (ways[n] ??= []).push({ p, R });
+      const h = a + (f * 95) / Math.tan(30 * DEG),
+        c = Math.cos(30 * DEG);
+      hold(n, h, b - s * 95, -f * c, s * 0.5, rw, r);
+      Ax.exits.push({ n, r, f, a, b, p, R });
+    };
+  ret('E3', 1000, 1, HB, TE, 0, N34);
+  ret('E4', 1500, -1, HB, TE, 0, N34);
+  ret('E5', 1600, 1, HB, TE, 0, N34);
+  ret('E6', 2100, -1, HB, TE, 0, N34);
+  ret('E7', 2200, 1, HB, TE, 0, N34);
+  ret('E8', 2700, -1, HB, TE, 0, N34);
+  ret('B3', 1450, 1, -HB, TB, 1, N4L);
+  ret('B4', 1400, -1, -HB, TB, 1, N4L);
+  ret('B5', 2050, 1, -HB, TB, 1, N4L);
+  ret('B6', 2000, -1, -HB, TB, 1, N4L);
+  ret('B7', 2600, -1, -HB, TB, 1, N4L);
+  ret('B8', 3150, 1, -HB, TB, 1, N4L);
+  ret('A3', 1650, -1, -HB, TA, 1, N4L);
+  ret('A4', 1750, 1, -HB, TA, 1, N4L);
+  /* across the field, and between the pairs of parallels */
+  for (const [n, a] of [
+    ['R', 1762],
+    ['P', 1842],
+    ['S', 2130],
+    ['T', 2225],
+  ]) {
+    tw(n, [[a, TB], [a, TE]]);
+    const l = n === 'R' || n === 'S' ? [MP, MM] : [PP, PM];
+    J(a, TD, l.concat([[-l[0][0], 1]]), 45);
+    J(a, TC, l.concat([[-l[0][0], -1]]), 45);
+    J(a, TE, [[l[0][0], -1], [-l[0][0], -1]], 45);
+    J(a, TB, [[l[0][0], 1], [-l[0][0], 1]], 45);
+  }
+  for (const [a, s] of [
+    [400, 1],
+    [1290, 1],
+    [330, -1],
+    [1120, -1],
+  ]) {
+    const p = s > 0 ? TD : TC,
+      q = s > 0 ? TE : TB;
+    tw(s > 0 ? 'E' : 'B', [[a, p], [a, q]]);
+    J(a, p, [[1, s], [-1, s]], 45);
+    J(a, q, [[1, -s], [-1, -s]], 45);
+  }
+  /* the crosswind runways */
+  const T22 = [X1[0] - xa * 18, X1[1] - xb * 18],
+    T04 = [X0[0] + xa * 18, X0[1] + xb * 18],
+    F0 = [T04[0] - xb * 150, T04[1] + xa * 150],
+    G0 = [T22[0] + xb * -150, T22[1] + xa * 150],
+    T05 = [Y0[0] + ya * 18, Y0[1] + yb * 18],
+    H0 = [T05[0] + yb * 180, T05[1] - ya * 180];
+  tw('G', [T22, G0, [G0[0], TD]], 55);
+  J(G0[0], TD, [MM], 50);
+  hold('G', T22[0] - xb * 95, T22[1] + xa * 95, xb, -xa, N04, 2);
+  tw('F', [[2560, TA], [2617, TA], F0, T04], [60, 50]);
+  hold('F', T04[0] - xb * 95, T04[1] + xa * 95, xb, -xa, N04, 2);
+  hold('A5', 2782 - 95 / xb, TA, 1, 0, N04, 2);
+  for (const [b, n] of [
+    [TB, 'B'],
+    [TC, 'C'],
+  ]) {
+    const a = X0[0] + ((b - X0[1]) / xb) * xa;
+    for (const f of [-1, 1]) hold(n, a + (f * 95) / xb, b, -f, 0, N04, 2);
+  }
+  const HP = [[A0 + 18, TD], [-800, TD], [-1080, 350], [H0[0] + (ya / yb) * (350 - H0[1]), 350], H0, T05],
+    HR = [90, 90, 70, 60];
+  tw('H', HP, HR);
+  hold('H', T05[0] + yb * 95, T05[1] - ya * 95, -yb, ya, N05, 3);
+  /* aprons */
+  const ap = (a0, a1, b0, b1, c) => seg('ap', a0, (b0 + b1) / 2, a1, (b0 + b1) / 2, Math.abs(b1 - b0) / 2, c);
+  ap(300, BI[0] + 4, 208, TD - 12);
+  ap(170, BI[0] + 4, TC + 12, -208);
+  ap(BI[0] - 4, 2100, TC + 12, TD - 12);
+  ap(2255, 2420, -520, 130); /* hangars */
+  ap(240, 1960, TA - 140, TA - 14); /* cargo */
+  ap(2030, 2170, TA - 74, TA - 12, [1]); /* fire station */
+  /* yellow lines into the alleys, bent into the parallel taxiway both ways */
+  const ln = (p, R, c) => draw('ln', lane(p, R), 0.15, c);
+  for (const [s, a] of ALLEY) {
+    const t = s > 0 ? TD : TC;
+    for (const f of [-1, 1]) ln([[a + f * 56, t], [a, t], [a, s * 252]], 55);
+  }
+  /* ---------- stands: a, b where the nose wheel stops, (da, db) the way the nose points ---------- */
+  const STD = (Ax.stands = []);
+  const stand = (n, a, b, da, db, w, from, o = {}) => {
+    const L = w ? 72 : 44,
+      hw = w ? 36 : 21,
+      i = STD.length;
+    seg('st', a - da * (L + 6), b - db * (L + 6), a + da * 7, b + db * 7, hw, [w, i * 0.37, L]);
+    if (from) ln(from.p, from.R);
+    txt(n, a - da * (L - 4) - db * 4.2, b - db * (L - 4) + da * 4.2, da, db, w ? 3 : 2.4, 4);
+    const [x, z] = W(a, b);
+    STD.push({ n, a, b, da, db, w, L, hw, x, z, h: (Math.atan2(ux * da + rx * db, -(uz * da + rz * db)) / DEG + 360) % 360, used: 0, ...o });
+  };
+  for (const [n, s, a] of PIER) {
+    let k = +n * 10;
+    for (let i = 0; i < 4; i++)
+      for (const f of [-1, 1]) {
+        const b = s * (251 + i * 43),
+          al = ALLEY.filter((q) => q[0] === s).reduce((p, q) => (Math.sign(q[1] - a) === f && Math.abs(q[1] - a) < Math.abs(p - a) ? q[1] : p), a + f * 999),
+          nose = a + f * 23;
+        stand('' + k++, nose, b, -f, 0, 0, { p: [[al, b + s * 40], [al, b], [nose, b]], R: 34 }, { pier: n, al });
+      }
+    /* round the head of the pier */
+    for (const g of [-72, -24, 24, 72]) {
+      const c = Math.cos(g * DEG),
+        q = Math.sin(g * DEG),
+        r = 49,
+        t = s > 0 ? TD : TC,
+        P = [a + q * r, s * (430 + c * r)],
+        far = Math.abs(g) > 50 ? 62 : (Math.abs(t) - Math.abs(P[1])) / c;
+      const e = [P[0] + q * far, P[1] + s * c * far];
+      stand(n + 'ABCD'[(g + 72) / 48], P[0], P[1], -q, -s * c, 0, {
+        p: Math.abs(g) > 50 ? [P, e, [e[0], t]] : [P, e, [e[0] + Math.sign(q) * 60, t]],
+        R: 34,
+      }, { pier: n, head: 1 });
+    }
+  }
+  for (let k = -5; k <= 5; k++) {
+    const b = k * 74;
+    stand('B' + (30 + (k + 5) * 2), BI[1] + 7, b, -1, 0, 1, { p: [[1762, b + 60], [1762, b], [BI[1] + 7, b]], R: 45 }, { pier: 'B' });
+    stand('M' + (10 + (k + 5) * 2), MS[0] - 7, b, 1, 0, 1, { p: [[1842, b + 60], [1842, b], [MS[0] - 7, b]], R: 45 }, { pier: 'M' });
+    stand('M' + (11 + (k + 5) * 2), MS[1] + 7, b, -1, 0, 1, { p: [[2130, b + 60], [2130, b], [MS[1] + 7, b]], R: 40 }, { pier: 'M' });
+    if (Math.abs(k) > 3)
+      stand('B' + (31 + (k + 5) * 2), BI[0] - 7, b, 1, 0, 1, { p: [[1420, b - Math.sign(b) * 60], [1420, b], [BI[0] - 7, b]], R: 45 }, { pier: 'B' });
+  }
+  for (let i = 0; i < 20; i++)
+    stand('' + (300 + i), 300 + i * 82, TA - 126, 0, -1, 1, { p: [[300 + i * 82 + 60, TA], [300 + i * 82, TA], [300 + i * 82, TA - 126]], R: 50 }, { pier: 'K' });
+  /* the player's: a wide stand of the international concourse, kept free */
+  const MY = STD.find((s) => s.n === 'B46');
+  MY.mine = 1;
+  {
+    /* the nose wheel is 25.2 m ahead of the aircraft's origin */
+    const [x, z] = W(MY.a - MY.da * 25.2, MY.b - MY.db * 25.2);
+    Ax.stand.push({ n: MY.n, x, z, h: MY.h, a: MY.a, b: MY.b });
+  }
+  /* ================= roads and lots ================= */
+  const rd = (p, R, hw, c) => draw('rd', lane(p, R), hw, c),
+    pt = (a0, a1, b0, b1, c, s0 = 0) => seg('pt', a0, (b0 + b1) / 2, a1, (b0 + b1) / 2, Math.abs(b1 - b0) / 2, c, s0);
+  const ROAD = (Ax.ROAD = {
+    /* the horseshoe in front of the terminals, one way */
+    loop: [[232, 34], [330, 60], [420, 152], [1440, 152], [1440, -152], [420, -152], [330, -60], [232, -34]],
+    loopR: [90, 90, 74, 74, 90, 90],
+    /* the avenue from the city: along the river, round the end of 34L, then up the middle */
+    ave: [[-1160, 0], [236, 0]],
+    in: [[2290, -2880], [2100, -2530], [1640, -2270], [1080, -1915], [240, -1525], [-100, -1470], [-420, -1330], [-420, -14]],
+    /* behind the cargo sheds */
+    cargo: [[-20, -1492], [260, -1330], [1960, -1330], [2100, -1240], [2260, -1240]],
+  });
+  /* the ground between the arms of the horseshoe, and under the front of the terminals */
+  pt(262, 1500, -210, 210, [2]);
+  rd(ROAD.in, [90, 90, 90, 90, 90, 90, 60], 10, [1, 2, 2]);
+  rd(ROAD.cargo, [80, 80, 60, 60], 4.5, [0]);
+  /* lots along the avenue: hire cars, long stays */
+  const LOTS = (Ax.LOTS = [
+    [-1000, -470, 118, 292],
+    [-370, 60, 118, 292],
+    [-1000, -470, -330, -118],
+    [-370, 20, -330, -118],
+  ]);
+  for (const [a0, a1, b0, b1] of LOTS) {
+    pt(a0 - 9, a1 + 9, b0 - 9, b1 + 9, [3]);
+    seg('pk', a0, (b0 + b1) / 2, a1, (b0 + b1) / 2, (b1 - b0) / 2, [a0 * 0.01]);
+  }
+  /* forecourts of the hotels */
+  for (const s of [-1, 1]) for (const [a0, a1] of [[-1000, -470], [-370, 60]]) pt(a0 - 9, a1 + 9, s * 21, s * 109, [2]);
+  for (const s of [-1, 1]) for (const a of [-1006, -464, -376, 66]) rd([[a, s * 20], [a, s * 300]], 30, 4.5, [0]);
+  rd(ROAD.ave, 0, 19, [1, 4, 4]);
+  pt(-439, -401, -19, 19, [0]);
+  rd(ROAD.loop, ROAD.loopR, 9.5, [2, 5]);
+  /* staff roads on the aprons, painted only */
+  for (const s of [-1, 1]) {
+    rd([[s > 0 ? 330 : 200, s * 228], [1578, s * 228]], 0, 4.2, [3]);
+    rd([[s > 0 ? 330 : 200, s * 536], [2090, s * 536]], 0, 4.2, [3]);
+    for (const a of s > 0 ? [420, 830, 1330] : [350, 740, 1000]) void a;
+  }
+  for (const a of [1727, 2093]) rd([[a, -532], [a, 532]], 0, 4.2, [3]);
+  rd([[300, TA - 40], [1950, TA - 40]], 0, 4.2, [3]);
+  /* patches where slabs were renewed */
+  {
+    const R = RNG(77);
+    for (let i = 0; i < 90; i++) {
+      const s = [TE, TD, TB, TC, TA][(R() * 5) | 0],
+        a = mix(60, 2400, R()),
+        n = 1 + ((R() * 3) | 0),
+        a0 = Math.round(a / 7.5) * 7.5,
+        b0 = s + (((R() * 4) | 0) - 2) * 7.5;
+      pt(a0, a0 + 7.5 * n, b0, b0 + 7.5, [R() < 0.6 ? 1 : 0]);
+    }
+    /* grates of the drains in the grass between runway and taxiway */
+    for (let a = -500; a < 4200; a += 95)
+      for (const [b, q0, q1] of [
+        [HB - 88, A0, A1],
+        [HB + 74, A0, A1],
+        [-HB + 88, 0, L1],
+        [-HB - 88, 0, 2600],
+        [(TE + TD) / 2, A0, D1],
+        [(TB + TC) / 2, 0, 3200],
+      ])
+        if (a > q0 + 40 && a < q1 - 40) pt(a - 1.6, a + 1.6, b - 1.6, b + 1.6, [4]);
+  }
+  /* ================= the ground ================= */
+  let ATL = null;
+  /* words painted on the pavement: one row of cells for each height, red channel only. The numbers of the runways are drawn after the pattern of the real ones */
+  const DG = {
+    0: 'M5 1.3Q8.7 1.3 8.7 6V24Q8.7 28.7 5 28.7Q1.3 28.7 1.3 24V6Q1.3 1.3 5 1.3Z',
+    1: 'M1.8 7.6L5.8 2V30',
+    2: 'M1.3 9.5V6Q1.3 1.3 5 1.3Q8.7 1.3 8.7 6V10.5Q8.7 13.5 1.9 28.7H10',
+    3: 'M1.3 8.5V6Q1.3 1.3 5 1.3Q8.7 1.3 8.7 6V10Q8.7 14.4 3.6 14.4Q8.7 14.4 8.7 19V24Q8.7 28.7 5 28.7Q1.3 28.7 1.3 24V21.5',
+    4: 'M7 30V2.4L1.6 20.2H10',
+    5: 'M9.4 1.3H1.6V13.4Q3 11.6 5.2 11.6Q8.7 11.6 8.7 16.5V23.5Q8.7 28.7 5 28.7Q1.3 28.7 1.3 24V22',
+    6: 'M8.6 8V6Q8.6 1.3 5 1.3Q1.3 1.3 1.3 6V24Q1.3 28.7 5 28.7Q8.7 28.7 8.7 24V18Q8.7 13.4 5 13.4Q1.3 13.4 1.3 18',
+    L: 'M1.3 0V28.7H9.8',
+    R: 'M1.3 30V1.3H5Q8.7 1.3 8.7 5.5V10.5Q8.7 14.7 5 14.7H1.3M5 14.7L8.8 30',
+  };
+  const atlas = () => {
+    const c = document.createElement('canvas'),
+      n = (c.width = c.height = 2048),
+      g = c.getContext('2d', { willReadFrequently: !0 }),
+      at = {};
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, n, n);
+    g.strokeStyle = g.fillStyle = '#fff';
+    let x = 6,
+      y = 6;
+    Object.keys(DG).forEach((k) => {
+      g.save();
+      g.translate(x, y);
+      g.scale(12, 12);
+      g.lineWidth = 2.6;
+      g.stroke(new Path2D(DG[k]));
+      g.restore();
+      at['#' + k] = [x / n, y / n, (x + 120) / n, (y + 360) / n, 120 / 360];
+      x += 140;
+    });
+    x = 6;
+    y = 380;
+    g.font = '700 60px Arial, sans-serif';
+    g.textBaseline = 'alphabetic';
+    for (const t of new Set([...text.map((q) => (q.big ? 0 : q.s)), ...SIGNW])) {
+      if (!t) continue;
+      const w = Math.ceil(g.measureText(t).width) + 14;
+      if (x + w > n - 6) {
+        x = 6;
+        y += 62;
+      }
+      g.fillText(t, x + 7, y + 51);
+      at[t] = [x / n, y / n, (x + w) / n, (y + 58) / n, w / 58];
+      x += w + 6;
+    }
+    ATL = at;
+    const d = g.getImageData(0, 0, n, n).data,
+      r = new Uint8Array(n * n);
+    for (let i = 0; i < r.length; i++) r[i] = d[i * 4];
+    const t = new THREE.DataTexture(r, n, n, THREE.RedFormat);
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = !0;
+    t.anisotropy = 8;
+    t.needsUpdate = !0;
+    return t;
+  };
+  Ax.word_ = (s) => ATL[s];
+  /* words for the lit signs beside the taxiways join the same sheet */
+  const SIGNW = new Set();
+  /* cells of 32 m, each with its own short list; a primitive is entered wherever its reach touches */
+  const CL = 32,
+    CA = -2380,
+    CB = -3060,
+    NA = 234,
+    NB = 178;
+  const table = () => {
+    const at = atlas();
+    for (const t of text) {
+      const r = ATL[t.big ? '#' + t.s : t.s],
+        h = t.h / 2,
+        w = h * r[4] * t.wk;
+      /* v runs down the sheet, the word upward from its foot */
+      Q.push([t.a, t.b, t.da, t.db, w, h, K.tt, t.col, r[0], r[3], r[2], r[1]]);
+    }
+    const cell = Array.from({ length: NA * NB }, () => []),
+      half = CL * 0.7072;
+    Q.forEach((q, i) => {
+      const [a, b, da, db, L, hw, kk] = q,
+        ar = kk > 49,
+        k = ar ? kk - 50 : kk,
+        rc =
+          k === K.tx ? hw + 15 : k === K.ap ? hw + 15 : k === K.lp ? hw : k === K.sh ? 96 : k === K.tt ? Math.hypot(L, hw) : k === K.rd ? hw + 2.5 : hw + 0.8;
+      const P = [];
+      if (ar) {
+        const R = Math.abs(q[7]),
+          n = Math.max(1, Math.ceil(L / 24)),
+          m = Math.atan2(db, da);
+        for (let j = 0; j <= n; j++) {
+          const t = m + ((j / n - 0.5) * L) / R;
+          P.push([a + Math.cos(t) * R, b + Math.sin(t) * R]);
+        }
+      } else if (k === K.lp || k === K.sh || k === K.tt) P.push([a, b], [a, b]);
+      else P.push([a, b], [a + da * L, b + db * L]);
+      const seen = new Set(),
+        ends = k === K.tx || k === K.ap ? 15 : 1;
+      for (let j = 0; j < P.length - 1; j++) {
+        const [p, r] = [P[j], P[j + 1]],
+          l = Math.hypot(r[0] - p[0], r[1] - p[1]),
+          ex = l > 0.01 ? [(r[0] - p[0]) / l, (r[1] - p[1]) / l] : [1, 0],
+          i0 = Math.floor((Math.min(p[0], r[0]) - rc - CA) / CL),
+          i1 = Math.floor((Math.max(p[0], r[0]) + rc - CA) / CL),
+          j0 = Math.floor((Math.min(p[1], r[1]) - rc - CB) / CL),
+          j1 = Math.floor((Math.max(p[1], r[1]) + rc - CB) / CL);
+        for (let v = Math.max(0, j0); v <= Math.min(NB - 1, j1); v++)
+          for (let u = Math.max(0, i0); u <= Math.min(NA - 1, i1); u++) {
+            const key = v * NA + u;
+            if (seen.has(key)) continue;
+            const x = CA + (u + 0.5) * CL - p[0],
+              z = CB + (v + 0.5) * CL - p[1],
+              s = x * ex[0] + z * ex[1],
+              t = -x * ex[1] + z * ex[0],
+              round = k === K.lp || k === K.sh || k === K.tt;
+            const h = CL * 0.5 * (Math.abs(ex[0]) + Math.abs(ex[1]));
+            if (round ? Math.hypot(x, z) > rc + half : s < -ends - h || s > l + ends + h || Math.abs(t) > rc + h) continue;
+            seen.add(key);
+            cell[key].push(i);
+          }
+      }
+    });
+    const n = cell.reduce((s, c) => s + c.length, 0),
+      TW = 1536,
+      TH = Math.ceil((n * 3) / TW),
+      D = new Float32Array(TW * TH * 4),
+      C = new Float32Array(NA * NB * 2);
+    let o = 0,
+      mx = 0;
+    Ax.slot = Q.map(() => []);
+    cell.forEach((c, k) => {
+      C[k * 2] = o;
+      C[k * 2 + 1] = c.length;
+      mx = Math.max(mx, c.length);
+      for (const i of c) {
+        D.set(Q[i], o * 12);
+        if (Q[i][6] === K.sh) Ax.slot[i].push(o);
+        o++;
+      }
+    });
+    const tx = (d, w, h, f) => {
+      const t = new THREE.DataTexture(d, w, h, f, THREE.FloatType);
+      t.needsUpdate = !0;
+      return t;
+    };
+    Ax.stat = { prims: Q.length, entries: n, most: mx };
+    return { tAt: { value: at }, tAx: { value: tx(D, TW, TH, THREE.RGBAFormat) }, tAc: { value: tx(C, NA, NB, THREE.RGFormat) } };
+  };
+  const gfs = () =>
+    City.shaders.VCOM +
+    Surfaces.glsl +
+    `uniform sampler2D tGd,tAx,tAc,tAt;uniform vec4 uAo,uR[4],uRd[4],uJ[16];uniform float uPix;
+vec2 Jx,Jy;
+/* width of a pixel measured along n */
+float fw(vec2 n){return max(length(vec2(dot(Jx,n),dot(Jy,n))),1e-3);}
+float bx(float d,float h,float w){return clamp((h+w*.5-abs(d))/w,0.,1.)*min(1.,2.*h/w);}
+float pul(float x,float w,float a){a=max(a,1e-4);float l=x-.5*a,h=x+.5*a;return clamp((floor(h)*w+min(fract(h),w)-floor(l)*w-min(fract(l),w))/a,0.,1.);}
+/* l metres on out of every p */
+float ds(float s,float p,float l,float w){return pul(s/p,l/p,w/p);}
+float N2(vec2 u,vec2 a,vec2 b){return textureGrad(tN2,u*.0078125,a*.0078125,b*.0078125).r;}
+/* an airliner from above, sixty metres long, nose at +33: distance to its outline */
+float jet(vec2 p){p.y=abs(p.y);float f=length(vec2(max(abs(p.x-1.)-29.,0.),p.y))-2.9;
+ vec2 w=vec2(p.x-3.+p.y*.6,p.y);float g=max(abs(w.x)-mix(5.2,1.4,clamp(p.y/31.,0.,1.)),p.y-31.);
+ vec2 h=vec2(p.x+25.+p.y*.7,p.y);g=min(g,max(abs(h.x)-mix(2.9,1.2,clamp(p.y/11.,0.,1.)),p.y-11.));
+ g=min(g,max(abs(p.x-6.5)-3.4,abs(p.y-9.6)-1.6));return min(f,g);}
+#ifdef TK_SURFACE
+vec4 sm(sampler2D t,vec2 u,vec2 a,vec2 b,float span,float px){float f=1.-smoothstep(.2,1.8,px);if(f<=0.)return vec4(1.,0.,0.,.85);vec4 m=textureGrad(t,u/span,a/span,b/span);return vec4(1.+(m.r*(255./128.)-1.)*f,(m.gb-vec2(128./255.))*2.*f,mix(.85,m.a,f));}
+#endif
+void main(){
+ vec2 p=vP.xz;float dst=0.;if(uGd.w>.5){vec2 gq=(p-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;dst=gk.b;}}
+ vec3 V=vP-uCam,up=vec3(0.,1.,0.),em=vec3(0.);float D=length(V);V/=D;
+ /* the pixel on the ground is an ellipse: long away from the eye, narrow across */
+ vec2 vd=normalize(V.xz+1e-5);float fp=D*uPix,gr=max(-V.y,.012);vec2 Wx=vec2(-vd.y,vd.x)*fp,Wy=vd*fp/gr;float px=fp/sqrt(gr);gL=log2(px);
+ vec2 ax=uAo.zw,ay=vec2(-ax.y,ax.x),o=p-uAo.xy,q=vec2(dot(o,ax),dot(o,ay));Jx=vec2(dot(Wx,ax),dot(Wx,ay));Jy=vec2(dot(Wy,ax),dot(Wy,ay));
+ float wa=fw(vec2(1.,0.)),wb=fw(vec2(0.,1.)),near=1.-smoothstep(.05,.5,px);
+ float dU=1e3,wU=px,asf=0.,cl=0.,cr=0.,cb=0.,wl=0.,rl=0.,rk=0.,dk=1.,wear=0.,occ=1.,shd=1.,grass=0.;vec2 sc=q,sw=vec2(wa,wb);vec3 ro=vec3(0.),nl=vec3(0.);vec4 tx=vec4(0.);float txr=0.;
+ float mid=FB(p,.03),big=FB(p,.004),n1=FB(p,.31),n2=VN(p,2.1);
+ vec2 so=vec2(dot(uSun.xz,ax),dot(uSun.xz,ay))/max(uSun.y,.17);
+ vec2 ce=(q-vec2(${CA}.,${CB}.))/${CL}.;int c0=0,cn=0;if(ce.x>0.&&ce.y>0.&&ce.x<${NA}.&&ce.y<${NB}.){vec2 cd=texelFetch(tAc,ivec2(ce),0).rg;c0=int(cd.x);cn=int(cd.y);}
+ for(int k=uZ;k<cn;k++){
+  int i=(c0+k)*3;ivec2 u=ivec2(i%1536,i/1536);vec4 A=texelFetch(tAx,u,0),B=texelFetch(tAx,u+ivec2(1,0),0),C=texelFetch(tAx,u+ivec2(2,0),0);
+  float kd=B.z,s,t;vec2 r=q-A.xy,e=A.zw;bool cv=kd>49.;
+  if(cv){kd-=50.;float l=length(r),g=sign(B.w),R=abs(B.w);vec2 h=r/max(l,.01);s=g*R*atan(e.x*h.y-e.y*h.x,dot(e,h))+B.x*.5;t=(R-l)*g;e=vec2(-h.y,h.x)*g;}
+  else{s=dot(r,e);t=dot(r,vec2(-e.y,e.x));}
+  float ws=fw(e),wt=fw(vec2(-e.y,e.x)),ex=max(-s,s-B.x),ey=abs(t)-B.y,sd=ex>0.&&ey>0.?length(vec2(ex,ey)):max(ex,ey),w=ex>ey?ws:wt,in1=clamp(.5-sd/w,0.,1.),on=clamp(.5-ex/ws,0.,1.);
+  if(kd<.5){/* taxiway */
+   if(sd<dU){dU=sd;wU=w;asf=C.y;if(cv){sc=q;sw=vec2(wa,wb);}else{sc=vec2(s,t);sw=vec2(ws,wt);}}
+   if(C.w<.5&&ey<0.){float y=bx(t,.15,wt)*on;cl=max(cl,y);if(C.x>.5)cr=max(cr,y);cb=max(cb,bx(t,.34,wt)*on);}
+   wear=max(wear,on*(exp(-t*t/5.)*.7+exp(-pow((abs(t)-5.4)/1.6,2.))));
+  }else if(kd<1.5){if(sd<dU){dU=sd;wU=w;sc=q;sw=vec2(wa,wb);asf=C.x;}}
+  else if(kd<2.5){float y=bx(t,B.y,wt)*on*(C.y>0.?ds(s,C.y,C.z,ws):1.);if(C.x<.5){cl=max(cl,y);cb=max(cb,bx(t,B.y+.19,wt)*on);}else if(C.x<1.5)wl=max(wl,y);else rl=max(rl,y);}
+  else if(kd<3.5){/* road. x: 0 staff road, 1 avenue, 2 one way, 3 only painted on the apron, 4 along the fence; y: lanes a side, z: half the median */
+   float at=abs(t),h=B.y;
+   if(C.x>2.5&&C.x<3.5){wl=max(wl,on*(bx(at-h+.35,.1,wt)*ds(s,1.2,.6,ws)+bx(at-h+.12,.1,wt)*ds(s+.6,1.2,.6,ws)+bx(t,.07,wt)*ds(s,7.,3.,ws)));}
+   else if(sd<1.5){vec3 c=vec3(.074,.075,.078)*(.8+.42*n1);float m=0.,y=0.;
+    c*=1.-.16*exp(-pow((abs(fract((at-C.z)/3.55)-.5)-.25)*9.,2.))*step(C.x,2.5);
+    if(C.x<.5){m=bx(at-h+.3,.07,wt);y=bx(t,.08,wt)*ds(s,9.,4.5,ws);}
+    else if(C.x<1.5){for(int j=uZ;j<4;j++)if(float(j)+1.<C.y)m=max(m,bx(at-C.z-.5-3.5*float(j+1),.075,wt)*ds(s,12.,3.6,ws));m=max(m,bx(at-h+.45,.075,wt));y=bx(at-C.z-.3,.075,wt);}
+    else if(C.x<2.5){for(int j=uZ;j<5;j++)if(float(j)<C.y)m=max(m,bx(t+h-.5-3.6*float(j),.075,wt)*(j==0?1.:ds(s,12.,3.6,ws)));}
+    c=mix(c,vec3(.6),m*.85);c=mix(c,vec3(.56,.4,.05),y*.85);
+    if(C.x>.5&&C.x<1.5){float md=clamp(.5-(at-C.z)/wt,0.,1.);c=mix(c,mix(vec3(.42,.41,.385),mix(vec3(.06,.1,.028),vec3(.12,.165,.045),n1)*(.7+.6*n2),clamp((C.z-.35-at)/wt+.5,0.,1.)),md);}
+    ro=mix(ro,c,in1);rk+=(1.-rk)*in1;
+    /* kerb */if(C.x<2.5){float kb=bx(sd-.2,.2,w)*on*(C.x<.5?0.:1.);ro=mix(ro,vec3(.46,.45,.425),kb);rk+=(1.-rk)*kb;}}}
+  else if(kd<4.5){/* holding point: two solid lines, two broken ones, and the dashes beside the centre line that announce them */
+   float x=s-48.,si=clamp(.5-ey/wt,0.,1.);float y=bx(x,.15,ws)+bx(x-.6,.15,ws)+(bx(x-1.2,.15,ws)+bx(x-1.8,.15,ws))*ds(t,1.8,.9,wt);cl=max(cl,min(y,1.)*si);cb=max(cb,bx(x-.9,1.25,ws)*si);
+   float z=bx(abs(t)-.42,.075,wt)*ds(s,3.65,2.74,ws)*step(1.,s)*step(s,46.5);cl=max(cl,z);cb=max(cb,bx(t,.66,wt)*step(1.,s)*step(s,46.5));}
+  else if(kd<5.5){if(abs(t)<B.x+.7&&abs(s)<B.y+.5){vec2 pe=vec2(-e.y,e.x),k2=vec2((C.z-C.x)/(2.*B.x),(C.w-C.y)/(2.*B.y)),uv=vec2(mix(C.x,C.z,t/B.x*.5+.5),mix(C.y,C.w,s/B.y*.5+.5)),gx=vec2(dot(Jx,pe),dot(Jx,e))*k2,gy=vec2(dot(Jy,pe),dot(Jy,e))*k2;
+    float g=abs(t)<B.x&&abs(s)<B.y?textureGrad(tAt,uv,gx,gy).r:0.,tf=max(length(gx),length(gy))*2048.;g=mix(smoothstep(.34,.66,g),g,clamp(tf,0.,1.));
+    float m=mod(B.w,10.),bg=m>2.5?bx(t,B.x+.5,wt)*bx(s,B.y+.3,ws):0.;vec3 bc=m>3.5?vec3(.018):vec3(.4,.022,.02),fc=m<.5||(m>2.5&&m<3.5)?vec3(.68):vec3(.68,.47,.045);
+    vec4 c=vec4(mix(bc,fc,g),max(bg,g));tx=vec4(mix(tx.rgb,c.rgb,c.a),tx.a+(1.-tx.a)*c.a);if(B.w>9.5)txr=1.;}}
+  else if(kd<6.5){/* stand. x 1: wide body, z: length of the aircraft */
+   float x=s-B.x+7.,L=C.z,at=abs(t),h=B.y;float y=bx(t,.15,wt)*clamp(.5-x/ws,0.,1.)*on;for(int j=uZ;j<4;j++)y=max(y,bx(x+2.3*float(j),.11,ws)*bx(t,1.25,wt));cl=max(cl,y);cb=max(cb,bx(t,.34,wt)*step(x,.3)*on);
+   float in2=step(-L-3.,x)*step(x,5.6);rl=max(rl,bx(at-h+1.,.1,wt)*in2);rl=max(rl,bx(x-5.5,.1,ws)*step(at,h-1.));
+   wl=max(wl,max(bx(at-h*.52,.07,wt),bx(at-h+2.4,.07,wt))*step(-15.,x)*step(x,4.));wl=max(wl,(bx(x+15.,.07,ws)+bx(x-4.,.07,ws)+bx(x+5.5,.07,ws))*step(h*.52,at)*step(at,h-2.4));
+   rl=max(rl,ds(x+t,2.6,.22,max(ws,wt))*step(-h*.46,t)*step(t,-3.4)*step(-9.,x)*step(x,4.8)*.9);
+   vec2 g=vec2(x+L*.43,at-L*.155);float ho=length(g);dk*=1.-.55*smoothstep(.75,.6,ho)*near;
+   dk*=1.-.5*clamp(exp(-dot(g,g)/30.)*smoothstep(.42,.75,n1)+exp(-(x+L*.08)*(x+L*.08)/8.-t*t/3.)*.5*smoothstep(.35,.7,n2)+exp(-pow(x+L*.46,2.)/26.-t*t/40.)*smoothstep(.45,.75,n1),0.,1.);
+   wear=max(wear,exp(-t*t/3.)*.5*step(x,0.));}
+  else if(kd<7.5){/* car park */if(sd<w){float v=t+B.y,f=fract(v/17.)*17.,row=f<5.2?0.:f>11.8?1.:2.,ii=floor(s/2.7),fs=(fract(s/2.7)-.5)*2.7;vec3 c=vec3(.095,.096,.1)*(.76+.5*n1);
+    float m=row<1.5?bx(abs(fs)-1.35,.055,ws):0.;c=mix(c,vec3(.55),m*.85);c*=1.-.4*smoothstep(.6,.8,FB(p+31.,.6))*step(row,1.5);
+    float id=ii+floor(v/17.)*61.+row*17.,h=h1(vec2(id,C.x*97.));if(row<1.5&&h<.78&&px>.14){float cv2=bx(fs,.9,ws)*bx(row<.5?f-2.7:f-14.3,2.2,wt),k3=h1(vec2(id,3.7));vec3 cc=k3<.34?vec3(.6):k3<.58?vec3(.035):k3<.78?vec3(.26):k3<.88?vec3(.3,.03,.03):vec3(.05,.1,.27);cc=mix(cc,vec3(.03),bx(row<.5?f-2.5:f-14.1,1.2,wt)*bx(fs,.72,ws)*.6);c=mix(c,cc,cv2);}
+    ro=mix(ro,c,in1);rk+=(1.-rk)*in1;}}
+  else if(kd<8.5){float m=C.x<.5?ds(t,1.2,.6,wt):ds(s+t,3.,.35,max(ws,wt));m*=in1;if(C.x<1.5)wl=max(wl,m);else rl=max(rl,m);}
+  else if(kd<9.5){float d2=dot(r,r)/(B.y*B.y);if(d2<1.){d2=1.-d2;nl+=C.xyz*d2*d2*d2;}}
+  else if(kd<10.5){if(in1>0.){vec3 c;
+    if(C.x<.5)c=vec3(.078,.079,.082)*(.8+.42*n1);else if(C.x<1.5)c=vec3(.36,.352,.33)*(.86+.3*n1);
+    else if(C.x<2.5){vec2 g=s*vec2(1.,0.)+t*vec2(0.,1.);c=vec3(.25,.243,.228)*(.8+.4*n1);c*=1.-.3*max(bx(fract(g.x/3.)*3.-1.5,.02,ws),bx(fract(g.y/3.)*3.-1.5,.02,wt));}
+    else if(C.x<3.5){c=mix(vec3(.05,.088,.022),vec3(.105,.155,.042),n1)*(.62+.8*n2);}
+    else{float g=max(bx(abs(s-1.6)-1.45,.16,ws),bx(abs(t)-1.45,.16,wt));c=mix(vec3(.03)+.1*pul(t/.12,.45,wt/.12),vec3(.38,.37,.35),g);}
+    ro=mix(ro,c,in1);rk+=(1.-rk)*in1;}}
+  else{/* shadow of a parked aircraft: soft underneath, sharp towards the light */
+   vec2 j=vec2(s,t)/C.x,sl=vec2(dot(so,e),dot(so,vec2(-e.y,e.x)))/C.x;occ*=1.-.62*exp(-max(jet(j),0.)/2.4);
+   float d=min(jet(j+sl*4.*C.x),min(length(vec2(max(abs(j.x+sl.x*7.*C.x-1.)-28.,0.),j.y+sl.y*7.*C.x))-2.6,max(abs(j.x+26.+sl.x*11.*C.x)-3.6,abs(j.y+sl.y*11.*C.x)-max(.5,abs(sl.y)*4.*C.x))))*C.x;shd=min(shd,clamp(.5+d/max(w,.25),0.,1.));}
+ }
+ for(int i=uZ;i<16;i++){vec4 g=uJ[i];if(g.w==0.)continue;vec2 r=q-g.xy;if(dot(r,r)>9000.)continue;vec2 e=vec2(cos(g.z),sin(g.z));float k=abs(g.w);vec2 j=vec2(dot(r,e),dot(r,vec2(-e.y,e.x)))/k,sl=vec2(dot(so,e),dot(so,vec2(-e.y,e.x)));occ*=1.-.62*exp(-max(jet(j),0.)/2.4);float d=min(jet(j+sl*4.),length(vec2(max(abs(j.x+sl.x*7.-1.)-28.,0.),j.y+sl.y*7.))-2.6)*k;shd=min(shd,clamp(.5+d/max(px,.25),0.,1.));}
+ /* ---- runways: 34L over its cross runway ---- */
+ float ra=0.,dR=1e3,gloss=0.;vec3 rc=vec3(0.);
+ for(int i=uZ;i<4;i++){int j=3-i;vec2 u=uR[j].zw,k=p-uR[j].xy,n=vec2(-u.y,u.x);float s=dot(k,u),t=dot(k,n),L=uRd[j].x,H=uRd[j].y,as=abs(s),at=abs(t);dR=min(dR,max(at-H-10.5,as-L-92.));if(as>L+100.||at>H+14.)continue;
+  vec2 Sx=vec2(dot(Wx,u),dot(Wx,n)),Sy=vec2(dot(Wy,u),dot(Wy,n));float ws=max(length(vec2(Sx.x,Sy.x)),1e-3),wt=max(length(vec2(Sx.y,Sy.y)),1e-3),fr=L-as,co=uRd[j].z;
+  float full=clamp(.5-(at-H)/wt,0.,1.),in1=clamp(.5-(at-H-10.5)/wt,0.,1.)*clamp(.5-(as-L-92.)/ws,0.,1.),body=full*clamp(.5+fr/ws,0.,1.);
+  /* shoulder and overrun */vec3 r=vec3(.07,.069,.067)*(.8+.4*n1);
+  vec2 g=vec2(s,t)/7.5,id=floor(g);float h=h1(id+uRd[j].w),fd=smoothstep(5.,1.5,px);
+  vec3 rs=mix(vec3(.088,.088,.09)*(.84+.3*mid)*(1.+.1*fd*(h1(vec2(floor(t/6.),floor(s/180.)))-.5)),vec3(.262,.255,.238)*(.86+.26*mid)*(1.+fd*(.2*(h-.5)-.22*step(.965,h)+.16*step(h,.03))),co);
+  float jn=max(bx((fract(g.x)-.5)*7.5,.011,ws)*co,bx((fract(g.y)-.5)*7.5,.011,wt));jn=max(bx(abs(fract(g.x+.5)-.5)*7.5,.02,ws)*co,bx(abs(fract(g.y+.5)-.5)*7.5,.02,wt));rs*=1.-.45*jn;
+  rs*=1.-.12*pul(s/.038,.3,ws/.038)*smoothstep(.03,.008,ws);
+  /* rubber: a broad black smear where they touch, single streaks, and a worn path all along */
+  float e2=s<0.?1.:.55,z=(fr-470.)/330.,q1=N2(vec2(s*.05,t*5.),vec2(Sx.x*.05,Sx.y*5.),vec2(Sy.x*.05,Sy.y*5.)),q2=N2(vec2(s*.011+3.7,t*2.1),vec2(Sx.x*.011,Sx.y*2.1),vec2(Sy.x*.011,Sy.y*2.1)),q3=N2(vec2(s*.021+9.,t*11.),vec2(Sx.x*.021,Sx.y*11.),vec2(Sy.x*.021,Sy.y*11.));
+  float la=exp(-pow((at-5.4)/3.5,2.)),rb=exp(-z*z)*la*e2*(.45+.95*q1)+.55*exp(-pow((fr-620.)/520.,2.))*exp(-pow((at-5.)/6.,2.))*e2*smoothstep(.55,.86,q2);
+  rb+=.6*smoothstep(.72,.9,q3)*exp(-pow((fr-560.)/420.,2.))*exp(-at*at/90.)*near;rb+=.13*exp(-pow((at-5.4)/2.2,2.))+.1*exp(-t*t/3.);rb*=.8+.4*q2;
+  /* now and then it is washed off */rb*=1.-.3*step(.5,h1(vec2(floor(fr/70.),j)))*step(200.,fr)*step(fr,700.)*co;
+  rs=mix(rs,vec3(.02,.02,.021),clamp(rb,0.,.86)*body);
+  float m=0.,b=0.;
+#define MK(d1,h_,d2,k2) {m=max(m,bx(d1,h_,ws)*bx(d2,k2,wt));b=max(b,bx(d1,h_+.22,ws)*bx(d2,k2+.22,wt));}
+  if(fr>-1.){
+   MK(0.,1e4,at-H+.75,.45)
+   if(at<1.2){float d=ds(fr-120.,50.,30.,ws)*step(118.,fr);m=max(m,bx(t,.45,wt)*d);b=max(b,bx(t,.67,wt)*d);}
+   if(fr>4.&&fr<54.&&at<29.8){float f=(fract((at-1.75)/3.5)-.25)*3.5;if(at>1.6)MK(fr-29.,22.8,f,.875)}
+   if(fr>120.&&fr<1100.){MK(fr-430.,30.,at-13.5,4.5)
+    for(int k=uZ;k<7;k++){if(k==2)continue;float o1=150.*float(k+1)+11.,nb=k<2?3.:k<5?2.:1.;if(abs(fr-o1)<13.)for(int v=uZ;v<3;v++)if(float(v)<nb)MK(fr-o1,11.4,at-11.9-3.3*float(v),.9)}}}
+  float wr=(.6+.4*smoothstep(.25,.6,FB(p,.5)))*(1.-.6*clamp(rb,0.,1.));
+  rs=mix(rs,vec3(.03),b*co*.8*(1.-m));rs=mix(rs,vec3(.66,.655,.63),m*wr);
+  r=mix(r,rs,full*step(-.5,fr));
+  /* the overrun may not be used: yellow arrowheads */if(fr<0.){r=mix(vec3(.066,.066,.067)*(.82+.36*n1),r,1.-full);r=mix(r,vec3(.56,.4,.04),full*bx((abs(fract((-fr-at)/30.)-.5)-.5)*30.,.45,length(vec2(ws,wt)))*step(-90.,fr)*(.6+.4*n1)*.9);r=mix(r,vec3(.6),full*bx(fr+.8,.6,ws));}
+  if(fr>-1.&&fr<112.&&at<H-1.4)cr=0.;rc=mix(rc,r,in1);ra+=(1.-ra)*in1;gloss=max(gloss,rb*body);}
+ /* ---- put together, from the grass up ---- */
+ float e=min(dU-12.,dR);vec3 a;float pav=clamp(.5-e/max(wU,px*.7),0.,1.);
+#ifdef TK_SURFACE
+ vec2 mp=vec2(p.x,-p.y),ga=vec2(Wx.x,-Wx.y),gb=vec2(Wy.x,-Wy.y);vec4 tar=sm(tAsphalt,mp,ga,gb,6.,px),slab=sm(tConcrete,mp,ga,gb,7.5,px),mi=vec4(1.,0.,0.,.85);
+#endif
+ if(pav<1.){/* grass: tufts, straw where it is dry, the bands of the mower, bare earth along the edge */
+  float dry=FB(p+vec2(310.,90.),.0075)*.7+FB(p,.05)*.3,g3=VN(p.yx+13.,6.3),g4=VN(p+vec2(5.,71.),17.),tf=n1*.42+n2*.26+g3*.2+g4*.12;
+  a=mix(vec3(.084,.108,.036),vec3(.158,.17,.064),mid);a=mix(a,vec3(.285,.238,.132),smoothstep(.43,.66,dry+(n1-.5)*.2)*.75);
+  a*=.965+.07*pul(q.y/13.,.5,wb/13.);a*=.93+.14*big;
+  a=mix(a,mix(vec3(.05,.07,.02),vec3(.23,.215,.105),smoothstep(.3,.72,tf)),.45*near);a*=mix(1.,.45+1.1*tf,.35+.65*near);
+  a=mix(a,vec3(.35,.31,.16)*(.6+.8*g4),smoothstep(.62,.8,g3*.55+g4*.45)*.5*near);
+  float de=e+(n1-.5)*2.4+(n2-.5)*.9;a=mix(a,mix(vec3(.17,.135,.092),vec3(.29,.24,.17),n2)*(.75+.5*g3),smoothstep(1.7,.2,de)*.9);
+  a=mix(a,vec3(.2,.165,.115)*(.7+.6*n1),smoothstep(.69,.76,FB(p+77.,.021)+(n1-.5)*.1)*.8);
+#ifdef TK_SURFACE
+  a*=.5+.5*sm(tTurf,mp,ga,gb,8.,px).r;a*=.72+.28*sm(tTurf,mp*mat2(.8,.6,-.6,.8),ga,gb,2.3,px).r;
+#endif
+  grass=tf;}
+ {/* asphalt shoulder, with sealed cracks */vec3 c=vec3(.073,.073,.075)*(.78+.45*n1);c*=1.-.5*smoothstep(.013,.004,abs(FB(p+9.,.075)-.5))*(1.-smoothstep(.1,.5,px));
+#ifdef TK_SURFACE
+  c*=.45+.55*tar.r;mi=mix(mi,tar,pav);
+#endif
+  a=mix(a,c,pav);}
+ float hard=clamp(.5-dU/wU,0.,1.);
+ if(hard>0.){vec2 g=sc/7.5,id=floor(g);float h=h1(id+3.),fd=smoothstep(5.,1.5,px);vec3 c=vec3(.292,.284,.264)*(.84+.32*mid)*(1.+fd*(.17*(h-.5)+.2*step(.972,h)-.2*step(h,.028)));
+  float jn=max(bx(abs(fract(g.x+.5)-.5)*7.5,.02,sw.x),bx(abs(fract(g.y+.5)-.5)*7.5,.02,sw.y));c*=1.-.5*jn;c*=1.-.35*smoothstep(.012,.003,abs(FB(p+31.,.11)-.5))*step(.82,h)*(1.-smoothstep(.08,.3,px));
+  c*=1.-.2*smoothstep(.56,.8,FB(p+800.,.06));vec3 as=vec3(.084,.084,.087)*(.8+.4*n1);
+#ifdef TK_SURFACE
+  c*=.45+.55*slab.r;as*=.45+.55*tar.r;mi=mix(mi,mix(slab,tar,asf),hard);
+#endif
+  c=mix(c,as,asf);c*=dk*(1.-.17*clamp(wear,0.,1.)*(.6+.8*N2(q*vec2(.4,1.7),Jx*vec2(.4,1.7),Jy*vec2(.4,1.7))));a=mix(a,c,hard);
+  cl=max(cl,max(bx(dU+.5,.08,wU),bx(dU+.95,.08,wU)));cb=max(cb,bx(dU+.72,.42,wU));}
+#ifdef TK_SURFACE
+ ro*=.5+.5*tar.r;mi=mix(mi,tar,rk);
+#endif
+ a=mix(a,ro,rk);cl*=1.-rk*step(dR,1e6);cb*=1.-rk;
+#ifdef TK_SURFACE
+ rc*=mix(1.,.42+.58*mix(tar.r,slab.r,step(.17,rc.g)),1.-clamp(gloss,0.,.7));mi=mix(mi,mix(tar,slab,step(.17,rc.g)),ra);
+#endif
+ a=mix(a,rc,ra);cl=max(cl*(1.-ra),cr);cb=max(cb*(1.-ra),0.);
+ float wr=.62+.38*smoothstep(.22,.6,FB(p+40.,.45)),con=smoothstep(.16,.22,a.g);
+ a=mix(a,vec3(.022),cb*(1.-clamp(cl,0.,1.))*.75*con);a=mix(a,vec3(.62,.43,.035),clamp(cl,0.,1.)*wr);a=mix(a,vec3(.64,.635,.61),clamp(wl,0.,1.)*wr*(1.-ra));a=mix(a,vec3(.46,.035,.03),clamp(rl,0.,1.)*wr*(1.-ra));
+ a=mix(a,tx.rgb,tx.a*max(1.-ra,txr)*(.72+.28*wr));
+ float paved=max(max(pav,hard),max(rk,ra));
+ /* earth thrown out of craters, soot */
+ if(dst>0.){float m3=VN(p,3.3);a=mix(a,mix(vec3(.09,.066,.045),vec3(.24,.19,.135),m3),smoothstep(.95,.35,n1+.55-dst)*.85);}
+ float bk=burnt(vP);a=mix(a,vec3(.03,.028,.026)*(.7+.6*fb(p*1.7)),bk*.88);
+ float ao=skyAO(vP,up)*occ,rough=.85;vec3 bump=up;
+#ifdef TK_SURFACE
+ vec2 sl=mi.gb*mix(.31,.095,uWet)*paved;bump=normalize(vec3(sl.x,1.,-sl.y));rough=mi.a;
+#endif
+ if(paved<1.&&near>0.){float g=VN(p+vec2(.06,0.),6.3)-VN(p-vec2(.06,0.),6.3),h=VN(p+vec2(0.,.06),6.3)-VN(p-vec2(0.,.06),6.3);bump=normalize(bump+vec3(-g,0.,-h)*.9*(1.-paved)*near);}
+ if(uWet>0.){float pv=paved*(1.-.5*rk*0.),pu=smoothstep(.48,.62,FB(p,.05)+(VN(p,.6)-.5)*.1+.13*(.8-rough))*pv;a*=mix(1.,mix(.69,.39,max(pu,pv*.35)),uWet);bump=normalize(mix(bump,up,pu*.8));vec3 R=reflect(V,bump);em+=skyL(vec3(R.x,max(.01,R.y),R.z))*(.023+.977*pow(1.-clamp(dot(-V,bump),0.,1.),5.))*mix(.09,1.,max(pu,pv*.46))*uWet*occ;}
+ float vis=sunVis(vP,up)*shd;vec3 c=litv(a,vP,bump,ao,vis);
+ /* the sun on dry stone: a broad sheen, brighter on rubber and paint */
+ if(paved>0.&&vis>0.){vec3 h=uSun-V;float nh=max(dot(bump,h)*inversesqrt(max(dot(h,h),1e-5)),0.),gl=1.-clamp(rough*(1.-.66*uWet)-.2*gloss,0.,1.),po=12.+gl*gl*190.,ri=1.-clamp(dot(bump,-V),0.,1.);c+=uSunC*vis*paved*(1.-bk)*(.015+.055*ri*ri)*(.3+.7*gl)*max(dot(bump,uSun),0.)*pow(min(nh,1.),po)*(po+2.)/(8.*PI);}
+ em+=a*nl*uNt*uNt*occ*(1.-.6*bk);
+ gl_FragColor=vec4(aerial(c+em,uCam,vP),1.);
+}`;
+  /* ================= the shore: stone slopes under a low wall, a road and a fence behind it ================= */
+  const shore = () => {
+    const D = City.data,
+      wet = (x, z) => City.cls(x, z) === 0,
+      own = (x, z) => City.cls(x, z) === 3,
+      P = [],
+      N = [],
+      U = [],
+      I = [],
+      runs = [];
+    for (const g of D.land)
+      for (const f of g) {
+        let run = null;
+        const n = f.length / 2;
+        let s = 0;
+        for (let i = 0; i < n; i++) {
+          const x0 = f[i * 2],
+            z0 = f[i * 2 + 1],
+            j = (i + 1) % n,
+            dx = f[j * 2] - x0,
+            dz = f[j * 2 + 1] - z0,
+            l = Math.hypot(dx, dz);
+          if (l < 0.3 || Math.abs(x0 - OX) > 6000 || Math.abs(z0 - OZ) > 6000) {
+            run = null;
+            continue;
+          }
+          const m = Math.max(1, Math.round(l / 5)),
+            nx = dz / l,
+            nz = -dx / l;
+          for (let k = 0; k < m; k++) {
+            const x = x0 + (dx * k) / m,
+              z = z0 + (dz * k) / m;
+            let sg = 0;
+            for (const q of [1, -1]) if (wet(x + nx * 14 * q, z + nz * 14 * q) && own(x - nx * 14 * q, z - nz * 14 * q)) sg = q;
+            if (!sg) {
+              run = null;
+              continue;
+            }
+            if (!run || run.sg !== sg) runs.push((run = { sg, p: [] }));
+            run.p.push([x, z, nx * sg, nz * sg, s]);
+            s += l / m;
+          }
+        }
+      }
+    /* out, up: the wall, its top, and the slope of blocks */
+    const S = [
+      [-0.9, GY],
+      [-0.9, GY + 1.1],
+      [-0.3, GY + 1.1],
+      [-0.3, GY + 0.1],
+      [1.6, GY - 0.5],
+      [3.6, GY - 1.6],
+      [5.6, GY - 2.7],
+      [7.6, GY - 3.8],
+      [9.8, GY - 5.2],
+    ];
+    for (const r of runs) {
+      if (r.p.length < 2) continue;
+      const base = P.length / 3,
+        n = r.p.length;
+      r.p.forEach((q, i) => {
+        const a = r.p[Math.max(0, i - 1)],
+          b = r.p[Math.min(n - 1, i + 1)];
+        let nx = a[2] + q[2] + b[2],
+          nz = a[3] + q[3] + b[3];
+        const l = Math.hypot(nx, nz) || 1;
+        nx /= l;
+        nz /= l;
+        q[2] = nx;
+        q[3] = nz;
+        S.forEach((o, k) => {
+          const j = k > 3 ? 1 : 0;
+          P.push(
+            q[0] + nx * (o[0] + j * (hashI(q[4], k, 3) - 0.5)),
+            o[1] + j * (hashI(q[4], k, 1) - 0.5) * 0.7,
+            q[1] + nz * (o[0] + j * (hashI(q[4], k, 7) - 0.5)),
+          );
+          const f = k < 2 ? -1 : k > 3 ? 0.48 : 0.2;
+          N.push(nx * f, k < 2 ? 0.3 : 0.87, nz * f);
+          U.push(q[4] * r.sg, o[0] + (k > 3 ? 2 : 0));
+        });
+        if (i)
+          for (let k = 0; k < S.length - 1; k++) {
+            const o = base + (i - 1) * S.length + k;
+            I.push(o, o + S.length, o + 1, o + 1, o + S.length, o + S.length + 1);
+          }
+      });
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(I);
+    const V = City.shaders.VCOM,
+      m = new THREE.Mesh(
+        g,
+        G.mat(
+          V + `varying vec2 vU;void main(){vP=position;vN=normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+          V +
+            `varying vec2 vU;
+/* blocks: nearest and second nearest corner of a scattered grid */
+vec4 vor(vec2 p){vec2 i=floor(p),f=fract(p),b=vec2(0.);float a=9.,c=9.;for(int q=uZ;q<9;q++){vec2 g=vec2(float(q%3)-1.,float(q/3)-1.),o=h2(i+g+.5);float d=length((g+o-f)*vec2(1.,1.1));if(d<a){c=a;a=d;b=i+g;}else if(d<c)c=d;}return vec4(c-a,a,b);}
+void main(){vec3 n=normalize(vN);float px=max(length(fwidth(vU))*.7,1e-3);gL=log2(px);vec3 a;float ao=skyAO(vP,vec3(0.,1.,0.));
+ if(vU.y<.15){a=vec3(.36,.35,.325)*(.76+.42*FB(vP.xz+vP.y,.3));a*=1.-.5*smoothstep(1.2*px+.02,.01,abs(fract(vU.x/6.)-.5)*6.)*step(px,.4);a*=.85+.15*VN(vec2(vU.x,vP.y*3.),1.3);}
+ else{vec2 p=vec2(vU.x,vU.y*1.15);vec4 v=vor(p*.78),w=vor(p*1.9+7.);float r=h1(v.zw),e=smoothstep(.03,.26,v.x),fd=smoothstep(1.6,.3,px);
+  a=mix(vec3(.21,.2,.185),vec3(.4,.385,.35),r)*(.72+.5*FB(p,1.1));a*=mix(1.,(.22+.78*e)*(.8+.2*smoothstep(.0,.2,w.x)),fd);
+  vec3 k=vec3(r-.5,.35,h1(v.zw+9.)-.5);n=normalize(n+k*1.25*fd);ao*=mix(.8,.4+.6*e,fd);
+  float y=vP.y+(FB(p,.6)-.5)*.6;a=mix(a,mix(vec3(.05,.052,.04),vec3(.075,.09,.035),r),smoothstep(1.5,.7,y)*.85);a=mix(a,vec3(.42,.41,.38),smoothstep(.4,.0,abs(y-1.75))*.18);}
+ a*=1.-.4*uWet;a*=1.-.9*burnt(vP);gl_FragColor=vec4(aerial(lit(a,vP,n,ao),uCam,vP),1.);}`,
+          { side: THREE.DoubleSide },
+        ),
+      );
+    m.frustumCulled = !1;
+    City.group.add(m);
+    Ax.runs = runs;
+    return runs;
+  };
+  /* the numbers of the runways, one character at a time */
+  const numbers = () => {
+    for (const r of Pl.RW)
+      for (const [t, p, s] of [
+        [r.n, r.a, 1],
+        [r.m, r.b, -1],
+      ]) {
+        const o = LC(...p),
+          da = (r.ux * ux + r.uz * uz) * s,
+          db = (r.ux * rx + r.uz * rz) * s,
+          put = (c, f, v) => txt(c, o[0] + da * f - db * v, o[1] + db * f + da * v, da, db, 18.3, 10, 1),
+          f = t.length > 2 ? 98 : 73;
+        put(t[0], f, -5.4);
+        put(t[1], f, 5.4);
+        if (t[2]) put(t[2], 73, 0);
+      }
+  };
+  const field = () => {
+    const P = [],
+      I = [];
+    for (const rg of City.data.airport) {
+      const V = rg.map((r) => City.unp(r).map((p) => new THREE.Vector2(...p))),
+        b = P.length / 3;
+      if (THREE.ShapeUtils.isClockWise(V[0])) V[0].reverse();
+      const tr = THREE.ShapeUtils.triangulateShape(V[0], V.slice(1));
+      for (const r of V) for (const v of r) P.push(v.x, GY + 0.06, v.y);
+      for (const f of tr) I.push(b + f[0], b + f[2], b + f[1]);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setIndex(I);
+    Ax.uJ = Array.from({ length: 16 }, () => V4());
+    const m = new THREE.Mesh(
+      g,
+      G.mat(City.shaders.gvs, gfs(), {
+        po: -2,
+        side: THREE.DoubleSide,
+        u: {
+          ...table(),
+          uAo: { value: V4(OX, OZ, ux, uz) },
+          uR: { value: Pl.RW.map((r) => V4(r.cx, r.cz, r.ux, r.uz)) },
+          uRd: { value: Pl.RW.map((r, i) => V4(r.L / 2, r.W / 2, i ? 0 : 1, i * 7 + 1)) },
+          uJ: { value: Ax.uJ },
+          uPix: City.pix,
+        },
+      }),
+    );
+    m.frustumCulled = !1;
+    m.renderOrder = 1;
+    City.group.add(m);
+    Ax.gm = m;
+  };
+  /* ================= everything, once the city stands: LT adds a point of light ================= */
+  Ax.before = () => {};
+  Pl.stands = [];
+  Ax.build = (LT) => {
+    const t = [performance.now()],
+      tick = (k) => {
+        t.push(performance.now());
+        (Ax.ms ??= {})[k] = Math.round(t.at(-1) - t.at(-2));
+      };
+    numbers();
+    shore();
+    tick('shore');
+    field();
+    tick('field');
+  };
+}
