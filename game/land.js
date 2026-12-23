@@ -480,51 +480,65 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
         if (a !== b) edge(a, b, t, i);
       }
     }
-    /* corners that belong to a finished edge stay straight, so that rough and smooth sides meet */
+    /* stones come apart along their joints with flat faces, only cracks through a stone are rough. Corners where a crack meets a flat
+       face stay straight, so that both sides fit */
     const F = new Set();
-    for (let z = 0; z < X.k; z++) {
-      if (!X.ok[z]) continue;
-      const t = X.et[z],
-        i = X.ei[z];
-      if (t.e && t.e[i] === 1) {
-        const k = (i + 1) % t.P.length;
-        F.add(vh(t.P[i], t.W[i]));
-        F.add(vh(t.P[k], t.W[k]));
+    if (ro >= 0.02)
+      for (let z = 0; z < X.k; z++) {
+        if (!X.ok[z]) continue;
+        const t = X.et[z],
+          i = X.ei[z];
+        if (!t.e || t.e[i] !== 2) {
+          const k = (i + 1) % t.P.length;
+          F.add(vh(t.P[i], t.W[i]));
+          F.add(vh(t.P[k], t.W[k]));
+        }
       }
-    }
     const mid = (A, D) => {
       const p = lerp3(A, D, 0.4);
-      return ro < 0.02 || len(sub(A, D)) < 0.35 || (F.size && F.has(vh(A, D))) ? [p, 0] : [jag(p), 1];
+      return len(sub(A, D)) < 0.35 || F.has(vh(A, D)) ? [p, 0] : [jag(p), 1];
     };
     for (let z = 0; z < X.k; z++) {
       if (!X.ok[z]) continue;
       const t = X.et[z],
         i = X.ei[z],
-        m = t.P.length,
-        k = (i + 1) % m,
+        k = (i + 1) % t.P.length,
         A = t.P[i],
         B = t.P[k],
         D = t.W[i],
-        C = t.W[k];
+        C = t.W[k],
+        fl = t.e ? t.e[i] : 0;
       room(64);
-      if (t.e && t.e[i] === 1) {
+      if (fl === 1) {
         const c = t.ec || (t.C ? t.C[i] : t.c);
         wt(B, A, D, c, 0.9);
         wt(B, D, C, c, 0.9);
         continue;
       }
+      const s = tone(lerp3(A, D, 0.4), 0.22);
+      if (fl !== 2 || ro < 0.02) {
+        wt(B, A, D, br, s);
+        wt(B, D, C, br, s);
+        continue;
+      }
       const [p, f] = mid(A, D),
         [q, g] = mid(B, C),
-        s = tone(p, 0.22),
         r = tone(q, 0.22);
-      if (!f && !g) {
-        wt(B, A, D, br, s);
-        wt(B, D, C, br, r);
-      } else {
+      if (f || g) {
         wt(B, A, p, br, s);
         wt(B, p, q, br, r);
         wt(q, p, D, br, s * 0.95);
         wt(q, D, C, br, r * 0.95);
+      } else if (len(sub(A, B)) + len(sub(C, D)) > 0.6 && len(sub(A, D)) + len(sub(B, C)) > 0.6) {
+        /* straight rim, rough middle */
+        const m = jag(lerp3(lerp3(A, B, 0.5), lerp3(D, C, 0.5), 0.45));
+        wt(B, A, m, br, s);
+        wt(A, D, m, br, s * 0.92);
+        wt(D, C, m, br, r * 0.95);
+        wt(C, B, m, br, r);
+      } else {
+        wt(B, A, D, br, s);
+        wt(B, D, C, br, r);
       }
     }
     return { p: O.p.slice(0, O.k), n: O.n.slice(0, O.k), c: O.c.slice(0, O.k) };
@@ -691,7 +705,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                   F.push(E[i]);
                   if (!ib) {
                     A.push(X());
-                    F.push(0);
+                    F.push(2); /* a crack */
                   }
                 } else if (ib) {
                   A.push(X());
@@ -942,8 +956,8 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           for (let i = a; i < a + n / 5; i++) m.bar(P(i), P(i + 1), 0.07, 0.16, dk);
           for (let i = a; i < a + n / 5; i += 2) {
             const p = P(i),
-              q = up ? [up[1 + (i % n)][0], up[0] + H, up[1 + (i % n)][1]] : add(p, [0, 1, 0]);
-            m.bar(p, q, 0.06, 0.13, dk, [p[0] - cx, 0, p[2]]);
+              q = up && [up[1 + (i % n)][0], up[0] + H, up[1 + (i % n)][1]];
+            if (q) m.bar(p, q, 0.06, 0.13, dk, [p[0] - cx, 0, p[2]]);
           }
           const i = a + ((n / 10) | 0),
             p = P(i);
@@ -1062,7 +1076,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
       };
       const band = (L, w, o) => {
         for (let i = 0; i < L.length - 1; i++)
-          course(L[i][0], L[i + 1][0], L[i][1], L[i + 1][1], w, { ...o, off: i % 2 });
+          course(L[i][0], L[i + 1][0], L[i][1], L[i + 1][1], w, { ...o, off: i % 2, flat: true });
       };
       /* top: the slab the figure stands on */
       const g = lite ? 1 : 5;
@@ -3891,7 +3905,10 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
             if (!lite && c.x1 - c.x0 > 2) {
               const O2 = ogive(c.x0 - 0.12, c.x1 + 0.12, c0.vs, 5),
                 O3 = ogive(c.x0 - 0.42, c.x1 + 0.42, c0.vs, 5);
-              for (const f of [(x) => x, (x) => c.x0 + c.x1 - x])
+              for (const [f, keepOrder] of [
+                [(x) => x, 0],
+                [(x) => c.x0 + c.x1 - x, 1],
+              ])
                 for (let i = 0; i < 5; i++) {
                   const L2 = [
                     [O2[i][0], O2[i][1]],
@@ -3899,7 +3916,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                     [O3[i + 1][0], O3[i + 1][1]],
                     [O3[i][0], O3[i][1]],
                   ].map((q) => [f(q[0]), Math.min(q[1], v1 - 0.03)]);
-                  if (f(0) === 0) L2.reverse();
+                  if (!keepOrder) L2.reverse();
                   T.block(
                     L2.map((q) => W.F(q[0], q[1], 0.2)).reverse(),
                     L2.map((q) => W.F(q[0], q[1], 0)).reverse(),
@@ -5110,6 +5127,28 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
               c1,
             );
           }
+          if (o.both) {
+            const G = (u, v, k) => W.F(u, v, k ? -W.th : 0),
+              A = [
+                [c - r, st.y0],
+                [c - r, st.vs],
+                [c - r * 0.72, st.vs + st.r * 0.72],
+                [c, st.vs + st.r],
+                [c + r * 0.72, st.vs + st.r * 0.72],
+                [c + r, st.vs],
+                [c + r, st.y0],
+              ];
+            for (let q = 0; q < 6; q++) {
+              const a = A[q],
+                b = A[q + 1];
+              const L = [G(a[0], a[1], 0), G(b[0], b[1], 0), G(b[0], b[1], 1), G(a[0], a[1], 1)],
+                /* they look at the middle of the opening */
+                n = cross(sub(L[1], L[0]), sub(L[3], L[0]));
+              W.T.add(dot(n, sub(G(c, st.vs, 0), L[0])) < 0 ? L.reverse() : L, mul(col(i, st.y0), 0.7), {
+                inn: (p) => p,
+              });
+            }
+          }
           return;
         }
         for (let q = 0; q < rows; q++) {
@@ -5207,6 +5246,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           [-0.55, 0.14],
           [-0.5, 0.6],
           [0, 0.6],
+          [0.02, -0.1],
         ];
       /* ---- outer wall ---- */
       const bld = (k0, th, H, sts, o) => {
@@ -5224,9 +5264,10 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
             if (lite) {
               /* two bays drawn as one wide wall with two dark arches */
               const y1 = q === 3 ? st.y1 : st.y1,
-                yy = h >= 1 ? y1 : mix(st.y0, y1, h);
+                yy = h >= 1 ? y1 : mix(st.y0, y1, h),
+                bk = o.flat ? 1.6 : 5;
               for (let b = i; b < i + 2; b++) {
-                if (st.vs && yy > st.vs + 2.5) bay(W, b, st, { ...o, top: yy, seed: q, both: q === 2 || o.flat });
+                if (st.vs && yy > st.vs + 2.5) bay(W, b, st, { ...o, top: yy, seed: q, both: q === 2 });
                 else if (q === 3 && b === i) {
                   const c4 = trav(b * 5, st.y0, q);
                   W.poly(
@@ -5258,13 +5299,13 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                   );
                 }
                 /* the dark of the passages behind the arches */
-                if (q < 2 && !o.flat)
+                if (q < 2)
                   W.poly(
                     [
-                      [b + 1, st.y0, -5],
-                      [b, st.y0, -5],
-                      [b, yy, -5],
-                      [b + 1, yy, -5],
+                      [b + 1, st.y0, -bk],
+                      [b, st.y0, -bk],
+                      [b, yy, -bk],
+                      [b + 1, yy, -bk],
                     ],
                     [0.09, 0.07, 0.05],
                   );
@@ -5584,7 +5625,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
             A = (u, k, y) => P3(i + u, k, y),
             cc = mul(q % 2 ? BRK : c, 0.85 + 0.3 * hashI(i, q, 8));
           if (lite) {
-            if (q % 2) continue;
+            break; /* hidden below the seats */
             const b2 = ks[Math.min(q + 2, 4)],
               yb2 = seatY(b2) - 0.55;
             m.quad(A(-w, a, 0), A(-w, b2, 0), A(-w, b2, yb2), A(-w, a, ya), cc).quad(
@@ -5620,7 +5661,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
             steps = lite ? 1 : whole ? Math.round((a - b) / 0.95) : 4,
             m = new Mesh('stone'),
             th = 0.75;
-          if (!whole && hashI(i, q, 11) < 0.34) return;
+          if (!lite && !whole && hashI(i, q, 11) < 0.34) return;
           const N = lite ? 1 : whole ? 2 : 3,
             L = [],
             /* the bare slope is uneven */ bump = (u, k) =>
@@ -6016,7 +6057,9 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                 rim = [i === 0 ? 1 : 0, j === nt - 1 ? 1 : 0, i === ns - 1 ? 1 : 0, j === 0 ? 1 : 0];
               if (lite) {
                 put([A, B, C, D], c, 0, null);
-                const I = [A, B, C, D].map((v) => add(v[0], v[1], -0.5));
+                const I = [A, B, C, D].map((v) =>
+                  add(v[0], v[1], Math.abs(v[4]) > 0.99 || v[3] > 0.99 || v[3] === 0 ? 0 : -0.5),
+                );
                 T.add(flip ? I : I.reverse(), mul(ci, 0.85), { inn: (x) => x });
                 continue;
               }
@@ -6054,7 +6097,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                 warp: 1.6,
                 wf: 0.32,
                 rough: 0.16,
-                cut: 1,
+                cut: 0.45,
                 kind: 'tile',
                 brk: [0.5, 0.48, 0.44],
                 fix: false,
@@ -7137,14 +7180,22 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
       {
         const nx = lite ? 1 : 10,
           nz = lite ? 1 : 5,
-          a = HX_ - 1.4,
-          b = HZ - 1.4;
+          a = HX_ - (lite ? -0.45 : 1.4),
+          b = HZ - (lite ? -0.45 : 1.4);
         for (let i = 0; i < nx; i++)
           for (let j = 0; j < nz; j++) {
             const m = new Mesh('stone'),
               w = (2 * a) / nx,
               d = (2 * b) / nz;
-            m.bx(-a + w * (i + 0.5), YT - 1.35, -b + d * (j + 0.5), w, 0.9, d, mul(lime(i * 4, j * 4, 3), 0.9));
+            m.bx(
+              -a + w * (i + 0.5),
+              YT - (lite ? 0.4 : 1.35),
+              -b + d * (j + 0.5),
+              w,
+              0.9,
+              d,
+              mul(lime(i * 4, j * 4, 3), 0.9),
+            );
             (lite ? far : R).push(Object.assign(m.end(), { name: 'roof slab' }));
           }
         if (!lite) {
