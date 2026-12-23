@@ -1255,7 +1255,7 @@ const Pl = { trains: [], lights: [], ships: [] };
     g.setAttribute('aC', new THREE.BufferAttribute(c, 3));
     g.setAttribute('aQ', new THREE.BufferAttribute(q, 4));
     const m = G.mat(
-      `attribute vec3 aC;attribute vec4 aQ;varying vec3 vC;uniform sampler2D tD,tC;uniform float uPx;uniform vec2 uNF;
+      `attribute vec3 aC;attribute vec4 aQ;varying vec3 vC;uniform sampler2D tD,tC;uniform float uPx,uCov;uniform vec2 uNF;
    void main(){vec4 v=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;float d=length(v.xyz),i=aQ.x,k=aQ.z;vec3 c=aC;
     if(k>.5&&k<1.5)i*=mix(.12,1.,smoothstep(-.2,.5,sin(uT*2.1+aQ.w*6.283)))*smoothstep(.3,.75,uNt);
     else if(k>1.5&&k<2.5)i*=step(.94,fract(uT*.7+aQ.w));

@@ -292,7 +292,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
      vec3 S=uSunC*bs*ph*pw*2.6+(uAmb*mix(.16,.42,h)+uSide*.17)+uNt*uNt*vec3(.0145,.0096,.0058)*mix(1.,.16,smoothstep(0.,.55,h));
 #endif
      /* rain clouds hang in bulges and folds; lightning lights them up from inside */
-     if(uWet>.5){float bg=T3(vec3(p.x+uT*6.,p.y*.7,p.z)/1700.+.21).r,b2=T3(vec3(p.x+uT*6.,p.y,p.z)/560.).g;S*=mix(.2,1.75,smoothstep(.28,.78,bg*.75+b2*.3))*mix(1.25,.7,h);}
+     if(uWet>.5){vec2 q1=p.xz+vec2(uT*6.,0.),q2=vec2(q1.x*.79+q1.y*.61,q1.y*.79-q1.x*.61);float bg=T3(vec3(q1.x/6700.,p.y/2600.,q1.y/6100.)).r*.45+T3(vec3(q2.x/2310.,p.y/1900.+.4,q2.y/2510.)).r*.55,b2=T3(vec3(q2.y/830.,p.y/700.,q1.x/790.)).g;S*=mix(.2,1.75,smoothstep(.28,.78,bg*.78+b2*.27))*mix(1.25,.7,h);}
      if(uBolt.z>0.){vec2 bq=p.xz-uBolt.xy;S+=vec3(.66,.78,1.)*uBolt.z*exp(-dot(bq,bq)/(uBolt.w*uBolt.w))*(.25+.75*d)*(1.1-h*.6);}
      float ex=d*.011*dt;float a=1.-exp(-ex);c+=Tc*a*S*.92;dm+=t*a*Tc;wm+=a*Tc;Tc*=1.-a;if(Tc<.015)break;}t+=dt*(d>.003?.6:1.);}
   if(wm>.001){float al=1.-Tc;vec3 p=ro+rd*(dm/wm);float fd=smoothstep(56000.,26000.,dm/wm);c=aerial(c/al,ro,p)*al*fd;Tc=mix(1.,Tc,fd);C+=T*c;T*=Tc;}}
@@ -796,7 +796,9 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
     g.setAttribute('aP', new THREE.InstancedBufferAttribute(a, 4));
     g.instanceCount = n;
     const m = G.mat(
-      `attribute vec4 aP;uniform vec3 uSv;varying vec2 vU;varying float vA,vR;varying vec4 vS;
+      `uniform highp sampler3D tN3;uniform float uCov;
+#define T3(p) textureLod(tN3,p,0.)
+attribute vec4 aP;uniform vec3 uSv;varying vec2 vU;varying float vA,vR;varying vec4 vS;
 float cq(vec3 p){float h=(p.y-1350.)/1400.;if(h<=0.||h>=1.)return 0.;vec3 q=p+vec3(uT*6.,0.,0.);float c=T3(vec3(q.xz/22000.,.37)).b;q.x+=h*h*310.;float b=T3(vec3(q.x,q.y*1.25,q.z)/4200.).r;float pr=smoothstep(.0,.085,h)*(1.-smoothstep(.2+.48*c,1.,h));return clamp(((b*.8+c*.5)*mix(.86,1.,pr)-(1.17-uCov)-(1.-pr)*.36)*3.4,0.,1.);}
 void main(){vec3 bx=vec3(330.,150.,330.),p=mod(aP.xyz*bx-uCam,bx)-.5*bx+uCam;vec3 e=p-uCam;float D=length(e),d=cq(p);vR=aP.w;vU=position.xy;vA=smoothstep(.0,.5,d)*smoothstep(165.,95.,D)*smoothstep(7.,34.,D)*(.35+.65*fract(aP.w*7.7));
  /* drawn out along the way they are passed */
