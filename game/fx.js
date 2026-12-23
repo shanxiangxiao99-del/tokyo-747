@@ -464,13 +464,15 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
  vec2 q=(u-.5)*vec2(ar.x*.62,1.);c*=1.-.4*smoothstep(.25,1.05,length(q)*1.25);if(uHurt>0.)c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.,.55,.5),uHurt*smoothstep(.2,.75,length(q)));else if(uHurt<0.)c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*.06,-uHurt*smoothstep(.12,.8,length(q)));
 #ifdef TK_DETAIL
  // Restore a little pre-curve chroma where ACES rolls colored lights toward white.
- vec3 hdr=max(c*1.55,vec3(0.));
+ vec3 hdr=max(c*mix(1.7,1.55,uNt),vec3(0.));
  float peak=max(hdr.r,max(hdr.g,hdr.b));
  c=aces(hdr);
  vec3 tint=hdr*(max(c.r,max(c.g,c.b))/max(peak,1.));
  c=mix(c,tint,.19*smoothstep(1.,5.,peak));
  float L=dot(c,vec3(.2126,.7152,.0722));
- c=pow(clamp(mix(vec3(L),c,1.065),0.,1.),vec3(1./2.2));
+ /* a sunny day has colour in it: pale tones gain most, light leans warm, shade leans blue, and the dark parts open up a little */
+ {float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sa=(mx-mn)/max(mx,1e-3);c=mix(vec3(L),c,1.1+.24*(1.-sa));c*=mix(vec3(.982,1.,1.027),vec3(1.032,1.,.965),smoothstep(.04,.5,L));}
+ c=pow(clamp(c,0.,1.),vec3(1./2.2));c+=.17*(1.-.6*uNt)*c*(1.-c)*(1.-c);
  c=mix(c,c*c*(3.-2.*c),.14);
  c+=(j-.5)*.0075*(1.-L*.6);
 #else

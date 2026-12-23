@@ -3904,6 +3904,12 @@
   };
   G.test = {
     S,
+    get R() {
+      return R;
+    },
+    get scene() {
+      return scene;
+    },
     begin,
     tick,
     render,

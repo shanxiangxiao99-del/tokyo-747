@@ -513,10 +513,11 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
         metalness: 0.0,
         clearcoat: Surfaces.paint ? 0.46 : 0.38,
         clearcoatRoughness: 0.16,
-        envMapIntensity: Surfaces.paint ? 1.28 : 1.45,
+        envMapIntensity: 1.1,
         side: THREE.DoubleSide,
+        shadowSide: THREE.BackSide,
       }, !1, 1),
-      fin: PM({ map: finTex(), roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.12, envMapIntensity: 1.4 }, !1, 1),
+      fin: PM({ map: finTex(), roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.12, envMapIntensity: 1.1, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, !1, 1),
       wing: PM(
         {
           map: wingTex(),
@@ -527,11 +528,12 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
           clearcoatRoughness: 0.2,
           envMapIntensity: 1.3,
           side: THREE.DoubleSide,
+          shadowSide: THREE.BackSide,
         },
         !0,
         1,
       ),
-      wingS: SM({ map: null, color: '#aeb5ba', roughness: 0.45, metalness: 0.45, side: THREE.DoubleSide }, !0, 1),
+      wingS: SM({ map: null, color: '#aeb5ba', roughness: 0.45, metalness: 0.45, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, !0, 1),
       nac: PM({ color: '#eceeee', roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.06, side: THREE.DoubleSide }, !1, 1),
       chrome: SM({ color: '#dfe4e8', roughness: 0.12, metalness: 1, side: THREE.DoubleSide }),
       hot: SM({ color: '#55504a', roughness: 0.42, metalness: 0.9, side: THREE.DoubleSide }),
@@ -803,7 +805,7 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
           g.scale(3.5, 1.5, 11.5);
           return g;
         })(),
-        (M.skinB ??= PM({ color: '#aab0b4', roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide }, !1, 1)),
+        (M.skinB ??= PM({ color: '#aab0b4', roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, !1, 1)),
         k * 0.1,
         -3.05,
         1.2,

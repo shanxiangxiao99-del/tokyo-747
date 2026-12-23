@@ -172,7 +172,23 @@ const Dm = { HL: [], hA: 0, J: [], n: 0, open: 0, U: {}, in: null };
       v3.fromBufferAttribute(P, at(i + 2)).sub(c);
       vol += v1.dot(v2.cross(v3));
     }
-    if (vol >= 0) return;
+    const old = vol < 0;
+    if (old) turn(g);
+    /* and the light must fall on it from outside: until now the hull was lit as if the sun shone from below */
+    const N = g.attributes.normal;
+    if (!N) return;
+    let d = 0;
+    for (let i = 0; i < n; i += 3) {
+      v1.fromBufferAttribute(P, at(i));
+      v2.fromBufferAttribute(P, at(i + 1)).sub(v1);
+      v3.fromBufferAttribute(P, at(i + 2)).sub(v1);
+      d += v2.cross(v3).dot(v4.fromBufferAttribute(N, at(i)));
+    }
+    if (d < 0) for (let i = 0; i < N.array.length; i++) N.array[i] = -N.array[i];
+  };
+  const turn = (g) => {
+    const I = g.index,
+      n = I ? I.count : g.attributes.position.count;
     if (I)
       for (let i = 0; i < n; i += 3) {
         const a = I.getX(i);
