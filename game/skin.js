@@ -846,7 +846,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
         [1.42, 0.62],
         [1.9, 0.66],
       ],
-      26,
+      18,
     );
     /* ring of the fan case */
     h.mat('alu').rev(
@@ -863,12 +863,12 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
         [0.8, 1.225],
         [1.5, 1.215],
       ],
-      36,
+      26,
     );
     for (const z of [-2.06, -1.36])
-      for (let i = 0; i < 28; i++)
+      for (let i = 0; i < 14; i++)
         h.mat('steel').bolt(
-          [Math.sin((i / 28) * TAU) * 1.262, Math.cos((i / 28) * TAU) * 1.262, z - 0.02],
+          [Math.sin((i / 14) * TAU) * 1.262, Math.cos((i / 14) * TAU) * 1.262, z - 0.02],
           [0, 0, -1],
           0.012,
         );
@@ -894,7 +894,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
         12,
       );
     const co = ['steel', 'hydB', 'steel', 'hydY', 'brass', 'steel', 'hydG'];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 11; i++) {
       const a = R() * TAU,
         b = a + (R() - 0.5) * 1.6,
         f = (t, r, z) => [Math.sin(t) * r, Math.cos(t) * r, z];

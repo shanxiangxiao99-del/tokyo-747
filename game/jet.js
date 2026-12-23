@@ -1240,6 +1240,8 @@ const Jet = {
       o.frustumCulled = !1;
       Jet.root.add(o);
       Jet.stumps[n] = o;
+      o.add((o.userData.hang = Gu.stump(x0, k, len)));
+      o.userData.hang.visible = !0;
     }
   };
   Jet.pose = (s, dt) => {

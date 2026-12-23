@@ -720,9 +720,12 @@ float hdD,hdR=0.;{float fw=length(fwidth(vHp)),n1=hdn(vHp*3.1),n2=mix(.5,hdn(vHp
  else{/* quilted blanket: pillows held by threads */vec2 g=abs(fract(vHk.xy*vec2(5.,5.))-.5)*2.;float h=(1.-pow(g.x,6.))*(1.-pow(g.y,6.));hdH=h*.012*smoothstep(.05,.01,fwidth(vHk.x))+.004*n2;diffuseColor.rgb*=.75+.3*h;}
 }
 `;
-  /* f: for things on the wings, which bend */
+  const MC = [];
+  /* f: 1 for things on the wings, which bend; 2 for loose pieces (loose.js builds on it) */
   Hd.mat = (f = 0) => {
-    if (f ? Hd.MF : Hd.M) return f ? Hd.MF : Hd.M;
+    if (MC[f]) return MC[f];
+    const kind = f;
+    f = f === 1;
     Hd.U.tWd.value ??= atlas();
     const m = new THREE.MeshStandardMaterial({
       vertexColors: true,
@@ -770,7 +773,8 @@ float hdD,hdR=0.;{float fw=length(fwidth(vHp)),n1=hdn(vHp*3.1),n2=mix(.5,hdn(vHp
           .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.;');
     };
     m.customProgramCacheKey = () => (f ? 'hdf' : 'hd');
-    return f ? (Hd.MF = m) : (Hd.M = m);
+    if (!kind) Hd.M = m;
+    return (MC[kind] = m);
   };
   /* ---------- many rigid parts, one draw: matrices in a small picture. They are kept in aircraft axes, so the same rig serves the flying aircraft and the wreck ---------- */
   Hd.Rig = class {

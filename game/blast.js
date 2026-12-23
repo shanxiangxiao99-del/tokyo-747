@@ -660,7 +660,9 @@ const Bl = { fires: [] };
             .addScaledVector(n, 2 + Math.random() * 16);
         };
         if (b.hull && Math.random() < x * 1.6) Sh.big(p, out(), 0.5, 6);
-        let c = per('cs', x * 30);
+        let c = per('cl', x * 26);
+        while (c-- > 0) Lo.mix(b.hull ? 'hull' : 'wing', p, out(), 1, 5, { r: 3.6, u: b.hull ? (b.c.z + 33) / 70.3 : undefined });
+        c = per('cs', x * 30);
         while (c-- > 0) Sh.skin(p, out(), 1, 5, 0.8, { r: 4.5, fire: 0.05 });
         c = per('cb', x * 17);
         while (c-- > 0) {
@@ -694,6 +696,7 @@ const Bl = { fires: [] };
         else if (b.pylon) Sh.bits('cowlp', p, v, 3, 9, { r: 2.5 });
         else if (b.gear) Sh.bits('tyre', p, v, 4, 9, { r: 2 });
         else Sh.bits('flapp', p, v, b.root ? 4 : 2, 9, { r: 4 });
+        Lo.mix(b.cut ? 'hull' : b.pylon ? 'eng' : b.gear ? 'gear' : 'wing', p, v, (s * 46) | 0, 9, { r: b.cut ? 3.6 : 2.4 });
         Sh.skin(p, v, (s * 52) | 0, 11, 0.75, { r: b.cut ? 5 : 3 });
         Sh.bits('beam', p, v, (s * 16) | 0, 9, { r: 4 });
         if (b.cut) {
@@ -747,6 +750,7 @@ const Bl = { fires: [] };
         if (b.hull) Sh.big(p, v.clone().multiplyScalar(0.3), 2.6, 14);
         if (x?.y > 0.6) Gd.crater(p, 4.5, 1.5, v);
         const w = v.clone().multiplyScalar(0.25);
+        Lo.mix(b.hull ? 'hull' : b.k[0] === 'e' ? 'eng' : 'wing', p, w, 90, 17, { r: 4, u: b.hull ? (b.c.z + 33) / 70.3 : undefined });
         Sh.skin(p, w, 90, 20, 0.85, { r: 5.5, fire: 0.08 });
         Sh.bits('beam', p, w, 24, 18, { r: 5 });
         Sh.bits('rib', p, w, 22, 16, { r: 5 });
@@ -953,6 +957,7 @@ const Bl = { fires: [] };
       setTimeout(() => Snd.at('crunch', p, G.cam.position, 0.6, 1.3), 260);
       Bl.shake = Math.max(Bl.shake || 0, 1);
       /* everything that was inside comes out with it */
+      Lo.mix(e ? 'eng' : w ? 'wing' : 'tail', p, v, e ? 60 : 90, 12, { r: e ? 1.6 : 6 });
       Sh.skin(p, v, e ? 26 : 64, 13, 0.85, { r: e ? 3 : 8 });
       Sh.bits('rib', p, v, e ? 4 : 18, 12, { r: e ? 2 : 8 });
       Sh.bits('beam', p, v, e ? 6 : 18, 12, { r: e ? 2 : 8 });

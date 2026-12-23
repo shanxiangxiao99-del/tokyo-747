@@ -73,7 +73,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     /* dir: +1 the brake sits towards -x */
     const b0 = h.b,
       w = 0.215,
-      N = lo ? 14 : 44;
+      N = lo === 2 ? 26 : lo ? 14 : 44;
     h.b = W;
     /* tyre: side walls smooth, tread with grooves */
     const pr = [
@@ -124,6 +124,12 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       b = [c[0] + w, c[1], c[2]];
     /* rim */
     h.mat('hub');
+    if (lo === 2) {
+      /* only the rubber, with its inside */
+      h.mat('rubber').rev(a, b, [[0.03, 0.31], [0.01, 0.46], [0.08, 0.57], [2 * w - 0.08, 0.57], [2 * w - 0.01, 0.46], [2 * w - 0.03, 0.31]], N, { smooth: true });
+      h.b = b0;
+      return;
+    }
     if (lo) {
       h.rev(
         a,
@@ -1397,6 +1403,29 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     h.word(4, [x, -3.75, z + 0.167], [1, 0, 0], [0, 1, 0], 0.09);
     h.mat('steel').cyl([-0.12, -4.0, z + 0.19], [0.12, -4.0, z + 0.19], 0.035, 12);
   };
+  /* the same wheel and brake as loose pieces, lying on their side. t: 1 whole, 2 the tyre alone */
+  const lay = (h, F, y = 0) => {
+    const o = h.p.length / 3;
+    for (let i = 0; i < F.p.length; i += 3) {
+      h.p.push(F.p[i + 2], F.p[i] + y, F.p[i + 1]);
+      h.n.push(F.n[i + 2], F.n[i], F.n[i + 1]);
+    }
+    h.c.push(...F.c);
+    h.m.push(...F.m);
+    h.u.push(...F.u);
+    h.w.push(...F.w);
+    for (const i of F.i) h.i.push(i + o);
+  };
+  Gr.wheelAt = (h, t) => {
+    const F = new Hd.Hard();
+    wheel(F, [0, 0, 0], 0, 1, t === 2 ? 2 : 0);
+    lay(h, F);
+  };
+  Gr.brakeAt = (h) => {
+    const F = new Hd.Hard();
+    brake(F, [-0.08, 0, 0], 1);
+    lay(h, F);
+  };
   Object.assign(Gr, { lug, brace, tubeBrace, slab, lamp, wsk, thOf });
   /* ---------- the doors ---------- */
   const DOOR = (Gr.DOOR = []);
@@ -2551,6 +2580,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
         o.position.set(-L.T[0], -L.T[1], -L.T[2]);
         o.userData.leg = i;
         o.castShadow = !!lo;
+        o.userData.lite = lo;
       }
       L.sx = sx;
       /* the mirror of the points the rig works with */
@@ -2597,7 +2627,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       const c = w === 'fusF' ? [0, -4, -26.7] : [0, -4.4, 0.4],
         r = w === 'fusF' ? 3 : 6.5;
       for (const lo of [0, 1])
-        for (const h of hs[lo]) ((nt += lo ? 0 : h.tris), put(P[w], h.geo(true), c, r, lo ? 'doorF' : 'door'));
+        for (const h of hs[lo]) ((nt += lo ? 0 : h.tris), (put(P[w], h.geo(true), c, r, lo ? 'doorF' : 'door').userData.lite = lo));
     }
     /* bays */
     const st = (p, h) => {
@@ -2628,6 +2658,8 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
         o.position.set(x, y, z);
         o.userData.fz = 1;
         P[p].add(o);
+        o.userData.lite = 1;
+        o.userData.lite = 1;
         MESH.dark.push(o);
       };
       dk('fusF', 0, -2.7, -26.7, 1.62, 1.9, 4.5);
