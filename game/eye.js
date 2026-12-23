@@ -392,7 +392,7 @@ void main(){float t=uTb-iP.w;if(t<0.||t>iV.w){gl_Position=vec4(2.,2.,2.,1.);retu
         b = new Gb();
       b.add(rb(0.23, 0.005, 0.32, 0.002, 3), '#7a5a38');
       b.add(rb(0.1, 0.014, 0.03, 0.005, 3), '#b9bdc0', at(0, 0.008, -0.145));
-      const o = put(b, M.pl, X - 1.22, -0.563, 0.68, 0, 0.35);
+      const o = put(b, M.pl, X - 1.22, -0.563, 0.77, 0, 0.2);
       const p = new THREE.Mesh(G1, pm);
       p.rotation.x = -Math.PI / 2;
       p.position.set(0, 0.0045, 0.004);
@@ -448,9 +448,9 @@ void main(){float t=uTb-iP.w;if(t<0.||t>iV.w){gl_Position=vec4(2.,2.,2.,1.);retu
       b.add(Dk.loft([[0, 0.028, 0.028], [0.004, 0.033, 0.033], [0.13, 0.033, 0.033], [0.16, 0.026, 0.026], [0.178, 0.013, 0.013], [0.2, 0.013, 0.013]], 20), '#7fa9b5');
       b.add(new THREE.CylinderGeometry(0.0145, 0.0145, 0.016, 16), '#2763b8', at(0, 0.2, 0));
       b.add(new THREE.CylinderGeometry(0.0335, 0.0335, 0.05, 20, 1, !0), '#d6e3ea', at(0, 0.085, 0));
-      loose(put(b, M.sk, X + 1.4, -0.566, 0.1), 0.034, 0.5);
+      loose(put(b, M.sk, X + 1.26, -0.566, -0.46), 0.034, 0.5);
     }
-    for (const [x, z, c, a] of [[1.24, 0.78, '#23406e', 0.2], [-1.36, 0.42, '#7b2420', -0.5]]) {
+    for (const [x, z, c, a] of [[1.24, 0.78, '#23406e', 0.2], [-1.37, 0.485, '#7b2420', -0.06]]) {
       const b = new Gb();
       b.add(rb(0.2, 0.034, 0.27, 0.004, 1), '#e8e4d8', at(0.004, 0, 0));
       b.add(rb(0.208, 0.004, 0.28, 0.001, 1), c, at(0, 0.018, 0));
@@ -464,10 +464,10 @@ void main(){float t=uTb-iP.w;if(t<0.||t>iV.w){gl_Position=vec4(2.,2.,2.,1.);retu
         NV = '#141b2b';
       b.add(Dk.loft([[0, 0.093, 0.108], [0.034, 0.094, 0.11], [0.036, 0.1, 0.116], [0.06, 0.135, 0.15, 0, -0.012], [0.072, 0.137, 0.152, 0, -0.012], [0.078, 0.12, 0.134, 0, -0.012], [0.08, 0.001, 0.001, 0, -0.01]], 34), NV);
       b.add(Dk.loft([[0.004, 0.0945, 0.1095], [0.03, 0.0955, 0.1115]], 34), '#0c0e12');
-      b.add(rb(0.17, 0.004, 0.075, 0.002, 5), '#08090a', at(0, 0.0, -0.125, 0.32));
+      b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.004, 32, 1, !1, Math.PI / 2, Math.PI), '#08090a', at(0, 0.032, -0.062, -0.28, 0, 0, 0.94, 1, 1.04));
       b.add(new THREE.TorusGeometry(0.1, 0.0035, 6, 30, 2.2), '#d2a53c', at(0, 0.012, -0.006, Math.PI / 2, 0, -2.67, 1, 1.14, 1));
       b.add(new THREE.SphereGeometry(0.016, 12, 8), '#d2a53c', at(0, 0.047, -0.138, 0, 0, 0, 1.5, 0.9, 0.4));
-      loose(put(b, M.cl, X + 1.2, -0.565, -0.62, 0, 0.5), 0.07, 0.3);
+      loose(put(b, M.cl, X + 1.28, -0.565, -0.13, 0, 1.35), 0.07, 0.3);
     }
     /* parts that are screwed down until something pulls harder than the screws */
     for (const g of Pit.scrG || []) {
