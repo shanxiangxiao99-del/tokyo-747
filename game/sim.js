@@ -677,6 +677,7 @@ const S = {
       }
       if (hit) {
         if (strike(c, hit, a3.clone(), dt)) return;
+        if (!S.alive) return;
         continue;
       }
       const x = S.pos.x + a2.x,
@@ -726,6 +727,7 @@ const S = {
         if (sm || gl < (fus ? 0.4 : 0.27)) {
           if (!P.ht || G.t - P.ht > 0.1) {
             P.ht = G.t;
+            wear(c, 0.35 + Math.random() * 0.4 + E * 0.004, 1, sp);
             P.hp -= (sm ? 0.1 + sp * 0.0009 : 0.09 + Math.max(vn, 0) * 0.0062) * (S.gta ? 0.75 : 1) * (fus ? 1 : 1.25);
             Bd.poke(pt, S.vel, sp, sm ? 3.4 : 2.2, sm ? 1 : 0);
             graze(pt, nr, v, sp, sm);
@@ -776,6 +778,14 @@ const S = {
     return !1;
   };
   const rn2 = () => Math.random() - 0.5;
+  /* skin torn at a feeler, drawn out by the wind of whatever it touched */
+  const wear = (c, r, h, sp, b = 0.95) => {
+    const k = Dm.key(c.k, c.p.x),
+      l = clamp(sp / 110, 0.1, 1.5) * (0.7 + Math.random() * 1.6),
+      hu = k === 'hull' || k === 'fin';
+    if (k) Dm.hit(k, c.p, r, { h, d: 0.1 + 0.2 * Math.random(), b, ex: hu ? l : 0, ey: hu ? 0 : l * 0.5, k: 8 });
+  };
+  S.wear = wear;
   const graze = (p, n, v, sp, sm) => {
     const u = v.clone().multiplyScalar(0.55).addScaledVector(n, 6);
     Sh.skin(p, u, 14, 9, 0.7, { r: 3 });
@@ -877,6 +887,7 @@ const S = {
     } else if (wet && h > 6) ev('spray', pt, v, h);
     if (!wet && h > 14) ev('gouge', pt, v, fus ? 3.2 : 1.4);
     if (Math.random() < dt * 14) local(c, up, 2 + vn);
+    if (h > 4 && Math.random() < dt * (wet ? 5 : 26)) wear(c, 0.2 + Math.random() * 0.35 + clamp(vn * 0.02, 0, 0.4), Math.random() < 0.35 + vn * 0.08 ? 1 : 0, h * 1.4);
     const k = wet ? 0.9e6 : 3.2e6,
       n = clamp(k * pen - (wet ? 3.4e5 : 4.4e5) * v.y, 0, 5e6);
     const mu = wet ? 0.34 + 0.012 * h : 0.38;
@@ -951,6 +962,7 @@ const S = {
     const e = Jet.eng.find((q) => q.p === p);
     if (e) {
       e.on = !1;
+      if (S.alive && (own || e.n1 > 0.5)) Dm.pepper(V3(e.x, e.y, e.z), 17, 12, { r: 0.22 });
       e.fire = 0;
     } else S.bad = 1;
     bal();
@@ -1003,6 +1015,7 @@ const S = {
     bad: S.bad,
     fail: S.fail,
     fu: typeof Fu === 'undefined' ? null : Fu.keep(),
+    dm: Dm.n,
   });
   S.unloss = (o) => {
     if (!o) return;
@@ -1027,6 +1040,7 @@ const S = {
     bal();
     stump();
     if (o.fu) Fu.set(o.fu);
+    if (o.dm !== undefined) Dm.to(o.dm);
   };
   S.lose = lose;
   const wreck = (pt, nr, E, why) => {
@@ -1051,6 +1065,13 @@ const S = {
     ev('wreck', pt, nr, E, why);
   };
   S.wreckNow = wreck;
+  /* the hull is cut through at s metres from the nose: it breaks there */
+  S.snap2 = (s) => {
+    if (!S.alive || S.gnd) return;
+    const p = V3(0, 0, s - 33).applyQuaternion(S.q).add(S.pos);
+    wreck(p, S.vel.clone().normalize().negate(), S.V * 0.5, 'air');
+    Wr.cutAt?.(s);
+  };
   /* rigid debris: eight corners against ground, water and buildings */
   const cn = V3(),
     cv = V3(),

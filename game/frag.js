@@ -36,6 +36,7 @@ const Fg = { L: [], NP: 26 };
       U = g.attributes.uv,
       C = g.attributes.color,
       E = g.attributes.aE,
+      Dq = g.attributes.aDm,
       I = g.index ? g.index.array : Array.from({ length: P.count }, (_, i) => i),
       n = I.length / 3,
       own = new Uint8Array(n),
@@ -82,6 +83,7 @@ const Fg = { L: [], NP: 26 };
       u = [],
       cc = [],
       e = [],
+      dq = [],
       F = [],
       J = [],
       ix = [];
@@ -108,6 +110,7 @@ const Fg = { L: [], NP: 26 };
           if (C) cc.push(C.getX(i), C.getY(i), C.getZ(i));
           else cc.push(1, 1, 1);
           if (E) e.push(E.getX(i), E.getY(i), E.getZ(i));
+          if (Dq) dq.push(Dq.getX(i), Dq.getY(i), Dq.getZ(i), Dq.getW(i));
           F.push(o);
           /* edges curl, the middle is dented */ const h = hashI(kid[i], o, 5),
             c = (ed ? (h - 0.32) * 0.3 : 0) + (nz(x * 0.9, y * 0.9, z * 0.9, 70 + o) - 0.5) * 0.24;
@@ -138,6 +141,7 @@ const Fg = { L: [], NP: 26 };
     f('uv', u, 2);
     f('color', cc, 3);
     if (E) f('aE', e, 3);
+    if (Dq) f('aDm', dq, 4);
     f('aF', F, 1);
     f('aJ', J, 4);
     o.setIndex(ix);

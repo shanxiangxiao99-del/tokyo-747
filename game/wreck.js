@@ -264,7 +264,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         if (w) m.quad(f(p, r1, 0), f(q, r1, 0), f(q, r1, w), f(p, r1, w), col);
       }
     };
-    for (let s = Math.ceil(a / 1.02) * 1.02; s < b; s += 1.02) if (s > 1.2) ring(s, 0.99, k > 1 && s > 7 && s < 60 ? 0.962 : 0.945, pr, 0.07);
+    for (let s = Math.ceil(a / 1.02) * 1.02; s < b; s += 1.02) if (s > 1.2) ring(s, 0.99, k > 1 && s > 7 && s < 60 ? 0.982 : 0.97, pr, 0.07);
     if (k > 0 && k < 19) {
       const wd = (s, y) => {
         let lo = 0,
@@ -568,8 +568,11 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     const fus = [];
     const inM = (Jet.M.inn = LIB().patch(
       new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.62, metalness: 0.12, side: THREE.DoubleSide }),
+      !1,
+      2,
     ));
-    inM.customProgramCacheKey = () => 'j0';
+    inM.userData = {};
+    inM.customProgramCacheKey = () => 'j0i';
     const nk = CUT.length - 1;
     for (let k = 0; k < nk; k++) {
       const a = CUT[k],
@@ -1133,6 +1136,19 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     if (a.fuel > 0 && (j.span || j.root)) spill(a, p, v);
     if (b.fuel > 0 && (j.span || j.root)) spill(b, p, v);
   };
+  /* where the skin is gone the frame has less to hold on to */
+  Wr.weak = () => {
+    for (const j of Wr.J) {
+      if (!j.on) continue;
+      if (j.cut) j.d = Math.max(j.d, Math.min(0.97, Dm.ring(CUT[j.cut]) * 1.15));
+      else if (j.span) j.d = Math.max(j.d, Math.min(0.97, Dm.box(j.b.sg < 0 ? 0 : 1, j.span) * 1.1));
+    }
+  };
+  Wr.cutAt = (s) => {
+    let q = null;
+    for (const j of Wr.J) if (j.cut && j.on && (!q || Math.abs(CUT[j.cut] - s) < Math.abs(CUT[q.cut] - s))) q = j;
+    if (q) snap(q);
+  };
   const spill = (b, p, v) => {
     if (b.fuel0 <= 0 || b.leak > 0) return;
     b.leak = 1e-3;
@@ -1278,6 +1294,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     const eng = b.k[0] === 'e',
       fast = vn < -7;
     b.hit = Wr.t;
+    Dm.rub(b, l, n, vn, sp, h);
     if (b.hull && fast && !b.pul) {
       t3.set(0, 0, 1).applyQuaternion(b.q);
       const an = t3.dot(n);
@@ -1600,6 +1617,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       if (b.fire > 0) b.burn = Math.min(1, b.burn + dt * 0.35);
     }
     Wr.E = e;
+    if ((Wr.wk = (Wr.wk || 0) + 1) % 6 === 1) Wr.weak();
     Wr.sync();
   };
 }

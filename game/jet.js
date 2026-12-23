@@ -467,7 +467,8 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
     return tex(c);
   };
   /* ---------- materials ---------- */
-  const patch = (m, flex) => {
+  const patch = (m, flex, dm) => {
+    if (dm) m.userData.dm = 1;
     m.onBeforeCompile = (s) => {
       if (flex) {
         s.uniforms.uFx = Jet.U.uFx;
@@ -491,12 +492,13 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
             '#include <color_fragment>',
             '#include <color_fragment>\n{float l=vCx.x<0.?uClip.x:uClip.y;if(l<31.){float j=(fract(sin(floor(vCx.y*2.3)*12.99)*437.5)-.5)*1.5+(fract(sin(floor(vCx.y*8.)*7.3)*171.3)-.5)*.5,d=l+j-abs(vCx.x);if(d<0.)discard;diffuseColor.rgb=mix(vec3(.42,.43,.43),diffuseColor.rgb,smoothstep(.0,.22,d));}}',
           );
+      if (dm) Dm.wire(s, dm === 2);
     };
-    m.customProgramCacheKey = () => 'j' + (flex ? 1 : 0);
+    m.customProgramCacheKey = () => 'j' + (flex ? 1 : 0) + (dm ? 'd' : '');
     return m;
   };
-  const PM = (o, f) => patch(new THREE.MeshPhysicalMaterial({ vertexColors: !0, ...o }), f),
-    SM = (o, f) => patch(new THREE.MeshStandardMaterial({ vertexColors: !0, ...o }), f);
+  const PM = (o, f, d) => patch(new THREE.MeshPhysicalMaterial({ vertexColors: !0, ...o }), f, d),
+    SM = (o, f, d) => patch(new THREE.MeshStandardMaterial({ vertexColors: !0, ...o }), f, d);
   const white = (g) => {
     if (!g.attributes.color)
       g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
@@ -512,8 +514,9 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
         clearcoat: Surfaces.paint ? 0.46 : 0.38,
         clearcoatRoughness: 0.16,
         envMapIntensity: Surfaces.paint ? 1.28 : 1.45,
-      }),
-      fin: PM({ map: finTex(), roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.12, envMapIntensity: 1.4 }),
+        side: THREE.DoubleSide,
+      }, !1, 1),
+      fin: PM({ map: finTex(), roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.12, envMapIntensity: 1.4 }, !1, 1),
       wing: PM(
         {
           map: wingTex(),
@@ -523,11 +526,13 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
           clearcoat: Surfaces.paint ? 0.38 : 0.25,
           clearcoatRoughness: 0.2,
           envMapIntensity: 1.3,
+          side: THREE.DoubleSide,
         },
         !0,
+        1,
       ),
-      wingS: SM({ map: null, color: '#aeb5ba', roughness: 0.45, metalness: 0.45 }, !0),
-      nac: PM({ color: '#eceeee', roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.06, side: THREE.DoubleSide }),
+      wingS: SM({ map: null, color: '#aeb5ba', roughness: 0.45, metalness: 0.45, side: THREE.DoubleSide }, !0, 1),
+      nac: PM({ color: '#eceeee', roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.06, side: THREE.DoubleSide }, !1, 1),
       chrome: SM({ color: '#dfe4e8', roughness: 0.12, metalness: 1, side: THREE.DoubleSide }),
       hot: SM({ color: '#55504a', roughness: 0.42, metalness: 0.9, side: THREE.DoubleSide }),
       dark: SM({ color: '#14181b', roughness: 0.75, metalness: 0.2, side: THREE.DoubleSide }),
@@ -798,7 +803,7 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
           g.scale(3.5, 1.5, 11.5);
           return g;
         })(),
-        (M.skinB ??= PM({ color: '#aab0b4', roughness: 0.35, clearcoat: 0.6 })),
+        (M.skinB ??= PM({ color: '#aab0b4', roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide }, !1, 1)),
         k * 0.1,
         -3.05,
         1.2,

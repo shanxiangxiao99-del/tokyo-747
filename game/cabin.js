@@ -173,6 +173,49 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
     };
     storey(F1, 0.42, 1.24, 8, 59.5, 0);
     storey(F2, 3.62, 4.42, 7.4, 23.4, 1);
+    /* walls where a cabin ends: the flight deck door, a curtain at the stairs, the galley wall right aft */
+    const bulk = (s, y0, y1, dir, col, door) => {
+      if (s < a || s >= b) return;
+      const n = 10,
+        z = s + Z0,
+        f = (y) => X(s, y) + 0.05;
+      for (let i = 0; i < n; i++) {
+        const u = mix(y0, y1, i / n),
+          v = mix(y0, y1, (i + 1) / n);
+        dir > 0 ? m.quad([-f(u), u, z], [f(u), u, z], [f(v), v, z], [-f(v), v, z], col) : m.quad([f(u), u, z], [-f(u), u, z], [-f(v), v, z], [f(v), v, z], col);
+      }
+      for (const [x, y, w, h, t, c] of door) m.box(x, y0 + y, z + dir * t, w, h, 0.03, c);
+    };
+    const WD = cl('#8a6a4b');
+    bulk(7.25, F2, 4.62, 1, L2, [
+      [0, 0.98, 0.78, 1.96, 0.02, LN],
+      [0, 0.98, 0.7, 1.88, 0.035, L2],
+      [0.26, 0.98, 0.05, 0.14, 0.07, SD],
+      [0, 1.55, 0.05, 0.05, 0.055, GP],
+      [0.52, 1.25, 0.13, 0.2, 0.03, GP],
+    ]);
+    bulk(23.1, F2, 4.62, -1, L2, [
+      [0, 0.98, 0.9, 1.94, 0.02, cl('#5b2233')],
+      ...[-0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36].map((x, i) => [x, 0.98, 0.05, 1.92, 0.035, cl(i % 2 ? '#6b2a3d' : '#4c1b2a')]),
+      [0, 2.0, 0.5, 0.09, 0.04, GN],
+    ]);
+    bulk(8.05, F1, 2.02, 1, L2, [
+      [-1.24, 0.98, 0.8, 1.92, 0.02, cl('#5b2233')],
+      [1.24, 0.98, 0.8, 1.92, 0.02, cl('#5b2233')],
+      [0, 1.3, 1.2, 0.68, 0.02, GP],
+      [0, 0.45, 1.3, 0.8, 0.03, WD],
+    ]);
+    bulk(58.55, F1, 2.02, -1, L2, [
+      [-1.24, 0.98, 0.72, 1.9, 0.02, LN],
+      [1.24, 0.98, 0.72, 1.9, 0.02, LN],
+      ...[-0.5, 0, 0.5].flatMap((x) => [
+        [x, 0.54, 0.44, 1.0, 0.02, ST],
+        [x, 0.94, 0.3, 0.05, 0.05, SD],
+        [x, 1.5, 0.44, 0.5, 0.02, ST],
+      ]),
+      [-1.24, 2.05, 0.4, 0.09, 0.04, GN],
+      [1.24, 2.05, 0.4, 0.09, 0.04, GN],
+    ]);
     /* carpet with a border, lights along the aisles */
     const carpet = (fl, s0, s1, ai) => {
       s0 = Math.max(s0, a);
@@ -651,7 +694,7 @@ vec3 bend(vec3 p,vec3 dm,vec2 w,float sd,bool nr){float a=dm.x*(.72+.5*sd)*w.x,b
     const old = m.onBeforeCompile;
     m.onBeforeCompile = (s, r) => {
       old?.call(m, s, r);
-      Object.assign(s.uniforms, U, { uCut: Wr.U.uCut }, ex || (man ? {} : UC));
+      Object.assign(s.uniforms, U, { uCut: Wr.U.uCut, uLit: Dm.U.uLit }, ex || (man ? {} : UC));
       const nn = !m.isMeshDepthMaterial;
       s.vertexShader =
         head(Wr.VS, man) +
@@ -673,8 +716,9 @@ transformed+=iS.xyz;uC0=brl(3);uC1=brl(4);uK0=vec4(0.);uK1=vec4(0.);wreck(transf
 vBn=bD.w;{int i=int(iT.z+.5);vDy=dg<.5?vec3(1.):dg<1.5?uTop[i%12]:dg<2.5?uBot[(i/12)%8]:dg<3.5?vec3(.86,.88,.92):uSho[i%4];}`,
           );
       s.fragmentShader =
-        'uniform vec4 uCut;varying vec3 vRt,vDy;varying float vFold,vBn;\n' +
+        'uniform float uLit;uniform vec4 uCut;varying vec3 vRt,vDy;varying float vFold,vBn;\n' +
         s.fragmentShader
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uLit*.8;')
           .replace(
             '#include <color_fragment>',
             '#include <color_fragment>\nif(uCut.w>.5&&vRt.x*uCut.x>uCut.y)discard;diffuseColor.rgb*=vDy;diffuseColor.rgb*=1.-.9*clamp(vBn,0.,1.);',
@@ -808,8 +852,18 @@ vBn=bD.w;{int i=int(iT.z+.5);vDy=dg<.5?vec3(1.):dg<1.5?uTop[i%12]:dg<2.5?uBot[(i
   Cab.draw = (cam) => {
     if (!Cab.g) return;
     const cut = Wr.U.uCut.value.w > 0.5;
-    let on = Wr.on && Wr.group.visible && (cut || Cab.seen || Wr.broken > 0);
-    const F = Wr.fus;
+    let on = Wr.on && Wr.group.visible && (cut || Cab.seen || Wr.broken > 0 || Dm.hole);
+    const F = Wr.fus,
+      fl = S.alive && !Wr.on && !Ct.on;
+    if (fl && (Wk.on || (Dm.hole && !Dm.pit))) {
+      /* still flying: the barrels are where the aircraft is */
+      on = !0;
+      for (const f of F) {
+        f.g.quaternion.copy(S.q);
+        f.g.position.copy(S.pos);
+        f.p.copy(f.c).applyQuaternion(S.q).add(S.pos);
+      }
+    }
     if (Wr.on && !on) {
       /* the eye inside a barrel */
       for (const f of F)
@@ -823,7 +877,7 @@ vBn=bD.w;{int i=int(iT.z+.5);vDy=dg<.5?vec3(1.):dg<1.5?uTop[i%12]:dg<2.5?uBot[(i
     }
     if (on) {
       let n = 1e9;
-      for (const f of F) if (f.on) n = Math.min(n, f.p.distanceToSquared(cam.position));
+      for (const f of F) if (f.on || fl) n = Math.min(n, f.p.distanceToSquared(cam.position));
       if (n > 420 * 420) on = !1;
     }
     Cab.g.visible = on;
@@ -858,7 +912,7 @@ vBn=bD.w;{int i=int(iT.z+.5);vDy=dg<.5?vec3(1.):dg<1.5?uTop[i%12]:dg<2.5?uBot[(i
     const px = 1 / Math.tan((cam.fov * DEG) / 2);
     for (const s of Wr.seats) {
       const f = F[s.k];
-      if (!f.on || !f.g.visible || (cut && s.x < -0.4)) continue;
+      if (!fl && (!f.on || !f.g.visible || (cut && s.x < -0.4))) continue;
       wp(s, f, v2);
       v2.sub(cam.position);
       const d = v2.length(),
