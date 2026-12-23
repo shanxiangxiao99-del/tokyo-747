@@ -691,7 +691,7 @@
       g.imageSmoothingEnabled = !0;
     }
     /* runways: two lines and a number */
-    for (const q of Pl.RW) {
+    for (const q of Ax.rws || Pl.RW) {
       const a = P(...q.a),
         b = P(...q.b),
         l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,

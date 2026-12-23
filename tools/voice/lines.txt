@@ -466,6 +466,8 @@ kGn|T|Sakura 747, that landmark is on every postcard. Leave it there|樱花 747�
 kGa|T|Sakura 747, landmark straight ahead! Turn, turn!|樱花 747，正前方是地标！转弯，转弯！|!
 kPa|T|Sakura 747, the tower with the glass balls is right in front of you! Turn!|樱花 747，那座带圆球的塔就在你正前方！转弯！|!
 kPp|T|Sakura 747, that tower has a restaurant on top. You just ruined dessert|樱花 747，塔顶有餐厅，你刚毁了人家的甜点
+kNa|T|Sakura 747, the needle with the round deck is right in front of you! Turn!|樱花 747，那座带圆形观景台的尖塔就在你正前方！转弯！|!
+kNp|T|Sakura 747, that tower has a glass floor. You just gave them something to look at|樱花 747，那座塔有玻璃地板，你给他们加了个节目
 kDp|T|Sakura 747, you passed the drawbridge. Next time ring the bell first|樱花 747，你刚飞过开合桥，下次先按铃
 kTh|T|Sakura 747, high-rises on both sides. You are too big for this street|樱花 747，两边都是高楼，你对这条街来说太大了|!
 # ---------- who is in the cockpit ----------

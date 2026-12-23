@@ -264,7 +264,7 @@ void main(){
  a=mix(a,vec3(.06,.055,.05)*(.6+.9*fb(vP.xz*1.1+vP.y*.8)),soot*.78);
  if(uWet>0.&&n.y>.6){float pu=smoothstep(.5,.62,FB(vP.xz,.09));a*=mix(.62,.4,pu);vec3 R=reflect(V,n);em+=skyL(vec3(R.x,max(R.y,.02),R.z))*(.02+.98*pow(1.-max(dot(-V,n),0.),5.))*mix(.35,.95,pu)*uWet*ao;}
 #ifdef PIECE
- if(vDs>0.){float dn=vn(vP.xz*2.1+vP.y*1.7)*.6+vn(vP.xz*.5+vP.y*.4)*.5;a=mix(a,vec3(.47,.45,.41),(1.-w)*vDs*(.26+.5*smoothstep(.3,.8,dn)));}
+ if(vDs>0.){float dn=vn(vP.xz*2.1+vP.y*1.7)*.6+vn(vP.xz*.5+vP.y*.4)*.5;a=mix(a,vec3(.47,.45,.41),(1.-w)*vDs*(.1+.34*smoothstep(.4,.9,dn)));}
 #endif
  vec3 col=mix(litv(a,vP,n,ao*aom,sv),gc,w)+em;
  gl_FragColor=vec4(aerial(col,uCam,vP),1.);
@@ -307,7 +307,11 @@ void main(){
    else{
     /* grass as in the parks, a gravel or stone path that wanders through it, planting beds in soft shapes */
     vec3 gr=mix(vec3(.062,.112,.025),vec3(.13,.185,.05),mid)*(.62+.5*n1+.26*n2);gr=mix(gr,vec3(.18,.19,.075),smoothstep(.55,.78,FB(p,.021))*.45);
-    float wv=abs(FB(p+vec2(r*900.,b0.x*37.),.017)-.5),pw=1.-smoothstep(.021,.021+max(.003,px*.004),wv+(n1-.5)*.002);vec3 pc=bl<.5?mix(vec3(.36,.31,.235),vec3(.45,.4,.31),n1):mix(vec3(.4,.39,.36),vec3(.47,.455,.42),n1)*(1.-.22*max(bx(abs(fract(p.x/1.2)-.5)*1.2-.6,.02,px),bx(abs(fract(p.y/1.2)-.5)*1.2-.6,.02,px)));
+    /* laid out per block: a loop with a round place in the middle, a curved diagonal, or a cross of walks */
+    vec2 hb=vec2(bw,bd)*.5-13.;float wv=1e3;if(bl<.4){float q1=length(f/hb),q2=(q1-1.)*q1/max(length(f/(hb*hb)),1e-4);wv=min(abs(q2),min(abs(abs(length(f)-7.5)),abs(f.y)+step(length(f),7.5)*9.));}
+    else if(bl<.72){wv=abs(f.y-bd*.34*sin(f.x/bw*3.14159*(bl<.56?1.:-1.)))*.8;wv=min(wv,abs(f.x+bw*.2*sin(f.y/bd*3.14159*2.))+step(f.y,0.)*9.);}
+    else wv=min(min(abs(f.x),abs(f.y))+step(length(f),9.)*9.,abs(length(f)-9.));
+    float pw=1.-smoothstep(1.5,1.5+max(.12,px),wv+(n1-.5)*.25);vec3 pc=bl<.5?mix(vec3(.36,.31,.235),vec3(.45,.4,.31),n1):mix(vec3(.4,.39,.36),vec3(.47,.455,.42),n1)*(1.-.22*max(bx(abs(fract(p.x/1.2)-.5)*1.2-.6,.02,px),bx(abs(fract(p.y/1.2)-.5)*1.2-.6,.02,px)));
     float bd2=smoothstep(.6,.625,FB(p+57.,.032));vec3 bed=mix(vec3(.04,.075,.02),vec3(.095,.15,.04),n2);bed=mix(bed,(.5+.5*cos(6.28318*(floor(bl*7.)/7.+vec3(.02,.33,.67))))*.42,smoothstep(.56,.7,VN(p,1.7))*.55*step(.35,bl));gr=mix(gr,bed,bd2*(1.-pw));
     vec3 lw=mix(gr,pc,pw);
     /* paved squares: large light slabs in bands, with round beds of grass */
@@ -761,6 +765,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   };
   City.ground = (x, z) => {
     const c = City.cls(x, z);
+    /* the sand of the ocean beach slopes */
+    if (c === 3 && x < -21860) return Ax.sand(x, z) ?? GY;
     return c === 0 ? 0 : c < 0 ? 0 : c === 6 ? Vs.h(x, z) : GY;
   };
   const bins = [];
@@ -768,6 +774,12 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     const i = ((x - HX) / CH) | 0,
       j = ((z - HX) / CH) | 0;
     if (i < 0 || j < 0 || i >= CN || j >= CN) return;
+    /* nothing tall under the aircraft that come in or climb out */
+    const top = City.mask && Ax.cap ? Ax.cap(x, z) : 1e9;
+    if (y + h > top) {
+      if (y > top - 4) return;
+      h = top - y;
+    }
     (bins[j * CN + i] ??= []).push(x, z, w, d, h, a, sd, st, y);
   };
   City.proxy = (x, z, w, d, h, a = 0, y = GY) => City.prox.push([x, z, w, d, h, a, 0.5, 8, y]);
@@ -865,6 +877,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             l = a.distanceTo(c);
           if (l < 0.5 || (Math.abs(a.x) > 19990 && Math.abs(a.x - c.x) < 1) || (Math.abs(a.y) > 19990 && Math.abs(a.y - c.y) < 1) || Math.abs(a.x) > 40000 || Math.abs(a.y) > 40000)
             continue;
+          /* no wall where a beach runs down into the water */
+          if (Ax.sandy?.(a.x, a.y) && Ax.sandy(c.x, c.y)) continue;
           const n = [(c.y - a.y) / l, 0, -(c.x - a.x) / l],
             o = WP.length / 3;
           WP.push(a.x, GY, a.y, c.x, GY, c.y, c.x, -3, c.y, a.x, -3, a.y);
@@ -1393,7 +1407,9 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           Z = seeds[o + 1],
           A = seeds[o + 2],
           r = seeds[o + 3];
-        const dc = Math.hypot(X - cx0, Z - cz0);
+        /* houses reach as far as the middle's own circle, and stand round every airport out there */
+        let dc = Math.hypot(X - cx0, Z - cz0);
+        for (const A of Ax.all || []) dc = Math.min(dc, Math.hypot(X - A.o[0], Z - A.o[1]) + rad - (G.level ? 6200 : 3500));
         if (dc > rad + 900) continue;
         const nb = [];
         for (let j = -2; j <= 2; j++)

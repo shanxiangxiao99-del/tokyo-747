@@ -18,6 +18,7 @@ const Vs = {};
     pearl: [10150, -260, 0.3, 4, 84],
     twist: [-6400, 4300, 0.5, 4, 72],
     opener: [9250, -7650, 1, 4, 72],
+    cntower: [17500, -4650, 3.1, 4, 64],
     towerbridge: [1540, -4825, 0, 0, 0],
     eiffel: [7440, 2560, Math.PI / 4, 4, 118],
     twins: [-130, -2790, 0.5, 4, 104],
@@ -1102,6 +1103,7 @@ const Vs = {};
     opera: [0.13, 0.15, 0.19],
     clock: [0.62, 0.44, 0.2],
     arch: [0.6, 0.45, 0.24],
+    cntower: [0.14, 0.13, 0.14],
     torii: [0.6, 0.36, 0.2],
   };
   Vs.M = {};
@@ -1143,9 +1145,9 @@ const Vs = {};
     for (const k in Vs.M) {
       const q = Vs.P0[k],
         c = new THREE.Color();
-      for (const [x, y, z, r, g, b, s] of Lm.K[k].emit || []) {
+      for (const [x, y, z, r, g, b, s, k2 = 9, ph = 0] of Lm.K[k].emit || []) {
         const p = put(q, x, z);
-        Pl.LT(p[0], q[3] + y, p[1], '#' + c.setRGB(r, g, b).getHexString(), s * 3, 0.7 + s * 0.25, 9);
+        Pl.LT(p[0], q[3] + y, p[1], '#' + c.setRGB(r, g, b).getHexString(), s * 3, 0.7 + s * 0.25, k2, ph);
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(Vs.M[k].far.p, 3));
@@ -1165,7 +1167,7 @@ const Vs = {};
       City.hScene.add(m);
     }
   };
-  Vs.place = () => {
+  Vs.place = async () => {
     Vs.O = {};
     for (const k in Vs.M) {
       const q = Vs.P0[k],
@@ -1179,6 +1181,10 @@ const Vs = {};
         flood: { r: f[0], g: f[1], b: f[2] },
       });
       Vs.M[k].pieces = null;
+      Gu.add?.(Vs.O[k], Lm.K[k].people);
+      Lm.K[k].people = null;
+      /* the page stays alive while they are made */
+      await new Promise((r) => setTimeout(r));
     }
   };
   /* ---------- the aircraft flies into one of them ---------- */
@@ -1240,6 +1246,8 @@ const Vs = {};
               S.shake = 1;
               S.graze(pt, nr, S.vel, S.V, 0);
             } else if (H) {
+              /* it goes on through the building, whatever becomes of the aircraft */
+              Br.bore(o, pt, S.vel, 4.6, 2.4e5);
               S.wreckNow(pt, nr, S.V, 'bld');
               return;
             } else {

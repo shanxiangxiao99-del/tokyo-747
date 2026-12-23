@@ -291,8 +291,15 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
      float bs=exp(-od)*.72+exp(-od*.22)*.3;
      vec3 S=uSunC*bs*ph*pw*2.6+(uAmb*mix(.16,.42,h)+uSide*.17)+uNt*uNt*vec3(.0145,.0096,.0058)*mix(1.,.16,smoothstep(0.,.55,h));
 #endif
+     /* rain clouds hang in bulges and folds; lightning lights them up from inside */
+     if(uWet>.5){vec2 q1=p.xz+vec2(uT*6.,0.),q2=vec2(q1.x*.79+q1.y*.61,q1.y*.79-q1.x*.61);float bg=T3(vec3(q1.x/6700.,p.y/2600.,q1.y/6100.)).r*.45+T3(vec3(q2.x/2310.,p.y/1900.+.4,q2.y/2510.)).r*.55,b2=T3(vec3(q2.y/830.,p.y/700.,q1.x/790.)).g;S*=mix(.2,1.75,smoothstep(.28,.78,bg*.78+b2*.27))*mix(1.25,.7,h);}
+     if(uBolt.z>0.){vec2 bq=p.xz-uBolt.xy;S+=vec3(.66,.78,1.)*uBolt.z*exp(-dot(bq,bq)/(uBolt.w*uBolt.w))*(.25+.75*d)*(1.1-h*.6);}
      float ex=d*.011*dt;float a=1.-exp(-ex);c+=Tc*a*S*.92;dm+=t*a*Tc;wm+=a*Tc;Tc*=1.-a;if(Tc<.015)break;}t+=dt*(d>.003?.6:1.);}
   if(wm>.001){float al=1.-Tc;vec3 p=ro+rd*(dm/wm);float fd=smoothstep(56000.,26000.,dm/wm);c=aerial(c/al,ro,p)*al*fd;Tc=mix(1.,Tc,fd);C+=T*c;T*=Tc;}}
+ /* curtains of rain under the clouds */
+ if(uWet>.5&&ro.y<B0){float te=min(min(D,15000.),rd.y>1e-4?(B0-ro.y)/rd.y:1e9),dt=te/9.,Tr=1.,t=dt*j;vec3 c=vec3(0.),b=uAmb*.11+uSide*.1+uNt*uNt*vec3(.0072,.0055,.0042);
+  for(int s=uZ;s<9;s++){vec3 p=ro+rd*t;vec2 q=p.xz+vec2(uT*6.+p.y*.35,p.y*.2);float r=smoothstep(.5,.74,T3(vec3(q/6100.,.83)).b*.7+T3(vec3(q/1500.,.31)).r*.35);if(r>0.){float a=1.-exp(-r*dt*.00034*mix(.7,1.2,p.y/B0));vec3 k=b;if(uBolt.z>0.){vec2 bq=p.xz-uBolt.xy;k+=vec3(.6,.72,1.)*uBolt.z*.3*exp(-dot(bq,bq)/(uBolt.w*uBolt.w));}c+=Tr*a*k;Tr*=1.-a;}t+=dt;}
+  C=c+C*Tr;T*=Tr;}
  gl_FragColor=vec4(min(C,vec3(6e3)),T);}`,
       F,
       { g: !0, d: { CS: G.q.cs, ...(G.enhanced ? { TK_ATMOSPHERE: 1 } : {}) } },
@@ -382,6 +389,12 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
   float ph=dp*1.15+uT*.32+(fb(p.xz*.02)-.5)*2.6,w=fract(ph),br=smoothstep(4.6,1.4,dp)*smoothstep(-.1,.5,dp)*(1.-cl);s-=g*br*.5*(smoothstep(0.,.12,w)-smoothstep(.12,.45,w))*smoothstep(2600.,500.,tw);
   float fr=smoothstep(.0,.05,w)*smoothstep(.5,.06,w)*br*(.55+.9*fn),sw=smoothstep(.55,.0,dp)*(.45+.55*sin(uT*.8+fb(p.xz*.013)*14.));float rk=cl*smoothstep(3.2,.2,dp-1.3*vn(p.xz*.11+uT*.22))*(.4+.6*fn);
   foam=max(foam,clamp((max(fr,max(sw,rk)))*(.5+.8*vn(p.xz*1.3+uT*.3)),0.,1.));}}
+ /* the ocean beach in the south-west: its line is the one of lax.js. Swell from the open sea steepens, breaks from one end to the other, runs out as foam */
+ if(p.x<-21900.&&p.x>-22900.&&abs(p.z-17700.)<5250.){float u=(p.z-17000.)*.001,m=-.018*u+.036*cos(u*.9),D=(-21900.-9.*u*u+40.*sin(u*.9)-p.x)/sqrt(1.+m*m)-104.-5.*sin(p.z/46.)-9.*sin(p.z/310.),en=smoothstep(5250.,4500.,abs(p.z-17700.));
+  if(D<700.){dp=mix(30.,max(D*.055,0.),en);vec2 g=normalize(vec2(-1.,m));float ph=D/36.+uT*.094+(fb(vec2(p.z*.0032,uT*.008))-.5)*2.2,w=fract(ph),id=floor(ph),pe=smoothstep(.34,.62,vn(vec2(p.z*.0065+id*3.7,id*11.3+uT*.035))),br=smoothstep(168.,96.,D)*smoothstep(-1.,6.,D)*en*mix(pe,1.,smoothstep(70.,25.,D)),sw=smoothstep(330.,120.,D)*en;
+   s-=g*sw*.42*(smoothstep(0.,.13,w)-smoothstep(.13,.5,w))*smoothstep(3000.,600.,tw);
+   float lip=smoothstep(.0,.035,w)*smoothstep(.17,.05,w),tr=smoothstep(.02,.1,w)*smoothstep(.95,.16,w)*(.24+.7*smoothstep(.42,.62,vn(p.xz*vec2(.3,.13)+vec2(uT*.05,0.))*.6+vn(p.xz*.9)*.4)),run=smoothstep(9.,.5,D)*(.5+.4*sin(uT*.46+fb(vec2(p.z*.011,9.))*11.));
+   foam=max(foam,clamp(max(max(lip*1.25,tr)*br,run*en)*(.62+.6*vn(p.xz*1.4+uT*.3))*mix(1.,.35+1.1*smoothstep(.36,.62,vn(p.xz*vec2(1.1,.5)+uT*.12)*.65+vn(p.xz*2.7)*.35),smoothstep(700.,120.,tw)*smoothstep(3.,20.,D)),0.,1.));}}
  vec3 N=normalize(vec3(-s.x,1.,-s.y));float ndv=max(dot(-rd,N),.015);vec3 R=reflect(rd,N);R.y=abs(R.y)+.055*(1.-ndv)*(1.-ndv);R=normalize(R);float Fr=.02+.98*pow(1.-ndv,5.)*.86;
  vec3 ref=skyL(R);float hit=0.;
  {float m=max(3.,tw*.012);vec3 rr=normalize(vec3(R.x,max(R.y,.012),R.z));for(int i=uZ;i<SSR;i++){vec3 y=p+rr*m;vec4 k=uVP*vec4(y,1.);if(k.w<=0.)break;vec2 u=k.xy/k.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float zz=TZ(u).r;float l=lz(zz);if(k.w>l&&zz<FAR){if(k.w-l<m*.16+9.&&wpos(u,zz).y>.3){hit=smoothstep(0.,.07,min(min(u.x,1.-u.x),min(u.y,1.-u.y)));ref=mix(ref,TA(u).rgb,hit);}break;}m*=1.17;if(m>9000.)break;}
@@ -777,6 +790,45 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
     Fx.pScene.add(q);
     Fx.flM = m;
   };
+  /* shreds of cloud that rush past while one flies through it: they stand still in the air, the aircraft does not */
+  const mkS = () => {
+    const n = G.level > 1 ? 150 : G.level ? 90 : 36,
+      g = new THREE.InstancedBufferGeometry(),
+      a = new Float32Array(n * 4),
+      r = RNG(515);
+    for (let i = 0; i < a.length; i++) a[i] = r();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('aP', new THREE.InstancedBufferAttribute(a, 4));
+    g.instanceCount = n;
+    const m = G.mat(
+      `uniform highp sampler3D tN3;uniform float uCov;
+#define T3(p) textureLod(tN3,p,0.)
+attribute vec4 aP;uniform vec3 uSv;varying vec2 vU;varying float vA,vR;varying vec4 vS;
+float cq(vec3 p){float h=(p.y-1350.)/1400.;if(h<=0.||h>=1.)return 0.;vec3 q=p+vec3(uT*6.,0.,0.);float c=T3(vec3(q.xz/22000.,.37)).b;q.x+=h*h*310.;float b=T3(vec3(q.x,q.y*1.25,q.z)/4200.).r;float pr=smoothstep(.0,.085,h)*(1.-smoothstep(.2+.48*c,1.,h));return clamp(((b*.8+c*.5)*mix(.86,1.,pr)-(1.17-uCov)-(1.-pr)*.36)*3.4,0.,1.);}
+void main(){vec3 bx=vec3(330.,150.,330.),p=mod(aP.xyz*bx-uCam,bx)-.5*bx+uCam;vec3 e=p-uCam;float D=length(e),d=cq(p);vR=aP.w;vU=position.xy;vA=smoothstep(.0,.5,d)*smoothstep(165.,95.,D)*smoothstep(7.,34.,D)*(.35+.65*fract(aP.w*7.7));
+ /* drawn out along the way they are passed */
+ vec3 v=uSv,z=e/max(D,1.);float sp=length(v);vec3 u=sp>5.?v-z*dot(v,z):vec3(0.,1.,0.);float l=length(u);u=l>.01?u/l:vec3(0.,1.,0.);vec3 s=normalize(cross(u,z));float R=9.+20.*aP.w;
+ vec3 q=p+s*position.x*R*.62+u*position.y*R*(1.+clamp(l*.012,0.,1.7));gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);vS=gl_Position;if(vA<.01)gl_Position=vec4(2.,2.,2.,1.);}`,
+      `varying vec2 vU;varying float vA,vR;varying vec4 vS;uniform sampler2D tZ;uniform vec2 uNF;
+void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));float r=length(vU);if(r>=1.)discard;float n=T3(vec3(vU*.19+vR*7.,vR*3.)).r*.62+T3(vec3(vU*.55+vR*3.,vR*5.)).g*.42;float a=smoothstep(1.,.15,r)*smoothstep(.36,.78,n)*vA*clamp((l-vS.w)*.12,0.,1.)*.42;
+ vec3 c=uSunC*(uWet>.5?.02:.17)+uAmb*.3+uSide*.12+uNt*uNt*vec3(.0145,.0096,.0058)*.5+vec3(.6,.72,1.)*uBolt.z*.25;gl_FragColor=vec4(c*a,a);}`,
+      { tr: !0, dw: !1, side: THREE.DoubleSide, u: { tZ: F.tZ, uNF: F.uNF, uSv: { value: V3() } } },
+    );
+    m.depthTest = !1;
+    m.blending = THREE.CustomBlending;
+    m.blendSrc = THREE.OneFactor;
+    m.blendDst = THREE.OneMinusSrcAlphaFactor;
+    m.blendSrcAlpha = THREE.ZeroFactor;
+    m.blendDstAlpha = THREE.OneFactor;
+    m.blendEquation = THREE.AddEquation;
+    const q = new THREE.Mesh(g, m);
+    q.frustumCulled = !1;
+    q.renderOrder = 4;
+    Fx.pScene.add(q);
+    Fx.scud = q;
+    (Fx.extra ??= []).push(m);
+  };
   /* every frame the things that burn say where their flames are */
   Fx.flSrc = [];
   const FL = [];
@@ -801,7 +853,11 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
       b = 0;
       w = 0;
     }
-    const n = Math.hypot(a, b, w);
+    const n = Math.hypot(a, b, w),
+      /* on something that falls or flies the wind pulls the flame out thin and long */
+      wd = clamp((q - 9) / 38, 0, 1);
+    r *= 1 - 0.5 * wd;
+    f *= 1 - 0.3 * wd;
     Fx.flame(
       x,
       y,
@@ -811,7 +867,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
       0,
       w / n,
       r,
-      l * (1 + Math.min(1.6, Math.max(0, sp - 8) * 0.04)),
+      l * (1 + 1.5 * wd),
       f,
       sd,
       (sp / r) * 0.052,
@@ -897,6 +953,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
     if (!pm) {
       mkP();
       mkF();
+      mkS();
     }
     first = !0;
   };

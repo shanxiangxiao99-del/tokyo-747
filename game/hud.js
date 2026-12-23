@@ -121,7 +121,7 @@ const Hud = {};
       }
     }
     g.lineCap = 'round';
-    for (const q of Pl.RW) {
+    for (const q of Ax.rws || Pl.RW) {
       const a = P(...q.a),
         b = P(...q.b);
       g.strokeStyle = '#1d2226';

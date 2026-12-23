@@ -625,7 +625,8 @@ const S = {
     const m = w.length();
     if (m > 1e-7) S.q.multiply(qi.setFromAxisAngle(a1.copy(w).divideScalar(m), m * dt)).normalize();
     S.flap += clamp(S.flapSet - S.flap, -dt * 0.12, dt * 0.12);
-    S.gear += clamp(S.gearSet - S.gear, -dt * 0.22, dt * 0.22);
+    /* doors, legs, doors again: about nine seconds each way */
+    S.gear += clamp(S.gearSet - S.gear, -dt * 0.115, dt * 0.115);
     S.spd += clamp(S.spdSet - S.spd, -dt * 1.2, dt * 1.2);
     const rv = S.gnd && S.thr < 0.03 && V > 18 && S.brk > 0.2 ? 1 : 0;
     S.rev += clamp(rv - S.rev, -dt * 0.7, dt * 0.7);

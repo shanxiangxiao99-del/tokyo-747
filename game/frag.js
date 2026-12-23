@@ -92,7 +92,7 @@ const Fg = { L: [], NP: 26 };
       /* the same place can be several corners */ ky = new Map(),
       kid = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) {
-      const k = Math.round(P.getX(i) * 50) + '_' + Math.round(P.getY(i) * 50) + '_' + Math.round(P.getZ(i) * 50);
+      const k = ((Math.round(P.getX(i) * 50) + 4096) * 8192 + Math.round(P.getY(i) * 50) + 4096) * 8192 + Math.round(P.getZ(i) * 50) + 4096;
       let j = ky.get(k);
       if (j === undefined) ky.set(k, (j = ky.size));
       kid[i] = j;
@@ -103,8 +103,18 @@ const Fg = { L: [], NP: 26 };
     for (let t = 0; t < n; t++) {
       const a = I[t * 3],
         b = I[t * 3 + 1],
-        c = I[t * 3 + 2],
-        x = (P.getX(a) + P.getX(b) + P.getX(c)) / 3,
+        c = I[t * 3 + 2];
+      if (!sk && t && I[t * 3 - 3] === a) {
+        /* the other half of the same face goes with the first */
+        const o = (own[t] = own[t - 1]);
+        for (const v of [b, c]) {
+          const q = kid[v];
+          if (kf[q] < 0) kf[q] = o;
+          else if (kf[q] !== o) kb[q] = 1;
+        }
+        continue;
+      }
+      const x = (P.getX(a) + P.getX(b) + P.getX(c)) / 3,
         y = (P.getY(a) + P.getY(b) + P.getY(c)) / 3,
         z = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3;
       let m = 1e9,
@@ -207,8 +217,51 @@ const Fg = { L: [], NP: 26 };
     if (Dq) f('aDm', dq, 4);
     f('aF', F, 1);
     f('aJ', J, 4);
-    o.setIndex(ix);
+    /* the faces in the order of the plates, so that those that are gone can be left out later */
+    const M = S.length,
+      cn2 = new Int32Array(M + 1),
+      so = new Uint32Array(ix.length);
+    for (let t = 0; t < n; t++) cn2[own[t] + 1] += 3;
+    for (let i = 0; i < M; i++) cn2[i + 1] += cn2[i];
+    const at = cn2.slice();
+    for (let t = 0; t < n; t++) {
+      const w = at[own[t]];
+      so[w] = ix[t * 3];
+      so[w + 1] = ix[t * 3 + 1];
+      so[w + 2] = ix[t * 3 + 2];
+      at[own[t]] += 3;
+    }
+    o.setIndex(new THREE.BufferAttribute(so, 1));
+    o.userData.full = so.slice();
+    o.userData.at = cn2;
     return o;
+  };
+  /* leave out what has gone to pieces: one part of the aircraft at a time */
+  const pack = (b) => {
+    const F = b.fg;
+    let n = 0;
+    for (const P of F.all) if (P.gone) n++;
+    if (n === F.pk || (n < F.all.length && n - (F.pk || 0) < 5)) return false;
+    F.pk = n;
+    if (n === F.all.length) {
+      F.g.visible = !1;
+      return true;
+    }
+    for (const m of F.g.children) {
+      const g = m.geometry,
+        { full, at } = g.userData,
+        I = g.index;
+      let w = 0;
+      for (const P of F.all) {
+        if (P.gone) continue;
+        I.array.set(full.subarray(at[P.i], at[P.i + 1]), w);
+        w += at[P.i + 1] - at[P.i];
+      }
+      I.addUpdateRange(0, w);
+      I.needsUpdate = !0;
+      g.setDrawRange(0, w);
+    }
+    return true;
   };
   const seedsOf = (b) => {
     const { Z0, lin, wy } = Jet.lib,
@@ -299,25 +352,32 @@ const Fg = { L: [], NP: 26 };
       M = new THREE.Matrix4();
     for (const r of Wr.ride) {
       if (r.b !== b) continue;
-      const g = r.o.geometry,
+      const g = r.c.geometry,
         P = g.attributes.position,
         N = g.attributes.normal,
-        o = p.length / 3,
+        /* only the corners this part uses */ mp2 = new Int32Array(P.count).fill(-1),
         k = r.o.material.color || ONE,
-        mp = r.o.material.map ? 0.5 : 1;
+        mp = r.o.material.map ? 0.5 : 1,
+        /* fittings carry their colour at the corners, kept as its root */
+        vc = r.o.userData.hd ? g.attributes.color : null;
+      if (r.o.userData.lite) continue;
       r.o.updateWorldMatrix(!0, !1);
       M.multiplyMatrices(root, r.o.matrixWorld);
       m.setFromMatrix4(M);
-      for (let i = 0; i < P.count; i++) {
+      const use = (i) => {
+        if (mp2[i] >= 0) return mp2[i];
+        mp2[i] = p.length / 3;
         v.fromBufferAttribute(P, i).applyMatrix4(M);
         p.push(v.x, v.y, v.z);
         v.fromBufferAttribute(N, i).applyMatrix3(m).normalize();
         n.push(v.x, v.y, v.z);
-        c.push((k.r ?? 1) * mp, (k.g ?? 1) * mp, (k.b ?? 1) * mp);
-      }
+        if (vc) c.push(vc.getX(i) ** 2, vc.getY(i) ** 2, vc.getZ(i) ** 2);
+        else c.push((k.r ?? 1) * mp, (k.g ?? 1) * mp, (k.b ?? 1) * mp);
+        return mp2[i];
+      };
       const x = g.index;
-      if (x) for (let i = 0; i < x.count; i++) I.push(o + x.getX(i));
-      else for (let i = 0; i < P.count; i++) I.push(o + i);
+      if (x) for (let i = 0; i < x.count; i++) I.push(use(x.getX(i)));
+      else for (let i = 0; i < P.count; i++) I.push(use(i));
     }
     if (!I.length) return null;
     const g = new THREE.BufferGeometry();
@@ -341,8 +401,10 @@ const Fg = { L: [], NP: 26 };
       return m;
     };
     void dep;
+    Fg.tm = {};
     for (const b of Wr.B) {
       if (b.gear !== undefined) continue;
+      const T0 = performance.now();
       const [S, W] = seedsOf(b),
         T = S.map(() => ({ A: 0, a: 0, n: V3(), V: [] }));
       b.u.uB = { value: Array.from({ length: NP }, () => new THREE.Matrix4()) };
@@ -437,6 +499,7 @@ const Fg = { L: [], NP: 26 };
         for (let k = 0; k < want && k < near.length; k++) if (near[k].c.distanceTo(p.c) < 2.6) near[k].gi = gi;
         gi++;
       }
+      Fg.tm[b.k] = Math.round(performance.now() - T0);
       b.fg = { P, all: fr, g, on: 0, U: b.u.uB.value, pa: [0, 0], op: [0, 0], sp: [1, 1], left: 0 };
     }
   };
@@ -480,6 +543,9 @@ const Fg = { L: [], NP: 26 };
       P.t = 0;
       P.h = 0;
       P.ch = null;
+      P.gone = 0;
+      /* how long this plate holds before it goes to pieces itself: the bigger, the shorter */
+      P.cr = P.r > 0.62 ? (0.1 + Math.random() * Math.random() * 2.4) * clamp(1.9 / P.r, 0.5, 2.2) : 99;
       P.ka = (1.225 * 1.25 * P.A * P.fl) / (2 * P.m);
       P.kd = (1.225 * (0.1 + 0.55 * (1 - P.fl)) * Math.min(P.A, P.r * P.r * 2)) / (2 * P.m);
       P.fire = o.fire && Math.random() < o.fire ? 2 + Math.random() * 6 : 0;
@@ -587,7 +653,7 @@ const Fg = { L: [], NP: 26 };
   Fg.tear = (b, dt) => {
     const F = b.fg,
       V = b.v.length(),
-      go = Math.pow(clamp((V - 9) / 120, 0, 1.5), 1.2) + (b.hit !== undefined && V > 12 ? 0.12 : 0);
+      go = Math.pow(clamp((V - 9) / 120, 0, 1.5), 1.2) + (b.hit !== undefined && V > 12 ? 0.12 : 0) + (Wr.hard && Wr.t0 !== undefined ? 0.3 : 0);
     if (go <= 0.001) return;
     F.tm = (F.tm || 0) - dt;
     if (F.tm <= 0) {
@@ -601,7 +667,12 @@ const Fg = { L: [], NP: 26 };
         if (P.att && P.A > 0.5) away(b, P);
       }
     }
-    for (let e = 0; e < 2; e++) if (F.op[e]) F.pa[e] += dt * go * (b.hull ? 9 : 11) * F.sp[e];
+    for (let e = 0; e < 2; e++)
+      if (F.op[e]) {
+        F.pa[e] += dt * go * (b.hull ? 9 : 11) * F.sp[e];
+        /* the rags at the edge go with the first plates */
+        if (F.pa[e] > 0.8 && b.tat?.[e]) b.tat[e].visible = b.hang[e].visible = !1;
+      }
     for (const P of F.all) {
       if (!P.att) continue;
       const d = (P.dq ??= inn(b, P)),
@@ -654,6 +725,7 @@ const Fg = { L: [], NP: 26 };
     U.elements[3] = Math.min(1, 0.3 + P.t * 6);
   };
   let fr = 0,
+    kp = 0,
     sT = 0;
   const R2 = (P) => Math.max(0.12, P.r * P.r * 0.32);
   Fg.step = (dt) => {
@@ -673,6 +745,11 @@ const Fg = { L: [], NP: 26 };
       }
       live++;
       P.t += dt;
+      if (P.t > P.cr && P.v.lengthSq() > 40) {
+        scatter(P, 4);
+        Lo.crumble(P, 3 + P.v.length() * 0.03);
+        continue;
+      }
       if (P.fire > 0) P.fire -= dt;
       for (let s = 0; s < n; s++) {
         const sp = P.v.length();
@@ -699,6 +776,7 @@ const Fg = { L: [], NP: 26 };
             const top = q.b ? q.b[4] - P.p.y : 9;
             if (sp > 26 && P.m > 30 && !P.pk) {
               P.pk = 1;
+              if (P.r > 0.55) P.cr = Math.min(P.cr, P.t + Math.random() * 0.12);
               if (P.ch?.length) scatter(P, 6);
               Bd.poke(P.p, P.v, sp, 0.9 + P.r * 0.4);
               Gt.burst('glass', P.p, t1.copy(P.v).multiplyScalar(-0.12), 60, 7, { r: 2 });
@@ -777,6 +855,7 @@ const Fg = { L: [], NP: 26 };
           if (hv > 7 && P.t - P.h > 0.2) {
             P.h = P.t;
             if (P.ch?.length && hv > 5) scatter(P, 2 + hv * 0.25);
+            if (P.r > 0.55 && hv > 8 && Math.random() < hv * 0.05) P.cr = 0;
             const a = Math.min(70, P.A * hv * 0.5);
             Gt.burst('skin', P.p, t1.copy(P.v).multiplyScalar(0.5), a, 3 + hv * 0.22, { r: P.r });
             if (P.r > 1.1) Sh.skin(P.p, t1, 1 + (hv > 20 ? 3 : 0), 3 + hv * 0.16, 0.6, { r: P.r });
@@ -789,16 +868,28 @@ const Fg = { L: [], NP: 26 };
             P.z += h;
             if (P.z > 0.5) {
               P.z = 2;
+              /* what comes to rest standing up, or is still as big as a car, falls apart there; a few flat sheets stay */
+              if (P.r > 0.95 && !Ct.on && (Math.random() < 0.72 || Math.abs(t0.copy(P.n).applyQuaternion(P.q).y) < 0.75)) {
+                scatter(P, 1);
+                Lo.crumble(P, 1.2);
+                break;
+              }
               if (P.ch) for (const C of P.ch) C.z = 2;
             }
           } else P.z = 0;
           if (P.t > 40) P.z = 2;
         }
       }
+      if (P.gone) continue;
       mat(P);
       if (P.ch) for (const C of P.ch) C.b.fg.U[C.i].copy(P.b.fg.U[P.i]);
     }
     Fg.live = live;
+    if (fr % 3 === 0)
+      for (let i = 0; i < 6; i++) {
+        const b = Wr.B[(kp = (kp + 1) % Wr.B.length)];
+        if (b.fg && b.fg.on && b.fg.g.visible && pack(b)) break;
+      }
     /* where a shattered barrel is now, for the camera */
     for (const b of Wr.B) {
       if (!b.shat || b.on || !b.hull || (fr + b.i) % 4) continue;
@@ -819,13 +910,22 @@ const Fg = { L: [], NP: 26 };
       if (b.fg) {
         b.fg.on = 0;
         b.fg.g.visible = !1;
+        if (b.fg.pk) {
+          b.fg.pk = 0;
+          for (const m of b.fg.g.children) {
+            const g = m.geometry;
+            g.index.array.set(g.userData.full);
+            g.index.needsUpdate = !0;
+            g.setDrawRange(0, 1 / 0);
+          }
+        }
         b.shat = 0;
         for (const m of b.meshes || []) m.visible = !0;
-        if (b.tat) for (const m of b.tat) if (m) m.visible = !1;
+        if (b.keep) for (const m of b.keep) m.visible = !1;
         for (const P of b.fg.P)
           if (P) {
             P.z = 9;
-            P.att = 0;
+            P.att = P.gone = 0;
             P.ld = P.ch = null;
             P.top = P.pk = P.sp = 0;
           }

@@ -402,10 +402,10 @@ Atc.T = {
     const n = want.find((k) => !PK[k]);
     if (n) fetchP(n);
   };
-  /* the airport may have changed: its tower is fetched, the others are let go; what failed gets another chance */
+  /* the airport may have changed: its tower is fetched too; what failed gets another chance */
   const again = () => {
     want = packs();
-    for (const n in PK) if (PK[n].st === 3 || (PK[n].st === 2 && !want.includes(n))) delete PK[n];
+    for (const n in PK) if (PK[n].st === 3) delete PK[n];
     mem.clear();
   };
   /* where a line is: the tower of this airport first */
@@ -569,7 +569,8 @@ Atc.T = {
     let first = 1;
     const ch = { t: now };
     for (const x of list) {
-      if (!x) continue;
+      /* a runway whose number nobody has recorded is left out */
+      if (!x || (typeof x === 'string' && x[0] === 'R' && !Atc.T[x])) continue;
       const [k, g] = Array.isArray(x) && typeof x[1] === 'number' ? x : [x, null];
       q.push({
         k,
@@ -609,6 +610,8 @@ Atc.T = {
     L: /^(zL\d|c3[012])$/,
     Y: /^(zY\d|c3[345])$/,
   };
+  /* the recording of a runway's number: 6L is spoken as 06 left */
+  const rk = (n) => 'R' + (/^\d(?!\d)/.test(n) ? '0' : '') + n;
   const fits = (k) => {
     for (const c in ONLY) if (c !== AP.c && ONLY[c].test(k)) return !1;
     return !0;
@@ -731,7 +734,7 @@ Atc.T = {
     F.vd = m;
     let k = MI[0];
     for (const q of MI) if (Math.abs(q - m) < Math.abs(k - m)) k = q;
-    return ['cl', 'R' + b.e.n, clock(brg(b.e.x, b.e.z)), 'M' + k];
+    return ['cl', rk(b.e.n), clock(brg(b.e.x, b.e.z)), 'M' + k];
   };
   /* open water, looked for all around: the direction with the shortest way */
   const bay = () => {
@@ -843,6 +846,7 @@ Atc.T = {
     m('opera', V.opera, 180, 75, ['kGa'], ['kOp']);
     m('arch', V.arch, 150, 60, ['kGa'], ['kGn']);
     m('tiananmen', V.tiananmen, 170, 45, ['kGa'], ['kGn']);
+    m('cntower', V.cntower, 190, 553, ['kNa'], ['kNp']);
     m('wheel', V.wheel, 150, 120, ['kGa'], ['kBp']);
     return LM;
   };
@@ -887,6 +891,22 @@ Atc.T = {
       night = sky === 'night' || sky === 'blue',
       rain = G.skyP?.rain || 0,
       apt = inApt(p.x, p.z);
+    /* flown over to another airport: one tower hands him to the next */
+    if (here() !== AP) {
+      AP = here();
+      again();
+      F.ap = null;
+      if (F.t > 8) {
+        F.hov = now + 3;
+        F.hi = 1;
+      }
+    }
+    if (F.hov && now > F.hov) {
+      F.hov = 0;
+      if (F.em) talk(['hi' + AP.c], { pri: 6, wait: 12 });
+      else if (S.alive && !S.gnd)
+        talk(['ho' + AP.c, any(['hor1', 'hor2'], 60), ['hi' + AP.c, 2.2]], { pri: 5, wait: 15 });
+    }
     /* ===== what has broken ===== */
     for (const [k, a] of [
       ['wiL', 'wi'],
@@ -1106,7 +1126,7 @@ Atc.T = {
             ...(hand ? ['ho' + AP.c, any(['hor1', 'hor2'], 60)] : []),
             [
               'cl',
-              'R' + L.e.n,
+              rk(L.e.n),
               any(
                 w.filter((k) => T[k]),
                 200,
@@ -1485,7 +1505,8 @@ Atc.T = {
       });
     if (D.alt > 33000) rem('hi10', 500, ['hi10'], 'hi10r', { p: 1 });
     else if (D.alt > 9500 && !rain) rem('hi5', 500, ['hi5'], 'hi5r', { p: 1 });
-    if (Math.hypot(p.x, p.z) > 19500 && !F.em) rem('fa', 240, ['fa1'], 'fa1r', { p: 1 });
+    if (Math.hypot(p.x, p.z) > 20500 && Math.hypot(p.x - APT[0], p.z - APT[1]) > 11000 && !F.em)
+      rem('fa', 240, ['fa1'], 'fa1r', { p: 1 });
     /* ===== weather ===== */
     if (!F.em && !F.st && F.t > 30) {
       if (Rn.fl > 0.7 && cd('wtx', 60))

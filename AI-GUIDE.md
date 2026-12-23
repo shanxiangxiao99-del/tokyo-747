@@ -15,10 +15,19 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 | city.js | `City` | city generator, facade and ground shaders, height map, `City.hit`, `City.top` |
 | live.js | `Lv` | boats, wakes, light slots; calls `Ax.fly` and `Ft.step` |
 | break.js | `Br` | breaks any model made of pieces: bonds, load paths, rigid lumps, single pieces (see below) |
+| land.js, sights.js | `Lm`, `Vs` | landmarks made of pieces, and where they stand (`Vs.P0`) |
+| burst.js | `Bu` | what flies out of anything of `Br`: chunks of its own material, rods and pipes in torn edges |
+| guests.js | `Gu` | dummies inside the landmarks: sit, walk, duck, run, are thrown out |
 | fleet.js | `Ft` | every other aircraft: models, liveries, sky traffic, helicopters, collisions (see below) |
 | places.js | `Pl` | runways `Pl.RW`, landmarks, point lights |
-| lax.js | `Ax` | the airport: land, ground shader, terminals, tower, life on the aprons, traffic, taxi routes (see below) |
+| apt.js | `Ax` | the machine for all airports: ground shader, taxiways, terminals in pieces, life on the aprons, traffic, taxi routes (see below) |
+| hnd.js, lax.js, (yyz.js) | | the plan of each airport: what stands where. lax.js also has the ocean beach |
 | fx.js, env.js | `Fx` | HDR pipeline: scene, clouds, water, particles, bloom, grading |
+| hard.js | `Hd` | builder for metal parts (struts, pipes, looms, plates), their one material `Hd.mat()`, and `Hd.Rig`: many rigid parts in one draw |
+| gear.js | `Gr` | landing gear, doors, bays, belly fairing. `Gr.seq(gear)` is the order of retraction, `Gr.pose` moves it, `Gr.cut` the openings in the skin |
+| skin.js | `Jx` | joints, rivets and hatches in the paint (`Jx.F`), probes and aerials, slotted flaps, spoiler wells, engine fan and core |
+| guts.js | `Gi` | structure, wiring, ducts and freight inside hull and wings, torn edges, hanging wires |
+| loose.js | `Lo` | mixed small wreckage flown by the graphics card: `Lo.mix(set, p, v, n, spread)`, `Lo.crumble(plate)` |
 | jet.js, wreck.js | `Jet`, `Wr` | the 747 model, and how it bends, tears and burns |
 | shards.js, office.js | `Sh`, `Of` | loose debris, furniture |
 | bldg.js | `Bd` | buildings that break: cells, slabs, walls, collapse |
@@ -37,11 +46,15 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 ## Coordinates
 Metres. x east, y up, z south. Ground at `GY` = 4, sea at 0. The map is 32768 m wide, its corner at `HX` = -16884. Aircraft: x right, y up, nose toward -z.
 
-## The airport (lax.js)
-Axes of its own: a metres along 34, b to the right of it, a = 0 abeam the beginning of 34L, b = 0 between the long runways. `Ax.W(a, b)` gives [x, z], `Ax.L(x, z)` gives [a, b]. Everything paved or painted is a line of twelve numbers (`seg`, `arc`, `lane`), sorted into 32 m cells that one ground shader reads: add a taxiway or a word there, no mesh. Halls, piers, hotels and sheds go through `City.add`; steel and concrete parts through `box`/`bar` with a surface number (`smat`), one draw for all, broken by struct.js by group name.
-- Aircraft at the airport use the models of fleet.js. `Ax.jet(T)` gives nose, wheelbase and height of type T; `Ax.planes` are those at the gates, `Ax.P` the ten that taxi, take off and land.
-- `Ax.stand[0]` is the player's gate, `Ax.taxi.push/out/in` the ways to and from it, `Ax.at(way, s)` a point on them, `Ax.hold`, `Ax.exits`, `Ax.names` the rest; `Ax.tower` the controller's eye, `Ax.busy(i)` whether runway i is taken, `Ax.tug(x, z, h)` moves his tractor.
-- `Ax.word` is the word beside the avenue.
+## The airports (apt.js, hnd.js, lax.js)
+`Ax.all` = [Haneda, Los Angeles, ...]. `Ax` shows the active one, the nearest to the player (`Ax.tend`, with hysteresis; `Ax.use(i)` by hand, `Ax.rw('34R')` by runway); `Pl.RW` are its runways, `Ax.rws` those of all. In `r.a` begins the end in use.
+- From afar an airport is its ground, its largest boxes in one mesh, its facade buildings and its lamps: always there. Within 14 km `A.fine()` builds the rest in slices of a few ms per frame; beyond 16.5 km `A.free()` lets it go. Only one is ever complete.
+- Axes of its own: a along its heading, b to the right. `Ax.W(a, b)` gives [x, z], `Ax.L(x, z)` gives [a, b]. Everything paved or painted is a line of twelve numbers (`seg`, `arc`, `lane`), sorted into 32 m cells that one ground shader reads.
+- Taxiways are lines with a name (`tw`, `tl`); `weld` makes curves, stopping lines and a net of them, `route` finds the way in it. Traffic, `Ax.taxi.push/out/in`, `Ax.hold`, `Ax.exits` come from there.
+- Terminals are rows of bays (`Ax.bay`), one kit of break.js each, shared by all airports. Their panes are clear: pieces from number `clear` on are drawn last with a look of their own; corners with little sky (`ao` under 0.6) count as inside and are lit by lamps.
+- Steel and concrete parts: `box`/`bar` with a surface number, a mesh per `part`, broken by struct.js by group name. `St.drop(mesh)` takes them out again.
+- `Ax.P` moving aircraft, `Ax.planes` those at the gates, `Ax.stand[0]` the player's gate, `Ax.at(way, s)`, `Ax.tower`, `Ax.busy(i)`, `Ax.tug(x, z, h)`. fleet.js keeps `p.r` as a number in `Pl.RW`; `Ft.swap` clears that up when the active airport changes.
+- `Ax.ready()` once behind the loading picture, after `Br.init`. The line of the beach stands in three places: lax.js (`xc`), fx.js (`sea`), tokyo.json (outline of the land).
 
 ## Other aircraft (fleet.js) and what breaks (break.js)
 - Types are in `Ft.T` (wide, narrow, jumbo, biz, prop, then helicopters), liveries are painted in the shader. Near and far model of a type are one instanced draw each, for flying, taxiing and parked ones alike.
@@ -74,8 +87,14 @@ Realism first, readable at a glance, no Lego look. Fine debris rather than big b
 4. Cars and helicopters need better models, also from 100 m away
 5. White warehouses: replace with petrol stations, schools, parks, a big mall
 6. Smaller display in flight; Esc should lead to the main menu
-7. Radio talk and taxiing at the new airport (routes are in `Ax.taxi`); better 747 model with wiring and torn metal
+7. Radio talk and taxiing at the new airport (routes are in `Ax.taxi`)
 8. Extreme weather: snow, typhoon, tsunami, earthquake
 
 ## Before you hand over a change
 Load the page, start "自由飞行", crash into a tower, press P (pause), P again, restart with R. The console must stay clean and the picture must never turn black. Say in one line what changed and in which file.
+
+## Landmarks (land.js) and how they break
+- `Lm.K[k].build()` returns `pieces`; each has `p, n, c` (triangles, normals, linear colours), `kind` (material, list `KD` in break.js), and may have `k` (material number per corner, set with `mesh.as(n)`: 7 glass one sees through, 13 carpet, 15 plaster, 16 lamp, 17 milky glass, 18 band of light in changing colours, 19 concrete) and `deco` (corners from here on are drawn but bear nothing: furniture fixed to its floor).
+- `build()` also fills `Lm.K[k].people`: [x, y of the floor, z, way they look, what they do, metres they walk]. Furniture names its own seats with `who(...)`, visitors stand in the table `MORE`. Whoever finds no floor is left out by guests.js.
+- `emit`: [x, y, z, r, g, b, size, kind of light (9), phase].
+- An aircraft: `Br.hit` where it strikes, then `Br.bore` lets the blow run on through the building. `give` lets the part above settle and lean, `bend` opens it across, `peel` drops its skin, `Bu.torn` leaves rods in the edge.

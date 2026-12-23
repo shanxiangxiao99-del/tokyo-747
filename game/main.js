@@ -496,6 +496,7 @@
     Rf.init();
     Sh.parts();
     Fg.make();
+    Lo.make();
     Du.make();
     Gd.init(R);
     Ct.init();
@@ -503,7 +504,9 @@
     Ft.init();
     Br.init(Ft.paints());
     Br.ev = Ft.land;
-    Vs.place();
+    Gu.init();
+    await Vs.place();
+    Ax.ready();
     Sk.init();
     Ar.init();
     Lv.init();
@@ -572,6 +575,8 @@
     fireT = 0,
     cardUp = !1;
   const rw = (n) => {
+    /* the airport with that runway becomes the active one */
+    Ax.rw(n);
     for (const r of Pl.RW) {
       if (r.n === n) return { r, n, p: r.a, ux: r.ux, uz: r.uz, h: r.h };
       if (r.m === n) return { r, n, p: r.b, ux: -r.ux, uz: -r.uz, h: (r.h + 180) % 360 };
@@ -647,6 +652,7 @@
     Ct.end();
     Atc.reset(g);
     if (g === 'test') {
+      Ax.rw('34R');
       Ct.begin();
       step = 'test';
     } else if (g === 'tour') {
@@ -2813,6 +2819,7 @@
     Wk.say = toast;
     Wk.start();
   };
+  const zero3 = V3();
   const nextSky = () => {
     skyI = (skyI + 1) % 6;
     G.save('tk-sky', skyI);
@@ -3480,10 +3487,13 @@
       Tw.step(dt);
       Vs.step(dt);
       Br.step(dt);
+      Gu.step(dt);
       Str.step(dt);
       Cars.step(dt);
       Sh.step(dt);
       Fg.step(dt);
+      Gi.step(dt);
+      Lo.step(dt);
       Du.step(dt);
       Gt.step();
       Dm.step(dt);
@@ -3491,6 +3501,7 @@
       Pr.see = camI === 2 && S.alive;
       Pr.step(dt, rdt, ts);
       Wk.step(rdt, K, still());
+      Cw.step(still() ? 0 : rdt * ts);
       Fx.stepParts(dt);
       Pl.step(dt);
       Rs.step(dt);
@@ -3574,6 +3585,7 @@
       }
     }
     Rn.step(still() ? 0 : rdt * ts, rdt);
+    if (Fx.scud) Fx.scud.material.uniforms.uSv.value.copy(S.alive ? S.vel : zero3);
     City.lod(cam.position);
     Rf.step();
     Gd.step();
@@ -3659,6 +3671,7 @@
     Fe.step(still() ? 0 : rdt * ts, rdt, mode === 'fly' && S.alive && !rep && game !== 'test', camI === 1);
     Ar.step(still() ? 0 : rdt * ts, mode !== 'menu' && mode !== 'load' && game !== 'test');
     Du.draw();
+    Gu.draw();
     Br.draw();
     if (S.alive) {
       Jet.root.updateMatrix();

@@ -2916,8 +2916,8 @@ const Ft = { L: [], H: [], T: [], n: 0 };
 void dressV(vec4 i,vec4 q){vI=i;int k=int(i.x+.5)*4;vB0=uLv[k];vB1=uLv[k+1];vB2=uLv[k+2];vB3=uLv[k+3];q.xyz=-q.xyz;vec3 s=uSunQ;vSl=s+2.*cross(q.xyz,cross(q.xyz,s)+q.w*s);}
 `;
   /* the floodlights over the aprons of the airport */
-  const PF = `uniform vec4 uAo;
-vec3 apron(vec3 a,vec3 n){if(uNt<.2||vP.y>60.)return vec3(0.);vec2 q=vP.xz-uAo.xy,z=vec2(dot(q,uAo.zw),dot(q,vec2(-uAo.w,uAo.z)));float r=max(smoothstep(620.,480.,abs(z.y))*smoothstep(120.,300.,z.x)*smoothstep(2600.,2300.,z.x),smoothstep(150.,80.,abs(z.y+1110.))*smoothstep(200.,300.,z.x)*smoothstep(2250.,2100.,z.x)*.8);return a*vec3(1.,.9,.74)*uNt*uNt*(r*(.08+.15*max(n.y,0.)+.07*(1.-abs(n.y)))+.006);}
+  const PF = (Ax.glow || 'float glowA(vec3 p){return 0.;}') + `
+vec3 apron(vec3 a,vec3 n){if(uNt<.2||vP.y>60.)return vec3(0.);float r=glowA(vP);return a*vec3(1.,.9,.74)*uNt*uNt*(r*(.08+.15*max(n.y,0.)+.07*(1.-abs(n.y)))+.006);}
 uniform sampler2D tFt;uniform vec4 uTy,uTz,uTw,uTu,uCk,uDr,uEm,uSw[5];flat varying vec4 vI;flat varying vec3 vB0,vB1,vB2,vB3,vSl;
 float sf=1.;
 float bxr(vec2 p,vec2 b,float r){vec2 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
@@ -3033,7 +3033,7 @@ void paint(vec3 q,vec3 m,vec2 id,float px,float D0,inout vec3 a,inout float ro,i
  else if(k<17.5){a=c*c;gl=.3;ro=.6;}
  else{a=c*c;gl=.7;ro=.3;}
 }`;
-  const AO = { value: (typeof Ax !== 'undefined' && Ax.ao) || V4(1e6, 1e6, 1, 0) };
+  const AU = Ax.uni || {};
   /* per type and per livery: the numbers the paint needs */
   const paintU = (T) => {
     const i = TY.indexOf(T),
@@ -3043,7 +3043,7 @@ void paint(vec3 q,vec3 m,vec2 id,float px,float D0,inout vec3 a,inout float ro,i
       g = T.fin.at(-2),
       tip = w.findIndex((s) => s[5] > 15);
     return {
-      uAo: AO,
+      ...AU,
       tFt: { value: tFt },
       uTy: { value: V4(T.L / 2, T.D, T.W, T.win[2]) },
       uTz: { value: V4(T.win[0], T.win[1], T.win[3], T.win2 ? T.win2[2] : -99) },
@@ -3057,7 +3057,7 @@ void paint(vec3 q,vec3 m,vec2 id,float px,float D0,inout vec3 a,inout float ro,i
   };
   const heliU = (T) => {
     const z = { value: V4() };
-    return { uAo: AO, tFt: { value: tFt }, uTy: { value: V4(T.L / 2, T.D, T.W, HE.indexOf(T)) }, uTz: z, uTw: z, uTu: z, uCk: z, uDr: z, uEm: z, uSw: { value: [0, 1, 2, 3, 4].map(() => V4()) } };
+    return { ...AU, tFt: { value: tFt }, uTy: { value: V4(T.L / 2, T.D, T.W, HE.indexOf(T)) }, uTz: z, uTw: z, uTu: z, uCk: z, uDr: z, uEm: z, uSw: { value: [0, 1, 2, 3, 4].map(() => V4()) } };
   };
   Ft.paints = () => [Ft.paint(TY[0]), Ft.paint(HE[0])];
   const lvU = { value: null };
@@ -3426,6 +3426,19 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     return f;
   };
   /* the wheels meet the ground: a puff */
+  /* another airport became the active one: whoever was on the way to the old one flies on across the country */
+  Ft.swap = () => {
+    for (const p of Ft.L) {
+      if (p.m !== 'app' && p.m !== 'dep' && p.m !== 'free') continue;
+      p.to = null;
+      if (p.m === 'free' || p.o || !seen(p.x, p.y, p.z)) far(p);
+      else if (p.m === 'app') {
+        p.m = 'dep';
+        p.tx = p.x + Math.sin(p.h) * 30000;
+        p.tz = p.z - Math.cos(p.h) * 30000;
+      }
+    }
+  };
   Ft.puff = (p) => {
     for (const g of p.T.gear)
       if (g.x)
