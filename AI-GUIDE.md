@@ -19,6 +19,7 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 | burst.js | `Bu` | what flies out of anything of `Br`: chunks of its own material, rods and pipes in torn edges |
 | guests.js | `Gu` | dummies inside the landmarks: sit, walk, duck, run, are thrown out |
 | fleet.js | `Ft` | every other aircraft: models, liveries, sky traffic, helicopters, collisions (see below) |
+| mall.js | `Ml` | the shopping mall: plan, shops, car parks, what flies out of it (see below). Before places.js; `Ml.place()` after `Vs.place()` |
 | places.js | `Pl` | runways `Pl.RW`, landmarks, point lights |
 | apt.js | `Ax` | the machine for all airports: ground shader, taxiways, terminals in pieces, life on the aprons, traffic, taxi routes (see below) |
 | hnd.js, lax.js, yyz.js | | the plan of each airport: what stands where. lax.js also has the ocean beach, yyz.js the elevated trains, the flag and the heaps of snow |
@@ -41,6 +42,8 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 | roof.js, ground.js, struct.js | `Rf`, `Gd`, `St` | roof details, craters, bridges and cranes |
 | loads.js, trouble.js, rain.js | `Ld`, `Tb`, `Rn` | passengers and load, random failures, rain |
 | test.js, stunt.js | `Ct`, `Sk` | crash test mode, race and tricks |
+| wild.js | `Wd` | extreme weather of the GTA mode: `Wd.go('snow')`, `Wd.go('')`, `Wd.reset()` |
+| news.js | `Nw` | news ticker and front page: `Nw.ev(kind, data)`, `Nw.open()` |
 | main.js | `G.test` for debugging | modes, texts, cameras, input, loop |
 
 ## Coordinates
@@ -87,10 +90,9 @@ Realism first, readable at a glance, no Lego look. Fine debris rather than big b
 2. Collapses: buildings should buckle, tear and crumble while they fall, not tip over as one box; finer debris
 3. Wakes of boats move wrongly when the camera turns
 4. Cars and helicopters need better models, also from 100 m away
-5. White warehouses: replace with petrol stations, schools, parks, a big mall
+5. White warehouses: replace with petrol stations, schools, parks
 6. Smaller display in flight; Esc should lead to the main menu
 7. Radio talk and taxiing at the new airport (routes are in `Ax.taxi`)
-8. Extreme weather: snow, typhoon, tsunami, earthquake
 
 ## Before you hand over a change
 Load the page, start "自由飞行", crash into a tower, press P (pause), P again, restart with R. The console must stay clean and the picture must never turn black. Say in one line what changed and in which file.
@@ -100,3 +102,9 @@ Load the page, start "自由飞行", crash into a tower, press P (pause), P agai
 - `build()` also fills `Lm.K[k].people`: [x, y of the floor, z, way they look, what they do, metres they walk]. Furniture names its own seats with `who(...)`, visitors stand in the table `MORE`. Whoever finds no floor is left out by guests.js.
 - `emit`: [x, y, z, r, g, b, size, kind of light (9), phase].
 - An aircraft: `Br.hit` where it strikes, then `Br.bore` lets the blow run on through the building. `give` lets the part above settle and lean, `bend` opens it across, `peel` drops its skin, `Bu.torn` leaves rods in the edge.
+
+## The mall (mall.js)
+- Three landmarks of break.js side by side (`mallw`, `mallc`, `malle`), centre `Ml.S`, half size of the site `Ml.U`, `Ml.V`. `City.bare(x, z, margin)` keeps houses, trees and people off the site.
+- `unit()` is one shop, `spine()` a length of the arcade, `store()` a department store, `back()` the house fronts towards the car park. `roof()` lays irregular plates, so that nothing square falls. Names of shops are in `SHOP` and `FOOD`, all invented.
+- Kits with `span` (metres of a bay) lose only what stands within 20 m of a blow. `spill` is called by `Bu.chips` for every piece that goes to chunks: `LOOT` says what it gives off, `GOODS` how that looks (kinds of shards.js). `burst` runs when the hull of the player strikes: `Ml.burst` sends the wings through, the glass out and the roofs up.
+- `Ml.cars` are the parked cars. Near the camera cars.js draws them, `Cars.region` turns the nearest into real ones (`Ml.round`, `Ml.take`), `Cars.reset` gives them back.

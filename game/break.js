@@ -1347,7 +1347,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
     for (const o of Br.L) {
       o.air = 0;
       if (!o.hit) continue;
-      o.hit = o.chk = o.ext = 0;
+      o.hit = o.chk = o.ext = o.bay = 0;
+      o.hz = null;
       o.st.fill(0);
       o.ow.fill(0);
       o.bh.fill(1);
@@ -3005,6 +3006,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
       iy = sp > 0.1 ? vy / sp : 0,
       iz = sp > 0.1 ? vz / sp : 0;
     lastM = M * s ** 3;
+    /* a wide house: only what stands near a blow is asked whether it still holds */
+    if (K.o.span && !c && nT) {
+      o.hz ??= [];
+      if (o.hz.length < 240) o.hz.push(X, Z);
+    }
     for (let t = 0; t < nT; t++) {
       /* rods, pipes and splinters stick out of what is left all round */
       const i = ids[t];
@@ -3174,7 +3180,36 @@ const Br = { L: [], C: [], n: 0, ev: null },
       loose(o, i, D[j], D[j + 1], D[j + 2], D[j + 4], D[j + 5], D[j + 6], D[j + 7], v.x * 0.3 + rn() * 4, Math.abs(v.y) * 0.2 + Math.random() * 5, v.z * 0.3 + rn() * 4, 3);
       t++;
     }
+    if (o.K.o.span) o.bay = Math.min(4, (o.bay || 0) + t * 0.05);
     return t;
+  };
+  const unjoin = (o, i) => {
+    const { as, al, ba, bb } = o.K;
+    for (let q = as[i]; q < as[i + 1]; q++) {
+      const e = al[q];
+      if (o.bh[e] <= 0) continue;
+      o.bh[e] = 0;
+      o.hu[ba[e] ^ bb[e] ^ i] = 1;
+    }
+    o.hit = 1;
+    o.chk = Math.max(o.chk, 1);
+  };
+  /* piece i of a thing that stands bursts where it is: n chunks go the way (ux, uy, uz) at sp m/s */
+  Br.shatter = (o, i, ux, uy, uz, sp, n, cone = 0.6, big = 1) => {
+    if (o.st[i] || o.air) return 0;
+    unjoin(o, i);
+    /* a part of it only drops where it was */
+    if (n > 20) Bu.chips(o, i, (n *= 0.62) * 0.6, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, ux, uy * 0.3, uz, Math.min(sp, 5), 1, 0, 0, 0, big);
+    Bu.chips(o, i, n, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, ux, uy, uz, sp, cone, 0, 0, 0, big);
+    gone(o, i);
+    return 1;
+  };
+  /* or it is thrown out whole, w: how fast it tumbles */
+  Br.fling = (o, i, vx, vy, vz, w = 2) => {
+    if (o.st[i] || o.air) return 0;
+    unjoin(o, i);
+    loose(o, i, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, vx, vy, vz, w);
+    return 1;
   };
   /* the aircraft goes on through it: one blow after the other along its way, each a little later and weaker, until it is spent or out */
   Br.bore = (o, p, v, r, M) => {
@@ -3194,7 +3229,10 @@ const Br = { L: [], C: [], n: 0, ev: null },
           y = b.y + b.uy * d,
           z = b.z + b.uz * d,
           r = b.r * (0.62 + 0.38 * (b.v / b.v0)) * (0.85 + 0.3 * Math.random()),
-          k = b.o.air ? 0 : blow(b.o, null, x + rn() * 1.4, y + rn() * 1.4, z + rn() * 1.4, r, b.ux * b.v, b.uy * b.v, b.uz * b.v, 0.75, 1);
+          /* a house of several models: it goes on in the next one */
+          nx = b.em > 1 && b.o.K.o.span ? Br.at(x, y, z)?.o : null;
+        if (nx && nx !== b.o && nx.K.o.span) b.o = nx;
+        const k = b.o.air ? 0 : blow(b.o, null, x + rn() * 1.4, y + rn() * 1.4, z + rn() * 1.4, r, b.ux * b.v, b.uy * b.v, b.uz * b.v, 0.75, 1);
         if (k) {
           /* most of what is in the way is thrown aside or ground up, only part of it is carried along */
           b.m += lastM * 0.22;
@@ -3332,22 +3370,43 @@ const Br = { L: [], C: [], n: 0, ev: null },
     o.jm = 0;
     if (!K.fixed) return cut;
     /* and is what holds still enough? */
+    let s0 = null;
+    if (K.o.span) {
+      if (!K.sg0) {
+        sweep(K, new Uint8Array(n), new Float32Array(K.nb).fill(1));
+        K.sg0 = sg.slice(0, n);
+      }
+      s0 = K.sg0;
+    }
     const no = sweep(K, o.st, o.bh);
     let b = -1,
-      u = 1;
+      /* a frame of many bays finds other ways for its load */
+      u = K.o.span ? 2.4 : 1;
     for (let k = 0; k < no; k++) {
       const i = ord[k];
       if (!fix[i] && sg[i] > u) {
+        /* what looked overloaded while the house was whole is only drawn that way; far from the blows nothing gives */
+        if (s0 && (sg[i] < s0[i] * 1.7 + 1 || !close(o, K.c[i * 3], K.c[i * 3 + 2]))) continue;
         u = sg[i];
         b = i;
       }
     }
     o.ut = u;
+    /* the harder it was struck, the more bays follow; what hangs on nothing always does */
+    if (K.o.span && b >= 0 && u < 40) {
+      if (!(o.bay >= 1)) b = -1;
+      else o.bay--;
+    }
     if (b >= 0) {
       give(o, b, u);
       cut++;
     }
     return cut;
+  };
+  const close = (o, x, z) => {
+    const L = o.hz;
+    if (L) for (let k = 0; k < L.length; k += 2) if ((L[k] - x) ** 2 + (L[k + 1] - z) ** 2 < 400) return true;
+    return false;
   };
   /* the part beyond piece b is too heavy for the joints it has left: they open on the far side and it leans over the near edge */
   const give = (o, b, u) => {
@@ -3378,6 +3437,12 @@ const Br = { L: [], C: [], n: 0, ev: null },
           continue;
         }
         if (mark[j] === m) continue;
+        /* a wide low house does not lose its whole roof at once: only the bays round the weak one go */
+        if (K.o.span && Math.hypot(C[j * 3] - C[b * 3], C[j * 3 + 2] - C[b * 3 + 2]) > K.o.span * (0.75 + 0.5 * h01(j))) {
+          o.bh[e] = 0;
+          o.hu[i] = o.hu[j] = 1;
+          continue;
+        }
         mark[j] = m;
         que[z++] = j;
       }
@@ -3603,8 +3668,8 @@ void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(
  else if(k>17.5&&k<18.5){/* bands of light whose colour changes and climbs */a*=.3;gl=.5;ro=.3;em=(.5+.5*cos(6.2832*(vL.y*.003-uT*.045+vec3(0.,.33,.67))))*(1.-vK.w)*uNt*uNt*.75;}
  else if(k<17.5){/* milky glass, lit from behind at night */gl=.9;ro=.12;em=a*(1.-vK.w)*uNt*uNt*.16;}
  else{a*=1.+.4*(t2.g-.55)*f2;mt=.6;gl=.6;ro=.38;}
- if(k>19.5){mt=0.;gl=.3;ro=.5;if(k<20.5){em+=vC*(uNt*uNt*.9+.3);}else if(k>21.5){a=vC*(1.+.1*(t1.b-.5)*f1+.08*(t2.g-.55)*f2);gl=.35;ro=.45;}else{vec2 g=abs(vM.y)>.6?q.xz:abs(vM.x)>.6?q.zy:q.xy;float ln=step(.3,fract(g.y*7.))*step(.28,h1(floor(g*vec2(4.,7.))));a=vC*.3;em+=vC*(.18+.5*ln*step(.5,abs(vM.x)+abs(vM.z)))*(.35+uNt*.3);}}
- /* rooms have their own light */{float in0=smoothstep(.62,.42,vA)*(1.-vK.w)*step(.5,abs(k-9.))*step(k,19.5)*step(uRb.w,.5)*(k>15.5&&k<18.5?0.:1.);em+=a*in0*(uAmb*.11+vec3(1.,.8,.55)*uNt*uNt*.07);}
+ if(k>19.5){mt=0.;gl=.3;ro=.5;if(k<20.5){em+=vC*(uNt*uNt*.9+.3);}else if(k>22.5){/* 23 polished stone in tiles, 24 a wall clad in stone */float cl=step(23.5,k);vec2 ts=mix(vec2(.9),vec2(1.6,.8),cl),g=(abs(vM.y)>.6?q.xz:abs(vM.x)>.6?q.zy:q.xy)/ts;g.x+=cl*.5*mod(floor(g.y),2.);vec2 e=(.5-abs(fract(g)-.5))*ts;float fd=smoothstep(.4,.05,px);a=vC*(1.+fd*(h1(floor(g))-.5)*.12+.16*(t1.b-.5)*f1+.12*(t2.g-.55)*f2);a*=1.-.32*fd*smoothstep(.007+px,.002,min(e.x,e.y));gl=.9;ro=.17+.1*t1.g;if(cl>.5){gl=.2;ro=.72;a*=1.-.1*smoothstep(.55,.75,T3(vec3(q.x*.4,q.y*.03,q.z*.4)).b);}else em+=a*(vec3(1.,.9,.74)*dot(uAmb,vec3(.3))+vec3(1.,.8,.55)*uNt*uNt*.13)*smoothstep(1.02,.6,vA);}else if(k>21.5){a=vC*(1.+.1*(t1.b-.5)*f1+.08*(t2.g-.55)*f2);gl=.35;ro=.45;}else{vec2 g=abs(vM.y)>.6?q.xz:abs(vM.x)>.6?q.zy:q.xy;float ln=step(.3,fract(g.y*7.))*step(.28,h1(floor(g*vec2(4.,7.))));a=vC*.3;em+=vC*(.18+.5*ln*step(.5,abs(vM.x)+abs(vM.z)))*(.35+uNt*.3);}}
+ /* rooms have their own light */{float in0=smoothstep(.62,.42,vA)*(1.-vK.w)*step(.5,abs(k-9.))*step(k,19.5)*step(uRb.w,.5)*(k>15.5&&k<18.5?0.:1.);em+=a*in0*(uAmb*.11+vec3(1.,.8,.55)*uNt*uNt*.07);if(uRb.w>.2)em+=a*in0*(vec3(1.,.9,.76)*dot(uAmb,vec3(.5))+vec3(1.,.8,.55)*uNt*uNt*.17);}
  float so=burnt(vP);a*=1.-.92*so;mt*=1.-so;gl*=1.-so;em*=1.-so;if(uWet>0.){a*=1.-.3*uWet*(1.-mt);gl=mix(gl,1.,uWet*.5);ro=mix(ro,.22,uWet*.45*max(up,.3));}
  float ao=vA,sv=sunB(vP,n),ins=0.;
  /* the inside of a hall: no sun, but lamps */if(uRb.w>.5){ins=1.-smoothstep(.55,.7,vA);sv*=1.-ins;em+=a*ins*(uFl.rgb*(uNt*uNt*.085+.02)+uAmb*.12+uSunC*.012);}
@@ -3637,7 +3702,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
         tB: { value: o.tex },
         uO: { value: V4() },
         uQ: { value: V4() },
-        uRb: { value: V4(0, 0, R, o.K.o.clear !== undefined ? 1 : 0) },
+        uRb: { value: V4(0, 0, R, o.K.o.clear !== undefined ? 1 : o.K.o.lit || 0) },
         tSs: { value: null },
         uSs: { value: new THREE.Matrix4() },
         uSk: { value: 0 },

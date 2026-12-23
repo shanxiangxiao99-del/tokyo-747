@@ -470,6 +470,43 @@ const Fw = { L: [], on: 0 };
     }
     noise(Math.random() < 0.6 ? 'crunch' : 'tear', p, 0.5 + 0.4 * Math.random(), 0.4 + Math.random() * 0.35);
   };
+  /* an earthquake, a wave, whatever takes the ground floor: the columns of the storeys around y give way from the side (dx, dz) inwards,
+     and the building gets a shove. k: how much of the plan goes at once */
+  Fw.fell = (B, y, dx, dz, k = 0.6, push = 0) => {
+    const F = Fw.touch(B);
+    if (!F) return 0;
+    const { N, nx, nz } = F,
+      L = [];
+    let j0 = 0;
+    while (j0 < F.ny - 1 && B.y0 + B.ys[j0 + 1] < y) j0++;
+    for (let j = j0; j < Math.min(F.ny, j0 + 2); j++)
+      for (let i = 0; i < N; i++) {
+        const c = j * N + i;
+        if (!B.cs[c] || F.bk[c]) continue;
+        const u = ((i % nx) + 0.5) / nx - 0.5,
+          v = (((i / nx) | 0) + 0.5) / nz - 0.5,
+          w = u * (B.c * dx + B.s * dz) + v * (-B.s * dx + B.c * dz);
+        L.push([w + rn() * 0.25, c]);
+      }
+    L.sort((p, q) => q[0] - p[0]);
+    const n = Math.ceil(L.length * k);
+    for (let i = 0; i < n; i++) buckle(F, L[i][1]);
+    if (push) {
+      const { P, O, w } = F;
+      for (let i = F.M; i < F.n; i++)
+        if (w[i]) {
+          const q = push * F.h * Math.min(1, (P[i * 3 + 1] - B.y0) / 40);
+          O[i * 3] -= dx * q;
+          O[i * 3 + 2] -= dz * q;
+        }
+    }
+    F.wob = 6;
+    F.live = 1;
+    F.lo = 0;
+    F.dirty = 1;
+    B.chk = 1;
+    return n;
+  };
   /* a room comes apart into its floors, walls, columns and what stood in it */
   const burst = (Fw.burst = (F, c, e = 3) => {
     const B = F.B;

@@ -35,7 +35,7 @@ const Bd = { L: [], busy: 0, fires: [] };
     PN = 800,
     PG = new Float32Array(PN * PN).fill(GY),
     HC = 24,
-    HN = 108,
+    HN = 420 /* ten kilometres: a storm fells houses far apart */,
     HG = new Array(HN * HN);
   let gx0 = 0,
     gz0 = 0,
@@ -539,7 +539,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     for (let q = -1; q < 2; q++)
       for (let p = -1; p < 2; p++) {
         const g = City.grid[(b + q) * (HS / 1024) + a + p];
-        if (g && a + p >= 0 && a + p < 32) o.push(...g);
+        if (g && a + p >= 0 && a + p < HS / 1024) o.push(...g);
       }
     return o;
   };
@@ -2713,12 +2713,21 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       z0 = 1e9,
       z1 = -1e9;
     for (const B of Bd.L) {
-      const r = Math.hypot(B.w, B.d) / 2 + 30;
-      x0 = Math.min(x0, B.x - r);
-      x1 = Math.max(x1, B.x + r);
-      z0 = Math.min(z0, B.z - r);
-      z1 = Math.max(z1, B.z + r);
-      if (!B.left) continue;
+      /* only where something has changed the map is drawn again */
+      let hs = 7;
+      const grow = () => {
+        if (B.hs === hs) return;
+        B.hs = hs;
+        const r = Math.hypot(B.w, B.d) / 2 + 30;
+        x0 = Math.min(x0, B.x - r);
+        x1 = Math.max(x1, B.x + r);
+        z0 = Math.min(z0, B.z - r);
+        z1 = Math.max(z1, B.z + r);
+      };
+      if (!B.left) {
+        grow();
+        continue;
+      }
       for (let l = 0; l < B.nz; l++)
         for (let i = 0; i < B.nx; i++) {
           let t = 0;
@@ -2727,6 +2736,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
               t = B.ys[j + 1];
               break;
             }
+          hs = (hs * 31 + ((t * 10) | 0)) | 0;
           if (!t || k >= 4090) continue;
           const u = -B.w / 2 + (i + 0.5) * B.su,
             v = -B.d / 2 + (l + 0.5) * B.sv;
@@ -2735,11 +2745,13 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           Y[k] = B.y0;
           k++;
         }
+      grow();
     }
     Bd.hg.instanceCount = k;
     Bd.hA.needsUpdate = Bd.hB.needsUpdate = Bd.hY.needsUpdate = !0;
-    Fx.rebake?.(x0, z0, x1, z1);
+    if (x1 > x0) Fx.rebake?.(x0, z0, x1, z1);
   };
+<<<<<<< HEAD
   Bd.I = {
     PG,
     PN,
@@ -2769,6 +2781,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     around,
     LIM,
   };
+=======
+  Bd.room = roomLeft;
+  Bd.I = { PG, PN, pd, where0: (o) => o.set(gx0, gz0, PC2), piece, X, V, Q, W, H, ST, TY, MS, OWN, act, kill, loosen, spill, mid, mCell, layer, wake, heap, crush, shed, around, LIM };
+>>>>>>> wx
   Bd.reset = () => {
     Bd.foc = null;
     Fw.reset();

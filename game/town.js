@@ -1176,6 +1176,7 @@ const Tw = { P: [], Q: [], near: 0 };
       c = Math.cos(a),
       s = Math.sin(a),
       p = { k, x, z, a, c, s, w, d, v, r: Math.hypot(w || 70, d || 60) / 2, h: q.h, st: 0 };
+    if (City.bare?.(x, z, 14)) return parts(k, v) && p;
     Tw.P.push(p);
     const E = parts(k, v);
     for (const [u, t, W, D, H, sd, st] of q.add || []) City.add(x + c * u - s * t, z + s * u + c * t, W, D, H, a, sd, st);

@@ -6,7 +6,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
     v1 = V3(),
     v2 = V3(),
     q0 = new THREE.Quaternion(),
-    NS = G.level > 1 ? 11000 : G.level ? 6000 : 1500,
+    NS = G.level > 1 ? 20000 : G.level ? 11000 : 2000 /* all of them only in a cloudburst */,
     BOX = V3(48, 30, 48),
     m4 = new THREE.Matrix4();
   let st,
@@ -331,6 +331,14 @@ const Rn = { on: 0, fl: 0, a: 0 };
     if (umb) umb.visible = Rn.on > 0;
     Str.umb = () => umb?.visible;
     if (bolt) bolt.visible = !1;
+    /* the lid may be there without rain (snow, ash) */
+    if (st && Rn.on <= 0) Rn.wx = Rn.wz = 0;
+  };
+  /* while the sky changes (wild.js) */
+  Rn.fade = (k) => {
+    Rn.on = k;
+    if (st) st.visible = k > 0;
+    if (umb) umb.visible = k > 0;
   };
   const seg = (a, b, w, i, o) => {
     o.push([a.x, a.y, a.z, b.x, b.y, b.z, w, i]);
@@ -524,8 +532,8 @@ const Rn = { on: 0, fl: 0, a: 0 };
     }
     const c = G.cam.position,
       U = st.material.uniforms,
-      wx = -3.4 + Math.sin(G.t * 0.31) * 1.2,
-      wz = -2.2,
+      wx = -3.4 + Math.sin(G.t * 0.31) * 1.2 + (Rn.wx || 0),
+      wz = -2.2 + (Rn.wz || 0),
       fall = -(8.6 + k * 0.8);
     U.uOf.value.x = (U.uOf.value.x + wx * dt) % BOX.x;
     U.uOf.value.y = (U.uOf.value.y + fall * dt) % BOX.y;
@@ -546,6 +554,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
       .multiplyScalar(ts)
       .sub(Rn.cv || v0.set(0, 0, 0));
     U.uEx.value = 0.026;
+    st.geometry.instanceCount = (NS * clamp(0.3 + k * 0.36, 0.5, 1)) | 0;
     U.uK.value = k * (Ar.in ? 1 : 1.75);
     U.uJk.value = S.alive ? (S.V < 22 ? 2 : 1) : 0;
     if (S.alive) {

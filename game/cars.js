@@ -1098,7 +1098,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
     return !1;
   };
   Cars.region = (x, z, R) => {
-    if (!RN || nc >= 6) return;
+    if (!RN || nc >= 12) return;
     const tt = Cars.TT;
     Cars.C.push({ x, z, R, tt });
     CR()[nc++].set(x, z, R, tt);
@@ -1150,10 +1150,13 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
         id: l.id,
       });
     });
-    for (const p of Rf.cars) {
+    /* the car parks of the mall: the nearest become real, the others stay where they stand (p.ml: one of them, p.tk: it is real now) */
+    const ML = typeof Ml !== 'undefined' ? Ml.round(x, z, Math.min(R, 120), Math.min(q0 > 1 ? 260 : 150, MAXD - Cars.D.length)) : [];
+    for (const p of [...ML, ...Rf.cars.filter((p) => !p.ml)]) {
       if (Math.hypot(p[0] - x, p[1] - z) > R || Cars.D.length >= MAXD) continue;
       let old = 0;
-      for (let i = 0; i < nc - 1; i++) {
+      if (p.ml) Ml.take(p);
+      else for (let i = 0; i < nc - 1; i++) {
         const o = Cars.C[i];
         if (Math.hypot(p[0] - o.x, p[1] - o.z) < o.R) old = 1;
       }
@@ -1480,7 +1483,10 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
       hs = 1;
     const cy = c.y + c.hy,
       s0 = Sh.floor(c.x, c.z);
-    if (s0 < 0) {
+    if (s0 < -50) {
+      /* into a crack in the ground */
+      if (c.y < -58) c.dead = 1;
+    } else if (s0 < 0) {
       if (c.y < -2) {
         c.vx *= 0.96;
         c.vz *= 0.96;
@@ -1683,6 +1689,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
   Cars.reset = () => {
     Cars.D.length = 0;
     Cars.C.length = 0;
+    if (typeof Ml !== 'undefined') Ml.free();
     nc = 0;
     Cars.k = 1;
     if (G.u.uCr) for (const v of CR()) v.set(0, 0, -1, 0);
@@ -1691,7 +1698,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
     if (!RN) return;
     const crash = S.wreck && S.impact;
     Cars.k = crash ? Math.max(0, Cars.k - dt / 2.6) : Math.min(1, Cars.k + dt * 0.5);
-    Cars.TT += dt * Cars.k;
+    Cars.TT += dt * Cars.k * (Cars.sl || 1) /* snow, a quake: slower */;
     G.u.uTT.value = Cars.TT;
     if (crash && Wr.on && !Cars.off) {
       Wr.focus(lp);
@@ -1878,10 +1885,11 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
         if (d < 330) shade(X, Y, Z, yaw, t.H, t.W / 2, t.L / 2);
       });
     }
+    if (typeof Ml !== 'undefined') Ml.sync();
     if (on)
       for (const p of Rf.cars) {
-        let old = 0;
-        for (let j = 0; j < nc; j++) {
+        let old = p.tk ? 1 : 0;
+        for (let j = 0; j < nc && !p.ml; j++) {
           const o = Cars.C[j];
           if (Math.hypot(p[0] - o.x, p[1] - o.z) < o.R) {
             old = 1;

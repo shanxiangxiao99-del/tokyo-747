@@ -3154,7 +3154,7 @@ ${PV}void main(){float g=floor(aI.y/32.+.01);vec3 p=position,n=aN.xyz;
         `${VC}attribute vec4 iP,iQ,iS;varying vec3 vL;flat varying vec4 vI;${rq}void main(){vL=position;vI=iS;vN=rq(vec3(0.,1.,0.),iQ);vP=iP.xyz+rq(position*iP.w,iQ);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
         /* a veil, darker where a blade just was; pale ring from the painted tips */
         `${VC}varying vec3 vL;flat varying vec4 vI;void main(){float r=length(vL.xz),a=atan(vL.z,vL.x);vec3 n=normalize(vN),V=normalize(vP-uCam);float ed=1./max(abs(dot(n,V)),.16),s=pow(abs(cos(a*vI.x*.5-uT*vI.y)),7.);float k=(.075+.12*s)*smoothstep(1.,.985,r)*smoothstep(.1,.2,r)*(1.-.45*r)*min(ed,3.);vec3 c=vec3(.05)/PI*(uAmb*1.4+uSunC*.6);c+=vec3(.55,.42,.06)/PI*(uAmb+uSunC*.5)*smoothstep(.93,.945,r);gl_FragColor=vec4(aerial(c,uCam,vP),clamp(k*vI.z,0.,.8));}`,
-        { tr: true, dw: false, side: THREE.DoubleSide },
+        { tr: true, dw: false, side: THREE.DoubleSide, still: 1 },
       ),
     );
     disc.renderOrder = 8;
@@ -3888,6 +3888,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
   /* p where, v the speed of what struck it, a which part of it: wingL, hull, eng, ... , e how hard (1 a wing tip, 3 head-on) */
   const smash = (b, T, p, v, a, e) => {
     if (b.o) return;
+    if ((b.y || 0) > GY + 60 && typeof Nw !== 'undefined') Nw.ev('midair');
     if (b.ax) Ax.out(b);
     const air = !T.B,
       o = open(b, T, b.lv, b.sd, b.ge ?? 1, V4_.set(b.pi * 0, 0, 0)),
