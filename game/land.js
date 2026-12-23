@@ -19,24 +19,38 @@ const Lm = { K: {}, D: {} };
       return [a[0] / l, a[1] / l, a[2] / l];
     },
     mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
-  /* smooth value noise, -1..1 */
+  /* smooth value noise, -1..1, from a small table */
+  let NT = null;
   const vn3 = (x, y, z, s = 0) => {
+    if (!NT) {
+      const r = RNG(99);
+      NT = new Float32Array(32768);
+      for (let i = 0; i < 32768; i++) NT[i] = r() * 2 - 1;
+    }
+    x += s * 11.37;
+    y += s * 7.71;
+    z += s * 3.93;
     const i = Math.floor(x),
       j = Math.floor(y),
-      k = Math.floor(z),
-      u = ss(0, 1, x - i),
-      v = ss(0, 1, y - j),
-      w = ss(0, 1, z - k),
-      h = (a, b, c) => hashI(i + a + (k + c) * 7919, j + b, s);
-    return (
-      mix(
-        mix(mix(h(0, 0, 0), h(1, 0, 0), u), mix(h(0, 1, 0), h(1, 1, 0), u), v),
-        mix(mix(h(0, 0, 1), h(1, 0, 1), u), mix(h(0, 1, 1), h(1, 1, 1), u), v),
-        w,
-      ) *
-        2 -
-      1
-    );
+      k = Math.floor(z);
+    let u = x - i,
+      v = y - j,
+      w = z - k;
+    u *= u * (3 - 2 * u);
+    v *= v * (3 - 2 * v);
+    w *= w * (3 - 2 * w);
+    const a = i & 31,
+      b = (i + 1) & 31,
+      c = (j & 31) << 5,
+      d = ((j + 1) & 31) << 5,
+      e = (k & 31) << 10,
+      f = ((k + 1) & 31) << 10,
+      p = NT[a | c | e] + (NT[b | c | e] - NT[a | c | e]) * u,
+      q = NT[a | d | e] + (NT[b | d | e] - NT[a | d | e]) * u,
+      r = NT[a | c | f] + (NT[b | c | f] - NT[a | c | f]) * u,
+      t = NT[a | d | f] + (NT[b | d | f] - NT[a | d | f]) * u,
+      g = p + (q - p) * v;
+    return g + (r + (t - r) * v - g) * w;
   };
   /* growing list of floats */
   class Buf {
@@ -207,298 +221,430 @@ const Lm = { K: {}, D: {} };
   }
   Lm.Mesh = Mesh;
 
-  /* ---------- masonry that breaks ----------
-     A tile is a flat convex polygon of the outer surface; every corner knows its position, its colour and the point behind it on the
-     inner surface. frac() cuts all tiles by an irregular pattern of cells and closes each cell with an inner face and break faces.
-     edge flags: 0 goes on in the next tile, 1 free edge with a finished side face */
+  /* ---------- skins, walls and roofs that break ----------
+     A tile is a flat convex polygon of the outer surface, anticlockwise from outside. Every corner has a colour and knows the point
+     behind it on the inner surface. Tiles of one unit (a stone with its joints, a roof tile) stay together or are cut together.
+     frac() shares all units out to cells, cuts some of them, and closes every piece: inner face, finished edges, rough break faces.
+     Whatever the pattern, a piece is always closed: an edge without a partner in its own piece gets a side face. */
   class Tiles {
     constructor(inn, colIn) {
       this.L = [];
       this.inn = inn;
       this.ci = colIn;
+      this.id = 1;
     }
+    /* o: w inner points, n flat normal, N normal per corner, e edges (1: free and finished), u unit, ci colour of the inner face */
     add(P, col, o = {}) {
-      const n = o.n || unit(cross(sub(P[1], P[0]), sub(P[2], P[0])));
+      const n = o.n || unit(cross(sub(P[1], P[0]), sub(P[P.length - 1], P[0]))),
+        f = o.inn || this.inn;
       this.L.push({
         P,
-        C: Array.isArray(col[0]) ? col : P.map(() => col),
-        W: o.w || P.map((p) => (o.inn || this.inn)(p, n)),
+        C: Array.isArray(col[0]) ? col : null,
+        c: col,
+        W: o.w || P.map((p) => f(p, n)),
         n,
-        N: o.N,
-        e: o.e || 0,
-        q: o.q,
+        N: o.N || null,
+        e: o.e || null,
+        u: o.u || this.id++,
+        ci: o.ci || null,
       });
       return this;
     }
-    /* a stone: face with a soft dark joint all round. A B C D anticlockwise seen from outside, j: width of the joint, up: bulge of a rough face */
-    stone(A, B, C, D, col, o = {}) {
-      const j = o.j ?? 0.05,
-        w = Math.min(len(sub(B, A)), len(sub(C, D))),
-        h = Math.min(len(sub(D, A)), len(sub(C, B)));
-      if (w < j * 3 || h < j * 3) return this.add([A, B, C, D], col, o);
-      const n = o.n || unit(cross(sub(B, A), sub(D, A))),
-        u = j / w,
-        v = j / h,
-        at = (s, t) => lerp3(lerp3(A, B, s), lerp3(D, C, s), t),
-        dk = mul(col, o.dk ?? 0.55),
-        b = o.up || 0,
-        lift = (p, k) => add(p, n, k),
-        a = lift(at(u, v), b * 0.35),
-        q = lift(at(1 - u, v), b * 0.35),
-        c = lift(at(1 - u, 1 - v), b * 0.35),
-        d = lift(at(u, 1 - v), b * 0.35),
-        e = o.e || [0, 0, 0, 0];
-      const w4 = (L) => L.map((p) => (o.inn || this.inn)(p, n)),
-        T = (L, cs, ed, nn) =>
-          this.L.push({ P: L, C: cs, W: w4(L), n: nn || unit(cross(sub(L[1], L[0]), sub(L[2], L[0]))), e: ed });
-      T([A, B, q, a], [dk, dk, col, col], [e[0], 0, 0, 0]);
-      T([B, C, c, q], [dk, dk, col, col], [e[1], 0, 0, 0]);
-      T([C, D, d, c], [dk, dk, col, col], [e[2], 0, 0, 0]);
-      T([D, A, a, d], [dk, dk, col, col], [e[3], 0, 0, 0]);
-      if (!b) T([a, q, c, d], [col, col, col, col], 0, n);
+    /* a stone of any outline: soft dark joint all round, flat or rough face. j: width of the joint, up: height of a rough face */
+    rock(P, col, o = {}) {
+      const m = P.length,
+        c = [0, 0, 0],
+        n = o.n || unit(cross(sub(P[(m / 3) | 0], P[0]), sub(P[((2 * m) / 3) | 0], P[0]))),
+        f = o.inn || this.inn,
+        W = o.w || P.map((p) => f(p, n)),
+        u = o.u || this.id++,
+        up = o.up || 0,
+        dk = mul(col, o.dk ?? 0.55);
+      for (const p of P) for (let k = 0; k < 3; k++) c[k] += p[k] / m;
+      let r = 1e9;
+      for (let i = 0; i < m; i++) {
+        const a = P[i],
+          b = P[(i + 1) % m],
+          d = sub(b, a),
+          l = len(d) || 1;
+        if (l > 0.02) r = Math.min(r, len(cross(sub(c, a), d)) / l);
+      }
+      const j = Math.min(0.45, (o.j ?? 0.05) / Math.max(r, 0.05)),
+        Q = P.map((p) => add(lerp3(p, c, j), n, up * 0.4));
+      for (let i = 0; i < m; i++) {
+        const k = (i + 1) % m;
+        if (len(sub(P[k], P[i])) < 1e-4) continue;
+        this.L.push({
+          P: [P[i], P[k], Q[k], Q[i]],
+          C: [dk, dk, col, col],
+          c: col,
+          W: [W[i], W[k], W[k], W[i]],
+          n: up ? unit(cross(sub(P[k], P[i]), sub(Q[i], P[i]))) : n,
+          N: null,
+          e: o.e ? [o.e[i], 0, 0, 0] : null,
+          u,
+          ci: null,
+        });
+      }
+      if (!up || m > 8) this.L.push({ P: Q, C: null, c: col, W, n, N: null, e: null, u, ci: null });
       else {
-        /* rock face: a rough dome of six facets */
-        const r = (s, t, k) => {
-            const p = at(s, t),
-              g = vn3(p[0] * 2.3, p[1] * 2.3, p[2] * 2.3, 9);
-            return lift(p, b * (k + 0.55 * g));
-          },
-          m0 = r(0.34 + 0.08 * vn3(A[0], A[1], A[2], 3), 0.45, 1),
-          m1 = r(0.68 + 0.08 * vn3(B[0], B[1], B[2], 4), 0.56, 1),
-          k = (p) => mul(col, 1 + 0.16 * vn3(p[0] * 3, p[1] * 3, p[2] * 3, 5));
-        for (const [x, y, z] of [
-          [a, q, m0],
-          [q, m1, m0],
-          [q, c, m1],
-          [c, d, m1],
-          [d, m0, m1],
-          [d, a, m0],
-        ])
-          T([x, y, z], [k(x), k(y), k(z)], 0);
+        /* rough face: facets round a point off the middle */
+        const g = vn3(c[0] * 2.1, c[1] * 2.1, c[2] * 2.1, 3),
+          h = vn3(c[0] * 2.1, c[1] * 2.1, c[2] * 2.1, 4),
+          z = add(add(lerp3(c, Q[0], 0.28 * g), sub(Q[1], c), 0.25 * h), n, up * (0.9 + 0.35 * g)),
+          w = [0, 0, 0];
+        for (const p of W) for (let k = 0; k < 3; k++) w[k] += p[k] / m;
+        for (let i = 0; i < m; i++) {
+          const k = (i + 1) % m;
+          if (len(sub(Q[k], Q[i])) < 1e-4) continue;
+          const nn = unit(cross(sub(Q[k], Q[i]), sub(z, Q[i])));
+          this.L.push({ P: [Q[i], Q[k], z], C: null, c: mul(col, 1 + 0.13 * vn3(Q[i][0] * 3, Q[i][1] * 3, Q[i][2] * 3, 5)), W: [W[i], W[k], w], n: nn, N: null, e: null, u, ci: null });
+        }
       }
       return this;
     }
+    stone(A, B, C, D, col, o = {}) {
+      return this.rock([A, B, C, D], col, o);
+    }
   }
-  /* spread n seeds over the tiles, far from each other */
-  const sow = (T, n, sc, rnd) => {
-    const L = T.L.map((t) => {
-        const c = [0, 0, 0];
-        for (const p of t.P) for (let k = 0; k < 3; k++) c[k] += (p[k] * sc[k]) / t.P.length;
-        return c;
-      }),
-      d = new Float32Array(L.length).fill(1e9),
+  /* n seeds spread over the units, far from each other */
+  const sow = (U, n, rnd) => {
+    const m = U.length / 3,
+      d = new Float32Array(m).fill(1e9),
+      w = new Float32Array(m),
       S = [];
-    let j = (rnd() * L.length) | 0;
-    for (let i = 0; i < n && i < L.length; i++) {
-      const s = L[j];
-      S.push(s);
+    for (let i = 0; i < m; i++) w[i] = 0.5 + 0.5 * rnd();
+    let j = (rnd() * m) | 0;
+    for (let i = 0; i < n && i < m; i++) {
+      const x = U[j * 3],
+        y = U[j * 3 + 1],
+        z = U[j * 3 + 2];
+      S.push(x, y, z);
       let b = -1,
-        m = 0;
-      for (let k = 0; k < L.length; k++) {
-        const e = (L[k][0] - s[0]) ** 2 + (L[k][1] - s[1]) ** 2 + (L[k][2] - s[2]) ** 2;
+        q = 1e-6;
+      for (let k = 0, o = 0; k < m; k++, o += 3) {
+        const e = (U[o] - x) ** 2 + (U[o + 1] - y) ** 2 + (U[o + 2] - z) ** 2;
         if (e < d[k]) d[k] = e;
-        const v = d[k] * (0.55 + 0.45 * rnd());
-        if (v > m) {
-          m = v;
+        const v = d[k] * w[k];
+        if (v > q) {
+          q = v;
           b = k;
         }
       }
       if (b < 0) break;
       j = b;
     }
-    return S;
+    return Float64Array.from(S);
   };
-  const NA = 12; /* numbers per corner: position, normal, colour, inner point */
+  /* where triangles are collected; grows, is used again and again */
+  const O = { p: new Float32Array(3e5), n: new Float32Array(3e5), c: new Float32Array(3e5), k: 0 };
+  const room = (m) => {
+    if (O.k + m < O.p.length) return;
+    for (const a of ['p', 'n', 'c']) {
+      const b = new Float32Array(O.p.length * 2 + m);
+      b.set(O[a].subarray(0, O.k));
+      O['_' + a] = b;
+    }
+    for (const a of ['p', 'n', 'c']) O[a] = O['_' + a];
+  };
+  const wr = (p, n, c, s = 1) => {
+    const k = O.k;
+    O.p[k] = p[0];
+    O.p[k + 1] = p[1];
+    O.p[k + 2] = p[2];
+    O.n[k] = n[0];
+    O.n[k + 1] = n[1];
+    O.n[k + 2] = n[2];
+    O.c[k] = c[0] * s;
+    O.c[k + 1] = c[1] * s;
+    O.c[k + 2] = c[2] * s;
+    O.k = k + 3;
+  };
+  /* one flat triangle, nothing if it has no area */
+  const wt = (a, b, c, col, s) => {
+    const ux = b[0] - a[0],
+      uy = b[1] - a[1],
+      uz = b[2] - a[2],
+      vx = c[0] - a[0],
+      vy = c[1] - a[1],
+      vz = c[2] - a[2],
+      x = uy * vz - uz * vy,
+      y = uz * vx - ux * vz,
+      z = ux * vy - uy * vx,
+      l = Math.sqrt(x * x + y * y + z * z);
+    if (l < 1e-6) return;
+    const n = [x / l, y / l, z / l];
+    wr(a, n, col, s);
+    wr(b, n, col, s);
+    wr(c, n, col, s);
+  };
+  /* a number for a corner (outer and inner point), well mixed: mirrored corners must not look alike */
+  const hm = (h, v) => {
+      h = Math.imul(h ^ Math.round(v * 256), 0x9e3779b1);
+      return h ^ (h >>> 15);
+    },
+    vh = (p, w) => hm(hm(hm(hm(hm(hm(17, p[0]), p[1]), p[2]), w[0]), w[1]), w[2]) >>> 0;
+  /* polygons of one piece -> closed mesh */
+  const close = (L, o) => {
+    O.k = 0;
+    let dup = 0;
+    const E = new Map(),
+      ro = o.rough,
+      br = o.brk,
+      ci = o.ci,
+      jag = (p) => [
+        p[0] + ro * vn3(p[0] * 1.7, p[1] * 1.7, p[2] * 1.7, 21),
+        p[1] + ro * vn3(p[0] * 1.7, p[1] * 1.7, p[2] * 1.7, 22),
+        p[2] + ro * vn3(p[0] * 1.7, p[1] * 1.7, p[2] * 1.7, 23),
+      ],
+      tone = (p, a) => 1 + a * vn3(p[0] * 1.9, p[1] * 1.9, p[2] * 1.9, 31) + a * 0.7 * vn3(p[0] * 5, p[1] * 5, p[2] * 5, 32);
+    for (const t of L) {
+      const P = t.P,
+        W = t.W,
+        m = P.length,
+        H = [];
+      room(m * 90);
+      for (let i = 1; i < m - 1; i++)
+        for (const k of [0, i, i + 1]) wr(P[k], t.N ? t.N[k] : t.n, t.C ? t.C[k] : t.c);
+      const c = t.ci || ci;
+      for (let i = m - 2; i > 0; i--) wt(W[m - 1], W[i], W[i - 1], c, o.plain ? 1 : tone(W[i], 0.15));
+      for (let i = 0; i < m; i++) H.push(vh(P[i], W[i]));
+      for (let i = 0; i < m; i++) {
+        const a = H[i],
+          b = H[(i + 1) % m];
+        if (a === b) continue;
+        /* a partner runs the other way */
+        const r = b * 2097152 + (a & 2097151);
+        if (E.has(r)) E.delete(r);
+        else E.set(E.has(a * 2097152 + (b & 2097151)) ? --dup : a * 2097152 + (b & 2097151), [t, i]);
+      }
+    }
+    /* corners that belong to a finished edge stay straight, so that rough and smooth sides meet */
+    const F = new Set();
+    for (const [t, i] of E.values())
+      if (t.e && t.e[i] === 1) {
+        const k = (i + 1) % t.P.length;
+        F.add(vh(t.P[i], t.W[i]));
+        F.add(vh(t.P[k], t.W[k]));
+      }
+    const mid = (A, D) => {
+      const p = lerp3(A, D, 0.4);
+      return ro < 0.02 || len(sub(A, D)) < 0.35 || F.has(vh(A, D)) ? [p, 0] : [jag(p), 1];
+    };
+    for (const [t, i] of E.values()) {
+      const m = t.P.length,
+        k = (i + 1) % m,
+        A = t.P[i],
+        B = t.P[k],
+        D = t.W[i],
+        C = t.W[k];
+      room(64);
+      if (t.e && t.e[i] === 1) {
+        wt(B, A, D, t.C ? t.C[i] : t.c, 0.9);
+        wt(B, D, C, t.C ? t.C[i] : t.c, 0.9);
+        continue;
+      }
+      const [p, f] = mid(A, D),
+        [q, g] = mid(B, C),
+        s = tone(p, 0.22),
+        r = tone(q, 0.22);
+      if (!f && !g) {
+        wt(B, A, D, br, s);
+        wt(B, D, C, br, r);
+      } else {
+        wt(B, A, p, br, s);
+        wt(B, p, q, br, r);
+        wt(q, p, D, br, s * 0.95);
+        wt(q, D, C, br, r * 0.95);
+      }
+    }
+    return { p: O.p.slice(0, O.k), n: O.n.slice(0, O.k), c: O.c.slice(0, O.k) };
+  };
+  /* o: seed, sc scale of the axes for the cells, warp + wf unevenness of the cell borders, rough break faces, cut 0..1 share of the units
+     that are cut through (the others stay whole), kind, brk + ci colours of breaks and inner side, fix(centre, lowest y) */
   const frac = (T, n, o = {}) => {
     const rnd = RNG(o.seed || 1),
       sc = o.sc || [1, 1, 1],
-      S = sow(T, n, sc, rnd),
       wa = o.warp ?? 0.8,
       wf = o.wf ?? 0.45,
-      ro = o.rough ?? 0.12,
-      M = S.map(() => null),
+      cut = o.cut ?? 1,
       br = o.brk || [0.4, 0.38, 0.35],
-      ci = o.ci || T.ci || mul(br, 0.8),
-      wq = (p) => [
-        p[0] * sc[0] + wa * (vn3(p[0] * wf, p[1] * wf, p[2] * wf, 11) + 0.5 * vn3(p[0] * wf * 2.7, p[1] * wf * 2.7, p[2] * wf * 2.7, 14)),
-        p[1] * sc[1] + wa * (vn3(p[0] * wf, p[1] * wf, p[2] * wf, 12) + 0.5 * vn3(p[0] * wf * 2.7, p[1] * wf * 2.7, p[2] * wf * 2.7, 15)),
-        p[2] * sc[2] + wa * (vn3(p[0] * wf, p[1] * wf, p[2] * wf, 13) + 0.5 * vn3(p[0] * wf * 2.7, p[1] * wf * 2.7, p[2] * wf * 2.7, 16)),
-      ];
-    /* grid of seeds */
-    let G = new Map();
-    const area = o.cell || 1,
-      gs = Math.max(0.5, Math.cbrt(S.length) > 0 ? area : 1);
-    let ext = 0;
-    for (const s of S) ext = Math.max(ext, Math.abs(s[0]), Math.abs(s[1]), Math.abs(s[2]));
-    const cs = Math.max(gs, ext / 18),
-      key = (a, b, c) => (a + 64) * 16384 + (b + 64) * 128 + (c + 64);
-    S.forEach((s, i) => {
-      const k = key(Math.floor(s[0] / cs), Math.floor(s[1] / cs), Math.floor(s[2] / cs));
-      if (!G.has(k)) G.set(k, []);
-      G.get(k).push(i);
-    });
-    const near = (q, out) => {
-      const a = Math.floor(q[0] / cs),
-        b = Math.floor(q[1] / cs),
-        c = Math.floor(q[2] / cs);
-      let bi = -1,
-        bd = 1e18;
-      const D = [];
-      for (let r = 1; r < 9; r++) {
-        D.length = 0;
-        for (let x = -r; x <= r; x++)
-          for (let y = -r; y <= r; y++)
-            for (let z = -r; z <= r; z++) {
-              const l = G.get(key(a + x, b + y, c + z));
-              if (l) for (const i of l) D.push([(S[i][0] - q[0]) ** 2 + (S[i][1] - q[1]) ** 2 + (S[i][2] - q[2]) ** 2, i]);
-            }
-        if (D.length) {
-          D.sort((u, v) => u[0] - v[0]);
-          if (D[0][0] < (r * cs) ** 2 || r === 8) break;
-        }
-      }
-      if (D.length) {
-        bd = D[0][0];
-        bi = D[0][1];
-        for (let i = 0; i < D.length && i < 5; i++) out.add(D[i][1]);
-      }
-      return bd + bi * 0;
-    };
-    const jag = (p) => {
-      const f = 1.7;
-      return [
-        p[0] + ro * vn3(p[0] * f, p[1] * f, p[2] * f, 21),
-        p[1] + ro * vn3(p[0] * f, p[1] * f, p[2] * f, 22),
-        p[2] + ro * vn3(p[0] * f, p[1] * f, p[2] * f, 23),
-      ];
-    };
-    const tone = (p, c, a = 0.22) => mul(c, 1 + a * vn3(p[0] * 1.9, p[1] * 1.9, p[2] * 1.9, 31) + a * 0.7 * vn3(p[0] * 5, p[1] * 5, p[2] * 5, 32));
-    for (const t of T.L) {
-      const m = t.P.length,
-        V = [],
-        cand = new Set();
-      const Q = t.P.map((p) => {
-        const q = wq(p);
-        near(q, cand);
+      op = { rough: o.rough ?? 0.12, brk: br, ci: o.ci || T.ci || mul(br, 0.8), plain: o.plain },
+      warp = (x, y, z, q) => {
+        const a = x * wf,
+          b = y * wf,
+          c = z * wf,
+          d = a * 2.7,
+          e = b * 2.7,
+          f = c * 2.7;
+        q[0] = x * sc[0] + wa * (vn3(a, b, c, 11) + 0.5 * vn3(d, e, f, 14));
+        q[1] = y * sc[1] + wa * (vn3(a, b, c, 12) + 0.5 * vn3(d, e, f, 15));
+        q[2] = z * sc[2] + wa * (vn3(a, b, c, 13) + 0.5 * vn3(d, e, f, 16));
         return q;
-      });
-      const K = [...cand];
-      for (let i = 0; i < m; i++) {
-        const a = new Float64Array(NA + K.length),
-          nn = t.N ? t.N[i] : t.n;
-        a.set(t.P[i], 0);
-        a.set(nn, 3);
-        a.set(t.C[i], 6);
-        a.set(t.W[i], 9);
-        for (let k = 0; k < K.length; k++) {
-          const s = S[K[k]];
-          a[NA + k] = (Q[i][0] - s[0]) ** 2 + (Q[i][1] - s[1]) ** 2 + (Q[i][2] - s[2]) ** 2;
-        }
-        V.push(a);
+      };
+    /* units */
+    const ix = new Map(),
+      G = [];
+    for (const t of T.L) {
+      let g = ix.get(t.u);
+      if (!g) {
+        ix.set(t.u, (g = { L: [], x: 0, y: 0, z: 0, k: 0 }));
+        G.push(g);
       }
-      for (let k = 0; k < K.length; k++) {
-        let L = V,
-          E = t.e ? t.e.slice() : new Array(m).fill(0);
-        for (let j = 0; j < K.length && L.length; j++) {
-          if (j === k) continue;
-          let any = false,
-            all = true;
-          for (const a of L) {
-            const g = a[NA + k] - a[NA + j];
-            if (g > 1e-9) any = true;
-            else all = false;
-          }
-          if (!any) continue;
-          if (all) {
-            L = [];
-            break;
-          }
-          const A = [],
-            F = [];
-          for (let i = 0; i < L.length; i++) {
-            const a = L[i],
-              b = L[(i + 1) % L.length],
-              ga = a[NA + k] - a[NA + j],
-              gb = b[NA + k] - b[NA + j],
-              ia = ga <= 1e-9,
-              ib = gb <= 1e-9;
-            const cut = () => {
-              const s = ga / (ga - gb),
-                c = new Float64Array(a.length);
-              for (let x = 0; x < c.length; x++) c[x] = a[x] + (b[x] - a[x]) * s;
-              return c;
-            };
-            if (ia) {
-              A.push(a);
-              if (ib) F.push(E[i]);
-              else {
+      g.L.push(t);
+      for (const p of t.P) {
+        g.x += p[0];
+        g.y += p[1];
+        g.z += p[2];
+        g.k++;
+      }
+    }
+    const U = new Float64Array(G.length * 3);
+    G.forEach((g, i) => {
+      g.x /= g.k;
+      g.y /= g.k;
+      g.z /= g.k;
+      U[i * 3] = g.x * sc[0];
+      U[i * 3 + 1] = g.y * sc[1];
+      U[i * 3 + 2] = g.z * sc[2];
+    });
+    const S = sow(U, n, rnd),
+      ns = S.length / 3,
+      M = Array.from({ length: ns }, () => []),
+      q = [0, 0, 0],
+      D = new Float64Array(ns);
+    const dist = (x, y, z) => {
+      let b = 0,
+        e = 1e18;
+      for (let k = 0, j = 0; k < ns; k++, j += 3) {
+        const u = S[j] - x,
+          v = S[j + 1] - y,
+          w = S[j + 2] - z,
+          d = (D[k] = u * u + v * v + w * w);
+        if (d < e) {
+          e = d;
+          b = k;
+        }
+      }
+      return b;
+    };
+    for (let i = 0; i < G.length; i++) {
+      const g = G[i];
+      if (cut < 1 && hashI(i, 7, 3) >= cut) {
+        warp(g.x, g.y, g.z, q);
+        const b = M[dist(q[0], q[1], q[2])];
+        for (const t of g.L) b.push(t);
+        continue;
+      }
+      for (const t of g.L) {
+        const m = t.P.length,
+          Q = [];
+        let x = 0,
+          y = 0,
+          z = 0;
+        for (const p of t.P) {
+          const r = warp(p[0], p[1], p[2], [0, 0, 0]);
+          Q.push(r);
+          x += r[0] / m;
+          y += r[1] / m;
+          z += r[2] / m;
+        }
+        let r = 0;
+        for (const p of Q) r = Math.max(r, (p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2);
+        r = Math.sqrt(r);
+        const b = dist(x, y, z),
+          K = [b];
+        for (let k = 0; k < ns; k++) {
+          if (k === b) continue;
+          const e = D[k] - D[b],
+            l = Math.sqrt((S[k * 3] - S[b * 3]) ** 2 + (S[k * 3 + 1] - S[b * 3 + 1]) ** 2 + (S[k * 3 + 2] - S[b * 3 + 2]) ** 2);
+          if (e <= 2 * l * r + 1e-9) K.push(k);
+        }
+        if (K.length === 1) {
+          M[b].push(t);
+          continue;
+        }
+        /* cut: every corner carries its distances to the seeds in question */
+        const V = t.P.map((p, i) => {
+          const g = K.map((k) => (Q[i][0] - S[k * 3]) ** 2 + (Q[i][1] - S[k * 3 + 1]) ** 2 + (Q[i][2] - S[k * 3 + 2]) ** 2);
+          return [p, t.W[i], t.N ? t.N[i] : t.n, t.C ? t.C[i] : t.c, g];
+        });
+        for (let k = 0; k < K.length; k++) {
+          let L = V,
+            E = t.e || new Array(m).fill(0);
+          for (let j = 0; j < K.length && L.length > 2; j++) {
+            if (j === k) continue;
+            let any = false;
+            for (const a of L) if (a[4][k] > a[4][j] + 1e-9) any = true;
+            if (!any) continue;
+            const A = [],
+              F = [];
+            for (let i = 0; i < L.length; i++) {
+              const a = L[i],
+                b = L[(i + 1) % L.length],
+                ga = a[4][k] - a[4][j],
+                gb = b[4][k] - b[4][j],
+                ia = ga <= 1e-9,
+                ib = gb <= 1e-9;
+              const X = () => {
+                /* the same point from both sides: always interpolate the same way round */
+                const s = ga / (ga - gb);
+                return [lerp3(a[0], b[0], s), lerp3(a[1], b[1], s), lerp3(a[2], b[2], s), lerp3(a[3], b[3], s), a[4].map((v, x) => v + (b[4][x] - v) * s)];
+              };
+              if (ia) {
+                A.push(a);
                 F.push(E[i]);
-                A.push(cut());
-                F.push(2);
+                if (!ib) {
+                  A.push(X());
+                  F.push(0);
+                }
+              } else if (ib) {
+                A.push(X());
+                F.push(E[i]);
               }
-            } else if (ib) {
-              A.push(cut());
-              F.push(E[i]);
             }
+            L = A;
+            E = F;
           }
-          L = A;
-          E = F;
-        }
-        if (L.length < 3) continue;
-        const id = K[k],
-          me = M[id] || (M[id] = new Mesh(o.kind || 'stone'));
-        const vx = (a) => {
-          me.P.put(a[0], a[1], a[2]);
-          me.N.put(a[3], a[4], a[5]);
-          me.C.put(a[6], a[7], a[8]);
-        };
-        for (let i = 1; i < L.length - 1; i++) {
-          vx(L[0]);
-          vx(L[i]);
-          vx(L[i + 1]);
-        }
-        /* inner side */
-        const I = L.map((a) => [a[9], a[10], a[11]]).reverse();
-        for (let i = 1; i < I.length - 1; i++) {
-          const c = cross(sub(I[i], I[0]), sub(I[i + 1], I[0]));
-          if (len(c) > 1e-6) me.tri(I[0], I[i], I[i + 1], tone(I[i], ci, 0.15), unit(c));
-        }
-        for (let i = 0; i < L.length; i++) {
-          if (!E[i]) continue;
-          const a = L[i],
-            b = L[(i + 1) % L.length],
-            A = [a[0], a[1], a[2]],
-            B = [b[0], b[1], b[2]],
-            C = [b[9], b[10], b[11]],
-            D = [a[9], a[10], a[11]];
-          if (len(sub(A, B)) < 1e-5) continue;
-          if (E[i] === 1) {
-            const s = [a[6] * 0.9, a[7] * 0.9, a[8] * 0.9];
-            me.quad(B, A, D, C, s);
-          } else {
-            /* rough break: two bent strips, the same from both sides */
-            const p = jag(lerp3(A, D, 0.4)),
-              q = jag(lerp3(B, C, 0.4));
-            const f = (x, y, z) => {
-              const c = cross(sub(y, x), sub(z, x));
-              if (len(c) > 1e-7) me.tri(x, y, z, tone(lerp3(x, z, 0.5), br), unit(c));
-            };
-            f(B, A, p);
-            f(B, p, q);
-            f(q, p, D);
-            f(q, D, C);
-          }
+          if (L.length < 3) continue;
+          let ar = 0;
+          for (let i = 1; i < L.length - 1; i++) ar += len(cross(sub(L[i][0], L[0][0]), sub(L[i + 1][0], L[0][0])));
+          if (ar < 1e-5) continue;
+          M[K[k]].push({
+            P: L.map((a) => a[0]),
+            W: L.map((a) => a[1]),
+            N: t.N ? L.map((a) => a[2]) : null,
+            C: t.C ? L.map((a) => a[3]) : null,
+            c: t.c,
+            n: t.n,
+            e: E,
+            ci: t.ci,
+          });
         }
       }
     }
     const R = [];
-    M.forEach((m, i) => {
-      if (!m || m.P.n < 36) return;
-      const s = S[i];
-      m.fix = o.fix ? o.fix(s[0] / sc[0], s[1] / sc[1], s[2] / sc[2]) : false;
-      R.push(m.end());
-    });
+    for (const L of M) {
+      if (!L.length) continue;
+      const m = close(L, op);
+      if (m.p.length < 36) continue;
+      m.kind = o.kind || 'stone';
+      let lo = 1e9;
+      for (let i = 1; i < m.p.length; i += 3) lo = Math.min(lo, m.p[i]);
+      m.fix = typeof o.fix === 'function' ? !!o.fix(m, lo) : (o.fix ?? lo < 0.06);
+      if (o.name) m.name = o.name;
+      R.push(m);
+    }
     return R;
+  };
+  /* the bare outer faces, for the distance */
+  const plain = (T) => {
+    O.k = 0;
+    for (const t of T.L) {
+      room(t.P.length * 9);
+      for (let i = 1; i < t.P.length - 1; i++) for (const k of [0, i, i + 1]) wr(t.P[k], t.N ? t.N[k] : t.n, t.C ? t.C[k] : t.c);
+    }
+    return { p: O.p.slice(0, O.k), n: O.n.slice(0, O.k), c: O.c.slice(0, O.k) };
   };
   Lm.Tiles = Tiles;
   Lm.frac = frac;
@@ -583,38 +729,60 @@ const Lm = { K: {}, D: {} };
           k = t * 3 + t2 * 3,
           I = big ? new Uint16Array(B.buffer.slice(o, o + k * 2)) : new Uint8Array(B.buffer, o, k);
         o += big ? k * 2 : k;
-        const name = d.names[nm],
-          m = new Mesh(name === 'flame' ? 'gold' : 'copper');
-        m.name = name;
-        const V = (i) => [P[(v0 + i) * 3], P[(v0 + i) * 3 + 1], P[(v0 + i) * 3 + 2]],
-          W = (i) => [N[(v0 + i) * 3], N[(v0 + i) * 3 + 1], N[(v0 + i) * 3 + 2]],
-          K = (i) => [C[(v0 + i) * 3], C[(v0 + i) * 3 + 1], C[(v0 + i) * 3 + 2]];
-        for (let i = 0; i < t * 3; i++) m.v(V(I[i]), W(I[i]), K(I[i]));
+        const name = d.names[nm];
+        O.k = 0;
+        room((t + t2) * 9 + (solid ? 0 : t * 54));
+        const gold = name === 'flame',
+          ic = gold ? hex('#6a4316') : inside,
+          rw = gold ? hex('#e0a94a') : raw,
+          p = O.p,
+          q = O.n,
+          c = O.c;
+        for (let i = 0; i < t * 3; i++) {
+          const v = (v0 + I[i]) * 3,
+            x = O.k;
+          for (let e = 0; e < 3; e++) {
+            p[x + e] = P[v + e];
+            q[x + e] = N[v + e];
+            c[x + e] = C[v + e];
+          }
+          O.k += 3;
+        }
         if (!solid) {
-          const gold = name === 'flame',
-            ic = gold ? hex('#6a4316') : inside,
-            U = (i) => add(V(i), W(i), -TH);
           for (let i = t * 3; i < k; i += 3)
-            for (const j of [0, 2, 1]) {
-              const q = I[i + j],
-                w = W(q),
-                p = U(q);
-              m.v(p, [-w[0], -w[1], -w[2]], mul(ic, 0.8 + 0.35 * vn3(p[0] * 1.3, p[1] * 1.3, p[2] * 1.3, 4)));
+            for (let j = 2; j >= 0; j--) {
+              const v = (v0 + I[i + j]) * 3,
+                x = O.k,
+                h = 0.8 + 0.35 * vn3(P[v] * 1.3, P[v + 1] * 1.3, P[v + 2] * 1.3, 4);
+              for (let e = 0; e < 3; e++) {
+                p[x + e] = P[v + e] - N[v + e] * TH;
+                q[x + e] = -N[v + e];
+                c[x + e] = ic[e] * h;
+              }
+              O.k += 3;
             }
           /* torn edge: bare metal between the two skins */
-          const E = new Map();
+          const E = new Map(),
+            V = (i) => [P[(v0 + i) * 3], P[(v0 + i) * 3 + 1], P[(v0 + i) * 3 + 2]],
+            U = (i) => add(V(i), [N[(v0 + i) * 3], N[(v0 + i) * 3 + 1], N[(v0 + i) * 3 + 2]], -TH);
           for (let i = 0; i < t * 3; i += 3)
             for (let j = 0; j < 3; j++) {
               const a = I[i + j],
-                b = I[i + ((j + 1) % 3)],
-                q = a < b ? a * 65536 + b : b * 65536 + a;
-              if (E.has(q)) E.set(q, null);
-              else E.set(q, [a, b]);
+                b = I[i + ((j + 1) % 3)];
+              if (!E.delete(b * 65536 + a)) E.set(a * 65536 + b, 0);
             }
-          for (const q of E.values()) if (q) m.quad(V(q[1]), V(q[0]), U(q[0]), U(q[1]), gold ? hex('#e0a94a') : raw);
+          for (const e of E.keys()) {
+            const a = (e / 65536) | 0,
+              b = e % 65536,
+              A = V(a),
+              B = V(b),
+              D = U(a),
+              F = U(b);
+            wt(B, A, D, rw, 1);
+            wt(B, D, F, rw, 1);
+          }
         }
-        pieces.push(m.end());
-        pieces[pieces.length - 1].name = name;
+        pieces.push({ p: O.p.slice(0, O.k), n: O.n.slice(0, O.k), c: O.c.slice(0, O.k), kind: gold ? 'gold' : 'copper', fix: false, name });
         v0 += n;
       }
       const [n, t] = d.far,
@@ -684,14 +852,15 @@ const Lm = { K: {}, D: {} };
       }
       /* the arm: a lattice boom from the shoulder to the torch */
       const A = [
-        [1.0, 25.6, -0.6],
-        [2.3, 27.7, -1.3],
-        [3.25, 30.0, -2.55],
-        [4.1, 32.2, -3.95],
-        [4.35, 34.6, -4.7],
-        [4.5, 36.8, -5.35],
-        [4.72, 39.2, -6.35],
-      ];
+          [1.0, 25.4, -0.6],
+          [2.1, 27.2, -0.95],
+          [3.15, 29.7, -2.35],
+          [4.08, 32.0, -3.85],
+          [4.25, 34.6, -4.63],
+          [4.42, 37.0, -5.38],
+          [4.74, 38.9, -6.35],
+        ],
+        AW = [0.55, 0.48, 0.42, 0.33, 0.27, 0.19, 0.1];
       for (let i = 0; i < A.length - 1; i++) {
         const m = new Mesh('steel'),
           a = add(A[i], [0, H, 0]),
@@ -699,8 +868,8 @@ const Lm = { K: {}, D: {} };
           u = unit(sub(b, a)),
           r = unit(cross(u, [0, 0, 1])),
           s = cross(r, u),
-          w0 = mix(0.62, 0.3, i / 6),
-          w1 = mix(0.62, 0.3, (i + 1) / 6),
+          w0 = AW[i],
+          w1 = AW[i + 1],
           q = (c, w, k) => add(add(c, r, [1, 1, -1, -1][k] * w), s, [1, -1, -1, 1][k] * w);
         for (let k = 0; k < 4; k++) {
           m.bar(q(a, w0, k), q(b, w1, k), 0.12, 0.12, ir);
@@ -717,14 +886,14 @@ const Lm = { K: {}, D: {} };
             K = [];
           for (let i = 0; i <= 6; i++) {
             const t = (i / 6) * Math.PI * 0.5;
-            K.push([-0.47 + (s ? 1 : -1) * 1.15 * Math.cos(t), H + 30.6 + 2.2 * Math.sin(t), z]);
+            K.push([-0.47 + (s ? 1 : -1) * 0.95 * Math.cos(t), H + 30.6 + 2.2 * Math.sin(t), z]);
           }
           for (let i = 0; i < 6; i++) m.bar(K[i], K[i + 1], 0.09, 0.12, dk);
-          m.bar([-0.47 + (s ? 1 : -1) * 1.15, H + 28, -0.8], K[0], 0.12, 0.12, ir);
+          m.bar([-0.47 + (s ? 1 : -1) * 0.5, H + 27.6, -0.8], K[0], 0.12, 0.12, ir);
         }
         for (const i of [2, 4]) {
           const t = (i / 6) * Math.PI * 0.5,
-            x = -0.47 + (s ? 1 : -1) * 1.15 * Math.cos(t),
+            x = -0.47 + (s ? 1 : -1) * 0.95 * Math.cos(t),
             y = H + 30.6 + 2.2 * Math.sin(t);
           m.bar([x, y, -2.4], [x, y, -0.3], 0.09, 0.09, dk);
         }
@@ -982,7 +1151,7 @@ const Lm = { K: {}, D: {} };
           for (const s of [-1, 1]) T.add(s > 0 ? [q(2.1, y1, r + 0.1), q(2.1, y1, 9.3), q(2.1, y2, 9.25), q(2.1, y2, r + 0.1)] : [q(-2.1, y1, 9.3), q(-2.1, y1, r + 0.1), q(-2.1, y2, r + 0.1), q(-2.1, y2, 9.25)], mul(cl, 0.8));
           T.add([q(-0.87, y0, 9.5), q(0.87, y0, 9.5), q(0.87, y1, 9.38), q(-0.87, y1, 9.38)], hex('#3b2f22'));
         }
-      const out = lite ? [] : frac(T, 190, { seed: 5, warp: 1.1, wf: 0.4, rough: 0.28, sc: [1, 1.15, 1], brk: [0.42, 0.4, 0.37] });
+      const out = lite ? [] : frac(T, 190, { seed: 5, warp: 1.1, wf: 0.4, rough: 0.28, sc: [1, 1.15, 1], brk: [0.42, 0.4, 0.37], cut: 0.35, fix: false, name: 'pedestal' });
       /* what stands free: columns, parapet */
       const cols = [];
       for (const F of SIDE) {
@@ -1134,7 +1303,7 @@ const Lm = { K: {}, D: {} };
           }
         }
       if (lite) return T;
-      R.push(...frac(T, 90, { seed: 8, warp: 1.2, wf: 0.35, rough: 0.25, sc: [1, 1.5, 1], brk: [0.42, 0.4, 0.37] }));
+      R.push(...frac(T, 90, { seed: 8, warp: 1.2, wf: 0.35, rough: 0.25, sc: [1, 1.5, 1], brk: [0.42, 0.4, 0.37], cut: 0.35, fix: false, name: 'terrace' }));
       /* solid concrete behind: stays */
       const m = new Mesh('stone', true),
         cc = [0.31, 0.3, 0.28];
@@ -1209,7 +1378,7 @@ const Lm = { K: {}, D: {} };
         }
       }
       if (lite) return T;
-      return frac(T, 120, { seed: 12, warp: 1.0, wf: 0.4, rough: 0.25, sc: [1, 1.2, 1], brk: [0.4, 0.37, 0.33] });
+      return frac(T, 120, { seed: 12, warp: 1.0, wf: 0.4, rough: 0.25, sc: [1, 1.2, 1], brk: [0.4, 0.37, 0.33], cut: 0.35, fix: false, name: 'fort' });
     };
     /* radius of the star in a direction */
     const reach = (S, a) => {
@@ -1379,15 +1548,34 @@ const Lm = { K: {}, D: {} };
         const f = decode(Lm.D.liberty);
         const pieces = f.pieces.concat(frame(Lm.D.liberty.rib), pedestal(false), terraces(false), fort(false), island(false));
         /* far: the same drawings with one tile per face */
-        const plain = (T) => {
-          const m = new Mesh();
-          for (const t of T.L)
-            for (let i = 1; i < t.P.length - 1; i++)
-              for (const k of [0, i, i + 1]) m.v(t.P[k], t.n, t.C[k]);
-          return m.end();
-        };
-        const p = pedestal(true);
-        return { pieces, far: join([f.far, plain(p.T), ...p.cols, plain(terraces(true)), plain(fort(true)), ...island(true)]), trees: TREES };
+        const p = pedestal(true),
+          t = new Mesh('copper'),
+          gr = hex('#6f9f8c'),
+          Y = (y) => H + y;
+        t.lathe(4.78, -6.6, [[0.1, Y(35.9)], [0.58, Y(37)], [0.6, Y(40.3)], [0.85, Y(40.6)], [1.7, Y(41.15)], [1.62, Y(41.4)], [1.5, Y(42.5)], [0.72, Y(42.5)], [0.65, Y(42.95)]], 9, gr);
+        /* rays of the crown and its band */
+        const CF = [0, 0.488, -0.873],
+          CU = [0, 0.873, 0.488],
+          at = (a, f, u) => {
+            const x = -0.47 + Math.sin(a) * (1.76 + f),
+              k = Math.cos(a) * (2.46 + f);
+            return [x, Y(31.66 + CF[1] * k + CU[1] * u), -1.32 + CF[2] * k + CU[2] * u];
+          };
+        for (let i = -6; i < 6; i++) {
+          const a = i * 0.29,
+            b = a + 0.29;
+          t.quad(at(a, 0.15, -0.1), at(a, 0.42, 1 - 0.09 * a * a * 2), at(b, 0.42, 1 - 0.09 * b * b * 2), at(b, 0.15, -0.1), gr);
+          t.quad(at(b, -0.1, -0.1), at(b, -0.1, 1 - 0.18 * b * b), at(a, -0.1, 1 - 0.18 * a * a), at(a, -0.1, -0.1), gr);
+          t.quad(at(a, 0.42, 1 - 0.18 * a * a), at(a, -0.1, 1 - 0.18 * a * a), at(b, -0.1, 1 - 0.18 * b * b), at(b, 0.42, 1 - 0.18 * b * b), gr);
+        }
+        for (let i = -3; i < 4; i++) {
+          const a = i * 0.497,
+            h = 0.9 - 0.18 * a * a,
+            e = at(a, 3.1, h + 0.2);
+          t.tri(at(a - 0.13, 0.1, h), at(a + 0.13, 0.1, h), e, gr).tri(at(a + 0.13, 0.1, h), at(a, 0.1, h - 0.4), e, gr).tri(at(a, 0.1, h - 0.4), at(a - 0.13, 0.1, h), e, gr);
+        }
+        t.box([-7.43, Y(20.1), -2.12 + 0.3], [-1.5, -0.88, -1.0].map((v) => v * 0.78 * 1.29), [1.76, -2.92, 0.15], [-0.05, -0.02, 0.27], gr);
+        return { pieces, far: join([f.far, t.end(), plain(p.T), ...p.cols, plain(terraces(true)), plain(fort(true)), ...island(true)]), trees: TREES };
       },
     };
   }
