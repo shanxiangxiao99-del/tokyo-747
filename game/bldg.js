@@ -2751,40 +2751,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.hA.needsUpdate = Bd.hB.needsUpdate = Bd.hY.needsUpdate = !0;
     if (x1 > x0) Fx.rebake?.(x0, z0, x1, z1);
   };
-<<<<<<< HEAD
-  Bd.I = {
-    PG,
-    PN,
-    pd,
-    where0: (o) => o.set(gx0, gz0, PC2),
-    piece,
-    X,
-    V,
-    Q,
-    W,
-    H,
-    ST,
-    TY,
-    MS,
-    OWN,
-    act,
-    kill,
-    loosen,
-    spill,
-    mid,
-    mCell,
-    layer,
-    wake,
-    heap,
-    crush,
-    shed,
-    around,
-    LIM,
-  };
-=======
   Bd.room = roomLeft;
   Bd.I = { PG, PN, pd, where0: (o) => o.set(gx0, gz0, PC2), piece, X, V, Q, W, H, ST, TY, MS, OWN, act, kill, loosen, spill, mid, mCell, layer, wake, heap, crush, shed, around, LIM };
->>>>>>> wx
   Bd.reset = () => {
     Bd.foc = null;
     Fw.reset();

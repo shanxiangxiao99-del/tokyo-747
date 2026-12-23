@@ -430,13 +430,8 @@ vec3 snowA(vec3 a,vec3 p,vec3 n,float ao){float k=uWx.x*SNK;if(k<=0.||n.y<.12)re
 /* blocks go dark one by one, with a flicker */
 float pwr(vec2 p){float h=h1(floor(p/240.)+3.),k=uWx.y*1.12-h;return k<=0.?1.:k<.07?step(.55,h1(vec2(floor(uT*13.),h*91.))):0.;}
 /* light a matte surface */
-<<<<<<< HEAD
-vec3 litv(vec3 alb,vec3 p,vec3 n,float ao,float v){vec3 a=mix(uSide*1.5,uAmb,n.y*.5+.5)*ao+bounce()*(.5-.5*n.y)*.8*ao;
-  a+=uSunC*vec3(1.05,.97,.84)*(.03+.035*(1.-abs(n.y)))*ao*smoothstep(.02,.35,uSun.y+.1);vec3 st=vec3(1.,.62,.3)*.05*uNt*uNt*exp(-max(p.y-4.,0.)/11.)*(1.-n.y*.4);/* and the glow of the whole city on every wall, also high up */st+=vec3(1.,.84,.7)*.017*uNt*uNt*(.5+.5*exp(-max(p.y,0.)/170.))*(.8-.3*n.y)*ao;
-=======
 vec3 litv(vec3 alb,vec3 p,vec3 n,float ao,float v){if(uWx.x>0.)alb=snowA(alb,p,n,ao);vec3 a=mix(uSide*1.5,uAmb,n.y*.5+.5)*ao+bounce()*(.5-.5*n.y)*.8*ao;
-  a+=uSunC*vec3(1.05,.97,.84)*(.03+.035*(1.-abs(n.y)))*ao*smoothstep(.02,.35,uSun.y+.1);vec3 st=vec3(1.,.62,.3)*.05*uNt*uNt*PWR*exp(-max(p.y-4.,0.)/11.)*(1.-n.y*.4);
->>>>>>> wx
+  a+=uSunC*vec3(1.05,.97,.84)*(.03+.035*(1.-abs(n.y)))*ao*smoothstep(.02,.35,uSun.y+.1);vec3 st=vec3(1.,.62,.3)*.05*uNt*uNt*PWR*exp(-max(p.y-4.,0.)/11.)*(1.-n.y*.4);/* and the glow of the whole city on every wall, also high up */st+=vec3(1.,.84,.7)*.017*uNt*uNt*mix(.35,1.,PWR)*(.5+.5*exp(-max(p.y,0.)/170.))*(.8-.3*n.y)*ao;
   return alb/PI*(uSunC*max(dot(n,uSun),0.)*v+a+bounce()*.25*ao+dynL(p,n))+alb*st;}
 vec3 lit(vec3 alb,vec3 p,vec3 n,float ao){return litv(alb,p,n,ao,sunVis(p,n));}
 /* march a ray through the city height field: distance to the first building, or -1 */
