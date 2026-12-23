@@ -211,6 +211,8 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     return !0;
   };
   Snd.busy = () => ac && ac.currentTime < vEnd;
+  /* where other sounds can be plugged in: before the volume control, after everything has been set up */
+  Snd.bus = () => (ac && mas ? { ac, mas } : null);
   Snd.loop = (n, v) => {
     if (ac && Snd.loops[n]) Snd.loops[n].setTargetAtTime(v, ac.currentTime, 0.03);
   };

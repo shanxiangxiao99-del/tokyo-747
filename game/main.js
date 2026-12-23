@@ -55,6 +55,7 @@
         ['E', '加力（做特技会充得更快）'],
         ['P 或 空格', '随时暂停，撞到一半也行'],
         ['R M', '重来 / 静音'],
+        ['N', '塔台通话开 / 关'],
         ['- +', '音量'],
         ['撞完或暂停时', '拖动转着看，滚轮远近，点哪里看哪里，1 到 9 换机位，K 截图'],
       ],
@@ -85,6 +86,8 @@
         bank: '坡度太大',
         over: '超速',
         fire: '发动机起火',
+        wind: '风切变！加满油门',
+        traf: '附近有飞机',
       },
       cams: ['追尾视角', '驾驶舱', '舷窗', '路过'],
       flaps: '襟翼',
@@ -224,6 +227,7 @@
         ['E', 'Boost (tricks fill it faster)'],
         ['P or space', 'Pause at any moment'],
         ['R M', 'Restart / mute'],
+        ['N', 'Tower radio on / off'],
         ['- +', 'Volume'],
         ['Crashed or paused', 'W A S D Q E fly the camera, wheel goes in, C next position, K picture'],
       ],
@@ -254,6 +258,8 @@
         bank: 'BANK ANGLE',
         over: 'OVERSPEED',
         fire: 'ENGINE FIRE',
+        wind: 'WINDSHEAR, FULL POWER',
+        traf: 'TRAFFIC',
       },
       cams: ['Chase', 'Cockpit', 'Window seat', 'Fly-by'],
       flaps: 'Flaps',
@@ -384,6 +390,7 @@
     $('oPf').textContent = (lang === 'zh' ? '性能数据：' : 'Stats: ') + (pfOn ? t.on : t.off);
     $('oTrb').textContent = t.trb + '：' + (Tb.on ? t.on : t.off);
     $('oSnd').textContent = t.snd + '：' + (Snd.on ? t.on : t.off);
+    $('oAtc').textContent = (lang === 'zh' ? '塔台：' : 'Tower: ') + (Atc.on ? t.on : t.off);
     $('oLang').textContent = t.lang;
     $('keys').replaceChildren(...t.keys.flatMap(([a, b]) => [el('b', '', a), el('span', '', b)]));
   };
@@ -627,6 +634,7 @@
     camI = 0;
     D.msg = [];
     Ct.end();
+    Atc.reset(g);
     if (g === 'test') {
       Ct.begin();
       step = 'test';
@@ -639,7 +647,6 @@
       S.set(t.p[0] + t.ux * 75, GY + 5.74, t.p[1] + t.uz * 75, t.h, 0, { flap: 0.33, flapSet: 0.33 });
       step = 'thr';
       tgt = rw('22');
-      Snd.say('to', 0);
     } else if (g === 'land') {
       const t = rw('16L'),
         d = 13500;
@@ -653,7 +660,6 @@
       });
       tgt = t;
       step = 'app';
-      Snd.say('ld', 0);
     } else if (g === 'fire') {
       const t = rw('22'),
         d = 17500;
@@ -679,6 +685,7 @@
   };
   const toMenu = () => {
     froze = !1;
+    Atc.reset('');
     Ct.end();
     Sk.reset();
     Sk.end();
@@ -967,6 +974,7 @@
     Warn.reset();
     Snd.mute();
     if (!rep) {
+      Atc.lost();
       S.snap = hist.length ? hist[Math.max(0, hist.length - 12)] : null;
       hold();
     }
@@ -1169,6 +1177,7 @@
     S.spdSet = 1;
   };
   const finish = () => {
+    Warn.reset();
     const t = L(),
       d = S.down;
     if (S.belly && G.t - S.belly < 20 && S.gear < 0.9) {
@@ -1216,7 +1225,10 @@
       this.cd = {};
       this.lastRA = 9e3;
       this.lv = '';
-      for (const k of ['bell', 'clack', 'shaker', 'siren', 'scrape']) Snd.loop(k, 0);
+      this.bad = this.ap = this.mx = this.beep = this.alt = 0;
+      this.tk = -99;
+      this.old = '';
+      for (const k of ['bell', 'clack', 'shaker', 'siren', 'scrape', 'apd', 'cabin']) Snd.loop(k, 0);
       $('warn').hidden = !0;
     },
     say(k, pri, gap) {
@@ -1243,7 +1255,29 @@
         onAp = S.gear > 0.9 && S.flap > 0.55;
       D.stall = air && (S.al > mix(0.205, 0.225, S.flap) || S.st > 0.3) && fast;
       Snd.loop('shaker', D.stall ? 0.75 : 0);
-      if (D.stall) set(t.stall, 3);
+      if (D.stall) {
+        set(t.stall, 3);
+        if (ra > 25) this.say('stall', 8, 2.8);
+      }
+      /* the first real damage throws the autopilot out: it says so with a wail */
+      if (S.bad && !this.bad) {
+        this.bad = 1;
+        this.ap = G.t + 2.8;
+      } else if (!S.bad) this.bad = 0;
+      Snd.loop('apd', this.ap > G.t ? 0.26 : 0);
+      Snd.loop('cabin', S.bad && D.alt > 10000 ? 0.16 : 0);
+      if (Tb.cur === 'wind') {
+        set(t.wind, 3);
+        this.say('windshear', 8, 5);
+      }
+      /* losing height again right after take-off */
+      if (S.gnd) {
+        this.tk = G.t;
+        this.mx = 0;
+      } else if (G.t - this.tk < 40) {
+        this.mx = Math.max(this.mx, ra);
+        if (ra > 12 && ra < 210 && ra < this.mx * 0.88 - 9 && vs < -2.5) this.say('dont', 5, 3);
+      }
       const vmo = S.flap > 0.8 ? 185 : S.flap > 0.5 ? 210 : S.flap > 0.2 ? 245 : S.flap > 0.05 ? 265 : 365;
       D.vmo = vmo;
       D.vs1 = mix(172, 112, Math.min(1, S.flap * 1.25)) * Math.sqrt(Math.max(1, Math.min(1.6, Math.abs(S.g) || 1)));
@@ -1251,16 +1285,22 @@
       Snd.loop('clack', ov ? 0.4 : 0);
       if (ov) set(t.over, 2);
       const fe = Jet.eng.some((e) => e.fire > 0.5);
-      Snd.loop('bell', fe && !Snd.busy() && bellOff < G.t ? 0.42 : fe && bellOff < G.t ? 0.12 : 0);
+      Snd.loop('bell', fe && !Snd.busy() && bellOff < G.t ? 0.36 : fe && bellOff < G.t ? 0.12 : 0);
       if (fe) set(t.fire, 2);
       D.pull = !1;
       if (air && fast) {
-        const ah = S.ahead(),
+        const ah = (D.ah = S.ahead()),
           close = vs < -3 && ra / -vs < (onAp ? 7 : 13) && vsf < -(onAp ? 900 + ra * 2.6 : 1500 + ra * 4.2);
         if (ah < 8.5 || (close && ra < 700)) {
           D.pull = !0;
           set(t.pull, 4);
-          this.say('pullup', 9, 0.25);
+          /* says once what is in the way, then only the order */
+          if (ah < 8.5 && ah > 4 && (this.cd.obspull || 0) < G.t) this.say('obspull', 9, 24);
+          else if (close && ah > 9 && ra > 260 && (this.cd.terpull || 0) < G.t) this.say('terpull', 9, 24);
+          else this.say('pullup', 9, 0.25);
+        } else if (!onAp && vs < -14 && ra < 900 && ra / -vs < 18) {
+          set(t.terr, 3);
+          this.say('cterr', 6, 7);
         } else if (ah < 14) {
           set(t.terr, 3);
           this.say('obstacle', 7, 1.6);
@@ -1273,9 +1313,14 @@
         } else if (ra < 62 && S.flap < 0.55 && S.gear > 0.9 && vs < 0) {
           set(t.flaps, 2);
           this.say('flaps', 5, 2);
-        } else if (game === 'tour' && step === 'gear' && ra < 200 && vs < -2) {
-          set(t.sink, 2);
-          this.say('dont', 5, 2);
+        } else if (ra < 110 && S.gear < 0.5 && S.flap < 0.3 && vs < -1.5 && ra / -vs < 34) {
+          this.say('tooterr', 5, S.gta ? 16 : 4);
+        }
+        /* an aircraft that is coming closer, and is close */
+        const tf = Atc.tf();
+        if (tf && !S.bad && ra > 90) {
+          set(t.traf, 1);
+          this.say('traffic', 3, 45);
         }
         if (Math.abs(D.bank) > 0.7 && ra < 2000) {
           set(t.bank, 2);
@@ -1303,7 +1348,8 @@
             break;
           }
         }
-      if (air && onAp && this.lastRA > 73 && ra <= 73) setTimeout(() => Snd.say('min', 3), 900);
+      if (air && onAp && this.lastRA > 98 && ra <= 98) Snd.say('appmin', 3);
+      if (air && onAp && this.lastRA > 73 && ra <= 73) setTimeout(() => S.alive && Snd.say('min', 3), 900);
       this.lastRA = ra;
       if (S.gnd && S.thr > 0.7 && S.flap < 0.12 && kt < 80) {
         Snd.loop('siren', 0.3);
@@ -1325,8 +1371,29 @@
         ['stR', 'R ELEV FAIL'],
       ])
         if (!Jet.parts[k].userData.on) M.push([m, 2]);
+      if (Fu.level() < 0.12) M.push(['FUEL QTY LOW', 1]);
+      /* something new on the list: four quick beeps, or the two-tone siren when it is red. What has its own bell or clacker keeps quiet here */
+      {
+        let n = 0,
+          a = '';
+        for (const [m, l] of M) {
+          if (l > 1 && /^(FIRE|OVER|CONF)/.test(m)) continue;
+          a += m + '|';
+          if (!this.old.includes(m + '|')) n = Math.max(n, l);
+        }
+        this.old = a;
+        if (n && G.t > this.beep) {
+          this.beep = G.t + 3;
+          Snd.tone(n > 1 ? 'warn' : 'caut');
+        }
+      }
       if (S.spd > 0.05) M.push(['SPEEDBRAKES EXT', 1]);
       if (!S.assist) M.push(['FLT CTRL DIRECT', 1]);
+      /* altitude alert: a chord before the height the controller gave */
+      if (Atc.alt && !this.alt && vs > 1 && Atc.alt - D.alt < 900) {
+        this.alt = 1;
+        Snd.tone('alt');
+      }
       D.msg = M;
       if (lv !== this.l0 || w !== this.w0) {
         this.l0 = lv;
@@ -1366,7 +1433,6 @@
       Snd.click();
       if (step === 'fire') {
         step = 'fired';
-        setTimeout(() => Snd.say('em', 0), 1200);
       }
     }
   };
@@ -2425,7 +2491,11 @@
       insOn = !insOn;
       G.save('tk-inst', insOn ? 1 : 0);
     } else if (k === 'r') begin(game);
-    else if (k === 'm') {
+    else if (k === 'n') {
+      Atc.set(!Atc.on);
+      words();
+      toast($('oAtc').textContent, 1.4);
+    } else if (k === 'm') {
       Snd.set(!Snd.on);
       words();
       volUI();
@@ -2720,6 +2790,10 @@
     Snd.set(!Snd.on);
     words();
     volUI();
+  };
+  $('oAtc').onclick = () => {
+    Atc.set(!Atc.on);
+    words();
   };
   volUI();
   $('oLang').onclick = () => {
@@ -3188,6 +3262,7 @@
       Sk.step(dt, K, mode === 'fly' && !rep && game !== 'test' && !hide, D);
       S.bo = Sk.bo;
       Sk.alarm(rdt);
+      Atc.step(rdt, { mode, game, rep: !!rep, hide, wp: wpI });
     }
     if (S.alive) {
       Jet.root.position.copy(S.pos);
