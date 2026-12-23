@@ -3740,6 +3740,7 @@
       Ld.off = !Ld.fly;
       Ld.step(dt, rdt);
       Bl.step(dt);
+      const ph0 = performance.now();
       Fl.tick(dt);
       Bd.step(dt);
       St.step(dt);
@@ -3755,6 +3756,8 @@
       Lo.step(dt);
       Du.step(dt);
       Gt.step();
+      /* what the breaking costs, smoothed: when the machine cannot keep up, less is worked out, before the picture stutters */
+      G.phys += (Math.min(60, performance.now() - ph0) - G.phys) * 0.12;
       Dm.step(dt);
       if (S.alive && (Dm.hole || Wk.on)) Cab.step(dt);
       Pr.see = camI === 2 && S.alive;

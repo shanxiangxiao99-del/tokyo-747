@@ -119,7 +119,7 @@ void main(){${FLY}
       gl = k === 'glass' || k === 'dice',
       P = gl ? PG : PS;
     if (!P.g || !q) return;
-    n = Math.round(n * (G.level > 1 ? 1 : G.level ? 0.55 : 0.2));
+    n = Math.round(n * (G.level > 1 ? 1 : G.level ? 0.55 : 0.2) * clamp(14 / (G.phys + 1), 0.35, 1));
     if (n > P.bud) n = Math.max(P.bud, Math.min(n, 12));
     if (n < 1) return;
     P.bud -= n;
