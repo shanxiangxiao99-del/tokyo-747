@@ -4196,6 +4196,9 @@
     }
   };
   G.test = {
+    get D() {
+      return D;
+    },
     S,
     get R() {
       return R;

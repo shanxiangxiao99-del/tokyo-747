@@ -5932,7 +5932,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
             wreckJet(q, p, V00, 0);
           }
         if (A.on > 1) {
-          if (live) crash();
+          if (live && !Rd.on) crash();
           /* pieces of the player's aircraft tear through what stands about */
           if (S.wreck && d < 3000)
             for (const b of Wr.B)

@@ -315,6 +315,7 @@ const Rd = { on: 0, fov: 0, L: {} };
     return u * u * q.a[i] + 2 * u * t * q.b[i] + t * t * q.c[i];
   };
   let hdg = 0;
+  const hdgOf = () => Math.atan2(S.F.x, -S.F.z) / DEG;
   const steer = (nx, nz, dt, v) => {
     /* the tail follows the nose like a cart follows the horse */
     const b = 27,
@@ -383,6 +384,7 @@ const Rd = { on: 0, fov: 0, L: {} };
         h = Math.atan2(a.x - (c.x + ((c.x - c0.x) / l) * k), -(a.z - (c.z + ((c.z - c0.z) / l) * k))) / DEG;
       }
       put(a.x, a.z, h);
+      Ax.tug?.(a.x + S.F.x * 6.5, a.z + S.F.z * 6.5, h + 180);
       Rd.eng = Math.min(4, Math.max(Rd.eng, 1 + ((Rd.t / 9) | 0)));
       txt = zh ? `拖车正在推出，启动 ${Rd.eng} 号发动机` : `Pushback, starting engine ${Rd.eng}`;
       if (end < 0.3) {
@@ -394,6 +396,10 @@ const Rd = { on: 0, fov: 0, L: {} };
       }
     } else if (Rd.k === 'wait') {
       txt = zh ? '拖车离开，四台发动机都转起来了' : 'Tug away, all four engines running';
+      {
+        const k = 6.5 + Math.max(0, Rd.t - 1.2) * 3.4;
+        Ax.tug?.(S.pos.x + S.F.x * (25.2 + k) + S.R.x * Math.max(0, k - 14) * 0.9, S.pos.z + S.F.z * (25.2 + k) + S.R.z * Math.max(0, k - 14) * 0.9, hdgOf() + (k > 14 ? 42 : 0));
+      }
       if (Rd.t > 6) {
         Rd.k = 'out';
         /* the nose wheel stands somewhere on the way out already */
