@@ -53,10 +53,16 @@ const Bd = { L: [], busy: 0, fires: [] };
     return Gd.on && g < GY + 0.02 ? GY - Gd.at(x, z) : g;
   };
   Sh.pile = Bd.pile;
+  /* the part of the heap that has grown since it was last drawn */
+  const pd = { x0: 1e9, x1: -1, z0: 1e9, z1: -1 };
   const heap = (x, z, r, v, lim) => {
     const i = Math.floor((x - gx0) / PC2 + 0.5),
       k = Math.floor((z - gz0) / PC2 + 0.5);
     if (i < r || k < r || i >= PN - r || k >= PN - r) return;
+    pd.x0 = Math.min(pd.x0, i - r);
+    pd.x1 = Math.max(pd.x1, i + r);
+    pd.z0 = Math.min(pd.z0, k - r);
+    pd.z1 = Math.max(pd.z1, k + r);
     for (let a = -r; a <= r; a++)
       for (let b = -r; b <= r; b++) {
         const w = r > 1 ? 0.0733 * (1.15 - 0.18 * (Math.abs(a) + Math.abs(b))) : 1 / 9;
@@ -585,7 +591,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           q = l + b;
         if (p < 0 || q < 0 || p >= B.nx || q >= B.nz) continue;
         for (let j = B.ny - 1; j >= 0; j--)
-          if (B.cs[(j * B.nz + q) * B.nx + p]) {
+          if (B.cs[(j * B.nz + q) * B.nx + p] && B.cs[(j * B.nz + q) * B.nx + p] !== 3) {
             h = Math.max(h, B.y0 + B.ys[j + 1]);
             break;
           }
@@ -906,8 +912,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   const c0 = V3(),
     q2 = new THREE.Quaternion();
   Bd.near = (x, y, z) => {
-    const c = G.cam.position;
-    return Math.hypot(x - c.x, y - c.y, z - c.z);
+    const c = G.cam.position,
+      f = Bd.foc;
+    return Math.min(Math.hypot(x - c.x, y - c.y, z - c.z), f ? Math.hypot(x - f.x, z - f.z) * 0.8 : 1e9);
   };
   const powder = (n, sp) => {
     const o = n * 3,
@@ -1143,6 +1150,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       N = B.nx * B.nz,
       l = ((c % N) / B.nx) | 0,
       i = c % B.nx;
+    if (s === 3) return;
     mid(B, c, t1);
     const v = (mCell(B, c) / 95) * 0.17;
     if (s === 1) kill(B.id[c]);
@@ -1170,7 +1178,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   };
   const shed = (B, c, vx = 0, vy = -0.5, vz = 0, sp = 1.5) => {
     const s = B.cs[c];
-    if (!s) return;
+    if (!s || s === 3) return;
     if (act.length > Bd.act) {
       const N = B.nx * B.nz,
         i = c % B.nx,
@@ -2501,7 +2509,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       if (ST[n] !== 2) continue;
       const i = n * 3,
         m = Math.max(H[i], H[i + 1], H[i + 2]),
-        d = Math.hypot(X[i] - c.x, X[i + 2] - c.z),
+        d = Math.min(Math.hypot(X[i] - c.x, X[i + 2] - c.z), Bd.foc ? Math.hypot(X[i] - Bd.foc.x, X[i + 2] - Bd.foc.z) * 0.7 : 1e9),
         lo = X[i + 1] - Math.max(GY, Bd.pile(X[i], X[i + 2]));
       if ((lo < m * 1.3 && AGE[n] > 0.6) || (AGE[n] > 7 && lo < 4)) {
         settle(n);
@@ -2538,8 +2546,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         if (ST[k] === 2) {
           const o = k * 3,
             dx = X[o] - cp.x,
-            dz = X[o + 2] - cp.z;
-          if (dx * dx + dz * dz > 28000) {
+            dz = X[o + 2] - cp.z,
+            fo = Bd.foc;
+          if (dx * dx + dz * dz > 28000 && (!fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
             if ((k + fc) & 1) continue;
             fly(k, h * 2);
           } else fly(k, h);
@@ -2556,6 +2565,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       }
     }
     trim();
+    Md.step(dt);
     hang();
     Bd.busy = act.length;
     for (let i = 0; i < (fdt > 0.024 ? 5 : 12) && opq.length; i++) {
@@ -2674,8 +2684,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.hA.needsUpdate = Bd.hB.needsUpdate = Bd.hY.needsUpdate = !0;
     Fx.rebake?.(x0, z0, x1, z1);
   };
-  Bd.I = { X, V, Q, W, H, ST, TY, MS, OWN, act, kill, loosen, spill, mid, mCell, layer, wake, heap, crush, shed, around, LIM };
+  Bd.I = { PG, PN, pd, where0: (o) => o.set(gx0, gz0, PC2), piece, X, V, Q, W, H, ST, TY, MS, OWN, act, kill, loosen, spill, mid, mCell, layer, wake, heap, crush, shed, around, LIM };
   Bd.reset = () => {
+    Bd.foc = null;
     Fw.reset();
     hung.clear();
     hq = null;
@@ -2709,6 +2720,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.L.length = 0;
     act.length = 0;
     PG.fill(GY);
+    pd.x0 = pd.z0 = 1e9;
+    pd.x1 = pd.z1 = -1;
+    Md.reset();
     HG.fill(undefined);
     gOn = !1;
     ST.fill(0);

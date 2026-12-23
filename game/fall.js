@@ -4,7 +4,7 @@
    Nothing here is scripted: where it falls depends only on where it was hit. */
 const Fw = { L: [], on: 0 };
 {
-  const { X, Q, ST, TY, MS, act, kill, loosen, spill, mid, mCell, wake, heap } = Bd.I,
+  const { X, Q, ST, TY, act, kill, loosen, spill, mid, mCell, wake, heap, piece } = Bd.I,
     rn = () => Math.random() - 0.5,
     hs = (a, b) => {
       const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -163,11 +163,12 @@ const Fw = { L: [], on: 0 };
     const { B, m, w, N, M, a, nx, nz, ny } = F;
     m.fill(0);
     for (let j = 0, c = 0; j < ny; j++) {
-      const q = F.W[j] / 8 || mCell(B, j * N) / 8;
+      const q1 = F.W[j] / 8 || mCell(B, j * N) / 8;
       for (let l = 0; l < nz; l++)
         for (let i = 0; i < nx; i++, c++) {
           if (!B.cs[c]) continue;
           const p = j * M + l * a + i;
+          const q = B.cs[c] === 3 ? q1 * 0.4 : q1;
           m[p] += q;
           m[p + 1] += q;
           m[p + a] += q;
@@ -274,7 +275,7 @@ const Fw = { L: [], on: 0 };
         }
       }
       for (let i = 0; i < N; i++) {
-        const L = up[i] + (cs[o + i] ? wt : 0);
+        const L = up[i] + (cs[o + i] ? (cs[o + i] === 3 ? wt * 0.4 : wt) : 0);
         if (!L) continue;
         const u = i % nx,
           v = (i / nx) | 0;
@@ -360,11 +361,11 @@ const Fw = { L: [], on: 0 };
       const o = j * N;
       for (let i = 0; i < N; i++) {
         const p = j * M + ((i / nx) | 0) * a + (i % nx);
-        cS[i] = cs[o + i] && !bk[o + i] ? (sT[p] + sT[p + 1] + sT[p + a] + sT[p + a + 1]) / 4 : 0;
+        cS[i] = cs[o + i] && cs[o + i] !== 3 && !bk[o + i] ? (sT[p] + sT[p + 1] + sT[p + a] + sT[p + a + 1]) / 4 : 0;
       }
       for (let pass = 0; pass < 2; pass++)
         for (let i = 0; i < N; i++) {
-          if (!cs[o + i]) continue;
+          if (!cs[o + i] || cs[o + i] === 3) continue;
           const u = i % nx;
           let e = 0;
           if (u && cs[o + i - 1]) e = cS[i - 1];
@@ -472,7 +473,7 @@ const Fw = { L: [], on: 0 };
   /* a room comes apart into its floors, walls, columns and what stood in it */
   const burst = (Fw.burst = (F, c, e = 3) => {
     const B = F.B;
-    if (!B.cs[c]) return;
+    if (!B.cs[c] || B.cs[c] === 3) return;
     const p = where(F, c, p0).clone(),
       v = speed(F, c, v0),
       far = Bd.near(p.x, p.y, p.z),
@@ -534,6 +535,95 @@ const Fw = { L: [], on: 0 };
     Gt.burst('bar', p, w, 5 * q, 2 + e * 0.6, { r: B.su });
     if (edge(F, c)) Gt.burst('glass', p, w, 60 * q, 3 + e, { r: B.su });
   });
+  /* a crushed storey: walls and columns burst out, the floor stays whole, hangs on its neighbours and comes to lie on the one below */
+  const flat = (F, c, e) => {
+    const B = F.B,
+      N = F.N,
+      j = (c / N) | 0,
+      i = c % F.nx,
+      l = ((c % N) / F.nx) | 0,
+      p = where(F, c, p0).clone(),
+      v = speed(F, c, v0),
+      far = Bd.near(p.x, p.y, p.z),
+      ld = act.length / Bd.act,
+      ox = p.x - F.cx,
+      oz = p.z - F.cz,
+      r = Math.hypot(ox, oz) || 1,
+      ed = edge(F, c),
+      k = e * (0.4 + 0.8 * Math.random()),
+      vx = v.x * 0.6 + (ox / r) * k,
+      vy = v.y * 0.5 + Math.random(),
+      vz = v.z * 0.6 + (oz / r) * k;
+    const was = B.cs[c];
+    if (was === 1) kill(B.id[c]);
+    else {
+      const E = B.el.get(c);
+      if (E) {
+        for (const n of E.e) {
+          if (ST[n] !== 1) continue;
+          if (TY[n] === 2 || TY[n] === 3 || Math.random() < 0.25 + ld * 0.6) {
+            kill(n);
+            continue;
+          }
+          const o = Bd.I.OWN[n];
+          if (o) o[1] = -1;
+          loosen(n, vx + rn() * 3, vy + rn() * 2, vz + rn() * 3, 0.7);
+        }
+        spill(E, B, vx, vy, vz, 3);
+        B.el.delete(c);
+      }
+    }
+    B.left--;
+    B.fell = 1;
+    F.pn = (F.pn || 0) + 1;
+    F.bk[c] = 1;
+    F.mv[c] = 1;
+    F.dirty = 1;
+    F.quiet = 0;
+    F.big += 0.6;
+    Bd.dirty = 1;
+    wake(B);
+    const n = piece(B, 2, -B.w / 2 + i * B.su, B.ys[j], -B.d / 2 + l * B.sv, B.su, 0.3, B.sv, 620, 1, c);
+    B.cs[c] = n >= 0 ? 3 : 0;
+    B.id[c] = n;
+    if (n >= 0) Bd.at.iP.array[n * 4 + 1] = -99;
+    heap(p.x, p.z, 1, B.su * B.sv * 0.2, 13);
+    const w = { x: vx, y: vy, z: vz },
+      q = (LV > 1 ? 1 : 0.5) * (far < 500 ? 1 : 0.5);
+    if (ed && was === 1 && far < 520 && ld < 0.95) {
+      /* the outside wall is pushed out as a panel */
+      const nx = F.nx,
+        nz = F.nz,
+        T = 0.24,
+        h = Math.min(B.fh, B.ys[j + 1] - B.ys[j]) * 0.92,
+        L = [];
+      if (i === 0) L.push([-B.w / 2, l * B.sv - B.d / 2, T, B.sv]);
+      if (i === nx - 1) L.push([B.w / 2 - T, l * B.sv - B.d / 2, T, B.sv]);
+      if (l === 0) L.push([i * B.su - B.w / 2, -B.d / 2, B.su, T]);
+      if (l === nz - 1) L.push([i * B.su - B.w / 2, B.d / 2 - T, B.su, T]);
+      for (const [u, z, a, b] of L) {
+        const m = piece(B, 4, u, B.ys[j], z, a, h, b, 420, 2, -1);
+        if (m < 0) continue;
+        const o = m * 3,
+          iP = Bd.at.iP.array;
+        X[o] = p.x + (ox / r) * B.su * 0.5;
+        X[o + 1] = p.y;
+        X[o + 2] = p.z + (oz / r) * B.sv * 0.5;
+        iP[m * 4 + 3] = 0.9;
+        Bd.I.V[o] = vx * 1.2 + rn() * 2;
+        Bd.I.V[o + 1] = vy * 0.6;
+        Bd.I.V[o + 2] = vz * 1.2 + rn() * 2;
+        Bd.I.W[o] = rn() * 1.4;
+        Bd.I.W[o + 2] = rn() * 1.4;
+        act.push(m);
+      }
+    }
+    Gt.burst('chunk', p, w, 34 * q, 2 + e * 0.6, { r: B.su });
+    Gt.burst('plate', p, w, 16 * q, 2 + e * 0.6, { r: B.su });
+    Gt.burst('stone', p, w, 60 * q, 3 + e * 0.8, { r: B.su });
+    Gt.burst('bar', p, w, 5 * q, 2 + e * 0.5, { r: B.su });
+    if (ed) Gt.burst('glass', p, w, 60 * q, 3 + e, { r: B.su });
+  };
   /* ---------- motion ---------- */
   const solve = (F, first) => {
     const { P, w, A, E, L0, T, ON, LM, nc } = F,
@@ -805,8 +895,58 @@ const Fw = { L: [], on: 0 };
           Math.abs(Math.hypot(P[n1] - P[n0], P[n1 + 1] - P[n0 + 1], P[n1 + 2] - P[n0 + 2]) / B.su - 1),
           Math.abs(Math.hypot(P[n2] - P[n0], P[n2 + 1] - P[n0 + 1], P[n2 + 2] - P[n0 + 2]) / B.sv - 1),
         );
-      if (hr < 0.62 || wide > 0.3 || (sh > 0.75 && hr < 0.85) || (mv[c] && by < GY + 1.2 && vy < -2.5)) {
-        burst(F, c, clamp(2 - vy * 0.42, 2, 15));
+      if (cs[c] !== 3) {
+        if (hr < 0.62 || (mv[c] && by < GY + 1.2 && vy < -2.5)) {
+          const e = clamp(2 - vy * 0.42, 2, 13);
+          if (Math.random() < 0.82 && wide < 0.4) flat(F, c, e);
+          else burst(F, c, e);
+          continue;
+        }
+        if (wide > 0.3 || (sh > 0.75 && hr < 0.85)) {
+          burst(F, c, clamp(2 - vy * 0.42, 2, 15));
+          continue;
+        }
+        /* it has come down a good way and slows: it does not stay a box */
+        if (d > 2.4 && mv[c]) {
+          const q = Math.abs(vy) + vh;
+          if (Math.random() < dt * (q < 2.5 ? 5 : q < 6 ? 0.9 : 0.05)) {
+            if (Math.random() < 0.7) flat(F, c, 2.5);
+            else burst(F, c, 3);
+            continue;
+          }
+        }
+      } else {
+        /* a floor on its own: goes where its four corners go */
+        const w0 = Math.hypot(P[n1] - P[n0], P[n1 + 1] - P[n0 + 1], P[n1 + 2] - P[n0 + 2]) / B.su,
+          w1 = Math.hypot(P[n2] - P[n0], P[n2 + 1] - P[n0 + 1], P[n2 + 2] - P[n0 + 2]) / B.sv,
+          alone = !((u && cs[c - 1]) || (u < nx - 1 && cs[c + 1]) || (l && cs[c - nx]) || (l < nz - 1 && cs[c + nx]));
+        if (Math.abs(w0 - 1) > 0.32 || Math.abs(w1 - 1) > 0.32 || (alone && Math.random() < dt * 3)) {
+          const n = B.id[c];
+          cs[c] = 0;
+          F.pn--;
+          F.dirty = 1;
+          if (n >= 0 && ST[n] === 1) {
+            const o = Bd.I.OWN[n];
+            if (o) o[1] = -1;
+            loosen(n, (P[n0] - O[n0]) * ih, vy, (P[n0 + 2] - O[n0 + 2]) * ih, 0.5);
+          }
+          continue;
+        }
+        UX.set(P[n1] - P[n0] + P[n3] - P[n2], P[n1 + 1] - P[n0 + 1] + P[n3 + 1] - P[n2 + 1], P[n1 + 2] - P[n0 + 2] + P[n3 + 2] - P[n2 + 2]).normalize();
+        UZ.set(P[n2] - P[n0] + P[n3] - P[n1], P[n2 + 1] - P[n0 + 1] + P[n3 + 1] - P[n1 + 1], P[n2 + 2] - P[n0 + 2] + P[n3 + 2] - P[n1 + 2]).normalize();
+        UY.crossVectors(UZ, UX);
+        if (UY.lengthSq() < 0.05) UY.set(0, 1, 0);
+        quatOf(B, q0);
+        const n = B.id[c],
+          o = n * 3,
+          e = n * 4;
+        X[o] = iP[e] = bx;
+        X[o + 1] = iP[e + 1] = by + 0.15;
+        X[o + 2] = iP[e + 2] = bz;
+        Q[e] = iQ[e] = q0.x;
+        Q[e + 1] = iQ[e + 1] = q0.y;
+        Q[e + 2] = iQ[e + 2] = q0.z;
+        Q[e + 3] = iQ[e + 3] = q0.w;
         continue;
       }
       /* what has lost its neighbours does not fly on as a box */
@@ -1010,7 +1150,7 @@ const Fw = { L: [], on: 0 };
     let work = 0;
     for (const F of Fw.L) {
       const B = F.B;
-      if (!B.left) {
+      if (!B.left && !F.pn) {
         if (F.up) {
           F.up = 0;
           if (F.fo) F.fo.done = !0;
