@@ -228,33 +228,7 @@ const Ld = { P: [], fl: 0, ov: 0 };
       cT = 0.7 + Math.random() * 1.6;
       Snd.play('crush', 0.12 + gl * 0.2, 0.45 + Math.random() * 0.2, 0, 900);
     }
-    /* vapour over the wings and off the tips when it pulls hard */ const vp =
-      clamp((S.g - 1.75) / 1.5, 0, 1) * ss(90, 130, V) + (S.buf || 0) * 0.5;
-    if (vp > 0.05) {
-      vT += dt * (40 + 90 * vp);
-      while (vT > 1) {
-        vT--;
-        const tip = Math.random() < 0.4,
-          sd = Math.random() < 0.5 ? -1 : 1,
-          x = tip ? 32.8 : 4 + Math.random() * 24,
-          z = tip ? 19 : Jet.wing.LE(x) + Jet.wing.C(x) * (0.25 + 0.4 * Math.random());
-        v1.set(sd * x, Jet.wing.Y(x) + (tip ? 1.6 : 1.1) + S.fx * ((x - 3.2) / 29) ** 2, z)
-          .applyQuaternion(S.q)
-          .add(S.pos)
-          .addScaledVector(S.vel, -Math.random() * dt);
-        Fx.emit({
-          p: v1,
-          v: v2.copy(S.vel).multiplyScalar(tip ? 0.05 : 0.8),
-          s: tip ? 0.35 : 0.8,
-          gs: tip ? 0.5 : 3,
-          type: 0,
-          life: tip ? 1.3 : 0.2 + Math.random() * 0.22,
-          a: (tip ? 0.35 : 0.32) * vp,
-          c: [0.92, 0.95, 0.97],
-          drag: 0.3,
-        });
-      }
-    }
+void vT;
   };
   /* ---------- a wing that has been torn: fuel pours out and burns, skin and ribs keep coming off in the wind ---------- */
   const end = (i, o) => {

@@ -525,6 +525,7 @@
     Ct.init();
     St.init();
     Sk.init();
+    Ar.init();
     Lv.init();
     size();
     Rn.init();
@@ -652,6 +653,7 @@
     (Jet.reset(), Ld.reset(), Fu.reset());
     Tb.reset();
     Sk.reset();
+    Ar.reset();
     S.bo = 0;
     Jet.root.visible = !0;
     setTimeout(Lv.reset, 0);
@@ -714,6 +716,7 @@
     Atc.reset('');
     Ct.end();
     Sk.reset();
+    Ar.reset();
     Snd.freeze(!1);
     Snd.hush();
     Dir.on = !1;
@@ -1992,7 +1995,24 @@
       if (c.position.y < g) c.position.y = g;
       c.up.lerp(S.U, 0.16).normalize();
       tmp.set(S.pos.x + Math.sin(h) * 34 * Math.cos(el), S.pos.y + 5, S.pos.z - Math.cos(h) * 34 * Math.cos(el));
+      /* it slides in the picture: into the turn, down when pulled, back again when it straightens */ {
+        const hd = Math.atan2(S.F.x, -S.F.z);
+        let hr = cc.hd === undefined || dt <= 0 ? 0 : hd - cc.hd;
+        hr -= Math.round(hr / TAU) * TAU;
+        cc.hd = hd;
+        hr = dt > 0 ? clamp(hr / dt, -0.7, 0.7) : 0;
+        if (cut || S.gnd) cc.sx = cc.sy = cc.sr = 0;
+        const a = 1 - Math.exp(-dt * 1.9);
+        cc.sx += ((S.gnd ? 0 : -hr * 34) - cc.sx) * a || 0;
+        cc.sy += ((S.gnd ? 0 : clamp((S.g || 1) - 1, -1.5, 4) * 1.7) - cc.sy) * a || 0;
+        cc.sr += ((S.gnd ? 0 : clamp(S.w.z, -1.4, 1.4) * 0.045) - cc.sr) * (1 - Math.exp(-dt * 3)) || 0;
+        cv.set(Math.cos(h), 0, Math.sin(h)).multiplyScalar(cc.sx * (K.c ? -1 : 1));
+        cv.y += cc.sy;
+        c.position.add(cv);
+        tmp.add(cv);
+      }
       c.lookAt(tmp);
+      if (cc.sr) c.rotateZ(-cc.sr);
       if (S.gnd || Math.abs(tk.y) > 0.01) c.position.y += tk.y * 0.9;
       /* the lower and faster, the wider and the closer it feels */ fov =
         47 + clamp((S.V - 100) * 0.05, 0, 6) + Sk.bo * 9;
@@ -2004,6 +2024,15 @@
     /* the picture stays still in flight. Only a blow moves it: a few soft swings that die away */
     if (S.alive && mode === 'fly') sh = sh * 0.8 + S.shake * 0.12 + S.scr * 0.12;
     sq += (Math.min(sh, 1.6) - sq) * Math.min(1, dt * (sh > sq ? 14 : 5));
+    /* pulled hard or flown very fast, the air drums on the airframe */
+    if (S.alive && mode === 'fly' && !S.gnd && dt > 0) {
+      const k = (0.0011 * clamp(((S.g || 1) - 2.4) / 3, 0, 1) + 0.0007 * ss(235, 340, S.V) + 0.0016 * (S.buf || 0)) * (0.4 + Ar.gust),
+        t = G.t * 1;
+      if (k > 0.00004) {
+        c.rotateX((Math.sin(t * 61) + Math.sin(t * 93 + 1)) * 0.6 * k);
+        c.rotateZ((Math.sin(t * 71 + 2) + Math.sin(t * 47)) * 0.5 * k);
+      }
+    }
     if (sq > 0.004) {
       const k = sq * sq * (S.alive ? 0.0022 : 0.0028),
         t = G.t * 15;
@@ -3184,7 +3213,6 @@
   };
   /* ================= aircraft effects and instruments ================= */
   const lampT = V3();
-  let puff = 0;
   const jetFx = (dt) => {
     const on = S.alive;
     Jet.lamps.forEach((l, i) => {
@@ -3318,31 +3346,6 @@
     for (const k of ['position', 'aC', 'aQ']) {
       g[k]._updateRange = { offset: 0, count: (14 + Lv.LM) * (k === 'aQ' ? 4 : 3) };
       g[k].needsUpdate = !0;
-    }
-    if (on && !S.gnd && S.V > 60 && (S.g > 1.28 || (S.flap > 0.6 && S.al > 0.08))) {
-      puff += dt * 60;
-      while (puff > 1) {
-        puff--;
-        for (const s of [-1, 1]) {
-          if (!Jet.parts[s < 0 ? 'woL' : 'woR'].userData.on) continue;
-          lampT
-            .set(s * 32.6, 1.3 + S.fx, 18.5)
-            .applyQuaternion(S.q)
-            .add(S.pos)
-            .addScaledVector(S.vel, -Math.random() * dt);
-          Fx.emit({
-            p: lampT,
-            v: V3(),
-            s: 0.5,
-            gs: 1.5,
-            type: 0,
-            life: 0.9,
-            a: clamp((S.g - 1.1) * 0.5, 0.1, 0.4),
-            c: [0.8, 0.84, 0.88],
-            drag: 0,
-          });
-        }
-      }
     }
     if (on && S.rev > 0.4 && S.V < 62 && S.V > 8 && Math.random() < dt * 50) {
       const e = Jet.eng[(Math.random() * 4) | 0];
@@ -3744,6 +3747,9 @@
       Pit.pose(S);
     }
     Cab.draw(cam);
+    Ar.in = Eye.on || Wk.on || camI === 1 || camI === 2 ? 1 : 0;
+    Ar.step(still() ? 0 : rdt * ts, mode !== 'menu' && mode !== 'load' && game !== 'test');
+    Du.draw();
     if (S.alive) {
       Jet.root.updateMatrix();
       Jet.root.matrixWorld.copy(Jet.root.matrix);
@@ -3786,6 +3792,8 @@
       roll: S.gnd ? clamp(S.V / 80, 0, 1) * 0.7 : 0,
       fire: Bl.fires.length || Jet.eng.some((e) => e.fire > 0) ? 0.25 : 0,
       rain: mode === 'pause' ? 0 : Rn.on * Rn.a,
+      air: !S.gnd,
+      w: { gust: Ar.gust, be: S.be, g: S.g, gear: S.gear, roll: -S.w.z, hole: Dm.hole ? 1 : S.bad ? 0.6 : 0 },
     });
   };
   /* numbers the player can read, or copy and send: frame times and which part costs most */

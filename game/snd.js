@@ -62,9 +62,11 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
       g.gain.value = 0;
       s.connect(sp);
       sp.connect(fl, ch);
-      fl.connect(g).connect(ext);
+      /* from the side the wind comes from */
+      const pn = ac.createStereoPanner ? ac.createStereoPanner() : null;
+      pn ? fl.connect(g).connect(pn).connect(ext) : fl.connect(g).connect(ext);
       s.start(0, Math.random() * 3);
-      return { f: fl.frequency, g: g.gain, s };
+      return { f: fl.frequency, g: g.gain, s, p: pn && pn.pan };
     };
     const os = (type, f) => {
       const o = ac.createOscillator(),
@@ -82,6 +84,11 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
       jet: nz(1, 'bandpass', 1700, 0.8),
       wind: nz(1, 'bandpass', 900, 0.35),
       roll: nz(0, 'lowpass', 90, 0.8),
+      /* the air: a deep unsteady push, the rush itself, a hiss on top, and the whistle of whatever sticks out */
+      a1: nz(0, 'lowpass', 110, 0.9),
+      a2: nz(1, 'bandpass', 520, 0.55),
+      a3: nz(1, 'highpass', 3200, 0.3),
+      a4: nz(1, 'bandpass', 820, 11),
       w1: os('sine', 900),
       w2: os('sine', 1790),
       bz: os('sawtooth', 55),
@@ -553,6 +560,28 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     s(eng.bz.g, a * ss(0.7, 0.98, n) * 0.035);
     s(eng.wind.f, 500 + o.V * 7);
     s(eng.wind.g, k * clamp(o.V / 150, 0, 1.4) ** 2 * (o.inside ? 0.42 : 0.1) * (1 + o.drag * 1.6));
+    {
+      const v = clamp(o.V / 160, 0, 2.2),
+        e = v * v,
+        w = o.w || {},
+        gu = w.gust ?? 0.5,
+        be = Math.abs(w.be || 0),
+        ld = clamp((w.g || 1) - 1, 0, 4),
+        out = o.inside ? 0.62 : clamp(1.25 - o.dist / 420, 0.12, 1),
+        q = k * (o.air ? 1 : 0.25),
+        s2 = (p, x) => p.setTargetAtTime(x, t, 0.045);
+      /* a hard turn tears at the flow: deeper, louder, rougher */
+      s2(eng.a1.f, 60 + 70 * v + 60 * ld * 0.3);
+      s2(eng.a1.g, q * out * Math.min(1.3, e * (0.32 + 0.5 * gu) + (0.3 * ld + 1.6 * be) * Math.min(1, e) * (0.5 + gu)));
+      s2(eng.a2.f, 260 + 430 * v + 260 * gu * v + 120 * ld);
+      s2(eng.a2.g, q * out * Math.min(0.85, e * (0.14 + 0.13 * gu) * (1 + 1.4 * o.drag + 0.35 * ld + 3 * be)));
+      s2(eng.a3.f, 2400 + 1500 * v);
+      s2(eng.a3.g, q * out * Math.min(0.3, e * v * 0.05 * (0.7 + 0.6 * gu)));
+      s2(eng.a4.f, 420 + 420 * v + 500 * be + 60 * Math.sin(t * 2.3));
+      s2(eng.a4.g, q * out * Math.min(0.5, v * (0.9 * be + 0.16 * (w.gear || 0) + 0.12 * (w.hole || 0))));
+      const pan = clamp((w.be || 0) * 5 + (w.roll || 0) * 0.35, -0.75, 0.75);
+      for (const n of ['a1', 'a2', 'a3', 'a4', 'wind']) if (eng[n].p) eng[n].p.setTargetAtTime(n === 'a1' ? pan * 0.4 : pan, t, 0.12);
+    }
     s(eng.roll.g, k * o.roll * (o.inside ? 1.3 : 0.6));
     s(eng.fire.g, k * o.fire * 0.6);
     const r = o.rain || 0;

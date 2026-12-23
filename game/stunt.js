@@ -1,5 +1,5 @@
 /* The fun of flying it: near misses, tricks and chains, a boost that they fill,
-   vapour ribbons off the wing tips, and a street that notices when a jumbo passes just overhead. */
+   and a street that notices when a jumbo passes just overhead. */
 const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0 };
 {
   const tip = V3(),
@@ -42,7 +42,6 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0 };
     Sk.n = 0;
     near = null;
     ra = pa = inv = low = und = both = 0;
-    for (const r of rib) r.n = 0;
     if ($b) {
       $b.hidden = !0;
       lab.textContent = chn.textContent = '';
@@ -127,7 +126,6 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0 };
     }
     if (!on || !S.alive || S.bad) {
       Sk.bo = 0;
-      ribbons(dt, !1);
       return;
     }
     /* boost: burns while shift is held, comes back slowly, faster with every trick */
@@ -209,7 +207,6 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0 };
     if (Sk.t > 0 && (Sk.t -= dt) <= 0) bank();
     chn.textContent = Sk.sum ? Sk.sum.toLocaleString() + (Sk.mul > 1 ? '  ×' + Sk.mul : '') : '';
     if (!Sk.sum && Sk.t <= 0) lab.textContent = '';
-    ribbons(dt, !0);
   };
   /* ---------- the street below a low pass ---------- */
   let lf = 0;
@@ -297,112 +294,6 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0 };
       Snd.horn?.(clamp(0.16 * (1 - d / 140), 0, 0.13), n[3] * 120, n[5] & 1);
     }
   };
-  /* ---------- ribbons ---------- */
-  const N = 110,
-    rib = [];
-  let rm;
-  const ribbons = (dt, on) => {
-    if (!rm) return;
-    let any = 0;
-    rib.forEach((r, i) => {
-      r.t -= dt;
-      const act = on && !S.gnd && S.V > 70 && Jet.parts[i ? 'woR' : 'woL'].userData.on;
-      if (act && r.t <= 0) {
-        r.t = 0.028;
-        tip
-          .set(i ? 32.9 : -32.9, 2.3 + S.fx, 19)
-          .applyQuaternion(S.q)
-          .add(S.pos);
-        r.h = (r.h + 1) % N;
-        r.n = Math.min(N, r.n + 1);
-        const o = r.h * 4;
-        r.d[o] = tip.x;
-        r.d[o + 1] = tip.y;
-        r.d[o + 2] = tip.z;
-        r.d[o + 3] = clamp((S.g - 1.18) * 0.62, 0, 0.62) + Sk.bo * 0.12;
-        r.a[r.h] = 0;
-      }
-      for (let k = 0; k < r.n; k++) {
-        const j = (r.h - k + N) % N;
-        r.a[j] += dt;
-      }
-      while (r.n && r.a[(r.h - r.n + 1 + N) % N] > 3.1) r.n--;
-      const P = r.g.attributes.position.array,
-        A = r.g.attributes.aA.array;
-      let vis = 0;
-      for (let k = 0; k < N; k++) {
-        const c = Math.min(k, Math.max(0, r.n - 1)),
-          j = (r.h - c + N) % N,
-          j2 = (r.h - Math.min(c + 1, Math.max(0, r.n - 1)) + N) % N,
-          o = j * 4,
-          p = j2 * 4,
-          e = k * 2;
-        let x = r.d[o],
-          y = r.d[o + 1],
-          z = r.d[o + 2];
-        if (k === 0 && act) {
-          tip
-            .set(i ? 32.9 : -32.9, 2.3 + S.fx, 19)
-            .applyQuaternion(S.q)
-            .add(S.pos);
-          x = tip.x;
-          y = tip.y;
-          z = tip.z;
-        }
-        const age = r.a[j],
-          w = 0.12 + age * 0.55,
-          al2 = r.n > 1 ? r.d[o + 3] * (1 - age / 3.1) * (1 - age / 3.1) : 0;
-        if (al2 > 0.004) vis = 1;
-        v1.set(x - r.d[p], y - r.d[p + 1], z - r.d[p + 2]);
-        v2.set(G.cam.position.x - x, G.cam.position.y - y, G.cam.position.z - z);
-        v1.cross(v2).normalize().multiplyScalar(w);
-        for (const s of [0, 1]) {
-          const b = (e + s) * 3,
-            q = s ? 1 : -1;
-          P[b] = x + v1.x * q;
-          P[b + 1] = y + v1.y * q;
-          P[b + 2] = z + v1.z * q;
-          A[(e + s) * 2] = al2;
-          A[(e + s) * 2 + 1] = q;
-        }
-      }
-      r.m.visible = !!vis;
-      if (vis) {
-        r.g.attributes.position.needsUpdate = r.g.attributes.aA.needsUpdate = !0;
-        any = 1;
-      }
-    });
-    return any;
-  };
-  const mkRib = () => {
-    rm = G.mat(
-      City.shaders.VCOM +
-        `attribute vec2 aA;varying vec2 vA;void main(){vA=aA;vP=position;vN=vec3(0.,1.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-      City.shaders.VCOM +
-        `varying vec2 vA;void main(){float e=1.-vA.y*vA.y;vec3 c=vec3(.8)/PI*(uAmb*1.4+uSide*1.2+uSunC*.42*sunVis(vP,vec3(0.,1.,0.)));gl_FragColor=vec4(aerial(c,uCam,vP),clamp(vA.x*e*(.75+.5*vn(vP.xz*.9+vP.y*.7)),0.,1.));}`,
-      { tr: !0, dw: !1, side: THREE.DoubleSide },
-    );
-    for (let i = 0; i < 2; i++) {
-      const g = new THREE.BufferGeometry(),
-        I = [];
-      g.setAttribute(
-        'position',
-        new THREE.BufferAttribute(new Float32Array(N * 6), 3).setUsage(THREE.DynamicDrawUsage),
-      );
-      g.setAttribute('aA', new THREE.BufferAttribute(new Float32Array(N * 4), 2).setUsage(THREE.DynamicDrawUsage));
-      for (let k = 0; k < N - 1; k++) {
-        const o = k * 2;
-        I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
-      }
-      g.setIndex(I);
-      const m = new THREE.Mesh(g, rm);
-      m.frustumCulled = !1;
-      m.renderOrder = 8;
-      m.visible = !1;
-      G.scene.add(m);
-      rib.push({ g, m, d: new Float32Array(N * 4), a: new Float32Array(N), h: 0, n: 0, t: 0 });
-    }
-  };
   Sk.init = () => {
     $b = document.createElement('div');
     $b.id = 'sk';
@@ -410,6 +301,5 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0 };
     $b.innerHTML = '<b></b><span></span><i><u></u></i>';
     document.body.append($b);
     [lab, chn, bar] = [$b.children[0], $b.children[1], $b.querySelector('u')];
-    mkRib();
   };
 }
