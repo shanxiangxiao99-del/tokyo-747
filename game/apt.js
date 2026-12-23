@@ -3441,8 +3441,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         if (HOME.length >= want) break;
         const w = l.length < want * 3 ? 3 : 2;
         if ((n[s.lane] || 0) >= w || (s.w && HOME.filter((q) => q.w).length > want * 0.6)) continue;
-        const i = HOME.length,
-          g = legs(s, P.use.arr[i % P.use.arr.length], P.use.dep[i % P.use.dep.length]);
+        /* the pair of runways nearest to him, as long as not everybody wants the same */
+        const pr = P.use.arr.map((r, i) => [r, P.use.dep[i % P.use.dep.length], Math.abs(rq(r, s.a, s.b)[1])]).filter((q) => HOME.filter((h) => h.g.ra === q[0]).length < want / P.use.arr.length);
+        pr.sort((x, y) => x[2] - y[2]);
+        const g = pr.length ? legs(s, pr[0][0], pr[0][1]) : null;
         yield;
         if (!g) continue;
         n[s.lane] = (n[s.lane] || 0) + 1;
@@ -3588,6 +3590,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         d = Math.hypot(dx, dy, dz);
       return d < r && dx * jD.x + dy * jD.y + dz * jD.z > d * 0.35;
     };
+    /* nobody rolls where he will be pushed back to */
+    const clearOf = (p) => {
+      const [x, z] = W(...p.g.s.J);
+      for (const q of TR) if (q !== p && q.on && q.y < GY + 12 && q.st !== 'gate' && (q.x - x) ** 2 + (q.z - z) ** 2 < (q.v > 1 ? 210 : 120) ** 2) return !1;
+      return !0;
+    };
     const stepT = (p, dt) => {
       const g = p.g,
         k = p.k,
@@ -3609,7 +3617,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       }
       if (p.st === 'gate') {
         p.v = 0;
-        if (p.t > 20 + ((p.i * 37) % 30) && !alley.has(g.key)) {
+        if (p.t > 20 + ((p.i * 37) % 30) && !alley.has(g.key) && clearOf(p)) {
           alley.set(g.key, p);
           go(p, 'push');
         }
@@ -3714,6 +3722,33 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         alley.forEach((q, k) => q === p && alley.delete(k));
         p.w8 = 5;
         return go(p, 'away');
+      }
+      /* do their ways meet further on? Whoever is there first goes first */
+      p.wf = null;
+      if (!roll && !p.ga && p.stk < 110 && p.y < GY + 12 && (p.st === 'out' || p.s > P.off - 60)) {
+        for (const q of TR) {
+          if (q === p || !q.on || q.y > GY + 12 || q.st === 'away' || (q.x - p.x) ** 2 + (q.z - p.z) ** 2 > 270 * 270) continue;
+          const Pq = q.st === 'in' ? q.g.IN : q.st === 'out' ? q.g.OUT : q.g.PU,
+            R = 29 * (k + q.k) + 5;
+          let hit = 0,
+            dq = 0;
+          for (let e = 0; e < 5 && !(e && (q.st === 'gate' || q.v < 0.05)); e++) {
+            on(Pq, Math.min(Pq.L, q.s + e * 25), q, 'j1', tmpA);
+            for (let d = 12; d < 150; d += 14) {
+              if (hit && d >= hit) break;
+              on(P, Math.min(P.L, p.s + d), p, 'j0', tmpB);
+              if ((tmpA[0] - tmpB[0]) ** 2 + (tmpA[1] - tmpB[1]) ** 2 < R * R) {
+                hit = d;
+                dq = e * 25;
+                break;
+              }
+            }
+          }
+          /* already side by side: no use in stopping */
+          if (!hit || (q.wf === p && q.v < 0.3) || hit < dq - 8 || (Math.abs(hit - dq) <= 8 && p.i < q.i)) continue;
+          p.wf = q;
+          v = Math.min(v, Math.max(0, hit - 26) * 0.12);
+        }
       }
       if (!roll && !p.ga && p.stk < 110 && (p.st === 'out' || p.s > P.off - 260)) {
         const c = Math.sin(p.a),
@@ -4828,6 +4863,13 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     P.draw(KT);
     A.weldT = weld;
     A.legsT = legs;
+    /* for tests without a picture: only the traffic */
+    A.simT = () => {
+      for (const _ of crewOf()) void _;
+      traffic();
+      spread();
+      for (const p of TR) if (p.on) set(p, 0);
+    };
     A.before = () => P.halls?.(KT);
     A.land = (d, m, N) => P.land?.(KT, d, m, N);
     return A;

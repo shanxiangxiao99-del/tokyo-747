@@ -409,8 +409,10 @@ void main(){vec3 n=normalize(vN),V=vP-uCam;float L=length(V);V/=L;float px=max(l
         C = 480,
         H = 819;
       /* ---- the north side ---- */
-      tw('E', [[1000, E], [-2482, E]]);
-      tw('D', [[1000, D], [-2482, D]]);
+      /* both ways in and out lead east here: nobody meets anybody nose to nose */
+      tw('E', [[-2482, E], [1000, E]], { dir: 1 });
+      tw('D', [[-2482, D], [555, D]], { dir: 1 });
+      tw('D', [[1000, D], [555, D]], { dir: 1 });
       tw('Z', [[592, Z], [-2092, Z]]);
       ent('V', 1, 18, -122, 0);
       ent('W', 1, 150, -122, 0);
@@ -422,8 +424,9 @@ void main(){vec3 n=normalize(vN),V=vP-uCam;float L=length(V);V/=L;float px=max(l
       /* across the inner runway */
       for (const [n, a] of [['Q', -760], ['R', -1180], ['S', -1650], ['T', -2090]]) tw(n, [[a, Z], [a, E]]);
       /* ---- the south side ---- */
-      tw('B', [[2911, B], [-992, B]]);
-      tw('C', [[1190, C], [-992, C]]);
+      tw('B', [[1190, B], [2911, B]], { dir: 1 });
+      tw('B', [[1190, B], [-992, B]], { dir: 1 });
+      tw('C', [[-992, C], [1190, C]], { dir: 1 });
       tw('H', [[2354, H], [-992, H]]);
       ent('B1', 2, 18, 122, 0);
       ent('B2', 2, 150, 122, 0);
@@ -435,8 +438,8 @@ void main(){vec3 n=normalize(vN),V=vP-uCam;float L=length(V);V/=L;float px=max(l
       for (const [n, a] of [['F', 1700], ['G', 1010], ['K', 560], ['M', 60], ['P', -420], ['U', -860]]) tw(n, [[a, H], [a, B]]);
       /* ---- from one side to the other, west of the horseshoe ---- */
       for (const [n, a] of [['R1', -175], ['S1', -312], ['Q1', -632], ['T1', -724], ['U1', -860]]) tw(n, [[a, D], [a, C]]);
-      for (const a of [930, 200, -175, -632, -860, -1300, -2000]) tw('E', [[a, D], [a, E]]);
-      for (const a of [1130, 660, 200, -175, -632, -860]) tw('C', [[a, C], [a, B]]);
+      for (const a of [930, 555, 120, -175, -632, -860, -1300, -2000]) tw('E', [[a, D], [a, E]]);
+      for (const a of [1190, 860, 660, 360, 120, -175, -632, -860]) tw('C', [[a, C], [a, B]]);
       /* ---- aprons ---- */
       ap(20, 1010, D + 12, -205);
       ap(20, 1200, 205, C - 12);
