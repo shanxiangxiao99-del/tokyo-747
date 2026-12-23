@@ -124,9 +124,26 @@ const Br = { L: [], C: [], n: 0, ev: null };
     }
   };
   /* ================= the model, once ================= */
-  Br.kit = (P, o = {}) => {
+  Br.kit = (P, o) => {
+    const j = Br.kitJob(P, o);
+    for (;;) {
+      const r = j.next();
+      if (r.done) return r.value;
+    }
+  };
+  let dueT = 0;
+  const due = (s) => {
+    const t = performance.now();
+    if (!s && t < dueT) return false;
+    dueT = t + 1.8;
+    return true;
+  };
+  Br.due = due;
+  /* the same in slices, for things that are needed soon but not now: next() until done */
+  Br.kitJob = function* (P, o = {}) {
     const t0 = performance.now(),
       n = P.length;
+    due(1);
     let T = 0;
     for (const m of P) T += m.p.length / 9;
     const f = (k = 1) => new Float32Array(n * k),
@@ -217,13 +234,15 @@ const Br = { L: [], C: [], n: 0, ev: null };
       hi = [-1e9, -1e9, -1e9];
     let t = 0;
     for (let i = 0; i < n; i++) {
+      if (due()) yield due(1);
       const m = P[i],
         p = m.p,
         N = m.n,
         C = m.c,
         L = p.length,
         kd = KD[m.kind] || KD.stone,
-        aux = m.x || null;
+        aux = m.x || null,
+        kv = m.k || null /* a piece may show several materials: numbers per corner */;
       ts[i] = t;
       us[i] = nu;
       pos.set(p, t * 9);
@@ -255,10 +274,12 @@ const Br = { L: [], C: [], n: 0, ev: null };
         nk[v] = N[j] * 127;
         nk[v + 1] = N[j + 1] * 127;
         nk[v + 2] = N[j + 2] * 127;
-        nk[v + 3] = kd[0];
-        cl[v] = Math.sqrt(C[j]) * 255;
-        cl[v + 1] = Math.sqrt(C[j + 1]) * 255;
-        cl[v + 2] = Math.sqrt(C[j + 2]) * 255;
+        const kn = kv ? kv[j / 3] : kd[0];
+        nk[v + 3] = kn;
+        /* paint finds its own colour: there the corner carries where on the surface it is */
+        cl[v] = (kn === 9 ? C[j] : Math.sqrt(C[j])) * 255;
+        cl[v + 1] = (kn === 9 ? C[j + 1] : Math.sqrt(C[j + 1])) * 255;
+        cl[v + 2] = (kn === 9 ? C[j + 2] : Math.sqrt(C[j + 2])) * 255;
         cl[v + 3] = 255;
         ix[w] = i;
         ix[w + 1] = aux ? aux[j / 3] : 0;
@@ -389,7 +410,8 @@ const Br = { L: [], C: [], n: 0, ev: null };
       while (HS < nu * 1.7) HS *= 2;
       const H = new Int32Array(HS).fill(-1),
         nx = new Int32Array(nu);
-      for (let i = 0; i < n; i++)
+      for (let i = 0; i < n; i++) {
+        if (due()) yield due(1);
         for (let u = us[i]; u < us[i + 1]; u++) {
           const a = qx[u],
             c = qy[u],
@@ -402,6 +424,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
           for (let e = H[h]; e >= 0; e = nx[e]) meet(owner(e), i, ux[u], uy[u], uz[u]);
           H[h] = u;
         }
+      }
     }
     if (o.mass) {
       let s = 0;
@@ -504,7 +527,8 @@ const Br = { L: [], C: [], n: 0, ev: null };
         return x > y ? (x > z ? x : z) : y > z ? y : z;
       };
     let tried = 0;
-    for (let i = 0; i < n; i++)
+    for (let i = 0; i < n; i++) {
+      if (due()) yield due(1);
       for (let j = i + 1; j < n; j++) {
         if (far(i, j) > gap) continue;
         const a = i * 3,
@@ -519,10 +543,13 @@ const Br = { L: [], C: [], n: 0, ev: null };
         const got = probe(i, j, bx);
         if ((got > 7 ? got : got + probe(j, i, bx)) > 0) lean.add(i * 65536 + j);
       }
+    }
+    yield;
     /* the bonds */
     const B = [],
       add = (i, j, x, y, z, nx, ny, nz, A) => B.push([i, j, x, y, z, nx, ny, nz, A]);
     for (let q = 0; q < pn; q++) {
+      if (!(q & 31) && due()) yield due(1);
       const c = ps[q * 10];
       if (c < 1.5 && !lean.has(pa[q])) continue;
       const i = Math.floor(pa[q] / 65536),
@@ -614,6 +641,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       }
       K.tied = tied;
     }
+    yield due(1);
     const nb = (K.nb = B.length);
     room(n, nb);
     K.ba = new Uint16Array(nb);
@@ -685,8 +713,10 @@ const Br = { L: [], C: [], n: 0, ev: null };
     const t2 = performance.now();
     K.lo = lo;
     K.hi = hi;
-    grid(K, pos, ts);
-    openness(K, pos, nk, cl);
+    yield;
+    yield* grid(K, pos, ts);
+    if (o.ao !== 0) openness(K, pos, nk, cl);
+    yield;
     const t3 = performance.now();
     /* the load every joint carries while all is well: weight runs down to the ground, most of it through broad level joints.
        Whatever way the thing is cut later, the joints of the cut together carried all that lay beyond */
@@ -760,7 +790,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
     return g;
   };
   /* ---------- cells: which pieces show in this cubic metre, where, and which way they face ---------- */
-  const grid = (K, pos, ts) => {
+  const grid = function* (K, pos, ts) {
     const { n, lo, hi, c, h, vol } = K,
       sz = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]],
       g = (K.gs = clamp(Math.cbrt((sz[0] * sz[1] * sz[2]) / 240000), 0.8, 2.2)),
@@ -813,6 +843,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       D[o + 9] += d * s * 1e3;
     };
     for (let i = 0; i < n; i++) {
+      if (due()) yield due(1);
       for (let t = ts[i]; t < ts[i + 1]; t++) {
         const o = t * 9,
           ax = pos[o],
@@ -852,7 +883,9 @@ const Br = { L: [], C: [], n: 0, ev: null };
               put(x, y, z, 0, 1e-4, 0, 1e-5, i);
     }
     const E = (K.ge = new Float32Array(ne * 7));
+    yield due(1);
     for (let e = 0; e < ne; e++) {
+      if (!(e & 2047) && due()) yield due(1);
       const a = e * 11,
         b = e * 7,
         A = D[a + 3],
@@ -1106,6 +1139,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       qw: 1,
       hit: 0,
       ext: 0,
+      tmp: a.tmp ? 1 : 0 /* goes with the next reset */,
       chk: 0,
       vis: 1,
     };
@@ -1798,6 +1832,10 @@ const Br = { L: [], C: [], n: 0, ev: null };
       chg: 0,
       brk: 0,
       air: o.air ? 1 : 0,
+      /* no broken end is even: the air turns each section its own way */
+      ta: rn() * 1.1,
+      tb: rn() * 0.8,
+      tc: rn() * 1.5,
     };
     for (let k = 0; k < n; k++) {
       o.st[c.id[k]] = 1;
@@ -1954,6 +1992,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       );
       if (e) {
         e.sh = c.sh * 0.6;
+        e.hurt = (c.hurt || 0) * 0.7;
         e.t = c.t;
         e.gr = c.gr;
       }
@@ -2143,6 +2182,12 @@ const Br = { L: [], C: [], n: 0, ev: null };
         wx += w00 * ux + w01 * uy + w02 * uz;
         wy += w01 * ux + w11 * uy + w12 * uz;
         wz += w02 * ux + w12 * uy + w22 * uz;
+        if (c.air) {
+          const g = dt * Math.min(1.5, sp / 70);
+          wx += (r00 * c.ta + r01 * c.tb + r02 * c.tc) * g;
+          wy += (r10 * c.ta + r11 * c.tb + r12 * c.tc) * g;
+          wz += (r20 * c.ta + r21 * c.tb + r22 * c.tc) * g;
+        }
         const f = Math.exp(-dt * (c.air ? 0.55 : 0.08) * Math.min(2, sp / 60));
         wx *= f;
         wy *= f;
@@ -2167,7 +2212,8 @@ const Br = { L: [], C: [], n: 0, ev: null };
     /* ---------- who touches what ---------- */
     nk = 0;
     const sp = Math.sqrt(vx * vx + vy * vy + vz * vz) + Math.sqrt(wx * wx + wy * wy + wz * wz) * c.R * 0.6,
-      low = c.y - c.R < (c.hi || GY + 26),
+      /* on the mountain the ground is higher */ hill = typeof Vs !== 'undefined' && Vs.on?.(c.x, c.z) ? Vs.h(c.x, c.z) + c.R * 0.8 + 20 : 0,
+      low = c.y - c.R < Math.max(hill, GY + 26),
       free = c.t > 0.45 && !c.pin;
     let mate = null;
     if (free && !c.air) {
@@ -2186,7 +2232,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       const X = c.x + r00 * x + r01 * y + r02 * z,
         Z = c.z + r20 * x + r21 * y + r22 * z,
         turn = (k + fr) % 6 === 0;
-      if (low && Y - hy < (c.hi || GY + 14)) {
+      if (low && Y - hy < Math.max(hill, GY + 14)) {
         const g = floor(X, Z);
         if (fw) {
           if (Y < 0) wet++;
@@ -2422,8 +2468,9 @@ const Br = { L: [], C: [], n: 0, ev: null };
       c.brk = c.t + 0.045;
       crack(c);
     } else if (c.air && !c.pin && c.t > c.brk) {
-      c.brk = c.t + 0.12 + Math.random() * 0.1;
+      c.brk = c.t + 0.1 + Math.random() * 0.14;
       strain(c, sp);
+      if (c.hurt) c.hurt *= 0.93;
     }
     if (c.chg) {
       if (c.n < 2) {
@@ -2478,28 +2525,48 @@ const Br = { L: [], C: [], n: 0, ev: null };
     }
     if (any) c.sh *= 0.55;
   };
-  /* flying sideways or tumbling at speed, the air takes it apart where the big sections meet */
+  /* flying sideways or tumbling at speed, the air takes it apart: a whole section opens where two big parts meet */
   const strain = (c, sp) => {
     const { o, K, id } = c,
-      w = Math.sqrt(c.wx ** 2 + c.wy ** 2 + c.wz ** 2);
+      w2 = c.wx ** 2 + c.wy ** 2 + c.wz ** 2;
+    if (c.n < 4) return;
     rot(c.vx, c.vy, c.vz, -c.a, -c.b, -c.c, c.d);
-    const q = (Math.sqrt(rx * rx + ry * ry) / 90) * (sp / 90) + w * w * c.R * 0.02;
-    if (q < 0.16 || c.n < 3) return;
-    /* the weakest of a few, and whatever is as weak beside it */
-    const e0 = K.al[K.as[id[(Math.random() * c.n) | 0]]];
-    if (e0 === undefined) return;
+    const q = (Math.sqrt(rx * rx + ry * ry) / 80) * (sp / 90) + w2 * c.R * 0.0035 + (c.hurt || 0);
+    if (q < 0.15) return;
+    /* the weakest of a few joints, preferably one across the length of hull or wing */
+    let e0 = -1,
+      best = 9;
+    for (let k = 0; k < 7; k++) {
+      const i = id[(Math.random() * c.n) | 0],
+        a = K.as[i] + ((Math.random() * (K.as[i + 1] - K.as[i])) | 0),
+        e = K.al[a];
+      if (e === undefined || o.bh[e] <= 0) continue;
+      const v = K.bw[e] + (Math.abs(K.bn[e * 3 + 1]) > 0.6 ? 0.6 : 0) - 0.2 * (1 - o.bh[e]);
+      if (v < best) {
+        best = v;
+        e0 = e;
+      }
+    }
+    if (e0 < 0) return;
     const X = K.bc[e0 * 3],
       Y = K.bc[e0 * 3 + 1],
-      Z = K.bc[e0 * 3 + 2];
+      Z = K.bc[e0 * 3 + 2],
+      nx = K.bn[e0 * 3],
+      ny = K.bn[e0 * 3 + 1],
+      nz = K.bn[e0 * 3 + 2],
+      W = (K.o.sec || 7) ** 2;
     for (let k = 0; k < c.n; k++) {
       const i = id[k];
       for (let a = K.as[i]; a < K.as[i + 1]; a++) {
         const e = K.al[a],
           j = K.ba[e] ^ K.bb[e] ^ i;
         if (j < i || o.bh[e] <= 0) continue;
-        const l = Math.sqrt((K.bc[e * 3] - X) ** 2 + (K.bc[e * 3 + 1] - Y) ** 2 + (K.bc[e * 3 + 2] - Z) ** 2),
-          u = (q * Math.exp(-l * 0.35)) / K.bw[e];
-        o.bh[e] -= u * 0.8;
+        const dx = K.bc[e * 3] - X,
+          dy = K.bc[e * 3 + 1] - Y,
+          dz = K.bc[e * 3 + 2] - Z,
+          d = Math.abs(dx * nx + dy * ny + dz * nz);
+        if (d > 0.9 || dx * dx + dy * dy + dz * dz > W) continue;
+        o.bh[e] -= ((q * 1.5) / (0.35 + K.bw[e])) * (1 - d * 0.6) * (0.5 + Math.random());
         if (o.bh[e] <= 0) c.chg = 1;
       }
     }
@@ -2735,14 +2802,18 @@ const Br = { L: [], C: [], n: 0, ev: null };
       Br.hit(o, V3(p.x, p.y, p.z), r * 0.4, V3(P1.x, P1.y, P1.z), k);
     }
   };
+  /* piece i is not part of this one (wheels that are up, say) */
+  Br.hide = (o, i) => gone(o, i);
   /* the whole thing is in the air: one lump with all joints alive */
   Br.free = (o, v, w) => {
-    if (o.st.some((s) => s)) return null;
     o.air = 1;
-    const n = o.K.n;
-    for (let i = 0; i < n; i++) ids[i] = i;
-    let s = 0;
-    for (let i = 0; i < n; i++) s += o.K.m[i];
+    let n = 0,
+      s = 0;
+    for (let i = 0; i < o.K.n; i++)
+      if (!o.st[i]) {
+        ids[n++] = i;
+        s += o.K.m[i];
+      }
     o.w0 = s * o.s ** 3 * GR;
     o.v0 = Math.max(40, v.length());
     return lump(o, ids.slice(0, n), n, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, v.x, v.y, v.z, w?.x || 0, w?.y || 0, w?.z || 0);
@@ -2819,7 +2890,6 @@ const Br = { L: [], C: [], n: 0, ev: null };
         c.wx = clamp((y * c.vz - z0 * c.vy) * q, -1.5, 1.5);
         c.wy = clamp((z0 * c.vx - x * c.vz) * q, -1.5, 1.5);
         c.wz = clamp((x * c.vy - y * c.vx) * q, -1.5, 1.5);
-        c.hi = c.y + c.R < GY + 14 ? 0 : 0;
         Br.ev?.('fall', P0.set(c.x, c.y, c.z), c.m, o, c.id[0]);
       }
     }
@@ -3049,13 +3119,13 @@ float sunB(vec3 p,vec3 n){if(uSunC.g<1e-6)return 0.;float s=1.;vec3 q=p;
  return s*cloudSh(p);}
 `;
   /* one look for everything that breaks; paint(...) dresses the outside of aircraft */
-  Br.frag = (paint = '') => `${VCOM}${VO}${SUN}uniform vec4 uFl;
+  Br.frag = (paint = '') => `${VCOM}${VO}${SUN}uniform vec4 uFl;vec3 gx,gy;
 ${paint}
-void main(){vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.),q=vL;float D=length(V);V/=D;
+void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.),q=vL;float D=length(V);V/=D;
 #ifdef TWO
  if(!gl_FrontFacing)n=-n;
 #endif
- float k=vK.x,px=max(length(dFdx(vL))+length(dFdy(vL)),1e-4)*.6,ro=.9,mt=0.,gl=0.,f1=smoothstep(1.6,.3,px),f2=smoothstep(.28,.05,px),f3=smoothstep(.05,.012,px),up=vM.y;
+ float k=vK.x,px=max(length(gx)+length(gy),1e-4)*.6,ro=.9,mt=0.,gl=0.,f1=smoothstep(1.6,.3,px),f2=smoothstep(.28,.05,px),f3=smoothstep(.05,.012,px),up=vM.y;
  vec4 t0=T3(q*.023),t1=T3(q*.13+.31),t2=f2>0.?T3(q*.7+.63):vec4(.5),t3=f3>0.?T3(q*3.1+.17):vec4(.5);float hv=vK.y-.5;
  if(k<.5||k>11.5&&k<12.5){ /* stone, earth */
   a*=1.+.12*hv+.55*(t0.b-.5)+.6*(t1.b-.5)*f1+.42*(t2.g-.55)*f2+.4*(t3.g-.55)*f3;float s=T3(vec3(q.x*.31,q.y*.02,q.z*.31)).b;a*=1.-.42*smoothstep(.5,.72,s)*(1.-abs(up))*f1;a=mix(a,a*vec3(1.06,1.,.9),t1.r);
@@ -3080,7 +3150,11 @@ void main(){vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.),q=vL;float D=length(
  else if(k<13.5){a*=1.+.3*(t2.g-.55)*f2+.4*(t3.g-.5)*f3;ro=1.;}
  else{a*=1.+.4*(t2.g-.55)*f2;mt=.6;gl=.6;ro=.38;}
  float so=burnt(vP);a*=1.-.92*so;mt*=1.-so;gl*=1.-so;if(uWet>0.){a*=1.-.3*uWet*(1.-mt);gl=mix(gl,1.,uWet*.5);ro=mix(ro,.22,uWet*.45*max(up,.3));}
- float ao=vA,sv=sunB(vP,n);vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
+ float ao=vA,sv=sunB(vP,n);
+#ifdef PAINT
+ sv*=sf;
+#endif
+vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
  if(gl>.01){vec3 R=reflect(V,n);float nv=max(dot(-V,n),0.);vec3 F0=mix(vec3(.04),a,mt),F=F0+(max(vec3(1.-ro*.7),F0)-F0)*pow(1.-nv,5.);R=normalize(mix(R,n,ro*ro*.55));
   vec3 sk=skyL(vec3(R.x,max(R.y,.012),R.z)),e=mix(bounce()*1.1+uAmb*.06,sk,smoothstep(-.03-.6*ro,.03+.6*ro,R.y))*mix(ao,1.,.25);c=c*(1.-F*gl*(1.-mt))+e*F*gl;
   float s=max(dot(reflect(V,n),uSun),0.),pw=min(2./(ro*ro*ro*ro+1e-4),2600.);c+=uSunC*sv*F*gl*pow(s,pw)*(pw+2.)*.13;}
@@ -3105,9 +3179,9 @@ void main(){vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.),q=vL;float D=length(
       });
     return {
       m: G.mat(
-        `${VCOM}${VO}${PV}void main(){vec3 p,n;float w;if(!piece(p,n,w)){gl_Position=vec4(2.,2.,2.,1.);return;}vP=p;vN=n;vL=position;vM=aN.xyz;vC=aC.rgb*aC.rgb;vA=aC.a;vK=vec4(floor(aN.w*127.+.5),h1(vec2(aI.x,3.)),aI.y,w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+        `${VCOM}${VO}${PV}${p ? p.vd : ''}void main(){vec3 p,n;float w;if(!piece(p,n,w)){gl_Position=vec4(2.,2.,2.,1.);return;}${p ? p.vx : ''}vP=p;vN=n;vL=position;vM=aN.xyz;vC=aN.w*127.>8.5&&aN.w*127.<9.5?aC.rgb:aC.rgb*aC.rgb;vA=aC.a;vK=vec4(floor(aN.w*127.+.5),h1(vec2(aI.x,3.)),aI.y,w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         Br.frag(p ? p.glsl : ''),
-        { u, d: p ? { OWN: 1, PAINT: 1 } : { OWN: 1 } },
+        { u, d: p ? { OWN: 1, PAINT: 1, ...p.d } : { OWN: 1 } },
       ),
       d: new THREE.ShaderMaterial({
         vertexShader: `${PV}void main(){vec3 p,n;float w;if(!piece(p,n,w)){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,

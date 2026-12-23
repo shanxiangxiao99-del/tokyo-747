@@ -526,7 +526,9 @@
     Gd.init(R);
     Ct.init();
     St.init();
-    Br.init();
+    Ft.init();
+    Br.init(Ft.paints());
+    Br.ev = Ft.land;
     Vs.place();
     Sk.init();
     Ar.init();
@@ -1194,6 +1196,7 @@
     Dir.on = !1;
     Dir.i = 0;
     angs();
+    Ft.again(S.hitT - (cap === 1 && S.lead?.length > 4 ? S.lead[0].t : o.t));
     if (cap === 1) {
       /* the last seconds as he saw them, up to where the usual replay takes over */
       if (S.lead && S.lead.length > 4) {

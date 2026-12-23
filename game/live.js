@@ -1,6 +1,6 @@
-/* What moves besides the traffic: boats with real wakes, helicopters, other airliners on the parallel runway.
+/* What moves besides the traffic: boats with real wakes. Helicopters and the other airliners fly in fleet.js, their lamps are lit here.
    Wakes, jet wash and splash rings are drawn into a map of the water round the camera that the sea shader reads. */
-const Lv = { B: [], H: [], P: [], N: 0 };
+const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airliners of fleet.js */
 {
   const PI = Math.PI,
     q2 = G.level > 1,
@@ -814,235 +814,6 @@ const Lv = { B: [], H: [], P: [], N: 0 };
     qq.setFromEuler(e0);
     m4.compose(v0.set(b.x, y, b.z), qq, one);
   };
-  /* ---------- helicopters ---------- */
-  const HL = [
-    ['#e8e9e6', '#1f5fae', 'news'],
-    ['#f2f2ee', '#c4261c', 'fire'],
-    ['#23418a', '#e9ebe8', 'police'],
-    ['#d8a81c', '#26292c', 'tour'],
-    ['#e9ebe8', '#2c7a52', 'med'],
-    ['#8c1f1a', '#e9ebe8', 'tour'],
-  ];
-  const helo = (c) =>
-    mk((m) => {
-      const [a, b] = c,
-        A = COL(a),
-        B2 = COL(b),
-        GL = COL('#10181e');
-      const prof = (u) => {
-        const s = Math.pow(Math.sin(clamp(u, 0, 1) * PI), 0.62);
-        return s;
-      };
-      /* cabin: nose forward along -z, like the aircraft */ m.grid(
-        (u, v) => {
-          const g = v * TAU,
-            r = prof(u * 0.92 + 0.04),
-            w = 1.05 * r,
-            h = 1.12 * r * (u > 0.6 ? mix(1, 0.72, (u - 0.6) / 0.4) : 1);
-          return [Math.sin(g) * w, 0.1 + Math.cos(g) * h + (u > 0.5 ? (u - 0.5) * 0.5 : 0), -2.7 + u * 5];
-        },
-        16,
-        18,
-        (u, v) => {
-          const c0 = Math.cos(v * TAU),
-            s0 = Math.abs(Math.sin(v * TAU));
-          if (u < 0.34 && c0 > -0.45 && !(Math.abs(Math.abs(Math.sin(v * TAU)) - 0.02) < 0.05 && c0 > 0.5)) return GL;
-          if (u > 0.38 && u < 0.68 && c0 > -0.05 && c0 < 0.72 && (u < 0.5 || u > 0.53)) return GL;
-          return c0 < -0.25 ? B2 : A;
-        },
-      );
-      m.grid(
-        (u, v) => {
-          const g = v * TAU,
-            r = mix(0.46, 0.15, u);
-          return [Math.sin(g) * r, 0.55 + Math.cos(g) * r + u * 0.25, 1.8 + u * 5.2];
-        },
-        8,
-        10,
-        (u, v) => (u > 0.3 && u < 0.46 ? B2 : A),
-      );
-      m.box(0, 1.35, 0.55, 0.95, 0.7, 2.1, b, 0.8);
-      m.tube([0, 1.6, 0.1], [0, 2.15, 0.1], 0.09, 0.09, '#3a3f42', 6);
-      m.box(0.24, 1.35, 1.75, 0.3, 0.3, 0.6, '#1b1d1f');
-      m.box(-0.24, 1.35, 1.75, 0.3, 0.3, 0.6, '#1b1d1f');
-      m.quad([0, 0.7, 6.3], [0, 0.9, 7.3], [0, 2.2, 7.9], [0, 2.2, 7.3], A);
-      m.quad([0, 0.5, 6.4], [0, -0.35, 7.5], [0, -0.35, 7.8], [0, 0.7, 7.3], B2);
-      m.box(0, 0.85, 5.3, 2.1, 0.06, 0.55, a);
-      for (const s of [-1, 1]) m.box(s * 1.05, 0.85, 5.35, 0.05, 0.7, 0.7, b);
-      for (const s of [-1, 1]) {
-        m.tube([s * 1.05, -1.55, -1.9], [s * 1.05, -1.55, 1.7], 0.055, 0.055, '#2a2d30', 6);
-        m.tube([s * 1.05, -1.55, -1.9], [s * 1.05, -1.25, -2.35], 0.055, 0.055, '#2a2d30', 5);
-        for (const z of [-1.1, 0.9]) m.tube([s * 0.5, -0.75, z], [s * 1.05, -1.55, z], 0.045, 0.045, '#2a2d30', 5);
-      }
-      for (let i = 0; i < 3; i++) {
-        const g = (i / 3) * TAU + 0.4;
-        m.box(0.16, 0.95 + Math.cos(g) * 0.0, 7.35, 0.03, 1.75, 0.14, '#c9ccce');
-      }
-      if (c[2] === 'news') {
-        m.tube([0, -0.9, -2.1], [0, -1.25, -2.1], 0.24, 0.24, '#15181a', 10);
-      }
-    });
-  const blades = () =>
-    mk((m) => {
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * TAU,
-          c = Math.cos(a),
-          s = Math.sin(a),
-          p = (r, w, y) => [c * r - s * w, y, s * r + c * w];
-        for (const y of [0]) {
-          m.quad(
-            p(0.3, -0.16, y),
-            p(5.4, -0.16, y + 0.12),
-            p(5.4, 0.16, y + 0.09),
-            p(0.3, 0.16, y - 0.05),
-            COL('#1d2022'),
-          );
-          m.quad(
-            p(4.9, -0.165, y + 0.115),
-            p(5.42, -0.165, y + 0.13),
-            p(5.42, 0.165, y + 0.1),
-            p(4.9, 0.165, y + 0.085),
-            COL('#d9b32a'),
-          );
-        }
-      }
-      m.box(0, 0.02, 0, 0.7, 0.16, 0.7, '#4a4f52');
-    });
-  let bl, dc, cone;
-  const heliReset = () => {
-    Lv.H.forEach((h, i) => {
-      const a = (i / 6) * TAU + 1;
-      h.x = Math.cos(a) * mix(1500, 4200, h.s);
-      h.z = -900 + Math.sin(a) * mix(1500, 4200, h.s);
-      h.y = 260 + i * 22;
-      h.a = a + PI / 2;
-      h.v = 44;
-      h.w = 0;
-      h.pi = h.ro = 0;
-      h.on = 1;
-      h.job = null;
-      h.tt = 0;
-      h.ty = h.y;
-      h.fall = 0;
-      h.g = 0;
-    });
-  };
-  const stepH = (h, i, dt) => {
-    if (!h.on) return;
-    if (h.fall) {
-      /* hit: it spins down on its own torque */ h.vy -= 9.8 * dt;
-      h.g += dt * 5;
-      h.x += h.vx * dt;
-      h.y += h.vy * dt;
-      h.z += h.vz * dt;
-      h.a += h.sp * dt;
-      h.ro += h.sp * 0.3 * dt;
-      h.fall += dt;
-      if (Math.random() < dt * 24)
-        Fx.emit({
-          p: V3(h.x, h.y + 1, h.z),
-          v: V3(rn() * 4, 3, rn() * 4),
-          s: 1.2,
-          gs: 3.4,
-          type: 0,
-          life: 2.4,
-          a: 0.5,
-          c: [0.05, 0.047, 0.045],
-          drag: 1,
-        });
-      if (h.y < City.top(h.x, h.z) + 1.5 || h.y < 1) {
-        h.on = 0;
-        const p = V3(h.x, Math.max(h.y, 1), h.z);
-        if (City.cls(h.x, h.z) === 0 && h.y < 4) Lv.stamp(h.x, h.z, 24, 3, 1, 1);
-        Bl.boom(p, 9, { v: V3(h.vx * 0.3, 0, h.vz * 0.3) });
-        Sh.bits('bar', p, V3(h.vx * 0.3, 3, h.vz * 0.3), 10, 12, { r: 3 });
-        Sh.bits('cbit', p, V3(h.vx * 0.3, 3, h.vz * 0.3), 24, 14, { r: 3 });
-      }
-      return;
-    }
-    /* where to: a slow round over the city, or a circle about the crash */
-    let tx,
-      tz,
-      sp = 44,
-      hv = h.job;
-    if (hv) {
-      const dx = h.x - hv.x,
-        dz = h.z - hv.z,
-        d = Math.hypot(dx, dz) || 1,
-        R = hv.r,
-        an = Math.atan2(dz, dx) + (d < R * 1.6 ? 0.5 : 0.12);
-      tx = hv.x + Math.cos(an) * R;
-      tz = hv.z + Math.sin(an) * R;
-      sp = d > R * 2 ? 68 : 21;
-      h.ty = Math.max(hv.y + 75 + i * 16, h.tp + 38);
-    } else {
-      h.tt -= dt;
-      const d = Math.hypot(h.gx - h.x, h.gz - h.z);
-      if (!(h.tt > 0) || d < 250) {
-        const c = S.pos,
-          a = Math.random() * TAU,
-          r = mix(900, 3400, Math.random());
-        h.gx = clamp(c.x + S.vel.x * 9 + Math.cos(a) * r, -7000, 9000);
-        h.gz = clamp(c.z + S.vel.z * 9 + Math.sin(a) * r, -8000, 8500);
-        h.tt = 70;
-        h.hy = mix(70, 190, Math.random());
-      }
-      tx = h.gx;
-      tz = h.gz;
-      h.ty = h.tp + h.hy;
-    }
-    if ((h.th -= dt) < 0) {
-      h.th = 0.5;
-      let t = GY;
-      for (let k = 0; k < 8; k++) {
-        const q = k * sp * 1.1;
-        for (const e of [-14, 0, 14])
-          t = Math.max(
-            t,
-            City.top(h.x + Math.cos(h.a) * q - Math.sin(h.a) * e, h.z + Math.sin(h.a) * q + Math.cos(h.a) * e),
-          );
-      }
-      h.tp = t;
-    }
-    let d = Math.atan2(tz - h.z, tx - h.x) - h.a;
-    d -= Math.round(d / TAU) * TAU;
-    const w = clamp(d * 0.7, -0.32, 0.32) * (h.v < 30 ? 1.5 : 1);
-    h.w += (w - h.w) * Math.min(1, dt * 1.4);
-    h.a += h.w * dt;
-    const v1 = h.v;
-    h.v += clamp(sp - h.v, -4 * dt, 4 * dt);
-    h.y += clamp((h.ty - h.y) * 0.35, -7, h.ty - h.y > 40 ? 16 : 10) * dt;
-    h.x += Math.cos(h.a) * h.v * dt;
-    h.z += Math.sin(h.a) * h.v * dt;
-    const pi = (-0.16 * h.v) / 60 - clamp((sp - h.v) * 0.02, -0.12, 0.12);
-    h.pi += (pi - h.pi) * Math.min(1, dt * 1.2);
-    h.ro += (Math.atan((h.w * h.v) / 9.8) - h.ro) * Math.min(1, dt * 2);
-  };
-  Lv.down = (h, v) => {
-    if (h.fall || !h.on) return;
-    h.fall = 0.01;
-    h.vx = Math.cos(h.a) * h.v * 0.3 + v.x * 0.35;
-    h.vz = Math.sin(h.a) * h.v * 0.3 + v.z * 0.35;
-    h.vy = 4;
-    h.sp = (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 3);
-    const p = V3(h.x, h.y, h.z);
-    Sh.bits('blade', p, V3(v.x * 0.4, 4, v.z * 0.4), 10, 22, { r: 3 });
-    Sh.bits('cbit', p, V3(v.x * 0.4, 4, v.z * 0.4), 22, 16, { r: 2.5 });
-    Sh.bits('glass', p, V3(v.x * 0.4, 2, v.z * 0.4), 24, 12, { r: 2 });
-    Snd.at('crunch', p, G.cam.position, 1.2, 1.1);
-    for (let i = 0; i < 16; i++)
-      Fx.emit({
-        p,
-        v: V3(v.x * 0.4 + rn() * 30, rn() * 22, v.z * 0.4 + rn() * 30),
-        s: 0.08,
-        type: 2,
-        life: 0.6 + Math.random(),
-        a: 1.4,
-        c: [1, 0.7, 0.35],
-        drag: 0.5,
-        streak: 0.03,
-      });
-  };
   /* ---------- the other airliners ---------- */
   const liner = () =>
     mk((m) => {
@@ -1162,10 +933,11 @@ const Lv = { B: [], H: [], P: [], N: 0 };
     });
   /* body, fin, wheels: the airport's aircraft are cut from the same cloth (lax.js) */
   Lv.shape = () => [liner(), fin(), gearG()];
+  let cone;
   /* ---------- lights of everything that moves ---------- */
   let li = 0;
   const L0 = 14,
-    LM = (Lv.LM = 230);
+    LM = (Lv.LM = 340);
   const lit = (x, y, z, c, i, s, k = 0, ph = 0) => {
     if (li >= LM) return;
     const o = L0 + li++;
@@ -1180,6 +952,7 @@ const Lv = { B: [], H: [], P: [], N: 0 };
     Pl.lq[o * 4 + 2] = k;
     Pl.lq[o * 4 + 3] = ph;
   };
+  Lv.lit = lit;
   const cR = [1, 0.05, 0.03],
     cG = [0.05, 1, 0.25],
     cW = [1, 0.95, 0.85],
@@ -1223,29 +996,6 @@ const Lv = { B: [], H: [], P: [], N: 0 };
           on: 0,
         });
     });
-    Lv.hm = HL.map((c) => inst(helo(c), 1));
-    for (let i = 0; i < HL.length; i++)
-      Lv.H.push({ s: (i * 0.37 + 0.2) % 1, on: 1, th: i * 0.1, tp: 60, tt: 0, hy: 120, r: 0 });
-    bl = inst(blades(), HL.length * 2);
-    const dg = new THREE.CircleGeometry(5.5, 40);
-    dg.rotateX(-PI / 2);
-    dc = new THREE.InstancedMesh(
-      dg,
-      G.mat(
-        `varying vec3 vL;void main(){vL=position;vP=(instanceMatrix*vec4(position,1.)).xyz;vN=vec3(0.,1.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`.replace(
-          /^/,
-          City.shaders.VCOM,
-        ),
-        City.shaders.VCOM +
-          `varying vec3 vL;void main(){float r=length(vL.xz)/5.5,a=atan(vL.z,vL.x);float k=.13+.1*pow(abs(cos(a*2.-uT*31.)),6.);k*=smoothstep(1.,.97,r)*(1.-.5*r)*smoothstep(.02,.1,r);vec3 c=vec3(.05)/PI*(uAmb*1.4+uSunC*.6)+vec3(.35,.28,.05)/PI*uAmb*smoothstep(.9,.93,r)*smoothstep(1.,.97,r);gl_FragColor=vec4(aerial(c,uCam,vP),k);}`,
-        { tr: !0, dw: !1, side: THREE.DoubleSide },
-      ),
-      HL.length,
-    );
-    dc.frustumCulled = !1;
-    dc.renderOrder = 8;
-    dc.count = 0;
-    G.scene.add(dc);
     /* searchlight */ {
       const g = new THREE.CylinderGeometry(0.25, 1, 1, 20, 1, !0);
       g.translate(0, -0.5, 0);
@@ -1277,7 +1027,7 @@ const Lv = { B: [], H: [], P: [], N: 0 };
     for (const b of Lv.B)
       if (!b.on || b.sk || Math.hypot(b.x - c.x, b.z - c.z) > 4200)
         drop(b, clamp(c.x, -1500, 12000), clamp(c.z, -1500, 13000), 300, 3600) || drop(b, 3500, 3500, 200, 5200);
-    heliReset();
+    Ft.reset();
     st.length = 0;
     Lv.job = 0;
   };
@@ -1289,13 +1039,13 @@ const Lv = { B: [], H: [], P: [], N: 0 };
         Lv.sink(b, V3((b.x - p.x) * 0.5, 0, (b.z - p.z) * 0.5));
     for (const h of Lv.H)
       if (h.on && Math.hypot(h.x - p.x, h.y - p.y, h.z - p.z) < r * 0.9)
-        Lv.down(h, V3((h.x - p.x) * 0.4, 3, (h.z - p.z) * 0.4));
+        Ft.down(h, V3((h.x - p.x) * 0.4, 3, (h.z - p.z) * 0.4));
     if (City.cls(p.x, p.z) === 0 && p.y < 25) {
       Lv.stamp(p.x, p.z, r * 2.4 + 18, 4.5, 1, 1);
       Lv.stamp(p.x, p.z, r * 0.8 + 6, 30, 2, 0.85);
     }
   };
-  /* the aircraft, in one piece, against boats and helicopters */
+  /* the aircraft, in one piece, against boats */
   const loc = V3(),
     qi = new THREE.Quaternion();
   const plane = () => {
@@ -1347,28 +1097,6 @@ const Lv = { B: [], H: [], P: [], N: 0 };
           break;
         }
       }
-    for (const h of Lv.H) {
-      if (!h.on || h.fall) continue;
-      const dx = h.x - S.pos.x,
-        dy = h.y - S.pos.y,
-        dz = h.z - S.pos.z;
-      if (dx * dx + dy * dy + dz * dz > 2000) continue;
-      loc.set(dx, dy, dz).applyQuaternion(qi);
-      const x = Math.abs(loc.x),
-        fu = x < 5.4 && Math.abs(loc.y) < 6 && Math.abs(loc.z) < 37,
-        wg2 = x < 35 && Math.abs(loc.y - 0.5) < 4 && Math.abs(loc.z - (x - 3) * 0.62) < 8,
-        tl = x < 12 && loc.z > 28 && loc.z < 40 && loc.y > 0 && loc.y < 16;
-      if (!fu && !wg2 && !tl) continue;
-      Lv.down(h, S.vel);
-      S.shake = 1;
-      const p = V3(h.x, h.y, h.z);
-      if (tl) S.lose(loc.y > 5 && x < 3 ? 'fin' : loc.x < 0 ? 'stL' : 'stR', p, V3(0, 0, -1), S.vel.clone());
-      else if (wg2 && !fu) {
-        if (Math.abs(x - 11.9) < 4 || Math.abs(x - 21.2) < 4)
-          S.lose(loc.x < 0 ? (x > 16 ? 'e1' : 'e2') : x > 16 ? 'e4' : 'e3', p, V3(0, 1, 0), S.vel.clone());
-        else if (x > 17) S.lose(loc.x < 0 ? 'woL' : 'woR', p, V3(0, 1, 0), S.vel.clone());
-      } else Jet.dent(loc, V3(-loc.x, -loc.y, 0).normalize(), 3, 1.2, 0.8);
-    }
   };
   /* wash of four engines on the water, and foam torn off it by anything heavy */
   let wt = 0;
@@ -1392,7 +1120,7 @@ const Lv = { B: [], H: [], P: [], N: 0 };
   };
   /* ---------- every frame ---------- */
   Lv.step = (dt, on) => {
-    if (!Lv.hm) return;
+    if (!M.length) return;
     const c = G.cam.position,
       nt = G.u.uNt.value;
     li = 0;
@@ -1435,52 +1163,11 @@ const Lv = { B: [], H: [], P: [], N: 0 };
       o.count = n[k];
       if (n[k]) o.instanceMatrix.needsUpdate = !0;
     });
-    let r = 0;
-    Lv.H.forEach((h, i) => {
-      stepH(h, i, dt);
-      const o = Lv.hm[i];
-      o.count = 0;
-      if (!h.on) {
-        if (Math.random() < dt * 0.02) {
-          h.on = 1;
-          h.fall = 0;
-          h.job = null;
-          h.x = c.x + 3800;
-          h.z = c.z;
-          h.y = 300;
-          h.pi = h.ro = 0;
-          h.tt = 0;
-          h.v = 40;
-        }
-        return;
-      }
-      const d = Math.hypot(h.x - c.x, h.y - c.y, h.z - c.z);
-      if (d > 7000) return;
-      e0.order = 'YXZ';
-      e0.set(h.pi, -h.a - PI / 2, -h.ro);
-      qq.setFromEuler(e0);
-      o.setMatrixAt(0, m4.compose(v0.set(h.x, h.y, h.z), qq, one));
-      o.count = 1;
-      o.instanceMatrix.needsUpdate = !0;
-      v1.set(0, 2.2, 0.1).applyQuaternion(qq).add(v0);
-      if (!h.fall) {
-        dc.setMatrixAt(r, m4.compose(v1, qq, one));
-        q1.setFromAxisAngle(v2.set(0, 1, 0), (G.t * 37 + i) % TAU);
-        bl.setMatrixAt(r++, m4.compose(v1, qq.clone().multiply(q1), one));
-      }
-      lit(h.x, h.y - 1, h.z, cR, 30, 0.8, 2, h.s);
-      if (nt > 0.25) {
-        v2.set(-1.1, 0.8, 5.3).applyQuaternion(qq).add(v0);
-        lit(v2.x, v2.y, v2.z, cR, 3, 0.4);
-        v2.set(1.1, 0.8, 5.3).applyQuaternion(qq).add(v0);
-        lit(v2.x, v2.y, v2.z, cG, 3, 0.4);
-      }
-    });
-    dc.count = bl.count = r;
-    if (r) dc.instanceMatrix.needsUpdate = bl.instanceMatrix.needsUpdate = !0;
-    /* the other airliners belong to the airport */ Ax.fly(dt, lit, on);
+    Ft.step(dt, lit);
+    /* taxiing, landing and leaving at the airport */ Ax.fly(dt, lit, on);
     Rs.lamps((x, y, z) => lit(x, y, z, cR, nt > 0.3 ? 26 : 14, 1.1));
     for (let i = li; i < LM; i++) Pl.lpos[(L0 + i) * 3 + 1] = -9999;
+    if (on || Ft.re) Ft.plane(dt);
     if (on) {
       plane();
       wash(dt);
@@ -1521,7 +1208,7 @@ const Lv = { B: [], H: [], P: [], N: 0 };
     }
     /* the nearest rotor is the one you hear */ let hn = 0;
     for (const h of Lv.H)
-      if (h.on) hn = Math.max(hn, 1 / (1 + (Math.hypot(h.x - c.x, h.y - c.y, h.z - c.z) / 90) ** 2));
+      if (h.on && !h.fall) hn = Math.max(hn, 1 / (1 + (Math.hypot(h.x - c.x, h.y - c.y, h.z - c.z) / 90) ** 2));
     Snd.rotor?.(hn);
   };
   const ax = V3();

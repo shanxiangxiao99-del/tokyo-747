@@ -170,7 +170,7 @@ const Hud = {};
     /* other aircraft */ if (typeof Lv !== 'undefined') {
       g.fillStyle = '#d5dde2';
       for (const p of Lv.P || []) {
-        if (p.w > 0 || p.x === undefined) continue;
+        if (p.w > 0 || p.o || p.x === undefined) continue;
         const [x, y] = P(p.x, p.z);
         if (Math.abs(x) > 420 || Math.abs(y) > 420) continue;
         g.save();

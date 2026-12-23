@@ -757,7 +757,8 @@
   const traffic = () => {
     TF.length = 0;
     if (typeof Lv === 'undefined') return TF;
-    for (const p of Lv.P || []) if (p.on && !p.hit) TF.push([p.x, p.z, (p.y - 6) * 3.281]);
+    for (const p of Ax.P || []) if (p.on && !p.hit) TF.push([p.x, p.z, (p.y - 6) * 3.281]);
+    for (const p of Lv.P || []) if (!(p.w > 0) && !p.o) TF.push([p.x, p.z, (p.y - 6) * 3.281]);
     for (const h of Lv.H || []) if (h.on && !h.fall) TF.push([h.x, h.z, (h.y - 6) * 3.281]);
     return TF;
   };

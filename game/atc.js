@@ -511,7 +511,8 @@ Atc.T = {
       o1.b = brg(x, z);
     };
     for (const h of Lv.H || []) if (h.on && !h.fall) t(h.x, h.y, h.z, Math.cos(h.a) * h.v, Math.sin(h.a) * h.v, 'h');
-    for (const p of Lv.P || []) if (p.on && !p.hit && p.y > GY + 60) t(p.x, p.y, p.z, p.vx, p.vz, 'a');
+    for (const p of Ax.P || []) if (p.on && !p.hit && p.y > GY + 60) t(p.x, p.y, p.z, p.vx, p.vz, 'a');
+    for (const p of Lv.P || []) if (!(p.w > 0) && !p.o && p.y > GY + 60) t(p.x, p.y, p.z, p.vx, p.vz, 'a');
     return o1.d < 2200 ? o1 : null;
   };
   const good = () => S.alive && !(S.fail > 0.12) && Jet.parts.wiL.userData.on && Jet.parts.wiR.userData.on;

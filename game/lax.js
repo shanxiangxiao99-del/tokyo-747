@@ -3192,7 +3192,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       const g = legs(s);
       TR.push({ i, j: Ax.nPark + i, g, r: g.r, k: g.k, up: Ax.jet(s.w ? 0 : 1).up, x: 0, y: 0, z: 0, a: 0, pi: 0, v: 0, vx: 0, vz: 0, w: 0, on: !0, i0: 0, i1: 0, ga: 0, hit: 0 });
     });
-    Lv.P = TR;
+    Ax.P = TR;
   };
   /* everybody somewhere in his circle: some wait at the holding points, some roll, some are on their way in */
   const spread = () => {
