@@ -3722,6 +3722,7 @@
       }
     }
     Wd.view(still() ? 0 : rdt);
+    Nw.view(still() ? 0 : rdt);
     Rn.step(still() ? 0 : rdt * ts, rdt);
     if (Fx.scud) Fx.scud.material.uniforms.uSv.value.copy(S.alive ? S.vel : zero3);
     City.lod(cam.position);
@@ -3837,6 +3838,7 @@
       flash: Bl.flash || 0,
       hurt: Eye.on ? -(S.wreck ? clamp(0.3 + Dk.gf * 0.018, 0, 1) : clamp(0.42 - Dk.tti * 0.14, 0, 0.42)) : S.wreck ? Math.max(0, 0.4 - crashT * 0.1) : 0,
     });
+    Nw.shot();
     cut = !1;
     const ev = Jet.eng.filter((e) => e.p.userData.on),
       n = ev.length ? ev.reduce((a, e) => a + e.n1, 0) / ev.length : 0,

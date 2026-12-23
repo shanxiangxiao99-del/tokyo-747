@@ -3888,6 +3888,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
   /* p where, v the speed of what struck it, a which part of it: wingL, hull, eng, ... , e how hard (1 a wing tip, 3 head-on) */
   const smash = (b, T, p, v, a, e) => {
     if (b.o) return;
+    if ((b.y || 0) > GY + 60 && typeof Nw !== 'undefined') Nw.ev('midair');
     if (b.ax) Ax.out(b);
     const air = !T.B,
       o = open(b, T, b.lv, b.sd, b.ge ?? 1, V4_.set(b.pi * 0, 0, 0)),
