@@ -836,7 +836,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     /* everything else keeps its own mesh and rides on the nearest body */
     Wr.ride = [];
     const own = (o, b) => {
-      const c = new THREE.Mesh(o.geometry, /skin|wing/.test('') ? o.material : o.material);
+      const c = o.isSkinnedMesh ? o.skeleton.mesh(o.geometry, o.material, [0, 0, 0], 1) : new THREE.Mesh(o.geometry, o.material);
       c.matrixAutoUpdate = !1;
       c.castShadow = c.receiveShadow = !0;
       c.frustumCulled = !1;

@@ -494,7 +494,7 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
           );
       if (dm) Dm.wire(s, dm === 2);
     };
-    m.customProgramCacheKey = () => 'j' + (flex ? 1 : 0) + (dm ? 'd' : '');
+    m.customProgramCacheKey = () => 'j' + (flex ? 1 : 0) + (dm ? 'd' : '') + (m.defines?.WNG ? 'w' : '');
     return m;
   };
   const PM = (o, f, d) => patch(new THREE.MeshPhysicalMaterial({ vertexColors: !0, ...o }), f, d),
@@ -543,6 +543,7 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
       raw: SM({ color: '#8a8d8c', roughness: 0.55, metalness: 0.75, side: THREE.DoubleSide }),
       fan: null,
     });
+    M.wing.defines = { ...M.wing.defines, WNG: 1 };
     const root = (Jet.root = new THREE.Group()),
       P = Jet.parts,
       part = (n, c) => {
@@ -766,6 +767,33 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
       wt = (x) => mix(0.135, 0.085, clamp((x - 2) / 20, 0, 1));
     Object.assign(Jet.lib, { lin, wy, wt });
     Jet.wing = { LE: (x) => lin(x, 1), C: (x) => lin(x, 2), Y: wy };
+    /* where the wing goes through: one long fairing with a flat bottom, meeting the hull at both ends */
+    {
+      const n = 58,
+        m = 56,
+        p = [],
+        uv = [],
+        I = [];
+      for (let j = 0; j <= n; j++) {
+        const z = mix(-13.9, 13.9, j / n);
+        for (let i = 0; i <= m; i++) {
+          const q = Gr.belly(z, mix(0.52, 1.48, i / m) * Math.PI);
+          p.push(q[0] * 1.0015, q[1] - 0.004, z);
+          uv.push(j / n, i / m);
+        }
+      }
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < m; i++) {
+          const o = j * (m + 1) + i;
+          I.push(o, o + m + 1, o + 1, o + 1, o + m + 1, o + m + 2);
+        }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(I);
+      g.computeVertexNormals();
+      add(P.fusM, g, (M.skinB = PM({ color: '#aab0b4', roughness: 0.4, clearcoat: 0.45, clearcoatRoughness: 0.16, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, !1, 1)));
+    }
     for (const [s, k] of [
       ['L', -1],
       ['R', 1],
@@ -798,18 +826,6 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
           M.wingS,
         );
       }
-      add(
-        P.fusM,
-        (() => {
-          const g = new THREE.SphereGeometry(1, 24, 16);
-          g.scale(3.5, 1.5, 11.5);
-          return g;
-        })(),
-        (M.skinB ??= PM({ color: '#aab0b4', roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, !1, 1)),
-        k * 0.1,
-        -3.05,
-        1.2,
-      );
       /* flaps, slats, spoilers, ailerons */
       const at = (x, u, up) => {
         const c = lin(x, 2),
@@ -1138,58 +1154,7 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
       add(p, py, M.nac, x + 0.21, 0, 0);
       Jet.eng.push({ p, f, x, y, z, n1: 0.25, fire: 0, on: !0, out: !1 });
     });
-    /* gear */
-    const wheel = (g, x, y, z, r = 0.62, w = 0.46) => {
-      const o = new THREE.Group();
-      const pr = [
-        [0.18, -w / 2],
-        [r * 0.72, -w / 2],
-        [r * 0.94, -w * 0.42],
-        [r, -w * 0.2],
-        [r, w * 0.2],
-        [r * 0.94, w * 0.42],
-        [r * 0.72, w / 2],
-        [0.18, w / 2],
-      ].map((a) => new THREE.Vector2(...a));
-      add(o, new THREE.LatheGeometry(pr, 28).rotateZ(Math.PI / 2), M.tyre);
-      add(o, new THREE.CylinderGeometry(r * 0.5, r * 0.5, w * 1.02, 20).rotateZ(Math.PI / 2), M.strut);
-      o.position.set(x, y, z);
-      g.add(o);
-      (Jet.anim.wheel ??= []).push(o);
-    };
-    const cyl = (g, a, b, r) => {
-      const d = V3().subVectors(V3(...b), V3(...a)),
-        l = d.length(),
-        o = add(g, new THREE.CylinderGeometry(r, r, l, 12), M.strut);
-      o.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-      o.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize());
-    };
-    Jet.gear = [];
-    const leg = (x, y, z, tr, ax, an) => {
-      const g = new THREE.Group();
-      g.position.set(x, y, z);
-      const L = -5.28 - y;
-      cyl(g, [0, 0, 0], [0, L * 0.55, 0], 0.2);
-      cyl(g, [0, L * 0.5, 0], [0, L, 0], 0.12);
-      cyl(g, [0, L * 0.12, 0], [0, L * 0.7, tr ? 1.5 : 1.7], 0.08);
-      if (tr) {
-        cyl(g, [0, L, -0.78], [0, L, 0.78], 0.13);
-        for (const a of [-0.74, 0.74]) {
-          cyl(g, [-0.62, L, a], [0.62, L, a], 0.09);
-          for (const b of [-0.55, 0.55]) wheel(g, b, L, a);
-        }
-      } else {
-        cyl(g, [-0.5, L, 0], [0.5, L, 0], 0.09);
-        for (const b of [-0.42, 0.42]) wheel(g, b, L, 0, 0.62, 0.4);
-      }
-      P[tr ? 'fusM' : 'fusF'].add(g);
-      Jet.gear.push({ g, ax, an, y });
-    };
-    leg(0, -3.1, -25.2, 0, 'x', 1.75);
-    leg(-1.9, -3.2, 3.1, 1, 'x', 1.7);
-    leg(1.9, -3.2, 3.1, 1, 'x', 1.7);
-    leg(-5.5, -2.1, -0.1, 1, 'z', 1.5);
-    leg(5.5, -2.1, -0.1, 1, 'z', -1.5);
+    Gr.make(P);
     /* lamps */
     Jet.lamps = [
       [-32.9, 1.5, 18.4, '#ff2a1a', 0],
@@ -1349,13 +1314,7 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
     for (const g of A.slat) {
       g.position.set(0, -Math.min(1, s.flap * 2.2) * 0.42, -Math.min(1, s.flap * 2.2) * 0.5);
     }
-    for (const q of Jet.gear) {
-      const r = 1 - s.gear;
-      q.g.visible = s.gear > 0.03;
-      q.g.rotation[q.ax] = (q.ax === 'x' ? -1 : 1) * q.an * r;
-      q.g.position.y = q.y + r * 0.4;
-    }
-    for (const w of A.wheel) w.rotation.x -= dt * s.wheel;
+    Gr.pose(s, dt);
   };
   /* push the skin in around an impact and char it */
   Jet.dent = (pt, n, rad, dep, char = 0.8) => {
@@ -1400,7 +1359,7 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
   Jet.save = () => {
     Jet.orig = [];
     Jet.root.traverse((o) => {
-      if (o.isMesh && o.geometry.attributes.color)
+      if (o.isMesh && !o.userData.fz && o.geometry.attributes.color)
         Jet.orig.push([
           o.geometry,
           o.geometry.attributes.position.array.slice(),

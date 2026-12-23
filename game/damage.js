@@ -290,7 +290,7 @@ float dmn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(dmh(
 vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);return normalize(abs(det)*N-sign(det)*(dFdx(h)*r1+dFdy(h)*r2));}
 `;
   /* sk: paint (1) or something under it (0) */
-  Dm.F = `if(vDm.x>0.){vec4 dm=texture2D(tDm,vDm.xy);if(dm.r+dm.g+dm.b+dm.a>.006){vec2 q=vDm.zw;float n1=dmn(q*6.3),n2=dmn(q*21.),n3=dmn(q*67.),e=dm.r+((n1-.5)*.4+(n2-.5)*.27+(n3-.5)*.11)*smoothstep(.03,.4,dm.r);
+  Dm.F = Gr.cut + `if(vDm.x>0.){vec4 dm=texture2D(tDm,vDm.xy);if(dm.r+dm.g+dm.b+dm.a>.006){vec2 q=vDm.zw;float n1=dmn(q*6.3),n2=dmn(q*21.),n3=dmn(q*67.),e=dm.r+((n1-.5)*.4+(n2-.5)*.27+(n3-.5)*.11)*smoothstep(.03,.4,dm.r);
  if(dm.r>.1&&e>.5)discard;
  dRim=smoothstep(.2,.44,e)*step(.1,dm.r);dScf=smoothstep(.3,.72,dm.b*(.5+dmn(q*vec2(2.6,38.))*.9+.25*(n3-.5)));
  vec3 al=vec3(.5,.51,.52)*(.66+.6*n2),pr=vec3(.34,.38,.16)*(.75+.5*n2);
