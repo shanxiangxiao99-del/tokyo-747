@@ -584,8 +584,8 @@
           2,
         );
     }
-    if (D.pull || D.stall) {
-      const s = D.pull ? 'PULL UP' : 'STALL';
+    if (D.pull || D.stall || D.shear) {
+      const s = D.shear ? 'WINDSHEAR' : D.pull ? 'PULL UP' : 'STALL';
       if ((G.t * 3) % 1 < 0.72) {
         g.fillStyle = '#050304d8';
         g.fillRect(CX - 92, 402, 184, 44);
@@ -922,7 +922,9 @@
       tx(g, 'VAR', 12, 540, 15, CN);
     }
     tx(g, 'VOR L', 12, 578, 15, GN);
-    tx(g, 'HND', 12, 598, 15, GN);
+    tx(g, Ax.code || 'HND', 12, 598, 15, GN);
+    /* the traffic computer: yellow when somebody comes close, red when it gives an order */
+    if (D.tcas) tx(g, 'TRAFFIC', NX, 556, 22, D.tcas === 'TRAFFIC' ? AM : RD, 'c');
     tx(g, 'DME ' + (Math.hypot(D.x - Pl.RW[0].a[0], D.z - Pl.RW[0].a[1]) / 1852).toFixed(1), 12, 618, 15, GN);
     tx(g, 'VOR R', 628, 578, 15, GN, 'r');
     tx(g, 'TYO', 628, 598, 15, GN, 'r');

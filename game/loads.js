@@ -432,6 +432,7 @@ void vT;
         );
       Snd.play('thud', 0.9, 1.7);
       S.fxv += rn();
+      Atc.ev?.('bird');
       if (where >= 0) {
         const e = Jet.eng[where],
           zh = document.documentElement.lang[0] === 'z';
