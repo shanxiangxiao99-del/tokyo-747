@@ -1148,17 +1148,17 @@ const Tw = { P: [], Q: [], near: 0 };
     B = {};
   /* ================= choosing: called for each block of low houses while the city is laid out ================= */
   const PICK = [
-    ['fun', 0.02],
-    ['clinic', 0.07],
-    ['market', 0.14],
-    ['deck', 0.09],
-    ['court', 0.1],
-    ['fire', 0.05],
-    ['pagoda', 0.025],
+    ['fun', 0.03],
+    ['clinic', 0.05],
+    ['market', 0.12],
+    ['deck', 0.07],
+    ['court', 0.08],
+    ['fire', 0.035],
+    ['pagoda', 0.015],
     ['shrine', 0.07],
-    ['gas', 0.19],
-    ['shop', 0.14],
-    ['park', 0.24],
+    ['gas', 0.065],
+    ['shop', 0.13],
+    ['park', 0.4],
   ];
   const parts = (k, v) => {
     const id = k + v;
@@ -1403,11 +1403,12 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a=vC;if(!gl_FrontFacing)n=
     for (const m of L) need[m.s] = (need[m.s] || 0) + 1;
     for (const k in need)
       while (PO[k].free.length < need[k]) {
-        const i = OP.findIndex((q) => q !== p && !q.hit);
+        const i = OP.findIndex((q) => q !== p && !q.hit && (G.t - q.t0 > 2 || q.t0 > G.t));
         if (i < 0) return;
         shut(OP.splice(i, 1)[0]);
       }
     p.st = 1;
+    p.t0 = G.t;
     p.sl = [];
     s.ix = [];
     OP.push(p);
@@ -1432,7 +1433,13 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a=vC;if(!gl_FrontFacing)n=
     }
     s.tags = L.filter((m) => m.st).map((m) => m.tag);
     dirty = 1;
-    refresh(!0);
+  };
+  /* still closed, and nothing really touches it? (a ball of radius r whose lowest point is at y) */
+  const shutAt = (x, y, z, r) => {
+    const p = shutAt.p,
+      X = x - p.x,
+      Z = z - p.z;
+    return y > GY + p.h || Math.abs(p.c * X + p.s * Z) > (p.w || 70) / 2 + r || Math.abs(-p.s * X + p.c * Z) > (p.d || 60) / 2 + r;
   };
   /* ---------- it was hit ---------- */
   const hurt = (s, pt, v, off) => {
@@ -1465,6 +1472,17 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a=vC;if(!gl_FrontFacing)n=
       for (let j = Math.floor((z - r) / 500); j <= Math.floor((z + r) / 500); j++)
         for (const p of GR.get(gk(i, j)) || []) if ((p.x - x) ** 2 + (p.z - z) ** 2 < r * r) o.push(p);
     return o;
+  };
+  /* is this spot part of one of them? */
+  Tw.inside = (x, z, m = 0) => {
+    for (let i = Math.floor((x - 40) / 500); i <= Math.floor((x + 40) / 500); i++)
+      for (let j = Math.floor((z - 40) / 500); j <= Math.floor((z + 40) / 500); j++)
+        for (const p of GR.get(gk(i, j)) || []) {
+          const X = x - p.x,
+            Z = z - p.z;
+          if (Math.abs(p.c * X + p.s * Z) < (p.w || 46) / 2 + m && Math.abs(-p.s * X + p.c * Z) < (p.d || 40) / 2 + m) return p;
+        }
+    return null;
   };
   /* ---------- which ones are drawn, and how finely ---------- */
   const COLS = {};
@@ -1500,6 +1518,7 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a=vC;if(!gl_FrontFacing)n=
           pl: p,
           open,
           hurt,
+          shut: (x, y, z, r) => !p.st && ((shutAt.p = p), shutAt(x, y, z, r)),
           ix: [],
           objs: [],
           towers: K[p.k].t ? [{}] : null,

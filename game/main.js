@@ -471,6 +471,7 @@
     bar(0.7);
     await new Promise((r) => setTimeout(r));
     Pl.build();
+    Tw.make();
     bar(0.78);
     await new Promise((r) => setTimeout(r));
     Fx.init(R);
@@ -649,6 +650,7 @@
     Rf.reset();
     Gd.reset();
     St.reset();
+    Tw.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
     Tb.reset();
@@ -730,6 +732,7 @@
     Rf.reset();
     Gd.reset();
     St.reset();
+    Tw.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
     Jet.root.visible = !0;
@@ -1067,6 +1070,7 @@
     Rf.reset();
     Gd.reset();
     St.reset();
+    Tw.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
     S.bodies.length = 0;
@@ -3595,6 +3599,7 @@
       Fl.tick(dt);
       Bd.step(dt);
       St.step(dt);
+      Tw.step(dt);
       Str.step(dt);
       Cars.step(dt);
       Sh.step(dt);

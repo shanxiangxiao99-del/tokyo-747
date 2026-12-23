@@ -549,7 +549,7 @@ const Rf = { n: 0 };
                     ly = ((gy + 0.5) * 17 + sd * 5.6) / g.bd,
                     rx = (0.5 - Math.abs(lx - Math.floor(lx) - 0.5)) * g.bw,
                     ry = (0.5 - Math.abs(ly - Math.floor(ly) - 0.5)) * g.bd;
-                  if (rx < 4.2 || ry < 5.4 || g.edge(W[0], W[1]) < 18 || City.cls(X, Z) !== 1) continue;
+                  if (rx < 4.2 || ry < 5.4 || g.edge(W[0], W[1]) < 18 || City.cls(X, Z) !== 1 || Tw.inside(X, Z, 1.5)) continue;
                   if (
                     City.hit(X + fx * 2.6, GY + 1, Z + fz * 2.6) ||
                     City.hit(X - fx * 2.6, GY + 1, Z - fz * 2.6) ||
@@ -932,6 +932,7 @@ const Rf = { n: 0 };
       while (job.i >= job.l.length && job.q < 9 && (performance.now() - t0 < 1.6 || Rf.now))
         lots(cx, cz, Math.min(R0, 300), job.c);
       if (job.i >= job.l.length && job.q >= 9 && (performance.now() - t0 < 1.2 || Rf.now)) {
+        Tw.cars(cx, cz, Math.min(R0, 300), job.c);
         fill(job.o);
         job = null;
       }

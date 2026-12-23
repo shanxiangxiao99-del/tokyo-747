@@ -33,6 +33,8 @@ const Pl = { trains: [], lights: [], ships: [] };
     [...at(139.7519, 35.7056), 130],
     [...at(139.7671, 35.6812), 70],
   );
+  Pl.LT = LT;
+  Vs.keep();
   const cb = (...a) => City.add(...a);
   Pl.before = () => {
     /* buildings made of the same facade shader */
@@ -504,6 +506,7 @@ const Pl = { trains: [], lights: [], ships: [] };
       }
       St.reg(pl.build(), (g) => ({ kind: 'pier', W: PW[g].W }));
     }
+    Vs.gate();
     /* river bridges */
     {
       const o = new S(),
@@ -1672,28 +1675,11 @@ const Pl = { trains: [], lights: [], ships: [] };
           I.push(o, o + n + 1, o + 1, o + 1, o + n + 1, o + n + 2);
         }
     };
-    const fx = -94400,
-      fz = 29900;
-    grid(fx - 24000, fz - 24000, fx + 24000, fz + 24000, 150, 150, (x, z) => {
-      const dx = x - fx,
-        dz = z - fz,
-        r = Math.hypot(dx, dz),
-        a = Math.atan2(dz, dx),
-        g =
-          (Math.sin(a * 17) + Math.sin(a * 29 + 2) * 0.7 + Math.sin(a * 43 + 1) * 0.5) *
-          70 *
-          ss(400, 3500, r) *
-          ss(16000, 7000, r);
-      let h = 3776 * Math.exp(-Math.pow(r / 7900, 1.05) * 0.98) + g;
-      if (r < 430) h = 3600 + r * 0.1;
-      else h = Math.min(h, 3776 - (r - 430) * 0.62 + 60);
-      return Math.max(h, -40) + rid(x, z) * 220 * ss(9000, 16000, r);
-    });
     grid(-82000, -62000, -38000, 46000, 130, 260, (x, z) => {
       const e = ss(-38000, -52000, x),
         t = ss(46000, 30000, z);
       return (
-        e * t * (rid(x, z) * 2350 - 520 + 500 * ss(-15000, -45000, z) * ss(-50000, -75000, x)) + (e < 0.001 ? -60 : 0)
+        e * t * (rid(x, z) * 2350 - 520 + 500 * ss(-15000, -45000, z) * ss(-50000, -75000, x)) * ss(9000, 27000, Math.hypot(x - Vs.F[0], z - Vs.F[1])) + (e < 0.001 ? -60 : 0)
       );
     });
     const g = new THREE.BufferGeometry();
@@ -1704,6 +1690,7 @@ const Pl = { trains: [], lights: [], ships: [] };
     const m = new THREE.Mesh(g, G.mat(vs, fs, { side: THREE.DoubleSide }));
     m.frustumCulled = !1;
     City.group.add(m);
+    Vs.fuji();
   };
   /* ================= light points: drawn after the scene, tested against its depth ================= */
   const lights = () => {

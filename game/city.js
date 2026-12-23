@@ -443,7 +443,7 @@ void main(){vec3 n=normalize(vN),a=vec3(.33,.32,.3),em=vec3(0.);float s=vS2,t=vR
     VCOM +
     `attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vH;uniform vec4 uTr;
 void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.,1.);return;}float a=iS*6.28,c=cos(a),s=sin(a);vec3 p,n;float r=h1(vec2(iS*91.,3.));
- vC=r<.55?vec3(.082,.122,.032):r<.8?vec3(.118,.145,.042):r<.93?vec3(.05,.088,.038):vec3(.3,.15,.032);
+ vC=iS>1.5?mix(vec3(.62,.36,.43),vec3(.78,.6,.64),r):r<.55?vec3(.082,.122,.032):r<.8?vec3(.118,.145,.042):r<.93?vec3(.05,.088,.038):vec3(.3,.15,.032);
  if(position.y>4.){p=vec3(position.x*iA.z*.024,4.+(position.y-5.)*iA.z*.42,position.z*iA.z*.024);n=normal;vC=vec3(.12,.095,.07);vH=vec2(-1.,.6);}
  else{vec3 d=normalize(position),L0=vec3(0.,1.,0.);float q=.56;for(int i=0;i<8;i++){vec2 h=h2(vec2(float(i)*3.7+iS*57.,iS*131.+float(i)));float y=clamp(1.08-1.7*(float(i)+.35)/8.,-1.,1.),t=float(i)*2.4+h.x*1.7,m=sqrt(max(0.,1.-y*y));vec3 L=vec3(m*cos(t),y,m*sin(t));float b=mix(.5,.8+.36*h.y,smoothstep(.5,.97,dot(d,L)));if(b>q){q=b;L0=L;}}
   p=d*q;n=normalize(p-L0*.4);vH=vec2(clamp(p.y*.5+.5,0.,1.),smoothstep(.54,.95,q));p.y=.5+p.y*(p.y<0.?.36:.5);p*=vec3(iA.w*1.04,iA.z,iA.w*1.04);p.y+=4.+iA.z*.12;}
@@ -1430,6 +1430,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             trees.push(p[0], p[1]);
           }
           n += 3;
+          q = pt(0, bd * 0.16);
+          Tw.school(q[0], q[1], A, r);
         }
         for (let bv = -Mv; bv < Mv; bv++)
           for (let bu = -Mu; bu < Mu; bu++) {
@@ -1527,6 +1529,14 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             }
             let nx, nz;
             const big = ind || (t > 0.24 && R() < 0.68 + t * 0.4);
+            /* a petrol station, a park, a market, real apartment houses ... instead of another row of low houses */
+            if (!big && !ind && k0 === 1 && e0 > 31 && dc < rad) {
+              const m = Tw.cell(wx, wz, A + W0[2], iw, id, R, dc, keep);
+              if (m) {
+                n += m;
+                continue;
+              }
+            }
             const lots = [],
               cuts = (len, m) => {
                 const o = [];
@@ -2048,8 +2058,18 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         z = trees[i + 1],
         a = ((x - HX) / CH) | 0,
         b = ((z - HX) / CH) | 0;
-      const park = City.cls(x, z) === 2;
-      (tb[b * CN + a] ??= []).push(x, z, park ? 8 + R() * 9 : 5 + R() * 4, park ? 4.2 + R() * 4.2 : 2.3 + R() * 2, R());
+      const park = City.cls(x, z) === 2,
+        /* cherry trees: rows along the water, groves in the parks */ wet =
+          park && (City.cls(x + 34, z) === 0 || City.cls(x - 34, z) === 0 || City.cls(x, z + 34) === 0 || City.cls(x, z - 34) === 0),
+        gr = hashI(Math.floor(x / 95), Math.floor(z / 95), 61),
+        sa = R() < (wet ? 0.8 : park ? (gr < 0.3 ? 0.85 : 0.06) : 0.07);
+      (tb[b * CN + a] ??= []).push(
+        x,
+        z,
+        sa ? 6 + R() * 3.5 : park ? 8 + R() * 9 : 5 + R() * 4,
+        sa ? 3.6 + R() * 2.4 : park ? 4.2 + R() * 4.2 : 2.3 + R() * 2,
+        (sa ? 2 : 0) + R(),
+      );
     }
     const crown = (k) => {
       const g = new THREE.IcosahedronGeometry(1, k),
