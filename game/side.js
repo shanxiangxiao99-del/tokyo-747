@@ -1,0 +1,234 @@
+/* Beside and below the pilots: the steering tiller and its scale, oxygen masks, plugs, mats, pedal cranks, scuffed kick plates, the handset. */
+{
+  const X = 0.53,
+    { at, I, Mo, Pic, word } = Kt,
+    LT = '#ebe6d8',
+    box = (w, h, d, r, k, M, n = 3) => Kt.put(Dk.rb(w, h, d, r, n), k, M);
+  /* painted metal that shoes and flight bags have been at for thirty years */
+  let kp;
+  const kick = (M, w, h, o = {}) => {
+    if (!kp) {
+      kp = new Pic(480, 360, 1.3);
+      const m = Object.create(Mo.prototype);
+      Object.assign(m, { p: kp, w: 480, h: 360, ink: I.br });
+      Kt.clip(kp, () => kp.flood('#5b5146', 1, 1.6));
+      m.wear(3);
+      m.dr((g) => {
+        const r = Kt.rnd;
+        for (let i = 0; i < 90; i++) {
+          const x = r() * 480,
+            y = 360 - r() * r() * 330,
+            l = 6 + r() * 40,
+            a = (r() - 0.5) * 0.7;
+          g.strokeStyle = r() < 0.62 ? `rgba(18,15,12,${0.1 + r() * 0.2})` : `rgba(206,196,178,${0.06 + r() * 0.13})`;
+          g.lineWidth = 0.4 + r() * 2.2;
+          g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(x, y);
+          g.quadraticCurveTo(x + l * 0.5, y + l * a * 0.4, x + l, y + l * a);
+          g.stroke();
+        }
+        const q = g.createLinearGradient(0, 200, 0, 360);
+        q.addColorStop(0, 'rgba(15,12,9,0)');
+        q.addColorStop(1, 'rgba(15,12,9,.42)');
+        g.fillStyle = q;
+        g.fillRect(0, 0, 480, 360);
+      });
+      for (const x of [10, 163, 317, 470]) for (const y of [10, 350]) m.screw(x, y, 8);
+    }
+    Kt.plate(M, -w / 2, -h / 2, w / 2, h / 2, 0, o.d ?? 0.004, { ...I.br, c: [1, 1, 1], e: 0 }, kp.uv(0, 0, Math.min(480, w * 1000), Math.min(360, h * 1000)), 0.0012, 0.05, Kt.ink('#5b5146', 0.62, 0, 0.5));
+  };
+  Pd.side = () => {
+    let ox, mat, jk, tl, cr;
+    for (const s of [-1, 1]) {
+      const F = (dx, z, y = -0.5748) => at(X + s * dx, y, z, -Math.PI / 2);
+      /* steering tiller: scale plate, column, the black half wheel with its grip */
+      {
+        const m = new Mo(F(1.142, -0.655), -82, -98, 164, 196, { d: 3, s: 2.4, like: tl });
+        if (!tl) {
+          tl = m;
+          m.dz([[8, 8], [156, 8], [8, 188], [156, 188]]);
+          m.t('NOSE GEAR STEERING', 82, 16, 4);
+          const c = [82, 104];
+          m.ring(c[0], c[1], 62, 0.8, -Math.PI / 2 - 1.3, -Math.PI / 2 + 1.3);
+          for (let a = -70; a <= 70; a += 10) {
+            const q = a * DEG,
+              n = Math.sin(q),
+              k = -Math.cos(q),
+              l = a % 20 ? 4 : 7;
+            m.line([[c[0] + n * 62, c[1] + k * 62], [c[0] + n * (62 + l), c[1] + k * (62 + l)]], 0.8);
+            if (a % 20 === 10 || a === 0 || a % 20 === -10) m.t(String(Math.abs(a)), c[0] + n * 74, c[1] + k * 74, 4.4);
+          }
+          m.t('L', 14, 74, 6).t('R', 150, 74, 6);
+          m.t('PUSH TO CENTER', 82, 180, 3);
+        }
+        m.sh(82, 104, 34, 0.7);
+        const T = m.at(82, 104),
+          BK = Kt.ink('#1a1a1c', 0.46);
+        Kt.turn(T, [[0.036, 0], [0.036, 0.006], [0.03, 0.011], [0.017, 0.014], [0.014, 0.05], [0.0125, 0.062]], 30, I.dm);
+        Kt.turn(T, [[0.021, 0.056], [0.021, 0.07], [0.017, 0.074], [0, 0.0745]], 28, BK);
+        const W = T.clone().multiply(at(0, 0, 0.066, 0.09));
+        Kt.put(new THREE.TorusGeometry(0.056, 0.0086, 12, 40, Math.PI * 1.36), BK, W.clone().multiply(at(0, 0, 0, 0, 0, -Math.PI * 0.18)));
+        for (const a of [-0.18, 0.5, 1.18]) box(0.05, 0.013, 0.0085, 0.004, BK, W.clone().multiply(at(Math.cos(a * Math.PI) * 0.03, Math.sin(a * Math.PI) * 0.03, 0, 0, 0, a * Math.PI)));
+        Kt.turn(W.clone().multiply(at(Math.cos(0.62 * Math.PI) * 0.056, Math.sin(0.62 * Math.PI) * 0.056, 0)), [[0.0088, 0.004], [0.0102, 0.016], [0.0128, 0.034], [0.012, 0.044], [0.007, 0.0485], [0, 0.049]], 20, BK);
+        Kt.quad(T, -0.0012, 0.006, 0.0012, 0.017, 0.0747, Kt.ink('#f0ead9', 0.5));
+      }
+      /* ribbed rubber mats */
+      mat ||= (() => {
+        const p = new Pic(400, 520, 0.9);
+        Kt.clip(p, (g) => {
+          p.flood('#1d1e20', 1, 1);
+          for (let y = 0; y < 520; y += 7) {
+            g.fillStyle = 'rgba(0,0,0,.42)';
+            g.fillRect(0, y, 400, 2.6);
+            g.fillStyle = 'rgba(255,255,255,.055)';
+            g.fillRect(0, y + 2.6, 400, 1.4);
+          }
+          const r = Kt.rnd;
+          for (let i = 0; i < 240; i++) {
+            g.fillStyle = `rgba(214,206,190,${r() * 0.12})`;
+            g.fillRect(r() * 400, r() * 520, 1 + r() * 3, 0.8 + r());
+          }
+          g.strokeStyle = 'rgba(214,206,190,.09)';
+          g.lineWidth = 5;
+          g.beginPath();
+          g.arc(300, 210, 40, 0.4, 5.6);
+          g.stroke();
+        });
+        return p;
+      })();
+      const RB = Kt.ink('#1b1c1e', 0.9);
+      for (const [z0, z1, x0, x1] of [
+        [-0.545, 0.045, 1.02, 1.42],
+        [0.365, 0.97, 1.02, 1.45],
+      ]) {
+        const c = (x0 + x1) / 2,
+          w = x1 - x0,
+          h = z1 - z0;
+        Kt.plate(F(c, (z0 + z1) / 2, -0.5755), -w / 2, -h / 2, w / 2, h / 2, 0, 0.0085, { ...RB, c: [1, 1, 1] }, mat.uv(0, 0, 400, Math.min(520, h * 1000)), 0.002, 0.05, RB);
+      }
+      /* oxygen mask: a grey box, two sprung doors with red ears that one squeezes */
+      {
+        box(0.215, 0.15, 0.285, 0.014, Kt.ink('#7f786c', 0.52, 0, 0.3), at(X + s * 1.3, -0.5, 0.2), 4);
+        const M = F(1.3, 0.2, -0.4252);
+        ox ||= (() => {
+          const p = new Pic(96, 250, 2.4);
+          Kt.clip(p, (g) => {
+            p.flood('#9a9285', 1, 1);
+            const C = '#221e19';
+            word(g, 'OXYGEN', 48, 60, 8, { c: C, w: 17 });
+            word(g, 'MASK', 48, 73, 8, { c: C, w: 17 });
+            word(g, 'SQUEEZE RED EARS', 48, 92, 4, { c: C });
+            word(g, 'AND PULL', 48, 99, 4, { c: C });
+            word(g, 'N 100% PUSH', 48, 150, 4.4, { c: C });
+            word(g, 'EMERGENCY', 48, 178, 4.4, { c: '#8c1c14' });
+            word(g, 'PRESS TO TEST AND RESET', 48, 214, 3.2, { c: C });
+            g.strokeStyle = 'rgba(0,0,0,.4)';
+            g.lineWidth = 0.6;
+            g.strokeRect(3, 3, 90, 244);
+          });
+          return p;
+        })();
+        const k = Kt.ink('#9a9285', 0.5, 0, 0.3);
+        for (const q of [-1, 1]) {
+          Kt.plate(M.clone().multiply(at(q * 0.0493, 0, 0)), -0.0478, -0.126, 0.0478, 0.126, 0, 0.006, { ...k, c: [1, 1, 1] }, ox.uv(), 0.0022, 0.05, k);
+          box(0.021, 0.05, 0.02, 0.006, I.red, M.clone().multiply(at(q * 0.0135, 0.098, 0.012)), 4);
+          for (let i = -2; i < 3; i++) box(0.022, 0.0018, 0.004, 0.0008, I.red, M.clone().multiply(at(q * 0.0135, 0.098 + i * 0.008, 0.0225)), 1);
+        }
+        /* flow indicator and test slide */
+        Kt.turn(M.clone().multiply(at(-0.066, -0.09, 0.006)), [[0.0115, 0], [0.0115, 0.002], [0.0095, 0.003], [0.009, 0.0006], [0, 0.0006]], 26, I.dm);
+        for (const a of [0, Math.PI / 2]) Kt.quad(M.clone().multiply(at(-0.066, -0.09, 0.0069, 0, 0, a + 0.78)), -0.0065, -0.0016, 0.0065, 0.0016, 0, Kt.ink('#e9c928', 0.5));
+      }
+      /* plugs, call switches */
+      {
+        const m = new Mo(F(1.103, 0.205), -78, -140, 156, 280, { d: 3, s: 1.9, like: jk });
+        if (!jk) {
+          jk = m;
+          m.dz([[8, 8], [148, 8], [8, 272], [148, 272]]);
+          m.t('HEADPHONE', 42, 26, 4).t('BOOM MIC', 112, 26, 4).t('HAND MIC', 42, 92, 4).t('OXY MIC', 112, 92, 4);
+          m.line([[12, 122], [144, 122]], 0.6);
+          m.t('LAMP', 38, 136, 4).t('SEAT HEAT', 112, 136, 4).t('OFF', 112, 178, 3.4);
+          m.t('FLASHLIGHT', 78, 206, 4);
+        }
+        for (const [x, y] of [[42, 48], [112, 48], [42, 110], [112, 110]]) {
+          m.sh(x, y, 11, 0.6);
+          Kt.turn(m.at(x, y), [[0.0105, 0], [0.0105, 0.0024], [0.0088, 0.0036], [0.0046, 0.0036], [0.0042, 0.0006], [0, 0.0006]], 22, I.st);
+        }
+        m.rd(38, 158, 20, { h: 12, n: 18, a: -40, skirt: 1 });
+        m.tog(112, 158, 'd', { r: 8, l: 16 });
+        /* torch in its clip */
+        for (const x of [40, 116]) box(0.008, 0.03, 0.016, 0.002, I.st, m.at(x, 236, 7));
+        Kt.put(new THREE.CylinderGeometry(0.0125, 0.0125, 0.112, 20).rotateZ(Math.PI / 2), Kt.ink('#c9a21d', 0.45), m.at(78, 236, 14));
+        Kt.put(new THREE.CylinderGeometry(0.0175, 0.0125, 0.028, 20).rotateZ(Math.PI / 2), I.bk, m.at(14, 236, 14));
+      }
+      /* cup holder in the front mat */
+      Kt.turn(F(1.12, -0.28, -0.567), [[0.045, 0], [0.045, 0.005], [0.041, 0.007], [0.0385, 0.005], [0.037, 0.0012], [0, 0.0012]], 34, I.bk);
+      /* doors and drawers of the console, towards the seat */
+      for (const [z, w] of [[-0.6, 0.5], [-0.06, 0.52], [0.5, 0.56]]) {
+        const M = at(X + s * 1.004, -0.99, z, 0, (-s * Math.PI) / 2, 0);
+        kick(M, w, 0.36, { d: 0.005 });
+        box(0.075, 0.02, 0.012, 0.004, I.st, M.clone().multiply(at(0, 0.142, 0.009)));
+      }
+      /* under the main panel: the crank that brings the pedals nearer */
+      for (const q of [-1, 1]) {
+        if (q === -1) continue;
+        const M = at(X + s * (0.53 - 0.205), -0.868, -0.868, -0.1);
+        const m = new Mo(M, -62, -80, 124, 168, { d: 3, s: 2, like: cr });
+        if (!cr) {
+          cr = m;
+          m.dz([[8, 8], [116, 8], [8, 160], [116, 160]]);
+          m.t('RUDDER PEDAL', 62, 26, 4).t('ADJUST', 62, 33, 4);
+          m.t('FWD', 26, 48, 3.4).t('AFT', 98, 48, 3.4);
+          m.ring(62, 88, 38, 0.7, -2.5, -0.64);
+        }
+        m.sh(62, 88, 30, 0.6);
+        const T = m.at(62, 88);
+        Kt.turn(T, [[0.031, 0], [0.031, 0.005], [0.028, 0.0075], [0.01, 0.0085], [0.009, 0.0125], [0, 0.0125]], 34, I.dm);
+        box(0.011, 0.034, 0.006, 0.002, I.st, T.clone().multiply(at(0.008, 0.012, 0.0125, 0, 0, -0.6)));
+        Kt.turn(T.clone().multiply(at(0.0165, 0.0245, 0.014)), [[0.0065, 0], [0.0085, 0.01], [0.0098, 0.022], [0.0085, 0.028], [0, 0.0295]], 20, I.iv);
+      }
+    }
+    /* the sides of the stand between the seats */
+    for (const s of [-1, 1]) {
+      kick(at(X + s * 0.2745, -1.12, -0.72, 0, (s * Math.PI) / 2, 0), 0.32, 0.36);
+      kick(at(X + s * 0.2745, -1.11, -0.42, 0, (s * Math.PI) / 2, 0), 0.24, 0.36);
+      kick(at(X + s * 0.266, -1.1, -0.09, 0, (s * Math.PI) / 2, 0), 0.4, 0.36);
+    }
+    kick(at(X, -1.11, 0.1365), 0.46, 0.36);
+    /* the wall the pedals hang on */
+    Kt.sheet((u, v) => [X + mix(-0.94, 0.94, u), mix(-1.35, -0.78, v), -0.978 + 0.06 * v], 30, 8, Kt.ink('#2f2a24', 0.8, 0, 0.5));
+    for (let i = -4; i <= 4; i++) box(0.02, 0.56, 0.02, 0.003, Kt.ink('#3b342c', 0.7, 0, 0.5), at(X + i * 0.22, -1.07, -0.945));
+  };
+  /* the handset on its rest behind the stand, with a curly cord */
+  Pd.phone = (R) => {
+    const pc = Kt.ink('#a3967d', 0.46),
+      g = new THREE.Group();
+    g.position.set(X, -0.806, 0.196);
+    R.add(g);
+    box(0.33, 0.05, 0.11, 0.012, Kt.ink('#5f554a', 0.62, 0, 0.5), at(X, -0.852, 0.19), 4);
+    const b = Kt.b;
+    Kt.b = Kt.bone(g);
+    Kt.put(Dk.tube([[-0.1, 0.004, 0], [-0.075, 0.026, 0], [-0.03, 0.033, 0], [0.03, 0.033, 0], [0.075, 0.026, 0], [0.1, 0.004, 0]], 0.0135, 34, 12), pc);
+    Kt.put(Dk.rb(0.15, 0.014, 0.036, 0.006, 4), pc, at(0, 0.036, 0));
+    for (const x of [-0.098, 0.098]) {
+      Kt.put(Dk.rb(0.056, 0.03, 0.054, 0.013, 6), pc, at(x, 0.002, 0));
+      Kt.turn(at(x, -0.0125, 0, Math.PI / 2), [[0.0185, 0], [0.0175, 0.003], [0, 0.0036]], 24, I.bk);
+    }
+    const p = new Pic(130, 26, 3.4);
+    Kt.clip(p, (c) => {
+      p.flood('#e6e0cc', 0.4, 0.4);
+      ['FLT DECK  EP', 'CABIN  31', 'PURSER  5E', 'ALL CALL  46', 'PA  42', 'PILOT ALERT  55'].forEach((t, i) => word(c, t, 6 + ((i / 2) | 0) * 42, 8 + (i % 2) * 10, 3, { a: 'l', c: '#2a2620' }));
+    });
+    Kt.quad(at(0, 0.0432, 0, -Math.PI / 2), -0.065, -0.013, 0.065, 0.013, 0, { ...I.pap, c: [1, 1, 1] }, p.uv());
+    Kt.b = b;
+    Pit.off.push(g);
+    const P = [];
+    for (let i = 0; i <= 190; i++) {
+      const t = i / 190,
+        a = t * TAU * 19;
+      P.push([X - 0.128 - Math.sin(t * Math.PI) * 0.05 + Math.cos(a) * 0.0075, -0.82 - Math.sin(t * Math.PI) * 0.13 - t * 0.03, 0.2 + t * 0.04 + Math.sin(a) * 0.0075]);
+    }
+    Kt.put(Dk.tube(P, 0.0019, 420, 5), Kt.ink('#8f8470', 0.5));
+  };
+  void LT;
+}

@@ -45,7 +45,7 @@ const Pit = {};
       RU = ink('#0d0e0f', 0.5),
       KN = ink('#232426', 0.5),
       YK = I.yk,
-      LE = ink('#7a4e2c', 0.5, 0, 0.8);
+      LE = ink('#4d3a2c', 0.52, 0, 0.8);
     const quad = (p, k) => {
       const g = new THREE.BufferGeometry(),
         n = 7,
@@ -188,7 +188,7 @@ const Pit = {};
       const lo = (p, k = 1.03, y = 1.22) => [p[0] * k, p[1] - y, p[2]];
       quad([M(b), M(e), M(lo(e)), M(lo(b))], G2);
       quad([M(e), M(g0), M(lo(g0)), M(lo(e))], G2);
-      Kt.put(Dk.rb(0.12, 0.09, 0.85, 0.03, 4), G2, at(X + s * 1.44, -0.3, 0.12));
+      Kt.put(Dk.rb(0.12, 0.09, 0.85, 0.03, 4), LE, at(X + s * 1.44, -0.3, 0.12));
       /* behind the last window: the side lining runs on to the back wall, and closes against the ceiling and the floor */ const E = 1.34,
         gb = [1.6, -0.17, E],
         hb = [1.4, 0.42, E],
@@ -252,6 +252,7 @@ const Pit = {};
     Pd.aux(R);
     Pd.stand(R);
     Pd.over(R);
+    Pd.phone(R);
     const bone = (o, f) => {
       const b = Kt.b;
       Kt.b = Kt.bone(o);
@@ -450,7 +451,7 @@ const Pit = {};
     sun.shadow.normalBias = 0.012;
     sc.add(hemi, sun, sun.target);
     Pit.fl = [
-      [X, 0.45, -0.1, '#ffe2ba'],
+      [X, 0.2, 0.42, '#ffe2ba'],
       [0, -0.33, -0.76, '#ffcf96'],
       [X, -0.33, -0.76, '#ffcf96'],
       [X * 2, -0.33, -0.76, '#ffcf96'],
@@ -501,7 +502,8 @@ const Pit = {};
       dk = Dk.k ?? 1;
     Pit.lit.forEach((m, i) => (m.emissiveIntensity = 0.74 * e * (Dk.on && Dk.pw < 0.9 ? (hashI(i, (G.t * 24) | 0, 3) < Dk.pw * 1.2 ? 0.4 + 0.6 * lu : 0.004) : lu)));
     /* lettering and little lamps: by day one hardly sees that they are lit, at night one sees nothing else */
-    Kt.uK.value = (0.045 + 0.34 * nt) * e * lu;
+    Kt.uK.value = (0.03 + 0.72 * nt) * e * lu;
+    Kt.uF.value.set(1, 0.72, 0.42).multiplyScalar((0.05 + 0.3 * nt) * e * lu);
     Kt.uG.value = (0.5 + 0.06 * nt) * e * lu;
     const L = Kt.lamp,
       al = Dk.alarm,
