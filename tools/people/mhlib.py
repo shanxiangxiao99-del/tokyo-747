@@ -114,7 +114,7 @@ def fit(c,V):
     return (V[c.I]*c.Wt[:,:,None]).sum(1)+c.D*s
 def cw(c):
     """bone weights of a garment from what it is pinned to"""
-    b=base();n=len(c.I);r=np.repeat(np.arange(n),3);w=np.clip(c.Wt,0,None);w/=np.maximum(w.sum(1,keepdims=True),1e-6)
+    b=base();n=len(c.I);r=np.repeat(np.arange(n),3);w=np.clip(c.Wt.astype(float),0,None);w/=np.maximum(w.sum(1,keepdims=True),1e-6)
     return sparse.csr_matrix((w.ravel(),(r,c.I.ravel())),shape=(n,len(b.V)))@b.W
 # ---------- skeleton ----------
 class Rig:
@@ -191,12 +191,12 @@ def build(V,T,F,FT,W,keep=None):
 def renorm(m):
     """fresh normals after posing, smooth over texture cuts"""
     _,inv=np.unique(np.round(m.src).astype(int),return_inverse=True);k=inv.max()+1;P=np.zeros((k,3));P[inv]=m.p;m.n=normals(P,inv[m.I])[inv];return m
-def simplify(m,tris,err=.05,attr=None,aw=None,lock=None):
+def simplify(m,tris,err=.05,attr=None,aw=None,lock=None,Q=None,nw=.5,uw=1.2):
     import meshoptimizer as mo,ctypes as ct
     from meshoptimizer import simplifier as ms
     f=ms.lib.meshopt_simplifyWithAttributes;f.restype=ct.c_size_t;pu=ct.POINTER(ct.c_uint);pf=ct.POINTER(ct.c_float);z=ct.c_size_t;f.argtypes=[pu,pu,z,pf,z,z,pf,z,pf,z,ct.POINTER(ct.c_ubyte),z,ct.c_float,ct.c_uint,pf]
-    I=m.I.astype(np.uint32).ravel();P=m.p.astype(np.float32);P=P-P.mean(0);A=[m.n];w=[.5]*3
-    A.append(m.uv);w+=[1.2]*2
+    I=m.I.astype(np.uint32).ravel();P=(m.p if Q is None else Q).astype(np.float32);P=P-P.mean(0);A=[m.n];w=[nw]*3
+    A.append(m.uv);w+=[uw]*2
     if attr is not None:A.append(attr);w+=list(aw)
     A=np.concatenate(A,1).astype(np.float32);d=np.zeros(len(I),np.uint32);e=np.zeros(1,np.float32)
     P=np.ascontiguousarray(P);A=np.ascontiguousarray(A)
