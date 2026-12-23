@@ -2912,7 +2912,10 @@ const Ft = { L: [], H: [], T: [], n: 0 };
   const PV = `uniform vec3 uLv[48];flat varying vec4 vI;flat varying vec3 vB0,vB1,vB2,vB3,vSl;
 void dressV(vec4 i,vec4 q){vI=i;int k=int(i.x+.5)*4;vB0=uLv[k];vB1=uLv[k+1];vB2=uLv[k+2];vB3=uLv[k+3];q.xyz=-q.xyz;vec3 s=uSunQ;vSl=s+2.*cross(q.xyz,cross(q.xyz,s)+q.w*s);}
 `;
-  const PF = `uniform sampler2D tFt;uniform vec4 uTy,uTz,uTw,uTu,uCk,uDr,uEm,uSw[5];flat varying vec4 vI;flat varying vec3 vB0,vB1,vB2,vB3,vSl;
+  /* the floodlights over the aprons of the airport */
+  const PF = `uniform vec4 uAo;
+vec3 apron(vec3 a,vec3 n){if(uNt<.2||vP.y>60.)return vec3(0.);vec2 q=vP.xz-uAo.xy,z=vec2(dot(q,uAo.zw),dot(q,vec2(-uAo.w,uAo.z)));float r=max(smoothstep(620.,480.,abs(z.y))*smoothstep(120.,300.,z.x)*smoothstep(2600.,2300.,z.x),smoothstep(150.,80.,abs(z.y+1110.))*smoothstep(200.,300.,z.x)*smoothstep(2250.,2100.,z.x)*.8);return a*vec3(1.,.9,.74)*uNt*uNt*(r*(.08+.15*max(n.y,0.)+.07*(1.-abs(n.y)))+.006);}
+uniform sampler2D tFt;uniform vec4 uTy,uTz,uTw,uTu,uCk,uDr,uEm,uSw[5];flat varying vec4 vI;flat varying vec3 vB0,vB1,vB2,vB3,vSl;
 float sf=1.;
 float bxr(vec2 p,vec2 b,float r){vec2 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
 float ins(float d,float px){return clamp(.5-d/px,0.,1.);}
@@ -3027,6 +3030,7 @@ void paint(vec3 q,vec3 m,vec2 id,float px,float D0,inout vec3 a,inout float ro,i
  else if(k<17.5){a=c*c;gl=.3;ro=.6;}
  else{a=c*c;gl=.7;ro=.3;}
 }`;
+  const AO = { value: (typeof Ax !== 'undefined' && Ax.ao) || V4(1e6, 1e6, 1, 0) };
   /* per type and per livery: the numbers the paint needs */
   const paintU = (T) => {
     const i = TY.indexOf(T),
@@ -3036,6 +3040,7 @@ void paint(vec3 q,vec3 m,vec2 id,float px,float D0,inout vec3 a,inout float ro,i
       g = T.fin.at(-2),
       tip = w.findIndex((s) => s[5] > 15);
     return {
+      uAo: AO,
       tFt: { value: tFt },
       uTy: { value: V4(T.L / 2, T.D, T.W, T.win[2]) },
       uTz: { value: V4(T.win[0], T.win[1], T.win[3], T.win2 ? T.win2[2] : -99) },
@@ -3049,12 +3054,12 @@ void paint(vec3 q,vec3 m,vec2 id,float px,float D0,inout vec3 a,inout float ro,i
   };
   const heliU = (T) => {
     const z = { value: V4() };
-    return { tFt: { value: tFt }, uTy: { value: V4(T.L / 2, T.D, T.W, HE.indexOf(T)) }, uTz: z, uTw: z, uTu: z, uCk: z, uDr: z, uEm: z, uSw: { value: [0, 1, 2, 3, 4].map(() => V4()) } };
+    return { uAo: AO, tFt: { value: tFt }, uTy: { value: V4(T.L / 2, T.D, T.W, HE.indexOf(T)) }, uTz: z, uTw: z, uTu: z, uCk: z, uDr: z, uEm: z, uSw: { value: [0, 1, 2, 3, 4].map(() => V4()) } };
   };
   Ft.paints = () => [Ft.paint(TY[0]), Ft.paint(HE[0])];
   const lvU = { value: null };
   /* ================= drawing the whole ones ================= */
-  const NI = 40 /* of one type at once */;
+  const NI = 64 /* of one type at once */;
   const IV = `varying vec3 vP,vN;varying vec3 vC,vL,vM;varying float vA;flat varying vec4 vK;
 attribute vec4 aN,aC,iP,iQ,iS;attribute vec2 aI;attribute vec3 aM;uniform vec3 uSunQ;
 vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
@@ -3154,7 +3159,7 @@ ${PV}void main(){float g=floor(aI.y/32.+.01);vec3 p=position,n=aN.xyz;
     const q = new THREE.InstancedBufferGeometry();
     q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3));
     q.setIndex([0, 2, 1, 0, 3, 2]);
-    inst(q, 24);
+    inst(q, 90);
     const pl = ALL.flatMap((T) => {
       const a = (st, n) => {
         const o = [];
@@ -3174,14 +3179,15 @@ ${PV}void main(){float g=floor(aI.y/32.+.01);vec3 p=position,n=aN.xyz;
         `${VC}attribute vec4 iP,iQ,iS;uniform vec3 uSunQ;flat varying vec3 vO,vS;flat varying vec4 vI;flat varying vec4 vQ;${rq}void main(){vI=iS;vQ=iQ;vO=iP.xyz;vec3 s=uSunQ;float t=(iP.y-iS.w)/max(s.y,.12);vec2 c=iP.xz-s.xz*t;float R=iP.w*(1.+.6/max(s.y,.3));vP=vec3(c.x+position.x*R,iS.w+.09,c.y+position.z*R);vN=vec3(0.,1.,0.);vec4 q=vec4(-iQ.xyz,iQ.w);vS=rq(s,q);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
         `${VC}flat varying vec3 vO,vS;flat varying vec4 vI;flat varying vec4 vQ;uniform vec4 uPl[63];${rq}
 float strip(vec4 u,vec4 v,vec3 p,float b){float x=abs(p.x),f=clamp((x-u.x)/(v.x-u.x),0.,1.),z=mix(u.z,v.z,f),w=mix(u.w,v.w,f);return smoothstep(-b,b,min(p.z-z,z+w-p.z))*step(u.x,x)*step(x,v.x);}
-void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=vS;vec4 B=uPl[o+8];float H=vO.y-vI.w,b=.05+.0047*H/max(uSun.y,.1),s=0.;
+void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=vS;vec4 B=uPl[o+8];float H=vO.y-vI.w,b=.05+.0047*H/max(uSun.y,.1),s=0.;
  /* hull: how close does the ray pass the axis */
  {float l=length(d.xy),g=-dot(p.xy,d.xy)/max(l*l,1e-3),e=abs(p.x*d.y-p.y*d.x)/max(l,.01),z=p.z+d.z*g,R=B.y*.5*smoothstep(B.x,B.x*.45,abs(z))+.0;R*=mix(.9,1.,smoothstep(-1.,1.,z));s=smoothstep(R+b,R-b,e)*step(.01,R);}
  float yy=d.y;if(abs(yy)>.02){
   for(int j=uZ;j<4;j++){vec4 u=uPl[o+j],v=uPl[o+j+1];if(u.w<=0.)break;float y=.5*(u.y+v.y);vec3 h=p+d*(y-p.y)/yy;s=max(s,strip(u,v,h,b));}
   vec4 u=uPl[o+5],v=uPl[o+6];if(u.w>0.){vec3 h=p+d*(u.y-p.y)/yy;s=max(s,strip(u,v,h,b));}
   if(B.w>0.){vec3 h=p+d*(B.z*.95-p.y)/yy;s=max(s,.22*smoothstep(B.w+b,B.w-b,length(h.xz)));}}
- float D=length(vP-uCam);s*=.72*sunVis(vP,vec3(0.,1.,0.))*(1.-smoothstep(2500.,4000.,D))*vI.z;if(s<.01)discard;gl_FragColor=vec4(vec3(0.),s*airT(uCam,vP).g);}`,
+ /* what stands close to the ground takes the sky away beneath it */float oc=0.;if(H<9.){float R=B.y*.5;oc=smoothstep(R+2.6,R-1.,abs(p.x))*smoothstep(B.x+1.,B.x-5.,abs(p.z));for(int j=uZ;j<4;j++){vec4 u=uPl[o+j],v=uPl[o+j+1];if(u.w<=0.)break;oc=max(oc,.75*strip(u,v,p,2.4));}oc*=.5*smoothstep(9.,3.,H);}
+ float D=length(vP-uCam);s*=.72*sunVis(vP,vec3(0.,1.,0.))*(1.-smoothstep(2500.,4000.,D))*vI.z;s=1.-(1.-s)*(1.-oc*smoothstep(3000.,2200.,D));if(s<.01)discard;gl_FragColor=vec4(vec3(0.),s*airT(uCam,vP).g);}`,
         { tr: true, dw: false, po: -8, side: THREE.DoubleSide, u: { uSunQ: G.u.uSun, uPl: { value: pl } } },
       ),
     );
@@ -3215,7 +3221,7 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
   const shadow = (T, x, y, z, q, gr) => {
     const g = shad.geometry,
       i = g.instanceCount;
-    if (i >= 24 || y - gr > 420) return;
+    if (i >= 90 || y - gr > 420) return;
     g.attributes.iP.setXYZW(i, x, y, z, T.B ? T.rot[0][3] + T.L * 0.5 : Math.max(T.span, T.L) * 0.54);
     g.attributes.iQ.setXYZW(i, q.x, q.y, q.z, q.w);
     g.attributes.iS.setXYZW(i, ALL.indexOf(T), 0, 1 - ss(260, 420, y - gr), gr);
@@ -3237,8 +3243,7 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
     V4_ = V3(),
     KTS = 0.5144;
   /* which runways are used: [number in Pl.RW, 1 in the other direction]. The player starts from the first and lands on it */
-  /* out: where the departures turn to first, between the great bridge and the mountain island */
-  Ft.plan = { arr: [1, 0], dep: [3, 0], out: [6000, 2600] };
+  Ft.plan = { arr: [1, 0] };
   const RWY = (q) => {
     const r = Pl.RW[Math.min(q[0], Pl.RW.length - 1)] || { a: [0, 0], b: [2500, 0], ux: 1, uz: 0, L: 2500 };
     return q[1] ? { x: r.b[0], z: r.b[1], ux: -r.ux, uz: -r.uz, L: r.L } : { x: r.a[0], z: r.a[1], ux: r.ux, uz: r.uz, L: r.L };
@@ -3287,8 +3292,8 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
   for (let i = 0; i < NA; i++) Ft.L.push(plane1(i));
   /* who flies what */
   const CAST = [
-    /* arrivals */ [0, 0, 'app'], [1, 1, 'app'], [2, 2, 'app'], [1, 4, 'app'], [0, 5, 'app'],
-    /* departures */ [1, 0, 'line'], [0, 4, 'line'], [2, 3, 'line'], [1, 2, 'line'],
+    /* those that come down to the airport or have just left it: lax.js calls and hands over */
+    ...Array.from({ length: 9 }, () => [0, 0, 'free']),
     /* crossing */ [3, 5, 'cru'], [4, 4, 'cru'], [1, 3, 'cru'], [0, 1, 'cru'],
     /* circling */ [0, 2, 'hold'], [1, 5, 'hold'], [4, 1, 'hold'],
   ];
@@ -3309,7 +3314,8 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
     p.h = Math.atan2(r.ux, -r.uz);
   };
   const GS = Math.tan(3 * DEG),
-    TD = 330 /* touch down that far in */;
+    TD = 400 /* touch down that far in, as in lax.js */;
+  const far = (p) => ((p.w = 1e9), (p.m = 'free'), (p.o = p.to = null));
   const spawn = (p, first) => {
     const c = CAST[p.i];
     p.T = TY[c[0]];
@@ -3322,50 +3328,24 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
     p.vis = 1;
     p.v = SP[p.T.k][2] * 0.92;
     const S0 = SP[p.T.k];
-    if (p.m === 'app') {
-      const r = RWY(Ft.plan.arr);
-      if (first) {
-        /* already lined up, five kilometres apart */
-        p.s = -4200 - p.i * 5000;
-        along(p, r, p.s);
-        p.y = GY - p.T.gy + (TD - p.s) * GS;
-        p.v = mix(S0[0], S0[2] * 0.75, ss(3000, 16000, -p.s));
-      } else {
-        /* the next one comes in from the side and turns on to the line */
-        let last = -22000;
-        for (const o of Ft.L) if (o !== p && o.m === 'app' && !(o.w > 0)) last = Math.min(last, o.s - 5000);
-        const e = p.i & 1 ? 1 : -1;
-        along(p, r, Math.max(last, -34000), e * 5200);
-        p.h -= e * 1.25;
-        p.y = GY + 1450;
-        if (seen(p.x, p.y, p.z)) return void (p.w = 4);
+    if (p.m === 'free') {
+      far(p);
+      if (first && p.i < 2) {
+        /* two have left a while ago */
+        const r = Pl.RW[p.i];
+        if (!r) return;
+        p.T = TY[p.i];
+        p.lv = p.i * 4;
+        leave(p, r, p.i);
+        p.x = r.a[0] + r.ux * (8200 + p.i * 1500);
+        p.z = r.a[1] + r.uz * (8200 + p.i * 1500);
+        p.y = GY + 900 + p.i * 260;
+        p.h = Math.atan2(r.ux, -r.uz);
+        p.v = S0[2];
+        p.vs = 11;
+        p.pi = 0.14;
       }
-    } else if (p.m === 'line') {
-      const r = RWY(Ft.plan.dep);
-      if (first && p.i === 5) {
-        /* one is already climbing out */
-        p.m = 'dep';
-        p.s = 5200;
-        along(p, r, p.s);
-        p.y = GY + 520;
-        p.v = S0[2] * 0.8;
-        p.vs = 10;
-        p.x = Ft.plan.out[0];
-        p.z = Ft.plan.out[1] + 1500;
-        p.h = 0;
-        p.tx = 14000;
-        p.tz = -14000;
-      } else {
-        for (const o of Ft.L) if (o !== p && !(o.w > 0) && ((o.m === 'line' && o !== p) || (o.m === 'dep' && o.s < 3800))) return void (p.w = 6 + Math.random() * 6);
-        along(p, r, 70);
-        p.s = 70;
-        p.y = GY - p.T.gy;
-        p.v = 0;
-        p.ge = 1;
-        p.fl = 0.45;
-        p.t = first ? (p.i - 5) * 4 : 6 + Math.random() * 12;
-        if (!first && seen(p.x, p.y, p.z) && V1.length() < 3000) return void (p.w = 5);
-      }
+      if (p.w > 0) return;
     } else if (p.m === 'cru') {
       const a = first ? p.i * 2.1 + 0.4 : Math.random() * TAU,
         R = first ? 3500 + (p.i % 4) * 2600 : 17000,
@@ -3394,6 +3374,57 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
     }
     face(p);
   };
+  /* off it goes: the right runway to the right, the left one to the left, clear of the bridge and of each other */
+  const leave = (p, r, i) => {
+    const e = i ? -1 : 1;
+    p.m = 'dep';
+    p.w = p.t = p.av = p.hs = 0;
+    p.o = p.to = null;
+    p.vis = 1;
+    p.s = 0;
+    p.tx = r.a[0] + r.ux * 14000 - e * r.uz * 15000;
+    p.tz = r.a[1] + r.uz * 14000 + e * r.ux * 15000;
+  };
+  const spare = () => {
+    for (const p of Ft.L) if (p.m === 'free' && p.w > 0 && !p.o) return p;
+    return null;
+  };
+  /* one that lax.js has brought into the air (or that goes round) flies on here, exactly as it was. False: nobody free */
+  Ft.take = (p) => {
+    const f = spare();
+    if (!f) return false;
+    leave(f, Pl.RW[p.r], p.r);
+    for (const k of ['T', 'lv', 'sd', 'x', 'y', 'z', 'h', 'pi', 'ro', 'fl', 'ge', 'v', 'vx', 'vy', 'vz']) f[k] = p[k];
+    f.vs = p.vy;
+    face(f);
+    return true;
+  };
+  /* lax.js wants the next arrival for the stand of p: it starts far out, a little to the side, behind all others for that runway */
+  Ft.call = (p) => {
+    const f = spare(),
+      r = Pl.RW[p.r];
+    if (!f) return null;
+    let last = -17000;
+    for (const o of Ft.L) if (o.m === 'app' && o.r === p.r) last = Math.min(last, o.s - 7500);
+    for (const o of Ax.P) if (o !== p && o.on && !o.hit && o.r === p.r && o.st === 'in') last = Math.min(last, o.s - 15500 - 7500);
+    const e = p.r ? -1 : 1,
+      s = last,
+      x = r.a[0] + r.ux * s - r.uz * e * 5200,
+      z = r.a[1] + r.uz * s + r.ux * e * 5200;
+    if (last < -46000 || seen(x, GY + 1450, z)) return null;
+    Object.assign(f, { T: p.T, lv: [0, 1, 2, 4, 5][(Math.random() * 5) | 0], sd: Math.random(), m: 'app', r: p.r, to: p, w: 0, o: null, vis: 1, x, z, y: GY + 1450, vs: 0, ro: 0, pi: 0.03, av: 0, fl: 0, ge: 0, s });
+    f.v = SP[p.T.k][2] * 0.88;
+    f.h = Math.atan2(r.ux, -r.uz) - e * 1.1;
+    face(f);
+    return f;
+  };
+  /* the wheels meet the ground: a puff */
+  Ft.puff = (p) => {
+    for (const g of p.T.gear)
+      if (g.x)
+        for (let i = 0; i < 4; i++)
+          Fx.emit?.({ p: V0.set(p.x + g.x * Math.cos(p.h) + rn(), GY + 0.4, p.z + g.x * Math.sin(p.h) + rn()), v: V1.set(p.vx * 0.15, 1.2, p.vz * 0.15), s: 0.7, gs: 3, type: 0, life: 1.6, a: 0.34, c: [0.71, 0.72, 0.74], drag: 1.4 });
+  };
   /* turn towards heading b with no more bank than passengers like */
   const steer = (p, b, dt, mx = 0.43) => {
     let d = b - p.h;
@@ -3412,7 +3443,7 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
     /* somebody in the way? Give him room: up and to the other side, gently */
     let up = 0;
     p.av *= Math.exp(-dt * 0.6);
-    if (S.alive && p.m !== 'line' && p.m !== 'land') {
+    if (S.alive && p.m !== 'free') {
       const dx = S.pos.x - p.x,
         dy = S.pos.y - p.y,
         dz = S.pos.z - p.z,
@@ -3427,93 +3458,50 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       }
     }
     if (p.m === 'app') {
-      const r = RWY(Ft.plan.arr),
-        dx = p.x - r.x,
-        dz = p.z - r.z,
-        off = -dx * r.uz + dz * r.ux;
-      p.s = dx * r.ux + dz * r.uz;
+      const q = Pl.RW[p.r],
+        dx = p.x - q.a[0],
+        dz = p.z - q.a[1],
+        off = -dx * q.uz + dz * q.ux;
+      p.s = dx * q.ux + dz * q.uz;
       const ahead = clamp(Math.abs(off) * 1.1, 900, 3200),
-        gx = r.x + r.ux * (p.s + ahead),
-        gz = r.z + r.uz * (p.s + ahead);
-      steer(p, Math.atan2(gx - p.x, -(gz - p.z)), dt, p.s > -1500 ? 0.12 : 0.43);
-      const D = TD - p.s;
-      pace(p, D < 3500 ? S0[0] : D < 15000 ? mix(S0[0], S0[2] * 0.78, ss(3500, 15000, D)) : S0[2] * 0.86, dt);
-      p.fl = clamp(p.fl + clamp((D < 6500 ? 1 : D < 13000 ? 0.45 : 0) - p.fl, -0.05 * dt, 0.05 * dt), 0, 1);
+        D = TD - p.s,
+        want = gy + 0.6 + Math.max(0, D) * GS;
+      steer(p, Math.atan2(q.ux * ahead + q.uz * off, -(q.uz * ahead - q.ux * off)), dt);
+      pace(p, D < 11500 ? 74 : D < 19000 ? mix(74, S0[2] * 0.88, ss(11500, 19000, D)) : S0[2] * 0.88, dt);
+      p.fl = clamp(p.fl + clamp((D < 6500 ? 1 : D < 14000 ? 0.45 : 0) - p.fl, -0.05 * dt, 0.05 * dt), 0, 1);
       p.ge = clamp(p.ge + clamp((D < 8500 ? 1 : 0) - p.ge, -0.13 * dt, 0.13 * dt), 0, 1);
-      const want = gy + Math.max(0, D) * GS,
-        flare = p.y - gy < 11 && p.s > -200;
-      climb(p, flare ? -0.75 - (p.y - gy) * 0.3 : clamp((want - p.y) * 0.25, -4, 3) - (want < GY + 1440 && D < 40000 && want < p.y + 60 ? p.v * GS : 0) + up, dt, flare ? 3 : 1.4);
-      p.pi += ((flare ? 0.085 : 0.035 + p.vs / p.v + 0.045 * (1 - p.fl * 0.4)) - p.pi) * Math.min(1, dt * 0.9);
-      p.y += p.vs * dt;
-      if (p.y <= gy + 0.02 && p.s > -100) {
-        p.y = gy;
-        p.vs = 0;
-        p.m = 'land';
-        p.t = 0;
-        /* the wheels meet the ground: a puff */
-        for (const g of p.T.gear)
-          if (g.x)
-            for (let i = 0; i < 4; i++)
-              Fx.emit?.({ p: V0.set(p.x + g.x * Math.cos(p.h) + rn(), GY + 0.4, p.z + g.x * Math.sin(p.h) + rn()), v: V1.set(p.vx * 0.15, 1.2, p.vz * 0.15), s: 0.7, gs: 3, type: 0, life: 1.6, a: 0.34, c: [0.71, 0.72, 0.74], drag: 1.4 });
-      } else if (p.y < gy) p.y = gy;
-    } else if (p.m === 'land') {
-      const r = RWY(Ft.plan.arr);
-      p.s += p.v * dt;
-      const e = r.L - 260 - p.s;
-      along(p, r, p.s);
-      p.ro *= Math.exp(-dt * 2);
-      p.pi *= Math.exp(-dt * 0.7);
-      pace(p, e < 0 ? 0 : p.t < 2 ? p.v : Math.max(9, Math.min(p.v, Math.sqrt(Math.max(0, e) * 3.2))), dt, 2.4);
-      p.t += dt;
-      p.sp = clamp(p.sp + dt, 0, 1);
-      if (p.v < 1) {
-        p.hs += dt;
-        if (p.hs > 9 && !seen(p.x, p.y, p.z)) {
-          p.w = 3;
-          p.hs = 0;
+      /* level until it meets the glide path, then down along it */
+      climb(p, clamp((want - p.y) * 0.25, -4, 0) - (want < p.y + 60 ? p.v * GS : 0) + up, dt, 1.4);
+      p.pi += (0.035 + p.vs / p.v + 0.045 * (1 - p.fl * 0.4) - p.pi) * Math.min(1, dt * 0.9);
+      p.y = Math.max(gy + 40, p.y + p.vs * dt);
+      let dh = p.h - Math.atan2(q.ux, -q.uz);
+      dh -= Math.round(dh / TAU) * TAU;
+      /* the airport takes it from here: on the line, at the right height */
+      if (p.s > -10500 && ((Math.abs(off) < 25 && Math.abs(dh) < 0.03 && Math.abs(want - p.y) < 25) || p.s > -6000)) {
+        const t = p.to;
+        if (t && t.f === p && !t.hit) {
+          p.vy = p.vs;
+          Ax.take(t, p);
         }
-      }
-    } else if (p.m === 'line') {
-      /* clear to go once nobody is on the runway or just above it */
-      const r = RWY(Ft.plan.dep);
-      if ((p.t -= dt) < 0) {
-        let ok = 1;
-        for (const o of Ft.L) if (o !== p && o.m === 'dep' && !(o.w > 0) && o.s < 4500) ok = 0;
-        if (S.alive && S.pos.y < 400) {
-          const dx = S.pos.x - r.x,
-            dz = S.pos.z - r.z,
-            s = dx * r.ux + dz * r.uz;
-          if (s > -3500 && s < r.L + 2500 && Math.abs(-dx * r.uz + dz * r.ux) < 160) ok = 0;
-        }
-        if (ok) {
-          p.m = 'dep';
-          p.t = 0;
-          p.tx = 6000 + ((p.i % 4) - 1.5) * 9000;
-          p.tz = -14000;
-          p.k = 1;
-          p.hs = 0;
-        } else p.t = 3;
+        far(p);
+        return;
       }
     } else if (p.m === 'dep') {
-      const r = RWY(Ft.plan.dep),
-        air = p.y > gy + 0.3,
+      const air = true,
         alt = p.y - gy;
-      p.s = (p.x - r.x) * r.ux + (p.z - r.z) * r.uz;
-      pace(p, alt > 450 ? S0[2] : Math.max(S0[1] * 1.12, p.v), dt, air ? 0.9 : 2.1);
-      if (!air) pace(p, S0[1] * 1.12, dt, 2.1);
+      pace(p, S0[2], dt, 0.9);
       const rot = p.v > S0[1] ? 1 : 0;
       p.pi += ((rot ? (air ? 0.06 + p.vs / Math.max(60, p.v) : 0.13) : 0) - p.pi) * Math.min(1, dt * (air ? 0.7 : 0.55));
       if (rot && p.pi > 0.07) climb(p, (p.T.k === 'biz' ? 17 : p.T.k === 'prop' ? 8 : 12) * (alt > 2400 ? clamp((3000 - alt) / 600, 0, 1) : 1) + up, dt, 2);
       p.y = Math.max(gy, p.y + p.vs * dt);
       p.ge = clamp(p.ge + clamp((alt < 35 ? 1 : 0) - p.ge, -0.12 * dt, 0.12 * dt), 0, 1);
       p.fl = clamp(p.fl + clamp((alt < 380 ? 0.45 : 0) - p.fl, -0.03 * dt, 0.03 * dt), 0, 1);
-      if (alt > 130) {
-        const [ox, oz] = Ft.plan.out;
-        if (Math.hypot(ox - p.x, oz - p.z) < 900 || p.z < oz) p.hs = 1;
-        steer(p, p.hs ? Math.atan2(p.tx - p.x, -(p.tz - p.z)) : Math.atan2(ox - p.x, -(oz - p.z)), dt);
-      }
+      if (alt > 130) steer(p, Math.atan2(p.tx - p.x, -(p.tz - p.z)), dt);
       else p.ro *= Math.exp(-dt);
-      if (Math.hypot(p.x - r.x, p.z - r.z) > 21000 && !seen(p.x, p.y, p.z)) p.w = 8 + Math.random() * 20;
+      if (Math.hypot(p.x - p.tx, p.z - p.tz) < 1500 || Math.hypot(p.x, p.z - 6000) > 26000) {
+        if (seen(p.x, p.y, p.z)) (p.tx += Math.sin(p.h) * 9000), (p.tz -= Math.cos(p.h) * 9000);
+        else return far(p);
+      }
     } else {
       let b;
       if (p.m === 'cru') {
@@ -3550,10 +3538,8 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       pace(p, S0[2] * (p.m === 'hold' ? 0.84 : p.y < 1200 ? 0.86 : 1), dt);
       p.pi += (0.03 + p.vs / p.v - p.pi) * Math.min(1, dt * 0.8);
     }
-    if (p.m !== 'land') {
-      p.x += Math.sin(p.h) * p.v * dt;
-      p.z -= Math.cos(p.h) * p.v * dt;
-    }
+    p.x += Math.sin(p.h) * p.v * dt;
+    p.z -= Math.cos(p.h) * p.v * dt;
     p.vx = Math.sin(p.h) * p.v;
     p.vz = -Math.cos(p.h) * p.v;
     p.vy = p.vs;
@@ -3858,6 +3844,7 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
   /* p where, v the speed of what struck it, a which part of it: wingL, hull, eng, ... , e how hard (1 a wing tip, 3 head-on) */
   const smash = (b, T, p, v, a, e) => {
     if (b.o) return;
+    if (b.ax) Ax.out(b);
     const air = !T.B,
       o = open(b, T, b.lv, b.sd, b.ge ?? 1, V4_.set(b.pi * 0, 0, 0)),
       own = V2.set(b.vx, b.vy, b.vz),
@@ -3984,6 +3971,16 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       n = V3(b.vx, b.vy, b.vz).sub(S.vel).normalize(),
       e = clamp(rel / 75, 0.3, 3) * (hitR.b === 'hull' && a[0] === 'f' ? 1.25 : 1);
     S.shake = 1;
+    if (b.ax && rel < 24 && b.y < GY + 9) {
+      /* a bump at walking pace on the apron: a wing tip and a lot of paperwork */
+      if (rel < 1.2) return;
+      if (a[0] === 'w' && rel > 4) S.lose(a[2] === 'L' ? 'woL' : 'woR', p, n, v);
+      S.vel.multiplyScalar(-0.12);
+      b.v = 0;
+      spark(p, v, 10, 1);
+      Snd.at?.('crunch', p, G.cam.position, 1.2, 0.9);
+      return;
+    }
     if (rel < 9) {
       /* they rub along each other and part again */
       if (a[0] === 'f') Jet.dent?.(V0.copy(p).sub(S.pos).applyQuaternion(Qi.copy(S.q).invert()), V3(0, p.y > S.pos.y ? -1 : 1, 0), 3, 0.6, 0.8);
@@ -4003,7 +4000,7 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
         S.vel.multiplyScalar(0.97);
         S.w.x += rn() * 0.1;
         S.w.y += rn() * 0.12;
-      } else S.wreckNow(p, n, S.V * clamp(rel / 160, 0.3, 1), S.gnd ? 'gnd' : 'air');
+      } else S.wreckNow(p, n, S.V * clamp(rel / 160, 0.3, 1), S.gnd || b.y < GY + 9 ? 'gnd' : 'air');
     } else {
       S.lose(a, p, n, v);
       /* a large one takes the inner wing as well, and the blow is felt all through */
@@ -4013,26 +4010,27 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       S.vel.z += (b.vz - v.z) * m * 0.12;
       if (a[0] === 'w') {
         S.w.y += (a[2] === 'L' ? 1 : -1) * clamp(rel * 0.0012, 0.03, 0.35);
-        if (a[1] === 'i' && rel > 110 && hitR.b === 'hull') S.wreckNow(p, n, S.V * 0.5, 'air');
+        if (a[1] === 'i' && rel > 110 && hitR.b === 'hull') S.wreckNow(p, n, S.V * 0.5, S.gnd || b.y < GY + 9 ? 'gnd' : 'air');
       }
     }
   };
   /* everybody who is close enough to matter */
+  const close = (p, dt) => {
+    const dx = p.x - S.pos.x,
+      dy = p.y - S.pos.y,
+      dz = p.z - S.pos.z,
+      d = dx * dx + dy * dy + dz * dz;
+    if (d < 9e5) Ft.kit(p.T); /* get its pieces ready */
+    if (d > 7000 || (Ft.re && Ft.re.b !== p) || !meet(p.T, p.x, p.y, p.z, p.vx, p.vy, p.vz, p.q, dt)) return;
+    struck(p, p.T, dt);
+  };
   Ft.plane = (dt) => {
     if (!S.alive || S.wreck) return;
-    for (const p of Ft.L) {
-      if (p.w > 0 || p.o || !p.vis) continue;
-      const dx = p.x - S.pos.x,
-        dy = p.y - S.pos.y,
-        dz = p.z - S.pos.z,
-        d = dx * dx + dy * dy + dz * dz;
-      if (d < 9e5) Ft.kit(p.T); /* get its pieces ready */
-      if (d > 7000 || (Ft.re && Ft.re.b !== p)) continue;
-      if (meet(p.T, p.x, p.y, p.z, p.vx, p.vy, p.vz, p.q, dt)) {
-        struck(p, p.T, dt);
-        if (!S.alive) return;
-      }
-    }
+    for (const p of Ft.L) if (!(p.w > 0) && !p.o && p.vis && S.alive) close(p, dt);
+    for (const p of Ax.P || []) if (p.on && !p.hit && !p.o && S.alive) close(p, dt);
+    /* those at the gates */
+    if (S.pos.y < GY + 60) for (const p of Ax.planes) if (p.on && !p.o && S.alive) close(p, dt);
+    if (!S.alive) return;
     for (const h of Ft.H) {
       if (!h.on || h.fall || h.o) continue;
       const d = (h.x - S.pos.x) ** 2 + (h.y - S.pos.y) ** 2 + (h.z - S.pos.z) ** 2;
@@ -4059,6 +4057,9 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
   Ft.again = (t) => {
     const r = Ft.rec;
     Ft.re = null;
+    /* the pieces are gone already (Br.reset): whoever they belonged to is whole again or called anew */
+    Ax.mend?.(r?.b);
+    for (const p of Ft.L) if (p.o && p !== r?.b) p.m === 'dep' || p.m === 'app' || p.m === 'free' ? far(p) : ((p.o = null), (p.w = 5));
     if (!r || Math.abs(r.t - (S.hitT ?? -99)) > 12) return;
     const b = r.b;
     if (b.o) Br.drop(b.o);
@@ -4085,6 +4086,17 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       }
       return;
     }
+    if (p.li === 1) {
+      /* rolling: beacon, wing tips, the lamp on the nose leg */
+      const w = T.wing[T.wing.length - 3];
+      if (d > 7000) return;
+      at(0, T.D * 0.52, 0, cR, 45, 1, 2, p.sd);
+      at(0, T.gy + 1.6, T.gear[0].z - 0.4, cW, 26, 0.8, 0, 0);
+      if (d > 3000) return;
+      at(-w[0], w[1] + 0.1, w[2] + 0.4, cR, 8, 0.5, 0, 0);
+      at(w[0], w[1] + 0.1, w[2] + 0.4, cG, 8, 0.5, 0, 0);
+      return;
+    }
     const w = T.wing[T.wing.length - 3],
       top = T.k === 'jumbo' ? 3.4 : T.D * 0.52;
     if (d < 14000) at(0, tw ? -T.D * 0.55 : top, 0, cR, 45, 1, 2, p.sd);
@@ -4108,22 +4120,11 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
   const cR = [1, 0.05, 0.03],
     cG = [0.05, 1, 0.25],
     cW = [1, 0.95, 0.85];
-  Ft.pm = { count: 0, instanceMatrix: { array: new Float32Array(16 * (NA + 4)) } };
-  Ft.parked = [];
-  /* aircraft standing at the gates: [{ x, z, a (as in Pl.stands), t: type 0..4, lv: airline 0..5 }] */
-  Ft.park = (L) => {
-    Ft.parked = L.map((s, i) => {
-      const T = TY[s.t ?? i % 3];
-      return { T, x: s.x, y: (s.y ?? GY) - T.gy, z: s.z, lv: s.lv ?? i % 6, sd: (i * 0.29) % 1, q: new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), -(s.a || 0)) };
-    });
-  };
   let t0 = 1;
   Ft.step = (dt, lit = () => {}) => {
     const c = G.cam.position,
       nt = G.u.uNt.value;
     Ft.clear();
-    let pn = 0;
-    const M = Ft.pm.instanceMatrix.array;
     if (Ft.re) {
       /* played again: straight to where they met */
       const r = Ft.re,
@@ -4146,10 +4147,11 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
         if (G.t - p.o.born > 75 && !seen(p.o.cx, p.o.cy, p.o.cz)) {
           Br.drop(p.o);
           p.o = null;
-          p.w = 5;
+          p.i < 9 ? far(p) : (p.w = 5);
         }
         continue;
       }
+      if (p.m === 'free') continue;
       if (p.w > 0) {
         p.w -= dt;
         if (p.w <= 0) spawn(p, 0);
@@ -4158,25 +4160,35 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       if (dt > 0 && !(Ft.re && Ft.re.b === p)) fly(p, dt);
       if (p.w > 0) continue;
       p.a = p.h;
-      p.k = p.m === 'dep' || p.m === 'line' ? 1 : 0;
-      p.u = p.s;
       const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
-      if (pn < NA) {
-        M[pn * 16 + 12] = p.x;
-        M[pn * 16 + 13] = p.y;
-        M[pn++ * 16 + 14] = p.z;
-      }
       if (d > 30000) continue;
       Ft.show(p.T, d < 60 + p.T.L * 13, p.x, p.y, p.z, p.q, p.lv, p.sd, p.fl, p.ge, (G.t * (p.v < 5 ? 14 : 23) + p.i) % TAU);
       if (p.T.props && d < 2500) discs(p.T, p.x, p.y, p.z, p.q, 1);
       if (p.y < GY + 420 && d < 5000) shadow(p.T, p.x, p.y, p.z, p.q, City.cls(p.x, p.z) === 0 ? 0 : GY);
       lamps(p, d, nt, lit, c.y < p.y);
     }
-    Ft.pm.count = pn;
-    for (const p of Ft.parked) {
+    /* the airport's: rolling, landing, leaving, and at the gates */
+    for (const p of Ax.P || []) {
+      if (p.o) {
+        if (G.t - p.o.born > 75 && !seen(p.o.cx, p.o.cy, p.o.cz)) {
+          Br.drop(p.o);
+          p.o = null;
+          Ax.back(p);
+        }
+        continue;
+      }
+      if (!p.on || p.hit) continue;
+      const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
+      Ft.show(p.T, d < 60 + p.T.L * 11, p.x, p.y, p.z, p.q, p.lv, p.sd, p.fl, p.ge, p.li ? (G.t * (p.v < 20 ? 9 : 23) + p.i) % TAU : p.sd);
+      if (p.y < GY + 420 && d < 5000) shadow(p.T, p.x, p.y, p.z, p.q, GY);
+      if (p.li) lamps(p, d, nt, lit, c.y < p.y);
+    }
+    for (const p of Ax.planes) {
+      if (p.o || !p.on) continue;
       const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
       if (d > 9000) continue;
-      Ft.show(p.T, d < 60 + p.T.L * 9, p.x, p.y, p.z, p.q, p.lv, p.sd, 0, 1, p.sd);
+      Ft.show(p.T, d < 60 + p.T.L * 6, p.x, p.y, p.z, p.q, p.lv, p.sd, 0, 1, p.sd);
+      if (p.T.props && d < 700) discs(p.T, p.x, p.y, p.z, p.q, 0);
       if (d < 3000) shadow(p.T, p.x, p.y, p.z, p.q, GY);
     }
     for (const h of Ft.H) {
@@ -4245,5 +4257,4 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
   };
   Lv.P = Ft.L;
   Lv.H = Ft.H;
-  Lv.pm = Ft.pm;
 }

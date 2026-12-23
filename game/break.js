@@ -3158,6 +3158,10 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
  if(gl>.01){vec3 R=reflect(V,n);float nv=max(dot(-V,n),0.);vec3 F0=mix(vec3(.04),a,mt),F=F0+(max(vec3(1.-ro*.7),F0)-F0)*pow(1.-nv,5.);R=normalize(mix(R,n,ro*ro*.55));
   vec3 sk=skyL(vec3(R.x,max(R.y,.012),R.z)),e=mix(bounce()*1.1+uAmb*.06,sk,smoothstep(-.03-.6*ro,.03+.6*ro,R.y))*mix(ao,1.,.25);c=c*(1.-F*gl*(1.-mt))+e*F*gl;
   float s=max(dot(reflect(V,n),uSun),0.),pw=min(2./(ro*ro*ro*ro+1e-4),2600.);c+=uSunC*sv*F*gl*pow(s,pw)*(pw+2.)*.13;}
+
+#ifdef PAINT
+ em+=apron(a,n);
+#endif
  /* lit from its foot at night */if(uFl.w>0.)em+=a*uFl.rgb*uNt*uNt*(.35+.65*exp(-max(vP.y-uFl.w,0.)*.03))*(.6-.4*n.y)*ao*(1.-vK.w);
  gl_FragColor=vec4(aerial(c+em,uCam,vP),1.);}`;
   const DP = '#include <packing>\nvoid main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}';
