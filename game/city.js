@@ -300,12 +300,20 @@ void main(){
   float lo=smoothstep(5.,14.,px);
   a=cl>4.5?mix(vec3(.31,.3,.285),vec3(.2,.2,.2),mid):vec3(.27,.265,.24);
   if(cl<1.5||cl>4.5){ /* what lies between the houses: car parks, paving, gravel, small gardens, plain concrete */
-   vec2 cs=vec2(23.,17.),gc=floor(l/cs),gf=(fract(l/cs)-.5)*cs;float gh=h1(gc+r*91.),gb=min(11.5-abs(gf.x),8.5-abs(gf.y)),n1=FB(p,.31),n2=VN(p,2.1);vec3 k;
-   if(gh<.24){k=vec3(.125,.127,.132)*(.75+.5*n1);float ro=abs(abs(gf.y)-5.7);k=mix(k,vec3(.5),bx(fract(gf.x/2.6)*2.6-1.3,.06,px)*step(ro,2.5)*.8);k=mix(k,vec3(.5),bx(ro-2.5,.05,px)*step(5.7,abs(gf.y))*.7);k*=1.-.45*smoothstep(.62,.8,FB(p+31.,.6))*step(ro,2.5);k=mix(k,vec3(.42,.41,.39),bx(ro-1.75,.09,px)*step(5.7,abs(gf.y))*bx(fract(gf.x/2.6+.5)*2.6-1.3,.85,px));}
-   else if(gh<.42){vec2 t=l/.62;float row=floor(t.y);t.x+=.5*mod(row,2.);float h=h1(vec2(floor(t.x),row)),fd=smoothstep(.35,.1,px);k=mix(vec3(.4,.33,.265),vec3(.41,.4,.38),step(.5,fract(gh*37.)));k*=1.+fd*((h-.5)*.24-.32*clamp(bx(fract(t.x)-.5,.47,px*1.6)<.99?1.-bx(fract(t.x)-.5,.47,px*1.6):0.,0.,1.)-.32*(1.-bx(fract(t.y)-.5,.47,px*1.6)));k*=.8+.4*n1;}
-   else if(gh<.5){k=mix(vec3(.24,.215,.17),vec3(.4,.37,.3),n1)*(.72+.56*n2);k=mix(k,vec3(.105,.16,.045),smoothstep(.52,.64,FB(p+77.,.14)));}
-   else if(gh<.88){float g1=smoothstep(.7,1.,gb+(n1-.5)*.12*step(px,.5));k=mix(vec3(.44,.425,.39),mix(vec3(.075,.135,.028),vec3(.155,.215,.055),mid)*(.6+.5*n1+.3*n2),g1);if(gh>.74)k=mix(k,mix(vec3(.045,.095,.025),vec3(.085,.155,.04),n2),smoothstep(1.,1.3,gb)*(1.-smoothstep(2.,2.3,gb)));}
-   else{k=vec3(.35,.342,.318)*(.74+.5*n1);float j=max(bx(abs(fract(l.x/3.6)-.5)*3.6-1.8,.025,px),bx(abs(fract(l.y/3.6)-.5)*3.6-1.8,.025,px));k*=1.-.5*j;k*=1.-.35*smoothstep(.6,.8,FB(p+13.,.23));}
+   /* every block has one kind of ground: a lawn with a winding path, a paved square with beds, or a car park */
+   vec2 cs=vec2(23.,17.),gc=floor(l/cs),gf=(fract(l/cs)-.5)*cs;float gh=h1(gc+r*91.),n1=FB(p,.31),n2=VN(p,2.1);vec3 k;vec2 b0=floor(vec2(l.x/bw,l.y/bd));float bh=h1(b0+floor(r*613.)),bl=h1(b0*1.7+floor(r*419.));
+   if(gh<.32&&bh<.3){k=vec3(.125,.127,.132)*(.75+.5*n1);float ro=abs(abs(gf.y)-5.7);k=mix(k,vec3(.5),bx(fract(gf.x/2.6)*2.6-1.3,.06,px)*step(ro,2.5)*.8);k=mix(k,vec3(.5),bx(ro-2.5,.05,px)*step(5.7,abs(gf.y))*.7);k*=1.-.45*smoothstep(.62,.8,FB(p+31.,.6))*step(ro,2.5);k=mix(k,vec3(.42,.41,.39),bx(ro-1.75,.09,px)*step(5.7,abs(gf.y))*bx(fract(gf.x/2.6+.5)*2.6-1.3,.85,px));}
+   else{
+    /* grass as in the parks, a gravel or stone path that wanders through it, planting beds in soft shapes */
+    vec3 gr=mix(vec3(.062,.112,.025),vec3(.13,.185,.05),mid)*(.62+.5*n1+.26*n2);gr=mix(gr,vec3(.18,.19,.075),smoothstep(.55,.78,FB(p,.021))*.45);
+    float wv=abs(FB(p+vec2(r*900.,b0.x*37.),.017)-.5),pw=1.-smoothstep(.021,.021+max(.003,px*.004),wv+(n1-.5)*.002);vec3 pc=bl<.5?mix(vec3(.36,.31,.235),vec3(.45,.4,.31),n1):mix(vec3(.4,.39,.36),vec3(.47,.455,.42),n1)*(1.-.22*max(bx(abs(fract(p.x/1.2)-.5)*1.2-.6,.02,px),bx(abs(fract(p.y/1.2)-.5)*1.2-.6,.02,px)));
+    float bd2=smoothstep(.6,.625,FB(p+57.,.032));vec3 bed=mix(vec3(.04,.075,.02),vec3(.095,.15,.04),n2);bed=mix(bed,(.5+.5*cos(6.28318*(floor(bl*7.)/7.+vec3(.02,.33,.67))))*.42,smoothstep(.56,.7,VN(p,1.7))*.55*step(.35,bl));gr=mix(gr,bed,bd2*(1.-pw));
+    vec3 lw=mix(gr,pc,pw);
+    /* paved squares: large light slabs in bands, with round beds of grass */
+    vec2 t=l/vec2(1.8,.9);float row=floor(t.y);t.x+=.5*mod(row,2.);float h=h1(vec2(floor(t.x),row)),fd=smoothstep(.5,.12,px);vec3 pv=mix(mix(vec3(.43,.41,.375),vec3(.37,.375,.38),step(.5,bl)),vec3(.3,.285,.265),smoothstep(.4,.42,abs(fract(l.x/13.+.25)-.5))*.55);pv*=(.86+.26*n1)*(1.+fd*((h-.5)*.16-.3*max(bx(abs(fract(t.x)-.5)*1.8-.9,.012,px),bx(abs(fract(t.y)-.5)*.9-.45,.012,px))));
+    float rb=length((fract(l/vec2(26.,22.))-.5)*vec2(26.,22.))-5.2;pv=mix(pv,vec3(.5,.49,.46),smoothstep(.5+px,.5,abs(rb)));pv=mix(pv,gr,smoothstep(.1,-.1-px,rb));
+    k=mix(lw,pv,step(.72,bh));
+   }
    a=mix(k,a,lo*.4);}
   float road=1.-smoothstep(4.1,4.1+px,lr);vec3 ra=vec3(.13,.13,.132)*(.85+.3*mid);if(px<1.2){float ln=rd.x<rd.y?l.y:l.x;ra=mix(ra,vec3(.5),bx(lr-3.65,.06,px)*.55);ra=mix(ra,vec3(.4,.4,.38),step(abs(max(rd.x,rd.y)-4.6),1.1)*step(.5,fract(ln*0.+lr*1.1))*.5*smoothstep(1.2,.4,px));}
   vec2 bi=floor(g);
