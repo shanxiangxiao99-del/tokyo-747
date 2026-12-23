@@ -443,6 +443,32 @@ const Pit = {};
       }, 48, 1, I.dial, uv));
       Kt.l = 0;
     }
+    /* the card that says how far the compass is out, on the post below it */
+    {
+      const p = new Kt.Pic(62, 48, 5);
+      Kt.clip(p, (g) => {
+        p.flood('#e4dfcd', 0.5, 0.5);
+        const C = { c: '#25221d', w: 14 };
+        Kt.word(g, 'COMPASS CORRECTION', 31, 5, 2.7, C);
+        g.strokeStyle = '#25221d';
+        g.lineWidth = 0.3;
+        for (let i = 0; i < 7; i++) {
+          g.beginPath();
+          g.moveTo(3, 9 + i * 6);
+          g.lineTo(59, 9 + i * 6);
+          g.stroke();
+        }
+        for (const x of [3, 17, 31, 45, 59]) {
+          g.beginPath();
+          g.moveTo(x, 9);
+          g.lineTo(x, 45);
+          g.stroke();
+        }
+        ['FOR', 'STEER', 'FOR', 'STEER'].forEach((s, i) => Kt.word(g, s, 10 + i * 14, 12, 2.3, C));
+        ['N', '001', 'S', '181', '030', '030', '210', '209', '060', '058', '240', '241', 'E', '089', 'W', '271', '120', '121', '300', '299'].forEach((s, i) => Kt.word(g, s, 10 + (i % 4) * 14, 18 + ((i / 4) | 0) * 6, 2.8, i % 2 ? { c: '#24408c', w: 13 } : C));
+      });
+      Kt.plate(at(X, 0.1915, -1.1345, 0.565), -0.031, -0.024, 0.031, 0.024, 0, 0.0016, { ...I.pap, c: [1, 1, 1] }, p.uv(), 0.0004, 0, I.pap);
+    }
     /* ---------- light ---------- */
     const hemi = (Pit.hemi = new THREE.HemisphereLight('#fff', '#888', 1)),
       sun = (Pit.sun = new THREE.DirectionalLight('#fff', 1));

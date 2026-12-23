@@ -569,9 +569,9 @@
       };
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
-        const v = nz(i, j, 6, 1) * 0.5 + nz(i, j, 14, 2) * 0.27 + nz(i, j, 40, 3) * 0.15 + nz(i * 0.45, j, 90, 4) * 0.12,
+        const v = nz(i, j, 9, 1) * 0.5 + nz(i, j, 22, 2) * 0.27 + nz(i, j, 60, 3) * 0.15 + nz(i, j, 128, 4) * 0.1,
           o = (j * n + i) * 4,
-          q = v > 0.735 ? [235, 30, 22, 255] : v > 0.67 ? [240, 208, 30, 255] : v > 0.575 ? [22, 200, 58, 255] : [0, 0, 0, 0];
+          q = v > 0.72 ? [235, 30, 22, 255] : v > 0.655 ? [240, 208, 30, 255] : v > 0.555 ? [22, 200, 58, 255] : [0, 0, 0, 0];
         im.data.set(q, o);
       }
     g.putImageData(im, 0, 0);
@@ -592,16 +592,17 @@
     g.drawImage(Pit.base, (HX - D.x) / mpp, (HX - D.z) / mpp, 1024 * s, 1024 * s);
     if (typeof Rn !== 'undefined' && Rn.on) {
       Pit.wx ??= wxr();
-      const q = 9000 / mpp,
-        o = (G.t * 6) % 9000;
+      const L = 26000,
+        q = L / mpp,
+        o = (G.t * 6) % L;
       g.imageSmoothingEnabled = !1;
       g.globalAlpha = 0.9;
-      for (let j = -3; j < 3; j++)
-        for (let i = -3; i < 3; i++) {
-          const x = (Math.floor(D.x / 9000) + i) * 9000 + o,
-            z = (Math.floor(D.z / 9000) + j) * 9000,
+      for (let j = -1; j < 2; j++)
+        for (let i = -2; i < 2; i++) {
+          const x = (Math.floor(D.x / L) + i) * L + o,
+            z = (Math.floor(D.z / L) + j) * L,
             [a, b] = P(x, z);
-          if (Math.hypot(a + q / 2, b + q / 2) < r + q) g.drawImage(Pit.wx, a, b, q, q);
+          g.drawImage(Pit.wx, a, b, q, q);
         }
       g.globalAlpha = 1;
       g.imageSmoothingEnabled = !0;
