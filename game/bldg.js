@@ -2,9 +2,9 @@
    those blocks open into the real thing: floor slabs, wall panels with windows, columns, partitions and a furnished office. */
 const Bd = { L: [], busy: 0, fires: [] };
 {
-  const MAXP = G.level > 1 ? 30000 : G.level ? 15000 : 6000,
+  const MAXP = G.level > 1 ? 56000 : G.level ? 15000 : 6000,
     LIM = G.level > 1 ? 440 : G.level ? 260 : 110,
-    ACT0 = G.level > 1 ? 6000 : G.level ? 3400 : 1500,
+    ACT0 = G.level > 1 ? 8500 : G.level ? 3400 : 1500,
     rn = () => Math.random() - 0.5,
     { VCOM, bfs } = City.shaders;
   const X = new Float32Array(MAXP * 3),
@@ -76,7 +76,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
  /* shared corners get the same offset, so neighbours fit until they are pulled apart */
  vec3 k=floor((slab?vec3(h0.x,7.,h0.z):wal?(fx?vec3(3.,h0.y,h0.z):vec3(h0.x,h0.y,3.)):h0)*8.+.5);vec3 r=vec3(h1(k.xy+k.z*7.3+sd),h1(k.yz+k.x*5.1+sd+9.),h1(k.zx+k.y*3.7+sd+21.))-.5;
  float ex=step(iA.z*.5-.02,abs(h0.x)),ez=step(iA.w*.5-.02,abs(h0.z)),ey=max(step(h0.y,.02),step(iB.x-.02,h0.y));
- if(ty<1.5)hj+=r*vec3(z.x*.62*(1.-ex),min(z.y,iC.w)*.5*(1.-ey),z.z*.62*(1.-ez));
+ if(ty<1.5){float q=ty<.5?.2:1.;hj+=r*vec3(z.x*.62*(1.-ex)*q,min(z.y,iC.w)*.5*(1.-ey)*(ty<.5?0.:1.),z.z*.62*(1.-ez)*q);}
  else if(slab)hj+=r*vec3(z.x*.6*(1.-ex),0.,z.z*.6*(1.-ez));
  else if(wal)hj+=r*(fx?vec3(0.,z.y*.34*(1.-ey),z.z*.5*(1.-ez)):vec3(z.x*.5*(1.-ex),z.y*.34*(1.-ey),0.));
 #ifdef HOUSE
@@ -167,7 +167,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       g.instanceCount = 0;
       const m = new THREE.Mesh(
         g,
-        G.mat(vs.replace('if(z.x<=0.)', house ? 'if(z.x<=0.||iB.w>.5)' : 'if(z.x<=0.||iB.w<.5)'), fs, {
+        G.mat(vs.replace('if(z.x<=0.||', house ? 'if(z.x<=0.||iB.w>.5||' : 'if(z.x<=0.||iB.w<.5||'), fs, {
           d: { PIECE: 1, ...(house ? { HOUSE: 1 } : G.level ? { TRACE: G.level > 1 ? 12 : 8 } : {}) },
           u: { uNeon: City.NEONu },
         }),
@@ -367,7 +367,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     const nf = Math.max(1, Math.round(B.h / fh)),
       hy = (at?.y ?? y0) - y0,
       ys = [0],
-      cap = nx * nz * nf > 1400 ? 4 : nx * nz * nf > 600 ? 2 : grp?.length > 8 ? (nf < 4 ? nf : 2) : 1;
+      cap = nx * nz * nf > (Bd.fine ? 5200 : 1400) ? 4 : nx * nz * nf > (Bd.fine ? 2600 : 600) ? 2 : grp?.length > 8 ? (nf < 4 ? nf : 2) : 1;
     let f = 0;
     while (f < nf) {
       const s =
@@ -536,7 +536,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       for (const B of l) {
         if (!B.left) continue;
         const c = at(B, x, y, z);
-        if (c >= 0 && B.cs[c]) {
+        if (c >= 0 && B.cs[c] && !B.F?.mv[c]) {
           hc.B = B;
           hc.c = c;
           return hc;
@@ -562,7 +562,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         const i = Math.min(B.nx - 1, ((u / B.w + 0.5) * B.nx) | 0),
           l = Math.min(B.nz - 1, ((v / B.d + 0.5) * B.nz) | 0);
         for (let j = B.ny - 1; j >= 0; j--)
-          if (B.cs[(j * B.nz + l) * B.nx + i]) {
+          if (B.cs[(j * B.nz + l) * B.nx + i] && !B.F?.mv[(j * B.nz + l) * B.nx + i]) {
             h = Math.max(h, B.y0 + B.ys[j + 1]);
             break;
           }
@@ -904,6 +904,18 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     const c = G.cam.position;
     return Math.hypot(x - c.x, y - c.y, z - c.z);
   };
+  const powder = (n, sp) => {
+    const o = n * 3,
+      p = { x: X[o], y: X[o + 1], z: X[o + 2] },
+      v = { x: V[o], y: V[o + 1], z: V[o + 2] },
+      r = H[o] * 2,
+      q = clamp((H[o] * H[o + 1] * H[o + 2]) / 18, 0.4, 3);
+    Gt.burst('chunk', p, v, 70 * q, sp + 2, { r });
+    Gt.burst('plate', p, v, 40 * q, sp + 2, { r });
+    Gt.burst('bar', p, v, 5 * q, sp + 1, { r });
+    heap(p.x, p.z, 1, H[o] * H[o + 1] * H[o + 2] * 0.9, 15);
+    kill(n);
+  };
   Bd.burst = (n, sp = 3, lite = !0) => {
     if (ST[n] !== 2 || TY[n] !== 0) return;
     const ow = OWN[n];
@@ -913,7 +925,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       o = n * 3,
       far = Bd.near(X[o], X[o + 1], X[o + 2]),
       ld = act.length / Bd.act;
-    if (ld > 1 || (ld > 0.55 && far > 260) || far > 520) return;
+    if (ld > 1 || (ld > 0.7 && far > 420) || far > 900) {
+      powder(n, sp);
+      return;
+    }
     if (ld > 0.6 || far > 200) lite = !0;
     if (c < 0 || !fine(B) || B.st > 6.5 || roomLeft() < 300) {
       Bd.split(n, sp);
@@ -1345,7 +1360,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         }
         return !0;
       }
+      Bd.fine = 1;
       Bd.smash(h.b, p);
+      Bd.fine = 0;
       w = Bd.where(p.x, p.y, p.z);
       if (!w) return !1;
     }
@@ -1372,6 +1389,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       if (!got) return !1;
       around(B, c);
       B.chk = 1;
+      Fw.push(B, p, dv, got);
       B.hitV = Math.max(B.hitV || 0, sp);
       /* the momentum of what is carried along comes out of the whole aircraft behind this point: a jumbo at speed goes in one side and out of the other */
       const M = Wr.asm(b),
@@ -1493,6 +1511,17 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   };
   const check = (B) => {
     B.chk = 0;
+    if (Fw.can(B)) {
+      if (!B.left) return;
+      for (let c = 0; c < B.cs.length; c++) if (B.cs[c] === 2 && !alive(B, c)) shed(B, c);
+      let k = B.left;
+      for (const E of B.el.values()) k += E.e.length * 1e-4;
+      if (k !== B.wl) {
+        B.wl = k;
+        if (B.left < B.n0 || B.F) Fw.touch(B);
+      }
+      return;
+    }
     if (B.nosup) {
       B.nosup = 0;
       fall(B, 0, sv0.u * 2, sv0.v * 2);
@@ -2485,15 +2514,16 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
     /* aim for a steady frame: fewer moving pieces when it runs slowly */ const fdt = G.rdt || 0.016;
     Bd.act = clamp(Bd.act * (fdt > 0.026 ? 0.985 : fdt < 0.019 ? 1.01 : 1), ACT0 * 0.3, ACT0);
-    Bd.shm = Bd.act * 1.6;
+    Bd.shm = Math.min(9500, Bd.act * 1.6);
     fc++;
     const cp = G.cam.position,
       n = Math.max(1, Math.ceil(dt / 0.034)),
       h = dt / n;
+    Fw.step(dt);
     for (let s = 0; s < n; s++) {
       for (const w of Bd.waves) waveStep(w, h);
       if (Bd.waves.length) Bd.waves = Bd.waves.filter((w) => w.f < w.r || !w.gl);
-      for (const B of Bd.L) for (const F of B.falls) if (!F.done) fallStep(F, h);
+      for (const B of Bd.L) for (const F of B.falls) if (!F.done && !F.fw) fallStep(F, h);
       for (let i = act.length - 1; i >= 0; i--) {
         const k = act[i];
         if (k === undefined) continue;
@@ -2534,6 +2564,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         const B = Bd.L[i];
         if (
           B.on &&
+          !B.F &&
           B.left &&
           B.s0 &&
           !B.falls.length &&
@@ -2612,7 +2643,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         for (let i = 0; i < B.nx; i++) {
           let t = 0;
           for (let j = B.ny - 1; j >= 0; j--)
-            if (B.cs[(j * B.nz + l) * B.nx + i]) {
+            if (B.cs[(j * B.nz + l) * B.nx + i] && !B.F?.mv[(j * B.nz + l) * B.nx + i]) {
               t = B.ys[j + 1];
               break;
             }
@@ -2629,7 +2660,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.hA.needsUpdate = Bd.hB.needsUpdate = Bd.hY.needsUpdate = !0;
     Fx.rebake?.(x0, z0, x1, z1);
   };
+  Bd.I = { X, V, Q, W, H, ST, TY, MS, OWN, act, kill, loosen, spill, mid, mCell, layer, wake, heap, crush, shed, around, LIM };
   Bd.reset = () => {
+    Fw.reset();
     hung.clear();
     hq = null;
     Bd.wk.clear();

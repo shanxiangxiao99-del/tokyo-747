@@ -129,6 +129,7 @@
       ice: '已暂停，声音也停了。按 P 或空格继续',
       resume: '继续',
       again: '再来一次',
+      dgb: '诊断 Z',
       escT: '先停一下',
       escP: '游戏已经暂停。要退出这一局吗？',
       escGo: '继续玩',
@@ -308,6 +309,7 @@
       ice: 'Paused, sound off. P or space goes on',
       resume: 'Resume',
       again: 'Fly again',
+      dgb: 'Report Z',
       escT: 'Hold on',
       escP: 'The game is paused. Leave this flight?',
       escGo: 'Keep playing',
@@ -602,6 +604,7 @@
   ];
   const VREF = 148;
   const begin = (g) => {
+    Dg.ev('开始 ' + g);
     Fx.heal();
     if (!isFinite(acS)) acS = 0;
     if (!isFinite(sq)) sq = 0;
@@ -777,7 +780,8 @@
       h.classList.toggle('on', on);
       $('ice').hidden = !froze;
       $('ice').textContent = L().ice;
-      $('vol').hidden = h.hidden;
+      $('vol').hidden = $('dgb').hidden = h.hidden;
+      $('dgb').textContent = L().dgb;
     }
     document.body.style.cursor = mode === 'fly' && hide ? 'none' : '';
   };
@@ -892,6 +896,35 @@
     show();
   };
   const hist = [];
+  /* what the diagnosis key (diag.js) needs to see */
+  G.diag = () => ({
+    ok: mode !== 'load',
+    ver: '版本 23',
+    q: ['快', '高', '极致'][G.level],
+    gpu: (pfText(), gpuN),
+    scl,
+    pf: pfOn ? PF.txt : '',
+    game,
+    mode: mode + (froze ? ' 停' : '') + (rep ? ' 重播' : ''),
+    ts,
+    view: Wk.on ? '客舱' : Eye.on ? '机长重播' : Dir.on ? (Dir.tr ? ['', '楼里', '街上', '楼顶'][Dir.i] || '架子' : '环绕 ' + (ANG[angI] || '自由') + ' 半径' + Math.round(Orb.R)) : S.wreck ? '撞后自动' : '飞行' + camI,
+    snap: S.snap ? ['p', 'v', 'q'].map((k) => k + ' ' + (S.snap[k]?.toArray?.() || [].concat(S.snap[k] || [])).map((v) => Math.round(v * 1e4) / 1e4).join(',')).join(' ') + ' ' + Object.entries(S.snap.k).map(([a, b]) => a + '=' + Math.round(b * 1e3) / 1e3).join(' ') : '',
+    crash: S.wreck ? '机体块 ' + Wr.B.filter((b) => b.on).length : '',
+    canvas: R.domElement,
+    shoot() {
+      cut = !0;
+      render(0);
+    },
+    under,
+    hold(v) {
+      if (v) {
+        if (mode === 'menu' || still()) return !1;
+        freeze(!0);
+        return !0;
+      }
+      freeze(!1);
+    },
+  });
   Sk.toast = (s) => toast(s, 2);
   Sk.finish = () => {
     const R = Sk.race,
@@ -991,6 +1024,7 @@
     cam.position.set(p.x + Math.cos(v.a) * v.r, v.y, p.z + Math.sin(v.a) * v.r);
   };
   G.onWreck = (why) => {
+    Dg.ev('撞 ' + why);
     const inn = Eye.on || (camI === 1 && !rep && game !== 'test');
     Sk.hide();
     crashT = 0;
@@ -1858,7 +1892,7 @@
       sh = Bl.shake || 0;
     S.basis();
     c.up.set(0, 1, 0);
-    if (!(Dir.on && !Dir.tr) && G.u.uSee.value.w) G.u.uSee.value.w = 0;
+    if (!(Dir.on && !Dir.tr) && !G.fix && G.u.uSee.value.w) G.u.uSee.value.w = 0;
     if (Dir.on && !G.fix) {
       if (dirOK()) {
         dirCam(dt);
@@ -2195,6 +2229,7 @@
     };
   let angI = -1;
   const angle = (i) => {
+    Dg.ev('镜头 ' + ANG[i]);
     const n = ANG[i],
       O = Orb;
     if (n === 'cabin') {
@@ -3101,6 +3136,10 @@
     $('replay').blur();
     again2();
   };
+  $('dgb').onclick = () => {
+    $('dgb').blur();
+    Dg.open(!0);
+  };
   $('hold').onclick = () => {
     $('hold').blur();
     stopGo();
@@ -3904,6 +3943,7 @@
   const frame = (now) => {
     if (gone) return;
     G.now = now;
+    if (last && !froze) Dg.frame((now - last) / 1000);
     if (pfOn && last) pfStep(now - last);
     requestAnimationFrame(frame);
     if (okT < 25 && (okT += 0.016) >= 25) G.save('tk-lost', 0);

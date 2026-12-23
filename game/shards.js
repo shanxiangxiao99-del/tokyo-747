@@ -927,7 +927,7 @@ const Sh = { k: {}, L: [] };
         const b = L[i];
         if (b.z0 > 1) {
           /* lies on a floor or a roof: is that still there? */
-          if (b.el && b.z0 === 2 && ((i + fr) & (wk && near(b) ? 3 : 63)) === 0 && !held(b)) {
+          if (b.el && b.z0 === 2 && ((i + fr) & (wk && near(b) ? 3 : 15)) === 0 && !held(b)) {
             b.z0 = b.el = 0;
             b.t = 0;
             b.fl = -99;

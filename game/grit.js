@@ -3,8 +3,8 @@
    so they cost almost nothing while they fly and may lie about for good. */
 const Gt = { n: 0 };
 {
-  const N = G.level > 1 ? 64000 : G.level ? 28000 : 7000,
-    FR = G.level > 1 ? 5200 : G.level ? 2600 : 700 /* thrown per picture at most */,
+  const N = G.level > 1 ? 170000 : G.level ? 28000 : 7000,
+    FR = G.level > 1 ? 15000 : G.level ? 2600 : 700 /* thrown per picture at most */,
     A = new Float32Array(N * 4),
     B = new Float32Array(N * 4),
     C = new Float32Array(N * 4),
@@ -27,6 +27,10 @@ const Gt = { n: 0 };
     wood: [5, 17, 0.08, 2.4],
     leaf: [6, 3.2, 0.06, 1.4],
     brick: [7, 30, 0.06, 2.6],
+    /* what a building leaves: lumps, broken pieces of floor, reinforcing bars */
+    chunk: [8, 42, 0.14, 4.6],
+    plate: [9, 30, 0.24, 4.2],
+    bar: [10, 26, 0.3, 2.4],
   };
   Gt.init = () => {
     g = new THREE.InstancedBufferGeometry();
@@ -59,7 +63,7 @@ void main(){
  vec3 v=position*(.5+.95*h1(vec2(sd*3.1,float(gl_VertexID)))),n;
  bool fl=kd<.5||(kd>1.5&&kd<3.5)||kd>5.5&&kd<6.5;
  if(fl){v.y*=kd<.5?.05:.04;if(kd>1.)v.y+=(v.x*v.x*(h1(vec2(sd,4.))-.4)+v.z*v.z*(h1(vec2(sd,5.))-.5))*.8;n=vec3(0.,1.,0.);}
- else{if(kd>4.5&&kd<5.5)v*=vec3(2.6,.35,.4);else if(kd>3.5&&kd<4.5)v*=vec3(1.7,.5,.6);else v.y*=.72;n=normalize(position+1e-3);}
+ else{if(kd>4.5&&kd<5.5)v*=vec3(2.6,.35,.4);else if(kd>3.5&&kd<4.5)v*=vec3(1.7,.5,.6);else if(kd>8.5&&kd<9.5)v*=vec3(1.15,.2,1.);else if(kd>9.5)v*=vec3(3.2,.055,.055);else v.y*=.72;n=normalize((kd>8.5&&kd<9.5?position*vec3(1.,4.,1.):position)+1e-3);}
  vec3 ax=normalize(vec3(h1(vec2(sd,1.)),h1(vec2(sd,2.)),h1(vec2(sd,3.)))-.5+1e-3);
  mat3 M=rot(ax,sd*40.+tt*(5.+22.*h1(vec2(sd,6.)))),L=rot(vec3(0.,1.,0.),sd*40.);
  v=mix(M*v,L*v,ld);vN=mix(M*n,L*n,ld);vP=p+v*s;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
@@ -73,7 +77,9 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
  else if(k<4.5)a=mix(vec3(.035),vec3(.16,.15,.14),r*r);
  else if(k<5.5)a=mix(vec3(.25,.16,.08),vec3(.5,.36,.2),r);
  else if(k<6.5)a=mix(vec3(.07,.12,.025),vec3(.2,.24,.06),r);
- else a=mix(vec3(.3,.12,.08),vec3(.45,.25,.17),r);
+ else if(k<7.5)a=mix(vec3(.3,.12,.08),vec3(.45,.25,.17),r);
+ else if(k<9.5){a=mix(vec3(.3,.29,.27),vec3(.56,.54,.5),fract(r*7.3));a=r>.86?vec3(.62,.58,.5):r<.07?vec3(.36,.2,.14):a;a*=.72+.5*vn(vP.xz*5.+vP.y*7.);n=normalize(mix(n,normalize(cross(dFdx(vP),dFdy(vP))),.8));if(dot(n,V)>0.)n=-n;}
+ else a=vec3(.13,.07,.045);
  float sv=sunVis(vP,n);vec3 c=litv(a,vP,n,1.,sv);if(sp>0.)c+=uSunC*sv*pow(max(dot(R,uSun),0.),pw)*sp+skyL(vec3(R.x,max(R.y,.02),R.z))*sp*.35;
  gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
         { side: THREE.DoubleSide, u: { uGp: (Gt.u = { value: 800 }) } },
@@ -116,6 +122,7 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
         vt = vt0 * (0.75 + 0.5 * Math.random()),
         kk = 9.81 / vt,
         h = y - fl;
+      let flo = fl;
       let t = Math.max((vy + Math.sqrt(vy * vy + 19.6 * Math.max(h, 0))) / 9.81, h / vt);
       for (let a = 0; a < 6; a++) {
         const E = Math.exp(-kk * t),
@@ -124,8 +131,26 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
         if (d > -0.2) t += 0.3;
         else t = Math.max(0, t - F / d);
       }
-      const E = Math.exp(-kk * t),
-        vi = Math.abs(-vt + (vy + vt) * E);
+      let E = Math.exp(-kk * t);
+      if (q[0] > 7.5 && fl > 0) {
+        /* big ones come to lie on top of the heap */
+        const lx = x - 1.7 * t + ((vx + 1.7) * (1 - E)) / kk,
+          lz = z - 1.1 * t + ((vz + 1.1) * (1 - E)) / kk,
+          ph = Math.min(Bd.pile(lx, lz), y - 0.1);
+        if (ph > fl + 0.2) {
+          flo = ph + 0.02;
+          const h2 = y - flo;
+          for (let a = 0; a < 6; a++) {
+            const e2 = Math.exp(-kk * t),
+              F = h2 - vt * t + ((vy + vt) * (1 - e2)) / kk,
+              d = -vt + (vy + vt) * e2;
+            if (d > -0.2) t += 0.3;
+            else t = Math.max(0, t - F / d);
+          }
+          E = Math.exp(-kk * t);
+        }
+      }
+      const vi = Math.abs(-vt + (vy + vt) * E);
       A[j] = x;
       A[j + 1] = y;
       A[j + 2] = z;
@@ -137,7 +162,7 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
       C[j] = q[0];
       C[j + 1] = vt;
       C[j + 2] = t;
-      C[j + 3] = fl;
+      C[j + 3] = flo;
       D[j] = (-1.7 + (vx + 1.7) * E) * 0.09;
       D[j + 1] = (-1.1 + (vz + 1.1) * E) * 0.09;
       D[j + 2] = vi * (vt0 < 9 ? 0 : 0.16 + 0.12 * Math.random());
