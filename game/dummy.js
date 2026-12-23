@@ -205,6 +205,7 @@ const Du = { L: [], n: 0 };
         return fin(g);
       },
     };
+  Du.GEO = GEO;
   Du.make = () => {
     if (Du.M) return;
     const mt = Jet.lib.patch(new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.42, metalness: 0.06, side: THREE.DoubleSide }));

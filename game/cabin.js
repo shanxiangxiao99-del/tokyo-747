@@ -97,8 +97,8 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
       quad = (A, B, C, D, c, sd) => (sd > 0 ? m.quad(A, B, C, D, c) : m.quad(D, C, B, A, c));
     /* one storey: floor y, window line, how high the wall goes */
     const storey = (fl, wy, y1, s0, s1, up) => {
-      s0 = Math.max(s0, a);
-      s1 = Math.min(s1, b);
+      s0 = Math.max(s0, a - 0.06);
+      s1 = Math.min(s1, b + 0.06);
       if (s1 - s0 < 0.2) return;
       /* cells one window wide, cut where the barrel ends */
       const C = [];
@@ -116,7 +116,8 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
         }
       void s;
       for (const sd of [-1, 1]) {
-        const P = (q, y, d = 0) => [sd * (X(q, y) - d), y, q + Z0];
+        /* upstairs the hull closes in overhead: the lining keeps clear of the frames */
+        const P = (q, y, d = 0) => [sd * (X(q, up ? y + Math.max(0, y - 3.2) * 0.17 : y) - d), y, q + Z0];
         const wall = (p, q, y0, yy, n, c) => {
           for (let i = 0; i < n; i++) {
             const u = mix(y0, yy, i / n),
@@ -171,8 +172,8 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
         }
       }
     };
-    storey(F1, 0.42, 1.24, 8, 59.5, 0);
-    storey(F2, 3.62, 4.42, 7.4, 23.4, 1);
+    storey(F1, 0.42, 2.0, 8, 59.5, 0);
+    storey(F2, 3.62, 4.62, 7.4, 23.4, 1);
     /* walls where a cabin ends: the flight deck door, a curtain at the stairs, the galley wall right aft */
     const bulk = (s, y0, y1, dir, col, door) => {
       if (s < a || s >= b) return;
@@ -218,8 +219,8 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
     ]);
     /* carpet with a border, lights along the aisles */
     const carpet = (fl, s0, s1, ai) => {
-      s0 = Math.max(s0, a);
-      s1 = Math.min(s1, b);
+      s0 = Math.max(s0, a - 0.06);
+      s1 = Math.min(s1, b + 0.06);
       if (s1 - s0 < 0.2) return;
       const w = Math.min(X(s0, fl + 0.05), X(s1, fl + 0.05)) - 0.02,
         y = fl + 0.006;
@@ -254,8 +255,8 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
       f(z1, sx < 0);
     };
     const rows = (s0, s1, st, f) => {
-      s0 = Math.max(s0, a);
-      s1 = Math.min(s1, b);
+      s0 = Math.max(s0, a - 0.06);
+      s1 = Math.min(s1, b + 0.06);
       if (s1 - s0 < 0.06) return;
       /* cut where the barrel ends; g0, g1: there is a joint between two doors here, not a cut */
       const e = [s0];
@@ -876,6 +877,15 @@ vBn=bD.w;{int i=int(iT.z+.5);vDy=dg<.5?vec3(1.):dg<1.5?uTop[i%12]:dg<2.5?uBot[(i
         f.g.quaternion.copy(S.q);
         f.g.position.copy(S.pos);
         f.p.copy(f.c).applyQuaternion(S.q).add(S.pos);
+        /* what the last crash folded is smooth again */
+        const u = f.u;
+        if (u.uC0.value.z || u.uK0.value.x || u.uK1.value.x || u.uC1.value.w) {
+          u.uC0.value.z = 0;
+          u.uC1.value.set(0, -1, 99, 0);
+          u.uC2.value.x = u.uC2.value.y = u.uC2.value.w = 0;
+          u.uK0.value.set(0, 0, 0, 0);
+          u.uK1.value.set(0, 0, 0, 0);
+        }
       }
     }
     if (Wr.on && !on) {

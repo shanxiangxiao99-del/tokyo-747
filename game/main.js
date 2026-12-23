@@ -3707,6 +3707,7 @@
       Pr.see = camI === 2 && S.alive;
       Pr.step(dt, rdt, ts);
       Wk.step(rdt, K, still());
+      Cw.step(still() ? 0 : rdt * ts);
       Fx.stepParts(dt);
       Pl.step(dt);
       Rs.step(dt);
