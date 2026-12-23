@@ -13,7 +13,7 @@ const Lm = { K: {}, D: {} };
     add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
     cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
     dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-    len = (a) => Math.hypot(a[0], a[1], a[2]),
+    len = (a) => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]),
     unit = (a) => {
       const l = len(a) || 1;
       return [a[0] / l, a[1] / l, a[2] / l];
@@ -233,7 +233,8 @@ const Lm = { K: {}, D: {} };
       this.ci = colIn;
       this.id = 1;
     }
-    /* o: w inner points, n flat normal, N normal per corner, e edges (1: free and finished), u unit, ci colour of the inner face */
+    /* o: w inner points, n flat normal, N normal per corner, e edges (1: free and finished), ec their colour, u unit, ci colour of the inner
+       face, d 1: only a face that lies on something, no back and no sides */
     add(P, col, o = {}) {
       const n = o.n || unit(cross(sub(P[1], P[0]), sub(P[P.length - 1], P[0]))),
         f = o.inn || this.inn;
@@ -241,14 +242,20 @@ const Lm = { K: {}, D: {} };
         P,
         C: Array.isArray(col[0]) ? col : null,
         c: col,
-        W: o.w || P.map((p) => f(p, n)),
+        W: o.w || (o.d ? P : P.map((p) => f(p, n))),
         n,
         N: o.N || null,
         e: o.e || null,
         u: o.u || this.id++,
         ci: o.ci || null,
+        ec: o.ec || null,
+        d: o.d || 0,
       });
       return this;
+    }
+    /* a small closed block that goes with its unit: P outer face, W the face behind */
+    block(P, W, col, o = {}) {
+      return this.add(P, col, { ...o, w: W, e: P.map(() => 1), ci: o.ci || mul(col, 0.8) });
     }
     /* a stone of any outline: soft dark joint all round, flat or rough face. j: width of the joint, up: height of a rough face */
     rock(P, col, o = {}) {
@@ -292,8 +299,7 @@ const Lm = { K: {}, D: {} };
         const g = vn3(c[0] * 2.1, c[1] * 2.1, c[2] * 2.1, 3),
           h = vn3(c[0] * 2.1, c[1] * 2.1, c[2] * 2.1, 4),
           z = add(add(lerp3(c, Q[0], 0.28 * g), sub(Q[1], c), 0.25 * h), n, up * (0.9 + 0.35 * g)),
-          w = [0, 0, 0];
-        for (const p of W) for (let k = 0; k < 3; k++) w[k] += p[k] / m;
+          w = W[0];
         for (let i = 0; i < m; i++) {
           const k = (i + 1) % m;
           if (len(sub(Q[k], Q[i])) < 1e-4) continue;
@@ -383,13 +389,54 @@ const Lm = { K: {}, D: {} };
       h = Math.imul(h ^ Math.round(v * 256), 0x9e3779b1);
       return h ^ (h >>> 15);
     },
-    vh = (p, w) => hm(hm(hm(hm(hm(hm(17, p[0]), p[1]), p[2]), w[0]), w[1]), w[2]) >>> 0;
+    vh = (p, w) => hm(hm(hm(hm(hm(hm(17, p[0]), p[1]), p[2]), w[0]), w[1]), w[2]) | 0;
+  /* edges of one piece: open addressing on typed arrays, a stamp instead of clearing */
+  const X = { n: 0, s: 1, a: null, b: null, v: null, t: null, et: [], ei: [], ok: [], k: 0 };
+  const table = (m) => {
+    let n = 8192;
+    while (n < m * 3) n *= 2;
+    if (n > X.n) {
+      X.n = n;
+      X.a = new Int32Array(n);
+      X.b = new Int32Array(n);
+      X.v = new Int32Array(n);
+      X.t = new Int32Array(n);
+    }
+    X.s++;
+    X.k = 0;
+  };
+  const edge = (a, b, t, i) => {
+    const m = X.n - 1;
+    /* a partner runs the other way */
+    let h = (Math.imul(b, 0x9e3779b1) ^ Math.imul(a, 0x85ebca6b)) >>> 0;
+    h = (h ^ (h >>> 15)) & m;
+    while (X.t[h] === X.s) {
+      if (X.a[h] === b && X.b[h] === a && X.v[h] >= 0) {
+        X.ok[X.v[h]] = 0;
+        X.v[h] = -1;
+        return;
+      }
+      h = (h + 1) & m;
+    }
+    h = (Math.imul(a, 0x9e3779b1) ^ Math.imul(b, 0x85ebca6b)) >>> 0;
+    h = (h ^ (h >>> 15)) & m;
+    while (X.t[h] === X.s) h = (h + 1) & m;
+    X.t[h] = X.s;
+    X.a[h] = a;
+    X.b[h] = b;
+    X.v[h] = X.k;
+    X.et[X.k] = t;
+    X.ei[X.k] = i;
+    X.ok[X.k++] = 1;
+  };
+  const HV = new Int32Array(64);
   /* polygons of one piece -> closed mesh */
   const close = (L, o) => {
     O.k = 0;
-    let dup = 0;
-    const E = new Map(),
-      ro = o.rough,
+    let ne = 0;
+    for (const t of L) ne += t.P.length;
+    table(ne);
+    const ro = o.rough,
       br = o.brk,
       ci = o.ci,
       jag = (p) => [
@@ -398,41 +445,50 @@ const Lm = { K: {}, D: {} };
         p[2] + ro * vn3(p[0] * 1.7, p[1] * 1.7, p[2] * 1.7, 23),
       ],
       tone = (p, a) => 1 + a * vn3(p[0] * 1.9, p[1] * 1.9, p[2] * 1.9, 31) + a * 0.7 * vn3(p[0] * 5, p[1] * 5, p[2] * 5, 32);
-    for (const t of L) {
-      const P = t.P,
+    for (let z = 0; z < L.length; z++) {
+      const t = L[z],
+        P = t.P,
         W = t.W,
         m = P.length,
-        H = [];
+        N = t.N,
+        C = t.C;
       room(m * 90);
-      for (let i = 1; i < m - 1; i++)
-        for (const k of [0, i, i + 1]) wr(P[k], t.N ? t.N[k] : t.n, t.C ? t.C[k] : t.c);
+      for (let i = 1; i < m - 1; i++) {
+        wr(P[0], N ? N[0] : t.n, C ? C[0] : t.c, 1);
+        wr(P[i], N ? N[i] : t.n, C ? C[i] : t.c, 1);
+        wr(P[i + 1], N ? N[i + 1] : t.n, C ? C[i + 1] : t.c, 1);
+      }
+      if (t.d) continue;
       const c = t.ci || ci;
-      for (let i = m - 2; i > 0; i--) wt(W[m - 1], W[i], W[i - 1], c, o.plain ? 1 : tone(W[i], 0.15));
-      for (let i = 0; i < m; i++) H.push(vh(P[i], W[i]));
+      for (let i = m - 2; i > 0; i--) wt(W[m - 1], W[i], W[i - 1], c, o.plain ? 1 : 1 + 0.15 * vn3(W[i][0] * 1.9, W[i][1] * 1.9, W[i][2] * 1.9, 31));
+      for (let i = 0; i < m; i++) HV[i] = vh(P[i], W[i]);
       for (let i = 0; i < m; i++) {
-        const a = H[i],
-          b = H[(i + 1) % m];
-        if (a === b) continue;
-        /* a partner runs the other way */
-        const r = b * 2097152 + (a & 2097151);
-        if (E.has(r)) E.delete(r);
-        else E.set(E.has(a * 2097152 + (b & 2097151)) ? --dup : a * 2097152 + (b & 2097151), [t, i]);
+        const a = HV[i],
+          b = HV[i + 1 < m ? i + 1 : 0];
+        if (a !== b) edge(a, b, t, i);
       }
     }
     /* corners that belong to a finished edge stay straight, so that rough and smooth sides meet */
     const F = new Set();
-    for (const [t, i] of E.values())
+    for (let z = 0; z < X.k; z++) {
+      if (!X.ok[z]) continue;
+      const t = X.et[z],
+        i = X.ei[z];
       if (t.e && t.e[i] === 1) {
         const k = (i + 1) % t.P.length;
         F.add(vh(t.P[i], t.W[i]));
         F.add(vh(t.P[k], t.W[k]));
       }
+    }
     const mid = (A, D) => {
       const p = lerp3(A, D, 0.4);
-      return ro < 0.02 || len(sub(A, D)) < 0.35 || F.has(vh(A, D)) ? [p, 0] : [jag(p), 1];
+      return ro < 0.02 || len(sub(A, D)) < 0.35 || (F.size && F.has(vh(A, D))) ? [p, 0] : [jag(p), 1];
     };
-    for (const [t, i] of E.values()) {
-      const m = t.P.length,
+    for (let z = 0; z < X.k; z++) {
+      if (!X.ok[z]) continue;
+      const t = X.et[z],
+        i = X.ei[z],
+        m = t.P.length,
         k = (i + 1) % m,
         A = t.P[i],
         B = t.P[k],
@@ -440,8 +496,9 @@ const Lm = { K: {}, D: {} };
         C = t.W[k];
       room(64);
       if (t.e && t.e[i] === 1) {
-        wt(B, A, D, t.C ? t.C[i] : t.c, 0.9);
-        wt(B, D, C, t.C ? t.C[i] : t.c, 0.9);
+        const c = t.ec || (t.C ? t.C[i] : t.c);
+        wt(B, A, D, c, 0.9);
+        wt(B, D, C, c, 0.9);
         continue;
       }
       const [p, f] = mid(A, D),
@@ -483,12 +540,12 @@ const Lm = { K: {}, D: {} };
         return q;
       };
     /* units */
-    const ix = new Map(),
+    const ix = new Array(T.id).fill(null),
       G = [];
     for (const t of T.L) {
-      let g = ix.get(t.u);
+      let g = ix[t.u];
       if (!g) {
-        ix.set(t.u, (g = { L: [], x: 0, y: 0, z: 0, k: 0 }));
+        ix[t.u] = g = { L: [], x: 0, y: 0, z: 0, k: 0 };
         G.push(g);
       }
       g.L.push(t);
@@ -619,6 +676,8 @@ const Lm = { K: {}, D: {} };
             n: t.n,
             e: E,
             ci: t.ci,
+            ec: t.ec,
+            d: t.d,
           });
         }
       }
@@ -1576,6 +1635,860 @@ const Lm = { K: {}, D: {} };
         }
         t.box([-7.43, Y(20.1), -2.12 + 0.3], [-1.5, -0.88, -1.0].map((v) => v * 0.78 * 1.29), [1.76, -2.92, 0.15], [-0.05, -0.02, 0.27], gr);
         return { pieces, far: join([f.far, t.end(), plain(p.T), ...p.cols, plain(terraces(true)), plain(fort(true)), ...island(true)]), trees: TREES };
+      },
+    };
+  }
+
+  /* ================= shared building tools ================= */
+  /* a wall is drawn flat: u along it, v up, d out of it. F(u, v, d) gives the place in the world, th the depth of the inner face */
+  class Wall {
+    constructor(T, F, th, o = {}) {
+      this.T = T;
+      this.F = F;
+      this.th = th;
+      this.o = o;
+    }
+    /* any convex outline [[u, v, d], ...] anticlockwise from outside */
+    poly(L, col, o = {}) {
+      const F = this.F,
+        th = o.th ?? this.th;
+      this.T.add(
+        L.map((q) => F(q[0], q[1], q[2] || 0)),
+        col,
+        { ...o, w: (o.W || L).map((q) => F(q[0], q[1], -th)) },
+      );
+      return this;
+    }
+    rect(u0, u1, v0, v1, d, col, o) {
+      return this.poly([[u0, v0, d], [u1, v0, d], [u1, v1, d], [u0, v1, d]], col, o);
+    }
+    /* a rectangle in many tiles, the colour from a function of (u, v) */
+    grid(u0, u1, nu, v0, v1, nv, d, cf, o) {
+      for (let i = 0; i < nu; i++)
+        for (let j = 0; j < nv; j++) {
+          const a = mix(u0, u1, i / nu),
+            b = mix(u0, u1, (i + 1) / nu),
+            c = mix(v0, v1, j / nv),
+            e = mix(v0, v1, (j + 1) / nv);
+          this.poly([[a, c, d], [b, c, d], [b, e, d], [a, e, d]], [cf(a, c), cf(b, c), cf(b, e), cf(a, e)], o);
+        }
+      return this;
+    }
+    /* faces that stand on the wall: from depth d0 to d1 along a line of the outline */
+    side(a, b, d0, d1, col, o = {}) {
+      const F = this.F,
+        th = this.th;
+      this.T.add([F(a[0], a[1], d0), F(b[0], b[1], d0), F(b[0], b[1], d1), F(a[0], a[1], d1)], col, {
+        ...o,
+        w: [F(a[0], a[1], -th), F(b[0], b[1], -th), F(b[0], b[1], -th), F(a[0], a[1], -th)],
+      });
+      return this;
+    }
+    /* recess with a back wall: sides from the surface at d down to dd */
+    recess(u0, u1, v0, v1, d, dd, colS, colB, o) {
+      this.side([u0, v0], [u1, v0], d, dd, mul(colS, 1.05), o)
+        .side([u1, v0], [u1, v1], d, dd, colS, o)
+        .side([u1, v1], [u0, v1], d, dd, mul(colS, 0.6), o)
+        .side([u0, v1], [u0, v0], d, dd, colS, o);
+      if (colB) this.rect(u0, u1, v0, v1, dd, colB, o);
+      return this;
+    }
+    /* raised or sunk moulding along u: profile [[v, d], ...] from below upwards */
+    mould(u0, u1, L, col, n = 1, o = {}) {
+      for (let k = 0; k < L.length - 1; k++) {
+        const [a, d] = L[k],
+          [b, e] = L[k + 1],
+          c = Array.isArray(col[0]) ? col[k] : mul(col, e < d ? 1.08 : e > d + 0.01 ? 0.72 : 1);
+        for (let i = 0; i < n; i++) {
+          const x = mix(u0, u1, i / n),
+            y = mix(u0, u1, (i + 1) / n);
+          this.poly([[x, a, d], [y, a, d], [y, b, e], [x, b, e]], c, o);
+        }
+      }
+      return this;
+    }
+  }
+  Lm.Wall = Wall;
+  /* the four walls of a rectangular house, half sizes a (x) and b (z): u runs along each side, 0 in the middle. Corners are mitred */
+  const four = (a, b, x0 = 0, z0 = 0) => [
+    { l: a, F: (u, v, d) => [x0 - u * ((a + d) / a), v, z0 - b - d] },
+    { l: b, F: (u, v, d) => [x0 - a - d, v, z0 + u * ((b + d) / b)] },
+    { l: a, F: (u, v, d) => [x0 + u * ((a + d) / a), v, z0 + b + d] },
+    { l: b, F: (u, v, d) => [x0 + a + d, v, z0 - u * ((b + d) / b)] },
+  ];
+  /* closed solid between two outlines of the same length */
+  const loft = (m, A, B, col, capA = true, capB = true) => {
+    const n = A.length;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      m.quad(A[i], A[j], B[j], B[i], col);
+    }
+    if (capA) m.poly(A.slice().reverse(), col);
+    if (capB) m.poly(B, col);
+    return m;
+  };
+
+  /* ================= 2. Castle: a white keep on a curved stone base ================= */
+  {
+    const WH = [0.74, 0.72, 0.67],
+      TI = [0.105, 0.112, 0.122],
+      TL = [0.2, 0.205, 0.21],
+      WD = [0.13, 0.082, 0.05],
+      GO = hex('#d9a03a'),
+      DK = [0.02, 0.018, 0.016];
+    /* fan-shaped stone base: half sizes at the top a, b, at the foot a + s, b + s, height h, centre x0, z0 */
+    const base = (T, a, b, s, h, x0, z0, lite, seed, w0 = 2.15) => {
+      const f = (t) => Math.pow(1 - t, 1.75),
+        rows = lite ? 3 : Math.round(h / 1.24),
+        inn = (p) => {
+          const k = clamp(p[1] / h, 0, 1),
+            c = s * f(k) - 1.6;
+          return [x0 + clamp(p[0] - x0, -(a + c), a + c), p[1], z0 + clamp(p[2] - z0, -(b + c), b + c)];
+        };
+      for (let k = 0; k < 4; k++) {
+        const l = k % 2 ? b : a,
+          m = k % 2 ? a : b,
+          at = (u, y) => {
+            const e = s * f(clamp(y / h, 0, 1)),
+              x = u * (l + e),
+              z = m + e;
+            return k === 0 ? [x0 - x, y, z0 - z] : k === 1 ? [x0 - z, y, z0 + x] : k === 2 ? [x0 + x, y, z0 + z] : [x0 + z, y, z0 - x];
+          };
+        /* joints of every row; the line between two rows has the joints of both, so the stones fit like a puzzle */
+        const J = [],
+          Y = [];
+        for (let r = 0; r <= rows; r++) Y.push((r / rows) * h);
+        for (let r = 0; r < rows; r++) {
+          const n = lite ? 3 : Math.max(3, Math.round((2 * (l + s * f(r / rows))) / (w0 * (0.85 + 0.35 * hashI(r, k, seed))))),
+            E = [-1];
+          for (let i = 1; i < n; i++) E.push(-1 + (2 * (i + (lite ? 0 : 0.55 * (hashI(i, r * 4 + k, seed) - 0.5)) + (r % 2 ? 0.22 : -0.22))) / n);
+          E.push(1);
+          J.push(E);
+        }
+        const line = [];
+        for (let r = 0; r <= rows; r++) {
+          const L = [...(J[r - 1] || []), ...(J[r] || [])].sort((x, y) => x - y).filter((v, i, A) => !i || v - A[i - 1] > 1e-6);
+          line.push(L.map((u) => [u, r > 0 && r < rows && Math.abs(u) < 1 && !lite ? Y[r] + 0.3 * (hashI((u * 4096) | 0, r * 4 + k, seed + 3) - 0.5) : Y[r]]));
+        }
+        for (let r = 0; r < rows; r++)
+          for (let i = 0; i < J[r].length - 1; i++) {
+            const u0 = J[r][i],
+              u1 = J[r][i + 1],
+              q = (L) => L.filter((p) => p[0] >= u0 - 1e-7 && p[0] <= u1 + 1e-7),
+              P = [...q(line[r]), ...q(line[r + 1]).reverse()].map((p) => at(p[0], p[1])),
+              g = hashI(i, r * 4 + k, seed + 5),
+              cr = Math.abs(u0) > 0.999 || Math.abs(u1) > 0.999,
+              y = Y[r] / h,
+              c0 = g < 0.3 ? [0.27, 0.255, 0.22] : g < 0.6 ? [0.32, 0.3, 0.265] : g < 0.85 ? [0.225, 0.215, 0.195] : [0.3, 0.265, 0.21],
+              c1 = lerp3(mul(c0, 0.85 + 0.3 * hashI(i, r, seed + k)), [0.1, 0.115, 0.055], clamp(0.75 - y * 2.4 + 0.5 * vn3(P[0][0] * 0.2, P[0][1] * 0.3, P[0][2] * 0.2, 7), 0, 0.6));
+            if (lite) T.add([at(u0, Y[r]), at(u1, Y[r]), at(u1, Y[r + 1]), at(u0, Y[r + 1])], c1, { inn });
+            else T.rock(P, mul(c1, cr ? 1.12 : 1), { up: cr ? 0.07 : 0.17, j: 0.1, dk: 0.32, inn });
+          }
+      }
+    };
+    /* curved tile roof round a rectangle: upper line half sizes a, b at height y1, eaves e further out and h lower */
+    const LIFT = 1.05;
+    const roofAt = (a, b, e, h, y1, x0, z0, lf = LIFT) =>
+      four(a, b, x0, z0).map((w, k) => {
+        const l = k % 2 ? b : a;
+        return {
+          l,
+          /* u in metres along the eaves, s 0 top .. 1 eaves, t height above the skin */
+          R: (u, s, t) => {
+            const q = l + e - Math.abs(u),
+              g = 1.42 * s - 0.42 * s * s,
+              up = lf * s * s * Math.exp(-Math.pow(Math.max(q, 0) / 3.1, 1.35)),
+              r = e * s,
+              y = y1 - h * g + up + t,
+              F = [[-1, 0, 0, -1], [0, 1, -1, 0], [1, 0, 0, 1], [0, -1, 1, 0]][k],
+              o = (k % 2 ? a : b) + r;
+            return [x0 + F[0] * u + F[2] * o, y, z0 + F[1] * u + F[3] * o];
+          },
+          e,
+        };
+      });
+    const PI2 = 0.8; /* one row of tiles */
+    /* one row: a flat pan and a round cover, on a strip a..b between two lines. at(x, j, t): point across x (0..1), at line j, height t */
+    const HI = 0.17,
+      BA = [0, 0.42, 0.71, 1];
+    const row = (T, at, n, th, k, o) => {
+      const u = T.id++;
+      for (let j = 0; j < n; j++) {
+        const g = k * (0.93 + 0.14 * hashI(u, j, 9)),
+          E = [at(0, j, -th), at(1, j, -th), at(1, j + 1, -th), at(0, j + 1, -th)];
+        if (len(sub(E[0], E[3])) < 1e-3 && len(sub(E[1], E[2])) < 1e-3) continue;
+        const x = unit(sub(E[2], E[3]).map((v, i) => v + E[1][i] - E[0][i])),
+          d = unit(sub(add(E[3], E[2]), add(E[0], E[1]))),
+          n0 = unit(cross(d, x)),
+          up = n0[1] < 0 ? mul(n0, -1) : n0,
+          nl = unit(add(mul(up, 0.45), x, -0.9)),
+          nr = unit(add(mul(up, 0.45), x, 0.9)),
+          eg = j === n - 1 ? [1, 0, 0, 0] : null;
+        /* pan */
+        T.add([at(0, j + 1, 0), at(BA[1], j + 1, 0), at(BA[1], j, 0), at(0, j, 0)], mul(TI, 0.55 * g), { u, n: up, e: eg, ec: o.ec, ci: o.ci, w: [E[3], E[2], E[1], E[0]] });
+        /* cover, left and right half, shaded as a tube */
+        T.add([at(BA[1], j + 1, 0), at(BA[2], j + 1, HI), at(BA[2], j, HI), at(BA[1], j, 0)], mul(TL, 0.8 * g), { u, n: up, N: [nl, up, up, nl], e: eg, ec: o.ec, ci: o.ci, w: [E[2], E[2], E[1], E[1]] });
+        T.add([at(BA[2], j + 1, HI), at(1, j + 1, 0), at(1, j, 0), at(BA[2], j, HI)], mul(TL, 0.8 * g), { u, n: up, N: [up, nr, nr, up], e: eg, ec: o.ec, ci: o.ci, w: [E[2], E[2], E[1], E[1]] });
+      }
+      if (o.cap) {
+        /* round end tile */
+        const c = at(0.71, n, 0),
+          x = sub(at(1, n, 0), at(0.42, n, 0)),
+          w = mul(x, 0.3 / (len(x) || 1) / 2 + 0.0),
+          d = o.cap,
+          L = [];
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU + 0.5;
+          L.push([c[0] + w[0] * Math.cos(a) * 1.1 + d[0] * 0.02, c[1] + 0.01 + 0.17 * Math.sin(a) + w[1] * Math.cos(a), c[2] + w[2] * Math.cos(a) * 1.1 + d[2] * 0.02]);
+        }
+        T.add(L, mul(TL, 1.5), { u, n: d, d: 1 });
+      }
+      return u;
+    };
+    /* tile rows on a slope with hips. s: { l, e, R(u, s, t) } */
+    const rows = (T, s, n, lite, seed) => {
+      const L = s.l + s.e,
+        th = 0.42,
+        s0 = (u) => clamp((Math.abs(u) - s.l) / s.e, 0, 1),
+        dn = unit([s.R(0, 1, 0)[0] - s.R(0, 0, 0)[0], 0, s.R(0, 1, 0)[2] - s.R(0, 0, 0)[2]]);
+      if (lite) {
+        const U = [-1, -0.72, 0.72, 1];
+        for (let j = 0; j < 2; j++)
+          for (let i = 0; i < 3; i++) {
+            const q = (k, x) => s.R(x * (s.l + s.e * (k / 2)), k / 2, 0.1);
+            T.add([q(j + 1, U[i]), q(j + 1, U[i + 1]), q(j, U[i + 1]), q(j, U[i])], mul(TL, 0.62), { inn: (p) => p });
+          }
+        for (let i = 0; i < 3; i++) T.add([s.R(U[i] * L, 1, -0.45), s.R(U[i + 1] * L, 1, -0.45), s.R(U[i + 1] * L, 1, 0.1), s.R(U[i] * L, 1, 0.1)], mul(WH, 0.7), { inn: (p) => p });
+        return;
+      }
+      const m = Math.max(1, Math.round((2 * L) / PI2)),
+        w = (2 * L) / m,
+        ec = mul(WH, 0.8),
+        ci = mul(WH, 0.62),
+        ti = 1 - Math.min(0.85, 1.9 / s.e);
+      for (let i = 0; i < m; i++) {
+        const a = -L + i * w,
+          at = (x, j, t) => s.R(a + w * x, Math.max(s0(a + w * x), j / n), t);
+        const u = row(T, at, n, th, 0.88 + 0.24 * hashI(i, seed, 3), { cap: dn, ec, ci });
+        /* a white rafter below every row, and a piece of the eaves board */
+        const x = a + w / 2,
+          g = Math.max(ti, s0(x) + 0.06);
+        if (g < 0.9) {
+          const q = (x0, k, t) => s.R(x0, k, t);
+          T.block([q(x - 0.1, 0.97, -0.4), q(x + 0.1, 0.97, -0.4), q(x + 0.1, g, -0.4), q(x - 0.1, g, -0.4)], [q(x - 0.1, 0.97, -0.64), q(x + 0.1, 0.97, -0.64), q(x + 0.1, g, -0.64), q(x - 0.1, g, -0.64)], mul(WH, 0.62), { u });
+        }
+      }
+    };
+    /* the ridge down a hip or along a gable: stacked tiles, a face at the end */
+    const ridge = (L, w, h, o = {}) => {
+      const M = [],
+        n = o.cut || 1,
+        k = L.length - 1;
+      for (let q = 0; q < n; q++) {
+        const m = new Mesh('tile'),
+          a = (q * k) / n,
+          b = ((q + 1) * k) / n,
+          at = (t) => lerp3(L[Math.min(k - 1, Math.floor(t))], L[Math.min(k, Math.floor(t) + 1)], t - Math.min(k - 1, Math.floor(t))),
+          N = Math.max(1, Math.round(b - a)),
+          ring = (t) => {
+            const p = at(t),
+              d = unit(sub(at(Math.min(k, t + 0.5)), at(Math.max(0, t - 0.5)))),
+              r = unit(cross([0, 1, 0], d)),
+              z = (x, y) => [p[0] + r[0] * x, p[1] + y, p[2] + r[2] * x];
+            return [z(-w, -0.35), z(w, -0.35), z(w, h * 0.62), z(w * 1.25, h * 0.62), z(w * 1.25, h * 0.72), z(w * 0.62, h * 0.8), z(w * 0.3, h), z(-w * 0.3, h), z(-w * 0.62, h * 0.8), z(-w * 1.25, h * 0.72), z(-w * 1.25, h * 0.62), z(-w, h * 0.62)];
+          };
+        for (let i = 0; i < N; i++) {
+          const A = ring(a + ((b - a) * i) / N),
+            B = ring(a + ((b - a) * (i + 1)) / N);
+          for (let j = 0; j < A.length; j++) {
+            const e = (j + 1) % A.length;
+            m.quad(A[j], A[e], B[e], B[j], j === 1 || j === 11 ? mul(WH, 0.5) : j >= 5 && j <= 7 ? TL : TI);
+          }
+        }
+        m.poly(ring(a).reverse(), TI).poly(ring(b), TI);
+        if (q === 0 && o.face) face(m, at(0), unit(sub(at(0), at(0.4))), o.face);
+        if (q === n - 1 && o.face2) face(m, at(k), unit(sub(at(k), at(k - 0.4))), o.face2);
+        M.push(m.end());
+      }
+      return M;
+    };
+    /* end tile: a shield with horns */
+    const face = (m, p, d, r) => {
+      d = unit([d[0], 0, d[2]]);
+      const s = [-d[2], 0, d[0]],
+        L = [[-0.75, -0.55], [0.75, -0.55], [0.95, 0.1], [0.75, 0.75], [0.35, 1.0], [0, 1.45], [-0.35, 1.0], [-0.75, 0.75], [-0.95, 0.1]],
+        q = (x, y, z) => [p[0] + (s[0] * x + d[0] * z) * r, p[1] + (y + 0.35) * r, p[2] + (s[2] * x + d[2] * z) * r],
+        A = L.map(([x, y]) => q(x, y, 0.32)),
+        B = L.map(([x, y]) => q(x, y, -0.1)),
+        c = q(0, 0.2, 0.44);
+      for (let i = 0; i < L.length; i++) {
+        const j = (i + 1) % L.length;
+        m.tri(A[j], A[i], c, mul(TL, 0.9));
+        m.quad(A[i], A[j], B[j], B[i], TI);
+      }
+      m.poly(B, TI);
+    };
+    /* golden fish at the end of the ridge: the head rests on it and looks inwards, the tail stands to the sky */
+    const fish = (x, y, z, dir, s) => {
+      const m = new Mesh('gold'),
+        K = 10,
+        L = [
+          [-0.78, 0.36, 0.12, 0.2],
+          [-0.66, 0.36, 0.26, 0.24],
+          [-0.4, 0.33, 0.36, 0.3],
+          [-0.08, 0.32, 0.4, 0.33],
+          [0.22, 0.44, 0.4, 0.33],
+          [0.4, 0.75, 0.36, 0.29],
+          [0.4, 1.1, 0.29, 0.23],
+          [0.27, 1.42, 0.21, 0.17],
+          [0.1, 1.68, 0.14, 0.11],
+          [0.02, 1.88, 0.11, 0.07],
+        ],
+        n = L.length - 1,
+        c = L.map((q) => [x + dir * q[0] * s, y + q[1] * s, z]),
+        ax = L.map((_, i) => {
+          const d = unit(sub(c[Math.min(n, i + 1)], c[Math.max(0, i - 1)]));
+          return [-d[1] * dir, d[0] * dir, 0]; /* towards the back */
+        }),
+        R = L.map((q, i) => {
+          const r = [];
+          for (let j = 0; j < K; j++) {
+            const a = (j / K) * TAU,
+              k = 1 + (i > 2 && i < n && (i + j) % 2 ? 0.1 : 0),
+              u = Math.cos(a) * q[2] * s * k,
+              v = Math.sin(a) * q[3] * s * k * dir;
+            r.push([c[i][0] + ax[i][0] * u, c[i][1] + ax[i][1] * u, z + v]);
+          }
+          return r;
+        });
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < K; j++) {
+          const e = (j + 1) % K;
+          m.quad(R[i][j], R[i][e], R[i + 1][e], R[i + 1][j], mul(GO, 0.75 + 0.5 * hashI(i, j, 2)));
+        }
+      m.poly(R[0].slice().reverse(), GO).poly(R[n], GO);
+      const fin = (P, w) => {
+          const N = unit(cross(sub(P[1], P[0]), sub(P[2], P[0]))),
+            A = P.map((p) => add(p, N, w)),
+            B = P.map((p) => add(p, N, -w));
+          for (let i = 1; i < P.length - 1; i++) m.tri(A[0], A[i], A[i + 1], GO).tri(B[0], B[i + 1], B[i], GO);
+          for (let i = 0; i < P.length; i++) {
+            const j = (i + 1) % P.length;
+            m.quad(A[j], A[i], B[i], B[j], mul(GO, 0.8));
+          }
+        },
+        q = (u, v, w) => [x + dir * u * s, y + v * s, z + w * s];
+      /* tail of five rays, side fins, jaw, brows, spines down the back */
+      for (let i = -2; i <= 2; i++) {
+        const a = i * 0.42 - 0.1,
+          l = 0.95 - 0.09 * i * i,
+          u = 0.02 + Math.sin(a) * l,
+          v = 1.8 + Math.cos(a) * l;
+        fin([q(0.02 - 0.1, 1.8, 0), q(mix(0.02, u, 0.6) + 0.14 * Math.cos(a), mix(1.8, v, 0.6) - 0.14 * Math.sin(a), 0.06 * i), q(u, v, 0.1 * i), q(mix(0.02, u, 0.5) - 0.13 * Math.cos(a), mix(1.8, v, 0.5) + 0.13 * Math.sin(a), 0.06 * i)], 0.035 * s);
+      }
+      for (const e of [-1, 1]) {
+        fin([q(-0.2, 0.3, e * 0.3), q(0.05, 0.2, e * 0.62), q(0.42, 0.42, e * 0.8), q(0.12, 0.5, e * 0.34)], 0.03 * s);
+        fin([q(-0.62, 0.52, e * 0.14), q(-0.42, 0.82, e * 0.3), q(-0.3, 0.6, e * 0.24)], 0.04 * s);
+      }
+      fin([q(-0.95, 0.12, 0), q(-0.5, 0.0, 0), q(-0.45, 0.2, 0), q(-0.72, 0.24, 0)], 0.17 * s);
+      fin([q(-1.02, 0.52, 0), q(-0.7, 0.3, 0), q(-0.55, 0.58, 0)], 0.13 * s);
+      for (let i = 3; i < n; i++) {
+        const p = add(c[i], ax[i], -L[i][2] * s * 0.85),
+          d = unit(sub(c[Math.min(n, i + 1)], c[i - 1]));
+        fin([add(p, d, -0.15 * s), add(add(p, ax[i], -0.28 * s), d, 0.12 * s), add(p, d, 0.15 * s)], 0.03 * s);
+      }
+      return Object.assign(m.end(), { name: 'fish' });
+    };
+    /* plaster wall of one storey with a band of barred windows. win: centres and half widths */
+    const plaster = (u, v) => mul(WH, 0.96 + 0.05 * vn3(u * 0.7, v * 0.7, 3, 2) + 0.03 * vn3(u * 3, v * 0.6, 5, 2));
+    const storey = (T, w, y0, y1, th, win, v0, v1, lite) => {
+      const W = new Wall(T, w.F, th),
+        l = w.l,
+        sh = (u, v) => mul(plaster(u, v), 0.62 + 0.38 * ss(y1 + 0.1, y1 - 1.7, v)),
+        U = [[-l, 0]]; /* [place, 1: a window begins here] */
+      const pier = (a, b) => {
+        const n = lite ? 1 : Math.max(1, Math.round((b - a) / 2.6));
+        for (let i = 1; i <= n; i++) U.push([mix(a, b, i / n), 0]);
+      };
+      let x = -l;
+      for (const [c, h] of win) {
+        pier(x, c - h);
+        U[U.length - 1][1] = 1;
+        U.push([c + h, 0]);
+        x = c + h;
+      }
+      pier(x, l);
+      const V = lite ? [y0, v0, v1, y1] : [y0 - 0.02, y0 + 0.42, y0 + 0.5, v0, v1, y1],
+        D = lite ? [0, 0, 0, 0] : [0.16, 0.14, 0, 0, 0, 0],
+        band = lite ? 1 : 3;
+      for (let i = 0; i < U.length - 1; i++) {
+        const a = U[i][0],
+          b = U[i + 1][0];
+        for (let j = 0; j < V.length - 1; j++) {
+          if (j !== band || !U[i][1]) {
+            const c = V[j],
+              d = V[j + 1],
+              k = !lite && j < 2 ? (j ? 1.1 : 0.7) : 1;
+            W.poly([[a, c, D[j]], [b, c, D[j]], [b, d, D[j + 1]], [a, d, D[j + 1]]], [mul(sh(a, c), k), mul(sh(b, c), k), mul(sh(b, d), k), mul(sh(a, d), k)]);
+          } else if (lite) W.rect(a, b, v0, v1, 0, mul(WH, 0.24));
+          else {
+            const g = { u: T.id++ },
+              n = Math.max(2, Math.round((b - a) / 0.42)),
+              r = 0.34;
+            W.recess(a, b, v0, v1, 0, -r, mul(WH, 0.72), DK, g);
+            for (let k = 0; k < n; k++) {
+              const m = mix(a, b, (k + 0.5) / n),
+                e = ((b - a) / n) * 0.23,
+                f = { u: g.u, d: 1 };
+              W.rect(m - e, m + e, v0, v1, -0.07, mul(WH, 0.86), f);
+              W.side([m - e, v1], [m - e, v0], -r, -0.07, mul(WH, 0.45), f);
+              W.side([m + e, v0], [m + e, v1], -r, -0.07, mul(WH, 0.45), f);
+            }
+          }
+        }
+      }
+      return W;
+    };
+    /* gable that sits on a slope: front plane at distance f from the axis, spine from there back to g. ax: (across, up, along) -> world */
+    const gable = (ax, hw, h, f, g, y0, o = {}) => {
+      const R = [],
+        T = new Tiles(null, mul(WH, 0.75)),
+        curve = (s) => {
+          /* s 0 ridge .. 1 foot: hollow like the big roofs, or an arched brow */
+          if (o.kara) return [s, 1 - (s < 0.5 ? 0.62 * Math.sin(s * Math.PI) ** 1.4 * 0.8 : 0.5 + 0.5 * (1 - (1 - (s - 0.5) * 2) ** 2) * 0.72 + 0.0)];
+          return [s, 1 - (1.36 * s - 0.36 * s * s)];
+        };
+      const N = o.kara ? 7 : 5,
+        le = f - g,
+        n = o.lite ? 1 : Math.max(2, Math.round(le / PI2));
+      for (const sd of [-1, 1]) {
+        const at = (s, z, t) => {
+          const [x, y] = curve(s);
+          return ax(sd * x * hw, y0 + y * h + t + (o.kara ? 0 : 0.3 * s ** 3), z);
+        };
+        if (o.lite)
+          for (let j = 0; j < N; j++) {
+            const P = [at((j + 1) / N, g, 0.08), at((j + 1) / N, f, 0.08), at(j / N, f, 0.08), at(j / N, g, 0.08)];
+            T.add(sd > 0 ? P.reverse() : P, mul(TL, 0.62), { inn: (p) => p });
+          }
+        else
+          for (let i = 0; i < n; i++)
+            /* rows run from the ridge to the foot; left and right swap on the other side */
+            row(T, (x, j, t) => at(j / N, g + (le * (i + (sd > 0 ? 1 - x : x))) / n, t), N, 0.3, 0.9 + 0.2 * hashI(i, sd + 1, 5), { ec: mul(TI, 0.8), ci: mul(WH, 0.6) });
+      }
+      if (o.lite) R.T = T;
+      else R.push(...frac(T, Math.max(2, Math.round((le * hw) / 6.5)), { seed: (y0 * 7 + f * 3) | 0, warp: 0.5, rough: 0, cut: 0, kind: 'tile', brk: [0.12, 0.105, 0.09], fix: false, name: 'gable roof' }));
+      /* white front with barge boards and a pendant */
+      const zf = f - (o.kara ? 0.55 : 0.7),
+        L = [],
+        FT_ = new Tiles(null, mul(WH, 0.6)),
+        yb = y0 - (o.down ?? 1.2);
+      for (let j = -N; j <= N; j++) {
+        const [x, y] = curve(Math.abs(j) / N);
+        L.push([Math.sign(j) * x * hw * 0.97, y * h - 0.12]);
+      }
+      for (let i = 0; i < L.length - 1; i++) {
+        const A = L[i],
+          B = L[i + 1],
+          q = (p, y, z) => ax(p[0], y, z),
+          c = mul(WH, 0.78),
+          m = (p) => mix(yb, y0 + p[1], 0.45),
+          e0 = i === 0 ? 1 : 0,
+          e1 = i === L.length - 2 ? 1 : 0;
+        if (o.lite) FT_.add([q(A, yb, zf), q(B, yb, zf), q(B, y0 + B[1], zf), q(A, y0 + A[1], zf)], c, { inn: (p) => p });
+        else
+          for (const [a0, a1, b0, b1, lo, hi] of [[yb, m(A), yb, m(B), 1, 0], [m(A), y0 + A[1], m(B), y0 + B[1], 0, 1]])
+            FT_.add([q(A, a0, zf), q(B, b0, zf), q(B, b1, zf), q(A, a1, zf)], c, { w: [q(A, a0, zf - 0.4), q(B, b0, zf - 0.4), q(B, b1, zf - 0.4), q(A, a1, zf - 0.4)], e: [lo, e1, hi, e0] });
+      }
+      if (o.lite) {
+        R.push(plain(FT_));
+        return R;
+      }
+      R.push(...frac(FT_, Math.max(1, Math.round((hw * h) / 10)), { seed: (y0 * 5 + hw * 11) | 0, warp: 0.6, rough: 0.09, cut: 1, brk: [0.42, 0.34, 0.24], fix: false, name: 'gable wall' }));
+      let wb;
+      for (const sd of [-1, 1]) {
+        wb = new Mesh('wood');
+        const M = [];
+        for (let j = 0; j <= N; j++) {
+          const [x, y] = curve(j / N);
+          M.push([sd * x * hw * 1.0, y * h - 0.02 + (o.kara ? 0 : 0.3 * (j / N) ** 3)]);
+        }
+        for (let j = 0; j < N; j++) {
+          /* two boards one behind the other, a dark edge below */
+          for (const [z, d, w, c] of [[f - 0.12, 0.14, 0.62, WH], [f - 0.3, 0.16, 0.86, mul(WH, 0.8)]]) {
+            const p = [ax(M[j][0], y0 + M[j][1], z), ax(M[j + 1][0], y0 + M[j + 1][1], z)],
+              lo = p.map((v) => [v[0], v[1] - w, v[2]]),
+              bk = [ax(M[j][0], y0 + M[j][1], z - d), ax(M[j + 1][0], y0 + M[j + 1][1], z - d)],
+              bl = bk.map((v) => [v[0], v[1] - w, v[2]]),
+              Q = (a, b, c_, d_, k) => (sd > 0 ? wb.quad(a, b, c_, d_, k) : wb.quad(d_, c_, b, a, k));
+            Q(lo[0], lo[1], p[1], p[0], c);
+            Q(bl[1], bl[0], bk[0], bk[1], c);
+            Q(bl[0], bl[1], lo[1], lo[0], mul(TI, 0.8));
+            Q(p[0], p[1], bk[1], bk[0], c);
+            if (j === 0) Q(bl[0], lo[0], p[0], bk[0], c);
+            if (j === N - 1) Q(lo[1], bl[1], bk[1], p[1], c);
+          }
+        }
+        if (sd < 0) R.push(Object.assign(wb.end(), { name: 'gable boards' }));
+      }
+      /* pendant and studs */
+      const ps = o.kara ? 0.55 : Math.min(0.85, h * 0.16),
+        G = [[0, 0.5], [0.55, 0.25], [0.95, -0.35], [0.6, -0.75], [0.35, -1.15], [0, -1.9], [-0.35, -1.15], [-0.6, -0.75], [-0.95, -0.35], [-0.55, 0.25]],
+        yg = y0 + h - 0.75,
+        P1 = G.map(([x, y]) => ax(x * ps, yg + y * ps, f + 0.12)),
+        P0 = G.map(([x, y]) => ax(x * ps, yg + y * ps, f - 0.12)),
+        cc = ax(0, yg - 0.4 * ps, f + 0.26);
+      for (let i = 0; i < G.length; i++) {
+        const j = (i + 1) % G.length;
+        wb.tri(P1[j], P1[i], cc, i % 2 ? GO : mul(GO, 0.7)).quad(P1[i], P1[j], P0[j], P0[i], mul(WH, 0.5));
+      }
+      wb.poly(P0, WD);
+      R.push(Object.assign(wb.end(), { name: 'gable boards' }));
+      const top = [];
+      for (let i = 0; i <= 4; i++) top.push(ax(0, y0 + h + 0.02, mix(f + 0.15, g, i / 4)));
+      R.push(...ridge(top, 0.2, o.kara ? 0.4 : 0.55, { face: o.kara ? 0.42 : 0.55, cut: le > 6 ? 2 : 1 }).map((q) => Object.assign(q, { name: 'ridge' })));
+      return R;
+    };
+    /* white soffit with rafters under the eaves belongs to the roof: drawn as its inner face plus separate rafter strips */
+    const keep = (x0, z0, S, lite, seed, far) => {
+      /* S: { base, storeys: [{a, b, y0, y1, e, h, win}], top } */
+      const R = [];
+      S.st.forEach((q, k) => {
+        const TW = new Tiles(null, [0.45, 0.4, 0.33]),
+          TR = new Tiles(null, mul(WH, 0.7));
+        const ws = four(q.a, q.b, x0, z0);
+        ws.forEach((w, i) => {
+          const win = [],
+            l = w.l,
+            n = q.win ? q.win[i % 2] : 0;
+          if (n) {
+            const st = (2 * l - 2.6) / n;
+            for (let j = 0; j < n; j++) win.push([-l + 1.3 + st * (j + 0.5), Math.min(0.95, st * 0.3)]);
+          }
+          storey(TW, w, q.y0, q.y1 + 0.9, 0.55, win, q.y0 + (q.wy ?? 1.6), q.y0 + (q.wy ?? 1.6) + (q.wh ?? 1.5), lite);
+        });
+        if (lite) far.push(plain(TW));
+        else
+          R.push(
+            ...frac(TW, Math.round(((q.a + q.b) * 4 * (q.y1 - q.y0)) / 18), { seed: seed + k, warp: 0.9, wf: 0.5, rough: 0.09, cut: 1, kind: 'stone', brk: [0.42, 0.34, 0.24], ci: [0.5, 0.46, 0.4], fix: false, name: 'wall' }),
+          );
+        /* roof round this storey */
+        if (q.e) {
+          const up = S.st[k + 1] || S.gab,
+            a = up.a - 0.3,
+            b = up.b - 0.3,
+            y1 = up.y0 + 0.25,
+            ea = q.a + q.e - a,
+            eb = q.b + q.e - b,
+            e = Math.max(ea, eb);
+          /* hips run at 45 degrees: take the inner rectangle so that both sides come out the same */
+          const A = q.a + q.e - e,
+            B = q.b + q.e - e,
+            h = y1 - (q.y1 + 0.35);
+          roofAt(A, B, e, h, y1, x0, z0).forEach((s) => {
+            rows(TR, s, Math.max(2, Math.round(e / 1.9)), lite, k);
+          });
+          if (lite) far.push(plain(TR));
+          else {
+            R.push(...frac(TR, Math.round((8 * (A + B + e) * e * 0.62) / 15), { seed: seed + 20 + k, warp: 0.8, wf: 0.6, rough: 0.05, cut: 0.0, kind: 'tile', brk: [0.33, 0.24, 0.15], ci: mul(WH, 0.62), fix: false, name: 'roof' }));
+            /* hip ridges */
+            for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+              const L = [],
+                rf = roofAt(A, B, e, h, y1, x0, z0)[0];
+              for (let i = 0; i <= 5; i++) {
+                const s = 0.03 + (i / 5) * 0.95,
+                  p = rf.R(-(A + e * s), s, 0.12);
+                L.push([x0 + sx * (A + e * s), p[1] + (i === 5 ? 0.12 : 0), z0 + sz * (B + e * s)]);
+              }
+              R.push(...ridge(L, 0.21, 0.5, { face2: 0.42, cut: e > 5 ? 2 : 1 }).map((v) => Object.assign(v, { name: 'ridge' })));
+            }
+          }
+        }
+        /* floor and posts */
+        if (!lite) {
+          const nx = Math.max(1, Math.round(q.a / 6)),
+            nz = Math.max(1, Math.round(q.b / 6)),
+            ix = q.a - 0.6,
+            iz = q.b - 0.6;
+          for (let i = 0; i < nx; i++)
+            for (let j = 0; j < nz; j++) {
+              const m = new Mesh('wood'),
+                w = (2 * ix) / nx,
+                d = (2 * iz) / nz,
+                x = x0 - ix + w * (i + 0.5),
+                z = z0 - iz + d * (j + 0.5),
+                c = [0.26, 0.17, 0.095];
+              for (let p = 0; p < 5; p++) m.bx(x, q.y0 + 0.02, z - d / 2 + (d * (p + 0.5)) / 5, w, 0.1, d / 5 - 0.03, mul(c, 0.85 + 0.3 * hashI(p, i * 7 + j, k)));
+              for (const t of [-0.3, 0.3]) m.bx(x + t * w, q.y0 - 0.2, z, 0.28, 0.34, d, mul(c, 0.7));
+              R.push(Object.assign(m.end(), { name: 'floor' }));
+            }
+          const y1 = q.y1 + 1.6;
+          for (const sx of [-0.42, 0.42])
+            for (const sz of q.a > 9 ? [-0.42, 0.42] : [0]) {
+              const m = new Mesh('wood');
+              m.bx(x0 + sx * q.a, (q.y0 + y1) / 2, z0 + sz * q.b, 0.5, y1 - q.y0 - 0.1, 0.5, [0.2, 0.125, 0.07]);
+              R.push(Object.assign(m.end(), { name: 'post' }));
+            }
+        }
+      });
+      /* the crowning roof: hipped below, a gable with the ridge along x above */
+      const g = S.gab,
+        hw = g.b + 0.5,
+        L = g.a + 0.5,
+        ry = g.y0 + g.h;
+      if (lite) {
+        for (const s of [-1, 1]) {
+          const G = gable((x, y, z) => [x0 + s * z, y, z0 - s * x], hw + 0.35, g.h, L, 0, g.y0 + 0.15, { lite: 1, down: 0.4 });
+          far.push(plain(G.T), G[G.length - 1]);
+        }
+        const m = new Mesh();
+        m.bx(x0, ry + 0.35, z0, 2 * L, 0.6, 0.45, TI);
+        for (const s of [-1, 1]) m.bx(x0 + s * (L - 0.6), ry + 1.5, z0, 0.8, 2, 0.6, GO);
+        far.push(m.end());
+      } else {
+        for (const s of [-1, 1]) R.push(...gable((x, y, z) => [x0 + s * z, y, z0 - s * x], hw + 0.35, g.h, L, 0, g.y0 + 0.15, { down: 0.4 }));
+        for (const s of [-1, 1]) R.push(fish(x0 + s * (L - 0.75), ry + 0.42, z0, s, g.fish));
+      }
+      return R;
+    };
+    /* gables that decorate the slopes: [storey, side 0..3, offset, half width, height, arched] */
+    const dress = (x0, z0, S, L, lite, far) => {
+      const R = [];
+      for (const [k, sd, off, hw, h, kara] of L) {
+        const q = S.st[k],
+          out = (sd % 2 ? q.a : q.b) + q.e - (kara ? 0.35 : 0.75),
+          up = S.st[k + 1] || S.gab,
+          inn = (sd % 2 ? up.a : up.b) - 0.2,
+          ye = q.y1 + 0.35 + (kara ? 0.35 : 0.55),
+          F = [(x, y, z) => [x0 - off - x, y, z0 - z], (x, y, z) => [x0 - z, y, z0 + off + x], (x, y, z) => [x0 + off + x, y, z0 + z], (x, y, z) => [x0 + z, y, z0 - off - x]][sd],
+          G = gable(F, hw, h, out, inn, ye, { kara, lite });
+        if (lite) far.push(plain(G.T), G[G.length - 1]);
+        else R.push(...G);
+      }
+      return R;
+    };
+    const MAIN = {
+      st: [
+        { a: 16.2, b: 13.2, y0: 15, y1: 20.2, e: 2.5, win: [9, 7], wy: 2.2 },
+        { a: 14.3, b: 11.3, y0: 23.1, y1: 27.0, e: 2.4, win: [8, 6], wy: 1.5 },
+        { a: 11.7, b: 9.0, y0: 30.1, y1: 33.6, e: 2.3, win: [6, 5], wy: 1.3 },
+        { a: 9.3, b: 7.0, y0: 36.5, y1: 39.9, e: 2.2, win: [5, 4], wy: 1.2 },
+        { a: 7.4, b: 5.4, y0: 42.4, y1: 46.7, e: 2.6, win: [5, 3], wy: 1.5, wh: 1.7 },
+      ],
+      gab: { a: 5.6, b: 3.6, y0: 49.0, h: 4.9, fish: 1.75 },
+    };
+    const SX = -39,
+      SZ = 6;
+    const SIDEK = {
+      st: [
+        { a: 7.6, b: 6.4, y0: 9, y1: 12.9, e: 1.9, win: [4, 3], wy: 1.5 },
+        { a: 6.2, b: 5.0, y0: 15.0, y1: 18.2, e: 1.8, win: [3, 3], wy: 1.2 },
+        { a: 4.8, b: 3.7, y0: 20.4, y1: 23.8, e: 2.0, win: [3, 2], wy: 1.2 },
+      ],
+      gab: { a: 3.7, b: 2.4, y0: 25.6, h: 3.3, fish: 1.15 },
+    };
+    /* low white wall with loopholes and its own little roof, from p to q; stone footing */
+    const curtain = (p, q, lite, far, seed) => {
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]),
+        d = [(q[0] - p[0]) / L, (q[1] - p[1]) / L],
+        n = [-d[1], d[0]],
+        /* u along, v up, k across (outwards) */ F = (u, v, k) => [p[0] + d[0] * u + n[0] * k, v, p[1] + d[1] * u + n[1] * k],
+        R = [],
+        N = lite ? 1 : Math.max(1, Math.round(L / 5.4));
+      if (lite) {
+        const m = new Mesh();
+        const w = (a, b, y0, y1, c) => m.box(F(L / 2, (y0 + y1) / 2, 0), mul(sub(F(L, 0, 0), F(0, 0, 0)), 0.5), [0, (y1 - y0) / 2, 0], mul(sub(F(0, 0, 1), F(0, 0, 0)), a), c);
+        w(1.0, 0, 0, 1.7, [0.27, 0.25, 0.22]);
+        w(0.35, 0, 1.7, 4.4, WH);
+        w(0.95, 0, 4.4, 4.75, TI);
+        w(0.35, 0, 4.75, 5.1, TI);
+        far.push(m.end());
+        return R;
+      }
+      for (let i = 0; i < N; i++) {
+        const a = (L * i) / N,
+          b = (L * (i + 1)) / N,
+          c = (a + b) / 2;
+        /* footing: rough stones in two rows, both faces */
+        const T = new Tiles(null, [0.24, 0.23, 0.2]);
+        for (const s of [1, -1])
+          for (let r = 0; r < 2; r++) {
+            const m = 3,
+              y0 = r * 0.85,
+              y1 = y0 + 0.85,
+              w = (y) => 1.15 - 0.28 * (y / 1.7);
+            for (let j = 0; j < m; j++) {
+              const u0 = mix(a, b, j ? (j + (r ? 0.2 : -0.2)) / m : 0),
+                u1 = mix(a, b, j < m - 1 ? (j + 1 + (r ? 0.2 : -0.2)) / m : 1),
+                P = [F(u0, y0, s * w(y0)), F(u1, y0, s * w(y0)), F(u1, y1, s * w(y1)), F(u0, y1, s * w(y1))],
+                W = [F(u0, y0, 0), F(u1, y0, 0), F(u1, y1, 0), F(u0, y1, 0)];
+              if (s < 0) {
+                P.reverse();
+                W.reverse();
+              }
+              T.rock(P, mul([0.29, 0.27, 0.235], 0.8 + 0.4 * hashI(i * 9 + j, r, seed + s)), { up: 0.13, j: 0.08, dk: 0.35, w: W });
+            }
+          }
+        T.add([F(a, 1.7, 0.87), F(b, 1.7, 0.87), F(b, 1.7, -0.87), F(a, 1.7, -0.87)], [0.3, 0.28, 0.24], { w: [F(a, 0.02, 0.6), F(b, 0.02, 0.6), F(b, 0.02, -0.6), F(a, 0.02, -0.6)] });
+        R.push(...frac(T, 1, { rough: 0, cut: 0, fix: true, name: 'footing' }));
+        /* plastered wall with one loophole */
+        const m = new Mesh('stone'),
+          hs = hashI(i, 3, seed) < 0.5 ? 0.22 : 0.13,
+          hh = hs > 0.2 ? 0.22 : 0.42,
+          y = 2.9,
+          wl = mul(WH, 0.97),
+          t = 0.32,
+          bx = (u0, u1, y0, y1) => m.box(F((u0 + u1) / 2, (y0 + y1) / 2, 0), mul(sub(F(u1, 0, 0), F(u0, 0, 0)), 0.5), [0, (y1 - y0) / 2, 0], mul(sub(F(0, 0, 1), F(0, 0, 0)), t), wl);
+        bx(a, c - hs, 1.7, 4.45);
+        bx(c + hs, b, 1.7, 4.45);
+        bx(c - hs, c + hs, 1.7, y - hh);
+        bx(c - hs, c + hs, y + hh, 4.45);
+        R.push(Object.assign(m.end(), { name: 'curtain' }));
+        /* tiled coping */
+        const g = new Mesh('tile'),
+          k = Math.round((b - a) / 0.42);
+        for (const s of [1, -1]) {
+          const Q = (A, B, C, D, cc) => (s > 0 ? g.quad(A, B, C, D, cc) : g.quad(D, C, B, A, cc));
+          for (let j = 0; j < k; j++) {
+            const u0 = mix(a, b, j / k),
+              u1 = mix(a, b, (j + 1) / k),
+              um = mix(u0, u1, 0.5),
+              cc = mul(TI, 0.85 + 0.3 * hashI(j, i, 4)),
+              E = (u, z) => F(u, 4.5 + z, s * 0.98),
+              I = (u, z) => F(u, 5.02 + z, s * 0.16);
+            Q(E(u0, 0), E(um, 0.13), I(um, 0.13), I(u0, 0), mul(cc, 1.3));
+            Q(E(um, 0.13), E(u1, 0), I(u1, 0), I(um, 0.13), cc);
+            g.tri(...(s > 0 ? [E(u0, 0), E(u1, 0), E(um, 0.13)] : [E(u1, 0), E(u0, 0), E(um, 0.13)]), mul(TL, 1.1));
+            g.tri(...(s > 0 ? [I(u1, 0), I(u0, 0), I(um, 0.13)] : [I(u0, 0), I(u1, 0), I(um, 0.13)]), TI);
+          }
+          Q(F(a, 4.3, s * 0.34), F(b, 4.3, s * 0.34), F(b, 4.5, s * 0.98), F(a, 4.5, s * 0.98), mul(WH, 0.55));
+          Q(F(b, 5.02, 0), F(a, 5.02, 0), F(a, 5.02, s * 0.16), F(b, 5.02, s * 0.16), TI);
+          for (const [u, f] of [[a, 1], [b, -1]]) {
+            const P = [F(u, 4.3, 0), F(u, 4.3, s * 0.34), F(u, 4.5, s * 0.98), F(u, 5.02, s * 0.16), F(u, 5.02, 0)];
+            g.poly(f * s > 0 ? P.reverse() : P, mul(WH, 0.5));
+          }
+          Q(F(b, 4.3, s * 0.34), F(a, 4.3, s * 0.34), F(a, 4.3, 0), F(b, 4.3, 0), WH);
+        }
+        g.bar(F(a, 5.14, 0), F(b, 5.14, 0), 0.4, 0.3, TL);
+        R.push(Object.assign(g.end(), { name: 'coping' }));
+      }
+      return R;
+    };
+    /* gate house: two stone shoulders, a great timber gate, a white storey across */
+    const GX = -14,
+      GZ = -34;
+    const gate = (lite, far) => {
+      const R = [],
+        S = {
+          st: [{ a: 9.2, b: 3.4, y0: 6.6, y1: 10.2, e: 1.7, win: [6, 1], wy: 1.3 }],
+          gab: { a: 8.0, b: 1.9, y0: 11.9, h: 2.5, fish: 0.8 },
+        };
+      for (const s of [-1, 1]) {
+        const T = new Tiles(null, [0.24, 0.23, 0.2]);
+        base(T, 2.3, 3.0, 0.7, 6.4, GX + s * 6.5, GZ, lite, 31 + s, 1.5);
+        T.add([[GX + s * 6.5 - 2.3, 6.4, GZ + 3], [GX + s * 6.5 + 2.3, 6.4, GZ + 3], [GX + s * 6.5 + 2.3, 6.4, GZ - 3], [GX + s * 6.5 - 2.3, 6.4, GZ - 3]], [0.3, 0.28, 0.25], { inn: (p) => [p[0], p[1] - 1, p[2]] });
+        if (lite) far.push(plain(T));
+        else R.push(...frac(T, 9, { seed: 60 + s, warp: 0.7, rough: 0.12, cut: 0, name: 'shoulder' }));
+      }
+      R.push(...keep(GX, GZ, S, lite, 80, far));
+      const m = new Mesh('wood'),
+        w = [0.15, 0.095, 0.055];
+      if (lite) {
+        m.bx(GX, 2.6, GZ + 0.6, 8.6, 5.2, 0.4, w);
+        m.bx(GX, 6.0, GZ, 9, 1, 6, w);
+        far.push(m.end());
+        return R;
+      }
+      for (const s of [-1, 1])
+        for (const z of [-2.2, 2.2]) {
+          const p = new Mesh('wood');
+          p.bx(GX + s * 3.65, 2.75, GZ + z, 0.75, 5.5, 0.6, w);
+          p.bx(GX + s * 3.65, 0.35, GZ + z, 0.86, 0.7, 0.7, [0.06, 0.06, 0.065]);
+          R.push(Object.assign(p.end(), { name: 'gate post', fix: true }));
+        }
+      for (const z of [-2.2, 0, 2.2]) {
+        const p = new Mesh('wood');
+        p.bx(GX, 5.95, GZ + z, 9.2, 0.9, 0.7, mul(w, 1.1));
+        R.push(Object.assign(p.end(), { name: 'lintel' }));
+      }
+      for (const s of [-1, 1]) {
+        /* leaves: boards, iron straps, studs; standing ajar */
+        const p = new Mesh('wood'),
+          an = 0.5,
+          hx = GX + s * 3.25,
+          hz = GZ - 1.9,
+          D = [-s * Math.cos(an), 0, Math.sin(an)],
+          N = [D[2], 0, -D[0]],
+          at = (u, y, k) => [hx + D[0] * u + N[0] * k, y, hz + D[2] * u + N[2] * k];
+        for (let i = 0; i < 6; i++) p.box(at(0.26 + i * 0.5, 2.7, 0), mul(D, 0.24), [0, 2.55, 0], mul(N, 0.09), mul(w, 1.1 + 0.4 * hashI(i, s, 3)));
+        for (const y of [0.6, 1.7, 2.9, 4.1, 4.95]) p.box(at(1.5, y, 0), mul(D, 1.5), [0, 0.13, 0], mul(N, 0.14), [0.045, 0.045, 0.05]);
+        R.push(Object.assign(p.end(), { name: 'gate leaf' }));
+      }
+      return R;
+    };
+    /* gallery between the big and the small keep */
+    const LINK = {
+      st: [{ a: 7.6, b: 4.0, y0: 9, y1: 12.7, e: 1.6, win: [5, 0], wy: 1.4 }],
+      gab: { a: 7.4, b: 2.3, y0: 14.3, h: 2.6, fish: 0 },
+    };
+    const make = (lite) => {
+      const R = [],
+        far = [],
+        bs = (a, b, s, h, x, z, n, seed) => {
+          const T = new Tiles(null, [0.2, 0.18, 0.15]);
+          base(T, a, b, s, h, x, z, lite, seed);
+          /* paved top */
+          const k = lite ? 1 : Math.round(a / 2.6),
+            q = lite ? 1 : Math.round(b / 2.6);
+          for (let i = 0; i < k; i++)
+            for (let j = 0; j < q; j++) {
+              const X = (t) => x - a + (2 * a * t) / k,
+                Z = (t) => z - b + (2 * b * t) / q;
+              T.add([[X(i), h, Z(j + 1)], [X(i + 1), h, Z(j + 1)], [X(i + 1), h, Z(j)], [X(i), h, Z(j)]], mul([0.33, 0.31, 0.27], 0.9 + 0.2 * hashI(i, j, seed)), { inn: (p) => [x + clamp(p[0] - x, 1.6 - a, a - 1.6), h - 1.1, z + clamp(p[2] - z, 1.6 - b, b - 1.6)] });
+            }
+          if (lite) far.push(plain(T));
+          else {
+            R.push(...frac(T, n, { seed, warp: 1.3, wf: 0.35, rough: 0.2, cut: 0, brk: [0.25, 0.22, 0.18], name: 'base' }));
+            /* rubble heart: stays */
+            const m = new Mesh('earth', true),
+              c = [0.17, 0.14, 0.1],
+              r = (y) => {
+                const e = s * Math.pow(1 - y / h, 1.75) - 1.75;
+                return [[x - a - e, y, z + b + e], [x + a + e, y, z + b + e], [x + a + e, y, z - b - e], [x - a - e, y, z - b - e]];
+              };
+            const Y = [0, 0.25, 0.5, 0.75, 1].map((t) => t * (h - 1.25));
+            for (let i = 0; i < 4; i++) loft(m, r(Y[i]), r(Y[i + 1]), c, i === 0, i === 3);
+            R.push(Object.assign(m.end(), { name: 'heart' }));
+          }
+        };
+      bs(17, 14, 6, 15, 0, 0, 120, 3);
+      bs(8.2, 7, 3.2, 9, SX, SZ, 36, 5);
+      bs(8, 4.5, 2.4, 9, -23.2, SZ, 18, 7);
+      R.push(...keep(0, 0, MAIN, lite, 100, far));
+      R.push(...dress(0, 0, MAIN, [[0, 0, 0, 5.4, 4.6, 0], [0, 2, 0, 5.4, 4.6, 0], [1, 1, 0, 8.2, 6.6, 0], [1, 3, 0, 8.2, 6.6, 0], [2, 0, -5.2, 3.3, 2.9, 0], [2, 0, 5.2, 3.3, 2.9, 0], [2, 2, -5.2, 3.3, 2.9, 0], [2, 2, 5.2, 3.3, 2.9, 0], [3, 0, 0, 3.4, 1.9, 1], [3, 2, 0, 3.4, 1.9, 1], [1, 0, 0, 4.0, 2.3, 1]], lite, far));
+      R.push(...keep(SX, SZ, SIDEK, lite, 200, far));
+      R.push(...dress(SX, SZ, SIDEK, [[0, 0, 0, 3.4, 2.9, 0], [1, 1, 0, 3.6, 3.1, 0], [1, 0, 0, 2.4, 1.4, 1]], lite, far));
+      R.push(...keep(-23.2, SZ, LINK, lite, 300, far).filter((m) => m.name !== 'fish'));
+      R.push(...gate(lite, far));
+      for (const [p, q] of [[[-51, -34], [-23.4, -34]], [[-4.6, -34], [28, -34]], [[28, -34], [28, -12]], [[-51, -12], [-51, -34]]]) R.push(...curtain(p, q, lite, far, (p[0] * 3 + q[1]) | 0));
+      return lite ? join(far) : R;
+    };
+    Lm.K.castle = {
+      w: 100,
+      d: 62,
+      h: 58,
+      base: 'ground',
+      flood: true,
+      emit: [
+        [-18, 3.2, -38.5, 1, 0.62, 0.3, 1.2],
+        [-10, 3.2, -38.5, 1, 0.62, 0.3, 1.2],
+        [0, 45, -6.5, 1, 0.72, 0.42, 1.5],
+        [0, 45, 6.5, 1, 0.72, 0.42, 1.5],
+        [-8.4, 45, 0, 1, 0.72, 0.42, 1.2],
+        [8.4, 45, 0, 1, 0.72, 0.42, 1.2],
+      ],
+      build() {
+        return { pieces: make(false), far: make(true), trees: [] };
       },
     };
   }
