@@ -480,7 +480,6 @@
     Dm.tagJet();
     Jet.save();
     Jet.pose({ flap: 0, gear: 1, spoil: 0, ail: 0, ele: 0, rud: 0, fx: 0, wheel: 0 }, 0);
-    Jet.park(Pl.stands, scene);
     Wr.make();
     Dm.tagWreck();
     Pr.make();

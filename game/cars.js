@@ -1675,6 +1675,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
   };
   G.onThud = (p, v, m, r) => {
     Cars.thud(p, v, m, r);
+    Ax.thud(p, v, m, r);
     G.folk?.thud(p, v, m, r);
   };
   Cars.reset = () => {
