@@ -217,7 +217,12 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
 #ifdef KIT
 wk=(wk*1.12+.03)*(1.-.86*vX.w);
 #endif
-irradiance*=wk;iblIrradiance*=wk;radiance*=clamp(wk,.06,1.);}`,
+irradiance*=wk;iblIrradiance*=wk;radiance*=clamp(wk,.06,1.);
+#ifdef KIT
+/* metal in here mirrors a brown room more than the blue sky */
+radiance=mix(radiance,vec3(dot(radiance,vec3(.3,.55,.15)))*vec3(1.06,1.,.9),.82);
+#endif
+}`,
             )
             .replace(
               '#include <opaque_fragment>',
@@ -672,7 +677,7 @@ irradiance*=wk;iblIrradiance*=wk;radiance*=clamp(wk,.06,1.);}`,
       /* seat rails */ for (const q of [-0.16, 0.16]) c.add(rb(0.03, 0.02, 1.4, 0.004, 1), '#707376', A(0.53 + q, -1.34, 0.25));
       /* the seat's lower part and its levers */
       b.add(rb(0.4, 0.26, 0.36, 0.03, 3), '#1f2123', A(0.53, -1.17, 0.2));
-      for (const q of [-1, 1]) b.add(rb(0.012, 0.09, 0.02, 0.004, 3), '#8b1d18', A(0.53 + q * 0.27, -0.93, 0.02, 0.4));
+      for (const q of [-1, 1]) b.add(rb(0.012, 0.09, 0.02, 0.004, 3), '#8b1d18', A(0.53 + q * 0.235, -0.95, -0.19, 0.4));
       /* a headset cable, a book pocket on the back wall with its manuals */
       b.add(tube([[0.98, -0.56, 0.45], [0.9, -0.75, 0.5], [0.82, -0.6, 0.47], [0.72, -0.35, 0.4]].map((p) => [W(p[0]), p[1], p[2]]), 0.0032, 26, 6), '#0f1011');
       b.add(rb(0.44, 0.2, 0.09, 0.012, 3), '#3c362c', A(1.22, -0.75, 1.27));
