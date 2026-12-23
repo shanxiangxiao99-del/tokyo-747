@@ -76,9 +76,11 @@ const Dk = { on: 0, t: 0, L: [], sh: [], alarm: 0, tti: 99 };
   Dk.Gb = Gb;
   /* a box with every edge rounded */
   const rb = (w, h, d, r, k = 3) => {
+    if (k < 2) return new THREE.BoxGeometry(w, h, d);
     const g = new THREE.BoxGeometry(2, 2, 2, k, k, k),
       P = g.attributes.position,
       N = g.attributes.normal,
+      U2 = g.attributes.uv,
       th = 1 / k,
       E = [w / 2 - r, h / 2 - r, d / 2 - r],
       c = [0, 0, 0],
@@ -100,6 +102,9 @@ const Dk = { on: 0, t: 0, L: [], sh: [], alarm: 0, tti: 99 };
       }
       P.setXYZ(i, ...c);
       N.setXYZ(i, ...e);
+      /* the grain of leather and wool keeps its size on every side */
+      const f = (i / (P.count / 6)) | 0;
+      U2.setXY(i, (f < 2 ? c[2] : c[0]) * 4, (f === 2 || f === 3 ? c[2] : c[1]) * 4);
     }
     return g;
   };
@@ -156,6 +161,7 @@ const Dk = { on: 0, t: 0, L: [], sh: [], alarm: 0, tti: 99 };
     cyl = (r0, r1, h, n = 18) => new THREE.CylinderGeometry(r0, r1, h, n),
     tube = (P, r, n = 24, k = 8) =>
       new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map((a) => V3(...a))), n, r, k);
+  Object.assign(Dk, { at, rb, loft, tube, cyl });
   /* ---------- the light: six windows are what lights a flight deck. Every point gets what it can see of them ---------- */
   const U = (Dk.U = {
     uRt: { value: new THREE.Matrix3() },
@@ -218,6 +224,34 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
     const k = m.customProgramCacheKey?.() || '';
     m.customProgramCacheKey = () => k + 'dk' + (lit ? 1 : 0);
     return m;
+  };
+  /* a flat strap along a curve in the y-z plane */
+  const strap = (P, w, th = 0.003, n = 24) => {
+    const cu = new THREE.CatmullRomCurve3(P.map((a) => V3(...a))),
+      p = [],
+      I = [];
+    for (let i = 0; i <= n; i++) {
+      const c = cu.getPoint(i / n),
+        t = cu.getTangent(i / n),
+        s = V3(1, 0, 0).addScaledVector(t, -t.x).normalize(),
+        m = t.clone().cross(s).normalize();
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const v = c.clone().addScaledVector(s, (a * w) / 2).addScaledVector(m, (b * th) / 2);
+        p.push(v.x, v.y, v.z);
+      }
+      if (i)
+        for (let k = 0; k < 4; k++) {
+          const a = (i - 1) * 4 + k,
+            b = (i - 1) * 4 + ((k + 1) % 4);
+          I.push(a, b, a + 4, b, b + 4, a + 4);
+        }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setIndex(I);
+    const q = g.toNonIndexed();
+    q.computeVertexNormals();
+    return q;
   };
   /* ---------- colours ---------- */
   const SK = '#c48d49',
@@ -341,8 +375,34 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
         ]),
         28,
       ),
-      WH,
+      NV,
     );
+    /* the shirt shows in a V between the lapels */
+    {
+      const v = new THREE.Shape();
+      v.moveTo(-0.062, 0);
+      v.lineTo(0.062, 0);
+      v.lineTo(0.03, -0.2);
+      v.lineTo(0, -0.3);
+      v.lineTo(-0.03, -0.2);
+      v.closePath();
+      const g = new THREE.ShapeGeometry(v, 3).toNonIndexed(),
+        q = new THREE.PlaneGeometry(0.13, 0.3, 6, 14);
+      void g;
+      const P = q.attributes.position;
+      for (let i = 0; i < P.count; i++) {
+        const u = clamp((0.15 - P.getY(i)) / 0.3, 0, 1),
+          w = mix(0.066, 0.004, Math.pow(u, 1.25)),
+          x = (P.getX(i) / 0.065) * w,
+          y = -0.215 - u * 0.3,
+          zf = mix(0.05, 0.012, Math.min(1, u * 2.2)) + Math.max(0, u - 0.45) * 0.03;
+        P.setXYZ(i, x, y + 0.86, zf + x * x * 3.4 - 0.004 - 0.17);
+      }
+      q.computeVertexNormals();
+      put(q, WH, at(0, 0, 0, 0, 0, 0, 1, 1, 1));
+      for (const s of [-1, 1])
+        put(tube([[s * 0.075, 0.66, 0.075 - 0.17], [s * 0.066, 0.61, 0.028 - 0.17], [s * 0.042, 0.5, 0.004 - 0.17], [s * 0.012, 0.35, 0.02 - 0.17]].map((p) => [p[0], p[1], p[2]]), 0.0135, 20, 8), '#1a2236');
+    }
     /* belt, tie, collar, wings, straps */
     put(loft(S([[-0.745, 0.166, 0.128, 0.18, 2.3], [-0.744, 0.171, 0.133, 0.18, 2.3], [-0.712, 0.167, 0.129, 0.178, 2.3], [-0.711, 0.162, 0.124, 0.178, 2.3]]), 24), BK);
     const tie = (y0, y1, w0, w1, z0, z1) =>
@@ -356,9 +416,9 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
       /* epaulettes */ put(rb(0.11, 0.012, 0.055, 0.005, 3), NV, at(s * 0.135, -0.243 + 0.86, 0.13 - 0.17, 0, 0, s * -0.36));
       for (let i = 0; i < bars; i++)
         put(rb(0.009, 0.004, 0.056, 0.0015, 1), GO, at(s * (0.117 + i * 0.0165), -0.2305 + 0.86 - i * 0.0061, 0.13 - 0.17, 0, 0, s * -0.36));
-      /* harness */ put(tube([[s * 0.085, 0.655, 0.05], [s * 0.095, 0.63, -0.09], [s * 0.1, 0.5, -0.152], [s * 0.085, 0.35, -0.145], [s * 0.04, 0.2, -0.13]].map((p) => [p[0], p[1], p[2]]), 0.013, 26, 6), '#565c5f', at(0, 0, 0, 0, 0, 0, 1, 1, 1));
-      put(tube([[s * 0.17, 0.09, 0.06], [s * 0.15, 0.14, -0.09], [s * 0.05, 0.17, -0.135]], 0.013, 14, 6), '#565c5f');
-      /* shoulders */ put(new THREE.SphereGeometry(0.066, 18, 12), WH, at(s * 0.197, -0.3 + 0.86, 0.132 - 0.17, 0, 0, 0, 1, 0.95, 0.95));
+      /* harness */ put(strap([[s * 0.075, 0.61, 0.17], [s * 0.08, 0.655, 0.03], [s * 0.09, 0.638, -0.075], [s * 0.1, 0.56, -0.138], [s * 0.098, 0.44, -0.163], [s * 0.075, 0.3, -0.142], [s * 0.03, 0.2, -0.128]], 0.046), '#4b5154');
+      put(strap([[s * 0.175, 0.07, 0.05], [s * 0.172, 0.1, -0.03], [s * 0.12, 0.15, -0.1], [s * 0.03, 0.185, -0.128]], 0.046), '#4b5154');
+      /* shoulders */ put(new THREE.SphereGeometry(0.066, 18, 12), NV, at(s * 0.197, -0.3 + 0.86, 0.132 - 0.17, 0, 0, 0, 1, 0.95, 0.95));
     }
     put(cyl(0.03, 0.03, 0.02, 22), '#33383b', at(0, 0.19, -0.142, Math.PI / 2 - 0.2));
     put(cyl(0.014, 0.014, 0.024, 16), RE, at(0, 0.19, -0.146, Math.PI / 2 - 0.2));
@@ -395,9 +455,9 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
       h.add(
         loft(
           [
-            hd(-0.215, 0.05, 0.05, 0.105),
-            hd(-0.13, 0.047, 0.05, 0.095),
-            hd(-0.105, 0.046, 0.06, 0.085),
+            hd(-0.225, 0.05, 0.05, 0.108),
+            hd(-0.13, 0.043, 0.046, 0.095),
+            hd(-0.105, 0.042, 0.052, 0.085),
           ],
           18,
         ),
@@ -528,8 +588,11 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
     furnish(K, M, panel, canvas, m);
     Dk.C = [crew(0, 1, 4, M), crew(X * 2, 0, 3, M)];
     Dk.C[0].up = 0;
+    Dk.glass(R);
+    Dk.things(R);
+    Dk.bits(R);
     R.traverse((o) => {
-      if (o.isMesh && o.material) {
+      if (o.isMesh && o.material && !o.material.userData.dk) {
         const q = o.material;
         Dk.dress(q, !!q.isMeshStandardMaterial);
         o.frustumCulled = !1;
@@ -581,10 +644,10 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
       /* handles over the windows, visor rail, speaker */
       const hh = (x, y, z, l, ry) => {
         b.add(tube([[-l / 2, 0, 0], [-l / 2 + 0.012, -0.034, 0.006], [0, -0.041, 0.01], [l / 2 - 0.012, -0.034, 0.006], [l / 2, 0, 0]], 0.0085, 26, 10), '#1c1d1f', A(x, y, z, 0, ry));
-        for (const q of [-1, 1]) b.add(cyl(0.016, 0.016, 0.01, 16), '#1c1d1f', A(x + ((Math.cos(ry) * q * l) / 2) * 1, y + 0.001, z - ((Math.sin(ry) * q * l) / 2)));
+        for (const q of [-1, 1]) b.add(cyl(0.016, 0.016, 0.01, 16), '#1c1d1f', A(x + (Math.cos(ry) * q * l) / 2, y + 0.001, z - (Math.sin(ry) * q * l) / 2));
       };
-      hh(0.34, 0.545, -0.86, 0.17, 0.45);
-      hh(1.0, 0.54, -0.18, 0.2, 1.52);
+      hh(0.5, 0.507, -0.868, 0.17, -0.29);
+      hh(1.0, 0.532, 0.06, 0.2, -1.47);
       b.add(tube([[0.95, 0.445, -0.76], [1.14, 0.452, -0.48], [1.27, 0.455, -0.22], [1.33, 0.452, 0.2], [1.36, 0.45, 0.56]].map((p) => [W(p[0]), p[1], p[2]]), 0.0055, 40, 8), '#303236');
       b.add(cyl(0.075, 0.075, 0.012, 30), '#4e4a43', A(0.86, 0.684, 0.2, 0, 0, 0.02));
       for (let i = 0; i < 37; i++) {
@@ -786,8 +849,9 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
         if (C.br > 0.003) {
           /* forearms in front of the face */
           const v = ez(clamp(C.br, 0, 1));
-          pB.set(C.x - sd * 0.035, me ? 0.02 + sd * 0.05 : 0.05 + sd * 0.04, (me ? -0.27 : -0.2) - sd * 0.03);
-          qB.setFromEuler(EU.set(0.2, sd * -0.6, sd * 1.05, 'YXZ'));
+          if (me) pB.set(sd * 0.165, -0.135 + sd * 0.02, -0.42);
+          else pB.set(C.x - sd * 0.035, 0.05 + sd * 0.04, -0.2 - sd * 0.03);
+          qB.setFromEuler(me ? EU.set(0.55, sd * -0.35, sd * 0.35, 'YXZ') : EU.set(0.2, sd * -0.6, sd * 1.05, 'YXZ'));
           pA.lerp(pB, v);
           qA.slerp(qB, v);
         }

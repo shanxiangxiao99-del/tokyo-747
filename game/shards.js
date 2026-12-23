@@ -49,32 +49,85 @@ const Sh = { k: {}, L: [] };
     void C;
     return h;
   };
-  /* a lump of broken concrete: a slab corner with chipped edges, one face still painted */
-  const rock = (seed) => {
+  /* broken concrete: a piece of slab with a ragged outline, torn sides and bent reinforcement; 0 a plate, 1 a thick block, 2 a lump */
+  const rock = (seed, kind) => {
     const R = RNG(seed),
-      g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(),
-      p = g.attributes.position,
-      dm = [1.05, 0.42 + R() * 0.3, 0.72 + R() * 0.25],
-      K = new Map(),
-      c = [];
-    for (let i = 0; i < p.count; i++) {
-      const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => (v > 0 ? 1 : 0)).join('');
-      if (!K.has(k))
-        K.set(
-          k,
-          [0, 1, 2].map((q) => (+k[q] ? 0.5 : -0.5) * (1 - 0.62 * R() * R() - (k === '111' || k === '010' ? 0.3 : 0))),
-        );
-      const f = K.get(k);
-      p.setXYZ(i, f[0] * dm[0], f[1] * dm[1], f[2] * dm[2]);
+      n = kind === 2 ? 9 : 11,
+      T = [0.24, 0.52, 0.7][kind] * (0.9 + R() * 0.2),
+      rows = [0, 0.34, 0.68, 1],
+      P = [],
+      pos = [],
+      col = [],
+      out = [];
+    for (let i = 0; i < n; i++) {
+      const a = ((i + (R() - 0.5) * 0.62) / n) * TAU,
+        r = (kind === 2 ? 0.42 : 0.5) * (0.62 + R() * 0.52);
+      out.push([Math.cos(a) * r * 1.16, Math.sin(a) * r * 0.86]);
     }
-    g.computeVertexNormals();
-    for (let i = 0; i < p.count; i++) {
-      const f = (i / 6) | 0,
-        v = f === 2 ? 1.18 : f === 3 ? 0.62 : 0.72 + 0.22 * R();
-      c.push(v, v * (f === 2 ? 0.99 : 0.97), v * (f === 2 ? 0.95 : 0.92));
+    for (const u of rows)
+      for (let i = 0; i < n; i++) {
+        const e = u === 0 || u === 1 ? (kind === 2 ? 0.8 : 0.97) : 1.04,
+          k = e + (R() - 0.5) * (kind === 2 ? 0.34 : 0.2);
+        P.push([
+          out[i][0] * k + (R() - 0.5) * 0.05,
+          (u - 0.5) * T + (u === 1 && kind < 2 ? 0 : (R() - 0.5) * (kind === 2 ? 0.2 : 0.055)),
+          out[i][1] * k + (R() - 0.5) * 0.05,
+        ]);
+      }
+    const tri = (a, c, d, v) => {
+      for (const q of [a, c, d]) pos.push(...q);
+      for (let i = 0; i < 3; i++) col.push(v[0], v[1], v[2]);
+    };
+    const g = (v) => [v, v * 0.985, v * 0.955];
+    for (let j = 0; j < 3; j++)
+      for (let i = 0; i < n; i++) {
+        const k = (i + 1) % n,
+          A = P[j * n + i],
+          B = P[j * n + k],
+          C = P[(j + 1) * n + i],
+          D = P[(j + 1) * n + k];
+        if (R() < 0.5) {
+          tri(A, C, B, g(0.62 + R() * 0.36));
+          tri(B, C, D, g(0.62 + R() * 0.36));
+        } else {
+          tri(A, C, D, g(0.62 + R() * 0.36));
+          tri(A, D, B, g(0.62 + R() * 0.36));
+        }
+      }
+    const m0 = [0, -T / 2 - (R() - 0.3) * 0.06, 0],
+      m1 = [0.03, T / 2 + (kind === 2 ? 0.05 : 0), 0.02];
+    for (let i = 0; i < n; i++) {
+      const k = (i + 1) % n;
+      tri(m0, P[i], P[k], g(0.7 + R() * 0.2));
+      tri(m1, P[3 * n + k], P[3 * n + i], kind === 2 ? g(0.7 + R() * 0.3) : g(1.12));
     }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-    return g;
+    /* reinforcement: thin, rusty, bent where it pulled out */
+    const rod = (y, z, l, r, bend) => {
+      const q = [];
+      for (let i = 0; i <= 5; i++) {
+        const u = i / 5,
+          x = (u - 0.5) * l,
+          o = Math.max(0, Math.abs(x) - 0.46);
+        q.push([x, y + bend * o * o * 3.2, z + bend * 0.7 * o * o * 2.4]);
+      }
+      for (let i = 0; i < 5; i++)
+        for (let k = 0; k < 3; k++) {
+          const a = (k / 3) * TAU,
+            c = ((k + 1) / 3) * TAU,
+            f = (v, t) => [v[0], v[1] + Math.cos(t) * r, v[2] + Math.sin(t) * r],
+            v = [0.42 + R() * 0.12, 0.24, 0.15];
+          tri(f(q[i], a), f(q[i + 1], a), f(q[i + 1], c), v);
+          tri(f(q[i], a), f(q[i + 1], c), f(q[i], c), v);
+        }
+    };
+    if (kind < 2)
+      for (let i = 0; i < (kind ? 2 : 3); i++) rod((R() - 0.5) * T * 0.4, -0.26 + i * (kind ? 0.36 : 0.25) + R() * 0.06, 1.15 + R() * 0.6, 0.013, (R() - 0.5) * 2.4);
+    const h = new THREE.BufferGeometry();
+    h.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    h.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+    h.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    h.computeVertexNormals();
+    return h;
   };
   const merge = (...b) => {
     const m = new Wr.Mesh2();
@@ -133,13 +186,29 @@ const Sh = { k: {}, L: [] };
       solid = back({ roughness: 0.8, metalness: 0.05 }),
       con = back({ roughness: 0.95, metalness: 0 });
     for (const m of [solid, con]) {
+      const c = m === con;
       m.onBeforeCompile = (s) => {
+        if (c) {
+          /* sand, gravel and pores, the same size on every piece */
+          s.vertexShader =
+            'varying vec3 vLp;\n' +
+            s.vertexShader.replace(
+              '#include <begin_vertex>',
+              '#include <begin_vertex>\nvLp=position;\n#ifdef USE_INSTANCING\nvLp*=length(instanceMatrix[0].xyz);vLp+=float(gl_InstanceID%64)*3.7;\n#endif',
+            );
+          s.fragmentShader =
+            'varying vec3 vLp;float ch(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}float cn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ch(i),ch(i+vec3(1,0,0)),f.x),mix(ch(i+vec3(0,1,0)),ch(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch(i+vec3(0,0,1)),ch(i+vec3(1,0,1)),f.x),mix(ch(i+vec3(0,1,1)),ch(i+vec3(1,1,1)),f.x),f.y),f.z);}\n' +
+            s.fragmentShader.replace(
+              '#include <color_fragment>',
+              '#include <color_fragment>\n{float fw=length(fwidth(vLp)),a=cn(vLp*4.),b=cn(vLp*17.),d=cn(vLp*46.);float k=.7+.34*a+.26*(b-.5)*smoothstep(.12,.02,fw)+.3*(d-.5)*smoothstep(.04,.008,fw);k*=1.-.5*smoothstep(.735,.8,cn(vLp*31.+a*3.))*smoothstep(.05,.012,fw);diffuseColor.rgb*=k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.99,.9),a);}',
+            );
+        }
         s.fragmentShader = s.fragmentShader.replace(
           '#include <dithering_fragment>',
           '#include <dithering_fragment>\ngl_FragColor.a=1.;',
         );
       };
-      m.customProgramCacheKey = () => 'sh2';
+      m.customProgramCacheKey = () => (c ? 'sh3' : 'sh2');
     }
     const al = COL('#c4c9cc'),
       pr = COL('#8d9560'),
@@ -310,7 +379,7 @@ const Sh = { k: {}, L: [] };
         3,
       ),
     );
-    for (let i = 0; i < 3; i++) add('c' + i, rock(40 + i * 9), con, G.level ? 1500 : 400, { sh: 1, vt: 60, r: 0.4 });
+    for (let i = 0; i < 3; i++) add('c' + i, rock(40 + i * 9, i), con, G.level ? 1500 : 400, { sh: 1, vt: 60, r: 0.4 });
     add(
       'bar',
       merge(

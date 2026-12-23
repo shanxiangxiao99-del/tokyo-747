@@ -4,6 +4,8 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
   let ac,
     mas,
     ext,
+    dz,
+    ring,
     bang,
     eng = {},
     vox,
@@ -27,7 +29,10 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     cp.ratio.value = 6;
     cp.attack.value = 0.004;
     cp.release.value = 0.22;
-    mas.connect(cp).connect(ac.destination);
+    dz = ac.createBiquadFilter();
+    dz.type = 'lowpass';
+    dz.frequency.value = 20000;
+    mas.connect(dz).connect(cp).connect(ac.destination);
     ext = ac.createBiquadFilter();
     ext.type = 'lowpass';
     ext.frequency.value = 16000;
@@ -209,6 +214,91 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     vEnd = t + vox[k][1] + 0.12;
     vPri = pri;
     return !0;
+  };
+  /* the ears after a blow: 1 dull and ringing, slowly clearing; 2 only the ringing is left; 0 as usual */
+  Snd.daze = (k) => {
+    if (!ac) return;
+    const t = ac.currentTime;
+    dz.frequency.cancelScheduledValues(t);
+    if (!ring) {
+      const o = ac.createOscillator(),
+        o2 = ac.createOscillator(),
+        g = ac.createGain();
+      o.frequency.value = 3150;
+      o2.frequency.value = 4730;
+      g.gain.value = 0;
+      o.connect(g);
+      o2.connect(g);
+      g.connect(cpr());
+      o.start();
+      o2.start();
+      ring = g.gain;
+    }
+    ring.cancelScheduledValues(t);
+    const v = Snd.on ? Snd.v * Snd.v : 0;
+    if (!k) {
+      dz.frequency.setTargetAtTime(20000, t, 0.12);
+      ring.setTargetAtTime(0, t, 0.15);
+    } else if (k === 1) {
+      dz.frequency.setTargetAtTime(700, t + 0.1, 0.06);
+      dz.frequency.setTargetAtTime(9000, t + 1.4, 1.6);
+      ring.setTargetAtTime(0.022 * v, t + 0.08, 0.05);
+      ring.setTargetAtTime(0, t + 1.2, 1.6);
+    } else {
+      dz.frequency.setTargetAtTime(120, t, 0.02);
+      ring.setTargetAtTime(0.03 * v, t, 0.02);
+      ring.setTargetAtTime(0, t + 0.5, 0.9);
+    }
+  };
+  const cpr = () => {
+    /* past the dull filter, but still under the master volume the ringing was worked out with */ const g = ac.createGain();
+    g.connect(ac.destination);
+    return g;
+  };
+  /* lub-dub, felt more than heard */
+  Snd.heart = (v) => {
+    if (!ac || v < 0.01) return;
+    const t = ac.currentTime + 0.01;
+    for (const [d, f, k] of [
+      [0, 62, 1],
+      [0.17, 50, 0.7],
+    ]) {
+      const o = ac.createOscillator(),
+        g = ac.createGain();
+      o.frequency.setValueAtTime(f, t + d);
+      o.frequency.exponentialRampToValueAtTime(f * 0.55, t + d + 0.13);
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.linearRampToValueAtTime(v * k, t + d + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + d + 0.17);
+      o.connect(g).connect(mas);
+      o.start(t + d);
+      o.stop(t + d + 0.2);
+      LV.add(o);
+      o.onended = () => LV.delete(o);
+    }
+  };
+  /* a breath inside a headset: in is higher and shorter than out */
+  Snd.breath = (v, in_, d) => {
+    if (!ac || v < 0.004) return;
+    const t = ac.currentTime + 0.01,
+      s = noise(),
+      f = ac.createBiquadFilter(),
+      f2 = ac.createBiquadFilter(),
+      g = ac.createGain();
+    f.type = 'bandpass';
+    f.Q.value = 0.8;
+    f.frequency.setValueAtTime(in_ ? 900 : 820, t);
+    f.frequency.linearRampToValueAtTime(in_ ? 1700 : 430, t + d);
+    f2.type = 'lowpass';
+    f2.frequency.value = 3400;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t + d * (in_ ? 0.55 : 0.25));
+    g.gain.linearRampToValueAtTime(0.0001, t + d * 0.95);
+    s.connect(f).connect(f2).connect(g).connect(mas);
+    s.start(t, Math.random());
+    s.stop(t + d);
+    LV.add(s);
+    s.onended = () => LV.delete(s);
   };
   Snd.busy = () => ac && ac.currentTime < vEnd;
   Snd.loop = (n, v) => {

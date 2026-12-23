@@ -501,12 +501,35 @@ const Pit = {};
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       return t;
     })();
-    const G1 = m('#a39a8d', 0.62, 0, { bumpMap: leather, bumpScale: 0.15 }),
-      G2 = m('#65523f', 0.7, 0, { bumpMap: leather, bumpScale: 0.15 }),
+    const G1 = m('#8f887b', 0.66, 0, { bumpMap: leather, bumpScale: 0.22 }),
+      FR = m('#7f7a70', 0.58, 0, { bumpMap: leather, bumpScale: 0.12 }),
+      G2 = m('#62513f', 0.72, 0, { bumpMap: leather, bumpScale: 0.2 }),
       BK = m('#17181a', 0.75),
       GS = m('#26221f', 0.88, 0, { bumpMap: leather, bumpScale: 0.5 }),
       CH = m('#c4c8cc', 0.28, 0.9),
-      LE = m('#5b4632', 0.62, 0, { bumpMap: leather, bumpScale: 0.4 }),
+      LE = m('#8a5a32', 0.55, 0, { bumpMap: leather, bumpScale: 0.4 }),
+      YK = m('#1b1918', 0.5, 0, { bumpMap: leather, bumpScale: 0.2 }),
+      wool = (() => {
+        const c = cv(256, 256),
+          g = c.getContext('2d');
+        g.fillStyle = '#707070';
+        g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 2600; i++) {
+          const v = (60 + RN() * 170) | 0,
+            x = RN() * 256,
+            y = RN() * 256,
+            a = RN() * 6.3;
+          g.strokeStyle = `rgba(${v},${v},${v},.55)`;
+          g.lineWidth = 1.6 + RN() * 1.6;
+          g.beginPath();
+          g.arc(x, y, 2 + RN() * 4, a, a + 3.6);
+          g.stroke();
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        return t;
+      })(),
+      SH = m('#8f8b83', 1, 0, { map: wool, bumpMap: wool, bumpScale: 2.2 }),
       KN = m('#2a2b2d', 0.5),
       GY2 = m('#94897b', 0.6);
     const add = (g, mt, x = 0, y = 0, z = 0, p = R) => {
@@ -551,7 +574,9 @@ const Pit = {};
       add(g, mt);
     };
     /* one window: a solid frame with a rounded opening, bent into place */
+    const RU = m('#0d0e0f', 0.5);
     Pit.pn = [];
+    Pit.scr = [];
     const pane = (P, bd, mt, ex = 0.05) => {
       Pit.pn.push(P);
       const p = P.map((a) => V3(...a)),
@@ -599,8 +624,32 @@ const Pit = {};
         bevelSegments: 4,
         curveSegments: 10,
       });
-      g.applyMatrix4(new THREE.Matrix4().makeBasis(ux, uy, n).setPosition(p[0]));
+      const B4 = new THREE.Matrix4().makeBasis(ux, uy, n).setPosition(p[0]);
+      g.applyMatrix4(B4);
       add(g, mt);
+      /* the rubber lip the glass sits in, and the screws that hold the frame */
+      const H = h.getPoints(10),
+        q3 = [];
+      for (const a of H) if (!q3.length || q3.at(-1).distanceTo(V3(a.x, a.y, 0.05)) > 0.012) q3.push(V3(a.x, a.y, 0.05));
+      if (q3[0].distanceTo(q3.at(-1)) < 0.02) q3.pop();
+      const lip = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q3, !0, 'catmullrom', 0.3), 150, 0.0085, 8, !0);
+      lip.applyMatrix4(B4);
+      add(lip, RU);
+      const cn = q3.reduce((a, b) => a.add(b), V3()).divideScalar(q3.length);
+      let run = 0.05;
+      for (let i = 0; i < q3.length; i++) {
+        const a = q3[i],
+          b = q3[(i + 1) % q3.length],
+          l = a.distanceTo(b),
+          d = b.clone().sub(a).normalize(),
+          o = V3(d.y, -d.x, 0);
+        if (o.dot(a.clone().sub(cn)) < 0) o.negate();
+        while (run < l) {
+          Pit.scr.push(a.clone().addScaledVector(d, run).addScaledVector(o, 0.027).setZ(0.0625).applyMatrix4(B4), n);
+          run += 0.085;
+        }
+        run -= l;
+      }
     };
     const bar3 = (a, b, t, mt) => {
       const A = V3(...a),
@@ -622,9 +671,9 @@ const Pit = {};
       g0 = [1.58, -0.18, 0.62],
       h0 = [1.37, 0.41, 0.58];
     for (const s of [-1, 1]) {
-      pane(mir([a, b, c, d], s), 0.034, G1);
-      pane(mir([b, e, f, c], s), 0.04, G1);
-      pane(mir([e, g0, h0, f], s), 0.045, G1);
+      pane(mir([a, b, c, d], s), 0.034, FR);
+      pane(mir([b, e, f, c], s), 0.04, FR);
+      pane(mir([e, g0, h0, f], s), 0.045, FR);
       const M = (p) => [X + s * p[0], p[1], p[2]],
         up = [
           [0.0, 0.6, -0.98],
@@ -649,14 +698,24 @@ const Pit = {};
       quad([M(h0), M(hb), M(ub), M(up[3])], G1);
       quad([M(g0), M(gb), M(lb), M(lo(g0))], G2);
       quad([M([0.0, 0.72, E]), M(ub), M(up[3]), M([0.0, 0.7, 0.7])], G1);
-      /* the seams between the panes and the lining are covered by a strip */ bar3(M(g0), M(h0), 0.06, G1);
-      bar3(M(h0), M(f), 0.05, G1);
-      bar3(M(f), M(c), 0.05, G1);
-      bar3(M(c), M(d), 0.05, G1);
+      /* the seams between the panes and the lining are covered by a strip */ bar3(M(g0), M(h0), 0.06, FR);
+      bar3(M(h0), M(f), 0.05, FR);
+      bar3(M(f), M(c), 0.05, FR);
+      bar3(M(c), M(d), 0.05, FR);
       bar3(M(b), M(e), 0.05, G2);
       bar3(M(e), M(g0), 0.05, G2);
       bar3(M(a), M(b), 0.045, GS);
-      quad([M(b), M(lo(b)), [X + s * 1.75, -1.45, -1.7], [X + s * 1.75, 0.2, -1.7]], BK);
+      quad([M(b), M(lo(b)), [X + s * 1.75, -1.45, -1.7], [X + s * 1.75, -0.42, -1.7]], BK);
+    }
+    {
+      const n = Pit.scr.length / 2,
+        o = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0042, 0.0046, 0.0025, 10), m('#5d5a53', 0.4, 0.7), n),
+        M4 = new THREE.Matrix4(),
+        q4 = new THREE.Quaternion();
+      for (let i = 0; i < n; i++)
+        o.setMatrixAt(i, M4.compose(Pit.scr[i * 2], q4.setFromUnitVectors(V3(0, 1, 0), Pit.scr[i * 2 + 1]), V3(1, 1, 1)));
+      o.receiveShadow = !0;
+      R.add(o);
     }
     quad(
       [
@@ -855,10 +914,11 @@ const Pit = {};
         m('#fff', 0.6, 0, { map: t, side: THREE.FrontSide }),
         X,
         0.585,
-        -0.34,
+        -0.325,
       );
-      o.rotation.set(Math.PI / 2 + 0.3, 0, 0);
-      box(0.96, 0.05, 1.06, X, 0.625, -0.34, G2, 0.3);
+      o.rotation.set(Math.PI / 2 - 0.235, 0, 0);
+      box(0.98, 0.1, 1.07, X, 0.636, -0.337, G2, -0.235);
+      box(0.985, 0.012, 0.02, X, 0.463, -0.823, GY2, -0.235);
       const kn = new THREE.CylinderGeometry(0.0085, 0.0105, 0.018, 14),
         tg = new THREE.CapsuleGeometry(0.0035, 0.016, 3, 6),
         M = new THREE.Matrix4(),
@@ -867,7 +927,7 @@ const Pit = {};
       o.updateMatrix();
       const pl = (i, ins, l) => {
         const p = V3((RN() - 0.5) * 0.86, (RN() - 0.5) * 0.95, l).applyMatrix4(o.matrix);
-        M.makeRotationFromEuler(new THREE.Euler(0.3 + (ins === Tg ? (RN() - 0.5) * 0.9 : 0), 0, 0)).setPosition(p);
+        M.makeRotationFromEuler(new THREE.Euler(-0.235 + (ins === Tg ? (RN() - 0.5) * 0.9 : 0), 0, 0)).setPosition(p);
         ins.setMatrixAt(i, M);
       };
       for (let i = 0; i < 70; i++) pl(i, K, 0.009);
@@ -906,52 +966,146 @@ const Pit = {};
       g.computeVertexNormals();
       add(g, GS);
     }
-    /* mode control panel */
-    const mt = panel(1280, 96, '#5e4e3e', (P) => {
-      P.mod(2, 2, 1276, 92);
-      const D = (x, s, w = 92) => {
-        P.g.fillStyle = '#070707';
-        P.g.fillRect(x - w / 2, 14, w, 30);
-        P.g.fillStyle = '#ffd9a4';
-        P.g.font = '700 27px "B612",Arial';
-        P.g.textAlign = 'center';
-        P.g.fillText(s, x, 38);
-      };
-      D(250, '250');
-      D(490, '330');
-      D(760, '0000', 100);
-      D(1000, '10000', 116);
-      for (const [x, s] of [
-        [250, 'IAS/MACH'],
-        [490, 'HDG'],
-        [760, 'VERT SPD'],
-        [1000, 'ALT'],
-      ])
-        P.txt(x, 11, s, 9);
-      for (let i = 0; i < 17; i++) {
-        P.btn(40 + i * 72, 72, 34, 14, i % 5 === 1 ? '#1f7a35' : undefined);
-      }
-    });
+    /* mode control panel: a box of its own on top of the hood, a display control at either end */
+    Pit.off = [];
     {
+      const W = 2048,
+        HH = 190,
+        t = panel(W, HH, '#6b5742', (P) => {
+          const g = P.g;
+          for (let i = 0; i < 5000; i++) {
+            g.fillStyle = `rgba(${RN() < 0.5 ? '0,0,0' : '255,230,195'},${RN() * 0.05})`;
+            g.fillRect(RN() * W, RN() * HH, 2, 2);
+          }
+          for (const [x, w] of [
+            [4, 300],
+            [308, 1432],
+            [1744, 300],
+          ])
+            P.mod(x, 4, w - 4, HH - 8);
+          const win = (x, y, w, tx) => {
+              g.fillStyle = '#1b1713';
+              g.fillRect(x - w / 2 - 5, y - 5, w + 10, 44);
+              g.fillStyle = '#050505';
+              g.fillRect(x - w / 2, y, w, 34);
+              g.fillStyle = '#fff1d6';
+              g.font = '700 31px B612,Arial';
+              g.textAlign = 'center';
+              g.fillText(tx, x, y + 28);
+            },
+            b = (x, y, tx, on) => {
+              g.fillStyle = '#0d0c0b';
+              g.fillRect(x - 21, y - 14, 42, 34);
+              g.fillStyle = on ? '#1d2a1c' : '#2a2723';
+              g.fillRect(x - 18, y - 11, 36, 28);
+              if (on) {
+                g.fillStyle = '#63ff8a';
+                g.fillRect(x - 13, y - 7, 26, 4);
+              }
+              P.txt(x, y + 11, tx, 9.5, '#f3ead8');
+            };
+          for (const x0 of [0, 1740]) {
+            P.txt(x0 + 62, 24, 'MINS', 11);
+            P.knob(x0 + 62, 62, 24);
+            P.txt(x0 + 150, 24, 'ND MODE', 10);
+            P.knob(x0 + 150, 62, 20);
+            P.txt(x0 + 238, 24, 'BARO', 11);
+            P.knob(x0 + 238, 62, 24);
+            P.tog(x0 + 106, 118);
+            P.tog(x0 + 194, 118);
+            ['WXR', 'STA', 'WPT', 'ARPT', 'DATA', 'POS'].forEach((k, i) => b(x0 + 40 + i * 44, 146, k, i === 0));
+          }
+          P.txt(350, 30, 'F/D', 11);
+          P.tog(350, 66);
+          P.txt(350, 92, 'ON', 9);
+          P.txt(410, 30, 'A/T ARM', 11);
+          P.tog(410, 66);
+          b(350, 140, 'THR', 0);
+          b(410, 140, 'SPD', 1);
+          win(520, 26, 108, '250');
+          P.txt(520, 82, 'IAS / MACH', 11);
+          P.knob(520, 128, 26);
+          b(610, 70, 'LNAV', 1);
+          b(610, 128, 'VNAV', 0);
+          b(664, 128, 'FL CH', 0);
+          win(780, 26, 92, '330');
+          P.txt(780, 82, 'HDG', 11);
+          P.knob(780, 128, 26);
+          b(862, 128, 'HOLD', 0);
+          win(970, 26, 112, '0000');
+          P.txt(970, 82, 'VERT SPD', 11);
+          P.g.fillStyle = '#17181a';
+          P.g.fillRect(952, 96, 36, 72);
+          for (let i = 0; i < 9; i++) {
+            P.g.fillStyle = i % 2 ? '#3a3b3d' : '#0c0c0d';
+            P.g.fillRect(954, 98 + i * 7.6, 32, 5);
+          }
+          b(1050, 128, 'V/S', 0);
+          win(1170, 26, 138, '10000');
+          P.txt(1170, 82, 'ALT', 11);
+          P.knob(1170, 128, 26);
+          b(1256, 128, 'HOLD', 0);
+          b(1330, 60, 'LOC', 0);
+          b(1330, 122, 'APP', 0);
+          P.txt(1500, 26, 'A / P  ENGAGE', 12);
+          for (let i = 0; i < 3; i++) b(1430 + i * 66, 62, 'CMD', i === 0);
+          g.fillStyle = '#8f1a14';
+          g.fillRect(1400, 104, 196, 26);
+          P.txt(1498, 122, 'DISENGAGE', 13, '#fff');
+          P.txt(1680, 30, 'F/D', 11);
+          P.tog(1680, 66);
+        }),
+        G3 = new THREE.Group();
+      G3.position.set(X, -0.262, -0.862);
+      G3.rotation.x = -0.07;
+      R.add(G3);
+      const bx = Dk.rb(1.1, 0.112, 0.14, 0.012, 3),
+        o0 = add(bx, G2, 0, 0, 0, G3);
+      o0.castShadow = !0;
       const o = add(
-        new THREE.PlaneGeometry(1.18, 0.05),
-        m('#fff', 0.6, 0, { map: mt, emissive: '#fff', emissiveMap: mt, emissiveIntensity: 0, side: THREE.FrontSide }),
-        X,
-        -0.3165,
-        -0.8305,
+        new THREE.PlaneGeometry(1.085, 0.1005),
+        m('#fff', 0.6, 0, { map: t, emissive: '#fff', emissiveMap: t, emissiveIntensity: 0, side: THREE.FrontSide }),
+        0,
+        0,
+        0.0706,
+        G3,
       );
-      o.rotation.x = -0.1;
       Pit.mcpM = o.material;
-      for (const x of [-0.34, -0.13, 0.105, 0.315, -0.46, 0.46]) {
-        const k = add(
-          new THREE.CylinderGeometry(0.0125, 0.0145, 0.024, 20).rotateX(Math.PI / 2),
-          KN,
-          X + x,
-          -0.326,
-          -0.822,
-        );
-        const l = add(new THREE.BoxGeometry(0.002, 0.012, 0.002), m('#eee'), X + x, -0.319, -0.8095);
+      const px = (x) => (x / W - 0.5) * 1.085,
+        py = (y) => (0.5 - y / HH) * 0.1005;
+      for (const [x, y, q] of [
+        [62, 62, 0.0128],
+        [150, 62, 0.0105],
+        [238, 62, 0.0128],
+        [1802, 62, 0.0128],
+        [1890, 62, 0.0105],
+        [1978, 62, 0.0128],
+        [520, 128, 0.0135],
+        [780, 128, 0.0135],
+        [1170, 128, 0.0135],
+      ]) {
+        add(new THREE.CylinderGeometry(q * 0.86, q, 0.021, 22).rotateX(Math.PI / 2), KN, px(x), py(y), 0.0805, G3);
+        add(new THREE.BoxGeometry(0.0018, q * 0.8, 0.0012), m('#eee'), px(x), py(y) + q * 0.42, 0.0913, G3);
       }
+      Pit.off.push(G3);
+      /* the big red and amber lamps in front of either pilot */
+      Pit.wl = [];
+      for (const x of [-0.6, 0.6])
+        for (const k of [0, 1]) {
+          const c = cv(64, 48),
+            g = c.getContext('2d');
+          g.fillStyle = '#fff';
+          g.fillRect(0, 0, 64, 48);
+          g.fillStyle = '#000';
+          g.font = '700 13px Arial';
+          g.textAlign = 'center';
+          g.fillText(k ? 'CAUTION' : 'WARNING', 32, 29);
+          const tt = new THREE.CanvasTexture(c),
+            w = m(k ? '#4a3208' : '#3f0b08', 0.35, 0, { emissive: k ? '#ff9a1c' : '#ff2412', emissiveMap: tt, emissiveIntensity: 0, side: THREE.FrontSide });
+          box(0.046, 0.034, 0.03, X + x + (x > 0 ? 1 : -1) * k * 0.05, -0.296, -0.845, BK);
+          const l = add(new THREE.PlaneGeometry(0.036, 0.025), w, X + x + (x > 0 ? 1 : -1) * k * 0.05, -0.296, -0.8292);
+          Pit.wl.push([l.material, k]);
+        }
     }
     /* main instrument panel */
     {
@@ -1074,6 +1228,7 @@ const Pit = {};
       box(2.7, 0.012, 0.03, X, -0.703, -0.965, GY2);
     }
     Pit.lit = [];
+    Pit.scrG = [];
     const TX = new Map(),
       scr = (c, x, y, w, tl = -0.16, z) => {
         let t = TX.get(c);
@@ -1084,9 +1239,14 @@ const Pit = {};
         }
         const mt = new THREE.MeshBasicMaterial({ map: t }),
           zz = z ?? -0.962 + (y + 0.63) * -0.16;
-        rbox(w + 0.034, w + 0.034, 0.016, 0.014, x, y, zz - 0.004, BK, tl);
-        const o = add(new THREE.PlaneGeometry(w, w), mt, x, y, zz + 0.0095);
-        o.rotation.x = tl;
+        const gq = new THREE.Group();
+        gq.position.set(x, y, zz);
+        gq.rotation.x = tl;
+        R.add(gq);
+        Pit.scrG.push(gq);
+        rbox(w + 0.034, w + 0.034, 0.016, 0.014, 0, 0, -0.004, BK, 0, gq);
+        box(w, w, 0.09, 0, 0, -0.056, KN, 0, 0, 0, gq);
+        const o = add(new THREE.PlaneGeometry(w, w), mt, 0, 0, 0.0095, gq);
         o.castShadow = !1;
         Pit.lit.push(mt);
         return t;
@@ -1098,7 +1258,7 @@ const Pit = {};
       [scr(Pit.eic, X, Y, 0.222), 'e'],
       [scr(Pit.nd, X * 2 - 0.135, Y, 0.222), 'n'],
       [scr(Pit.pfd, X * 2 + 0.13, Y, 0.222), 'p'],
-      [scr(Pit.eic, X, -0.835, 0.2, -0.62, -0.86), 'e'],
+      [scr(Pit.eic, X, -0.8, 0.15, -0.955, -0.826), 'e'],
     ];
     Pit.tx = { p: Pit.tex[0][0], n: Pit.tex[1][0], e: Pit.tex[2][0] };
     /* gear lever, standby horizon */
@@ -1137,55 +1297,140 @@ const Pit = {};
       const rg = add(new THREE.TorusGeometry(0.036, 0.005, 10, 30), BK, X - 0.2, -0.49, -0.964);
       rg.rotation.x = -0.16;
     }
-    /* pedestal */
+    /* pedestal: two flight computers and the lower screen on the slope, the levers, the radios, a telephone */
     {
-      const t = panel(512, 1024, '#66543f', (P) => {
-        fillMods(P, 6, 330, 506, 1018);
-        for (const x of [36, 300]) {
-          P.g.fillStyle = '#262626';
-          P.g.beginPath();
-          P.g.roundRect(x, 20, 176, 290, 8);
-          P.g.fill();
-          P.g.fillStyle = '#06140a';
-          P.g.fillRect(x + 16, 34, 144, 84);
-          P.g.fillStyle = '#46ff72';
-          P.g.font = '700 11px monospace';
-          P.g.textAlign = 'left';
-          ['RTE  RJTT/RJTT', 'RWY 34R', 'HANEDA 2', 'CRZ 030', 'ILS 22'].forEach((s, i) =>
-            P.g.fillText(s, x + 22, 50 + i * 15),
-          );
-          for (let i = 0; i < 42; i++) P.btn(x + 14 + (i % 7) * 22, 132 + ((i / 7) | 0) * 28, 17, 20, '#3b3d3f');
+      const cdu = panel(320, 440, '#4d4438', (P) => {
+        const g = P.g;
+        P.mod(2, 2, 316, 436);
+        g.fillStyle = '#121110';
+        g.beginPath();
+        g.roundRect(44, 18, 232, 168, 10);
+        g.fill();
+        g.fillStyle = '#04120a';
+        g.fillRect(56, 28, 208, 148);
+        g.fillStyle = '#58ff86';
+        g.font = '700 14px monospace';
+        g.textAlign = 'left';
+        ['ACT RTE 1    1/2', ' RJTT / RJTT', 'RWY   34R', 'CRZ   FL100', 'FUEL  61.4', '<INDEX   LEGS>'].forEach((q, i) => g.fillText(q, 64, 50 + i * 23));
+        for (let i = 0; i < 6; i++) {
+          P.btn(14, 38 + i * 23, 20, 13, '#d8d4c8');
+          P.btn(286, 38 + i * 23, 20, 13, '#d8d4c8');
+        }
+        const K = ['INIT', 'RTE', 'DEP', 'ATC', 'VNAV', 'FIX', 'LEGS', 'HOLD', 'FMC', 'PROG', 'MENU', 'NAV'];
+        for (let i = 0; i < 12; i++) {
+          const x = 22 + (i % 6) * 47,
+            y = 200 + ((i / 6) | 0) * 30;
+          P.btn(x, y, 40, 22, '#33322f');
+          P.txt(x + 20, y + 15, K[i], 10, '#efeade');
+        }
+        for (let i = 0; i < 42; i++) {
+          const x = 24 + (i % 7) * 40,
+            y = 266 + ((i / 7) | 0) * 28;
+          P.btn(x, y, 30, 21, '#33322f');
+          P.txt(x + 15, y + 15, 'ABCDE12FGHIJ34KLMNO56PQRST78UVWXY9.Z/0<>+-'[i], 12, '#efeade');
         }
       });
-      rbox(0.54, 0.5, 1.04, 0.02, X, -1.09, -0.38, G2);
-      const o = add(
-        new THREE.PlaneGeometry(0.5, 1.0),
-        m('#fff', 0.65, 0, { map: t, side: THREE.FrontSide }),
-        X,
-        -0.826,
-        -0.38,
-      );
+      const t = panel(1024, 1024, '#66543f', (P) => {
+        const g = P.g;
+        fillMods(P, 8, 40, 330, 1016);
+        fillMods(P, 694, 40, 1016, 1016);
+        P.mod(340, 40, 344, 470);
+        g.fillStyle = '#121110';
+        g.fillRect(392, 60, 240, 150);
+        g.fillStyle = '#04120a';
+        g.fillRect(400, 68, 224, 134);
+        g.fillStyle = '#58ff86';
+        g.font = '700 15px monospace';
+        g.textAlign = 'left';
+        ['TUNE 118.10', 'TWR  ACTIVE', 'GND  121.70', 'GUARD 121.50'].forEach((q, i) => g.fillText(q, 410, 94 + i * 28));
+        for (let i = 0; i < 48; i++) P.btn(362 + (i % 8) * 39, 226 + ((i / 8) | 0) * 45, 30, 30, '#33322f');
+        P.mod(340, 516, 344, 260);
+        P.txt(512, 548, 'RUDDER TRIM', 17);
+        g.strokeStyle = '#e9e3d4';
+        g.lineWidth = 3;
+        for (let i = 0; i < 15; i++) {
+          const q = (-0.5 + (i - 7) * 0.13) * 1 * Math.PI * 0.5 - 0.8 + 0.8;
+          void q;
+          g.beginPath();
+          g.moveTo(420 + i * 13, 560);
+          g.lineTo(420 + i * 13, i % 7 ? 570 : 578);
+          g.stroke();
+        }
+        P.mod(340, 782, 344, 234);
+        P.txt(512, 812, 'EVAC', 17, '#ffb8a8');
+        g.fillStyle = '#8f1a14';
+        g.fillRect(470, 830, 84, 50);
+      });
+      const PD = m('#5d4e3d', 0.7, 0, { bumpMap: leather, bumpScale: 0.2 });
+      rbox(0.54, 0.5, 0.66, 0.02, X, -1.09, -0.19, PD);
+      /* the slope */
+      {
+        const q = new THREE.Shape();
+        q.moveTo(-0.97, -1.35);
+        q.lineTo(-0.97, -0.765);
+        q.lineTo(-0.93, -0.752);
+        q.lineTo(-0.72, -0.9);
+        q.lineTo(-0.5, -0.872);
+        q.lineTo(-0.5, -1.35);
+        q.closePath();
+        const g = new THREE.ExtrudeGeometry(q, { depth: 0.52, bevelEnabled: !0, bevelSize: 0.008, bevelThickness: 0.01, bevelSegments: 2 });
+        g.rotateY(-Math.PI / 2);
+        g.translate(X + 0.26, 0, 0);
+        add(g, PD);
+      }
+      const cm = m('#fff', 0.6, 0, { map: cdu, side: THREE.FrontSide, emissive: '#fff', emissiveMap: cdu, emissiveIntensity: 0 });
+      Pit.cduM = cm;
+      for (const x of [-0.168, 0.168]) {
+        const g = new THREE.Group();
+        g.position.set(X + x, -0.8, -0.827);
+        g.rotation.x = -0.955;
+        R.add(g);
+        add(Dk.rb(0.152, 0.212, 0.03, 0.008, 3), KN, 0, 0, -0.012, g);
+        add(new THREE.PlaneGeometry(0.146, 0.2), cm, 0, 0, 0.0036, g);
+        Pit.off.push(g);
+      }
+      const o = add(new THREE.PlaneGeometry(0.51, 0.6), m('#fff', 0.65, 0, { map: t, side: THREE.FrontSide }), X, -0.8235, -0.17);
       o.rotation.x = -Math.PI / 2;
+      /* trim wheel knob, telephone on its rest */
+      add(new THREE.CylinderGeometry(0.03, 0.034, 0.03, 28), m('#d9d5c8', 0.55), X, -0.809, -0.055);
+      add(new THREE.BoxGeometry(0.05, 0.02, 0.008), m('#c9c5b8', 0.55), X, -0.788, -0.055);
+      const ph = new THREE.Group();
+      ph.position.set(X, -0.806, 0.115);
+      R.add(ph);
+      const pc = m('#a3947c', 0.5);
+      add(Dk.rb(0.22, 0.026, 0.05, 0.012, 5), pc, 0, 0.02, 0, ph);
+      for (const x of [-0.088, 0.088]) add(Dk.rb(0.052, 0.034, 0.056, 0.014, 5), pc, x, 0.004, 0, ph);
+      Pit.off.push(ph);
+      add(Dk.rb(0.3, 0.03, 0.09, 0.012, 3), KN, X, -0.822, 0.115);
     }
     Pit.thr = [];
     {
-      rbox(0.25, 0.085, 0.24, 0.02, X, -0.8, -0.52, G2);
+      const TB = m('#121315', 0.48),
+        TW = m('#dedacd', 0.5);
+      rbox(0.27, 0.1, 0.27, 0.03, X, -0.822, -0.51, G2);
       for (let i = 0; i < 4; i++) {
         const g = new THREE.Group();
-        g.position.set(X - 0.081 + i * 0.054, -0.84, -0.52);
+        g.position.set(X - 0.078 + i * 0.052, -0.84, -0.52);
         R.add(g);
-        box(0.011, 0.22, 0.028, 0, 0.11, 0, CH, 0, 0, 0, g);
-        const h = add(
-          new THREE.CapsuleGeometry(0.0165, 0.02, 6, 14).rotateZ(Math.PI / 2),
-          m('#8e877b', 0.5),
-          0,
-          0.232,
-          0,
-          g,
-        );
-        box(0.03, 0.05, 0.012, 0, 0.2, -0.022, KN, 0.35, 0, 0, g);
+        add(Dk.rb(0.034, 0.19, 0.05, 0.009, 3), TB, 0, 0.115, 0, g);
+        add(new THREE.CylinderGeometry(0.0195, 0.0195, 0.046, 24).rotateZ(Math.PI / 2), TW, 0, 0.232, 0, g);
+        add(new THREE.CylinderGeometry(0.0205, 0.0205, 0.012, 24).rotateZ(Math.PI / 2), TB, 0, 0.232, 0, g);
+        /* the reverser lever lies in front */
+        add(Dk.rb(0.024, 0.09, 0.012, 0.005, 3), m('#7f8285', 0.35, 0.6), 0, 0.175, -0.038, g).rotation.x = 0.3;
         Pit.thr.push(g);
+        /* fuel control switches */
+        const f = new THREE.Group();
+        f.position.set(X - 0.099 + i * 0.044, -0.776, -0.402);
+        f.rotation.x = -0.25;
+        R.add(f);
+        add(new THREE.CylinderGeometry(0.004, 0.005, 0.034, 10), CH, 0, 0.017, 0, f);
+        add(new THREE.SphereGeometry(0.0125, 18, 12), TB, 0, 0.04, 0, f);
       }
+      for (let i = 0; i < 2; i++) add(Dk.rb(0.02, 0.03, 0.036, 0.005, 3), m('#a01f19', 0.45), X + 0.082 + i * 0.026, -0.765, -0.402).rotation.x = -0.25;
+      rbox(0.3, 0.06, 0.09, 0.012, X, -0.803, -0.4, G2, -0.25);
+      /* parking brake */
+      const pb = add(Dk.rb(0.02, 0.012, 0.07, 0.005, 3), TW, X - 0.215, -0.8, -0.42);
+      pb.rotation.x = 0.5;
     }
     for (const x of [-0.2, 0.2]) {
       const g = new THREE.Group();
@@ -1204,12 +1449,52 @@ const Pit = {};
       const g = new THREE.Group();
       g.position.set(x, -1.25, -0.6);
       R.add(g);
-      add(new THREE.CylinderGeometry(0.028, 0.045, 0.62, 16), KN, 0, 0.31, 0, g);
+      add(new THREE.CylinderGeometry(0.032, 0.04, 0.62, 22), YK, 0, 0.31, 0, g);
+      add(new THREE.CylinderGeometry(0.037, 0.037, 0.05, 22), KN, 0, 0.3, 0, g);
+      for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.105 - i * 0.017, 0.012, 8, 30).rotateX(Math.PI / 2), KN, x, -1.338 + i * 0.017, -0.6);
       const h = new THREE.Group();
       h.position.set(0, 0.65, 0.035);
       g.add(h);
-      rbox(0.15, 0.075, 0.045, 0.02, 0, 0, 0, KN, 0, h);
-      add(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 22).rotateX(Math.PI / 2), CH, 0, 0, 0.03, h);
+      add(Dk.rb(0.15, 0.08, 0.05, 0.022, 5), YK, 0, 0, 0, h);
+      add(Dk.rb(0.098, 0.175, 0.03, 0.012, 5), YK, 0, 0.05, 0.016, h);
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 22).rotateX(Math.PI / 2), CH, 0, -0.022, 0.032, h);
+      {
+        /* the checklist in its clip */
+        const c = cv(180, 330),
+          k = c.getContext('2d');
+        k.fillStyle = '#f1eee2';
+        k.fillRect(0, 0, 180, 330);
+        k.fillStyle = '#1c1e20';
+        k.textAlign = 'center';
+        k.font = '700 17px Arial';
+        for (const [y, tt] of [
+          [26, 'BEFORE START'],
+          [112, 'TAKEOFF'],
+          [196, 'APPROACH'],
+          [258, 'LANDING'],
+        ]) {
+          k.fillText(tt, 90, y);
+        }
+        k.font = '11px Arial';
+        for (const [y, n] of [
+          [42, 4],
+          [128, 4],
+          [212, 2],
+          [274, 3],
+        ])
+          for (let i = 0; i < n; i++) {
+            k.textAlign = 'left';
+            k.fillText(['Oxygen', 'Fuel', 'Flaps', 'Doors', 'Trim'][(i + n) % 5] + ' ' + '.'.repeat(16), 12, y + i * 15);
+            k.textAlign = 'right';
+            k.fillText(['CHECKED', 'SET', 'ARMED', 'CLOSED'][(i * 3 + n) % 4], 170, y + i * 15);
+          }
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        const q = add(new THREE.PlaneGeometry(0.078, 0.143), m('#fff', 0.85, 0, { map: t }), 0, 0.056, 0.0325, h);
+        q.rotation.x = -0.02;
+        add(Dk.rb(0.05, 0.016, 0.012, 0.004, 3), CH, 0, 0.133, 0.034, h);
+      }
       for (const s of [-1, 1]) {
         const cu = new THREE.CatmullRomCurve3(
           [
@@ -1222,9 +1507,10 @@ const Pit = {};
             [0.135, 0.165, 0.008],
           ].map((p) => V3(s * p[0], p[1], p[2])),
         );
-        add(new THREE.TubeGeometry(cu, 40, 0.0155, 12), LE, 0, 0, 0, h);
+        add(new THREE.TubeGeometry(cu, 44, 0.0162, 14), YK, 0, 0, 0, h);
         const e = cu.getPoint(1);
-        add(new THREE.SphereGeometry(0.0165, 14, 10), LE, e.x, e.y, e.z, h);
+        add(Dk.rb(0.04, 0.05, 0.036, 0.013, 5), YK, e.x, e.y + 0.004, e.z, h);
+        add(new THREE.CylinderGeometry(0.007, 0.007, 0.012, 14).rotateX(Math.PI / 2), KN, e.x, e.y + 0.012, e.z + 0.021, h);
         add(new THREE.BoxGeometry(0.012, 0.02, 0.014), m('#b3201c', 0.5), s * 0.163, 0.12, 0.031, h);
       }
       {
@@ -1238,25 +1524,40 @@ const Pit = {};
         k.fillText('747', 64, 41);
         const t = new THREE.CanvasTexture(c);
         t.colorSpace = THREE.SRGBColorSpace;
-        add(new THREE.PlaneGeometry(0.06, 0.03), m('#fff', 0.5, 0, { map: t }), 0, 0, 0.0425, h);
+        add(new THREE.PlaneGeometry(0.05, 0.025), m('#fff', 0.5, 0, { map: t }), 0, -0.022, 0.0385, h);
       }
       Pit.yoke.push([g, h]);
     }
     /* seats, compass, vents, handholds */
     for (const x of [-0.02, X * 2 + 0.02]) {
-      rbox(0.52, 0.14, 0.5, 0.05, x, -0.98, 0.16, LE);
-      rbox(0.5, 0.8, 0.13, 0.08, x, -0.46, 0.44, LE, -0.14);
-      rbox(0.27, 0.2, 0.09, 0.05, x, 0.05, 0.53, LE, -0.14);
-      for (const s of [-1, 1]) rbox(0.055, 0.05, 0.34, 0.02, x + s * 0.29, -0.66, 0.16, KN);
+      const sr = (w, hh, d, q, a, b, c, mt, rx = 0) => {
+        const o = add(Dk.rb(w, hh, d, q, 7), mt, a, b, c);
+        o.rotation.x = rx;
+        return o;
+      };
+      sr(0.52, 0.13, 0.5, 0.055, x, -0.98, 0.16, SH, -0.03);
+      sr(0.48, 0.78, 0.12, 0.055, x, -0.47, 0.432, SH, -0.14);
+      for (const s of [-1, 1]) sr(0.07, 0.7, 0.15, 0.03, x + s * 0.235, -0.48, 0.42, SH, -0.14);
+      sr(0.54, 0.86, 0.05, 0.022, x, -0.46, 0.505, m('#5f584a', 0.62), -0.14);
+      Pit.off.push(sr(0.3, 0.21, 0.1, 0.045, x, 0.055, 0.535, LE, -0.14));
+      for (const s of [-1, 1]) {
+        sr(0.06, 0.05, 0.36, 0.022, x + s * 0.295, -0.665, 0.14, LE);
+        sr(0.02, 0.2, 0.05, 0.008, x + s * 0.3, -0.77, 0.33, KN);
+      }
     }
-    rbox(0.07, 0.055, 0.05, 0.012, X, 0.31, -1.045, BK);
     {
+      const g = new THREE.Group();
+      g.position.set(X, 0.31, -1.045);
+      R.add(g);
+      Pit.off.push(g);
+      rbox(0.07, 0.055, 0.05, 0.012, 0, 0, 0, BK, 0, g);
       const o = add(
         new THREE.PlaneGeometry(0.044, 0.026),
         new THREE.MeshBasicMaterial({ color: '#d7ffdf' }),
-        X,
-        0.312,
-        -1.0155,
+        0,
+        0.002,
+        0.0295,
+        g,
       );
       o.castShadow = !1;
       Pit.lit.push(o.material);
@@ -1287,7 +1588,17 @@ const Pit = {};
       R.add(l);
       return l;
     });
+    Pit.red = [0, X * 2].map((x) => {
+      const l = new THREE.PointLight('#ff2a14', 0, 1.6, 1.8);
+      l.position.set(x, -0.26, -0.74);
+      R.add(l);
+      return l;
+    });
+    Pit.fsh = new THREE.PointLight('#cfe2ff', 0, 3, 1.6);
+    Pit.fsh.position.set(X, -0.45, -0.75);
+    R.add(Pit.fsh);
     Pit.cam = new THREE.PerspectiveCamera(62, 1, 0.05, 20);
+    Dk.make({ m, R, leather, panel, canvas: cv });
   };
   Pit.pose = (s) => {
     Rn.wipe(G.rdt || 0.016);
@@ -1299,12 +1610,24 @@ const Pit = {};
     Pit.flL.rotation.x = -0.45 + s.flap * 0.95;
     Pit.spL.rotation.x = -0.42 + s.spd * 0.9;
     Pit.gearL.rotation.x = (s.gear > 0.5 ? 1 : -1) * 0.42;
+    Dk.pose(s, Math.min(0.05, Pit.dt || 0));
     const e = 1 / G.expo,
       u = G.u,
       nt = u.uNt.value;
-    Pit.lit.forEach((m) => m.color.setScalar(0.74 * e));
-    Pit.cmp.color.setRGB(0.2 * e, 0.3 * e, 0.2 * e);
-    Pit.mcpM.emissiveIntensity = 0.16 * e;
+    const lu = Dk.lum ?? 1,
+      dk = Dk.k ?? 1;
+    Pit.lit.forEach((m, i) => m.color.setScalar(0.74 * e * (Dk.on && Dk.pw < 0.9 ? (hashI(i, (G.t * 24) | 0, 3) < Dk.pw * 1.2 ? 0.4 + 0.6 * lu : 0.004) : lu)));
+    Pit.cmp.color.setRGB(0.2 * e * lu, 0.3 * e * lu, 0.2 * e * lu);
+    Pit.mcpM.emissiveIntensity = (0.05 + 0.09 * nt) * e * lu;
+    Pit.cduM.emissiveIntensity = (0.05 + 0.07 * nt) * e * lu;
+    {
+      /* master warning and caution: they blink until the trouble is over */
+      const al = Dk.alarm,
+        b = (G.t * 2.6) % 1 < 0.58 ? 1 : 0.06;
+      for (const [w, k] of Pit.wl) w.emissiveIntensity = (al > (k ? 1 : 2) ? b * 1.5 : 0.0) * e * lu;
+      Pit.red.forEach((l) => (l.intensity = (al > 2 ? b * 0.05 : 0) * e * lu));
+      Pit.fsh.intensity = (Dk.fls || 0) * 0.5 * e;
+    }
     {
       /* light bounces around a brown cabin: warmer than the sky outside */ const a = u.uAmb.value,
         b = u.uSide.value,
@@ -1314,9 +1637,9 @@ const Pit = {};
       Pit.hemi.color.setRGB(mix(a.x, l * 1.1, h), mix(a.y, l, h), mix(a.z, l * 0.84, h));
       Pit.hemi.groundColor.setRGB(mix(b.x, q * 1.16, h), mix(b.y, q, h), mix(b.z, q * 0.78, h));
     }
-    Pit.hemi.intensity = 5.2;
-    Pit.sun.color.setRGB(...u.uSunC.value.toArray());
+    Pit.hemi.intensity = 6.4 * dk;
+    Pit.sun.color.setRGB(...u.uSunC.value.toArray()).multiplyScalar(dk);
     Pit.sun.position.copy(u.uSun.value).multiplyScalar(6);
-    Pit.fl.forEach((l, i) => (l.intensity = (i ? 0.07 + 0.05 * nt : 0.1 + 0.14 * nt) * e));
+    Pit.fl.forEach((l, i) => (l.intensity = (i ? 0.07 + 0.05 * nt : 0.1 + 0.14 * nt) * e * lu));
   };
 }

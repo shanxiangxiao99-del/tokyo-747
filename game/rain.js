@@ -538,11 +538,11 @@ const Rn = { on: 0, fl: 0, a: 0 };
     }
     const U = gl.uniforms;
     U.tB.value = src.texture;
-    q0.copy(S.q).invert().multiply(Pit.cam.quaternion);
+    q0.copy(Pit.q || S.q).invert().multiply(Pit.cam.quaternion);
     const m = new THREE.Matrix4().makeRotationFromQuaternion(q0);
     U.uLr.value.setFromMatrix4(m);
     U.uVw.value.copy(U.uLr.value).transpose();
-    U.uEy.value.copy(Pit.cam.position).applyQuaternion(q0.copy(S.q).invert());
+    U.uEy.value.copy(Pit.cam.position).applyQuaternion(q0.copy(Pit.q || S.q).invert());
     const t = Math.tan((Pit.cam.fov * DEG) / 2);
     U.uTn.value.set(t * Pit.cam.aspect, t);
     U.uV.value = clamp(S.V / 200, 0, 1);

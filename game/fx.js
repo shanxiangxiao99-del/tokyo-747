@@ -461,7 +461,7 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
  glow*=.78;
 #endif
  c=mix(c,textureLod(tBl,u,0.).rgb,glow);float ad=textureLod(tAE,vec2(.5),0.).r;c*=uEx*ad*mix(vec3(1.),vec3(1.17,1.,.79),smoothstep(1.,3.2,ad)*.85);c+=vec3(1.,.86,.66)*uFl;
- vec2 q=(u-.5)*vec2(ar.x*.62,1.);c*=1.-.4*smoothstep(.25,1.05,length(q)*1.25);c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.,.55,.5),uHurt*smoothstep(.2,.75,length(q)));
+ vec2 q=(u-.5)*vec2(ar.x*.62,1.);c*=1.-.4*smoothstep(.25,1.05,length(q)*1.25);if(uHurt>0.)c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.,.55,.5),uHurt*smoothstep(.2,.75,length(q)));else if(uHurt<0.)c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*.06,-uHurt*smoothstep(.12,.8,length(q)));
 #ifdef TK_DETAIL
  // Restore a little pre-curve chroma where ACES rolls colored lights toward white.
  vec3 hdr=max(c*1.55,vec3(0.));

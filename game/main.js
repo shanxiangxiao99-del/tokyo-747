@@ -56,7 +56,7 @@
         ['P 或 空格', '随时暂停，撞到一半也行'],
         ['R M', '重来 / 静音'],
         ['- +', '音量'],
-        ['撞完或暂停时', '拖动转着看，滚轮远近，点哪里看哪里，1 到 9 换机位，K 截图'],
+        ['撞完或暂停时', '拖动转着看，滚轮远近，点哪里看哪里，1 到 9 换机位，1 是机长视角，K 截图'],
       ],
       t: {
         thr: '按住 [W]，油门推到底',
@@ -112,7 +112,8 @@
       pauseP: '飞机停在半空等你。',
       hint: '拖动转着看，滚轮远近，点哪里看哪里，右键拖动平移，H 藏界面',
       noang: '这里没有合适的位置',
-      ang: ['全景', '近看', '俯瞰', '前', '后', '左', '右', '街上', '楼里', '转圈'],
+      end: ['信号中断'],
+      ang: ['机长', '全景', '近看', '俯瞰', '前', '后', '左', '右', '街上', '楼里', '转圈'],
       views: ['环绕', '大楼里面', '路人', '楼顶', '自由镜头'],
       shot: '右键图片可以复制或另存',
       shotC: '已经复制，可以直接粘贴',
@@ -281,7 +282,8 @@
       pauseP: 'The jet is hanging in mid-air for you.',
       hint: 'Drag to turn · wheel nearer or farther · click what you want to see · right drag to slide · H hide',
       noang: 'No good spot for that here',
-      ang: ['Wide', 'Close', 'Above', 'Front', 'Back', 'Left', 'Right', 'Street', 'Inside', 'Spin'],
+      end: ['Signal lost'],
+      ang: ['Captain', 'Wide', 'Close', 'Above', 'Front', 'Back', 'Left', 'Right', 'Street', 'Inside', 'Spin'],
       views: ['Orbit', 'Inside the building', 'Passer-by', 'Rooftop', 'Free camera'],
       shot: 'Right-click the picture to copy or save it',
       shotC: 'Copied, paste it anywhere',
@@ -588,6 +590,8 @@
     froze = !1;
     Snd.freeze(!1);
     Snd.hush();
+    Eye.stop(1);
+    Dk.reset();
     game = g;
     mode = 'fly';
     rep = null;
@@ -766,6 +770,7 @@
   };
   const setSlow = (i) => {
     slow = i;
+    Eye.auto = 0;
     if (i >= 0 && !rep) G.slowKeep = i;
     const b = $('slow');
     b.textContent = L().slow + ' ' + (i < 0 ? L().auto : i ? '1/' + Math.round(1 / SLOW[i]) : '1×');
@@ -954,6 +959,7 @@
     cam.position.set(p.x + Math.cos(v.a) * v.r, v.y, p.z + Math.sin(v.a) * v.r);
   };
   G.onWreck = (why) => {
+    const inn = Eye.on || (camI === 1 && !rep && game !== 'test');
     Sk.hide();
     crashT = 0;
     if (!rep) {
@@ -967,12 +973,21 @@
     Warn.reset();
     Snd.mute();
     if (!rep) {
-      S.snap = hist.length ? hist[Math.max(0, hist.length - 12)] : null;
+      const n = Math.max(0, hist.length - 12);
+      S.snap = hist.length ? hist[n] : null;
+      S.lead = hist.slice(Math.max(0, n - 66), n + 1);
+      S.hitT = G.t;
+      S.hitC = clock;
       hold();
+    }
+    if (inn) {
+      if (!Eye.on) Eye.start(1);
+      Dk.begin(why === 'tipL' || why === 'tipR' ? 'bld' : why, S.impact ? S.impact.v : S.V);
+      Eye.hit();
     }
   };
   const keep = () => {
-    const o = { p: S.pos.clone(), v: S.vel.clone(), q: S.q.clone(), w: S.w.clone(), k: {} };
+    const o = { t: G.t, p: S.pos.clone(), v: S.vel.clone(), q: S.q.clone(), w: S.w.clone(), k: {} };
     for (const k of [
       'thr',
       'flap',
@@ -994,11 +1009,13 @@
     o.e = Jet.eng.map((e) => [e.on, e.fire, e.out, e.n1]);
     o.x = S.loss();
     hist.push(o);
-    if (hist.length > 40) hist.shift();
+    if (hist.length > 90) hist.shift();
   };
   /* run the same impact again from just before contact, watched from outside */
-  const again2 = () => {
+  const again2 = (cap) => {
     Fx.heal();
+    Eye.stop(1);
+    Dk.reset();
     if (game === 'test') {
       const s = slow,
         kp = G.slowKeep;
@@ -1056,9 +1073,187 @@
     Dir.on = !1;
     Dir.i = 0;
     angs();
+    if (cap === 1) {
+      /* the last seconds as he saw them, up to where the usual replay takes over */
+      if (S.lead && S.lead.length > 4) {
+        Eye.lead = S.lead;
+        Eye.lt = 0;
+        follow(0);
+      }
+      Eye.start(0);
+      angs(0);
+      return;
+    }
     /* every run is shown from another place */ Dir.n = (Dir.n || 0) + 1;
     const q = [0, 1, 2, 3][(Dir.n - 1) % 4];
     if (q) view(q);
+  };
+  /* ================= the captain's eyes: the last seconds, the blow, and then nothing ================= */
+  const Eye = { on: !1, live: 0, bl: 0, bt: 0, auto: 0, lead: null, lt: 0, hb: 0, br: 0, bi: 0, nr: 0 },
+    fA = V3(),
+    fB = V3();
+  /* along the recorded path; returns true once it has reached the point where the physics take over */
+  const follow = (dt) => {
+    const L = Eye.lead,
+      n = L.length - 1;
+    Eye.lt += dt;
+    const T = L[0].t + Eye.lt;
+    if (T >= L[n].t) {
+      const o = L[n];
+      S.pos.copy(o.p);
+      S.vel.copy(o.v);
+      S.q.copy(o.q);
+      S.w.copy(o.w);
+      Object.assign(S, o.k);
+      Jet.eng.forEach((e, i) => ([e.on, e.fire, e.out, e.n1] = o.e[i]));
+      S.unloss(o.x);
+      S.basis();
+      S.sn = (S.sn || 0) + 1;
+      acc = 0;
+      Eye.lead = null;
+      return !0;
+    }
+    let i = 0;
+    while (i < n - 1 && L[i + 1].t <= T) i++;
+    const a = L[i],
+      b = L[i + 1],
+      h = Math.max(1e-3, b.t - a.t),
+      u = clamp((T - a.t) / h, 0, 1),
+      u2 = u * u,
+      u3 = u2 * u;
+    S.pos
+      .copy(a.p)
+      .multiplyScalar(2 * u3 - 3 * u2 + 1)
+      .addScaledVector(b.p, 3 * u2 - 2 * u3)
+      .addScaledVector(a.v, (u3 - 2 * u2 + u) * h)
+      .addScaledVector(b.v, (u3 - u2) * h);
+    S.vel.copy(a.v).lerp(b.v, u);
+    S.q.copy(a.q).slerp(b.q, u);
+    S.w.copy(a.w).lerp(b.w, u);
+    for (const k in a.k) S[k] = typeof a.k[k] === 'number' && typeof b.k[k] === 'number' ? mix(a.k[k], b.k[k], u) : a.k[k];
+    if (Eye.li !== i || dt === 0) {
+      Eye.li = i;
+      Jet.eng.forEach((e, j) => ([e.on, e.fire, e.out, e.n1] = a.e[j]));
+      S.unloss(a.x);
+    }
+    S.basis();
+    return !1;
+  };
+  Eye.start = (live) => {
+    Dir.on = !1;
+    Eye.on = !0;
+    Eye.live = live;
+    Eye.auto = live ? 0 : 1;
+    Eye.bl = Eye.bt = Eye.hb = Eye.br = Eye.out = 0;
+    Eye.nr = 0;
+    if (!live) look.x = look.y = 0;
+    zoom = 1;
+    cut = !0;
+  };
+  Eye.stop = (all) => {
+    if (all) Eye.lead = null;
+    if (!Eye.on) return;
+    Eye.on = !1;
+    Eye.bl = 0;
+    $('eyeb').hidden = !0;
+    Snd.daze(0);
+    Snd.mute();
+    Dk.on = 0;
+    look.x = look.y = 0;
+    for (let k = 0; k < 4; k++) Wr.fus[k].g.visible = !!Wr.fus[k].on && Wr.on;
+    if (S.alive) for (const k of ['fusF', 'fusM']) Jet.parts[k].visible = !0;
+    if (Eye.lead) follow(1e3);
+    cut = !0;
+  };
+  Eye.hit = () => {
+    Snd.loop('bell', 0.16);
+    Snd.play('crush', 1, 0.8);
+    Snd.play('impact', 1, 0.75);
+    Snd.play('tear', 0.8, 0.8, 0.03);
+    Snd.daze(1);
+  };
+  /* how fast time runs for him: as it was, slower and slower at the very end, almost still in the dark. null: the player's own setting */
+  Eye.rate = () => {
+    if (!Eye.on) return null;
+    if (Eye.bl) return 0.02;
+    if (!Eye.auto) return null;
+    let T = Dk.tti;
+    if (S.wreck) {
+      const b = Wr.fus[2];
+      if (Wr.air) T = b.v.y < -4 ? (b.p.y - Math.max(GY, City.ground(b.p.x, b.p.z)) - 3) / -b.v.y : 9;
+      else return Wr.t < 0.16 ? 0.05 : Wr.t < 0.5 ? mix(0.05, 0.14, (Wr.t - 0.16) / 0.34) : Wr.t < 2.5 ? mix(0.14, 0.7, (Wr.t - 0.5) / 2) : 0.7;
+    }
+    return T > 0.6 ? 1 : mix(0.06, 1, ss(0.06, 0.6, T));
+  };
+  Eye.step = (dt, rdt) => {
+    if (!S.wreck) {
+      let T = 99;
+      if (rep && S.hitT) T = S.hitT - (Eye.lead ? Eye.lead[0].t + Eye.lt : S.snap.t + (rep.el = (rep.el || 0) + dt));
+      else if (!S.gnd && S.V > 30) {
+        const a = S.ahead();
+        T = Math.min(a, S.vel.y < -4 ? D.ra / -S.vel.y : 99);
+        if (T > 9) T = 99;
+      }
+      Dk.tti = Math.max(0, T);
+      Dk.alarm = Warn.l0 || 0;
+    } else {
+      Dk.tti = Wr.air ? 1.5 : 0;
+      Dk.alarm = 4;
+    }
+    const dead = Dk.step(dt);
+    /* his heart and his breath */
+    const T = Dk.tti;
+    if (!still() && !Eye.bl && (T < 8 || Wr.air)) {
+      const k = 1 - clamp(T / 8, 0, 1);
+      Eye.hb -= rdt * Math.max(0.35, ts);
+      if (Eye.hb <= 0) {
+        Eye.hb = mix(0.82, 0.4, k);
+        Snd.heart(0.1 + 0.5 * k * k);
+      }
+      Eye.br -= rdt * Math.max(0.35, ts);
+      if (Eye.br <= 0) {
+        Eye.bi ^= 1;
+        Eye.br = mix(1.7, 0.55, k) * (Eye.bi ? 0.85 : 1.1);
+        Snd.breath(0.012 + 0.055 * k, Eye.bi, Eye.br);
+      }
+    }
+    if (S.wreck && !Wr.air) {
+      const p = Dk.pw;
+      Snd.loop('bell', p > 0.4 ? 0.14 : 0);
+      Snd.loop('siren', p > 0.15 ? 0.05 : 0);
+    }
+    if (dead && !Eye.bl) {
+      Eye.bl = 0.01;
+      Snd.mute();
+      Snd.daze(2);
+      Snd.hush();
+      G.onBlack?.();
+    }
+    if (Eye.bl && !still()) {
+      Eye.bl = Math.min(1, Eye.bl + rdt / 0.09);
+      Eye.bt += rdt;
+      const e = $('eyeb');
+      e.hidden = !1;
+      e.style.opacity = Eye.bl;
+      if (Eye.bt > 0.9 && !Eye.out) {
+        Eye.out = 1;
+        const c = S.hitC || clock,
+          m = (c / 60) | 0,
+          x = Math.floor(c % 60);
+        e.firstChild.textContent = L().end[0];
+        e.lastChild.textContent = lang === 'zh' ? `飞行了 ${m ? m + ' 分 ' : ''}${x} 秒` : `${m ? m + ' min ' : ''}${x} s in the air`;
+        e.classList.add('t');
+      }
+      if (Eye.bt > 3.6) {
+        e.classList.remove('t');
+        e.firstChild.textContent = e.lastChild.textContent = '';
+        Eye.stop();
+        if (rep || S.wreck) {
+          watch();
+          if (mode === 'over' || cardUp) angs();
+        }
+      }
+    }
   };
   /* the ride on the landing gear: a damped spring the camera and the airframe sit on */
   const tk = { y: 0, v: 0, p: 0, n: 0 };
@@ -1552,7 +1747,7 @@
       lV = S.V;
       acS += (a - acS) * Math.min(1, dt * 2.2);
     }
-    Ld.view(camI === 1 && mode === 'fly' && !G.fix);
+    Ld.view((camI === 1 || Eye.on) && mode === 'fly' && !G.fix);
     const c = cam;
     let near = 6,
       fov = 46,
@@ -1598,7 +1793,7 @@
       if (innerWidth > 700) c.rotateY(0.17);
       fov = 42;
       if (menuT % 13 < dt) cut = !0;
-    } else if (S.wreck || rep) {
+    } else if ((S.wreck || rep) && !Eye.on) {
       if (S.wreck) Wr.focus(tmp);
       else tmp.copy(S.pos).addScaledVector(S.F, 18);
       const k9 = rep && !S.wreck ? 0 : 1 - Math.exp(-dt * (Wr.air ? 9 : S.wreck ? 1.5 : 0));
@@ -1618,9 +1813,25 @@
       if (c.position.y < g2) c.position.y = g2;
       c.lookAt(cc.p.x, cc.p.y + 4, cc.p.z);
       fov = 50;
-    } else if (camI === 1) {
+    } else if (Eye.on && S.wreck) {
+      /* he rides on the barrel his seat is bolted to */
+      const b = Wr.fus[2],
+        h = Dk.hd;
+      near = 0.35;
+      fov = clamp(66 * zoom, 30, 82);
+      tmp
+        .set(-0.53 + hv.x + h.p.x, 4.08 + hv.y + h.p.y, -26.9 + h.p.z)
+        .sub(b.c)
+        .applyQuaternion(b.q)
+        .add(b.p);
+      c.position.copy(tmp);
+      c.quaternion.copy(b.q);
+      c.rotateY(-look.x + h.r.y);
+      c.rotateX(-0.125 - look.y + h.r.x);
+      c.rotateZ(h.r.z);
+    } else if (camI === 1 || Eye.on) {
       near = 1;
-      fov = 66;
+      fov = clamp(66 * zoom, 30, 82);
       hv.y += ((1 - clamp(S.g || 1, 0.2, 2.2)) * 0.03 - hv.y) * Math.min(1, dt * 5);
       hv.x += (-S.ail * 0.012 - hv.x) * Math.min(1, dt * 4);
       tmp
@@ -1761,6 +1972,11 @@
     oC = V3();
   const orbBase = (o) => (Orb.f === 'w' ? aim(o) : Orb.f ? o.copy(Orb.f.p) : o.set(0, 0, 0));
   const dirFree = () => {
+    if (Eye.on) {
+      Eye.stop();
+      watch();
+      camera(0);
+    }
     if (Dir.on && !Dir.tr) return;
     const c = cam,
       O = Orb;
@@ -1865,7 +2081,7 @@
     angs();
   };
   /* the angles that have a button */
-  const ANG = ['all', 'near', 'top', 'front', 'back', 'left', 'right', 'street', 'room', 'spin'],
+  const ANG = ['cap', 'all', 'near', 'top', 'front', 'back', 'left', 'right', 'street', 'room', 'spin'],
     orbTo = (a, e, r) => {
       const O = Orb;
       dirFree();
@@ -1882,6 +2098,23 @@
   const angle = (i) => {
     const n = ANG[i],
       O = Orb;
+    if (n === 'cap') {
+      if (S.wreck) {
+        if (S.snap) again2(1);
+        else toast(L().noang, 1.8);
+      } else if (rep) Eye.start(0);
+      else {
+        Dir.on = !1;
+        setCam(1);
+      }
+      if (game !== 'test') angs(0);
+      return;
+    }
+    if (Eye.on) {
+      Eye.stop();
+      watch();
+      camera(0);
+    }
     if (n === 'street' || n === 'room') {
       O.sp = 0;
       const w = n === 'street' ? 2 : 1,
@@ -2341,7 +2574,7 @@
         return;
       }
       if (k === 'c' && !e.repeat) {
-        angle((angI + 1) % 9);
+        angle((angI + 1) % 10);
         return;
       }
       if (game !== 'test' && k.length === 1 && k >= '0' && k <= '9' && !e.repeat) {
@@ -2351,6 +2584,10 @@
       if (k === 'h' && !e.repeat) {
         hide = !hide;
         show();
+        return;
+      }
+      if (k === 'v' && !e.repeat && game !== 'test') {
+        angle(Eye.on ? 1 : 0);
         return;
       }
     }
@@ -2551,7 +2788,7 @@
     S.brk = bk;
   };
   const mfly = { on: !1, x: 0, y: 0 },
-    orbK = () => dirOK() && mode !== 'menu' && mode !== 'load' && (game !== 'test' || Dir.on);
+    orbK = () => dirOK() && !Eye.on && !(camI === 1 && !Dir.on && !S.wreck && !rep) && mode !== 'menu' && mode !== 'load' && (game !== 'test' || Dir.on);
   {
     const v = $('view');
     v.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -2614,15 +2851,16 @@
         if (angI >= 0) angs();
         return;
       }
-      const k = camI === 1 || camI === 2 ? 0.0032 : 0.005,
-        s = camI === 1 || camI === 2 ? -1 : 1;
+      const e1 = camI === 1 || Eye.on,
+        k = e1 || camI === 2 ? 0.0032 : 0.005,
+        s = e1 || camI === 2 ? -1 : 1;
       look.x += (e.clientX - px) * k * s;
       look.y = clamp(
         look.y + (e.clientY - py) * k * 0.8 * s,
-        camI === 1 || camI === 2 ? -0.7 : -0.5,
-        camI === 1 || camI === 2 ? 0.9 : 1.2,
+        e1 || camI === 2 ? -0.95 : -0.5,
+        e1 || camI === 2 ? 1.15 : 1.2,
       );
-      if (camI === 1) look.x = clamp(look.x, -2.2, 2.2);
+      if (e1) look.x = clamp(look.x, -2.4, 2.4);
       if (camI === 2) look.x = clamp(look.x, -1.1, 1.1);
       px = e.clientX;
       py = e.clientY;
@@ -2644,7 +2882,7 @@
         e.preventDefault();
         if (orbK()) {
           dirIn(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -300, 300), e.clientX, e.clientY);
-          if (angI >= 0 && angI !== 9) angs();
+          if (angI >= 0 && angI !== 10) angs();
           return;
         }
         zoom = clamp(zoom * Math.exp(e.deltaY * 0.0011), 0.55, 5);
@@ -3013,9 +3251,10 @@
     if (game === 'test') return;
     inT -= dt;
     if (inT > 0) return;
-    inT = camI === 1 ? 0.0155 : 0.05;
-    if (hide && camI !== 1) return;
-    if (camI === 1) {
+    const e1 = camI === 1 || Eye.on;
+    inT = e1 ? 0.0155 : 0.05;
+    if (hide && !e1) return;
+    if (e1) {
       /* one screen at a time, or every third picture would come late */ const k = (Pit.turn = (Pit.turn || 0) + 1) % 4,
         w = k === 1 ? 'n' : k === 3 ? 'e' : 'p';
       if (w === 'p') Pit.drawPFD(Pit.pfd, D);
@@ -3023,7 +3262,7 @@
       else Pit.drawEIC(Pit.eic, D);
       Pit.tx[w].needsUpdate = !0;
     } else Pit.drawPFD(Pit.pfd, D);
-    const out = camI === 1 || S.wreck || !!rep || !S.alive;
+    const out = e1 || S.wreck || !!rep || !S.alive;
     $('map').hidden = $('dial').hidden = out;
     $('inst').hidden = out || !insOn;
     if (!out) {
@@ -3093,7 +3332,8 @@
         }
         ip.on = 0;
       }
-      if (S.alive && mode === 'fly' && game === 'test') Ct.step(dt);
+      if (Eye.lead && rep && S.alive) follow(dt);
+      else if (S.alive && mode === 'fly' && game === 'test') Ct.step(dt);
       else if (S.alive && mode === 'fly') {
         if (!rep) {
           controls(rdt);
@@ -3123,7 +3363,7 @@
           acc -= H;
         }
       }
-      if (S.alive && game !== 'test' && acc > 0 && !still()) {
+      if (S.alive && game !== 'test' && acc > 0 && !still() && !Eye.lead) {
         ip.on = 1;
         ip.n = S.sn;
         ip.p.copy(S.pos);
@@ -3136,6 +3376,7 @@
       if (S.bodies.length) S.debris(dt);
       if (Wr.on) Wr.step(dt);
       if (Ct.on) Ct.after(dt);
+      if (Eye.on || (camI === 1 && S.alive && game !== 'test')) Eye.step(dt, rdt);
       if (S.wreck) {
         crashT += rdt;
         if (Wr.air) {
@@ -3148,7 +3389,7 @@
           } else if (crashT > 60) Wr.air = !1;
         }
         if (crashT > 0.5 && S.impact && S.impact.b === undefined && !Wr.air) S.impact.b = target() || null;
-        if (crashT > 1.2 && !cardUp && !Wr.air) {
+        if (crashT > 1.2 && !cardUp && !Wr.air && !(Eye.on && (Eye.bl || (Eye.auto && Wr.t < 1.2)))) {
           const i = S.impact,
             t = L();
           mode = 'over';
@@ -3183,7 +3424,7 @@
     if (mode === 'fly' && S.alive && !rep && game !== 'test') {
       coach(dt);
       if (game !== 'race') Warn.step();
-    }
+    } else if (Eye.on && S.alive && rep) Warn.step();
     if (!still()) {
       Sk.step(dt, K, mode === 'fly' && !rep && game !== 'test' && !hide, D);
       S.bo = Sk.bo;
@@ -3287,20 +3528,26 @@
       u.uPsM.value = sun.shadow.matrix;
       u.uPsOn.value = directSun ? 1 : 0;
     }
-    const ck = camI === 1 && S.alive && mode !== 'menu';
+    const ck = Eye.on || (camI === 1 && S.alive && mode !== 'menu' && !rep && !Dir.on && !G.fix);
+    if (S.wreck && Eye.on) for (let k = 0; k < 4; k++) Wr.fus[k].g.visible = !1;
     if (S.alive) {
       for (const k of ['fusF']) Jet.parts[k].visible = !ck;
       if (camI === 2 && mode !== 'menu') Jet.parts.fusM.visible = Jet.parts.fusF.visible = !1;
       else Jet.parts.fusM.visible = !0;
     }
     if (ck) {
-      Pit.root.quaternion.copy(S.q);
+      const q = S.wreck ? Wr.fus[2].q : S.q,
+        h = S.wreck ? Dk.hd.p : cv.set(0, 0, 0);
+      Pit.q = q;
+      Pit.root.quaternion.copy(q);
       Pit.cam.quaternion.copy(cam.quaternion);
-      Pit.cam.position.set(hv.x, hv.y + 0.03, 0.02).applyQuaternion(S.q);
+      Pit.cam.position.set(hv.x + h.x, hv.y + 0.03 + h.y, 0.02 + h.z).applyQuaternion(q);
+      Dk.look(still() ? 0 : rdt);
       if (Pit.cam.fov !== cam.fov) {
         Pit.cam.fov = cam.fov;
         Pit.cam.updateProjectionMatrix();
       }
+      Pit.dt = still() ? 0 : rdt * ts;
       Pit.pose(S);
     }
     if (mode === 'fly' && !hide) drawMark();
@@ -3311,15 +3558,15 @@
     }
     Fx.frame(scene, cam, {
       cut,
-      near: S.alive && camI !== 1 && camI !== 2 ? cam.position.distanceTo(S.pos) + 48 : 0,
+      near: S.alive && camI !== 1 && camI !== 2 && !Eye.on ? cam.position.distanceTo(S.pos) + 48 : 0,
       mb: ck ? 0.25 : S.wreck ? 0.25 : 0.45,
       pit: ck ? Pit.scene : null,
-      win: camI === 2 && S.alive && mode === 'fly' && !Dir.on && !G.fix ? look.side || -1 : 0,
+      win: camI === 2 && S.alive && mode === 'fly' && !Dir.on && !G.fix && !Eye.on ? look.side || -1 : 0,
       lens: mode !== 'menu' && !hide,
       pitCam: Pit.cam,
       shock: sw && sw.s > 20 ? { p: sw.p, r: sw.t * 343 } : null,
       flash: Bl.flash || 0,
-      hurt: S.wreck ? Math.max(0, 0.4 - crashT * 0.1) : 0,
+      hurt: Eye.on ? -(S.wreck ? clamp(0.3 + Dk.gf * 0.018, 0, 1) : clamp(0.42 - Dk.tti * 0.14, 0, 0.42)) : S.wreck ? Math.max(0, 0.4 - crashT * 0.1) : 0,
     });
     cut = !1;
     const ev = Jet.eng.filter((e) => e.p.userData.on),
@@ -3391,7 +3638,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 21  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 22  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
@@ -3448,7 +3695,7 @@
     if (okT < 25 && (okT += 0.016) >= 25) G.save('tk-lost', 0);
     const rdt = last ? clamp((now - last) / 1000, 0.0005, 0.06) : 0.016;
     last = now;
-    ts = slow < 0 ? (S.wreck ? autoTs() : 0.1) : SLOW[slow];
+    ts = Eye.rate() ?? (slow < 0 ? (S.wreck ? autoTs() : 0.1) : SLOW[slow]);
     Snd.ts = ts;
     const dt = still() ? 0 : rdt * ts;
     tick(dt, froze ? 0 : rdt);
