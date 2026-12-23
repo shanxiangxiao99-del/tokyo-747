@@ -1665,6 +1665,1116 @@ const Ft = { L: [], H: [], T: [], n: 0 };
     m.col(0.6, 0.02, 0.01);
     pod(m, 0, 4.12, 7.5, 0.07, 0.08, 0.1, 4, 7, 0.5);
   };
+  /* ================= the same aircraft in pieces, with what is inside ================= */
+  const PAINT = 9,
+    SKIN = 8,
+    CLOTH = 13,
+    GUTS = 14,
+    IRON = 3;
+  /* ragged line: x along it in metres, id which line */
+  const NV = new Float32Array(1024);
+  {
+    const r = RNG(41);
+    for (let i = 0; i < 1024; i++) NV[i] = r() * 2 - 1;
+  }
+  const n1 = (x, id) => {
+      const i = Math.floor(x),
+        f = x - i,
+        a = NV[(i * 7 + id * 131) & 1023],
+        b = NV[((i + 1) * 7 + id * 131) & 1023];
+      return a + (b - a) * f;
+    },
+    jag = (x, id) => 0.62 * n1(x * 1.9, id) + 0.38 * n1(x * 4.3, id + 57);
+  /* one plate cut out of a surface: outside painted, inside bare with frames, torn edges all round.
+     U, V: from, to; ju, jv: how far each border strays */
+  const plate = (m, o) => {
+    const { f, U, V, nu, nv, ju, jv, flip } = o,
+      W = nv + 1,
+      n = (nu + 1) * W,
+      A = new Float64Array(n * 3),
+      B = new Float64Array(n * 3),
+      N = new Float64Array(n * 3),
+      Q = new Float64Array(n * 2),
+      eu = (U[1] - U[0]) * 0.02,
+      ev = (V[1] - V[0]) * 0.02;
+    for (let i = 0; i <= nu; i++)
+      for (let j = 0; j <= nv; j++) {
+        const a = o.tip ? (i / nu) ** 2 : i / nu,
+          b = j / nv,
+          un = mix(U[0], U[1], a),
+          vn = mix(V[0], V[1], b),
+          u = un + (ju ? mix(ju[0](vn), ju[1](vn), a) : 0),
+          v = vn + (jv ? mix(jv[0](un), jv[1](un), b) : 0),
+          q = (i * W + j) * 3;
+        f(u + eu, v);
+        const x0 = X,
+          y0 = Y,
+          z0 = Z;
+        f(u - eu, v);
+        const ux = x0 - X,
+          uy = y0 - Y,
+          uz = z0 - Z;
+        f(u, v + ev);
+        const x1 = X,
+          y1 = Y,
+          z1 = Z;
+        f(u, v - ev);
+        const vx = x1 - X,
+          vy = y1 - Y,
+          vz = z1 - Z;
+        let nx = uy * vz - uz * vy,
+          ny = uz * vx - ux * vz,
+          nz = ux * vy - uy * vx;
+        const l = (flip ? -1 : 1) / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+        nx *= l;
+        ny *= l;
+        nz *= l;
+        /* first how thick: asking may move the point */
+        const d = typeof o.d === 'function' ? o.d(u, v) : o.d;
+        f(u, v);
+        A[q] = X;
+        A[q + 1] = Y;
+        A[q + 2] = Z;
+        N[q] = nx;
+        N[q + 1] = ny;
+        N[q + 2] = nz;
+        B[q] = X - nx * d;
+        B[q + 1] = Y - ny * d;
+        B[q + 2] = Z - nz * d;
+        Q[(q / 3) * 2] = u;
+        Q[(q / 3) * 2 + 1] = v;
+      }
+    const at = (i, j) => (i * W + j) * 3,
+      put = (P, q, s) => {
+        if (s > 0 && o.c) o.c(Q[(q / 3) * 2], Q[(q / 3) * 2 + 1]);
+        m.v(P[q], P[q + 1], P[q + 2], N[q] * s, N[q + 1] * s, N[q + 2] * s);
+      },
+      face = (P, i, j, s) => {
+        const a = at(i, j),
+          b = at(i + 1, j),
+          c = at(i + 1, j + 1),
+          d = at(i, j + 1);
+        if (s > 0 && o.xf) m.x = o.xf((Q[(a / 3) * 2] + Q[(c / 3) * 2]) / 2);
+        if (s > 0 === !flip) {
+          put(P, a, s);
+          put(P, b, s);
+          put(P, c, s);
+          put(P, a, s);
+          put(P, c, s);
+          put(P, d, s);
+        } else {
+          put(P, a, s);
+          put(P, c, s);
+          put(P, b, s);
+          put(P, a, s);
+          put(P, d, s);
+          put(P, c, s);
+        }
+      };
+    m.k = PAINT;
+    m.x = o.x || 0;
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) face(A, i, j, 1);
+    const I = o.in || { k: SKIN, c: [0.36, 0.4, 0.2] };
+    m.k = I.k;
+    m.x = I.x || 0;
+    [cr, cg, cb] = I.c;
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) face(B, i, j, -1);
+    /* bare torn metal along the borders */
+    m.k = SKIN;
+    m.x = 0;
+    [cr, cg, cb] = o.e || [0.5, 0.51, 0.52];
+    const wall = (p, q) => {
+      const a = [A[p], A[p + 1], A[p + 2]],
+        b = [A[q], A[q + 1], A[q + 2]],
+        c = [B[q], B[q + 1], B[q + 2]],
+        d = [B[p], B[p + 1], B[p + 2]];
+      flip ? m.quad(d, c, b, a) : m.quad(a, b, c, d);
+    };
+    for (let i = 0; i < nu; i++) {
+      wall(at(i + 1, 0), at(i, 0));
+      wall(at(i, nv), at(i + 1, nv));
+    }
+    for (let j = 0; j < nv; j++) {
+      wall(at(0, j), at(0, j + 1));
+      wall(at(nu, j + 1), at(nu, j));
+    }
+    if (!o.ribs) return;
+    /* frames across, stringers along, standing on the inner side */
+    m.k = SKIN;
+    [cr, cg, cb] = o.ribs.c || [0.44, 0.47, 0.25];
+    const len = o.ribs.len,
+      nf = o.ribs.n,
+      hw = o.ribs.w / len / 2;
+    for (let i = 0; i < nf; i++) {
+      const t = (i + 0.5) / nf,
+        g = (tt) => {
+          const s = clamp(tt, 0, 1) * nu,
+            e = Math.min(nu - 1, s | 0);
+          return [e, s - e];
+        },
+        [a, fa] = g(t - hw),
+        [b, fb] = g(t + hw);
+      for (let j = 0; j < nv; j++) {
+        const pt = (e, w, jj, h) => {
+            const p = at(e, jj),
+              q = at(e + 1, jj),
+              r = [];
+            for (let z = 0; z < 3; z++) r.push(mix(B[p + z], B[q + z], w) - mix(N[p + z], N[q + z], w) * h);
+            return r;
+          },
+          h = o.ribs.h,
+          p = pt(a, fa, j, 0),
+          r = pt(a, fa, j + 1, 0),
+          q = pt(b, fb, j, 0),
+          u = pt(b, fb, j + 1, 0),
+          p2 = pt(a, fa, j, h),
+          r2 = pt(a, fa, j + 1, h),
+          q2 = pt(b, fb, j, h),
+          u2 = pt(b, fb, j + 1, h),
+          F = (A2, B2, C2, D2) => (flip ? m.quad(D2, C2, B2, A2) : m.quad(A2, B2, C2, D2));
+        F(p2, r2, r, p);
+        F(q, u, u2, q2);
+        F(q2, u2, r2, p2);
+        if (j === 0) F(p, q, q2, p2);
+        if (j === nv - 1) F(r2, u2, u, r);
+      }
+    }
+    if (o.ribs.s)
+      for (let k = 0; k < o.ribs.s; k++) {
+        const t = ((k + 0.5) / o.ribs.s) * nv,
+          e = Math.min(nv - 1, t | 0),
+          w = t - e,
+          dw = o.ribs.sw || 0.05,
+          pt = (i, ww, h) => {
+            const p = at(i, e),
+              q = at(i, e + 1),
+              r = [];
+            for (let z = 0; z < 3; z++) r.push(mix(B[p + z], B[q + z], ww) - mix(N[p + z], N[q + z], ww) * h);
+            return r;
+          },
+          h = o.ribs.h * 0.45,
+          w0 = clamp(w - dw, 0, 1),
+          w1 = clamp(w + dw, 0, 1),
+          F = (A2, B2, C2, D2) => (flip ? m.quad(D2, C2, B2, A2) : m.quad(A2, B2, C2, D2));
+        for (let i = 0; i < nu; i++) {
+          F(pt(i, w0, 0), pt(i + 1, w0, 0), pt(i + 1, w0, h), pt(i, w0, h));
+          F(pt(i, w1, h), pt(i + 1, w1, h), pt(i + 1, w1, 0), pt(i, w1, 0));
+          F(pt(i, w0, h), pt(i + 1, w0, h), pt(i + 1, w1, h), pt(i, w1, h));
+        }
+      }
+  };
+  const lin3 = (r, g = r, b = r) => ((cr = r), (cg = g), (cb = b));
+  /* pieces of one type, a few at a time */
+  const shop = function* (T) {
+    const R = [],
+      add = (f, kind, o = {}) => {
+        const m = new Mesh(o.cap || 1024);
+        f(m);
+        const n = m.n;
+        if (!n) return;
+        R.push({ p: m.P.slice(0, n * 3), n: m.N.slice(0, n * 3), c: m.C.slice(0, n * 3), x: m.X.slice(0, n), k: m.K.slice(0, n), kind, ex: 0, g: 0, ...o });
+      };
+    if (T.B) yield* (T === HE[0] ? lightP : twinP)(T, add);
+    else yield* linerP(T, add);
+    return R;
+  };
+  Ft.shop = shop;
+  /* a closed plate between two skins of a wing: h from the lower to the upper side, along the span or along the chord */
+  const web = (m, A, sd, t0, t1, x0, x1, th, cm = 1) => {
+    const P = (t, x, h, o) => {
+        wingP(A, t, x, h * 0.86, sd, cm);
+        return o ? [X, Y, Z + o] : [X, Y, Z];
+      },
+      along = Math.abs(t1 - t0) > 1e-6,
+      a = along ? [P(t0, x0, -1, -th), P(t1, x1, -1, -th), P(t1, x1, 1, -th), P(t0, x0, 1, -th)] : [P(t0, x0, -1), P(t0, x1, -1), P(t0, x1, 1), P(t0, x0, 1)],
+      b = along ? [P(t0, x0, -1, th), P(t1, x1, -1, th), P(t1, x1, 1, th), P(t0, x0, 1, th)] : a.map((p) => [p[0] + sd * th * 2, p[1], p[2]]),
+      f = along ? sd > 0 : sd < 0;
+    /* faces so that both look outwards */
+    const q = (p, r, s, t) => (f ? m.quad(p, r, s, t) : m.quad(t, s, r, p));
+    q(a[3], a[2], a[1], a[0]);
+    q(b[0], b[1], b[2], b[3]);
+    q(a[0], a[1], b[1], b[0]);
+    q(a[2], a[3], b[3], b[2]);
+    q(a[1], a[2], b[2], b[1]);
+    q(a[3], a[0], b[0], b[3]);
+  };
+  /* a whole wing, tailplane or fin in bays */
+  const wingBays = function* (T, add, A, sd, part, ks, g, o = {}) {
+    const cm = o.cm ?? 1,
+      sec = (v) => {
+        v -= Math.floor(v);
+        return [(1 + Math.cos(v * TAU)) / 2, v < 0.5 ? 1 : -1];
+      },
+      f = (u, v) => {
+        const [x, h] = sec(v);
+        wingP(A, u, x, h, sd, cm);
+      },
+      par = (u, v) => {
+        const [x, h] = sec(v);
+        cr = x;
+        cg = u;
+        cb = h > 0 ? 1 : 0;
+      },
+      dp = (u, v) => {
+        /* never thicker than there is room for */
+        const [x] = sec(v);
+        wingP(A, u, x, 1, sd, cm);
+        const a = X,
+          b = Y,
+          c = Z;
+        wingP(A, u, x, -1, sd, cm);
+        return Math.min(o.d || 0.06, 0.36 * Math.hypot(a - X, b - Y, c - Z) + 0.002);
+      },
+      span = A.len,
+      cut = o.cut || [0.83, 1.17, 1.265, 1.36, 1.64, 1.735, 1.83],
+      js = ks.map((k, i) => (i === 0 || i === ks.length - 1 ? () => 0 : (v) => (jag(v * 9, i * 3 + part * 11 + (sd > 0 ? 40 : 0)) * 0.16) / span)),
+      jc = cut.map((c, i) => (i % (cut.length - 1) === 0 ? null : (u) => jag(u * span, i * 5 + part * 7 + (sd > 0 ? 90 : 0)) * 0.008)),
+      j0 = (u) => jag(u * span, 3 + part * 7 + (sd > 0 ? 90 : 0)) * 0.008;
+    jc[0] = jc[cut.length - 1] = j0;
+    let area = 0;
+    for (let i = 0; i < ks.length - 1; i++) {
+      const u = (ks[i] + ks[i + 1]) / 2;
+      wingP(A, u, 0, 0, sd);
+      const z0 = Z;
+      wingP(A, u, 1, 0, sd);
+      const ch = Z - z0,
+        bl = (ks[i + 1] - ks[i]) * span,
+        outer = i >= (o.out ?? 99) ? 1 : 0;
+      area = ch * bl;
+      for (let c = 0; c < cut.length - 1; c++) {
+        const te = c === 0,
+          le = cut[c] < 1.5 && cut[c + 1] > 1.5,
+          up = cut[c + 1] <= 1.5;
+        add(
+          (m) =>
+            plate(m, {
+              f,
+              c: par,
+              flip: sd < 0,
+              U: [ks[i], ks[i + 1]],
+              V: [cut[c], cut[c + 1]],
+              nu: 2,
+              nv: te ? 6 : le ? 8 : 3,
+              ju: [js[i], js[i + 1]],
+              jv: [jc[c], jc[c + 1]],
+              d: dp,
+              x: part,
+              in: { k: SKIN, c: te || le ? [0.4, 0.41, 0.42] : [0.42, 0.45, 0.24] },
+              ribs: te || le || ch < 1.6 ? null : { n: 2, w: 0.05, h: Math.min(0.1, ch * 0.018), len: bl, s: 3, sw: 0.09 },
+            }),
+          'paint',
+          { g: g + outer, ex: 1, m: area * (te ? 8 : le ? 9 : 11), lf: part === WING && up && !te ? area : part === STAB && up ? area * 1e-6 : 0, name: part === WING ? 'wing' : part === FIN ? 'fin' : 'stab' },
+        );
+      }
+      if (ch > 0.9)
+        add(
+          (m) => {
+            m.k = SKIN;
+            lin3(0.45, 0.48, 0.27);
+            const a = ks[i],
+              b = ks[i + 1];
+            web(m, A, sd, a, b, 0.16, 0.16, 0.025, cm);
+            web(m, A, sd, a, b, 0.64, 0.64, 0.025, cm);
+            web(m, A, sd, mix(a, b, 0.5), mix(a, b, 0.5), 0.18, 0.62, 0.02, cm);
+          },
+          'skin',
+          { g: g + outer, m: area * (part === WING ? 26 : 12), fuel: part === WING ? area : 0, name: 'spar' },
+        );
+      yield;
+    }
+  };
+  const linerP = function* (T, add) {
+    const { L, D } = T,
+      h = L / 2,
+      big = D > 3,
+      nc = T.cap,
+      /* rings of the hull */
+      lb = clamp(D * 0.56, 1.5, 3.4),
+      s0 = D * 0.24 * (T.nose || 1),
+      s1 = D * 0.62 * (T.nose || 1),
+      nb = Math.round((L - D * 0.5 - s1) / lb),
+      S = [0, s0, s1];
+    for (let i = 1; i <= nb; i++) S.push(mix(s1, L - D * 0.5, i / nb));
+    S.push(L);
+    const f = (z, th) => hullP(T, z, th),
+      par = (z, th) => ((cr = (z + h) / L), (cg = th / TAU - Math.floor(th / TAU)), (cb = 0)),
+      ring = S.map((s, i) => (i === 0 || i === S.length - 1 ? () => 0 : i < 2 ? () => 0 : (th) => jag((th - Math.floor(th / TAU) * TAU) * D * 0.5, i * 3) * 0.17 * (Math.abs(Math.sin(th * 0.5)) > 0.02 ? 1 : 0))),
+      fl = -0.105 * D,
+      grp = (s) => (s < 0.13 * L ? 1 : s < 0.36 * L ? 2 : s < 0.56 * L ? 3 : s < 0.78 * L ? 4 : 5);
+    for (let i = 0; i < S.length - 1; i++) {
+      const a = S[i],
+        b = S[i + 1],
+        n = i === 0 ? 2 : i === 1 ? 4 : i === S.length - 2 ? 2 : i > S.length - 5 ? Math.max(4, nc - 3) : nc;
+      for (let k = 0; k < n; k++) {
+        /* borders between plates lie at the same angles from ring to ring: a plate starts at the crown */
+        const t0 = ((k - 0.5) / n) * TAU,
+          t1 = ((k + 0.5) / n) * TAU,
+          mid = Math.abs((k / n) * TAU > PI ? (k / n) * TAU - TAU : (k / n) * TAU),
+          cabin = big && mid > 0.55 && mid < 1.85 && a > D * 0.9 && b < L - 2.6 * D && T.k !== 'prop',
+          edge = (q) => (i < 2 || i === S.length - 2 ? () => 0 : (z) => (jag(z, q * 7 + 300) * 0.13) / (D * 0.5));
+        add(
+          (m) =>
+            plate(m, {
+              f,
+              c: par,
+              U: [a - h, b - h],
+              V: [t0, t1],
+              nu: i === 0 ? 7 : i === 1 ? 4 : 3,
+              tip: i === 0,
+              nv: Math.max(3, Math.round(32 / n)),
+              ju: [ring[i], ring[i + 1]],
+              jv: [edge(k), edge((k + 1) % n)],
+              d: i === 0 || i === S.length - 2 ? 0.03 : 0.045,
+              x: HULL,
+              in: cabin ? { k: PAINT, x: LINER, c: [0.86, 0.85, 0.83] } : { k: SKIN, c: i === 0 ? [0.5, 0.44, 0.3] : [0.35, 0.4, 0.17] },
+              ribs: i === 0 || i === S.length - 2 || cabin ? null : { n: big ? 4 : 3, w: 0.05, h: big ? 0.11 : 0.07, len: b - a, s: 4, sw: 0.045 },
+            }),
+          'paint',
+          { g: grp((a + b) / 2), ex: 1, m: (((b - a) * D * PI) / n) * 13, name: 'hull' },
+        );
+      }
+      yield;
+      if (i < 2) continue;
+      /* ---------- inside this ring ---------- */
+      const z = (a + b) / 2 - h,
+        ln = b - a,
+        gp = grp((a + b) / 2),
+        tail = b > L - 2.3 * D;
+      hullP(T, z, PI / 2);
+      const wd = X;
+      if (tail || wd < 0.7) continue;
+      const fw = Math.sqrt(Math.max(0.05, 1 - (fl / (D / 2)) ** 2)) * wd - 0.1,
+        nf = big ? 3 : 1;
+      for (let k = 0; k < nf; k++)
+        add(
+          (m) => {
+            m.k = SKIN;
+            const x = ((k + 0.5) / nf) * 2 * fw - fw,
+              w = (2 * fw) / nf - 0.01;
+            lin3(0.36, 0.37, 0.39);
+            m.box(x, fl, z, w, 0.05, ln * 0.99);
+            lin3(0.42, 0.45, 0.24);
+            const nb2 = big ? 3 : 2;
+            for (let q = 0; q < nb2; q++) m.box(x, fl - 0.13, z + ((q + 0.5) / nb2 - 0.5) * ln, w, 0.2, 0.05);
+            lin3(0.6);
+            for (const q of [-0.3, 0.3]) m.box(x + q * w, fl + 0.032, z, 0.05, 0.016, ln * 0.98);
+          },
+          'skin',
+          { g: gp, m: ((ln * 2 * fw) / nf) * 22, name: 'floor' },
+        );
+      /* seats: rows of three, or two in a small cabin; none in the freighter's belly */
+      if (a > 1.5 * D && b < L - 2.75 * D) {
+        const rowsN = Math.max(1, Math.floor(ln / 0.84)),
+          col = [[0.05, 0.08, 0.19], [0.09, 0.1, 0.12], [0.24, 0.06, 0.05]][i % 3 === 0 ? 0 : i % 3 === 1 ? 0 : 1],
+          blocks = T.k === 'biz' ? [[-0.72, 1], [0.72, 1]] : big && D > 5 ? [[-fw + 1.12, 3], [0, 3], [fw - 1.12, 3]] : D > 3.5 ? [[-1.02, 3], [1.02, 3]] : [[-0.68, 2], [0.68, 2]];
+        for (const [x, ns] of blocks)
+          add(
+            (m) => {
+              m.k = CLOTH;
+              for (let r = 0; r < rowsN; r++) {
+                const zz = z + ((r + 0.5) / rowsN - 0.5) * ln,
+                  sw = 0.49;
+                for (let k = 0; k < ns; k++) {
+                  const sx = x + (k - (ns - 1) / 2) * sw;
+                  lin3(...col.map((c) => c * (0.85 + 0.3 * h01(i * 31 + r * 7 + k + x))));
+                  m.box(sx, fl + 0.43, zz - 0.06, 0.44, 0.13, 0.46, 0.94);
+                  m.box(sx, fl + 0.8, zz + 0.2, 0.43, 0.66, 0.1, 0.8, 0.13);
+                }
+                m.k = SKIN;
+                lin3(0.32);
+                m.box(x, fl + 0.2, zz + 0.02, ns * sw * 0.62, 0.35, 0.3, 1.2);
+                m.k = CLOTH;
+              }
+            },
+            'cloth',
+            { g: gp, m: ns * rowsN * 42, name: 'seat' },
+          );
+        if (big && D > 3.5)
+          for (const sd of [-1, 1])
+            add(
+              (m) => {
+                m.k = PAINT;
+                m.x = PLAIN;
+                m.col(0.72, 0.71, 0.69);
+                const x = sd * fw * 0.66,
+                  y = fl + 1.92,
+                  w = fw * 0.42;
+                /* luggage bins with a rounded belly */
+                m.grid(
+                  (u, v) => {
+                    const q = v * TAU,
+                      s = Math.sin(q),
+                      c = Math.cos(q);
+                    X = x + (Math.sign(s) * Math.pow(Math.abs(s), 0.6) * w) / 2;
+                    Y = y + Math.sign(c) * Math.pow(Math.abs(c), 0.6) * 0.21 + (X - x) * sd * 0.12;
+                    Z = z + (u - 0.5) * ln * 0.98;
+                  },
+                  1,
+                  10,
+                  { wrap: true },
+                );
+                for (const e of [-1, 1]) m.box(x, y, z + e * ln * 0.488, w * 0.9, 0.36, 0.02);
+              },
+              'skin',
+              { g: gp, m: 60, name: 'bin' },
+            );
+      }
+      /* the hold */
+      if (big && D > 3.5 && a > 1.7 * D && b < L - 3 * D && (a < 0.27 * L || a > 0.56 * L)) {
+        const hh = D > 5 ? 1.5 : 0.95,
+          y = fl - 0.32 - hh / 2;
+        for (const sd of D > 5 ? [-1, 1] : [0])
+          add(
+            (m) => {
+              m.k = IRON;
+              const w = D > 5 ? 1.95 : 1.9,
+                x = sd * (w / 2 + 0.04);
+              lin3(0.52, 0.53, 0.55);
+              const d = ln * 0.86,
+                /* chamfered where the hull curves */ q = sd || 1,
+                P = [[-w / 2, -hh / 2], [w / 2, -hh / 2], [w / 2, hh / 2], [-w / 2, hh / 2]];
+              if (sd > 0) P.splice(1, 1, [w / 2 - 0.5, -hh / 2], [w / 2, -hh / 2 + 0.55]);
+              else if (sd < 0) P.splice(0, 1, [-w / 2, -hh / 2 + 0.55], [-w / 2 + 0.5, -hh / 2]);
+              void q;
+              const A2 = P.map((p) => [x + p[0], y + p[1], z - d / 2]),
+                B2 = P.map((p) => [x + p[0], y + p[1], z + d / 2]);
+              for (let k = 0; k < P.length; k++) {
+                const e = (k + 1) % P.length;
+                if (k % 2) lin3(0.44, 0.45, 0.47);
+                else lin3(0.56, 0.57, 0.59);
+                m.quad(A2[k], A2[e], B2[e], B2[k]);
+              }
+              lin3(0.5);
+              for (let k = 1; k < P.length - 1; k++) {
+                m.tri(A2[0], A2[k + 1], A2[k]);
+                m.tri(B2[0], B2[k], B2[k + 1]);
+              }
+            },
+            'metal',
+            { g: gp, m: D > 5 ? 900 : 500, name: 'hold' },
+          );
+      }
+      yield;
+    }
+    /* flight deck: panel, desk, two seats; the wall behind it; the round wall in the tail */
+    {
+      const zc = T.ck[0] - h,
+        y = T.ck[1],
+        cw = D * 0.3;
+      add(
+        (m) => {
+          m.k = GUTS;
+          lin3(0.05, 0.055, 0.06);
+          m.box(0, y - 0.32, zc - 0.55, cw * 1.9, 0.5, 0.35, 0.86, 0.1);
+          m.box(0, y - 0.62, zc + 0.35, 0.5, 0.34, 1.3);
+          lin3(0.1, 0.3, 0.45);
+          for (const x of [-0.55, -0.2, 0.2, 0.55]) m.box(x * cw, y - 0.28, zc - 0.36, 0.2 * cw, 0.2, 0.02);
+        },
+        'dark',
+        { g: 1, m: 500, name: 'deck' },
+      );
+      for (const s of [-1, 1])
+        add(
+          (m) => {
+            m.k = CLOTH;
+            lin3(0.12, 0.12, 0.13);
+            m.box(s * 0.56, y - 0.62, zc + 0.35, 0.5, 0.16, 0.5);
+            m.box(s * 0.56, y - 0.2, zc + 0.62, 0.48, 0.86, 0.13, 0.75, 0.12);
+            m.k = SKIN;
+            lin3(0.25);
+            m.box(s * 0.56, y - 0.85, zc + 0.4, 0.3, 0.32, 0.4);
+          },
+          'cloth',
+          { g: 1, m: 120, name: 'crew' },
+        );
+      for (const [s, g] of [[T.D * 1.12, 1], [L - 2.35 * D, 5]])
+        add(
+          (m) => {
+            const z = s - h;
+            m.k = SKIN;
+            lin3(0.42, 0.46, 0.24);
+            for (const e of [0, 1])
+              for (let j = 0; j < 16; j++) {
+                hullP(T, z, (j / 16) * TAU, 0.16);
+                const p = [X, Y, z + e * 0.06];
+                hullP(T, z, ((j + 1) / 16) * TAU, 0.16);
+                const q = [X, Y, z + e * 0.06];
+                hullP(T, z, 0);
+                const c = [0, T.ht ? (Y + (hullP(T, z, PI), Y)) / 2 : 0, z + e * 0.06 + (e ? 0.12 : 0.12) * (g === 5 ? 3 : 0)];
+                e ? m.tri(c, q, p) : m.tri(c, p, q);
+                if (!e) {
+                  const a = [p[0], p[1], p[2] + 0.06],
+                    b = [q[0], q[1], q[2] + 0.06];
+                  m.quad(p, a, b, q);
+                }
+              }
+          },
+          'skin',
+          { g, m: 260, name: 'wall' },
+        );
+    }
+    yield;
+    /* ---------- wings and tail ---------- */
+    const bays = (A, n, pw = 1) => Array.from({ length: n + 1 }, (_, i) => Math.pow(i / n, pw)),
+      nw = T.k === 'jumbo' ? 11 : T.k === 'wide' ? 10 : T.k === 'narrow' ? 9 : 7;
+    for (const s of [-1, 1]) {
+      yield* wingBays(T, add, T.W1, s, WING, bays(T.W1, nw, 0.94), s < 0 ? 10 : 12, { d: big ? 0.07 : 0.045, out: Math.round(nw * 0.58) });
+      yield* wingBays(T, add, T.S1, s, STAB, bays(T.S1, big ? 5 : 4), 20 + (s > 0 ? 1 : 0), { d: 0.045, cm: 0, cut: [0.84, 1.16, 1.34, 1.66, 1.84] });
+    }
+    yield* wingBays(T, add, T.F1, 1, FIN, bays(T.F1, big ? 6 : 5, 0.9), 22, { d: 0.05, cm: 0, cut: [0.84, 1.16, 1.34, 1.66, 1.84] });
+    /* the box that joins the wings under the floor */
+    {
+      const A = T.W1;
+      wingP(A, 0, 0.16, 0);
+      const z0 = Z;
+      wingP(A, 0, 0.64, 0);
+      const z1 = Z,
+        y = T.wing[0][1],
+        w = T.wing[0][0] + 0.3,
+        hy = T.wing[0][3] * T.wing[0][4] * 0.42;
+      for (let k = 0; k < 2; k++)
+        add(
+          (m) => {
+            m.k = SKIN;
+            lin3(0.44, 0.47, 0.26);
+            const a = mix(z0, z1, k / 2),
+              b = mix(z0, z1, (k + 1) / 2);
+            m.box(0, y, (a + b) / 2, w * 2, hy * 2, b - a);
+          },
+          'steel',
+          { g: 3, m: T.mass * 0.035, name: 'box' },
+        );
+    }
+    /* ---------- engines ---------- */
+    for (let q = 0; q < T.eng.length; q++) {
+      yield* engP(T, add, T.eng[q], 30 + q);
+      add(
+        (m) => {
+          m.k = PAINT;
+          pylon(m, T, T.eng[q], 0);
+          if (!T.rear) return;
+        },
+        'steel',
+        { g: 30 + q, m: T.mass * 0.006, name: 'pylon' },
+      );
+    }
+    for (const g of T.gear)
+      add(
+        (m) => {
+          m.k = PAINT;
+          legM(m, T, g, 0, 1);
+        },
+        'steel',
+        { g: g.x ? 3 : 1, m: T.mass * (g.x ? 0.032 / (T.gear.length - 1) : 0.006), name: 'gear', cap: 4096 },
+      );
+    yield;
+    if (T.pods)
+      for (const s of [-1, 1])
+        add(
+          (m) => {
+            m.k = PAINT;
+            const [x, y, z, l, r] = T.pods;
+            m.x = PLAIN;
+            m.col(0.72);
+            m.grid(
+              (u, v) => {
+                const a = v * TAU,
+                  k = Math.pow(Math.sin(clamp(u * 0.98 + 0.01, 0, 1) * PI), 0.5);
+                X = s * (x * 0.84 + Math.sin(a) * r * 1.25 * k);
+                Y = y + Math.cos(a) * r * k;
+                Z = z + (u - 0.45) * l * 2;
+              },
+              10,
+              12,
+              { wrap: true, flip: s < 0 },
+            );
+          },
+          'skin',
+          { g: 3, ex: 1, m: 180, name: 'pod' },
+        );
+    if (T.rear || T.props)
+      add(
+        (m) => {
+          const [, y, z, c] = T.stab[0];
+          m.k = PAINT;
+          m.x = PLAIN;
+          m.col(0.75);
+          pod(m, 0, y, z + c / 2, 0.2, 0.19, c / 2 + 0.35, 8, 10, 0.55);
+        },
+        'skin',
+        { g: 22, ex: 1, m: 40, name: 'stab' },
+      );
+  };
+  const engP = function* (T, add, e, g) {
+    const [x, y, z, len, R] = e,
+      E = T.mass * (T.eng.length > 2 ? 0.018 : T.rear ? 0.05 : 0.036);
+    if (T.props) {
+      /* nacelle in three rings of four plates, a turbine, spinner and blades */
+      const f = (s, v) => {
+        const a = v * TAU,
+          r = R * (s < 0.12 ? mix(0.52, 0.86, Math.sqrt(Math.max(0, s) / 0.12)) : s < 0.35 ? mix(0.86, 1, ss(0.12, 0.35, s)) : mix(1, 0.16, ss(0.55, 1, s))),
+          low = Math.cos(a) < 0 ? 1.32 - 0.22 * ss(0.5, 1, s) : 1;
+        X = x + Math.sin(a) * r * 0.86;
+        Y = y + Math.cos(a) * r * low - 0.12 * ss(0.5, 1, s);
+        Z = z + s * len;
+      };
+      const K = [0, 0.16, 0.42, 0.7, 1];
+      for (let i = 0; i < 4; i++)
+        for (let k = 0; k < 4; k++)
+          add((m) => plate(m, { f, U: [K[i], K[i + 1]], V: [k / 4 + 0.125, (k + 1) / 4 + 0.125], nu: 3, nv: 5, d: 0.03, x: COWL, c: (u, v) => ((cr = u), (cg = v - Math.floor(v)), (cb = 0)) }), 'paint', { g, ex: 1, m: 26, name: 'cowl' });
+      add(
+        (m) => {
+          m.k = GUTS;
+          lin3(0.2, 0.19, 0.18);
+          m.rev(x, y, [z + 0.1, 0.02, z + 0.12, 0.24, z + 0.7, 0.3, z + 0.75, 0.22, z + 1.5, 0.26, z + 2.2, 0.2, z + 2.22, 0.02], 10);
+          lin3(0.4, 0.32, 0.2);
+          for (let k = 0; k < 5; k++) m.bar([x + Math.sin(k * 1.3) * 0.31, y + Math.cos(k * 1.3) * 0.31, z + 0.2], [x + Math.sin(k * 1.3) * 0.27, y + Math.cos(k * 1.3) * 0.27, z + 1.9], 0.025, 0.025, 5);
+        },
+        'dark',
+        { g, m: E, name: 'core' },
+      );
+      add(
+        (m) => {
+          m.k = PAINT;
+          m.x = SPIN;
+          m.rev(x, y, [z - 0.62, 0.004, z - 0.56, 0.1, z - 0.4, 0.2, z - 0.16, 0.285, z + 0.02, 0.31, z + 0.04, 0.01], 14, { par: 1 });
+        },
+        'steel',
+        { g, m: 90, name: 'fan' },
+      );
+      for (let b = 0; b < 6; b++)
+        add(
+          (m) => {
+            m.k = PAINT;
+            m.x = BLADE;
+            m.col(0.05);
+            propB(m, T, e, b);
+          },
+          'steel',
+          { g: 50 + g, m: 14, name: 'blade' },
+        );
+      yield;
+      return;
+    }
+    /* cowls: outside the loft, inside the throat, three sectors */
+    const O = curve(OUT.filter((_, i) => !(i & 1)), OUT.filter((_, i) => i & 1)),
+      I = curve([0, 0.03, 0.09, 0.18, 0.3, 0.6, 1], [0.86, 0.812, 0.8, 0.812, 0.835, 0.74, 0.742]),
+      f = (u, v) => {
+        const a = v * TAU,
+          s = clamp(u, 0, 1);
+        X = x + Math.sin(a) * O(s) * R;
+        Y = y + Math.cos(a) * O(s) * R;
+        Z = z + s * len - Math.cos(a) * R * 0.045 * Math.max(0, 1 - s * 4) + (T.chev && s > 0.999 ? ((Math.round(v * 32) & 1 ? 0.09 : -0.06) * len) * 0.55 : 0);
+      },
+      K = [0, 0.16, 0.5, 1];
+    for (let i = 0; i < 3; i++)
+      for (let k = 0; k < 3; k++) {
+        add(
+          (m) =>
+            plate(m, {
+              f,
+              U: [K[i], K[i + 1]],
+              V: [k / 3 + 1 / 6, (k + 1) / 3 + 1 / 6],
+              nu: i === 0 ? 5 : 4,
+              nv: 10,
+              ju: [i ? (v) => (jag(v * 18, i * 9 + g) * 0.05) / len : () => 0, i < 2 ? (v) => (jag(v * 18, (i + 1) * 9 + g) * 0.05) / len : () => 0],
+              d: (u) => Math.max(0.03, (O(clamp(u, 0, 1)) - I(clamp(u, 0, 1))) * R * (u < 0.02 ? 0.4 : 1)),
+              x: COWL,
+              xf: (u) => (u < 0.035 ? LIP : COWL),
+              c: (u, v) => ((cr = u), (cg = v - Math.floor(v)), (cb = 0)),
+              in: { k: PAINT, x: LINER, c: [0.55, 0.56, 0.57] },
+              e: [0.3, 0.31, 0.31],
+            }),
+          'paint',
+          { g, ex: 1, m: E * 0.035, name: 'cowl' },
+        );
+      }
+    yield;
+    const zf = z + len * 0.3,
+      F = e[5];
+    add(
+      (m) => {
+        m.k = PAINT;
+        m.x = SPIN;
+        m.rev(x, y, [zf - 0.42 * F, 0.004, zf - 0.38 * F, 0.075 * F, zf - 0.24 * F, 0.17 * F, zf - 0.04 * F, 0.262 * F, zf + 0.16 * F, 0.3 * F], 14, { par: 1 });
+        m.k = GUTS;
+        lin3(0.3);
+        m.x = 0;
+        m.rev(x, y, [zf + 0.16 * F, 0.3 * F, zf + 0.3 * F, 0.3 * F, zf + 0.32 * F, 0.02], 14);
+      },
+      'steel',
+      { g, m: E * 0.1, name: 'fan' },
+    );
+    const nB = T.k === 'biz' ? 16 : 20,
+      full = new Mesh(4096);
+    full.k = PAINT;
+    fanB(full, e, nB, 3, FAN - TURN);
+    const per = full.n / nB;
+    for (let b = 0; b < 5; b++)
+      add(
+        (m) => {
+          const i0 = Math.round((b * nB) / 5) * per,
+            i1 = Math.round(((b + 1) * nB) / 5) * per;
+          m.k = PAINT;
+          m.x = FAN;
+          for (let i = i0; i < i1; i++) m.v(...full.P.subarray(i * 3, i * 3 + 3), ...full.N.subarray(i * 3, i * 3 + 3), ...full.C.subarray(i * 3, i * 3 + 3));
+        },
+        'steel',
+        { g, m: E * 0.02, name: 'blade' },
+      );
+    yield;
+    /* the core with its plumbing, the hot end, the cone */
+    const c0 = z + len * 0.42;
+    add(
+      (m) => {
+        m.k = GUTS;
+        lin3(0.24, 0.24, 0.25);
+        const r = R * 0.42;
+        m.rev(x, y, [c0, 0.02, c0 + 0.01, r * 0.9, c0 + len * 0.1, r, c0 + len * 0.11, r * 0.86, c0 + len * 0.3, r * 0.92, c0 + len * 0.31, r * 0.02], 16);
+        lin3(0.42, 0.4, 0.36);
+        for (const q of [0.03, 0.15, 0.24]) m.rev(x, y, [c0 + len * q, r * 0.8, c0 + len * q, r * 1.06, c0 + len * (q + 0.018), r * 1.06, c0 + len * (q + 0.018), r * 0.8], 16);
+        for (let k = 0; k < 9; k++) {
+          const a = k * 0.7 + (k % 3) * 0.2,
+            q = r * 1.03;
+          k % 2 ? lin3(0.5, 0.42, 0.26) : lin3(0.3, 0.31, 0.33);
+          m.bar([x + Math.sin(a) * q, y + Math.cos(a) * q, c0 + len * 0.04], [x + Math.sin(a + 0.35) * q, y + Math.cos(a + 0.35) * q, c0 + len * 0.27], R * 0.022, R * 0.022, 5);
+        }
+        lin3(0.13, 0.14, 0.15);
+        m.box(x, y - r * 1.05, c0 + len * 0.13, r * 0.7, r * 0.34, len * 0.14);
+      },
+      'dark',
+      { g, m: E * 0.46, name: 'core', cap: 4096 },
+    );
+    add(
+      (m) => {
+        m.k = PAINT;
+        m.x = HOT;
+        m.col(0.42, 0.41, 0.4);
+        const r0 = [z + len * 0.7, R * 0.02, z + len * 0.71, R * 0.6, z + len * 0.86, R * 0.575, z + len * 1.05, R * 0.47, z + len * 1.2, R * 0.37, z + len * 1.19, R * 0.33, z + len * 0.95, R * 0.4, z + len * 0.94, R * 0.02];
+        m.rev(x, y, r0, 16);
+      },
+      'steel',
+      { g, m: E * 0.14, name: 'core' },
+    );
+    add(
+      (m) => {
+        m.k = PAINT;
+        m.x = HOT;
+        m.col(0.3, 0.25, 0.2);
+        m.rev(x, y, [z + len * 0.96, R * 0.02, z + len * 0.97, R * 0.3, z + len * 1.12, R * 0.26, z + len * 1.24, R * 0.215, z + len * 1.42, R * 0.03], 12);
+      },
+      'steel',
+      { g, m: E * 0.03, name: 'core' },
+    );
+    yield;
+  };
+  /* one blade of a propeller */
+  const propB = (m, T, e, b) => {
+    const [x, y, z] = e,
+      a = (b / 6) * TAU,
+      s = Math.sin(a),
+      c = Math.cos(a);
+    m.grid(
+      (u, v) => {
+        const r = mix(0.14, 1, u) * T.props,
+          q = (1 + Math.cos(v * TAU)) / 2 - 0.4,
+          w = 0.34 * Math.sin(Math.min(1, 0.25 + u) * PI * 0.62) * (u > 0.94 ? 1 - (u - 0.94) * 6 : 1),
+          tw = mix(20, 64, u) * DEG,
+          h = (v < 0.5 ? 1 : -1) * thick(q + 0.4) * 0.1 * w,
+          p = q * w * Math.sin(tw) + h * Math.cos(tw);
+        X = x + s * r + c * p;
+        Y = y + c * r - s * p;
+        Z = z - 0.2 - q * w * Math.cos(tw) + h * Math.sin(tw);
+      },
+      7,
+      8,
+      {},
+    );
+  };
+  const h01 = (i) => {
+    const v = Math.sin(i * 12.9898) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  /* ---------- helicopters in pieces ---------- */
+  const shell = function* (T, add, Z0, nc, o = {}) {
+    const f = (z, th) => bodyP(T, z, th),
+      ring = Z0.map((_, i) => (i === 0 || i === Z0.length - 1 ? () => 0 : (th) => jag((th - Math.floor(th / TAU) * TAU) * T.D * 0.5, i * 3) * 0.05));
+    for (let i = 0; i < Z0.length - 1; i++) {
+      const n = typeof nc === 'function' ? nc(i) : nc;
+      for (let k = 0; k < n; k++)
+        add(
+          (m) =>
+            plate(m, {
+              f,
+              U: [Z0[i], Z0[i + 1]],
+              V: [((k - 0.5) / n) * TAU, ((k + 0.5) / n) * TAU],
+              nu: i === 0 ? 6 : 3,
+              tip: i === 0,
+              nv: Math.round(30 / n),
+              ju: [ring[i], ring[i + 1]],
+              d: 0.03,
+              x: HB,
+              c: () => lin3(1),
+              in: { k: SKIN, c: [0.3, 0.31, 0.32] },
+              ribs: i === 0 ? null : { n: 2, w: 0.04, h: 0.045, len: Z0[i + 1] - Z0[i], s: 2, sw: 0.05 },
+            }),
+          'paint',
+          { g: o.g ? o.g(i) : 1, ex: 1, m: ((Z0[i + 1] - Z0[i]) * T.D * 3) / n * 9, name: i === 0 ? 'nose' : 'hull' },
+        );
+      yield;
+    }
+  };
+  /* the blades and the hub; turned to where they were when it was struck */
+  const rotorP = (T, add, r, q) => {
+    const all = new Mesh(8192);
+    all.k = PAINT;
+    rotorM(all, r, 0);
+    /* hub first, then n equal blades */
+    let i0 = 0;
+    while (i0 < all.n && (all.X[i0] & 31) !== BLADE) i0++;
+    const per = (all.n - i0) / r[4],
+      cp = (m, a, b, x) => {
+        m.k = PAINT;
+        m.x = x;
+        for (let i = a; i < b; i++) m.v(...all.P.subarray(i * 3, i * 3 + 3), ...all.N.subarray(i * 3, i * 3 + 3), ...all.C.subarray(i * 3, i * 3 + 3));
+      };
+    add((m) => cp(m, 0, i0, LEG), 'steel', { g: 6 + q, m: T.mass * 0.05, name: 'hub' });
+    for (let b = 0; b < r[4]; b++) add((m) => cp(m, i0 + b * per, i0 + (b + 1) * per, BLADE), 'steel', { g: 20 + q * 5 + b, m: T.mass * 0.016, name: 'blade' });
+  };
+  const seat2 = (add, x, y, z, g, n = 1, c = [0.08, 0.09, 0.11]) =>
+    add(
+      (m) => {
+        m.k = CLOTH;
+        for (let k = 0; k < n; k++) {
+          lin3(...c);
+          m.box(x + k * 0.52, y + 0.36, z, 0.46, 0.13, 0.46, 0.94);
+          m.box(x + k * 0.52, y + 0.76, z + 0.24, 0.45, 0.72, 0.1, 0.78, 0.13);
+          m.k = SKIN;
+          lin3(0.3);
+          m.box(x + k * 0.52, y + 0.15, z + 0.03, 0.34, 0.3, 0.34);
+          m.k = CLOTH;
+        }
+      },
+      'cloth',
+      { g, m: 24 * n, name: 'seat' },
+    );
+  const lightP = function* (T, add) {
+    yield* shell(T, add, [-3.2, -2.55, -1.55, -0.55, 0.45, 1.45, 2.4, 3.5, 4.8, 6.1], (i) => (i < 6 ? 6 : 3), { g: (i) => (i < 6 ? 1 : 2) });
+    /* everything round the hull that is one part each: taken from the model for near by */
+    const A = new Mesh(16384);
+    A.k = PAINT;
+    lightM(A, T, 0);
+    const pick = (f, kind, o) =>
+      add(
+        (m) => {
+          m.k = PAINT;
+          for (let i = 0; i < A.n; i += 3) {
+            const x = (A.P[i * 3] + A.P[i * 3 + 3] + A.P[i * 3 + 6]) / 3,
+              y = (A.P[i * 3 + 1] + A.P[i * 3 + 4] + A.P[i * 3 + 7]) / 3,
+              z = (A.P[i * 3 + 2] + A.P[i * 3 + 5] + A.P[i * 3 + 8]) / 3;
+            if (A.X[i] < 32 && f(x, y, z, A.X[i])) {
+              m.x = A.X[i];
+              for (let k = i; k < i + 3; k++) m.v(...A.P.subarray(k * 3, k * 3 + 3), ...A.N.subarray(k * 3, k * 3 + 3), ...A.C.subarray(k * 3, k * 3 + 3));
+            }
+          }
+        },
+        kind,
+        { cap: 4096, ...o },
+      );
+    const body = (x, y, z) => {
+      if (z > 6.12) return false;
+      bodyP(T, clamp(z, T.z0, T.z1), Math.atan2(x, y - (T.f[0](z) + T.f[1](z)) / 2));
+      return Math.hypot(x - X, y - Y) < 0.012;
+    };
+    pick((x, y, z, k) => !body(x, y, z) && y > 1.02 && z < 3 && k !== LEG && Math.abs(x) < 0.75, 'skin', { g: 3, ex: 1, m: 90, name: 'cowl' });
+    pick((x, y, z, k) => k !== LEG && z > 4.95 && Math.abs(x) < 0.6 && !body(x, y, z), 'skin', { g: 4, ex: 1, m: 70, name: 'fin' });
+    for (const s of [-1, 1]) {
+      pick((x, y, z) => x * s > 0.02 && z > 4.3 && z < 5.95 && (Math.abs(x) >= 0.6 || (y > 0.7 && y < 0.88 && z < 5.2 && !body(x, y, z))), 'skin', { g: 4, ex: 1, m: 22, name: 'stab' });
+      pick((x, y, z, k) => x * s > 0 && y < -1.0 && !body(x, y, z) && (k === LEG || k === HB || k === PLAIN) && Math.abs(z) < 2.6 && Math.hypot(x, z + 2) > 0.4, 'steel', { g: 5, m: 30, name: 'skid' });
+    }
+    pick((x, y, z, k) => k === LEG && y > 1.4 && Math.abs(x) < 0.3 && Math.abs(z) < 0.4, 'steel', { g: 6, m: 120, name: 'mast' });
+    pick((x, y, z, k) => Math.hypot(x, z + 2) <= 0.42 && y < -0.98 && (k === PLAIN || k === LAMP), 'dark', { g: 1, m: 40, name: 'ball' });
+    yield;
+    for (const z of [-1.6, -0.1])
+      add(
+        (m) => {
+          m.k = SKIN;
+          lin3(0.33);
+          m.box(0, -0.72, z + 0.1, 1.55, 0.06, 1.46);
+          lin3(0.4, 0.43, 0.24);
+          for (const q of [-0.5, 0, 0.5]) m.box(0, -0.83, z + 0.1 + q, 1.4, 0.16, 0.05);
+        },
+        'skin',
+        { g: 1, m: 60, name: 'floor' },
+      );
+    add(
+      (m) => {
+        m.k = GUTS;
+        lin3(0.05);
+        m.box(0, -0.12, -2.3, 1.0, 0.55, 0.3, 0.8, -0.08);
+        m.box(0, -0.5, -1.85, 0.3, 0.4, 0.9);
+      },
+      'dark',
+      { g: 1, m: 60, name: 'deck' },
+    );
+    for (const s of [-1, 1]) {
+      seat2(add, s * 0.44, -0.69, -1.25, 1);
+      seat2(add, s * 0.44, -0.69, 0.35, 1);
+      add(
+        (m) => {
+          m.k = GUTS;
+          lin3(0.26, 0.25, 0.24);
+          m.rev(s * 0.27, 1.32, [0.5, 0.02, 0.52, 0.15, 1.0, 0.18, 1.02, 0.13, 1.75, 0.15, 1.76, 0.02], 10);
+        },
+        'dark',
+        { g: 3, m: 115, name: 'core' },
+      );
+    }
+    add(
+      (m) => {
+        m.k = GUTS;
+        lin3(0.36, 0.37, 0.38);
+        m.box(0, 1.32, 0.02, 0.6, 0.5, 0.7, 0.7);
+      },
+      'steel',
+      { g: 3, m: 140, name: 'box' },
+    );
+    rotorP(T, add, T.rot[0], 0);
+    yield;
+  };
+  const twinP = function* (T, add) {
+    yield* shell(T, add, [-8.05, -7.35, -6.3, -5.2, -4, -2.7, -1.4, -0.1, 1.2, 2.5, 3.8, 5.1, 6.4, 7.5, 8.15], (i) => (i === 0 ? 4 : 8), { g: (i) => 1 + ((i / 5) | 0) });
+    const A = new Mesh(16384);
+    A.k = PAINT;
+    twinM(A, T, 0);
+    const pick = (f, kind, o) =>
+      add(
+        (m) => {
+          m.k = PAINT;
+          for (let i = 0; i < A.n; i += 3) {
+            const x = (A.P[i * 3] + A.P[i * 3 + 3] + A.P[i * 3 + 6]) / 3,
+              y = (A.P[i * 3 + 1] + A.P[i * 3 + 4] + A.P[i * 3 + 7]) / 3,
+              z = (A.P[i * 3 + 2] + A.P[i * 3 + 5] + A.P[i * 3 + 8]) / 3;
+            if (A.X[i] < 32 && f(x, y, z, A.X[i])) {
+              m.x = A.X[i];
+              for (let k = i; k < i + 3; k++) m.v(...A.P.subarray(k * 3, k * 3 + 3), ...A.N.subarray(k * 3, k * 3 + 3), ...A.C.subarray(k * 3, k * 3 + 3));
+            }
+          }
+        },
+        kind,
+        { cap: 4096, ...o },
+      );
+    const body = (x, y, z) => {
+      const c = (T.f[0](z) + T.f[1](z)) / 2;
+      let th = Math.atan2(x, y - c);
+      bodyP(T, z, th);
+      return Math.abs(Math.hypot(x, y - c) - Math.hypot(X, Y - c)) < 0.02;
+    };
+    for (const [a, b, g] of [[0.7, 1.5, 3], [1.5, 2.4, 3]]) pick((x, y, z, k) => k === HB && z < -3 && Math.abs(x) < 0.8 && y > a && y <= b && !body(x, y, z), 'skin', { g, ex: 1, m: 160, name: 'tower' });
+    for (const [a, b] of [[0.7, 1.7], [1.7, 2.8], [2.8, 4.2]]) pick((x, y, z, k) => k === HB && z > 3.5 && Math.abs(x) < 0.9 && y > a && y <= b && !body(x, y, z), 'skin', { g: 4, ex: 1, m: 170, name: 'tower' });
+    for (const s of [-1, 1]) {
+      for (const [a, b] of [[-5.1, -1.7], [-1.7, 1.6], [1.6, 5]]) pick((x, y, z, k) => k === HB && x * s > 0.5 && y < -0.3 && z > a && z <= b && !body(x, y, z), 'skin', { g: 2, ex: 1, m: 380, name: 'tank' });
+      pick((x, y, z, k) => x * s > 0.7 && y > 1.2 && z > 3.9 && k !== HB, 'dark', { g: 4, ex: 1, m: 600, name: 'engine' });
+      for (const z0 of [-3.7, 4.5]) pick((x, y, z, k) => x * s > 0.9 && y < -1.2 && Math.abs(z - z0) < 0.7 && (k === LEG || k === TYRE), 'steel', { g: 5, m: 90, name: 'gear' });
+    }
+    for (const r of T.rot) pick((x, y, z, k) => k === LEG && Math.abs(x) < 0.3 && Math.abs(z - r[2]) < 0.4 && y > 1.3, 'steel', { g: r[2] < 0 ? 3 : 4, m: 500, name: 'mast' });
+    yield;
+    for (let i = 0; i < 6; i++) {
+      const z = -5.6 + i * 1.75;
+      add(
+        (m) => {
+          m.k = SKIN;
+          lin3(0.3, 0.31, 0.3);
+          m.box(0, -0.86, z, 2.2, 0.06, 1.73);
+          lin3(0.4, 0.43, 0.24);
+          for (const q of [-0.5, 0, 0.5]) m.box(0, -1.0, z + q, 1.9, 0.22, 0.06);
+        },
+        'skin',
+        { g: 2, m: 130, name: 'floor' },
+      );
+      if (i > 0)
+        for (const s of [-1, 1])
+          add(
+            (m) => {
+              /* folding benches, red webbing */
+              m.k = CLOTH;
+              lin3(0.42, 0.07, 0.04);
+              m.box(s * 0.86, -0.42, z, 0.42, 0.05, 1.6);
+              m.box(s * 1.06, -0.02, z, 0.05, 0.7, 1.6);
+              m.k = SKIN;
+              lin3(0.4);
+              m.box(s * 0.7, -0.63, z - 0.6, 0.04, 0.4, 0.04);
+              m.box(s * 0.7, -0.63, z + 0.6, 0.04, 0.4, 0.04);
+            },
+            'cloth',
+            { g: 2, m: 40, name: 'seat' },
+          );
+    }
+    add(
+      (m) => {
+        m.k = GUTS;
+        lin3(0.05);
+        m.box(0, -0.1, -7.05, 1.4, 0.55, 0.3, 0.85, -0.08);
+        m.box(0, -0.55, -6.6, 0.4, 0.4, 0.9);
+      },
+      'dark',
+      { g: 1, m: 200, name: 'deck' },
+    );
+    for (const s of [-1, 1]) seat2(add, s * 0.55, -0.83, -6.05, 1);
+    T.rot.forEach((r, q) => rotorP(T, add, r, q));
+    yield;
+  };
+  /* ---------- the kits: made in the background, a few milliseconds at a time ---------- */
+  const jobs = new Map();
+  const make1 = function* (T) {
+    const P = yield* shop(T);
+    /* lift goes with the area of the wing, the tail trims it */
+    let A = 0;
+    for (const p of P) if (p.lf > 1e-3) A += p.lf;
+    for (const p of P) if (p.lf > 1e-3) p.lf /= A;
+    yield;
+    const K = yield* Br.kitJob(P, { mass: T.mass, name: T.k, gap: 0.09, ao: 0, seed: 11, aero: 1 });
+    trim(K);
+    T.kit = K;
+    return K;
+  };
+  /* centre of lift over centre of weight: the tailplane carries the rest */
+  const trim = (K) => {
+    let M = 0,
+      Z0 = 0,
+      zw = 0,
+      zt = 0,
+      At = 0;
+    for (let i = 0; i < K.n; i++) {
+      M += K.m[i];
+      Z0 += K.m[i] * K.c[i * 3 + 2];
+      zw += K.lf[i] > 1e-5 ? K.lf[i] * K.c[i * 3 + 2] : 0;
+      if (K.nm[i] === 'stab') {
+        At += K.ar[i * 3 + 1];
+        zt += K.ar[i * 3 + 1] * K.c[i * 3 + 2];
+      }
+    }
+    K.cz = Z0 / M;
+    if (!At) return;
+    zt /= At;
+    const t = clamp((zw - K.cz) / (zw - zt), -0.4, 0.4);
+    for (let i = 0; i < K.n; i++) K.lf[i] = K.nm[i] === 'stab' ? (t * K.ar[i * 3 + 1]) / At : K.lf[i] * (1 - t);
+    K.trim = t;
+  };
+  Ft.kit = (T, now) => {
+    if (T.kit) return T.kit;
+    let j = jobs.get(T);
+    if (!j) jobs.set(T, (j = make1(T)));
+    const t = performance.now();
+    do {
+      const r = j.next();
+      if (r.done) {
+        jobs.delete(T);
+        return T.kit;
+      }
+    } while (now || performance.now() - t < 2.5);
+    return null;
+  };
   /* ================= paint ================= */
   /* six airlines that do not exist: body, main colour, second colour, lettering */
   const LV = [
@@ -1929,6 +3039,7 @@ void paint(vec3 q,vec3 m,vec2 id,float px,float D0,inout vec3 a,inout float ro,i
     const z = { value: V4() };
     return { tFt: { value: tFt }, uTy: { value: V4(T.L / 2, T.D, T.W, HE.indexOf(T)) }, uTz: z, uTw: z, uTu: z, uCk: z, uDr: z, uEm: z, uSw: { value: [0, 1, 2, 3, 4].map(() => V4()) } };
   };
+  Ft.paints = () => [Ft.paint(TY[0]), Ft.paint(HE[0])];
   const lvU = { value: null };
   /* ================= drawing the whole ones ================= */
   const NI = 40 /* of one type at once */;
@@ -1946,7 +3057,14 @@ ${PV}void main(){float g=floor(aI.y/32.+.01);vec3 p=position,n=aN.xyz;
     g.instanceCount = 0;
     return g;
   };
-  Ft.dbg = {};
+  /* the same paint for the pieces */
+  Ft.paint = (T) => ({
+    vd: 'uniform vec3 uSunQ;uniform vec4 uLi;' + PV,
+    vx: 'dressV(uLi,uQ);',
+    glsl: PF,
+    d: T.B ? { HELI: 1 } : {},
+    u: (a) => ({ ...T.pu, uLi: { value: V4(a.lv || 0, a.sd ?? 0.5, 0, 0) } }),
+  });
   const make = () => {
     tFt = atlas();
     lvU.value = [...LV, ...HV].flatMap((l) => l.slice(1).map((c) => {
@@ -1989,11 +3107,112 @@ ${PV}void main(){float g=floor(aI.y/32.+.01);vec3 p=position,n=aN.xyz;
   };
   Ft.clear = () => {
     for (const T of ALL) T.near.geometry.instanceCount = T.farM.geometry.instanceCount = 0;
+    disc.geometry.instanceCount = shad.geometry.instanceCount = 0;
   };
   Ft.flush = () => {
-    for (const T of ALL) for (const m of [T.near, T.farM]) if (m.geometry.instanceCount) for (const k of ['iP', 'iQ', 'iS']) m.geometry.attributes[k].needsUpdate = true;
+    const f = (m) => {
+      if (m.geometry.instanceCount) for (const k of ['iP', 'iQ', 'iS']) m.geometry.attributes[k].needsUpdate = true;
+    };
+    for (const T of ALL) f(T.near), f(T.farM);
+    f(disc);
+    f(shad);
   };
+  /* ================= discs of turning blades, and the shadow on the ground ================= */
+  const ND = 48;
+  let disc, shad;
+  const extras = () => {
+    const VC = 'varying vec3 vP,vN;',
+      rq = 'vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}';
+    const g = new THREE.InstancedBufferGeometry(),
+      c = new THREE.CircleGeometry(1, 48).rotateX(-PI / 2);
+    g.setAttribute('position', c.attributes.position);
+    g.setIndex(c.index);
+    inst(g, ND);
+    disc = new THREE.Mesh(
+      g,
+      G.mat(
+        `${VC}attribute vec4 iP,iQ,iS;varying vec3 vL;flat varying vec4 vI;${rq}void main(){vL=position;vI=iS;vN=rq(vec3(0.,1.,0.),iQ);vP=iP.xyz+rq(position*iP.w,iQ);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+        /* a veil, darker where a blade just was; pale ring from the painted tips */
+        `${VC}varying vec3 vL;flat varying vec4 vI;void main(){float r=length(vL.xz),a=atan(vL.z,vL.x);vec3 n=normalize(vN),V=normalize(vP-uCam);float ed=1./max(abs(dot(n,V)),.16),s=pow(abs(cos(a*vI.x*.5-uT*vI.y)),7.);float k=(.075+.12*s)*smoothstep(1.,.985,r)*smoothstep(.1,.2,r)*(1.-.45*r)*min(ed,3.);vec3 c=vec3(.05)/PI*(uAmb*1.4+uSunC*.6);c+=vec3(.55,.42,.06)/PI*(uAmb+uSunC*.5)*smoothstep(.93,.945,r);gl_FragColor=vec4(aerial(c,uCam,vP),clamp(k*vI.z,0.,.8));}`,
+        { tr: true, dw: false, side: THREE.DoubleSide },
+      ),
+    );
+    disc.renderOrder = 8;
+    /* the sun looks through a sheet on the ground at the plan of the aircraft: hull, wings, tailplane, fin */
+    const q = new THREE.InstancedBufferGeometry();
+    q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3));
+    q.setIndex([0, 2, 1, 0, 3, 2]);
+    inst(q, 24);
+    const pl = ALL.flatMap((T) => {
+      const a = (st, n) => {
+        const o = [];
+        for (let i = 0; i < n; i++) {
+          const s = st[Math.min(i, st.length - 1)];
+          o.push(V4(s[0], s[1], s[2], s[3]));
+        }
+        return o;
+      };
+      if (T.B) return [...a([[0, 0, 0, 0]], 8), V4(T.L / 2, T.W, T.D, T.rot[0][3])];
+      const w = T.wing;
+      return [...a([w[1], w[2], w[3], w[4], w[Math.min(5, w.length - 1)]], 5), ...a([T.stab[1], T.stab[2]], 2), V4(T.fin[2][1], T.fin[2][2], T.fin.at(-1)[1], T.fin.at(-1)[2]), V4(T.L / 2, T.W, T.D, 0)];
+    });
+    shad = new THREE.Mesh(
+      q,
+      G.mat(
+        `${VC}attribute vec4 iP,iQ,iS;uniform vec3 uSunQ;flat varying vec3 vO,vS;flat varying vec4 vI;flat varying vec4 vQ;${rq}void main(){vI=iS;vQ=iQ;vO=iP.xyz;vec3 s=uSunQ;float t=(iP.y-iS.w)/max(s.y,.12);vec2 c=iP.xz-s.xz*t;float R=iP.w*(1.+.6/max(s.y,.3));vP=vec3(c.x+position.x*R,iS.w+.09,c.y+position.z*R);vN=vec3(0.,1.,0.);vec4 q=vec4(-iQ.xyz,iQ.w);vS=rq(s,q);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+        `${VC}flat varying vec3 vO,vS;flat varying vec4 vI;flat varying vec4 vQ;uniform vec4 uPl[63];${rq}
+float strip(vec4 u,vec4 v,vec3 p,float b){float x=abs(p.x),f=clamp((x-u.x)/(v.x-u.x),0.,1.),z=mix(u.z,v.z,f),w=mix(u.w,v.w,f);return smoothstep(-b,b,min(p.z-z,z+w-p.z))*step(u.x,x)*step(x,v.x);}
+void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=vS;vec4 B=uPl[o+8];float H=vO.y-vI.w,b=.05+.0047*H/max(uSun.y,.1),s=0.;
+ /* hull: how close does the ray pass the axis */
+ {float l=length(d.xy),g=-dot(p.xy,d.xy)/max(l*l,1e-3),e=abs(p.x*d.y-p.y*d.x)/max(l,.01),z=p.z+d.z*g,R=B.y*.5*smoothstep(B.x,B.x*.45,abs(z))+.0;R*=mix(.9,1.,smoothstep(-1.,1.,z));s=smoothstep(R+b,R-b,e)*step(.01,R);}
+ float yy=d.y;if(abs(yy)>.02){
+  for(int j=uZ;j<4;j++){vec4 u=uPl[o+j],v=uPl[o+j+1];if(u.w<=0.)break;float y=.5*(u.y+v.y);vec3 h=p+d*(y-p.y)/yy;s=max(s,strip(u,v,h,b));}
+  vec4 u=uPl[o+5],v=uPl[o+6];if(u.w>0.){vec3 h=p+d*(u.y-p.y)/yy;s=max(s,strip(u,v,h,b));}
+  if(B.w>0.){vec3 h=p+d*(B.z*.95-p.y)/yy;s=max(s,.22*smoothstep(B.w+b,B.w-b,length(h.xz)));}}
+ float D=length(vP-uCam);s*=.72*sunVis(vP,vec3(0.,1.,0.))*(1.-smoothstep(2500.,4000.,D))*vI.z;if(s<.01)discard;gl_FragColor=vec4(vec3(0.),s*airT(uCam,vP).g);}`,
+        { tr: true, dw: false, po: -8, side: THREE.DoubleSide, u: { uSunQ: G.u.uSun, uPl: { value: pl } } },
+      ),
+    );
+    shad.renderOrder = 6;
+    for (const m of [disc, shad]) {
+      m.frustumCulled = false;
+      G.scene.add(m);
+    }
+  };
+  const QA = new THREE.Quaternion(),
+    QB = new THREE.Quaternion(),
+    VA = V3(),
+    VB = V3(),
+    XQ = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), PI / 2);
+  /* everything that turns on one aircraft */
+  const discs = (T, x, y, z, q, k) => {
+    const a = disc.geometry.attributes;
+    for (const r of T.rot || (T.props ? T.eng : [])) {
+      const i = disc.geometry.instanceCount;
+      if (i >= ND) return;
+      const h = T.rot;
+      VA.set(r[0], h ? r[1] + 0.12 * (r[3] / 5) : r[1], h ? r[2] : r[2] - 0.2).applyQuaternion(q);
+      QB.copy(q);
+      if (!h) QB.multiply(XQ);
+      a.iP.setXYZW(i, x + VA.x, y + VA.y, z + VA.z, h ? r[3] : T.props);
+      a.iQ.setXYZW(i, QB.x, QB.y, QB.z, QB.w);
+      a.iS.setXYZW(i, h ? r[4] : 6, h ? 31 * r[5] : 47, k * (h ? 1 : 2.1), 0);
+      disc.geometry.instanceCount = i + 1;
+    }
+  };
+  const shadow = (T, x, y, z, q, gr) => {
+    const g = shad.geometry,
+      i = g.instanceCount;
+    if (i >= 24 || y - gr > 420) return;
+    g.attributes.iP.setXYZW(i, x, y, z, T.B ? T.rot[0][3] + T.L * 0.5 : Math.max(T.span, T.L) * 0.54);
+    g.attributes.iQ.setXYZW(i, q.x, q.y, q.z, q.w);
+    g.attributes.iS.setXYZW(i, ALL.indexOf(T), 0, 1 - ss(260, 420, y - gr), gr);
+    g.instanceCount = i + 1;
+  };
+  Ft.discs = discs;
+  Ft.shadow = shadow;
   Ft.init = () => {
     make();
+    extras();
   };
 }

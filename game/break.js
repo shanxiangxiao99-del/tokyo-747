@@ -124,7 +124,15 @@ const Br = { L: [], C: [], n: 0, ev: null };
     }
   };
   /* ================= the model, once ================= */
-  Br.kit = (P, o = {}) => {
+  Br.kit = (P, o) => {
+    const j = Br.kitJob(P, o);
+    for (;;) {
+      const r = j.next();
+      if (r.done) return r.value;
+    }
+  };
+  /* the same in slices, for things that are needed soon but not now: next() until done */
+  Br.kitJob = function* (P, o = {}) {
     const t0 = performance.now(),
       n = P.length;
     let T = 0;
@@ -217,6 +225,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       hi = [-1e9, -1e9, -1e9];
     let t = 0;
     for (let i = 0; i < n; i++) {
+      if (i % 24 === 23) yield;
       const m = P[i],
         p = m.p,
         N = m.n,
@@ -392,7 +401,8 @@ const Br = { L: [], C: [], n: 0, ev: null };
       while (HS < nu * 1.7) HS *= 2;
       const H = new Int32Array(HS).fill(-1),
         nx = new Int32Array(nu);
-      for (let i = 0; i < n; i++)
+      for (let i = 0; i < n; i++) {
+        if (i % 60 === 59) yield;
         for (let u = us[i]; u < us[i + 1]; u++) {
           const a = qx[u],
             c = qy[u],
@@ -405,6 +415,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
           for (let e = H[h]; e >= 0; e = nx[e]) meet(owner(e), i, ux[u], uy[u], uz[u]);
           H[h] = u;
         }
+      }
     }
     if (o.mass) {
       let s = 0;
@@ -507,7 +518,8 @@ const Br = { L: [], C: [], n: 0, ev: null };
         return x > y ? (x > z ? x : z) : y > z ? y : z;
       };
     let tried = 0;
-    for (let i = 0; i < n; i++)
+    for (let i = 0; i < n; i++) {
+      if (i % 24 === 23) yield;
       for (let j = i + 1; j < n; j++) {
         if (far(i, j) > gap) continue;
         const a = i * 3,
@@ -522,6 +534,8 @@ const Br = { L: [], C: [], n: 0, ev: null };
         const got = probe(i, j, bx);
         if ((got > 7 ? got : got + probe(j, i, bx)) > 0) lean.add(i * 65536 + j);
       }
+    }
+    yield;
     /* the bonds */
     const B = [],
       add = (i, j, x, y, z, nx, ny, nz, A) => B.push([i, j, x, y, z, nx, ny, nz, A]);
@@ -688,8 +702,10 @@ const Br = { L: [], C: [], n: 0, ev: null };
     const t2 = performance.now();
     K.lo = lo;
     K.hi = hi;
-    grid(K, pos, ts);
-    openness(K, pos, nk, cl);
+    yield;
+    yield* grid(K, pos, ts);
+    if (o.ao !== 0) openness(K, pos, nk, cl);
+    yield;
     const t3 = performance.now();
     /* the load every joint carries while all is well: weight runs down to the ground, most of it through broad level joints.
        Whatever way the thing is cut later, the joints of the cut together carried all that lay beyond */
@@ -763,7 +779,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
     return g;
   };
   /* ---------- cells: which pieces show in this cubic metre, where, and which way they face ---------- */
-  const grid = (K, pos, ts) => {
+  const grid = function* (K, pos, ts) {
     const { n, lo, hi, c, h, vol } = K,
       sz = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]],
       g = (K.gs = clamp(Math.cbrt((sz[0] * sz[1] * sz[2]) / 240000), 0.8, 2.2)),
@@ -816,6 +832,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       D[o + 9] += d * s * 1e3;
     };
     for (let i = 0; i < n; i++) {
+      if (i % 40 === 39) yield;
       for (let t = ts[i]; t < ts[i + 1]; t++) {
         const o = t * 9,
           ax = pos[o],
@@ -3114,7 +3131,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
       m: G.mat(
         `${VCOM}${VO}${PV}${p ? p.vd : ''}void main(){vec3 p,n;float w;if(!piece(p,n,w)){gl_Position=vec4(2.,2.,2.,1.);return;}${p ? p.vx : ''}vP=p;vN=n;vL=position;vM=aN.xyz;vC=aN.w*127.>8.5&&aN.w*127.<9.5?aC.rgb:aC.rgb*aC.rgb;vA=aC.a;vK=vec4(floor(aN.w*127.+.5),h1(vec2(aI.x,3.)),aI.y,w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         Br.frag(p ? p.glsl : ''),
-        { u, d: p ? { OWN: 1, PAINT: 1 } : { OWN: 1 } },
+        { u, d: p ? { OWN: 1, PAINT: 1, ...p.d } : { OWN: 1 } },
       ),
       d: new THREE.ShaderMaterial({
         vertexShader: `${PV}void main(){vec3 p,n;float w;if(!piece(p,n,w)){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
