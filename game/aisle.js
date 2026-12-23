@@ -175,7 +175,6 @@
     });
   const f3 = (v) => String(Math.round(((v % 360) + 360) % 360) || 360).padStart(3, '0');
   let lT = -9,
-    lk = '',
     roll = { spd: 250, hdg: 0, alt: 5000 };
   /* about once a second, and while a counter is turning */
   Pd.liveDraw = (D) => {
@@ -448,10 +447,6 @@
     K(114.6, 208, 12.6, 11.4, ['/'], 5);
     K(130.8, 208, 12.6, 11.4, ['CLR']);
     Kt.b = b;
-    /* its box below */
-    const c = Kt.b;
-    Kt.b = Kt.b;
-    Kt.b = c;
     return o;
   };
   /* ---------- radio and audio panel: 156 x 135 ---------- */
@@ -479,7 +474,7 @@
       [36, n * 2],
       [92, n * 2 + 1],
     ]) {
-      m.win(a, 15, 42, 10.5, 3, { rk: I.bs, rim: 1.2 });
+      m.win(a, 15, 42, 10.5, { rk: I.bs, rim: 1.2 });
       m.live(a, 15, 42, 9.5, Pd.lv['r' + k]);
     }
     m.pb(64, 15, 6);
@@ -584,10 +579,7 @@
     for (const s of [-1, 1]) {
       const o = cdu(R, FA, s * 195, 0, s < 0 ? 'cl' : 'cr');
       Pit.off.push(o);
-      const b = Kt.b;
-      Kt.b = Kt.b;
       box(0.136, 0.216, 0.03, 0.004, I.gap, mm(FA, s * 195, 0, -16));
-      Kt.b = b;
       Kt.plate(FA, s < 0 ? -W : 0.2695, -0.13, s < 0 ? -0.2695 : W, 0.127, 0, 0.006, PB);
     }
     Kt.plate(FA, -W, 0.1195, W, 0.129, 0, 0.006, PB);
@@ -788,7 +780,7 @@
         [150, 68],
       ]);
       m.t('ATC', 78, 6, 3);
-      m.win(78, 17, 40, 12, 3, { rk: I.bs, rim: 1.2 });
+      m.win(78, 17, 40, 12, { rk: I.bs, rim: 1.2 });
       m.live(78, 17, 39, 11, Pd.lv.xp);
       dial(
         m,
@@ -1029,9 +1021,7 @@
   Pd.quad = (R, PB) => {
     const py = -0.84,
       pz = -0.52,
-      F = at(X, py, pz, -Math.PI / 2),
       QB = Kt.ink('#5f5348', 0.62, 0, 0.5);
-    void F;
     /* a hump round the axle of the levers: three strips side by side, the middle one with four slots */
     const arc = (x0, x1, r, a0, a1, pic, k, n = 22) =>
       Kt.sheet(

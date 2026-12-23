@@ -304,12 +304,10 @@
       sw(m, x, 86, 'he', fc.on('PRESS'), { lamp: 24 + i, lt: 'PRESS' });
     });
     m = next(xl, wl, 600 - y, { ...o });
-    const Lh = m.h;
     m.t('STORM', 34, 8, 2.6).t('OFF', 34, 12.6, 2.5).tog(34, 25, 'u', { r: 6.6, l: 14 }).t('ON', 34, 37.4, 2.5);
     m.t('CKT BKR', 88, 8, 2.6).t('OVHD PANEL', 88, 12.6, 2.5).sel(88, 28, 0, 20);
     m.t('GLARESHIELD', 144, 8, 2.6).t('PANEL/FLOOD', 144, 12.6, 2.5).rd(144, 28, 21, { h: 9, n: 10, two: 0.9, a: 160 });
     m.t('DOME', 200, 10, 2.6).rd(200, 28, 17, { h: 12, n: 12, a: -30 });
-    void Lh;
     /* ================= middle column ================= */
     y = 0;
     m = next(xc, wc, 106);
@@ -656,12 +654,8 @@
       );
       sw(m, 136, 28, 'ct', fc.on('PRESS'));
       sw(m, 158, 28, 'ct', fc.on('PRESS'));
-      for (const [x, s] of [
-        [76, 1],
-        [218, 1],
-      ]) {
+      for (const x of [76, 218]) {
         /* the scavenge symbol: a little heap of dots */
-        void s;
         for (let r = 0; r < 5; r++)
           for (let i = 0; i <= r; i++) m.fill(x + (i - r / 2) * 3 - 0.8, 38 + r * 2.4, 1.6, 1.5, W, 0.8);
       }
@@ -758,11 +752,9 @@
       [106, 'R'],
       [150, 'L'],
       [176, 'R'],
-    ].forEach(([x, t], i) => {
+    ].forEach(([x, t]) => {
       m.t(t, x, 14, 2.4);
       m.tog(x, 26, 'd', { r: 6.8, l: 13, fat: 1.2 });
-      Pd.llt ||= [];
-      void i;
     });
     m.t('RWY', 200, 7, 2.4)
       .t('TURNOFF', 226, 7, 2.4)
@@ -857,9 +849,9 @@
       .t('-VALVES-', 122, 19, 2.6)
       .t('CABIN ALTITUDE', 202, 8, 2.6)
       .t('CONTROL', 202, 13, 2.6);
-    for (const [x, t, l] of [
-      [92, 'MAN L', 'l'],
-      [152, 'MAN R', 'r'],
+    for (const [x, t] of [
+      [92, 'MAN L'],
+      [152, 'MAN R'],
     ]) {
       const p = (C.ofv ||= (() => {
         const q = new Pic(20, 20, 5);
@@ -900,7 +892,6 @@
       m.t('OP', x - 12, 11, 2.2).t('CL', x - 12, 32, 2.2);
       m.t(t, x, 39, 2.4);
       sw(m, x, 53, 'of', fc.bar('ON'));
-      void l;
     }
     m.t('OPEN', 122, 37, 2.4).tog(122, 49, 'm', { r: 6.6, l: 13 }).t('CLOSE', 122, 62, 2.4);
     m.t('LDG ALT', 48, 40, 2.6).rd(48, 54, 16, { h: 13, n: 20, mark: 0 }).t('PULL ON', 48, 68, 2.4);

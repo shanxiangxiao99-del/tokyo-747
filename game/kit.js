@@ -4,9 +4,7 @@
 const Kt = { lamp: new Float32Array(32) };
 {
   const NB = 48,
-    m4 = () => new THREE.Matrix4(),
-    q0 = new THREE.Quaternion(),
-    e0 = new THREE.Euler();
+    m4 = () => new THREE.Matrix4();
   Kt.at = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) =>
     m4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V3(s, s, s));
   /* ---------- what a part is made of: colour, roughness, metalness, grain of the surface, how much of its lettering lights up ---------- */
@@ -849,7 +847,6 @@ const Kt = { lamp: new Float32Array(32) };
           [-w * 0.92, y1 - w * 0.9],
         ],
         n = S.length,
-        o = P.length / 3,
         b = 0.14 * w;
       for (let i = 0; i < n; i++) {
         const a = S[i],
@@ -878,7 +875,6 @@ const Kt = { lamp: new Float32Array(32) };
           pt(M, A[0], A[1], z1, nx * s, ny * s, s, wt[0], wt[1], k),
         );
       }
-      void o;
       const f = 1 - b / w,
         m = (y0 + y1) / 2,
         q = P.length / 3;
@@ -1133,8 +1129,8 @@ const Kt = { lamp: new Float32Array(32) };
       Kt.plate(M, -a, -b, a, -b + 0.0012, 0, 0.0085, k, null, 0.0004);
       return this;
     }
-    /* a sunk window, d deep, with a frame round it. Returns the frame its floor lies in */
-    win(x, y, w, h, d = 4, o = {}) {
+    /* a sunk window with a frame round it. Returns the frame its floor lies in */
+    win(x, y, w, h, o = {}) {
       const M = this.at(x, y),
         a = w / 2000,
         b = h / 2000,
@@ -1150,7 +1146,6 @@ const Kt = { lamp: new Float32Array(32) };
         [a, -b, a + t, b],
       ];
       for (const e of E) Kt.plate(M, e[0], e[1], e[2], e[3], 0, u, o.rk || this.ink, null, 0.0005);
-      void d;
       Kt.quad(M, -a, -b, a, b, 0.0001, k);
       return M;
     }

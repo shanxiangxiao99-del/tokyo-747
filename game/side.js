@@ -2,7 +2,6 @@
 {
   const X = 0.53,
     { at, I, Mo, Pic, word } = Kt,
-    LT = '#ebe6d8',
     box = (w, h, d, r, k, M, n = 3) => Kt.put(Dk.rb(w, h, d, r, n), k, M);
   /* painted metal that shoes and flight bags have been at for thirty years */
   let kp;
@@ -742,5 +741,4 @@
     }
     Kt.put(Dk.tube(P, 0.0019, 420, 5), Kt.ink('#8f8470', 0.5));
   };
-  void LT;
 }

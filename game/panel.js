@@ -8,9 +8,8 @@ const Pd = { S: [] };
     mm = (F, x, y, z = 0, rx = 0, ry = 0, rz = 0) => F.clone().multiply(at(x / 1000, -y / 1000, z / 1000, rx, ry, rz));
   /* frames */
   const FM = (Pd.FM = at(X, -0.575, -0.895, -0.2)),
-    FA = (Pd.FA = at(X, -0.787, -0.782, -0.93)),
-    FS = (Pd.FS = at(X, -0.8235, -0.33, -Math.PI / 2)),
-    FO = (Pd.FO = at(X, 0.558, -0.78, Math.PI / 2 - 0.235));
+    FA = (Pd.FA = at(X, -0.787, -0.782, -0.93));
+  Pd.FS = at(X, -0.8235, -0.33, -Math.PI / 2);
   /* the names round a rotary switch: [degrees clockwise from the top, name] */
   const dial = (m, x, y, d, L, h = 2.5, o = {}) => {
     for (const [a, s, e] of L) {
@@ -54,10 +53,9 @@ const Pd = { S: [] };
     onBone(o, f);
     return o;
   };
-  const turnTo = (Pd.turnTo = (o, a) => {
+  Pd.turnTo = (o, a) => {
     o.quaternion.copy(o.userData.q).multiply(Pd.q.setFromAxisAngle(Pd.ax, -a));
-  });
-  void turnTo;
+  };
   Pd.q = new THREE.Quaternion();
   Pd.ax = V3(0, 0, 1);
   /* ================= the frame of a screen ================= */
@@ -1771,7 +1769,7 @@ const Pd = { S: [] };
     };
     const wn = (a, b, w, s, k) => {
       m.t(s, a, b - 13.5, 3.8);
-      m.win(a, b, w, 17, 4, { rk: I.br, rim: 2, up: 1.6 });
+      m.win(a, b, w, 17, { rk: I.br, rim: 2, up: 1.6 });
       m.live(a, b, w, 17, Pd.lv[k]);
     };
     m.t('F/D', 18, 23, 3.4).t('ON', 18, 29.5, 3.4).tog(18, 44, 'u', { r: 8.2, l: 16, fat: 1.2 }).t('OFF', 18, 57, 3.4);
