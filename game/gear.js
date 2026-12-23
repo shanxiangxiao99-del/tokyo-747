@@ -73,7 +73,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     /* dir: +1 the brake sits towards -x */
     const b0 = h.b,
       w = 0.215,
-      N = lo === 2 ? 26 : lo ? 14 : 44;
+      N = lo === 2 ? 20 : lo ? 14 : lo === 0 ? 44 : 26;
     h.b = W;
     /* tyre: side walls smooth, tread with grooves */
     const pr = [
@@ -126,7 +126,20 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     h.mat('hub');
     if (lo === 2) {
       /* only the rubber, with its inside */
-      h.mat('rubber').rev(a, b, [[0.03, 0.31], [0.01, 0.46], [0.08, 0.57], [2 * w - 0.08, 0.57], [2 * w - 0.01, 0.46], [2 * w - 0.03, 0.31]], N, { smooth: true });
+      h.mat('rubber').rev(
+        a,
+        b,
+        [
+          [0.03, 0.31],
+          [0.01, 0.46],
+          [0.08, 0.57],
+          [2 * w - 0.08, 0.57],
+          [2 * w - 0.01, 0.46],
+          [2 * w - 0.03, 0.31],
+        ],
+        N,
+        { smooth: true },
+      );
       h.b = b0;
       return;
     }
@@ -249,7 +262,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     h.b = b0;
   };
   /* stack of brake discs with its housing, pistons and pipe unions; sits on the bogie */
-  const brake = (h, c, o) => {
+  const brake = (h, c, o, N = 18) => {
     const x = (d) => [c[0] + o * d, c[1], c[2]];
     h.mat('dark').rev(
       x(0),
@@ -264,7 +277,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       ],
       16,
     );
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (N > 12 ? 5 : 3); i++) {
       const a = 0.056 + i * 0.026;
       h.mat(i & 1 ? 'carbon' : 'steel', i & 1 ? 1 : 0.7).rev(
         x(a),
@@ -274,7 +287,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
           [0, i & 1 ? 0.232 : 0.246],
           [0.02, i & 1 ? 0.232 : 0.246],
         ],
-        18,
+        N,
       );
     }
     for (let i = 0; i < 7; i++) {
@@ -1418,12 +1431,12 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
   };
   Gr.wheelAt = (h, t) => {
     const F = new Hd.Hard();
-    wheel(F, [0, 0, 0], 0, 1, t === 2 ? 2 : 0);
+    wheel(F, [0, 0, 0], 0, 1, t === 2 ? 2 : undefined);
     lay(h, F);
   };
   Gr.brakeAt = (h) => {
     const F = new Hd.Hard();
-    brake(F, [-0.08, 0, 0], 1);
+    brake(F, [-0.08, 0, 0], 1, 11);
     lay(h, F);
   };
   Object.assign(Gr, { lug, brace, tubeBrace, slab, lamp, wsk, thOf });
@@ -2627,7 +2640,8 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       const c = w === 'fusF' ? [0, -4, -26.7] : [0, -4.4, 0.4],
         r = w === 'fusF' ? 3 : 6.5;
       for (const lo of [0, 1])
-        for (const h of hs[lo]) ((nt += lo ? 0 : h.tris), (put(P[w], h.geo(true), c, r, lo ? 'doorF' : 'door').userData.lite = lo));
+        for (const h of hs[lo])
+          ((nt += lo ? 0 : h.tris), (put(P[w], h.geo(true), c, r, lo ? 'doorF' : 'door').userData.lite = lo));
     }
     /* bays */
     const st = (p, h) => {

@@ -36,7 +36,8 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
   };
   const flat = (m, P, w, d, col) => {
     /* strip along points, w wide in direction d */
-    for (let i = 0; i < P.length - 1; i++) m.quad(add(P[i], d, -w / 2), add(P[i], d, w / 2), add(P[i + 1], d, w / 2), add(P[i + 1], d, -w / 2), col);
+    for (let i = 0; i < P.length - 1; i++)
+      m.quad(add(P[i], d, -w / 2), add(P[i], d, w / 2), add(P[i + 1], d, w / 2), add(P[i + 1], d, -w / 2), col);
   };
   /* web with holes in it: only the metal between them. u: along, v: up */
   const web = (m, o, u, v, L, H, n, col, th = 0) => {
@@ -87,7 +88,7 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
         return sec(s, (lo + hi) / 2)[0] * q;
       };
     /* hoops between the existing ones: web, inner flange, bent towards the rear */
-    const N = 36;
+    const N = 28;
     for (let s = Math.ceil((a - 0.51) / 1.02) * 1.02 + 0.51; s < b; s += 1.02) {
       if (s < 1.5) continue;
       for (let i = 0; i < N; i++) {
@@ -103,7 +104,7 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
       }
     }
     /* stringers: hat sections all round, every second one drawn */
-    const ns = full ? 44 : 26;
+    const ns = full ? 32 : 20;
     for (let i = 0; i < ns; i++) {
       const t = ((i + 0.5) / ns) * TAU,
         d = 0.055 / 3.2;
@@ -112,9 +113,27 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
       for (let j = 0; j < n; j++) {
         const s0 = mix(a, b, j / n),
           s1 = mix(a, b, (j + 1) / n);
-        m.quad(at(s0, t - d, 0.99), at(s1, t - d, 0.99), at(s1, t - d * 0.55, 0.976), at(s0, t - d * 0.55, 0.976), PR[i % 3]);
-        m.quad(at(s0, t - d * 0.55, 0.976), at(s1, t - d * 0.55, 0.976), at(s1, t + d * 0.55, 0.976), at(s0, t + d * 0.55, 0.976), PR[(i + 1) % 3]);
-        m.quad(at(s0, t + d * 0.55, 0.976), at(s1, t + d * 0.55, 0.976), at(s1, t + d, 0.99), at(s0, t + d, 0.99), PR[i % 3]);
+        m.quad(
+          at(s0, t - d, 0.99),
+          at(s1, t - d, 0.99),
+          at(s1, t - d * 0.55, 0.976),
+          at(s0, t - d * 0.55, 0.976),
+          PR[i % 3],
+        );
+        m.quad(
+          at(s0, t - d * 0.55, 0.976),
+          at(s1, t - d * 0.55, 0.976),
+          at(s1, t + d * 0.55, 0.976),
+          at(s0, t + d * 0.55, 0.976),
+          PR[(i + 1) % 3],
+        );
+        m.quad(
+          at(s0, t + d * 0.55, 0.976),
+          at(s1, t + d * 0.55, 0.976),
+          at(s1, t + d, 0.99),
+          at(s0, t + d, 0.99),
+          PR[i % 3],
+        );
       }
     }
     /* blankets stuffed between the hoops, a pillow each; not where windows are */
@@ -129,14 +148,24 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
             c0 = BL[(R() * 4) | 0],
             q = (u, v, r) => at(s + 0.05 + u * 0.42, t + (v * 2 - 1) * h * 0.92, r),
             C = q(0.5, 0.5, 0.945 - R() * 0.012);
-          const E = [q(0, 0, 0.972), q(0.5, 0, 0.965), q(1, 0, 0.972), q(1, 0.5, 0.965), q(1, 1, 0.972), q(0.5, 1, 0.965), q(0, 1, 0.972), q(0, 0.5, 0.965)];
+          const E = [
+            q(0, 0, 0.972),
+            q(0.5, 0, 0.965),
+            q(1, 0, 0.972),
+            q(1, 0.5, 0.965),
+            q(1, 1, 0.972),
+            q(0.5, 1, 0.965),
+            q(0, 1, 0.972),
+            q(0, 0.5, 0.965),
+          ];
           for (let j = 0; j < 4; j++) m.quad(C, E[(j * 2 + 7) % 8], E[j * 2], E[j * 2 + 1], c0);
         }
     if (k < 1 || k > 18) return;
     const run = (t, r, wob = 0) => {
       const P = [],
-        n = 7;
-      for (let i = 0; i <= n; i++) P.push(at(mix(a, b, i / n), t + Math.sin(i * 1.7 + k) * wob, r + Math.cos(i * 2.3 + k) * wob * 0.5));
+        n = 5;
+      for (let i = 0; i <= n; i++)
+        P.push(at(mix(a, b, i / n), t + Math.sin(i * 1.7 + k) * wob, r + Math.cos(i * 2.3 + k) * wob * 0.5));
       return P;
     };
     /* looms: over the ceiling, along the side walls, under the floor. Each a dozen single wires */
@@ -144,19 +173,25 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
       for (let i = 0; i < n; i++) {
         const o = R() * TAU,
           q = Math.sqrt(R()) * R0;
-        tube(m, run(t + (Math.cos(o) * q) / 3.2, r + (Math.sin(o) * q) / 3.4, 0.004), 0.007 + R() * 0.007, 3, WI[(R() * 8) | 0]);
+        tube(
+          m,
+          run(t + (Math.cos(o) * q) / 3.2, r + (Math.sin(o) * q) / 3.4, 0.004),
+          0.007 + R() * 0.007,
+          3,
+          WI[(R() * 8) | 0],
+        );
       }
       for (let s = Math.ceil(a / 0.51) * 0.51 + 0.2; s < b; s += 0.51) {
         const p = at(s, t, r);
         m.box(p[0], p[1], p[2], R0 * 2.6, R0 * 2.6, 0.02, c('#f1efe6'));
       }
     };
-    loom(0.3, 0.93, 9, 0.045);
-    loom(-0.36, 0.935, 7, 0.035);
-    loom(1.02, 0.94, 6, 0.03);
-    loom(-1.02, 0.94, 7, 0.035);
-    loom(1.86, 0.93, 9, 0.045);
-    loom(-1.9, 0.935, 7, 0.035);
+    loom(0.3, 0.93, 7, 0.045);
+    loom(-0.36, 0.935, 5, 0.035);
+    loom(1.02, 0.94, 4, 0.03);
+    loom(-1.02, 0.94, 5, 0.035);
+    loom(1.86, 0.93, 7, 0.045);
+    loom(-1.9, 0.935, 5, 0.035);
     /* air: a big soft duct in the crown, two smaller ones beside it, risers behind the wall */
     const duct = (P, r, col) => {
       tube(m, P, r, 9, col);
@@ -179,26 +214,65 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
         P = [];
       for (let j = 0; j <= 3; j++) P.push([1.55 + i * 0.05, y, mix(a, b, j / 3) + Z0]);
       tube(m, P, 0.013, 5, h);
-      if (i < 2) tube(m, P.map((p) => [-p[0] - 0.3, p[1], p[2]]), 0.016, 5, HY[i + 2]);
+      if (i < 2)
+        tube(
+          m,
+          P.map((p) => [-p[0] - 0.3, p[1], p[2]]),
+          0.016,
+          5,
+          HY[i + 2],
+        );
     });
     for (let i = 0; i < 6; i++) {
       const x = -0.4 + i * 0.045 + (i > 2 ? 0.6 : 0);
-      tube(m, [[x, F1 - 0.26, a + Z0], [x, F1 - 0.265, (a + b) / 2 + Z0], [x, F1 - 0.26, b + Z0]], 0.005, 3, AD);
+      tube(
+        m,
+        [
+          [x, F1 - 0.26, a + Z0],
+          [x, F1 - 0.265, (a + b) / 2 + Z0],
+          [x, F1 - 0.26, b + Z0],
+        ],
+        0.005,
+        3,
+        AD,
+      );
     }
-    for (const s of [mix(a, b, 0.35)]) for (const x of [-0.36, 0.24]) m.cyl(x + 0.05, F1 - 0.3, s + Z0, 0.05, 0.16, 8, TI, 'x');
+    for (const s of [mix(a, b, 0.35)])
+      for (const x of [-0.36, 0.24]) m.cyl(x + 0.05, F1 - 0.3, s + Z0, 0.05, 0.16, 8, TI, 'x');
     /* floor: beams with holes under the panels, posts down to the hold, rails for the seats */
     if (a > 2.5 && b < 61)
       for (let s = Math.ceil(a / 0.508) * 0.508 + 0.25; s < b; s += 0.508) {
         const w = wd(s, F1 - 0.15);
         web(m, [-w, F1 - 0.29, s + Z0], [1, 0, 0], [0, 1, 0], w * 2, 0.19, 11, PR[(s * 2) & 1]);
-        for (const y of [F1 - 0.29, F1 - 0.1]) m.quad([-w, y, s + Z0 - 0.03], [w, y, s + Z0 - 0.03], [w, y, s + Z0 + 0.03], [-w, y, s + Z0 + 0.03], PD);
+        for (const y of [F1 - 0.29, F1 - 0.1])
+          m.quad([-w, y, s + Z0 - 0.03], [w, y, s + Z0 - 0.03], [w, y, s + Z0 + 0.03], [-w, y, s + Z0 + 0.03], PD);
         if (!well(s) && s > 9)
           for (const x of [-1.62, 1.62]) {
-            m.quad([x - 0.03, F1 - 0.29, s + Z0], [x + 0.03, F1 - 0.29, s + Z0], [x + 0.03, -2.72, s + Z0], [x - 0.03, -2.72, s + Z0], AL);
-            m.quad([x, F1 - 0.29, s + Z0 - 0.025], [x, F1 - 0.29, s + Z0 + 0.025], [x, -2.72, s + Z0 + 0.025], [x, -2.72, s + Z0 - 0.025], AL);
+            m.quad(
+              [x - 0.03, F1 - 0.29, s + Z0],
+              [x + 0.03, F1 - 0.29, s + Z0],
+              [x + 0.03, -2.72, s + Z0],
+              [x - 0.03, -2.72, s + Z0],
+              AL,
+            );
+            m.quad(
+              [x, F1 - 0.29, s + Z0 - 0.025],
+              [x, F1 - 0.29, s + Z0 + 0.025],
+              [x, -2.72, s + Z0 + 0.025],
+              [x, -2.72, s + Z0 - 0.025],
+              AL,
+            );
           }
       }
-    if (a > 8 && b < 60) for (const x of [-2.6, -2.12, -0.84, -0.36, 0.36, 0.84, 2.12, 2.6]) m.quad([x - 0.03, F1 + 0.012, a + Z0], [x - 0.03, F1 + 0.012, b + Z0], [x + 0.03, F1 + 0.012, b + Z0], [x + 0.03, F1 + 0.012, a + Z0], AL);
+    if (a > 8 && b < 60)
+      for (const x of [-2.6, -2.12, -0.84, -0.36, 0.36, 0.84, 2.12, 2.6])
+        m.quad(
+          [x - 0.03, F1 + 0.012, a + Z0],
+          [x - 0.03, F1 + 0.012, b + Z0],
+          [x + 0.03, F1 + 0.012, b + Z0],
+          [x + 0.03, F1 + 0.012, a + Z0],
+          AL,
+        );
     /* hold: rollers, lining, containers in pairs, loose bags in the last one */
     const hold = (s) => s > 9.6 && s < 53 && !well(s) && !well(s - 0.7) && !well(s + 0.7);
     for (let s = Math.ceil(a / 0.45) * 0.45; s < b; s += 0.45)
@@ -219,20 +293,49 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
           B = o[(i + 1) % 5];
         m.quad([A[0], A[1], z - d], [B[0], B[1], z - d], [B[0], B[1], z + d], [A[0], A[1], z + d], i === 4 ? AL : col);
         const n = nrm([B[1] - A[1], A[0] - B[0], 0]);
-        for (const e of [-d, d]) flat(m, [[A[0], A[1], z + e], [B[0], B[1], z + e]], 0.07, [0, 0, 1], E);
+        for (const e of [-d, d])
+          flat(
+            m,
+            [
+              [A[0], A[1], z + e],
+              [B[0], B[1], z + e],
+            ],
+            0.07,
+            [0, 0, 1],
+            E,
+          );
         for (let j = 1; j < 4; j++) {
           const p = lp([A[0], A[1], 0], [B[0], B[1], 0], j / 4);
-          m.quad(add([p[0], p[1], z - d], n, 0.012), add([p[0] + 0.0, p[1], z + d], n, 0.012), add([p[0], p[1] + 0.03, z + d], n, 0.012), add([p[0], p[1] + 0.03, z - d], n, 0.012), E);
+          m.quad(
+            add([p[0], p[1], z - d], n, 0.012),
+            add([p[0] + 0.0, p[1], z + d], n, 0.012),
+            add([p[0], p[1] + 0.03, z + d], n, 0.012),
+            add([p[0], p[1] + 0.03, z - d], n, 0.012),
+            E,
+          );
         }
       }
       for (const e of [-d, d]) {
         const f = e > 0 ? c('#6f7c86') : col;
-        m.quad([o[0][0], o[0][1], z + e], [o[1][0], o[1][1], z + e], [o[2][0], o[2][1], z + e], [o[3][0], o[3][1], z + e], f);
-        m.quad([o[0][0], o[0][1], z + e], [o[3][0], o[3][1], z + e], [o[4][0], o[4][1], z + e], [o[0][0], o[0][1], z + e], f);
+        m.quad(
+          [o[0][0], o[0][1], z + e],
+          [o[1][0], o[1][1], z + e],
+          [o[2][0], o[2][1], z + e],
+          [o[3][0], o[3][1], z + e],
+          f,
+        );
+        m.quad(
+          [o[0][0], o[0][1], z + e],
+          [o[3][0], o[3][1], z + e],
+          [o[4][0], o[4][1], z + e],
+          [o[0][0], o[0][1], z + e],
+          f,
+        );
         /* pressed ribs, a bar across, a label */
         const g = Math.sign(e) * 0.014,
           x1 = Math.abs(o[1][0]);
-        for (let i = 1; i < 7; i++) m.box(sd * (0.06 + (x1 * i) / 7), -1.86, z + e + g, 0.035, 1.5, 0.022, i % 2 ? AL : col);
+        for (let i = 1; i < 7; i++)
+          m.box(sd * (0.06 + (x1 * i) / 7), -1.86, z + e + g, 0.035, 1.5, 0.022, i % 2 ? AL : col);
         m.box(sd * x1 * 0.52, -1.9, z + e + g * 2.4, x1 * 0.95, 0.06, 0.025, E);
         m.box(sd * x1 * 0.45, -1.42, z + e + g * 2.2, 0.34, 0.2, 0.008, c('#e9e6da'));
         m.box(sd * x1 * 0.45, -1.42, z + e + g * 2.6, 0.26, 0.05, 0.008, c(R() < 0.5 ? '#b3402c' : '#2c5f9e'));
@@ -243,16 +346,36 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
     for (let s = Math.ceil(a / 1.56) * 1.56 + 0.05; s < b; s += 1.56) {
       if (!hold(s) || s - 0.72 < a - 0.4 || s + 0.72 > b + 0.4) continue;
       if (s > 48.5) {
-        for (let i = 0; i < 16; i++) m.box((R() - 0.5) * 2.9, -2.5 + R() * 0.8, s + Z0 + (R() - 0.5) * 1.3, 0.3 + R() * 0.35, 0.22 + R() * 0.2, 0.45 + R() * 0.25, BG[(R() * 8) | 0]);
+        for (let i = 0; i < 16; i++)
+          m.box(
+            (R() - 0.5) * 2.9,
+            -2.5 + R() * 0.8,
+            s + Z0 + (R() - 0.5) * 1.3,
+            0.3 + R() * 0.35,
+            0.22 + R() * 0.2,
+            0.45 + R() * 0.25,
+            BG[(R() * 8) | 0],
+          );
         continue;
       }
       uld(s, 1, UC[(R() * 4) | 0]);
       uld(s, -1, UC[(R() * 4) | 0]);
     }
     /* bottles of oxygen, water tank, boxes of the electronics bay */
-    if (a < 12 && b > 9) for (let i = 0; i < 6; i++) m.box(-1.0 + (i % 3) * 0.62, -1.25 - ((i / 3) | 0) * 0.62, 9.2 + Z0, 0.5, 0.5, 0.45, [AD, c('#2f3438'), c('#4b5357')][i % 3]);
+    if (a < 12 && b > 9)
+      for (let i = 0; i < 6; i++)
+        m.box(
+          -1.0 + (i % 3) * 0.62,
+          -1.25 - ((i / 3) | 0) * 0.62,
+          9.2 + Z0,
+          0.5,
+          0.5,
+          0.45,
+          [AD, c('#2f3438'), c('#4b5357')][i % 3],
+        );
     if (a < 50.2 && b > 50.2) for (const x of [-0.5, 0.5]) m.cyl(x, -1.5, 50.9 + Z0, 0.34, 1.1, 12, c('#d6d8d6'), 'z');
-    if (a < 14 && b > 12.5) for (let i = 0; i < 4; i++) m.cyl(2.05, -1.2 - i * 0.24, 13.2 + Z0, 0.1, 0.8, 9, i % 2 ? c('#3f8f57') : OR, 'z');
+    if (a < 14 && b > 12.5)
+      for (let i = 0; i < 4; i++) m.cyl(2.05, -1.2 - i * 0.24, 13.2 + Z0, 0.1, 0.8, 9, i % 2 ? c('#3f8f57') : OR, 'z');
   };
   /* ---------- a stretch of wing: tank with ribs and baffles, stringers, pumps, pipes, looms along the spars ---------- */
   Gu.wing = (m, x0, x1, at, k) => {
@@ -297,7 +420,13 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
           a = P(x0 + 0.05, u, t),
           b = P(x1 - 0.05, u, t);
         m.quad(a, b, add(b, [0, s * 0.075, 0]), add(a, [0, s * 0.075, 0]), PR[j % 3]);
-        m.quad(add(a, [0, s * 0.075, 0]), add(b, [0, s * 0.075, 0]), add(b, [0, s * 0.075, 0.05]), add(a, [0, s * 0.075, 0.05]), PD);
+        m.quad(
+          add(a, [0, s * 0.075, 0]),
+          add(b, [0, s * 0.075, 0]),
+          add(b, [0, s * 0.075, 0.05]),
+          add(a, [0, s * 0.075, 0.05]),
+          PD,
+        );
       }
     }
     /* walls that keep the fuel from surging */
@@ -311,7 +440,8 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
     }
     const run = (u, t, w = 0) => {
       const Q = [];
-      for (let i = 0; i <= 5; i++) Q.push(add(P(mix(x0, x1, i / 5), u, t), [0, Math.sin(i * 2.1) * w, Math.cos(i * 1.7) * w]));
+      for (let i = 0; i <= 5; i++)
+        Q.push(add(P(mix(x0, x1, i / 5), u, t), [0, Math.sin(i * 2.1) * w, Math.cos(i * 1.7) * w]));
       return Q;
     };
     tube(m, run(0.2, 0.3), 0.045, 7, AL);
@@ -320,8 +450,10 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
     /* hot air to the leading edge */
     tube(m, run(0.055, 0.5), 0.065, 8, FO);
     HY.forEach((h, i) => tube(m, run(0.655 + i * 0.008, 0.35 + i * 0.12), 0.013, 5, h));
-    for (let i = 0; i < 9; i++) tube(m, run(0.105 + R() * 0.012, 0.45 + R() * 0.12, 0.008), 0.007 + R() * 0.006, 3, WI[(R() * 8) | 0]);
-    for (let i = 0; i < 6; i++) tube(m, run(0.645 + R() * 0.008, 0.2 + R() * 0.08, 0.008), 0.007 + R() * 0.005, 3, WI[(R() * 8) | 0]);
+    for (let i = 0; i < 9; i++)
+      tube(m, run(0.105 + R() * 0.012, 0.45 + R() * 0.12, 0.008), 0.007 + R() * 0.006, 3, WI[(R() * 8) | 0]);
+    for (let i = 0; i < 6; i++)
+      tube(m, run(0.645 + R() * 0.008, 0.2 + R() * 0.08, 0.008), 0.007 + R() * 0.005, 3, WI[(R() * 8) | 0]);
     /* pumps and gauges */
     for (let i = 0; i < 2; i++) {
       const p = P(mix(x0, x1, 0.3 + i * 0.4), 0.24, 0.1);
@@ -396,9 +528,13 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
       const t = (j / 40) * TAU,
         p = sec(cut, t),
         w = 0.05 * Math.sin(j * 0.9 + k) + (hashI(j, k, 3) < 0.2 ? 0.12 : 0);
-      Q.push([[p[0] * (0.985 - w * 0.3), yc + (p[1] - yc) * (0.985 - w * 0.3), cut + Z0 + dir * (w * 1.4 - 0.05)], [p[0] * (0.94 - w * 0.3), yc + (p[1] - yc) * (0.94 - w * 0.3), cut + Z0 + dir * (w * 2.2 - 0.03)]]);
+      Q.push([
+        [p[0] * (0.985 - w * 0.3), yc + (p[1] - yc) * (0.985 - w * 0.3), cut + Z0 + dir * (w * 1.4 - 0.05)],
+        [p[0] * (0.94 - w * 0.3), yc + (p[1] - yc) * (0.94 - w * 0.3), cut + Z0 + dir * (w * 2.2 - 0.03)],
+      ]);
     }
-    for (let j = 0; j < 40; j++) if (hashI(j, k, 9) > 0.12) m.quad(Q[j][0], Q[j + 1][0], Q[j + 1][1], Q[j][1], PR[j % 3]);
+    for (let j = 0; j < 40; j++)
+      if (hashI(j, k, 9) > 0.12) m.quad(Q[j][0], Q[j + 1][0], Q[j + 1][1], Q[j][1], PR[j % 3]);
     /* broken floor panels and their beams */
     for (const y of [F1, F2, -2.75])
       for (let j = 0; j < 7; j++) {
@@ -406,15 +542,32 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
         const x = (j - 3) * 0.72 + (R() - 0.5) * 0.2,
           L = (0.2 + R() * 1.1) * dir,
           dy = -R() * 0.35 * Math.abs(L);
-        m.quad([x - 0.33, y, cut + Z0 - dir * 0.2], [x + 0.33, y, cut + Z0 - dir * 0.2], [x + 0.3 * R(), y + dy, cut + Z0 + L], [x - 0.33, y + dy * 0.7, cut + Z0 + L * (0.5 + R() * 0.4)], c('#59606a'));
-        m.quad([x - 0.33, y - 0.03, cut + Z0 - dir * 0.2], [x - 0.33, y + dy * 0.7 - 0.03, cut + Z0 + L * 0.7], [x + 0.2 * R(), y + dy - 0.03, cut + Z0 + L * 0.96], [x + 0.33, y - 0.03, cut + Z0 - dir * 0.2], c('#c0a266'));
+        m.quad(
+          [x - 0.33, y, cut + Z0 - dir * 0.2],
+          [x + 0.33, y, cut + Z0 - dir * 0.2],
+          [x + 0.3 * R(), y + dy, cut + Z0 + L],
+          [x - 0.33, y + dy * 0.7, cut + Z0 + L * (0.5 + R() * 0.4)],
+          c('#59606a'),
+        );
+        m.quad(
+          [x - 0.33, y - 0.03, cut + Z0 - dir * 0.2],
+          [x - 0.33, y + dy * 0.7 - 0.03, cut + Z0 + L * 0.7],
+          [x + 0.2 * R(), y + dy - 0.03, cut + Z0 + L * 0.96],
+          [x + 0.33, y - 0.03, cut + Z0 - dir * 0.2],
+          c('#c0a266'),
+        );
       }
   };
   /* ---------- wires, hoses and rags that hang out of a break and swing. The bend is worked out by the vertex: along the way it left the hull at first, then the way the weight pulls ---------- */
   const mats = [];
   const mat = () => {
     const U = { uSw: { value: V4(0, -1, 0, 0) } },
-      m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide });
+      m = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.6,
+        metalness: 0.1,
+        side: THREE.DoubleSide,
+      });
     m.onBeforeCompile = (s) => {
       s.uniforms.uSw = U.uSw;
       s.uniforms.uGt = Gu.U.uGt;
@@ -425,7 +578,10 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
           `#include <begin_vertex>
 {float s=aSw.w,l=.3,k=l*(1.-exp(-s/l));vec3 G=normalize(uSw.xyz+vec3(sin(uGt*2.3+aSp*9.),.4*sin(uGt*3.1+aSp*5.),cos(uGt*1.9+aSp*13.))*(.05+uSw.w)+vec3(sin(uGt*11.+aSp*31.-s*3.),0.,cos(uGt*13.+aSp*17.-s*3.))*uSw.w*.5);transformed+=aSw.xyz*k+G*(s-k);}`,
         );
-      s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.;');
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        '#include <dithering_fragment>\ngl_FragColor.a=1.;',
+      );
     };
     m.customProgramCacheKey = () => 'gu';
     mats.push(m);
@@ -500,10 +656,21 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
       },
       D = () => nrm([(R() - 0.5) * 0.7, (R() - 0.5) * 0.6, dir]);
     for (const t of [0.3, -0.36, 1.02, -1.02, 1.86, -1.9, 2.6])
-      for (let i = 0; i < 15; i++) A.push([at(t + (R() - 0.5) * 0.06, 0.92 + R() * 0.03), D(), 0.4 + R() * R() * 3, 0.007 + R() * 0.011, WI[(R() * 8) | 0], 0]);
-    for (let i = 0; i < 26; i++) A.push([at(R() * TAU, 0.95), D(), 0.25 + R() * 1.1, 0.09 + R() * 0.2, BL[(R() * 4) | 0], 1]);
-    for (let i = 0; i < 6; i++) A.push([[(R() - 0.5) * 3.6, F1 - 0.3, cut + Z0 - dir * 0.2], D(), 0.4 + R() * 1.6, 0.02, HY[i % 4], 2]);
-    for (let i = 0; i < 5; i++) A.push([[(i - 2) * 0.9, 1.9, cut + Z0 - dir * 0.2], D(), 0.4 + R() * 0.8, 0.012, c('#e6e4dd'), 0]);
+      for (let i = 0; i < 15; i++)
+        A.push([
+          at(t + (R() - 0.5) * 0.06, 0.92 + R() * 0.03),
+          D(),
+          0.4 + R() * R() * 3,
+          0.007 + R() * 0.011,
+          WI[(R() * 8) | 0],
+          0,
+        ]);
+    for (let i = 0; i < 26; i++)
+      A.push([at(R() * TAU, 0.95), D(), 0.25 + R() * 1.1, 0.09 + R() * 0.2, BL[(R() * 4) | 0], 1]);
+    for (let i = 0; i < 6; i++)
+      A.push([[(R() - 0.5) * 3.6, F1 - 0.3, cut + Z0 - dir * 0.2], D(), 0.4 + R() * 1.6, 0.02, HY[i % 4], 2]);
+    for (let i = 0; i < 5; i++)
+      A.push([[(i - 2) * 0.9, 1.9, cut + Z0 - dir * 0.2], D(), 0.4 + R() * 0.8, 0.012, c('#e6e4dd'), 0]);
     return Gu.hangMesh(A, k + 77);
   };
   /* at the root of a lost wing, right hand side; the same for a stub further out */
@@ -521,8 +688,17 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
       [0.63, 12],
       [0.3, 6],
     ])
-      for (let i = 0; i < n; i++) A.push([at(u + R() * 0.03, 0.3 + R() * 0.4), D(), (0.4 + R() * R() * 2.6) * len2, 0.007 + R() * 0.009, WI[(R() * 8) | 0], 0]);
-    for (let i = 0; i < 8; i++) A.push([at(0.64 + i * 0.006, 0.2 + i * 0.08), D(), (0.3 + R() * 1.1) * len2, 0.016, HY[i % 4], 2]);
+      for (let i = 0; i < n; i++)
+        A.push([
+          at(u + R() * 0.03, 0.3 + R() * 0.4),
+          D(),
+          (0.4 + R() * R() * 2.6) * len2,
+          0.007 + R() * 0.009,
+          WI[(R() * 8) | 0],
+          0,
+        ]);
+    for (let i = 0; i < 8; i++)
+      A.push([at(0.64 + i * 0.006, 0.2 + i * 0.08), D(), (0.3 + R() * 1.1) * len2, 0.016, HY[i % 4], 2]);
     for (let i = 0; i < 4; i++) A.push([at(0.2 + i * 0.12, 0.3), D(), (0.3 + R() * 0.7) * len2, 0.035, AL, 2]);
     return Gu.hangMesh(A, x * 7);
   };

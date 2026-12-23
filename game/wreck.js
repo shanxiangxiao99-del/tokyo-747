@@ -919,6 +919,8 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     Cab.reset();
     Wr.t = 0;
     Wr.t0 = undefined;
+    /* a hard blow at flying speed: nothing big is left whole */
+    Wr.hard = !Ct.on && S.vel.length() > 48;
     asT = -1;
     Wr.broken = 0;
     Wr.E0 = 0;
@@ -1089,7 +1091,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     if (j.cut) Ct.spill(p, v, 4);
     Wr.ev('snap', p, v, j);
     /* the wind gets in at every break */
-    if (v.lengthSq() > 900 && !Ct.on) {
+    if ((v.lengthSq() > 900 || (Wr.hard && Wr.t0 !== undefined)) && !Ct.on) {
       if (j.cut) {
         Fg.open(a, 1);
         Fg.open(b, 0);
@@ -1532,7 +1534,8 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       /* once it has struck, the blow runs on through the frame: joint after joint gives way as long as it still moves fast */
       if (Wr.t0 !== undefined && !Ct.on && (j.cut || j.root || j.span || j.pylon)) {
         const v = j.b.v.length();
-        if (v > 16 && Wr.t - Wr.t0 > 0.12 * j.wr) j.d += h * Math.min(1.6, (v - 10) / 55) * (0.25 + j.wr * 0.75);
+        if (Wr.t - Wr.t0 > 0.12 * j.wr)
+          j.d += h * (0.25 + j.wr * 0.75) * Math.max(v > 16 ? Math.min(1.6, (v - 10) / 55) : 0, Wr.hard && Wr.t - Wr.t0 < 5 ? 0.7 : 0);
       }
       const s = Math.max(j.sf, j.sm);
       j.st = Math.max(j.st * 0.98, Math.min(s, 1.5));

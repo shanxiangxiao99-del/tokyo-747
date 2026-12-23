@@ -610,7 +610,7 @@ const Fg = { L: [], NP: 26 };
   Fg.tear = (b, dt) => {
     const F = b.fg,
       V = b.v.length(),
-      go = Math.pow(clamp((V - 9) / 120, 0, 1.5), 1.2) + (b.hit !== undefined && V > 12 ? 0.12 : 0);
+      go = Math.pow(clamp((V - 9) / 120, 0, 1.5), 1.2) + (b.hit !== undefined && V > 12 ? 0.12 : 0) + (Wr.hard && Wr.t0 !== undefined ? 0.3 : 0);
     if (go <= 0.001) return;
     F.tm = (F.tm || 0) - dt;
     if (F.tm <= 0) {
@@ -824,6 +824,12 @@ const Fg = { L: [], NP: 26 };
             P.z += h;
             if (P.z > 0.5) {
               P.z = 2;
+              /* what comes to rest standing up, or is still as big as a car, falls apart there; a few flat sheets stay */
+              if (P.r > 0.95 && !Ct.on && (Math.random() < 0.72 || Math.abs(t0.copy(P.n).applyQuaternion(P.q).y) < 0.75)) {
+                scatter(P, 1);
+                Lo.crumble(P, 1.2);
+                break;
+              }
               if (P.ch) for (const C of P.ch) C.z = 2;
             }
           } else P.z = 0;
@@ -835,6 +841,9 @@ const Fg = { L: [], NP: 26 };
       if (P.ch) for (const C of P.ch) C.b.fg.U[C.i].copy(P.b.fg.U[P.i]);
     }
     Fg.live = live;
+    if (fr % 15 === 0)
+      for (const b of Wr.B)
+        if (b.fg?.on === 1 && b.fg.g.visible && b.fg.all.every((P) => P.gone)) b.fg.g.visible = !1;
     /* where a shattered barrel is now, for the camera */
     for (const b of Wr.B) {
       if (!b.shat || b.on || !b.hull || (fr + b.i) % 4) continue;
