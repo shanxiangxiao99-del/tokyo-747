@@ -131,10 +131,19 @@ const Br = { L: [], C: [], n: 0, ev: null };
       if (r.done) return r.value;
     }
   };
+  let dueT = 0;
+  const due = (s) => {
+    const t = performance.now();
+    if (!s && t < dueT) return false;
+    dueT = t + 1.8;
+    return true;
+  };
+  Br.due = due;
   /* the same in slices, for things that are needed soon but not now: next() until done */
   Br.kitJob = function* (P, o = {}) {
     const t0 = performance.now(),
       n = P.length;
+    due(1);
     let T = 0;
     for (const m of P) T += m.p.length / 9;
     const f = (k = 1) => new Float32Array(n * k),
@@ -225,7 +234,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       hi = [-1e9, -1e9, -1e9];
     let t = 0;
     for (let i = 0; i < n; i++) {
-      if (i % 24 === 23) yield;
+      if (due()) yield due(1);
       const m = P[i],
         p = m.p,
         N = m.n,
@@ -402,7 +411,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       const H = new Int32Array(HS).fill(-1),
         nx = new Int32Array(nu);
       for (let i = 0; i < n; i++) {
-        if (i % 60 === 59) yield;
+        if (due()) yield due(1);
         for (let u = us[i]; u < us[i + 1]; u++) {
           const a = qx[u],
             c = qy[u],
@@ -519,7 +528,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       };
     let tried = 0;
     for (let i = 0; i < n; i++) {
-      if (i % 24 === 23) yield;
+      if (due()) yield due(1);
       for (let j = i + 1; j < n; j++) {
         if (far(i, j) > gap) continue;
         const a = i * 3,
@@ -540,6 +549,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
     const B = [],
       add = (i, j, x, y, z, nx, ny, nz, A) => B.push([i, j, x, y, z, nx, ny, nz, A]);
     for (let q = 0; q < pn; q++) {
+      if (!(q & 31) && due()) yield due(1);
       const c = ps[q * 10];
       if (c < 1.5 && !lean.has(pa[q])) continue;
       const i = Math.floor(pa[q] / 65536),
@@ -631,6 +641,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       }
       K.tied = tied;
     }
+    yield due(1);
     const nb = (K.nb = B.length);
     room(n, nb);
     K.ba = new Uint16Array(nb);
@@ -832,7 +843,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       D[o + 9] += d * s * 1e3;
     };
     for (let i = 0; i < n; i++) {
-      if (i % 40 === 39) yield;
+      if (due()) yield due(1);
       for (let t = ts[i]; t < ts[i + 1]; t++) {
         const o = t * 9,
           ax = pos[o],
@@ -872,7 +883,9 @@ const Br = { L: [], C: [], n: 0, ev: null };
               put(x, y, z, 0, 1e-4, 0, 1e-5, i);
     }
     const E = (K.ge = new Float32Array(ne * 7));
+    yield due(1);
     for (let e = 0; e < ne; e++) {
+      if (!(e & 2047) && due()) yield due(1);
       const a = e * 11,
         b = e * 7,
         A = D[a + 3],
@@ -1974,6 +1987,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       );
       if (e) {
         e.sh = c.sh * 0.6;
+        e.hurt = (c.hurt || 0) * 0.7;
         e.t = c.t;
         e.gr = c.gr;
       }
@@ -2442,8 +2456,9 @@ const Br = { L: [], C: [], n: 0, ev: null };
       c.brk = c.t + 0.045;
       crack(c);
     } else if (c.air && !c.pin && c.t > c.brk) {
-      c.brk = c.t + 0.12 + Math.random() * 0.1;
+      c.brk = c.t + 0.1 + Math.random() * 0.14;
       strain(c, sp);
+      if (c.hurt) c.hurt *= 0.93;
     }
     if (c.chg) {
       if (c.n < 2) {
@@ -2498,28 +2513,48 @@ const Br = { L: [], C: [], n: 0, ev: null };
     }
     if (any) c.sh *= 0.55;
   };
-  /* flying sideways or tumbling at speed, the air takes it apart where the big sections meet */
+  /* flying sideways or tumbling at speed, the air takes it apart: a whole section opens where two big parts meet */
   const strain = (c, sp) => {
     const { o, K, id } = c,
-      w = Math.sqrt(c.wx ** 2 + c.wy ** 2 + c.wz ** 2);
+      w2 = c.wx ** 2 + c.wy ** 2 + c.wz ** 2;
+    if (c.n < 4) return;
     rot(c.vx, c.vy, c.vz, -c.a, -c.b, -c.c, c.d);
-    const q = (Math.sqrt(rx * rx + ry * ry) / 90) * (sp / 90) + w * w * c.R * 0.02;
-    if (q < 0.16 || c.n < 3) return;
-    /* the weakest of a few, and whatever is as weak beside it */
-    const e0 = K.al[K.as[id[(Math.random() * c.n) | 0]]];
-    if (e0 === undefined) return;
+    const q = (Math.sqrt(rx * rx + ry * ry) / 80) * (sp / 90) + w2 * c.R * 0.006 + (c.hurt || 0);
+    if (q < 0.15) return;
+    /* the weakest of a few joints, preferably one across the length of hull or wing */
+    let e0 = -1,
+      best = 9;
+    for (let k = 0; k < 7; k++) {
+      const i = id[(Math.random() * c.n) | 0],
+        a = K.as[i] + ((Math.random() * (K.as[i + 1] - K.as[i])) | 0),
+        e = K.al[a];
+      if (e === undefined || o.bh[e] <= 0) continue;
+      const v = K.bw[e] + (Math.abs(K.bn[e * 3 + 1]) > 0.6 ? 0.6 : 0) - 0.2 * (1 - o.bh[e]);
+      if (v < best) {
+        best = v;
+        e0 = e;
+      }
+    }
+    if (e0 < 0) return;
     const X = K.bc[e0 * 3],
       Y = K.bc[e0 * 3 + 1],
-      Z = K.bc[e0 * 3 + 2];
+      Z = K.bc[e0 * 3 + 2],
+      nx = K.bn[e0 * 3],
+      ny = K.bn[e0 * 3 + 1],
+      nz = K.bn[e0 * 3 + 2],
+      W = (K.o.sec || 7) ** 2;
     for (let k = 0; k < c.n; k++) {
       const i = id[k];
       for (let a = K.as[i]; a < K.as[i + 1]; a++) {
         const e = K.al[a],
           j = K.ba[e] ^ K.bb[e] ^ i;
         if (j < i || o.bh[e] <= 0) continue;
-        const l = Math.sqrt((K.bc[e * 3] - X) ** 2 + (K.bc[e * 3 + 1] - Y) ** 2 + (K.bc[e * 3 + 2] - Z) ** 2),
-          u = (q * Math.exp(-l * 0.35)) / K.bw[e];
-        o.bh[e] -= u * 0.8;
+        const dx = K.bc[e * 3] - X,
+          dy = K.bc[e * 3 + 1] - Y,
+          dz = K.bc[e * 3 + 2] - Z,
+          d = Math.abs(dx * nx + dy * ny + dz * nz);
+        if (d > 0.9 || dx * dx + dy * dy + dz * dz > W) continue;
+        o.bh[e] -= ((q * 1.5) / (0.35 + K.bw[e])) * (1 - d * 0.6) * (0.5 + Math.random());
         if (o.bh[e] <= 0) c.chg = 1;
       }
     }
@@ -2755,14 +2790,18 @@ const Br = { L: [], C: [], n: 0, ev: null };
       Br.hit(o, V3(p.x, p.y, p.z), r * 0.4, V3(P1.x, P1.y, P1.z), k);
     }
   };
+  /* piece i is not part of this one (wheels that are up, say) */
+  Br.hide = (o, i) => gone(o, i);
   /* the whole thing is in the air: one lump with all joints alive */
   Br.free = (o, v, w) => {
-    if (o.st.some((s) => s)) return null;
     o.air = 1;
-    const n = o.K.n;
-    for (let i = 0; i < n; i++) ids[i] = i;
-    let s = 0;
-    for (let i = 0; i < n; i++) s += o.K.m[i];
+    let n = 0,
+      s = 0;
+    for (let i = 0; i < o.K.n; i++)
+      if (!o.st[i]) {
+        ids[n++] = i;
+        s += o.K.m[i];
+      }
     o.w0 = s * o.s ** 3 * GR;
     o.v0 = Math.max(40, v.length());
     return lump(o, ids.slice(0, n), n, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, v.x, v.y, v.z, w?.x || 0, w?.y || 0, w?.z || 0);

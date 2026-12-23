@@ -89,6 +89,16 @@ const Ft = { L: [], H: [], T: [], n: 0 };
       this.X[i] = this.x;
       this.K[i] = this.k;
     }
+    /* corners from..to of another list */
+    copy(m, a, b) {
+      while (this.n + b - a > this.cap) this.grow();
+      this.P.set(m.P.subarray(a * 3, b * 3), this.n * 3);
+      this.N.set(m.N.subarray(a * 3, b * 3), this.n * 3);
+      this.C.set(m.C.subarray(a * 3, b * 3), this.n * 3);
+      this.X.fill(this.x, this.n, this.n + b - a);
+      this.K.fill(this.k, this.n, this.n + b - a);
+      this.n += b - a;
+    }
     tri(a, b, c) {
       const ux = b[0] - a[0],
         uy = b[1] - a[1],
@@ -1874,6 +1884,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
         if (!n) return;
         R.push({ p: m.P.slice(0, n * 3), n: m.N.slice(0, n * 3), c: m.C.slice(0, n * 3), x: m.X.slice(0, n), k: m.K.slice(0, n), kind, ex: 0, g: 0, ...o });
       };
+    yield;
     if (T.B) yield* (T === HE[0] ? lightP : twinP)(T, add);
     else yield* linerP(T, add);
     return R;
@@ -2417,7 +2428,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
             i1 = Math.round(((b + 1) * nB) / 5) * per;
           m.k = PAINT;
           m.x = FAN;
-          for (let i = i0; i < i1; i++) m.v(...full.P.subarray(i * 3, i * 3 + 3), ...full.N.subarray(i * 3, i * 3 + 3), ...full.C.subarray(i * 3, i * 3 + 3));
+          m.copy(full, i0, i1);
         },
         'steel',
         { g, m: E * 0.02, name: 'blade' },
@@ -2536,7 +2547,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
       cp = (m, a, b, x) => {
         m.k = PAINT;
         m.x = x;
-        for (let i = a; i < b; i++) m.v(...all.P.subarray(i * 3, i * 3 + 3), ...all.N.subarray(i * 3, i * 3 + 3), ...all.C.subarray(i * 3, i * 3 + 3));
+        m.copy(all, a, b);
       };
     add((m) => cp(m, 0, i0, LEG), 'steel', { g: 6 + q, m: T.mass * 0.05, name: 'hub' });
     for (let b = 0; b < r[4]; b++) add((m) => cp(m, i0 + b * per, i0 + (b + 1) * per, BLADE), 'steel', { g: 20 + q * 5 + b, m: T.mass * 0.016, name: 'blade' });
@@ -2564,6 +2575,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
     const A = new Mesh(16384);
     A.k = PAINT;
     lightM(A, T, 0);
+    yield;
     const pick = (f, kind, o) =>
       add(
         (m) => {
@@ -2574,7 +2586,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
               z = (A.P[i * 3 + 2] + A.P[i * 3 + 5] + A.P[i * 3 + 8]) / 3;
             if (A.X[i] < 32 && f(x, y, z, A.X[i])) {
               m.x = A.X[i];
-              for (let k = i; k < i + 3; k++) m.v(...A.P.subarray(k * 3, k * 3 + 3), ...A.N.subarray(k * 3, k * 3 + 3), ...A.C.subarray(k * 3, k * 3 + 3));
+              m.copy(A, i, i + 3);
             }
           }
         },
@@ -2657,7 +2669,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
               z = (A.P[i * 3 + 2] + A.P[i * 3 + 5] + A.P[i * 3 + 8]) / 3;
             if (A.X[i] < 32 && f(x, y, z, A.X[i])) {
               m.x = A.X[i];
-              for (let k = i; k < i + 3; k++) m.v(...A.P.subarray(k * 3, k * 3 + 3), ...A.N.subarray(k * 3, k * 3 + 3), ...A.C.subarray(k * 3, k * 3 + 3));
+              m.copy(A, i, i + 3);
             }
           }
         },
@@ -2733,7 +2745,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
     for (const p of P) if (p.lf > 1e-3) A += p.lf;
     for (const p of P) if (p.lf > 1e-3) p.lf /= A;
     yield;
-    const K = yield* Br.kitJob(P, { mass: T.mass, name: T.k, gap: 0.09, ao: 0, seed: 11, aero: 1 });
+    const K = yield* Br.kitJob(P, { mass: T.mass, name: T.k, gap: 0.09, ao: 0, seed: 11, sec: T.D * 1.15 });
     trim(K);
     T.kit = K;
     return K;
@@ -3215,4 +3227,981 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
     make();
     extras();
   };
+  /* ================= traffic ================= */
+  const NA = 16,
+    NH = 7,
+    E0 = new THREE.Euler(),
+    V0 = V3(),
+    V1 = V3(),
+    V2 = V3(),
+    V4_ = V3(),
+    KTS = 0.5144;
+  /* which runways are used: [number in Pl.RW, 1 in the other direction]. The player starts from the first and lands on it */
+  Ft.plan = { arr: [1, 0], dep: [3, 0] };
+  const RWY = (q) => {
+    const r = Pl.RW[Math.min(q[0], Pl.RW.length - 1)] || { a: [0, 0], b: [2500, 0], ux: 1, uz: 0, L: 2500 };
+    return q[1] ? { x: r.b[0], z: r.b[1], ux: -r.ux, uz: -r.uz, L: r.L } : { x: r.a[0], z: r.a[1], ux: r.ux, uz: r.uz, L: r.L };
+  };
+  /* speed over the threshold, to lift off, in the climb */
+  const SP = { wide: [72, 80, 125], narrow: [69, 76, 122], jumbo: [77, 86, 128], biz: [63, 66, 128], prop: [57, 58, 92] };
+  const plane1 = (i) => ({
+    i,
+    T: TY[0],
+    lv: 0,
+    sd: 0,
+    m: 'cru' /* app: arriving, land: on the runway, line: waiting to go, dep: leaving, cru: on its way, hold: circling */,
+    x: 0,
+    y: 1500,
+    z: 0,
+    h: 0,
+    v: 110,
+    vs: 0,
+    ro: 0,
+    pi: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    fl: 0,
+    ge: 0,
+    sp: 0,
+    q: new THREE.Quaternion(),
+    w: 0 /* > 0: not there */,
+    vis: 0,
+    s: 0,
+    t: 0,
+    tx: 0,
+    tz: 0,
+    ty: 0,
+    hx: 0,
+    hz: 0,
+    hd: 0,
+    hs: 0,
+    h0: 0,
+    av: 0,
+    o: null,
+    a: 0,
+    k: 0,
+    u: 0,
+  });
+  for (let i = 0; i < NA; i++) Ft.L.push(plane1(i));
+  /* who flies what */
+  const CAST = [
+    /* arrivals */ [0, 0, 'app'], [1, 1, 'app'], [2, 2, 'app'], [1, 4, 'app'], [0, 5, 'app'],
+    /* departures */ [1, 0, 'line'], [0, 4, 'line'], [2, 3, 'line'], [1, 2, 'line'],
+    /* crossing */ [3, 5, 'cru'], [4, 4, 'cru'], [1, 3, 'cru'], [0, 1, 'cru'],
+    /* circling */ [0, 2, 'hold'], [1, 5, 'hold'], [4, 1, 'hold'],
+  ];
+  const face = (p) => {
+      E0.set(p.pi, -p.h, -p.ro, 'YXZ');
+      p.q.setFromEuler(E0);
+    },
+    /* nothing appears or goes while somebody could be looking at it */
+    seen = (x, y, z) => {
+      const c = G.cam;
+      V1.set(x, y, z).sub(c.position);
+      const d = V1.length();
+      return d < 7000 && c.getWorldDirection(V2).dot(V1) > d * 0.25;
+    };
+  const along = (p, r, s, off = 0) => {
+    p.x = r.x + r.ux * s - r.uz * off;
+    p.z = r.z + r.uz * s + r.ux * off;
+    p.h = Math.atan2(r.ux, -r.uz);
+  };
+  const GS = Math.tan(3 * DEG),
+    TD = 330 /* touch down that far in */;
+  const spawn = (p, first) => {
+    const c = CAST[p.i];
+    p.T = TY[c[0]];
+    p.lv = c[1];
+    p.sd = (p.i * 0.37 + 0.11) % 1;
+    p.m = c[2];
+    p.o = null;
+    p.w = p.t = p.vs = p.ro = p.pi = p.av = 0;
+    p.fl = p.ge = 0;
+    p.vis = 1;
+    p.v = SP[p.T.k][2] * 0.92;
+    const S0 = SP[p.T.k];
+    if (p.m === 'app') {
+      const r = RWY(Ft.plan.arr);
+      if (first) {
+        /* already lined up, five kilometres apart */
+        p.s = -4200 - p.i * 5000;
+        along(p, r, p.s);
+        p.y = GY - p.T.gy + (TD - p.s) * GS;
+        p.v = mix(S0[0], S0[2] * 0.75, ss(3000, 16000, -p.s));
+      } else {
+        /* the next one comes in from the side and turns on to the line */
+        let last = -22000;
+        for (const o of Ft.L) if (o !== p && o.m === 'app' && !(o.w > 0)) last = Math.min(last, o.s - 5000);
+        const e = p.i & 1 ? 1 : -1;
+        along(p, r, Math.max(last, -34000), e * 5200);
+        p.h -= e * 1.25;
+        p.y = GY + 1450;
+        if (seen(p.x, p.y, p.z)) return void (p.w = 4);
+      }
+    } else if (p.m === 'line') {
+      const r = RWY(Ft.plan.dep);
+      if (first && p.i === 5) {
+        /* one is already climbing out */
+        p.m = 'dep';
+        p.s = 5200;
+        along(p, r, p.s);
+        p.y = GY + 520;
+        p.v = S0[2] * 0.8;
+        p.vs = 10;
+        p.tx = r.x + r.ux * 24000 + r.uz * 9000;
+        p.tz = r.z + r.uz * 24000 - r.ux * 9000;
+      } else {
+        for (const o of Ft.L) if (o !== p && !(o.w > 0) && ((o.m === 'line' && o !== p) || (o.m === 'dep' && o.s < 3800))) return void (p.w = 6 + Math.random() * 6);
+        along(p, r, 70);
+        p.s = 70;
+        p.y = GY - p.T.gy;
+        p.v = 0;
+        p.ge = 1;
+        p.fl = 0.45;
+        p.t = first ? (p.i - 5) * 4 : 6 + Math.random() * 12;
+        if (!first && seen(p.x, p.y, p.z) && V1.length() < 3000) return void (p.w = 5);
+      }
+    } else if (p.m === 'cru') {
+      const a = first ? p.i * 2.1 + 0.4 : Math.random() * TAU,
+        R = first ? 3500 + (p.i % 4) * 2600 : 17000,
+        b = a + PI + rn() * 1.1;
+      p.x = Math.cos(a) * R + 1200;
+      p.z = Math.sin(a) * R + 3500;
+      p.tx = Math.cos(b) * 19000 + 1200;
+      p.tz = Math.sin(b) * 19000 + 3500;
+      p.y = p.ty = [2100, 950, 2900, 1700][p.i % 4] + rn() * 200;
+      p.h = Math.atan2(p.tx - p.x, -(p.tz - p.z));
+      if (!first && seen(p.x, p.y, p.z)) return void (p.w = 4);
+    } else {
+      /* race tracks over the bay, one above the other */
+      const k = p.i - 13,
+        r = RWY(Ft.plan.arr);
+      p.hx = r.x - r.ux * 7000 - r.uz * (9000 + k * 300);
+      p.hz = r.z - r.uz * 7000 + r.ux * (9000 + k * 300);
+      p.hd = p.h0 = Math.atan2(r.ux, -r.uz);
+      p.hs = k;
+      p.y = p.ty = GY + 1250 + k * 320;
+      p.x = p.hx;
+      p.z = p.hz + k * 900;
+      p.h = p.hd;
+      p.v = SP[p.T.k][2] * 0.86;
+      p.t = 12 + k * 9;
+    }
+    face(p);
+  };
+  /* turn towards heading b with no more bank than passengers like */
+  const steer = (p, b, dt, mx = 0.43) => {
+    let d = b - p.h;
+    d -= Math.round(d / TAU) * TAU;
+    const w = clamp(d * 1.5, -mx, mx) + p.av * 0.5;
+    p.ro += clamp(w - p.ro, -0.16 * dt, 0.16 * dt) + (w - p.ro) * Math.min(1, dt * 0.35);
+    p.h += ((9.81 * Math.tan(p.ro)) / Math.max(40, p.v)) * dt;
+    p.h -= Math.round(p.h / TAU) * TAU;
+  };
+  const climb = (p, vs, dt, a = 1.6) => (p.vs += clamp(vs - p.vs, -a * dt, a * dt));
+  const pace = (p, v, dt, a = 1.1) => (p.v += clamp(v - p.v, -a * dt, a * dt));
+  /* one step of one of them */
+  const fly = (p, dt) => {
+    const S0 = SP[p.T.k],
+      gy = GY - p.T.gy;
+    /* somebody in the way? Give him room: up and to the other side, gently */
+    let up = 0;
+    p.av *= Math.exp(-dt * 0.6);
+    if (S.alive && p.m !== 'line' && p.m !== 'land') {
+      const dx = S.pos.x - p.x,
+        dy = S.pos.y - p.y,
+        dz = S.pos.z - p.z,
+        d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d < 2600 && Math.abs(dy) < 260) {
+        const cl = -((S.vel.x - p.vx) * dx + (S.vel.z - p.vz) * dz) / d,
+          k = clamp(1 - d / 2600, 0, 1) * (cl > 8 || d < 500 ? 1 : 0);
+        if (k > 0) {
+          up = (dy > 0 && p.y > 500 ? -1 : 1) * 7 * k;
+          p.av = mix(p.av, (Math.cos(p.h) * dx + Math.sin(p.h) * dz > 0 ? -1 : 1) * 0.55 * k, Math.min(1, dt * 1.5));
+        }
+      }
+    }
+    if (p.m === 'app') {
+      const r = RWY(Ft.plan.arr),
+        dx = p.x - r.x,
+        dz = p.z - r.z,
+        off = -dx * r.uz + dz * r.ux;
+      p.s = dx * r.ux + dz * r.uz;
+      const ahead = clamp(Math.abs(off) * 1.1, 900, 3200),
+        gx = r.x + r.ux * (p.s + ahead),
+        gz = r.z + r.uz * (p.s + ahead);
+      steer(p, Math.atan2(gx - p.x, -(gz - p.z)), dt, p.s > -1500 ? 0.12 : 0.43);
+      const D = TD - p.s;
+      pace(p, D < 3500 ? S0[0] : D < 15000 ? mix(S0[0], S0[2] * 0.78, ss(3500, 15000, D)) : S0[2] * 0.86, dt);
+      p.fl = clamp(p.fl + clamp((D < 6500 ? 1 : D < 13000 ? 0.45 : 0) - p.fl, -0.05 * dt, 0.05 * dt), 0, 1);
+      p.ge = clamp(p.ge + clamp((D < 8500 ? 1 : 0) - p.ge, -0.13 * dt, 0.13 * dt), 0, 1);
+      const want = gy + Math.max(0, D) * GS,
+        flare = p.y - gy < 11 && p.s > -200;
+      climb(p, flare ? -0.75 - (p.y - gy) * 0.3 : clamp((want - p.y) * 0.25, -4, 3) - (want < GY + 1440 && D < 40000 && want < p.y + 60 ? p.v * GS : 0) + up, dt, flare ? 3 : 1.4);
+      p.pi += ((flare ? 0.085 : 0.035 + p.vs / p.v + 0.045 * (1 - p.fl * 0.4)) - p.pi) * Math.min(1, dt * 0.9);
+      p.y += p.vs * dt;
+      if (p.y <= gy + 0.02 && p.s > -100) {
+        p.y = gy;
+        p.vs = 0;
+        p.m = 'land';
+        p.t = 0;
+        /* the wheels meet the ground: a puff */
+        for (const g of p.T.gear)
+          if (g.x)
+            for (let i = 0; i < 4; i++)
+              Fx.emit?.({ p: V0.set(p.x + g.x * Math.cos(p.h) + rn(), GY + 0.4, p.z + g.x * Math.sin(p.h) + rn()), v: V1.set(p.vx * 0.15, 1.2, p.vz * 0.15), s: 0.7, gs: 3, type: 0, life: 1.6, a: 0.34, c: [0.71, 0.72, 0.74], drag: 1.4 });
+      } else if (p.y < gy) p.y = gy;
+    } else if (p.m === 'land') {
+      const r = RWY(Ft.plan.arr);
+      p.s += p.v * dt;
+      const e = r.L - 260 - p.s;
+      along(p, r, p.s);
+      p.ro *= Math.exp(-dt * 2);
+      p.pi *= Math.exp(-dt * 0.7);
+      pace(p, e < 0 ? 0 : p.t < 2 ? p.v : Math.max(9, Math.min(p.v, Math.sqrt(Math.max(0, e) * 3.2))), dt, 2.4);
+      p.t += dt;
+      p.sp = clamp(p.sp + dt, 0, 1);
+      if (p.v < 1) {
+        p.hs += dt;
+        if (p.hs > 9 && !seen(p.x, p.y, p.z)) {
+          p.w = 3;
+          p.hs = 0;
+        }
+      }
+    } else if (p.m === 'line') {
+      /* clear to go once nobody is on the runway or just above it */
+      const r = RWY(Ft.plan.dep);
+      if ((p.t -= dt) < 0) {
+        let ok = 1;
+        for (const o of Ft.L) if (o !== p && o.m === 'dep' && !(o.w > 0) && o.s < 4500) ok = 0;
+        if (S.alive && S.pos.y < 400) {
+          const dx = S.pos.x - r.x,
+            dz = S.pos.z - r.z,
+            s = dx * r.ux + dz * r.uz;
+          if (s > -3500 && s < r.L + 2500 && Math.abs(-dx * r.uz + dz * r.ux) < 160) ok = 0;
+        }
+        if (ok) {
+          p.m = 'dep';
+          p.t = 0;
+          const e = p.i & 1 ? 1 : -1;
+          p.tx = r.x + r.ux * 22000 - e * r.uz * 14000;
+          p.tz = r.z + r.uz * 22000 + e * r.ux * 14000;
+        } else p.t = 3;
+      }
+    } else if (p.m === 'dep') {
+      const r = RWY(Ft.plan.dep),
+        air = p.y > gy + 0.3,
+        alt = p.y - gy;
+      p.s = (p.x - r.x) * r.ux + (p.z - r.z) * r.uz;
+      pace(p, alt > 450 ? S0[2] : Math.max(S0[1] * 1.12, p.v), dt, air ? 0.9 : 2.1);
+      if (!air) pace(p, S0[1] * 1.12, dt, 2.1);
+      const rot = p.v > S0[1] ? 1 : 0;
+      p.pi += ((rot ? (air ? 0.06 + p.vs / Math.max(60, p.v) : 0.13) : 0) - p.pi) * Math.min(1, dt * (air ? 0.7 : 0.55));
+      if (rot && p.pi > 0.07) climb(p, (p.T.k === 'biz' ? 17 : p.T.k === 'prop' ? 8 : 12) * (alt > 2400 ? clamp((3000 - alt) / 600, 0, 1) : 1) + up, dt, 2);
+      p.y = Math.max(gy, p.y + p.vs * dt);
+      p.ge = clamp(p.ge + clamp((alt < 35 ? 1 : 0) - p.ge, -0.12 * dt, 0.12 * dt), 0, 1);
+      p.fl = clamp(p.fl + clamp((alt < 380 ? 0.45 : 0) - p.fl, -0.03 * dt, 0.03 * dt), 0, 1);
+      if (alt > 330) steer(p, Math.atan2(p.tx - p.x, -(p.tz - p.z)), dt);
+      else p.ro *= Math.exp(-dt);
+      if (Math.hypot(p.x - r.x, p.z - r.z) > 21000 && !seen(p.x, p.y, p.z)) p.w = 8 + Math.random() * 20;
+    } else {
+      let b;
+      if (p.m === 'cru') {
+        b = Math.atan2(p.tx - p.x, -(p.tz - p.z));
+        const d = Math.hypot(p.tx - p.x, p.tz - p.z);
+        if (d < 2500) {
+          if (seen(p.x, p.y, p.z)) {
+            /* somebody follows: turn round and cross once more */
+            const a = Math.random() * TAU;
+            p.tx = Math.cos(a) * 15000 + 1200;
+            p.tz = Math.sin(a) * 15000 + 3500;
+          } else p.w = 2 + Math.random() * 10;
+        }
+      } else {
+        /* a minute straight, half a turn to the right, a minute back, half a turn */
+        b = p.hd;
+        let d = b - p.h;
+        d -= Math.round(d / TAU) * TAU;
+        if (Math.abs(d) < 0.25) {
+          p.t -= dt;
+          if (p.t < 0) {
+            p.hd += PI;
+            p.t = 45;
+          }
+          /* on the leg that leads to the beacon: over it */
+          const cx = Math.cos(b),
+            cz = Math.sin(b);
+          if (Math.cos(b - p.h0) > 0) b -= clamp(((p.x - p.hx) * cx + (p.z - p.hz) * cz) * 0.0003, -0.22, 0.22);
+        } else if (d < 0 && d < -1) b = p.h + 2.6;
+      }
+      steer(p, b, dt, p.m === 'hold' ? 0.38 : 0.36);
+      climb(p, clamp((p.ty - p.y) * 0.12, -6, 6) + up, dt);
+      p.y += p.vs * dt;
+      pace(p, S0[2] * (p.m === 'hold' ? 0.84 : p.y < 1200 ? 0.86 : 1), dt);
+      p.pi += (0.03 + p.vs / p.v - p.pi) * Math.min(1, dt * 0.8);
+    }
+    if (p.m !== 'land') {
+      p.x += Math.sin(p.h) * p.v * dt;
+      p.z -= Math.cos(p.h) * p.v * dt;
+    }
+    p.vx = Math.sin(p.h) * p.v;
+    p.vz = -Math.cos(p.h) * p.v;
+    p.vy = p.vs;
+    face(p);
+  };
+  /* ---------- helicopters ---------- */
+  const HC2 = [[0, 6], [0, 7], [0, 8], [0, 9], [0, 10], [1, 11], [1, 7]];
+  for (let i = 0; i < NH; i++)
+    Ft.H.push({ i, T: HE[HC2[i][0]], lv: HC2[i][1], x: 0, y: 300, z: 0, a: 0, v: 40, w: 0, pi: 0, ro: 0, on: 1, fall: 0, s: (i * 0.37 + 0.2) % 1, th: i * 0.1, tp: 60, tt: 0, hy: 120, ty: 300, gx: 0, gz: 0, job: null, vx: 0, vy: 0, vz: 0, q: new THREE.Quaternion(), o: null, dead: 0 });
+  const heliUp = (h, a, r) => {
+    h.x = Math.cos(a) * r;
+    h.z = -900 + Math.sin(a) * r;
+    h.y = h.ty = 260 + h.i * 22;
+    h.a = a + PI / 2;
+    h.v = 44;
+    h.w = h.pi = h.ro = h.tt = h.fall = 0;
+    h.on = 1;
+    h.job = h.o = null;
+  };
+  const heli = (h, dt) => {
+    /* where to: a slow round over the city, or a circle about the crash */
+    const big = h.T === HE[1];
+    let tx,
+      tz,
+      sp = big ? 52 : 44;
+    const j = h.job;
+    if (j) {
+      const dx = h.x - j.x,
+        dz = h.z - j.z,
+        d = Math.hypot(dx, dz) || 1,
+        an = Math.atan2(dz, dx) + (d < j.r * 1.6 ? 0.5 : 0.12);
+      tx = j.x + Math.cos(an) * j.r;
+      tz = j.z + Math.sin(an) * j.r;
+      sp = d > j.r * 2 ? 68 : 21;
+      h.ty = Math.max(j.y + 75 + h.i * 16, h.tp + 38);
+    } else {
+      h.tt -= dt;
+      if (!(h.tt > 0) || Math.hypot(h.gx - h.x, h.gz - h.z) < 250) {
+        const a = Math.random() * TAU,
+          r = mix(900, 3400, Math.random());
+        h.gx = clamp(S.pos.x + S.vel.x * 9 + Math.cos(a) * r, -7000, 9000);
+        h.gz = clamp(S.pos.z + S.vel.z * 9 + Math.sin(a) * r, -8000, 8500);
+        h.tt = 70;
+        h.hy = mix(70, 190, Math.random()) + (big ? 60 : 0);
+      }
+      tx = h.gx;
+      tz = h.gz;
+      h.ty = h.tp + h.hy;
+    }
+    if ((h.th -= dt) < 0) {
+      h.th = 0.5;
+      let t = GY;
+      for (let k = 0; k < 8; k++) {
+        const q = k * sp * 1.1;
+        for (let e = -14; e < 15; e += 14) t = Math.max(t, City.top(h.x + Math.cos(h.a) * q - Math.sin(h.a) * e, h.z + Math.sin(h.a) * q + Math.cos(h.a) * e));
+      }
+      h.tp = t;
+    }
+    let d = Math.atan2(tz - h.z, tx - h.x) - h.a;
+    d -= Math.round(d / TAU) * TAU;
+    const w = clamp(d * 0.7, -0.32, 0.32) * (h.v < 30 ? 1.5 : 1);
+    h.w += (w - h.w) * Math.min(1, dt * 1.4);
+    h.a += h.w * dt;
+    h.v += clamp(sp - h.v, -4 * dt, 4 * dt);
+    const vy = clamp((h.ty - h.y) * 0.35, -7, h.ty - h.y > 40 ? 16 : 10);
+    h.vy += (vy - h.vy) * Math.min(1, dt * 1.6);
+    h.y += h.vy * dt;
+    h.vx = Math.cos(h.a) * h.v;
+    h.vz = Math.sin(h.a) * h.v;
+    h.x += h.vx * dt;
+    h.z += h.vz * dt;
+    h.pi += ((-0.16 * h.v) / 60 - clamp((sp - h.v) * 0.02, -0.12, 0.12) - h.pi) * Math.min(1, dt * 1.2);
+    h.ro += (Math.atan((h.w * h.v) / 9.8) - h.ro) * Math.min(1, dt * 2);
+  };
+  const faceH = (h) => {
+    E0.set(h.pi, -h.a - PI / 2, -h.ro, 'YXZ');
+    h.q.setFromEuler(E0);
+  };
+  /* ================= two aircraft meet ================= */
+  /* corners of an aircraft that can touch something, and whether a point lies in one */
+  const corners = (T) => {
+    const o = [],
+      put = () => o.push(X, Y, Z);
+    if (T.B) {
+      for (let z = T.z0; z <= T.z1; z += T.L / 9) for (let k = 0; k < 6; k++) bodyP(T, z, (k / 6) * TAU), put();
+      for (const r of T.rot) for (let k = 0; k < 10; k++) o.push(r[0] + Math.sin(k * 0.628) * r[3], r[1], r[2] + Math.cos(k * 0.628) * r[3]);
+      return new Float32Array(o);
+    }
+    for (let z = -T.L / 2; z <= T.L / 2; z += 2.4) for (let k = 0; k < 6; k++) hullP(T, z, (k / 6) * TAU), put();
+    for (const s of [-1, 1]) {
+      for (let t = 0.08; t <= 1.001; t += 0.077) for (const x of [0.02, 0.45, 0.97]) wingP(T.W1, t, x, 0, s), put();
+      for (let t = 0.2; t <= 1.001; t += 0.2) for (const x of [0.02, 0.97]) wingP(T.S1, t, x, 0, s, 0), put();
+    }
+    for (let t = 0.1; t <= 1.001; t += 0.15) for (const x of [0.02, 0.97]) wingP(T.F1, t, x, 0, 1, 0), put();
+    for (const e of T.eng) for (const u of [0, 0.5, 1]) for (let k = 0; k < 4; k++) o.push(e[0] + Math.sin(k * 1.57) * e[4], e[1] + Math.cos(k * 1.57) * e[4], e[2] + u * e[3]);
+    return new Float32Array(o);
+  };
+  const flat = (A, x, y, z, pad, up) => {
+    /* x along the span, y through it */
+    const t = up ? 0 : atX(A, x);
+    let i = t * WT;
+    if (up) {
+      /* a fin: find the height */
+      let a = 0;
+      while (a < WT && A[(a + 1) * 7 + 1] < x) a++;
+      const p = A[a * 7 + 1],
+        q = A[Math.min(WT, a + 1) * 7 + 1];
+      i = a + (q > p ? clamp((x - p) / (q - p), 0, 1) : 0);
+    }
+    const a = Math.min(WT - 1, i | 0) * 7,
+      f = i - Math.min(WT - 1, i | 0),
+      g = (k) => A[a + k] + (A[a + 7 + k] - A[a + k]) * f,
+      c = g(3);
+    return z > g(2) - pad && z < g(2) + c + pad && Math.abs(y - (up ? 0 : g(1))) < c * g(4) * 0.55 + pad;
+  };
+  const inT = (T, x, y, z, pad) => {
+    if (T.B) {
+      if (z > T.z0 - pad && z < T.z1 + pad) {
+        const c = (T.f[0](z) + T.f[1](z)) / 2;
+        bodyP(T, clamp(z, T.z0, T.z1), Math.atan2(x, y - c));
+        if (Math.hypot(x, y - c) < Math.hypot(X, Y - c) + pad) return 'hull';
+      }
+      for (const r of T.rot) if (Math.abs(y - r[1]) < 0.35 + pad && Math.hypot(x - r[0], z - r[2]) < r[3]) return 'rotor';
+      return null;
+    }
+    if (Math.abs(z) < T.L / 2 + pad) {
+      const zz = clamp(z, -T.L / 2, T.L / 2),
+        u = T.inv[clamp(Math.round(((zz + T.L / 2) / T.L) * 2000), 0, 2000)] * HT,
+        cy = T.ht[Math.min(HT, Math.round(u)) * 7];
+      if (Math.abs(x) < T.W * 0.5 + pad && Math.abs(y) < T.D) {
+        hullP(T, zz, Math.atan2(x, y - cy));
+        if (Math.hypot(x, y - cy) < Math.hypot(X, Y - cy) + pad) return 'hull';
+      }
+    }
+    const ax = Math.abs(x);
+    if (ax < T.span / 2 + pad && flat(T.W1, ax, y, z, pad)) return x < 0 ? 'wingL' : 'wingR';
+    for (let i = 0; i < T.eng.length; i++) {
+      const e = T.eng[i];
+      if (z > e[2] - pad && z < e[2] + e[3] + pad && Math.hypot(x - e[0], y - e[1]) < e[4] + pad) return 'eng';
+    }
+    if (ax < T.stab.at(-1)[0] + pad && flat(T.S1, ax, y, z, pad)) return 'stab';
+    if (ax < 1 && y > 0 && y < T.fin.at(-1)[1] + pad && flat(T.F1, y, x, z, pad, 1)) return 'fin';
+    return null;
+  };
+  /* the player's own aircraft, by the names of its parts */
+  const in7 = (x, y, z, pad) => {
+    const ax = Math.abs(x);
+    if (z > -33.5 - pad && z < 37 + pad) {
+      const k = z < -24 ? Math.sqrt(clamp((z + 34) / 10, 0, 1)) : z > 14 ? 1 - ((z - 14) / 24) * 0.85 : 1,
+        hi = (z < -8 ? 5.1 : mix(5.1, 3.4, ss(-8, 2, z))) * k,
+        lo = -3.7 * k + (z > 14 ? (z - 14) * 0.05 : 0);
+      if (ax < 3.25 * k + pad && y < hi + pad && y > lo - pad) return z < -9 ? 'fusF' : z < 14 ? 'fusM' : 'fusA';
+    }
+    if (ax < 32.9 + pad) {
+      const u = clamp((ax - 3) / 29.6, 0, 1),
+        c = mix(7.6, 2, Math.pow(u, 0.75)),
+        m = -1 + (ax - 3) * 0.63;
+      if (Math.abs(z - m) < c + pad && Math.abs(y - (-1.7 + ax * 0.095)) < mix(0.75, 0.2, u) + pad) return (ax > 17.4 ? 'wo' : 'wi') + (x < 0 ? 'L' : 'R');
+    }
+    for (const [n, ex, ey, ez] of E7) if (Math.abs(z - ez) < 3.4 + pad && Math.hypot(x - ex, y - ey) < 1.45 + pad) return n;
+    if (ax < 11.2 + pad && Math.abs(y - (1.5 + ax * 0.1)) < 0.5 + pad && Math.abs(z - (29.5 + ax * 0.68)) < mix(4.6, 1.6, clamp(ax / 11, 0, 1)) + pad) return 'st' + (x < 0 ? 'L' : 'R');
+    if (ax < 0.7 + pad && y > 2 && y < 13.4 + pad && Math.abs(z - (25.5 + (y - 3) * 0.85)) < mix(6, 2.4, clamp((y - 3) / 10, 0, 1)) + pad) return 'fin';
+    return null;
+  };
+  const E7 = [['e1', -21.2, -3.4, 0.5], ['e2', -11.9, -4.4, -6.8], ['e3', 11.9, -4.4, -6.8], ['e4', 21.2, -3.4, 0.5]];
+  /* its corners, taken from the same shape */
+  const C7 = (() => {
+    const o = [];
+    for (let z = -33; z <= 36; z += 2.6) {
+      const k = z < -24 ? Math.sqrt(clamp((z + 34) / 10, 0, 1)) : z > 14 ? 1 - ((z - 14) / 24) * 0.85 : 1;
+      o.push(0, (z < -8 ? 5 : 3.4) * k, z, 0, -3.6 * k, z, 3.2 * k, 0, z, -3.2 * k, 0, z, 2.3 * k, (z < -8 ? 3.4 : 2.4) * k, z, -2.3 * k, (z < -8 ? 3.4 : 2.4) * k, z);
+    }
+    for (const s of [-1, 1]) {
+      for (let x = 4; x < 33; x += 2.4) {
+        const u = (x - 3) / 29.6,
+          c = mix(7.6, 2, Math.pow(u, 0.75)) * 0.96,
+          m = -1 + (x - 3) * 0.63;
+        for (const q of [-1, 0, 1]) o.push(s * x, -1.7 + x * 0.095, m + q * c);
+      }
+      for (let x = 2; x < 11.2; x += 2.2) o.push(s * x, 1.5 + x * 0.1, 29.5 + x * 0.68 - 3.6, s * x, 1.5 + x * 0.1, 29.5 + x * 0.68 + 2.6);
+    }
+    for (let y = 4; y < 13.5; y += 1.8) o.push(0, y, 25.5 + (y - 3) * 0.85 - 4, 0, y, 25.5 + (y - 3) * 0.85 + 3.4);
+    for (const [, x, y, z] of E7) for (const q of [-3.2, 0, 3.2]) o.push(x, y + 1.4, z + q, x, y - 1.4, z + q, x + 1.4, y, z + q, x - 1.4, y, z + q);
+    return new Float32Array(o);
+  })();
+  const hitR = { p: V3(), a: '', b: '' };
+  const Qi = new THREE.Quaternion(),
+    Qj = new THREE.Quaternion();
+  /* did the player and this one touch during the last dt? Both moved: look at as many moments as it takes */
+  const meet = (T, x, y, z, vx, vy, vz, q, dt) => {
+    const rx = vx - S.vel.x,
+      ry = vy - S.vel.y,
+      rz = vz - S.vel.z,
+      n = clamp(Math.ceil((Math.sqrt(rx * rx + ry * ry + rz * rz) * dt) / 1.3), 1, 8);
+    T.cn ??= corners(T);
+    Qi.copy(S.q).invert();
+    Qj.copy(q).invert();
+    for (let k = n - 1; k >= 0; k--) {
+      const b = (k / n) * dt,
+        ox = x - S.pos.x - rx * b,
+        oy = y - S.pos.y - ry * b,
+        oz = z - S.pos.z - rz * b;
+      for (let i = 0; i < T.cn.length; i += 3) {
+        V0.set(T.cn[i], T.cn[i + 1], T.cn[i + 2]).applyQuaternion(q);
+        V0.x += ox;
+        V0.y += oy;
+        V0.z += oz;
+        if (V0.x * V0.x + V0.y * V0.y + V0.z * V0.z > 1700) continue;
+        V1.copy(V0).applyQuaternion(Qi);
+        const w = in7(V1.x, V1.y, V1.z, 0.1);
+        if (w) {
+          hitR.a = w;
+          hitR.p.copy(V0).add(S.pos);
+          hitR.b = inT(T, T.cn[i], T.cn[i + 1], T.cn[i + 2], 0.5) || 'hull';
+          return true;
+        }
+      }
+      for (let i = 0; i < C7.length; i += 3) {
+        V0.set(C7[i], C7[i + 1], C7[i + 2]).applyQuaternion(S.q);
+        V1.set(V0.x - ox, V0.y - oy, V0.z - oz).applyQuaternion(Qj);
+        if (Math.abs(V1.z) > T.L || Math.abs(V1.x) > (T.span || 22)) continue;
+        const w = inT(T, V1.x, V1.y, V1.z, 0.1);
+        if (w) {
+          hitR.b = w;
+          hitR.a = in7(C7[i], C7[i + 1], C7[i + 2], 0.5) || 'fusM';
+          hitR.p.copy(V0).add(S.pos);
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  Ft.meet = meet;
+  Ft.hitR = hitR;
+  /* ---------- it comes apart ---------- */
+  const burn = [] /* engines and torn wings that burn: o, piece, how long, size */,
+    mist = [];
+  const spark = (p, v, n, w) => {
+    for (let i = 0; i < n; i++)
+      Fx.emit?.({
+        p: V0.set(p.x + rn() * w, p.y + rn() * w, p.z + rn() * w),
+        v: V1.set(v.x + rn() * 60, v.y + rn() * 46, v.z + rn() * 60),
+        s: 0.05 + Math.random() * 0.07,
+        type: 2,
+        life: 0.4 + Math.random() * 1.1,
+        a: 1.5,
+        c: [1, 0.74, 0.4],
+        drag: 0.6,
+        streak: 0.02,
+      });
+  };
+  const fuel = (p, v, n, w) => {
+    for (let i = 0; i < n; i++)
+      Fx.emit?.({
+        p: V0.set(p.x + rn() * w, p.y + rn() * w * 0.5, p.z + rn() * w),
+        v: V1.set(v.x * 0.72 + rn() * 9, v.y * 0.5 + rn() * 6, v.z * 0.72 + rn() * 9),
+        s: 1.1 + Math.random() * 1.4,
+        gs: 7,
+        type: 0,
+        life: 0.9 + Math.random() * 1.1,
+        a: 0.2,
+        c: [0.8, 0.83, 0.86],
+        drag: 1.9,
+      });
+  };
+  /* the whole one goes out of the picture, the same in pieces takes its place and flies on */
+  const open = (b, T, lv, sd, gear, w) => {
+    const K = Ft.kit(T, 1),
+      o = Br.add(K, { x: b.x, y: b.y, z: b.z, q: b.q, paint: Ft.paint(T), lv, sd, tmp: 1 });
+    o.ac = b;
+    o.born = G.t;
+    if (gear < 0.5) for (let i = 0; i < K.n; i++) if (K.nm[i] === 'gear') Br.hide(o, i);
+    Br.free(o, V2.set(b.vx, b.vy, b.vz), w);
+    b.o = o;
+    return o;
+  };
+  /* p where, v the speed of what struck it, a which part of it: wingL, hull, eng, ... , e how hard (1 a wing tip, 3 head-on) */
+  const smash = (b, T, p, v, a, e) => {
+    if (b.o) return;
+    const air = !T.B,
+      o = open(b, T, b.lv, b.sd, b.ge ?? 1, V4_.set(b.pi * 0, 0, 0)),
+      own = V2.set(b.vx, b.vy, b.vz),
+      P = p.clone(),
+      U = v.clone(),
+      K = o.K;
+    /* what struck it does not stop at the skin: it ploughs on along the line they met on until its force is spent */
+    const dir = U.clone().sub(own),
+      rel = dir.length();
+    dir.divideScalar(rel || 1);
+    const deep = a === 'hull' ? e * (air ? 9 : 2) : e * 2.6,
+      r0 = clamp((air ? 1.3 : 0.7) + e * (air ? 0.75 : 0.3), 0.8, T.D * 0.62);
+    for (let s = 0, k = 0; s <= deep && k < 9; s += r0 * 1.5, k++) {
+      const f = 1 - s / (deep + 3);
+      Br.hit(o, P.clone().addScaledVector(dir, s), r0 * (0.7 + 0.45 * f), own.clone().addScaledVector(dir, rel * (0.25 + 0.6 * f)), 0.3 + e * 0.3 * f);
+    }
+    /* a wing that is struck folds at its root under its own lift */
+    if (a[0] === 'w' && e > 0.8 && Math.random() < 0.3 + e * 0.25) {
+      const s = a === 'wingL' ? -1 : 1,
+        q = Ft.wingP(T.W1, 0.12 + Math.random() * 0.14, 0.4, 0, s);
+      Br.tear(o, V3(...q).applyQuaternion(b.q).add(V3(b.x, b.y, b.z)), 1.2);
+    }
+    /* and it is thrown round: the blow acts far from its middle */
+    let main = null;
+    for (const c of Br.C) if (c.o === o && !c.dead && (!main || c.n > main.n)) main = c;
+    if (main) {
+      const c = main,
+        x = P.x - c.x,
+        y = P.y - c.y,
+        z = P.z - c.z,
+        k = Math.min(0.12, ((air ? 9e3 : 1.4e3) * e) / c.m) / (0.12 * c.R * c.R),
+        jx = U.x - own.x,
+        jy = U.y - own.y,
+        jz = U.z - own.z,
+        mx = air ? 1.1 : 3.5;
+      c.wx += clamp((y * jz - z * jy) * k, -mx, mx) + rn() * 0.12;
+      c.wy += clamp((z * jx - x * jz) * k, -mx, mx) + rn() * 0.12;
+      c.wz += clamp((x * jy - y * jx) * k, -mx, mx) + rn() * 0.5;
+      /* the frames are bent all along it: more of it opens in the next seconds */
+      c.hurt = air ? e * 0.16 : 0.05;
+      if (T.B) c.wy += (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random() * 1.8); /* nothing holds it against its own rotor any more */
+    }
+    spark(P, V3().copy(U).lerp(own, 0.5), 60, 3);
+    if (air) {
+      fuel(P, V3().copy(U).lerp(own, 0.6), a[0] === 'w' ? 26 : 9, 5);
+      mist.push({ o, i: near(o, P, a[0] === 'w' ? 'wing' : null), t: a[0] === 'w' ? 5 : 1.5 });
+    }
+    /* one engine or two catch fire, not the sky */
+    let n = 0;
+    for (let i = 0; i < K.n && n < 3; i++)
+      if (K.nm[i] === (T.B ? 'core' : 'fan') && Math.random() < (a === 'eng' ? 0.9 : 0.45)) {
+        burn.push({ o, i, t: 14 + Math.random() * 16, s: T.B ? 0.45 : clamp(T.D * 0.17, 0.4, 1.1) });
+        n++;
+      }
+    const c = G.cam.position;
+    Snd.at?.('impact', P, c, 1.1, 0.95);
+    Snd.at?.('crunch', P, c, 1.2, 0.8);
+    Snd.at?.('tear', P, c, 1.1, 0.7);
+    return o;
+  };
+  Ft.smash = smash;
+  const near = (o, p, nm) => {
+    let b = 0,
+      d = 1e9;
+    const K = o.K;
+    for (let i = 0; i < K.n; i++) {
+      if (nm && K.nm[i] !== nm) continue;
+      V0.set(K.c[i * 3], K.c[i * 3 + 1], K.c[i * 3 + 2]).applyQuaternion(o.ac.q);
+      const e = (V0.x + o.x - p.x) ** 2 + (V0.y + o.y - p.y) ** 2 + (V0.z + o.z - p.z) ** 2;
+      if (e < d) {
+        d = e;
+        b = i;
+      }
+    }
+    return b;
+  };
+  /* where a piece is now, and how fast: from its row in the table and the one before */
+  const where = (b, dt) => {
+    const D = b.o.D,
+      j = b.i * 8,
+      K = b.o.K;
+    if (D[j + 3] !== 1) return false;
+    Qi.set(D[j + 4], D[j + 5], D[j + 6], D[j + 7]);
+    V0.set(K.c[b.i * 3], K.c[b.i * 3 + 1], K.c[b.i * 3 + 2]).applyQuaternion(Qi);
+    const x = V0.x + D[j],
+      y = V0.y + D[j + 1],
+      z = V0.z + D[j + 2];
+    if (b.x !== undefined && dt > 0) {
+      const k = Math.min(1, dt * 12);
+      b.vx = mix(b.vx || 0, (x - b.x) / dt, k);
+      b.vy = mix(b.vy || 0, (y - b.y) / dt, k);
+      b.vz = mix(b.vz || 0, (z - b.z) / dt, k);
+    }
+    b.x = x;
+    b.y = y;
+    b.z = z;
+    return true;
+  };
+  const fires = (dt) => {
+    for (let k = burn.length; k--; ) {
+      const b = burn[k];
+      if ((b.t -= dt) < 0 || !where(b, dt) || !Br.L.includes(b.o) || b.y < -1) burn.splice(k, 1);
+      else if (Math.random() < dt * 9 && Math.hypot(b.vx || 0, b.vz || 0) > 20)
+        Fx.emit?.({ p: V0.set(b.x, b.y, b.z), v: V1.set((b.vx || 0) * 0.5, (b.vy || 0) * 0.5 + 1, (b.vz || 0) * 0.5), s: 0.9 * b.s, gs: 4, type: 0, life: 2.4, a: 0.4, c: [0.05, 0.047, 0.045], drag: 1 });
+    }
+    for (let k = mist.length; k--; ) {
+      const b = mist[k];
+      if ((b.t -= dt) < 0 || !where(b, dt)) mist.splice(k, 1);
+      else if (Math.random() < dt * 34) fuel(V4_.set(b.x, b.y, b.z), V2.set(b.vx || 0, b.vy || 0, b.vz || 0), 1, 2.5);
+    }
+  };
+  /* what the player loses: a wing for a wing, everything for a head-on */
+  const struck = (b, T, dt) => {
+    const p = hitR.p.clone(),
+      a = hitR.a,
+      rel = Math.hypot(S.vel.x - b.vx, S.vel.y - b.vy, S.vel.z - b.vz),
+      v = S.vel.clone(),
+      small = T.B || T.D < 3,
+      n = V3(b.vx, b.vy, b.vz).sub(S.vel).normalize(),
+      e = clamp(rel / 75, 0.3, 3) * (hitR.b === 'hull' && a[0] === 'f' ? 1.25 : 1);
+    S.shake = 1;
+    if (rel < 9) {
+      /* they rub along each other and part again */
+      if (a[0] === 'f') Jet.dent?.(V0.copy(p).sub(S.pos).applyQuaternion(Qi.copy(S.q).invert()), V3(0, p.y > S.pos.y ? -1 : 1, 0), 3, 0.6, 0.8);
+      spark(p, v, 14, 1);
+      Snd.at?.('crunch', p, G.cam.position, 0.8, 1.1);
+      const s = p.y > S.pos.y ? 1 : -1;
+      S.vel.y -= s * 2.5;
+      b.vs = (b.vs || 0) + s * 3;
+      b.y += s * 0.4;
+      return;
+    }
+    Ft.rec = { b, T, t: G.t, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, q: b.q.clone() };
+    smash(b, T, p, v, hitR.b, e);
+    if (a[0] === 'f' && a !== 'fin') {
+      if (small && rel < 160 && T.B) {
+        Jet.dent?.(V0.copy(p).sub(S.pos).applyQuaternion(Qi.copy(S.q).invert()), n, 3.6, 1.6, 0.9);
+        S.vel.multiplyScalar(0.97);
+        S.w.x += rn() * 0.1;
+        S.w.y += rn() * 0.12;
+      } else S.wreckNow(p, n, S.V * clamp(rel / 160, 0.3, 1), 'air');
+    } else {
+      S.lose(a, p, n, v);
+      /* a large one takes the inner wing as well, and the blow is felt all through */
+      const m = T.mass / (T.mass + 25e4);
+      S.vel.x += (b.vx - v.x) * m * 0.12;
+      S.vel.y += (b.vy - v.y) * m * 0.12;
+      S.vel.z += (b.vz - v.z) * m * 0.12;
+      if (a[0] === 'w') {
+        S.w.y += (a[2] === 'L' ? 1 : -1) * clamp(rel * 0.0012, 0.03, 0.35);
+        if (a[1] === 'i' && rel > 110 && hitR.b === 'hull') S.wreckNow(p, n, S.V * 0.5, 'air');
+      }
+    }
+  };
+  /* everybody who is close enough to matter */
+  Ft.plane = (dt) => {
+    if (!S.alive || S.wreck) return;
+    for (const p of Ft.L) {
+      if (p.w > 0 || p.o || !p.vis) continue;
+      const dx = p.x - S.pos.x,
+        dy = p.y - S.pos.y,
+        dz = p.z - S.pos.z,
+        d = dx * dx + dy * dy + dz * dz;
+      if (d < 9e5) Ft.kit(p.T); /* get its pieces ready */
+      if (d > 7000 || (Ft.re && Ft.re.b !== p)) continue;
+      if (meet(p.T, p.x, p.y, p.z, p.vx, p.vy, p.vz, p.q, dt)) {
+        struck(p, p.T, dt);
+        if (!S.alive) return;
+      }
+    }
+    for (const h of Ft.H) {
+      if (!h.on || h.fall || h.o) continue;
+      const d = (h.x - S.pos.x) ** 2 + (h.y - S.pos.y) ** 2 + (h.z - S.pos.z) ** 2;
+      if (d < 4e5) Ft.kit(h.T);
+      if (d > 3600 || (Ft.re && Ft.re.b !== h)) continue;
+      if (meet(h.T, h.x, h.y, h.z, h.vx, h.vy, h.vz, h.q, dt)) {
+        struck(h, h.T, dt);
+        if (h.o) {
+          h.fall = 0.01;
+          h.dead = 60;
+        }
+        if (!S.alive) return;
+      }
+    }
+  };
+  /* a helicopter that something else brought down */
+  Ft.down = (h, v) => {
+    if (h.fall || !h.on || h.o) return;
+    smash(h, h.T, V3(h.x + rn(), h.y + 0.6, h.z + rn()), V3(h.vx + v.x * 0.4, 4, h.vz + v.z * 0.4), 'hull', 1);
+    h.fall = 0.01;
+    h.dead = 60;
+  };
+  /* the last seconds once more: t seconds before they met, that one is whole again and on its way */
+  Ft.again = (t) => {
+    const r = Ft.rec;
+    Ft.re = null;
+    if (!r || Math.abs(r.t - (S.hitT ?? -99)) > 12) return;
+    const b = r.b;
+    if (b.o) Br.drop(b.o);
+    b.o = null;
+    b.w = b.fall = b.dead = 0;
+    b.on = b.vis = 1;
+    Ft.re = { b, r, t: t - ((S.hitT ?? r.t) - r.t) };
+  };
+  /* ================= every frame ================= */
+  const lamps = (p, d, nt, lit, tw) => {
+    const T = p.T,
+      q = p.q,
+      at = (x, y, z, c, i, s, k, ph) => {
+        V0.set(x, y, z).applyQuaternion(q);
+        lit(p.x + V0.x, p.y + V0.y, p.z + V0.z, c, i, s, k, ph);
+      };
+    if (T.B) {
+      at(0, T.gy + 0.7, 0.4, cR, 30, 0.8, 2, p.s);
+      if (nt > 0.25 && d < 3000) {
+        at(-T.W * 0.6, 0.6, T.L * 0.3, cR, 3, 0.4, 0, 0);
+        at(T.W * 0.6, 0.6, T.L * 0.3, cG, 3, 0.4, 0, 0);
+      }
+      return;
+    }
+    const w = T.wing[T.wing.length - 3],
+      top = T.k === 'jumbo' ? 3.4 : T.D * 0.52;
+    if (d < 14000) at(0, tw ? -T.D * 0.55 : top, 0, cR, 45, 1, 2, p.sd);
+    if (d < 5200) {
+      at(-w[0], w[1] + 0.1, w[2] + 0.4, cR, 8, 0.5, 0, 0);
+      at(w[0], w[1] + 0.1, w[2] + 0.4, cG, 8, 0.5, 0, 0);
+      at(-w[0], w[1] + 0.1, w[2] + 1, cW, 60, 0.9, 4, p.sd);
+      at(w[0], w[1] + 0.1, w[2] + 1, cW, 60, 0.9, 4, p.sd);
+    } else at(0, 0, -T.L * 0.1, cW, 70, 1.2, 4, p.sd);
+    /* landing lights shine forward: hardly anything of them from behind */
+    if (p.ge > 0.5 || p.y < 1100) {
+      const c = G.cam.position,
+        k = ((c.x - p.x) * Math.sin(p.h) - (c.z - p.z) * Math.cos(p.h)) / Math.max(d, 1),
+        i = (6 + 170 * Math.pow(clamp(k, 0, 1), 5)) * (p.ge > 0.5 ? 1 : 0.6);
+      if (k > 0) {
+        if (d < 3500) for (const s of [-1, 1]) at(s * T.D * 0.62, T.wing[1][1], T.wing[1][2] + 1, cW, i, 1.2, 0, 0);
+        else at(0, -1, -T.L * 0.2, cW, i * 1.6, 1.7, 0, 0);
+      }
+    }
+  };
+  const cR = [1, 0.05, 0.03],
+    cG = [0.05, 1, 0.25],
+    cW = [1, 0.95, 0.85];
+  Ft.pm = { count: 0, instanceMatrix: { array: new Float32Array(16 * (NA + 4)) } };
+  Ft.parked = [];
+  /* aircraft standing at the gates: [{ x, z, a (as in Pl.stands), t: type 0..4, lv: airline 0..5 }] */
+  Ft.park = (L) => {
+    Ft.parked = L.map((s, i) => {
+      const T = TY[s.t ?? i % 3];
+      return { T, x: s.x, y: (s.y ?? GY) - T.gy, z: s.z, lv: s.lv ?? i % 6, sd: (i * 0.29) % 1, q: new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), -(s.a || 0)) };
+    });
+  };
+  let t0 = 1;
+  Ft.step = (dt, lit = () => {}) => {
+    const c = G.cam.position,
+      nt = G.u.uNt.value;
+    Ft.clear();
+    let pn = 0;
+    const M = Ft.pm.instanceMatrix.array;
+    if (Ft.re) {
+      /* played again: straight to where they met */
+      const r = Ft.re,
+        b = r.b;
+      r.t -= dt;
+      if (!b.o) {
+        b.x = r.r.x - r.r.vx * r.t;
+        b.y = r.r.y - r.r.vy * r.t;
+        b.z = r.r.z - r.r.vz * r.t;
+        b.q.copy(r.r.q);
+        b.vx = r.r.vx;
+        b.vy = r.r.vy;
+        b.vz = r.r.vz;
+      }
+      if (r.t < -4) Ft.re = null;
+    }
+    for (const p of Ft.L) {
+      if (p.o) {
+        /* in pieces: tidy up when they lie still and nobody looks */
+        if (G.t - p.o.born > 75 && !seen(p.o.cx, p.o.cy, p.o.cz)) {
+          Br.drop(p.o);
+          p.o = null;
+          p.w = 5;
+        }
+        continue;
+      }
+      if (p.w > 0) {
+        p.w -= dt;
+        if (p.w <= 0) spawn(p, 0);
+        continue;
+      }
+      if (dt > 0 && !(Ft.re && Ft.re.b === p)) fly(p, dt);
+      if (p.w > 0) continue;
+      p.a = p.h;
+      p.k = p.m === 'dep' || p.m === 'line' ? 1 : 0;
+      p.u = p.s;
+      const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
+      if (pn < NA) {
+        M[pn * 16 + 12] = p.x;
+        M[pn * 16 + 13] = p.y;
+        M[pn++ * 16 + 14] = p.z;
+      }
+      if (d > 30000) continue;
+      Ft.show(p.T, d < 60 + p.T.L * 13, p.x, p.y, p.z, p.q, p.lv, p.sd, p.fl, p.ge, (G.t * (p.v < 5 ? 14 : 23) + p.i) % TAU);
+      if (p.T.props && d < 2500) discs(p.T, p.x, p.y, p.z, p.q, 1);
+      if (p.y < GY + 420 && d < 5000) shadow(p.T, p.x, p.y, p.z, p.q, City.cls(p.x, p.z) === 0 ? 0 : GY);
+      lamps(p, d, nt, lit, c.y < p.y);
+    }
+    Ft.pm.count = pn;
+    for (const p of Ft.parked) {
+      const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
+      if (d > 9000) continue;
+      Ft.show(p.T, d < 60 + p.T.L * 9, p.x, p.y, p.z, p.q, p.lv, p.sd, 0, 1, p.sd);
+      if (d < 3000) shadow(p.T, p.x, p.y, p.z, p.q, GY);
+    }
+    for (const h of Ft.H) {
+      if (h.o) {
+        h.dead -= dt;
+        if (h.dead < 0 && !seen(h.o.cx, h.o.cy, h.o.cz)) {
+          Br.drop(h.o);
+          h.o = null;
+          h.on = h.fall = 0;
+        }
+        continue;
+      }
+      if (!h.on) {
+        if (Math.random() < dt * 0.05) {
+          heliUp(h, 0, 0);
+          h.x = c.x + 3800;
+          h.z = c.z;
+          h.y = 300;
+        }
+        continue;
+      }
+      if (dt > 0 && !(Ft.re && Ft.re.b === h)) heli(h, dt);
+      if (!(Ft.re && Ft.re.b === h)) faceH(h);
+      const d = Math.hypot(h.x - c.x, h.y - c.y, h.z - c.z);
+      if (d > 8000) continue;
+      Ft.show(h.T, d < 420, h.x, h.y, h.z, h.q, h.lv, h.s, 0, 1, (G.t * 37 + h.i) % TAU);
+      if (d < 2600) discs(h.T, h.x, h.y, h.z, h.q, 1);
+      if (h.y < GY + 420 && d < 1800 && h.tp < GY + 6) shadow(h.T, h.x, h.y, h.z, h.q, GY);
+      lamps(h, d, nt, lit, 0);
+    }
+    Ft.flush();
+    if (burn.length || mist.length) fires(dt);
+    /* the pieces of what may be hit next, one type at a time */
+    if (jobs.size && dt > 0) Ft.kit(jobs.keys().next().value);
+    else if (dt > 0 && (t0 -= dt) < 0) {
+      t0 = 2;
+      for (const T of ALL) if (!T.kit) {
+        Ft.kit(T);
+        break;
+      }
+    }
+  };
+  Ft.reset = () => {
+    burn.length = mist.length = 0;
+    Ft.re = null;
+    for (const p of Ft.L) {
+      p.o = null;
+      spawn(p, 1);
+    }
+    for (const h of Ft.H) heliUp(h, (h.i / NH) * TAU + 1, mix(1500, 4200, h.s));
+  };
+  /* the flames sit on the engines wherever those have got to */
+  Fx.flSrc?.push(() => {
+    for (const b of burn)
+      if (b.x !== undefined) {
+        const k = Math.min(1, b.t * 0.25);
+        Fx.fire(b.x, b.y, b.z, b.s * 0.55, b.s * 2.4 * k, 0.5 + 0.5 * k, b.i * 0.37, (b.vx || 0) * 0.35, (b.vy || 0) * 0.35, (b.vz || 0) * 0.35);
+      }
+  });
+  /* striking the ground, the first heavy part sets fire to what fuel is left */
+  Ft.land = (k, p, v, o) => {
+    if (k !== 'land' || !o.ac || v < 34 || (o.blew || 0) > 1 || o.ac.T.B) return;
+    o.blew = (o.blew || 0) + 1;
+    if (City.cls(p.x, p.z) === 0) return;
+    Bl.boom?.(p.clone(), clamp(Math.cbrt(o.ac.T.mass) * 0.2, 5, 12), { v: V3() });
+  };
+  Lv.P = Ft.L;
+  Lv.H = Ft.H;
 }
