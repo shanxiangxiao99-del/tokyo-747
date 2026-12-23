@@ -14,11 +14,11 @@ const Kt = { lamp: new Float32Array(32) };
     return { c: [q.r, q.g, q.b], css: c, r, k, g, e };
   };
   const I = (Kt.I = {
-    br: Kt.ink('#75685b', 0.62, 0, 0.5, 1) /* the brown of every Boeing of that time */,
+    br: Kt.ink('#6c5d4e', 0.62, 0, 0.5, 1) /* the brown of every Boeing of that time */,
     bs: Kt.ink('#64584c', 0.66, 0, 0.5),
     bd: Kt.ink('#4c4238', 0.7, 0, 0.5),
     gap: Kt.ink('#0b0a09', 0.95),
-    iv: Kt.ink('#d8cdaf', 0.42) /* ivory knobs */,
+    iv: Kt.ink('#cdbf98', 0.44) /* ivory knobs */,
     bk: Kt.ink('#141416', 0.42),
     bm: Kt.ink('#1a1a1b', 0.72, 0, 0.4),
     cap: Kt.ink('#19191b', 0.3, 0, 0, 1),
@@ -355,7 +355,7 @@ const Kt = { lamp: new Float32Array(32) };
         y = rnd() * 512,
         r = 14 + rnd() * 90,
         w = rnd() < 0.5,
-        a = 0.03 + rnd() * 0.05;
+        a = 0.012 + rnd() * 0.022;
       for (const [dx, dy] of [
         [0, 0],
         [512, 0],
@@ -483,6 +483,7 @@ const Kt = { lamp: new Float32Array(32) };
     f(g);
     g.restore();
   };
+  const LP = {};
   /* ---------- a module: a plate with lettering, screwed on a panel, and what stands on it. All sizes in millimetres, x to the right, y down from its top left corner ---------- */
   class Mo {
     /* F: frame of the panel (its own x to the right, y up, z towards the crew), x,y: place of the module on it, d: thickness, z: how far its back is off the frame */
@@ -598,9 +599,9 @@ const Kt = { lamp: new Float32Array(32) };
     /* soft shade round something that stands on the plate; light comes from above */
     sh(x, y, r, k = 0.6, d = 0.22) {
       return this.dr((g) => {
-        const q = g.createRadialGradient(x, y + r * d, r * 0.72, x, y + r * d, r * 1.75);
-        q.addColorStop(0, `rgba(8,5,2,${k})`);
-        q.addColorStop(0.35, `rgba(8,5,2,${k * 0.5})`);
+        const q = g.createRadialGradient(x, y + r * d, r * 0.72, x, y + r * d, r * 1.62);
+        q.addColorStop(0, `rgba(8,5,2,${k * 0.92})`);
+        q.addColorStop(0.35, `rgba(8,5,2,${k * 0.4})`);
         q.addColorStop(1, 'rgba(8,5,2,0)');
         g.fillStyle = q;
         g.fillRect(x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.8);
@@ -831,14 +832,16 @@ const Kt = { lamp: new Float32Array(32) };
     }
     /* a lamp behind a mask: l is the number of the lamp */
     lit(x, y, w, h, l, f, o = {}) {
-      const p = new Pic(w, h, o.s ?? this.p.s / U);
-      Kt.clip(p, (g) => {
-        p.flood(o.css || '#0b0a0a', 0.4, 0);
-        f(g, w, h);
-      });
+      const p = (o.key && LP[o.key]) || new Pic(w, h, o.s ?? this.p.s / U);
+      if (!(o.key && LP[o.key]))
+        Kt.clip(p, (g) => {
+          p.flood(o.css || '#0b0a0a', 0.4, 0);
+          f(g, w, h);
+        });
+      if (o.key) LP[o.key] = p;
       const b = Kt.l;
       Kt.l = l;
-      Kt.quad(this.at(x, y), -w / 2000, -h / 2000, w / 2000, h / 2000, (o.z ?? 0.15) / 1000, { ...I.cap, c: [1, 1, 1], e: 0 }, p.uv());
+      Kt.quad(this.at(x, y), -w / 2000, -h / 2000, w / 2000, h / 2000, (o.z ?? 0.15) / 1000, { ...I.cap, c: [0.1, 0.1, 0.1], e: 0 }, p.uv());
       Kt.l = b;
       return p;
     }
@@ -1044,7 +1047,7 @@ float kn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(k
         s.fragmentShader
           .replace(
             '#include <map_fragment>',
-            `vec3 lv=vec3(0.);{vec2 g1=dFdx(vMapUv),g2=dFdy(vMapUv);if(vY.z>.5){lv=textureGrad(tM,vMapUv,g1,g2).rgb;diffuseColor.rgb=vec3(.012);}else diffuseColor*=textureGrad(map,vMapUv,g1,g2);}`,
+            `vec3 lv=vec3(0.);{vec2 g1=dFdx(vMapUv),g2=dFdy(vMapUv);if(vY.z>.5){lv=textureGrad(tM,vMapUv,g1,g2).rgb;diffuseColor.rgb=vec3(.012);}else diffuseColor*=textureGrad(map,vMapUv,g1,g2);}vec3 lc=diffuseColor.rgb;`,
           )
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vX.x;')
           .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vX.y;')
@@ -1058,7 +1061,7 @@ if(vY.y>.01){vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition);float fp=max(len
           )
           .replace(
             '#include <emissivemap_fragment>',
-            `{float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));totalEmissiveRadiance+=diffuseColor.rgb*(vec3(1.,.83,.6)*uK*vX.z*smoothstep(.3,.6,lm)+vY.x)+lv*uG;}`,
+            `{float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1));totalEmissiveRadiance+=diffuseColor.rgb*(vec3(1.,.83,.6)*uK*vX.z*smoothstep(.3,.6,lm))+lc*vY.x+lv*uG;}`,
           );
     };
     m.customProgramCacheKey = () => 'kit';

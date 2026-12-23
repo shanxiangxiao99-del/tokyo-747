@@ -53,11 +53,11 @@
     C[key] = m.sq(x, y, w, h, f, { like: C[key], rim: 1.2, s: 4, sh: 2 });
     if (o.g) m.guard(x, y, w + 2.6, h + 2.6, o.g === 2 ? { ink: I.red, hinge: I.red } : {});
     if (o.lamp)
-      m.lit(x, y + h * 0.23, w * 0.66, 3.8, o.lamp, (g, a, b) => word(g, o.lt || 'OFF', a / 2, b / 2, 2.7, { c: AM, k: 0.86 }), { z: 4.9, s: 5 });
+      m.lit(x, y + h * 0.23, w * 0.66, 3.8, o.lamp, (g, a, b) => word(g, o.lt || 'OFF', a / 2, b / 2, 2.7, { c: AM, k: 0.86 }), { z: 4.9, s: 5, key: 'l' + (o.lt || 'OFF') });
   };
   const small = (m, x, y, w, h, key, f, lamp, lt) => {
     C[key] = m.sq(x, y, w, h, f, { like: C[key], rim: 0.9, s: 4, sh: 2, d: 2 });
-    if (lamp) m.lit(x, y, w * 0.74, 3.6, lamp, (g, a, b) => word(g, lt, a / 2, b / 2, 2.4, { c: AM, k: 0.84 }), { z: 3.5, s: 5 });
+    if (lamp) m.lit(x, y, w * 0.74, 3.6, lamp, (g, a, b) => word(g, lt, a / 2, b / 2, 2.4, { c: AM, k: 0.84 }), { z: 3.5, s: 5, key: 's' + lt });
   };
   const dzs = (m) => m.dz([[6, 7], [m.w - 6, 7], [6, m.h - 7], [m.w - 6, m.h - 7]]);
   const num = (m, x, y, n) => m.ring(x, y, 2.7, 0.5).t(n, x, y, 2.9);

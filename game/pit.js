@@ -39,8 +39,8 @@ const Pit = {};
     Pd.live0();
     const { at, ink } = Kt,
       I = Kt.I,
-      FR = ink('#756b60', 0.6, 0, 0.5) /* window frames */,
-      G1 = ink('#a3988a', 0.82, 0, 0.7) /* lining */,
+      FR = ink('#665b50', 0.6, 0, 0.5) /* window frames */,
+      G1 = ink('#a89e90', 0.82, 0, 0.7) /* lining */,
       G2 = ink('#6a5f54', 0.7, 0, 0.5),
       RU = ink('#0d0e0f', 0.5),
       KN = ink('#232426', 0.5),
@@ -249,6 +249,7 @@ const Pit = {};
       return m;
     });
     Pd.glare(R);
+    Pd.aux(R);
     Pd.stand(R);
     Pd.over(R);
     const bone = (o, f) => {
@@ -507,8 +508,8 @@ const Pit = {};
       b = (G.t * 2.6) % 1 < 0.58 ? 1 : 0.06,
       on = (1.5 - 0.5 * nt) * e * lu,
       md = Pit.modes(D);
-    L[1] = al > 2 ? b * 2.2 * e * lu : 0.02 * e * lu * nt;
-    L[2] = al > 1 ? b * 2.2 * e * lu : 0.02 * e * lu * nt;
+    L[1] = al > 2 ? b * 2.2 * e * lu : 0;
+    L[2] = al > 1 ? b * 2.2 * e * lu : 0;
     L[3] = md.roll === 'LNAV' ? on : 0;
     L[4] = md.pitch === 'VNAV ALT' ? on : 0;
     L[5] = md.pitch === 'FLCH SPD' ? on : 0;

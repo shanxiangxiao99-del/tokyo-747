@@ -783,12 +783,56 @@ const Pd = { S: [] };
         g.fillStyle = '#3a0905';
         g.fillRect(0, 0, w, h);
         word(g, 'WARNING', w / 2, h / 2, 5.4, { c: '#ff3a26', w: 17, k: 0.92 });
-      }, { z: 3.4, s: 5 });
+      }, { z: 3.4, s: 5, key: 'war' });
       m.lit(26, 34.2, 38, 17, 2, (g, w, h) => {
         g.fillStyle = '#3d2504';
         g.fillRect(0, 0, w, h);
         word(g, 'CAUTION', w / 2, h / 2, 5.4, { c: '#ffb02e', w: 17, k: 0.92 });
-      }, { z: 3.4, s: 5 });
+      }, { z: 3.4, s: 5, key: 'cau' });
+    }
+  };
+  /* the corner beside each pilot: a slanting panel under the end of the glareshield with his air, heaters and lamps */
+  Pd.aux = (R) => {
+    const BR = Kt.ink('#5d5044', 0.66, 0, 0.5);
+    for (const s of [-1, 1]) {
+      const W = (dx, y, z) => [X + s * dx, y, z],
+        Q = (a, b, c, d, k) =>
+          Kt.sheet((u, v) => {
+            if (s < 0) u = 1 - u;
+            return [0, 1, 2].map((j) => mix(mix(a[j], b[j], u), mix(d[j], c[j], u), v));
+          }, 10, 8, k);
+      /* a b below, d c above; from the main panel outwards */
+      Q(W(0.936, -0.63, -0.872), W(1.36, -0.6, -0.585), W(1.36, -0.4, -0.61), W(0.936, -0.34, -0.935), BR);
+      Q(W(0.936, -1.36, -0.872), W(1.03, -1.36, -0.8), W(1.03, -0.6, -0.8), W(0.936, -0.6, -0.872), BR);
+      const F = at(X + s * 1.148, -0.515, -0.738, 0, s * -0.595, 0).multiply(at(0, 0, 0, -0.13));
+      const m = new Mo(F, -128, -62, 256, 118, { s: 2.4, d: 3, like: Pd.axL });
+      Pd.axL ||= m;
+      m.dz([[8, 8], [248, 8], [8, 110], [248, 110]]);
+      m.t('WSHLD AIR', 34, 22, 2.8).t('ON', 34, 31, 2.5).tog(34, 45, 'd', { r: 7 }).t('OFF', 34, 59, 2.5);
+      for (const [x, t] of [
+        [84, 'SHOULDER HEATER'],
+        [140, 'FOOT HEATER'],
+      ]) {
+        m.t(t, x, 22, 2.6);
+        dial(m, x, 48, 21, [[-45, 'LO'], [0, 'OFF'], [45, 'HI']], 2.6);
+        m.sel(x, 48, 0, 21);
+      }
+      m.t('PANEL FLOOD', 84, 74, 2.5).rd(84, 93, 17, { a: 80, two: 0.6 });
+      m.t('MAP', 140, 74, 2.5).rd(140, 93, 17, { a: -20 });
+      m.t('OXYGEN', 34, 74, 2.5);
+      m.fill(22, 80, 24, 24, '#2a231d', 12);
+      Kt.turn(m.at(34, 92), [[0.0125, 0], [0.0125, 0.002], [0.0108, 0.003], [0.0104, 0.0006], [0, 0.0006]], 26, I.st);
+      Kt.quad(m.at(34, 92), -0.007, -0.0014, 0.007, 0.0014, 0.001, Kt.ink('#e7c52c', 0.5));
+      /* an air outlet: a ball in a ring */
+      {
+        const M = m.at(207, 60);
+        m.sh(207, 60, 30, 0.6);
+        Kt.turn(M, [[0.031, 0], [0.031, 0.004], [0.0285, 0.0075], [0.0245, 0.006]], 34, I.bk);
+        Kt.put(new THREE.SphereGeometry(0.0245, 26, 14, 0, TAU, 0, 1.35).rotateX(Math.PI / 2), I.bm, M.clone().multiply(at(0, 0, -0.006)));
+        const V = M.clone().multiply(at(0, 0, -0.006, -0.35, 0.3));
+        for (let i = -2; i < 3; i++) Kt.put(new THREE.BoxGeometry(0.021 - Math.abs(i) * 0.0025, 0.0011, 0.004), I.gap, V.clone().multiply(at(0, i * 0.0042, 0.0245)));
+        Kt.turn(V, [[0.0125, 0.0232], [0.0122, 0.0262], [0.0108, 0.0262], [0.0106, 0.0232]], 24, I.bk);
+      }
     }
   };
   /* what one pilot's screens show: 156 x 99 */
@@ -845,7 +889,7 @@ const Pd = { S: [] };
           g.arc((i + 0.5 + (j & 1) * 0.5) * (w / 12.5), (j + 0.5) * (H / 4), 0.42, 0, TAU);
           g.fill();
         }
-      }, { z: 6.5, s: 6 });
+      }, { z: 6.5, s: 6, key: 'bar' });
     };
     const wn = (a, b, w, s, k) => {
       m.t(s, a, b - 13.5, 3.8);
