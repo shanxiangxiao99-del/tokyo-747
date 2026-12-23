@@ -727,6 +727,7 @@ const Sh = { k: {}, L: [] };
     b.gy = 0;
     b.el = 0;
     b.own = o.park || 0;
+    b.on = null;
     if (o.park) {
       b.a = o.ax || 0;
       b.b = o.turn || 0;
@@ -856,7 +857,7 @@ const Sh = { k: {}, L: [] };
   };
   Sh.hot = [];
   /* what a thing at rest lies on, and the buildings that lost something in this picture */
-  const held = (b) => !!(Bd.where(b.x, b.gy - 0.2, b.z) || City.hit(b.x, b.gy - 0.2, b.z)) || Bd.pile(b.x, b.z) > b.gy - 1.2;
+  const held = (b) => (b.on && !b.on.st[b.oi]) || !!(Bd.where(b.x, b.gy - 0.2, b.z) || City.hit(b.x, b.gy - 0.2, b.z)) || Bd.pile(b.x, b.z) > b.gy - 1.2;
   let wk = null;
   const near = (b) => {
     for (const B of wk) if (Math.abs(b.x - B.x) < B.wr && Math.abs(b.z - B.z) < B.wr) return !0;
@@ -922,6 +923,7 @@ const Sh = { k: {}, L: [] };
           if (b.el && b.z0 === 2 && ((i + fr) & (wk && near(b) ? 3 : 15)) === 0 && !held(b)) {
             b.z0 = b.el = 0;
             b.t = 0;
+            b.on = null;
             b.fl = -99;
             b.vx = rn() * 1.6;
             b.vy = -0.4;
@@ -999,11 +1001,25 @@ const Sh = { k: {}, L: [] };
                 b.vx *= -0.25;
                 b.vz *= -0.25;
               }
-            } else if (Vs.nb && Br.at(b.x, b.y, b.z)) {
-              b.x = ox;
-              b.z = oz;
-              b.vx *= -0.25;
-              b.vz *= -0.25;
+            } else if (Vs.nb) {
+              let q = Br.at(b.x, b.y, b.z);
+              /* it may have gone through since the last look */
+              for (let e = 3; !q && e < 8 && b.vy < -2; e += 3) if ((q = Br.at(b.x, b.y - b.vy * dt * e, b.z))) b.y -= b.vy * dt * e;
+              if (q && q.ny > 0.7 && b.vy <= 0 && b.y > GY + 2) {
+                /* it stays on this floor as long as the floor does */
+                g = rf = b.y - K.r * Math.min(b.s, 1.6) + 0.02;
+                b.on = q.o;
+                b.oi = q.i;
+                b.vx *= 0.4;
+                b.vz *= 0.4;
+                b.vy = 0;
+                b.t = 10;
+              } else if (q) {
+                b.x = ox;
+                b.z = oz;
+                b.vx *= -0.25;
+                b.vz *= -0.25;
+              }
             }
           }
           if (g === GY) g = b.g0 ?? GY;

@@ -1348,6 +1348,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
       o.air = 0;
       if (!o.hit) continue;
       o.hit = o.chk = o.ext = o.bay = 0;
+      o.hz = null;
       o.st.fill(0);
       o.ow.fill(0);
       o.bh.fill(1);
@@ -3005,6 +3006,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
       iy = sp > 0.1 ? vy / sp : 0,
       iz = sp > 0.1 ? vz / sp : 0;
     lastM = M * s ** 3;
+    /* a wide house: only what stands near a blow is asked whether it still holds */
+    if (K.o.span && !c && nT) {
+      o.hz ??= [];
+      if (o.hz.length < 240) o.hz.push(X, Z);
+    }
     for (let t = 0; t < nT; t++) {
       /* rods, pipes and splinters stick out of what is left all round */
       const i = ids[t];
@@ -3174,8 +3180,36 @@ const Br = { L: [], C: [], n: 0, ev: null },
       loose(o, i, D[j], D[j + 1], D[j + 2], D[j + 4], D[j + 5], D[j + 6], D[j + 7], v.x * 0.3 + rn() * 4, Math.abs(v.y) * 0.2 + Math.random() * 5, v.z * 0.3 + rn() * 4, 3);
       t++;
     }
-    if (o.K.o.span) o.bay = Math.min(9, (o.bay || 0) + t * 0.09);
+    if (o.K.o.span) o.bay = Math.min(4, (o.bay || 0) + t * 0.05);
     return t;
+  };
+  const unjoin = (o, i) => {
+    const { as, al, ba, bb } = o.K;
+    for (let q = as[i]; q < as[i + 1]; q++) {
+      const e = al[q];
+      if (o.bh[e] <= 0) continue;
+      o.bh[e] = 0;
+      o.hu[ba[e] ^ bb[e] ^ i] = 1;
+    }
+    o.hit = 1;
+    o.chk = Math.max(o.chk, 1);
+  };
+  /* piece i of a thing that stands bursts where it is: n chunks go the way (ux, uy, uz) at sp m/s */
+  Br.shatter = (o, i, ux, uy, uz, sp, n, cone = 0.6, big = 1) => {
+    if (o.st[i] || o.air) return 0;
+    unjoin(o, i);
+    /* a part of it only drops where it was */
+    if (n > 20) Bu.chips(o, i, (n *= 0.62) * 0.6, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, ux, uy * 0.3, uz, Math.min(sp, 5), 1, 0, 0, 0, big);
+    Bu.chips(o, i, n, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, ux, uy, uz, sp, cone, 0, 0, 0, big);
+    gone(o, i);
+    return 1;
+  };
+  /* or it is thrown out whole, w: how fast it tumbles */
+  Br.fling = (o, i, vx, vy, vz, w = 2) => {
+    if (o.st[i] || o.air) return 0;
+    unjoin(o, i);
+    loose(o, i, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, vx, vy, vz, w);
+    return 1;
   };
   /* the aircraft goes on through it: one blow after the other along its way, each a little later and weaker, until it is spent or out */
   Br.bore = (o, p, v, r, M) => {
@@ -3333,6 +3367,14 @@ const Br = { L: [], C: [], n: 0, ev: null },
     o.jm = 0;
     if (!K.fixed) return cut;
     /* and is what holds still enough? */
+    let s0 = null;
+    if (K.o.span) {
+      if (!K.sg0) {
+        sweep(K, new Uint8Array(n), new Float32Array(K.nb).fill(1));
+        K.sg0 = sg.slice(0, n);
+      }
+      s0 = K.sg0;
+    }
     const no = sweep(K, o.st, o.bh);
     let b = -1,
       /* a frame of many bays finds other ways for its load */
@@ -3340,6 +3382,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
     for (let k = 0; k < no; k++) {
       const i = ord[k];
       if (!fix[i] && sg[i] > u) {
+        /* what looked overloaded while the house was whole is only drawn that way; far from the blows nothing gives */
+        if (s0 && (sg[i] < s0[i] * 1.7 + 1 || !close(o, K.c[i * 3], K.c[i * 3 + 2]))) continue;
         u = sg[i];
         b = i;
       }
@@ -3355,6 +3399,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
       cut++;
     }
     return cut;
+  };
+  const close = (o, x, z) => {
+    const L = o.hz;
+    if (L) for (let k = 0; k < L.length; k += 2) if ((L[k] - x) ** 2 + (L[k + 1] - z) ** 2 < 400) return true;
+    return false;
   };
   /* the part beyond piece b is too heavy for the joints it has left: they open on the far side and it leans over the near edge */
   const give = (o, b, u) => {

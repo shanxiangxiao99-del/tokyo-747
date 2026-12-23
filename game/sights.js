@@ -1177,7 +1177,8 @@ const Vs = {};
     for (const k in Vs.M) {
       const q = Vs.P0[k],
         f = FL[k] || FL.arch;
-      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, lod: k === 'liberty' ? 1300 : 900, lit: k.startsWith('mall') ? 0.25 : 0, span: k.startsWith('mall') ? 13 : 0 }), {
+      const big = k.startsWith('mall') ? { lit: 0.25, span: 13, spill: Ml.spill, burst: Ml.burst } : {};
+      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, lod: k === 'liberty' ? 1300 : 900, ...big }), {
         x: q[0],
         y: q[3],
         z: q[1],
@@ -1253,6 +1254,7 @@ const Vs = {};
             } else if (H) {
               /* it goes on through the building, whatever becomes of the aircraft */
               Br.bore(o, pt, S.vel, 4.6, 2.4e5);
+              o.K.o.burst?.(o, pt, S.vel);
               S.wreckNow(pt, nr, S.V, 'bld');
               return;
             } else {

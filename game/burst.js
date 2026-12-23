@@ -90,6 +90,8 @@ const Bu = { n: 0, live: 0 };
     RUST = [0.17, 0.085, 0.05];
   Bu.chips = (o, i, n, X, Y, Z, a, b, c, d, ux, uy, uz, sp, cone = 0.35, bx = 0, by = 0, bz = 0, big = 1) => {
     const K = o.K;
+    /* what stood in it or hung from it flies out too (the goods of a shop) */
+    K.o.spill?.(o, i, X, Y, Z, a, b, c, d, ux, uy, uz, sp);
     if (!at || !K.ts) return 0;
     n = Math.min(n * (LV ? 1 : 0.25), bud) | 0;
     if (n < 1) return 0;
@@ -595,7 +597,9 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
         z = z0 + vz * dt;
       A0[j + 3] += WW[k] * dt;
       if (((k + fr) & 3) === 0 && TT[k] > 0.05 && (sp > 3 || y > FL[k] + 2)) {
-        const h = Br.at(x, y, z);
+        let h = Br.at(x, y, z),
+          yb = y0;
+        if (!h && vy < -4 && (h = Br.at(x, y - vy * dt * 2, z))) yb = y - vy * dt * 2;
         if (h) {
           const vn = vx * h.nx + vy * h.ny + vz * h.nz;
           /* a hole has loose edges: some slip through */
@@ -605,7 +609,7 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
             vy = (vy - e * h.ny) * 0.7;
             vz = (vz - e * h.nz) * 0.7;
             x = x0;
-            y = y0;
+            y = yb;
             z = z0;
             WW[k] *= 0.6;
             if (sp < 2.5 && h.ny > 0.7) {
