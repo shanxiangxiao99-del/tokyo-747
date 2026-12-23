@@ -286,10 +286,10 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
      // Stronger extinction through dense cores, skylight in the shade.
      float bs=exp(-od*1.75)*.82+exp(-od*.38)*.21;
      vec3 scatter=uAmb*vec3(.82,.94,1.12)*mix(.095,.44,h)+uSide*.12;
-     vec3 S=uSunC*bs*ph*pw*(1.94+.42*h)+scatter;
+     vec3 S=uSunC*bs*ph*pw*(1.94+.42*h)+scatter+uNt*uNt*vec3(.0145,.0096,.0058)*mix(1.,.16,smoothstep(0.,.55,h));
 #else
      float bs=exp(-od)*.72+exp(-od*.22)*.3;
-     vec3 S=uSunC*bs*ph*pw*2.6+(uAmb*mix(.16,.42,h)+uSide*.17);
+     vec3 S=uSunC*bs*ph*pw*2.6+(uAmb*mix(.16,.42,h)+uSide*.17)+uNt*uNt*vec3(.0145,.0096,.0058)*mix(1.,.16,smoothstep(0.,.55,h));
 #endif
      float ex=d*.011*dt;float a=1.-exp(-ex);c+=Tc*a*S*.92;dm+=t*a*Tc;wm+=a*Tc;Tc*=1.-a;if(Tc<.015)break;}t+=dt*(d>.003?.6:1.);}
   if(wm>.001){float al=1.-Tc;vec3 p=ro+rd*(dm/wm);float fd=smoothstep(56000.,26000.,dm/wm);c=aerial(c/al,ro,p)*al*fd;Tc=mix(1.,Tc,fd);C+=T*c;T*=Tc;}}
@@ -408,6 +408,10 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
  if(dp<30.){vec3 sb=mix(vec3(.5,.43,.3),vec3(.1,.1,.085),cl)*(.85+.3*fb(p.xz*.05));vec3 wt=exp(-dp*vec3(.52,.13,.105)*1.6);vec3 li=(uSunC*max(uSun.y,0.)*sv+uAmb)/PI;vec3 sh=sb*li*wt+vec3(.012,.085,.078)*li*(1.-wt.b);body=mix(sh,body,smoothstep(2.,20.,dp));}
  vec3 c=mix(body,ref,Fr)+uSunC*sv*min(gl,60.)*(.02+.98*pow(1.-max(dot(H,uSun),0.),5.))*.8;
  float wc=smoothstep(.7,.9,fb(p.xz*vec2(.05,.028)+uT*.05))*smoothstep(700.,90.,tw)*.2*gust*smoothstep(.5,.9,vn(p.xz*vec2(.9,1.9)+uT*.5)*.5+vn(p.xz*3.7-uT*.3)*.5);c=mix(c,vec3(.62)/PI*(uSunC*max(uSun.y,.05)*sv+uAmb),clamp(foam+wc,0.,.85));
+ if(uNt>.3&&tw<14000.){vec2 az=normalize(rd.xz),q1=(vec2(vn(p.xz*.21+uT*.35),vn(p.xz*.21+uT*.35+31.))-.5)*(1.-smoothstep(300.,2200.,tw));float e0=max(-rd.y,.004),sg=s2*3.+.0011;vec3 sk=vec3(0.);
+  for(int i=uZ;i<STK;i++){float f=(float(i)+.5)/float(STK),el=.004+.26*f*f,de=.52*f/float(STK);vec2 a2=normalize(az+s*.55+q1*.12+vec2(-az.y,az.x)*(f-.5)*.004);vec3 rr=normalize(vec3(a2.x,el,a2.y));vec4 k=uVP*vec4(p+rr*5200.,1.);if(k.w<=0.)continue;vec2 u=k.xy/k.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;
+   float zz=TZ(u).r;if(zz>=FAR)continue;vec3 y=wpos(u,zz);if(y.y<3.||dot(y.xz-p.xz,a2)<20.)continue;float m=(el-e0)*.5+q1.x*.03;float fr=.02+.98*pow(1.-clamp((el+e0)*.5,0.,1.),5.);float eg=smoothstep(0.,.05,min(min(u.x,1.-u.x),1.-u.y));sk+=max(TA(u).rgb-.0016,vec3(0.))*exp(-m*m/(2.*sg))/sqrt(6.2832*sg)*de*.5*fr*eg;}
+  c+=min(sk,vec3(4.))*smoothstep(.3,.8,uNt);}
  vec3 dl=vec3(0.);for(int i=uZ;i<4;i++){vec3 d=uL[i].xyz-p;float r=dot(d,d);if(r>4e7)continue;vec3 l=d*inversesqrt(r);vec3 h=normalize(l-rd);vec2 g=h.xz/max(h.y,.05)+s;dl+=uLc[i]/(r+uL[i].w*uL[i].w)*(.03+.2*exp(-dot(g,g)/(6.*s2+.01)));}
  return aerial(c+dl,ro,p);}
 vec3 heaven(vec3 ro,vec3 rd){vec3 c=skyL(rd);float m=dot(rd,uSun);float sd=smoothstep(.999962,.999977,m);
@@ -420,7 +424,7 @@ void main(){float z=TZ(vUv).r;vec4 A=TA(vUv);vec3 ro=uCam,w=wpos(vUv,z);float D=
  vec2 ts=vec2(textureSize(tC,0)),g=vUv*ts-.5,f=fract(g);g=floor(g);vec4 k=vec4(0.);float ws=0.;float l0=sk?1e6:min(L,1e6);for(int i=uZ;i<4;i++){vec2 o=vec2(i&1,i>>1),u=(g+o+.5)/ts;float zi=TZ(u).r,li=zi>=FAR?1e6:lz(zi);float q=(o.x>.5?f.x:1.-f.x)*(o.y>.5?f.y:1.-f.y)+.02;q/=.015+min(abs(li-l0)/min(li,l0),4.);k+=TC(u)*q;ws+=q;}k/=ws;
  c=c*k.a+k.rgb;gl_FragColor=vec4(clamp(c,0.,6e3),sk||L>uNear?1.:0.);}`,
       F,
-      { g: !0, d: { SSR: G.level > 1 ? 40 : G.level ? 26 : 14, TRC: G.level > 1 ? 44 : G.level ? 28 : 10,
+      { g: !0, d: { STK: G.level > 1 ? 14 : G.level ? 9 : 5, SSR: G.level > 1 ? 40 : G.level ? 26 : 14, TRC: G.level > 1 ? 44 : G.level ? 28 : 10,
         ...(G.enhanced ? { TK_ATMOSPHERE: 1 } : {}) } },
     );
   /* ---------- bloom and grade ---------- */

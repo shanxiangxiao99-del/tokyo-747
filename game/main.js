@@ -374,6 +374,7 @@
   S.gta = G.load('tk-gta', '1') === '1';
   S.real = !S.gta;
   let skyI = clamp(+G.load('tk-sky', 0) | 0, 0, 5);
+  const night = { k: 1, g: 0, m: null };
   {
     const s0 = G.setSky;
     G.setSky = (i) => {
@@ -3722,6 +3723,29 @@
     hemi.color.setRGB(...u.uAmb.value.toArray());
     hemi.groundColor.setRGB(...u.uSide.value.toArray()).multiplyScalar(0.7);
     hemi.intensity = 0.5;
+    {
+      /* a white aircraft must not shine by itself at night: less sky in its paint, but the streets light its belly */
+      const nt = u.uNt.value,
+        k = mix(1, 0.3, ss(0.5, 1, nt)),
+        p = sun.target.position;
+      night.g += ((nt > 0.5 && City.cls(p.x, p.z) > 0 ? 1 : 0.15) * Math.exp(-Math.max(p.y - 40, 0) / 240) - night.g) * Math.min(1, rdt * 1.5);
+      hemi.groundColor.r += 0.085 * nt * nt * night.g;
+      hemi.groundColor.g += 0.056 * nt * nt * night.g;
+      hemi.groundColor.b += 0.03 * nt * nt * night.g;
+      sun.intensity = mix(1, 0.7, ss(0.5, 1, nt));
+      if (Math.abs(k - night.k) > 0.004) {
+        night.k = k;
+        night.m ??= (() => {
+          const s = new Set();
+          scene.traverse((o) => {
+            for (const m of o.material ? [].concat(o.material) : []) if (m.isMeshStandardMaterial) s.add(m);
+          });
+          for (const m of s) m.userData.e0 = m.envMapIntensity;
+          return [...s];
+        })();
+        for (const m of night.m) m.envMapIntensity = m.userData.e0 * k;
+      }
+    }
     // Keep the warmed Three.js shader variant across weather transitions.
     // With zero sunlight there is no need to redraw the shadow map.
     const directSun = u.uSunC.value.y > 1e-5;
