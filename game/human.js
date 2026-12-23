@@ -4,9 +4,14 @@ const Hm = { D: {}, P: {} };
   const Y1 = V3(0, 1, 0);
   /* ---------- packs ---------- */
   Hm.load = (n) =>
-    (Hm.P[n] ??= fetch(n + '.bin')
-      .then((r) => r.arrayBuffer())
-      .then((b) => {
+    (Hm.P[n] ??= fetch(n + '.json')
+      .then((r) => r.json())
+      .then((j) => {
+        /* the numbers travel as text: some web hosts hand out nothing but text and pictures */
+        const x = atob(j.d),
+          a = new Uint8Array(x.length);
+        for (let i = 0; i < a.length; i++) a[i] = x.charCodeAt(i);
+        const b = a.buffer;
         const l = new DataView(b).getUint32(4, !0),
           h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, l)));
         h.b = b;

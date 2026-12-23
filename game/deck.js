@@ -559,6 +559,15 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
     A.fo.quaternion.setFromUnitVectors(Y1, t3.copy(wr).sub(t2).normalize());
     A.fo.scale.set(1, k, 1);
   };
+  /* the two bodies come from files; without them the simple ones take over */
+  Dk.load = async () => {
+    try {
+      const [, t] = await Promise.all([Hm.load('crew'), new THREE.TextureLoader().loadAsync('crew.jpg')]);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      Dk.map = t;
+    } catch {}
+  };
   /* ---------- making it ---------- */
   Dk.make = (K) => {
     const { m, R, leather, panel, canvas } = K,
@@ -586,8 +595,16 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
       U.uWn.value.push(V4(0, 1, 0, 0));
     }
     furnish(K, M, panel, canvas, m);
-    Dk.C = [crew(0, 1, 4, M), crew(X * 2, 0, 3, M)];
-    Dk.C[0].up = 0;
+    if (typeof Hm !== 'undefined' && Hm.D.crew && Dk.map) {
+      const cloth = new THREE.MeshStandardMaterial({ map: Dk.map, roughness: 0.92, side: THREE.DoubleSide }),
+        vinyl = new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.42 }),
+        mk = (x, me, bars) => {
+          const h = new Hm.Crew(R, { bars, head: !me, cloth, vinyl });
+          h.g.position.x = x;
+          return { x, me, hm: h, sw: V3(), sv: V3(), hy: 0, hp: 0, b: 0, br: 0, lp: 0, a: [{ s: -1 }, { s: 1 }] };
+        };
+      Dk.C = [mk(0, 1, 4), mk(X * 2, 0, 3)];
+    } else Dk.C = [crew(0, 1, 4, M), crew(X * 2, 0, 3, M)];
     Dk.glass(R);
     Dk.things(R);
     Dk.bits(R);
@@ -787,8 +804,11 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
       /* both hands on the wheel when it gets serious; the arms come up at the very end */
       const w2 = al > 2 || Math.abs(s.ele) > 0.6 || Math.abs(s.ail) > 0.75 || T < 5 ? 1 : 0;
       C.b += (w2 - C.b) * (1 - Math.exp(-dt * (w2 ? 7 : 1.6)));
-      const bt = T < (me ? 0.42 : 0.8) ? 1 : 0;
-      C.br += (bt - C.br) * (1 - Math.exp(-dt * 11));
+      const gone = Dk.on && Dk.t > (me ? 0.5 : 0.22),
+        bt = !gone && T < (me ? 0.42 : 0.8) ? 1 : 0;
+      C.br += (bt - C.br) * (1 - Math.exp(-dt * (gone ? 5 : 11)));
+      /* after the blow the arms simply drop */
+      C.lp = (C.lp || 0) + ((gone ? 1 : 0) - (C.lp || 0)) * (1 - Math.exp(-dt * 4.5));
       /* the trunk hangs in its straps */
       const ax = clamp(f.x, -40, 40) * 0.0032,
         az = clamp(f.z, -40, 40) * 0.0045,
@@ -800,9 +820,11 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
       C.sw.z += C.sv.z * dt;
       C.sw.x = clamp(C.sw.x, -0.3, 0.3);
       C.sw.z = clamp(C.sw.z, -0.2, 0.75);
-      C.T.rotation.set(-C.sw.z, 0, C.sw.x);
-      C.T.updateMatrix();
-      if (C.H) {
+      if (C.T) {
+        C.T.rotation.set(-C.sw.z, 0, C.sw.x);
+        C.T.updateMatrix();
+      } else C.hm.trunk(C.sw.z + 0.02 + C.lp * (me ? 0.1 : 0.42), -C.sw.x + C.lp * (me ? 0 : 0.12));
+      if (C.H || (C.hm && !me)) {
         /* he looks about: ahead, at the screens, out of the side, over to the captain */
         C.lt = (C.lt || 0) - dt;
         if (C.lt <= 0) {
@@ -820,26 +842,38 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
         const kh = 1 - Math.exp(-dt * (al > 2 ? 11 : 4.5));
         C.hy += ((C.ty || 0) - C.hy) * kh;
         C.hp += ((C.tp || 0) - C.hp) * kh;
-        C.H.rotation.set(C.hp - C.sw.z * 0.7 - C.br * 0.35, C.hy * (1 - C.br), -C.sw.x * 0.8, 'YXZ');
+        if (C.H) C.H.rotation.set(C.hp - C.sw.z * 0.7 - C.br * 0.35, C.hy * (1 - C.br), -C.sw.x * 0.8, 'YXZ');
+        else C.hm.look(C.hy * (1 - C.br) * (1 - C.lp), C.hp * (1 - C.lp) - C.sw.z * 0.7 - C.br * 0.35 - C.lp * 0.62, C.sw.x * 0.8 + C.lp * 0.2);
       }
       for (const A of C.a) {
         const sd = A.s;
-        shd.copy(A.sh).applyMatrix4(C.T.matrix);
+        if (C.T) shd.copy(A.sh).applyMatrix4(C.T.matrix);
         yk(me ? 0 : 1, sd, pA, qA);
-        let u = 1;
+        let u = 1,
+          fa = 'grip',
+          fb = 'grip',
+          fm = 0;
         if (me && sd > 0) {
           /* the right hand rests on the thrust levers */
           const a = Pit.thr[1].rotation.x;
           pB.set(X - 0.012, -0.84 + 0.244 * Math.cos(a), -0.52 + 0.244 * Math.sin(a));
           qB.setFromEuler(EU.set(-0.25 + a * 0.5, 0.25, Math.PI / 2, 'YXZ'));
           u = ez(clamp(C.b, 0, 1));
+          fa = 'lever';
+          fm = u;
         } else if (!me) {
           /* hands in his lap */
           pB.set(C.x + sd * 0.115, -0.7, -0.12);
           qB.setFromEuler(EU.set(-0.15, sd * 0.35, sd * -1.45 + (sd > 0 ? 0 : 0), 'YXZ'));
           if (sd < 0) qB.setFromEuler(EU.set(-0.15, -0.35, -Math.PI / 2 + 0.1, 'YXZ'));
           else qB.setFromEuler(EU.set(-0.15, 0.35, Math.PI / 2 - 0.1, 'YXZ'));
+          if (C.hm) {
+            C.hm.lap(sd, pB, qB);
+            pB.x += C.x;
+          }
           u = ez(clamp(C.b, 0, 1));
+          fa = 'rest';
+          fm = u;
         }
         if (u < 1) {
           pA.lerp(pB, 1 - u);
@@ -854,6 +888,27 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
           qB.setFromEuler(me ? EU.set(0.55, sd * -0.35, sd * 0.35, 'YXZ') : EU.set(0.2, sd * -0.6, sd * 1.05, 'YXZ'));
           pA.lerp(pB, v);
           qA.slerp(qB, v);
+          fa = 'grip';
+          fb = 'open';
+          fm = v;
+        }
+        if (C.hm) {
+          if (C.lp > 0.003) {
+            const v = ez(clamp(C.lp, 0, 1));
+            C.hm.lap(sd, pB, qB);
+            pB.x += C.x + sd * 0.1;
+            pB.y -= 0.02;
+            pA.lerp(pB, v);
+            qA.slerp(qB, v);
+            fa = fb;
+            fb = 'rest';
+            fm = v;
+          }
+          pA.x -= C.x;
+          pol.set(sd * 0.75, -1, 0.15);
+          if (C.br > 0.003) pol.lerp(t3.set(sd, -0.75, 0), C.br);
+          C.hm.hold(sd, pA, qA, fa, fb, fm, pol);
+          continue;
         }
         if (A.off) {
           /* thrown off whatever it held */
@@ -869,6 +924,7 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
         if (C.br > 0.003) pol.lerp(t3.set(sd * 1, -0.75, 0), C.br);
         ik(A, shd, wr, pol);
       }
+      C.hm?.solve();
     }
   };
 }

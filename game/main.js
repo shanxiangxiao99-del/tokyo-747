@@ -489,6 +489,7 @@
     R.shadowMap.type = THREE.PCFSoftShadowMap;
     Fx.envInit(R);
     Fl.init(R);
+    await Dk.load();
     Pit.make();
     Gt.init();
     Sh.init();
@@ -1211,6 +1212,16 @@
     const dead = Dk.step(dt);
     /* his heart and his breath */
     const T = Dk.tti;
+    if (S.alive && !still()) {
+      if (rep && T < 4.2 && !(Eye.nr & 1)) {
+        Eye.nr |= 1;
+        Atc.play('pu', { pri: 8 });
+      }
+      if (T < (rep ? 2.1 : 1.5) && Dk.alarm > 3 && !(Eye.nr & 2)) {
+        Eye.nr |= 2;
+        Atc.play('bp', { pri: 9 });
+      }
+    }
     if (!still() && !Eye.bl && (T < 8 || Wr.air)) {
       const k = 1 - clamp(T / 8, 0, 1);
       Eye.hb -= rdt * Math.max(0.35, ts);
@@ -1235,7 +1246,7 @@
       Snd.mute();
       Snd.daze(2);
       Snd.hush();
-      G.onBlack?.();
+      Atc.lost({ force: 1, delay: 1 });
     }
     if (Eye.bl && !still()) {
       Eye.bl = Math.min(1, Eye.bl + rdt / 0.09);
@@ -1256,10 +1267,8 @@
         e.classList.remove('t');
         e.firstChild.textContent = e.lastChild.textContent = '';
         Eye.stop();
-        if (rep || S.wreck) {
-          watch();
-          if (mode === 'over' || cardUp) angs();
-        }
+        if (rep || S.wreck) watch();
+        angs();
       }
     }
   };

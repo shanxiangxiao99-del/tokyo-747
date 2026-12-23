@@ -200,7 +200,7 @@ const Sh = { k: {}, L: [] };
             'varying vec3 vLp;float ch(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}float cn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ch(i),ch(i+vec3(1,0,0)),f.x),mix(ch(i+vec3(0,1,0)),ch(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch(i+vec3(0,0,1)),ch(i+vec3(1,0,1)),f.x),mix(ch(i+vec3(0,1,1)),ch(i+vec3(1,1,1)),f.x),f.y),f.z);}\n' +
             s.fragmentShader.replace(
               '#include <color_fragment>',
-              '#include <color_fragment>\n{float fw=length(fwidth(vLp)),a=cn(vLp*4.),b=cn(vLp*17.),d=cn(vLp*46.);float k=.7+.34*a+.26*(b-.5)*smoothstep(.12,.02,fw)+.3*(d-.5)*smoothstep(.04,.008,fw);k*=1.-.5*smoothstep(.735,.8,cn(vLp*31.+a*3.))*smoothstep(.05,.012,fw);diffuseColor.rgb*=k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.99,.9),a);}',
+              '#include <color_fragment>\n{float fw=length(fwidth(vLp)),a=cn(vLp*4.),b=cn(vLp*17.),d=cn(vLp*46.);float k=.7+.34*a+.26*(b-.5)*smoothstep(.12,.02,fw)+.3*(d-.5)*smoothstep(.04,.008,fw);k*=1.-.32*smoothstep(.72,.8,cn(vLp*92.+a*3.))*smoothstep(.016,.004,fw);k*=.9+.2*smoothstep(.35,.65,cn(vLp*vec3(2.1,7.,2.3)+9.));diffuseColor.rgb*=k;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.99,.9),a);}',
             );
         }
         s.fragmentShader = s.fragmentShader.replace(
