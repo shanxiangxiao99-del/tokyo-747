@@ -306,12 +306,14 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
   for (const [a, s] of [
     [400, 1],
     [1290, 1],
+    [2640, 1],
     [330, -1],
     [1120, -1],
+    [2640, -1],
   ]) {
     const p = s > 0 ? TD : TC,
       q = s > 0 ? TE : TB;
-    tw(s > 0 ? 'E' : 'B', [[a, p], [a, q]]);
+    tw(a > 2000 ? 'U' : s > 0 ? 'E' : 'B', [[a, p], [a, q]]);
     J(a, p, [[1, s], [-1, s]], 45);
     J(a, q, [[1, -s], [-1, -s]], 45);
   }
@@ -495,31 +497,31 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
   /* a, b, foot, height, and the way the lamps look */
   const FLOOD = (Ax.FLOOD = []);
   {
-    const put = (a, b, y, h, da, db, r = 78, k = 1) => {
+    const put = (a, b, y, h, da, db, r = 96, k = 1) => {
       FLOOD.push([a, b, y, h, da, db]);
       const l = Math.hypot(da, db) || 1;
-      seg('lp', a + (da / l) * 26, b + (db / l) * 26, a + (da / l) * 26 + 1, b + (db / l) * 26, r, [1.5 * k, 1.36 * k, 1.12 * k]);
+      seg('lp', a + (da / l) * 26, b + (db / l) * 26, a + (da / l) * 26 + 1, b + (db / l) * 26, r, [0.52 * k, 0.475 * k, 0.4 * k]);
     };
     for (const [, s, a] of PIER) {
       for (const f of [-1, 1]) {
         put(a + f * 12, s * 262, 14, 15, f, 0);
         put(a + f * 12, s * 345, 14, 15, f, 0);
-        put(a + f * 30, s * 452, 15, 14, f, s, 86);
+        put(a + f * 30, s * 452, 15, 14, f, s, 104);
       }
-      put(a + 62, s * 218, 0, 28, 0.3, s, 70);
-      put(a - 62, s * 218, 0, 28, -0.3, s, 70);
+      put(a + 62, s * 218, 0, 28, 0.3, s, 88);
+      put(a - 62, s * 218, 0, 28, -0.3, s, 88);
     }
     for (let k = -4.5; k <= 4.5; k++) {
       const b = k * 86;
-      put(BI[1] + 2, b, 18, 13, 1, 0, 86);
-      if (Math.abs(b) > 260) put(BI[0] - 2, b, 18, 13, -1, 0, 86);
-      put(MS[0] + 4, b, 18, 13, -1, 0, 86);
-      put(MS[1] - 4, b, 18, 13, 1, 0, 86);
+      put(BI[1] + 2, b, 18, 13, 1, 0, 104);
+      if (Math.abs(b) > 260) put(BI[0] - 2, b, 18, 13, -1, 0, 104);
+      put(MS[0] + 4, b, 18, 13, -1, 0, 104);
+      put(MS[1] - 4, b, 18, 13, 1, 0, 104);
     }
-    for (let i = 0; i < 17; i++) put(340 + i * 96, TA - 138, 0, 26, 0, 1, 84, 0.9);
-    for (const b of [-500, -318, -120, 110]) put(2404, b, 0, 30, -1, 0, 92, 0.9);
+    for (let i = 0; i < 17; i++) put(340 + i * 96, TA - 138, 0, 26, 0, 1, 100, 0.9);
+    for (const b of [-500, -318, -120, 110]) put(2404, b, 0, 30, -1, 0, 112, 0.9);
     /* the avenue, the horseshoe and the lots */
-    const st = (a, b, r = 34, k = 0.55) => seg('lp', a, b, a + 1, b, r, [1.5 * k, 1.12 * k, 0.72 * k]);
+    const st = (a, b, r = 34, k = 0.55) => seg('lp', a, b, a + 1, b, r, [0.78 * k, 0.58 * k, 0.37 * k]);
     for (let a = -1120; a < 230; a += 50) st(a, 0, 36);
     for (let a = 430; a < 1440; a += 44) for (const s of [-1, 1]) st(a, s * 152, 30);
     for (let b = -140; b < 150; b += 44) st(1440, b, 30);
@@ -683,7 +685,7 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
   const gfs = () =>
     City.shaders.VCOM +
     Surfaces.glsl +
-    `uniform sampler2D tGd,tAx,tAc,tAt;uniform vec4 uAo,uR[4],uRd[4],uJ[16];uniform float uPix;
+    `uniform sampler2D tGd,tAt;uniform highp sampler2D tAx,tAc;uniform vec4 uAo,uR[4],uRd[4],uJ[16];uniform float uPix;
 vec2 Jx,Jy;
 /* width of a pixel measured along n */
 float fw(vec2 n){return max(length(vec2(dot(Jx,n),dot(Jy,n))),1e-3);}
@@ -1606,7 +1608,7 @@ void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/
  if(w<.5&&m!=2.){vec3 R=reflect(V,n);float F=gl*(.3+3.*pow(1.-max(dot(-V,n),0.),5.));c=mix(c,skyL(vec3(R.x,max(R.y,.01),R.z)),clamp(F,0.,.5));c+=uSunC*sv*gl*1.6*pow(max(dot(R,uSun),0.),60.);}
  c=mix(c,vec3(0.),w)+em*(1.-.95*bk);
  /* the floodlights of the aprons fall on everything that stands there */
- if(uNt>.2&&m!=4.){vec2 o=vP.xz-uAo.xy,z=vec2(dot(o,uAo.zw),dot(o,vec2(-uAo.w,uAo.z)));float r=smoothstep(620.,480.,abs(z.y))*smoothstep(120.,300.,z.x)*smoothstep(2600.,2300.,z.x);r=max(r,smoothstep(120.,60.,abs(z.y+1110.))*smoothstep(200.,300.,z.x)*smoothstep(2250.,2100.,z.x)*.8);c+=a*vec3(1.,.9,.74)*uNt*uNt*r*(.18+.3*max(n.y,0.)+.2*side)*exp(-max(vP.y-22.,0.)/9.)*(1.-w);}
+ if(uNt>.2&&m!=4.){vec2 o=vP.xz-uAo.xy,z=vec2(dot(o,uAo.zw),dot(o,vec2(-uAo.w,uAo.z)));float r=smoothstep(620.,480.,abs(z.y))*smoothstep(120.,300.,z.x)*smoothstep(2600.,2300.,z.x);r=max(r,smoothstep(120.,60.,abs(z.y+1110.))*smoothstep(200.,300.,z.x)*smoothstep(2250.,2100.,z.x)*.8);c+=a*vec3(1.,.9,.74)*uNt*uNt*r*(.07+.11*max(n.y,0.)+.08*side)*exp(-max(vP.y-22.,0.)/9.)*(1.-w);}
  gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`;
     return G.mat(vs, fs, { vc: !!model, side: model ? THREE.DoubleSide : THREE.FrontSide, u: { uPix: City.pix, uAo: { value: V4(OX, OZ, ux, uz) } } });
   };
@@ -2626,7 +2628,7 @@ void main(){vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.);float D=length(V);V/
   else{a*=1.-.2*bx(abs(o.x)-14.,.02,px)-.16*bx(fract(abs(o.x)/4.)*4.-2.,.015,px)*step(3.,abs(o.x));}}
  float bk=max(burnt(vP),hurt*smoothstep(.35,.7,vn(o.zy*.35+vQ.y)*.6+vn(o.zx*.9)*.4)*.9);a*=1.-.9*bk;float ao=skyAO(vP,n)*mix(1.,.6+.4*smoothstep(4.3,8.,vP.y),step(n.y,.1)),sv=sunVis(vP,vec3(0.));vec3 c=litv(a,vP,n,ao,sv);
  vec3 R=reflect(V,n);float F=gl*(1.+9.*pow(1.-max(dot(-V,n),0.),4.));vec3 rf=R.y>0.?skyL(vec3(R.x,max(R.y,.01),R.z)):vec3(.2)/PI*(uAmb+uSunC*max(uSun.y,0.)*.7);c=mix(c,rf,clamp(F,0.,.6)*(vPt>1.5?.2:1.));c+=uSunC*sv*(pow(max(dot(R,uSun),0.),220.)*1.1+pow(max(dot(R,uSun),0.),24.)*.03)*step(vPt,1.5)*(1.-bk);
- if(uNt>.2){vec2 q=vP.xz-uAo.xy,z=vec2(dot(q,uAo.zw),dot(q,vec2(-uAo.w,uAo.z)));float r=max(smoothstep(620.,480.,abs(z.y))*smoothstep(120.,300.,z.x)*smoothstep(2600.,2300.,z.x),smoothstep(150.,80.,abs(z.y+1110.))*smoothstep(200.,300.,z.x)*smoothstep(2250.,2100.,z.x)*.8);c+=a*vec3(1.,.9,.74)*uNt*uNt*(r*(.2+.42*max(n.y,0.)+.14*(1.-abs(n.y)))+.012)*step(vP.y,60.);}
+ if(uNt>.2){vec2 q=vP.xz-uAo.xy,z=vec2(dot(q,uAo.zw),dot(q,vec2(-uAo.w,uAo.z)));float r=max(smoothstep(620.,480.,abs(z.y))*smoothstep(120.,300.,z.x)*smoothstep(2600.,2300.,z.x),smoothstep(150.,80.,abs(z.y+1110.))*smoothstep(200.,300.,z.x)*smoothstep(2250.,2100.,z.x)*.8);c+=a*vec3(1.,.9,.74)*uNt*uNt*(r*(.08+.15*max(n.y,0.)+.07*(1.-abs(n.y)))+.006)*step(vP.y,60.);}
  gl_FragColor=vec4(aerial(c+em*(1.-bk),uCam,vP),1.);}`,
       { side: THREE.DoubleSide, vc: !0, u: { tAt: { value: Ax.tAt }, uPix: City.pix, uAo: { value: V4(OX, OZ, ux, uz) } } },
     );
@@ -2852,7 +2854,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
  if(vM>3.5&&vM<4.5&&arm>.5&&w<1.5)gl_Position=vec4(2.);
  vec4 p=instanceMatrix*vec4(q,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*n);gl_Position=projectionMatrix*viewMatrix*p;if(distance(p.xyz,uCam)>900.)gl_Position=vec4(2.,2.,2.,1.);}`,
           V +
-            `varying vec3 vC;flat varying float vM;uniform vec4 uAo;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 a=vC;float sv=sunVis(vP,vec3(0.));vec3 c=litv(a,vP,n,.8,sv);c+=a*vec3(1.,.9,.74)*uNt*uNt*(.22+.25*max(n.y,0.));if(vM>3.5)c+=vC*uNt*uNt*(vC.g<.5?3.:.25);gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
+            `varying vec3 vC;flat varying float vM;uniform vec4 uAo;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 a=vC;float sv=sunVis(vP,vec3(0.));vec3 c=litv(a,vP,n,.8,sv);c+=a*vec3(1.,.9,.74)*uNt*uNt*(.09+.1*max(n.y,0.));if(vM>3.5)c+=vC*uNt*uNt*(vC.g<.5?3.:.25);gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
           { side: THREE.DoubleSide, vc: !0, u: { uAo: { value: V4(OX, OZ, ux, uz) } } },
         ),
         n,
@@ -3233,28 +3235,30 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   const RED = [1, 0.05, 0.03],
     GRN = [0.05, 1, 0.25],
     WHI = [1, 0.95, 0.85];
-  let lampAt;
-  const lampOn = (p, lit2) => {
-    const c = Math.cos(p.a),
-      s = Math.sin(p.a),
-      k = p.k,
-      cp = Math.cos(p.pi),
-      sp = Math.sin(p.pi),
-      /* x to the right, y up, z towards the tail */
-      at = (lampAt = (x, y, z, col, i, r, kind = 0, ph = 0) => {
-        const f = -z * cp - y * sp,
-          u = -z * sp + y * cp;
-        lit2(p.x + (c * x + s * f) * k, p.y + u * k, p.z + (s * x - c * f) * k, col, i, r, kind, ph);
-      });
-    at(-31, 3.4, 14, RED, 8, 0.5);
-    at(31, 3.4, 14, GRN, 8, 0.5);
-    if (p.st !== 'gate') at(0, -3.2, 0, RED, 45, 1, 2, p.i * 0.137);
+  /* lamps of one aircraft: x to the right, y up, z towards the tail, in its own metres */
+  const LQ = { c: 0, s: 0, cp: 0, sp: 0, p: null, f: null };
+  const lamp1 = (x, y, z, col, i, r, kind = 0, ph = 0) => {
+    const { c, s, cp, sp, p, f } = LQ,
+      e = -z * cp - y * sp,
+      u = -z * sp + y * cp;
+    f(p.x + (c * x + s * e) * p.k, p.y + u * p.k, p.z + (s * x - c * e) * p.k, col, i, r, kind, ph);
+  };
+  const lampOn = (p, f) => {
+    LQ.c = Math.cos(p.a);
+    LQ.s = Math.sin(p.a);
+    LQ.cp = Math.cos(p.pi);
+    LQ.sp = Math.sin(p.pi);
+    LQ.p = p;
+    LQ.f = f;
+    lamp1(-31, 3.4, 14, RED, 8, 0.5);
+    lamp1(31, 3.4, 14, GRN, 8, 0.5);
+    if (p.st !== 'gate') lamp1(0, -3.2, 0, RED, 45, 1, 2, p.i * 0.137);
     if (p.air || (p.st === 'out' && p.s > p.g.OUT.hold) || (p.st === 'in' && p.s < p.g.IN.off)) {
-      at(-31, 3.4, 15, WHI, 60, 0.9, 2, p.i * 0.21);
-      at(31, 3.4, 15, WHI, 60, 0.9, 2, p.i * 0.21);
-      at(-4, -1, -8, WHI, 60, 1.3);
-      at(4, -1, -8, WHI, 60, 1.3);
-    } else if (p.st !== 'gate' && p.st !== 'push') at(0, -3, -21, WHI, 26, 0.8);
+      lamp1(-31, 3.4, 15, WHI, 60, 0.9, 2, p.i * 0.21);
+      lamp1(31, 3.4, 15, WHI, 60, 0.9, 2, p.i * 0.21);
+      lamp1(-4, -1, -8, WHI, 60, 1.3);
+      lamp1(4, -1, -8, WHI, 60, 1.3);
+    } else if (p.st !== 'gate' && p.st !== 'push') lamp1(0, -3, -21, WHI, 26, 0.8);
   };
   /* ================= vehicles under way ================= */
   const WAYS = [];
@@ -3633,9 +3637,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       if (!p.hit) pose(Ax.jm, p.j, p.x, p.y, p.z, p.a, p.pi, 0, p.k);
       const h = p.y - GY - p.up;
       if (h < 90) {
-        const q = LC(p.x - sx * h, p.z - sz * h),
-          f = LC(p.x - sx * h + Math.sin(p.a), p.z - sz * h - Math.cos(p.a));
-        J.set(q[0], q[1], Math.atan2(f[1] - q[1], f[0] - q[0]), h > 6 ? -p.k : p.k);
+        const x = p.x - sx * h - OX,
+          z = p.z - sz * h - OZ,
+          c = Math.sin(p.a),
+          s = -Math.cos(p.a);
+        J.set(x * ux + z * uz, x * rx + z * rz, Math.atan2(c * rx + s * rz, c * ux + s * uz), h > 6 ? -p.k : p.k);
       } else J.w = 0;
       if (!p.hit) lampOn(p, add2);
     });
@@ -3647,8 +3653,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   const JZ = new THREE.Matrix4().makeScale(0, 0, 0).setPosition(0, -999, 0);
   /* metres from the terminals; vehicles have a plain far shape, small things are only drawn from near */
   const distA = (x, z) => {
-    const q = LC(x, z);
-    return Math.hypot(Math.max(0, -1000 - q[0], q[0] - 2200), Math.max(0, Math.abs(q[1]) - 560));
+    x -= OX;
+    z -= OZ;
+    const a = x * ux + z * uz,
+      b = x * rx + z * rz;
+    return Math.hypot(Math.max(0, -1000 - a, a - 2200), Math.max(0, Math.abs(b) - 560));
   };
   let lv0 = -1;
   const level = (d) => {
@@ -3845,6 +3854,76 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     }
     Ax.stat.lights = n;
   };
+  /* ================= for the main program: ways between the player's gate and the runways ================= */
+  /* A way is { X: x, z, metres so far of every point, v: highest speed there, n, L, via: names of the taxiways in order }. Ax.at(way, s) gives
+     x, z and the heading in degrees at s metres.
+     Ax.taxi.push[runway]: tail first out of the stand, for the nose wheel's line (the main wheels are ahead on it, 28.3 m);
+     Ax.taxi.out[runway]: from there to the holding point; Ax.taxi.in[exit]: from the runway's centre line to the stand. */
+  const plot = () => {
+    const st = Ax.stand[0],
+      R = 1762,
+      way = (p, r, via, o = {}) => Object.assign(pace(walk(p, r), o), { via, pts: p }),
+      head = (da, db) => (Math.atan2(ux * da + rx * db, -(uz * da + rz * db)) / DEG + 360) % 360,
+      stop = [st.a, st.b];
+    const T = Ax.taxi;
+    T.push = {};
+    T.out = {};
+    T.in = {};
+    for (const [n, sd, t, e, nm, rn] of [
+      ['34R', 1, TD, A0 + 18, ['R', 'D', 'E1'], 0],
+      ['34L', -1, TC, 18, ['R', 'C', 'B1'], 1],
+    ]) {
+      const q = [R, st.b - sd * 84];
+      T.push[n] = walk([stop, [R, st.b], q], 45, 4);
+      T.push[n].h = head(0, sd);
+      T.out[n] = way([q, [R, t], [e, t], [e, sd * (HB - 96.5)]], [48, 50], nm, { stop: 1 });
+      const [x, z] = W(e, sd * (HB - 96.5));
+      Ax.hold[n] = { n: nm[2], x, z, h: head(0, sd), r: rn, line: W(e, sd * HB) };
+    }
+    /* from the exits */
+    const last = [[R, st.b], stop],
+      N = (a) => [[a, TE], [a, TD], [R, TD]],
+      Z = (a) => [[a, TB], [a, TC], [R, TC]];
+    const IN = {
+      E3: [[[R, TE]], ['E', 'R']],
+      E5: [N(2130), ['E', 'S', 'D', 'R']],
+      E7: [N(2640), ['E', 'U', 'D', 'R']],
+      E8: [[[R, TE]], ['E', 'R']],
+      E6: [N(1290), ['E', 'D', 'R']],
+      E4: [N(400), ['E', 'D', 'R']],
+      B3: [Z(2130), ['B', 'S', 'C', 'R']],
+      B5: [Z(2640), ['B', 'U', 'C', 'R']],
+      B7: [[[R, TB]], ['B', 'R']],
+      B6: [Z(1120), ['B', 'C', 'R']],
+      B4: [Z(330), ['B', 'C', 'R']],
+    };
+    for (const x of Ax.exits) {
+      const q = IN[x.n],
+        p0 = W(x.p[0][0], x.p[0][1]);
+      Object.assign(x, { x: p0[0], z: p0[1], s: Math.abs(x.p[0][0] - (x.f > 0 ? (x.r ? 0 : A0) : x.r ? L1 : A1)), rw: x.r ? (x.f > 0 ? '34L' : '16R') : x.f > 0 ? '34R' : '16L', v: 25 });
+      if (!q) continue;
+      const pts = [x.p[0], x.p[1], x.p[2], ...q[0], ...last],
+        r = [600, 300, ...q[0].map(() => 45), 45];
+      T.in[x.n] = way(pts, r, [x.n, ...q[1]], { fast: 480, stop: 1 });
+      x.way = T.in[x.n];
+    }
+    Ax.exits.sort((a, b) => a.r - b.r || a.f - b.f || a.s - b.s);
+    Ax.names = Object.fromEntries(Object.entries(ways).map(([k, l]) => [k, l.map((q) => walk(q.p, q.R))]));
+    Ax.gate = st.n;
+  };
+  const aO = { p: 0 };
+  Ax.at = (w, s, o2 = {}) => {
+    s = clamp(s, 0, w.L);
+    on(w, s, aO, 'p', tmpA);
+    on(w, Math.max(0, s - 2), aO, 'p', tmpB);
+    if (s < 2) on(w, 2, aO, 'p', tmpB);
+    const f = s < 2 ? -1 : 1;
+    o2.x = tmpA[0];
+    o2.z = tmpA[1];
+    o2.h = (Math.atan2((tmpA[0] - tmpB[0]) * f, -(tmpA[1] - tmpB[1]) * f) / DEG + 360) % 360;
+    o2.v = w.v ? w.v[Math.min(w.n - 1, aO.p + 1)] : 1.5;
+    return o2;
+  };
   /* ================= everything, once the city stands: LT adds a point of light ================= */
   Pl.stands = [];
   Ax.build = (LT) => {
@@ -3878,6 +3957,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     wayFit();
     crew();
     traffic();
+    plot();
     Ax.reset();
     tick('apron');
     lights(LT);
