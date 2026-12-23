@@ -2292,7 +2292,7 @@ void main(){vec2 p=vP.xz,q=vUv2;DUG(p)float px=max(length(fwidth(p))*.7,1e-3);gL
     g2.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g2.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     g2.setIndex(I);
-    const m2 = new THREE.Mesh(g2, G.mat(gvs, gfs, { side: THREE.DoubleSide, po: -1, still: 1, d: { UNDER: 1 }, u: { uFp: m.material.uniforms.uFp } }));
+    const m2 = new THREE.Mesh(g2, G.mat(gvs, gfs, { side: THREE.DoubleSide, still: 1, d: { UNDER: 1 }, u: { uFp: m.material.uniforms.uFp } }));
     m2.renderOrder = 2;
     City.group.add(m2);
     farCars();
