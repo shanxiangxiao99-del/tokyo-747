@@ -522,6 +522,7 @@
     Rf.init();
     Sh.parts();
     Fg.make();
+    Lo.make();
     Du.make();
     Gd.init(R);
     Ct.init();
@@ -3707,6 +3708,8 @@
       Cars.step(dt);
       Sh.step(dt);
       Fg.step(dt);
+      Gi.step(dt);
+      Lo.step(dt);
       Du.step(dt);
       Gt.step();
       Dm.step(dt);

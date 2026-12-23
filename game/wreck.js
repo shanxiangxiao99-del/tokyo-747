@@ -294,7 +294,9 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       };
       deck(F1, 2.6, 60.5, 0.09, COL('#59606a'));
       deck(F2, 3.2, 31, 0.08, COL('#59606a'));
-      deck(-2.75, 6, 50, 0.05, al);
+      /* the hold, not through the wells of the gear */
+      deck(-2.75, 9, 29.5, 0.05, al);
+      deck(-2.75, 37.5, 50, 0.05, al);
       /* lining, windows, bins, lamps, galleys; the seats and who sits in them are drawn by the cabin module */
       Cab.inside(k, m, a, b, sec, Z0);
       const seat = (x, y, z) => Wr.seats.push({ k, x, y, z });
@@ -309,97 +311,14 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         const lim = wd(s, F2 + 1) - 0.22;
         for (const x of [-1.5, -1.02, -0.54, 0.54, 1.02, 1.5]) if (Math.abs(x) < lim) seat(x, F2, s + Z0);
       }
-      /* belly: bags and containers */
-      for (let i = 0; i < 5; i++) {
-        const s = mix(a, b, R());
-        if (s < 9 || s > 50) continue;
-        m.box(
-          (R() - 0.5) * 3,
-          -2.2,
-          s + Z0,
-          1.2 + R(),
-          0.95,
-          1.3,
-          [COL('#b9bec1'), COL('#8e6a42'), COL('#46566a')][(R() * 3) | 0],
-        );
-      }
     }
+    Gi.inside(k, m, a, b, sec, Z0);
     return Cab.crease(m.geo());
   };
   /* torn metal, insulation and wiring along a break */
   const tatters = (k, dir) => {
-    const { Z0 } = LIB(),
-      m = new Mesh2(),
-      R = RNG(k * 13 + (dir > 0 ? 3 : 8)),
-      J = jline(k),
-      sec = Jet.sect;
-    const al = COL('#a7adb0'),
-      pr = COL('#8d9560'),
-      ins = COL('#d8cfae'),
-      wire = [COL('#d8d4c8'), COL('#7a3a24'), COL('#26303a'), COL('#c9a23a')];
-    for (let i = 0; i < N; i++) {
-      const t = (i / N) * TAU,
-        t2 = ((i + 1) / N) * TAU,
-        s = CUT[k] + J[i],
-        p = sec(s, t),
-        q = sec(s, t2);
-      if (R() < 0.3) {
-        const l = (0.1 + R() * R() * 1.1) * dir,
-          cu = (R() - 0.35) * l * 0.7,
-          o = [(p[0] / 3.3) * cu, ((p[1] - 0.2) / 3.3) * cu],
-          e = R();
-        m.quad(
-          [p[0] * 0.997, p[1] * 0.997, s + Z0],
-          [q[0] * 0.997, q[1] * 0.997, s + Z0],
-          [mix(p[0], q[0], 0.4 + e * 0.5) + o[0], mix(p[1], q[1], 0.4 + e * 0.5) + o[1], s + Z0 + l],
-          [mix(p[0], q[0], e * 0.4) + o[0], mix(p[1], q[1], e * 0.4) + o[1], s + Z0 + l * (0.6 + R() * 0.5)],
-          R() < 0.6 ? al : pr,
-        );
-      }
-      if (R() < 0.2) {
-        const l = (0.4 + R() * 1.6) * dir,
-          w = 0.92;
-        m.quad(
-          [p[0] * w, p[1] * w, s + Z0],
-          [q[0] * w, q[1] * w, s + Z0],
-          [q[0] * (w - 0.1), q[1] * (w - 0.1) - Math.abs(l) * 0.5, s + Z0 + l],
-          [p[0] * (w - 0.12), p[1] * (w - 0.1) - Math.abs(l) * 0.4, s + Z0 + l * 0.9],
-          ins,
-        );
-      }
-    }
-    for (let i = 0; i < 46; i++) {
-      const t = R() * TAU,
-        p = sec(CUT[k], t),
-        r = 0.9 * (R() < 0.5 ? 1 : R());
-      let x = p[0] * r,
-        y = p[1] * r,
-        z = CUT[k] + Z0 - dir * 0.4,
-        dx = rn() * 0.1,
-        dy = rn() * 0.1;
-      const c = wire[(R() * 4) | 0],
-        w = 0.018 + R() * 0.03,
-        L = 0.5 + R() * 2.2;
-      for (let j = 0; j < 6; j++) {
-        const nx = x + dx,
-          ny = y + dy,
-          nz = z + (dir * L) / 6;
-        m.quad([x - w, y, z], [x + w, y, z], [nx + w, ny, nz], [nx - w, ny, nz], c);
-        m.quad([x, y - w, z], [x, y + w, z], [nx, ny + w, nz], [nx, ny - w, nz], c);
-        x = nx;
-        y = ny;
-        z = nz;
-        dy -= 0.05 * L * R();
-        dx += (R() - 0.5) * 0.1;
-      }
-    }
-    /* floor beams and stringers sticking out */
-    for (const y of [F1 - 0.12, F2 - 0.1, -2.8])
-      for (let i = 0; i < 9; i++) {
-        const x = (i - 4) * 0.62,
-          l = (0.2 + R() * 1.3) * dir;
-        m.box(x + (R() - 0.5) * 0.2, y, CUT[k] + Z0 + l * 0.5, 0.07, 0.12, Math.abs(l), i % 2 ? al : pr);
-      }
+    const m = new Mesh2();
+    Gi.tatters(k, dir, m, jline(k), N, Jet.sect, LIB().Z0, CUT[k]);
     return m.geo();
   };
   /* wing boxes: skin with torn ends, two spars, ribs */
@@ -469,14 +388,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
           b = mix(x0, x1, (i + 1) / 6);
         m.quad(at(a, u, 1), at(b, u, 1), at(b, u, 0), at(a, u, 0), pr);
       }
-    for (let i = 0; i <= 5; i++) {
-      const x = clamp(mix(x0, x1, i / 5), x0 + 0.12, x1 - 0.12);
-      for (let j = 1; j < 9; j++) {
-        const a = xs[j * 2 - 1] * 0.9 + 0.03,
-          b = xs[j * 2 + 1 > 16 ? 16 : j * 2 + 1] * 0.9 + 0.03;
-        m.quad(at(x, a, 1), at(x, b, 1), at(x, b, 0), at(x, a, 0), i % 2 ? al : pr);
-      }
-    }
+    Gi.wing(m, x0, x1, at, k);
     /* stringers and pipes left hanging */
     const Q = RNG(Math.round(x0 * 7) + (sg > 0 ? 1 : 0));
     for (const [e, d, on] of [
@@ -613,6 +525,13 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         t.visible = !1;
         f.tat[1] = t;
       }
+      f.hang = [null, null];
+      for (const e of [0, 1])
+        if (f.tat[e]) {
+          f.hang[e] = Gi.hull(k + e, e ? 1 : -1, Jet.sect, Z0, CUT[k + e]);
+          f.g.add(f.hang[e]);
+        }
+      f.keep = [...f.tat, ...f.hang].filter(Boolean);
       fus.push(f);
       if (k)
         joint(
@@ -835,8 +754,28 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     for (const b of Wr.B) Wr.group.add(b.g);
     /* everything else keeps its own mesh and rides on the nearest body */
     Wr.ride = [];
-    const own = (o, b) => {
-      const c = new THREE.Mesh(o.geometry, /skin|wing/.test('') ? o.material : o.material);
+    /* fittings that reach over several barrels are shared out among them */
+    const split = (o) => {
+      const g = o.geometry,
+        P = g.attributes.position,
+        I = g.index.array,
+        T = fus.map(() => []);
+      for (let i = 0; i < I.length; i += 3) {
+        const z = (P.getZ(I[i]) + P.getZ(I[i + 1]) + P.getZ(I[i + 2])) / 3;
+        let k = 0;
+        while (k < fus.length - 1 && z > fus[k + 1].z0) k++;
+        T[k].push(I[i], I[i + 1], I[i + 2]);
+      }
+      T.forEach((t, k) => {
+        if (!t.length) return;
+        const q = new THREE.BufferGeometry();
+        for (const a in g.attributes) q.setAttribute(a, g.attributes[a]);
+        q.setIndex(new THREE.BufferAttribute(P.count > 65535 ? new Uint32Array(t) : new Uint16Array(t), 1));
+        own(o, fus[k], q);
+      });
+    };
+    const own = (o, b, g = o.geometry) => {
+      const c = o.isSkinnedMesh ? o.skeleton.mesh(g, o.material, [0, 0, 0], 1) : new THREE.Mesh(g, o.material);
       c.matrixAutoUpdate = !1;
       c.castShadow = c.receiveShadow = !0;
       c.frustumCulled = !1;
@@ -897,7 +836,8 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       else if (n === 'stR') b = by('tR0');
       else if (o.material === M.skinB) b = fus[9];
       else b = fus.reduce((p, q) => (Math.abs(q.c.z - cc.z) < Math.abs(p.c.z - cc.z) ? q : p));
-      if (b) own(o, b);
+      if (b && b.hull && o.userData.hd && !o.isSkinnedMesh) split(o);
+      else if (b) own(o, b);
     });
     G.scene.add(Wr.group);
     Wr.group.visible = !1;
@@ -978,6 +918,9 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     Wr.on = !0;
     Cab.reset();
     Wr.t = 0;
+    Wr.t0 = undefined;
+    /* a hard blow at flying speed: nothing big is left whole */
+    Wr.hard = !Ct.on && S.vel.length() > 48;
     asT = -1;
     Wr.broken = 0;
     Wr.E0 = 0;
@@ -1023,7 +966,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       b.u.uC2.value.x = b.u.uC2.value.y = b.u.uC2.value.w = 0;
       b.u.uK0.value.set(0, 0, 0, 0);
       b.u.uK1.value.set(0, 0, 0, 0);
-      b.tat?.forEach((t) => (t.visible = !1));
+      b.keep?.forEach((t) => (t.visible = !1));
       if (b.on) Wr.E0 += 0.5 * b.m * b.v.lengthSq();
     }
     /* no two aircraft break the same way */ const vr = typeof Ct === 'undefined' || !Ct.on,
@@ -1060,7 +1003,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       let v = !0,
         a = r.o;
       while (a && a !== Jet.root) {
-        if (!a.visible && !Jet.parts[a.name]) v = !1;
+        if (!a.visible && !Jet.parts[a.name] && !a.userData.deep) v = !1;
         a = a.parent;
       }
       r.c.visible = v;
@@ -1082,6 +1025,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     Wr.on = !1;
     Wr.sled = Wr.air = !1;
     Fg.reset();
+    Lo.clear();
     Du.reset();
     Wr.group.visible = !1;
     for (const b of Wr.B) b.g.visible = !1;
@@ -1137,7 +1081,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       v = a.v.clone().add(b.v).multiplyScalar(0.5);
     if (j.cut) {
       a.op = b.op = 1;
-      a.tat[1].visible = b.tat[0].visible = !0;
+      a.tat[1].visible = b.tat[0].visible = a.hang[1].visible = b.hang[0].visible = !0;
       a.u.uK1.value.x = b.u.uK0.value.x = 0;
       a.tear = Math.max(a.tear, 0.05);
       b.tear = Math.max(b.tear, 0.05);
@@ -1147,7 +1091,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     if (j.cut) Ct.spill(p, v, 4);
     Wr.ev('snap', p, v, j);
     /* the wind gets in at every break */
-    if (v.lengthSq() > 900 && !Ct.on) {
+    if ((v.lengthSq() > 900 || (Wr.hard && Wr.t0 !== undefined)) && !Ct.on) {
       if (j.cut) {
         Fg.open(a, 1);
         Fg.open(b, 0);
@@ -1325,6 +1269,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     const eng = b.k[0] === 'e',
       fast = vn < -7;
     b.hit = Wr.t;
+    if (b.gear === undefined) Wr.t0 ??= Wr.t;
     Dm.rub(b, l, n, vn, sp, h);
     if (b.hull && fast && !b.pul) {
       t3.set(0, 0, 1).applyQuaternion(b.q);
@@ -1380,6 +1325,10 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     if (-vn > 6) Wr.ev('bang', P, dv, b, -vn, n);
     if (!b.hull && b.gear === undefined && -vn > (eng ? 34 : 21)) {
       Wr.shatter(b, P, n, dv);
+      return;
+    }
+    if (b.gear !== undefined && (-vn > 15 || (Wr.t > 0.2 && sp > 34 && Math.random() < h * 5)) && !Ct.on) {
+      Lo.gear(b, P, dv.clone(), n.clone());
       return;
     }
     if (pen > 0.4) {
@@ -1581,6 +1530,12 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
             sl = Math.min(1, Math.max(0, 1 - (c * c) / V2) * 1.6);
           j.d += h * (V2 / 19600) * (0.22 + sl * 2.4) * j.wr;
         }
+      }
+      /* once it has struck, the blow runs on through the frame: joint after joint gives way as long as it still moves fast */
+      if (Wr.t0 !== undefined && !Ct.on && (j.cut || j.root || j.span || j.pylon)) {
+        const v = j.b.v.length();
+        if (Wr.t - Wr.t0 > 0.12 * j.wr)
+          j.d += h * (0.25 + j.wr * 0.75) * Math.max(v > 16 ? Math.min(1.6, (v - 10) / 55) : 0, Wr.hard && Wr.t - Wr.t0 < 5 ? 0.7 : 0);
       }
       const s = Math.max(j.sf, j.sm);
       j.st = Math.max(j.st * 0.98, Math.min(s, 1.5));
