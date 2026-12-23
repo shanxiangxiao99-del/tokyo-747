@@ -321,6 +321,7 @@ Object.assign(G.u, {
   uZ: { value: 0 },
   uImpN: { value: 0 },
   uWet: { value: 0 },
+  uBolt: { value: V4(0, 0, 0, 3000) } /* lightning inside the clouds: x, z, strength, reach */,
   tPs: { value: null },
   uPsM: { value: new THREE.Matrix4() },
   uPsOn: { value: 0 },
@@ -371,7 +372,7 @@ G.glsl = `
 #define PI 3.14159265
 uniform sampler2D uSky,tHm,tSh,tMask,tSeed,tIs;uniform vec4 uIs,uIs2;uniform sampler2D tPs;uniform highp sampler3D tN3;
 uniform vec3 uSun,uSunC,uAmb,uSide,uCam;uniform vec4 uNr,uCr[6];uniform float uTT;uniform float uHaze,uNt,uT,uCov,uPsOn;uniform mat4 uPsM;
-uniform sampler2D tN2;uniform int uZ,uImpN;uniform float uWet;
+uniform sampler2D tN2;uniform int uZ,uImpN;uniform float uWet;uniform vec4 uBolt;
 uniform vec3 uRf;uniform vec4 uGd;
 #define GDT .008
 #define DUG(p) if(uGd.w>.5){vec2 gq=((p)-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;}}

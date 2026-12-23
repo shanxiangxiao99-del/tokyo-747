@@ -15,7 +15,7 @@ const Pl = { trains: [], lights: [], ships: [] };
       0,
     ]); /* these move: the aircraft's, then boats, helicopters and airliners (live.js) */
   const LT = (x, y, z, c, i, size, kind = 0, ph = 0) =>
-    Pl.lights.push([x, y, z, c, i, size, kind, ph]); /* kind 0 steady 1 slow red blink 2 strobe 3 papi 4 rabbit, 5 to 8 with a direction (lax.js), 9 at night only, 10 sparkling at night */
+    Pl.lights.push([x, y, z, c, i, size, kind, ph]); /* kind 0 steady 1 slow red blink 2 strobe 3 papi 4 rabbit, 5 to 8 with a direction (lax.js), 9 at night only, 10 sparkling at night, 11 at night in colours that change */
   Pl.TOWER = at(139.7454, 35.6586);
   Pl.TREE = at(139.8107, 35.7101);
   Pl.RB = [at(139.7583, 35.6377), at(139.769, 35.6353)];
@@ -1255,11 +1255,12 @@ const Pl = { trains: [], lights: [], ships: [] };
     g.setAttribute('aC', new THREE.BufferAttribute(c, 3));
     g.setAttribute('aQ', new THREE.BufferAttribute(q, 4));
     const m = G.mat(
-      `attribute vec3 aC;attribute vec4 aQ;varying vec3 vC;uniform sampler2D tD;uniform float uPx;uniform vec2 uNF;
+      `attribute vec3 aC;attribute vec4 aQ;varying vec3 vC;uniform sampler2D tD,tC;uniform float uPx;uniform vec2 uNF;
    void main(){vec4 v=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;float d=length(v.xyz),i=aQ.x,k=aQ.z;vec3 c=aC;
     if(k>.5&&k<1.5)i*=mix(.12,1.,smoothstep(-.2,.5,sin(uT*2.1+aQ.w*6.283)))*smoothstep(.3,.75,uNt);
     else if(k>1.5&&k<2.5)i*=step(.94,fract(uT*.7+aQ.w));
     else if(k>2.5&&k<3.5){float a=atan(uCam.y-position.y,length(uCam.xz-position.xz))*57.29578;c=a>aQ.w?vec3(1.):vec3(1.,.04,.02);}
+    else if(k>10.5){i*=smoothstep(.3,.75,uNt);c=.5+.5*cos(6.2832*(aQ.w-uT*.045+vec3(0.,.33,.67)));}
     else if(k>9.5)i*=smoothstep(.5,.8,uNt)*step(.9,fract(uT*1.7+aQ.w*7.3));
     else if(k>8.5)i*=smoothstep(.3,.75,uNt);
     else if(k>3.5&&k<4.5){float f=fract(uT*2.+aQ.w);i*=smoothstep(.9,1.,f);}
@@ -1267,9 +1268,9 @@ const Pl = { trains: [], lights: [], ships: [] };
     else if(k>4.5){float f=dot(normalize(uCam.xz-position.xz),vec2(cos(aQ.w),sin(aQ.w)));if(k>7.5)i*=smoothstep(-.02,.2,f);else if(f<0.)c=k<5.5?vec3(1.,.03,.015):k<6.5?vec3(1.,.87,.62):vec3(1.);}
     vec2 uv=gl_Position.xy/gl_Position.w*.5+.5;float z=texture2D(tD,uv).r;float lz=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));float vis=lz>-v.z-max(2.,d*.004)-min(90.,d*d/uPx*3./max(abs(uCam.y-position.y),4.))*step(position.y,9.)?1.:0.;
     float s=aQ.y*uPx/d*2.4;float day=mix(.35,1.,smoothstep(0.,.6,uNt));float e=1.;if(s<1.7){e=s*s/2.89;s=1.7;}e=max(e,.012*smoothstep(26000.,2000.,d));vec3 T=exp(-d*4.4e-6*uHaze*exp(-max(uCam.y,0.)/2400.)*vec3(1.,1.2,1.6));
-    vC=c*i*e*T*day*vis*.9;gl_PointSize=min(s,90.);if(vis<.5||v.z>0.||dot(vC,vec3(1.))<1e-4)gl_Position=vec4(2.,2.,2.,1.);}`,
+    vC=c*i*e*T*day*vis*.9;/* clouds between the lamp and the eye */if(uCov>.6)vC*=pow(textureLod(tC,clamp(uv,.001,.999),0.).a,1.4);gl_PointSize=min(s,90.);if(vis<.5||v.z>0.||dot(vC,vec3(1.))<1e-4)gl_Position=vec4(2.,2.,2.,1.);}`,
       `varying vec3 vC;void main(){vec2 p=gl_PointCoord*2.-1.;float r=dot(p,p);gl_FragColor=vec4(vC*(exp(-r*7.)+.12*exp(-r*2.))*step(r,1.),1.);}`,
-      { tr: !0, dw: !1, u: { tD: { value: null }, uPx: { value: 900 }, uNF: { value: new THREE.Vector2(1, 1e5) } } },
+      { tr: !0, dw: !1, u: { tC: Fx.U.tC, tD: { value: null }, uPx: { value: 900 }, uNF: { value: new THREE.Vector2(1, 1e5) } } },
     );
     m.blending = THREE.CustomBlending;
     m.blendSrc = m.blendDst = THREE.OneFactor;

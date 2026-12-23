@@ -291,8 +291,15 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
      float bs=exp(-od)*.72+exp(-od*.22)*.3;
      vec3 S=uSunC*bs*ph*pw*2.6+(uAmb*mix(.16,.42,h)+uSide*.17)+uNt*uNt*vec3(.0145,.0096,.0058)*mix(1.,.16,smoothstep(0.,.55,h));
 #endif
+     /* rain clouds hang in bulges and folds; lightning lights them up from inside */
+     if(uWet>.5){float bg=T3(vec3(p.x+uT*6.,p.y*.7,p.z)/1700.+.21).r,b2=T3(vec3(p.x+uT*6.,p.y,p.z)/560.).g;S*=mix(.2,1.75,smoothstep(.28,.78,bg*.75+b2*.3))*mix(1.25,.7,h);}
+     if(uBolt.z>0.){vec2 bq=p.xz-uBolt.xy;S+=vec3(.66,.78,1.)*uBolt.z*exp(-dot(bq,bq)/(uBolt.w*uBolt.w))*(.25+.75*d)*(1.1-h*.6);}
      float ex=d*.011*dt;float a=1.-exp(-ex);c+=Tc*a*S*.92;dm+=t*a*Tc;wm+=a*Tc;Tc*=1.-a;if(Tc<.015)break;}t+=dt*(d>.003?.6:1.);}
   if(wm>.001){float al=1.-Tc;vec3 p=ro+rd*(dm/wm);float fd=smoothstep(56000.,26000.,dm/wm);c=aerial(c/al,ro,p)*al*fd;Tc=mix(1.,Tc,fd);C+=T*c;T*=Tc;}}
+ /* curtains of rain under the clouds */
+ if(uWet>.5&&ro.y<B0){float te=min(min(D,15000.),rd.y>1e-4?(B0-ro.y)/rd.y:1e9),dt=te/9.,Tr=1.,t=dt*j;vec3 c=vec3(0.),b=uAmb*.11+uSide*.1+uNt*uNt*vec3(.0072,.0055,.0042);
+  for(int s=uZ;s<9;s++){vec3 p=ro+rd*t;vec2 q=p.xz+vec2(uT*6.+p.y*.35,p.y*.2);float r=smoothstep(.5,.74,T3(vec3(q/6100.,.83)).b*.7+T3(vec3(q/1500.,.31)).r*.35);if(r>0.){float a=1.-exp(-r*dt*.00034*mix(.7,1.2,p.y/B0));vec3 k=b;if(uBolt.z>0.){vec2 bq=p.xz-uBolt.xy;k+=vec3(.6,.72,1.)*uBolt.z*.3*exp(-dot(bq,bq)/(uBolt.w*uBolt.w));}c+=Tr*a*k;Tr*=1.-a;}t+=dt;}
+  C=c+C*Tr;T*=Tr;}
  gl_FragColor=vec4(min(C,vec3(6e3)),T);}`,
       F,
       { g: !0, d: { CS: G.q.cs, ...(G.enhanced ? { TK_ATMOSPHERE: 1 } : {}) } },
@@ -777,6 +784,43 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
     Fx.pScene.add(q);
     Fx.flM = m;
   };
+  /* shreds of cloud that rush past while one flies through it: they stand still in the air, the aircraft does not */
+  const mkS = () => {
+    const n = G.level > 1 ? 150 : G.level ? 90 : 36,
+      g = new THREE.InstancedBufferGeometry(),
+      a = new Float32Array(n * 4),
+      r = RNG(515);
+    for (let i = 0; i < a.length; i++) a[i] = r();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('aP', new THREE.InstancedBufferAttribute(a, 4));
+    g.instanceCount = n;
+    const m = G.mat(
+      `attribute vec4 aP;uniform vec3 uSv;varying vec2 vU;varying float vA,vR;varying vec4 vS;
+float cq(vec3 p){float h=(p.y-1350.)/1400.;if(h<=0.||h>=1.)return 0.;vec3 q=p+vec3(uT*6.,0.,0.);float c=T3(vec3(q.xz/22000.,.37)).b;q.x+=h*h*310.;float b=T3(vec3(q.x,q.y*1.25,q.z)/4200.).r;float pr=smoothstep(.0,.085,h)*(1.-smoothstep(.2+.48*c,1.,h));return clamp(((b*.8+c*.5)*mix(.86,1.,pr)-(1.17-uCov)-(1.-pr)*.36)*3.4,0.,1.);}
+void main(){vec3 bx=vec3(330.,150.,330.),p=mod(aP.xyz*bx-uCam,bx)-.5*bx+uCam;vec3 e=p-uCam;float D=length(e),d=cq(p);vR=aP.w;vU=position.xy;vA=smoothstep(.0,.5,d)*smoothstep(165.,95.,D)*smoothstep(7.,34.,D)*(.35+.65*fract(aP.w*7.7));
+ /* drawn out along the way they are passed */
+ vec3 v=uSv,z=e/max(D,1.);float sp=length(v);vec3 u=sp>5.?v-z*dot(v,z):vec3(0.,1.,0.);float l=length(u);u=l>.01?u/l:vec3(0.,1.,0.);vec3 s=normalize(cross(u,z));float R=9.+20.*aP.w;
+ vec3 q=p+s*position.x*R*.62+u*position.y*R*(1.+clamp(l*.012,0.,1.7));gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);vS=gl_Position;if(vA<.01)gl_Position=vec4(2.,2.,2.,1.);}`,
+      `varying vec2 vU;varying float vA,vR;varying vec4 vS;uniform sampler2D tZ;uniform vec2 uNF;
+void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));float r=length(vU);if(r>=1.)discard;float n=T3(vec3(vU*.19+vR*7.,vR*3.)).r*.62+T3(vec3(vU*.55+vR*3.,vR*5.)).g*.42;float a=smoothstep(1.,.15,r)*smoothstep(.36,.78,n)*vA*clamp((l-vS.w)*.12,0.,1.)*.42;
+ vec3 c=uSunC*(uWet>.5?.02:.17)+uAmb*.3+uSide*.12+uNt*uNt*vec3(.0145,.0096,.0058)*.5+vec3(.6,.72,1.)*uBolt.z*.25;gl_FragColor=vec4(c*a,a);}`,
+      { tr: !0, dw: !1, side: THREE.DoubleSide, u: { tZ: F.tZ, uNF: F.uNF, uSv: { value: V3() } } },
+    );
+    m.depthTest = !1;
+    m.blending = THREE.CustomBlending;
+    m.blendSrc = THREE.OneFactor;
+    m.blendDst = THREE.OneMinusSrcAlphaFactor;
+    m.blendSrcAlpha = THREE.ZeroFactor;
+    m.blendDstAlpha = THREE.OneFactor;
+    m.blendEquation = THREE.AddEquation;
+    const q = new THREE.Mesh(g, m);
+    q.frustumCulled = !1;
+    q.renderOrder = 4;
+    Fx.pScene.add(q);
+    Fx.scud = q;
+    (Fx.extra ??= []).push(m);
+  };
   /* every frame the things that burn say where their flames are */
   Fx.flSrc = [];
   const FL = [];
@@ -901,6 +945,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
     if (!pm) {
       mkP();
       mkF();
+      mkS();
     }
     first = !0;
   };

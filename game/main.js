@@ -529,7 +529,8 @@
     Ft.init();
     Br.init(Ft.paints());
     Br.ev = Ft.land;
-    Vs.place();
+    Gu.init();
+    await Vs.place();
     Sk.init();
     Ar.init();
     Lv.init();
@@ -3029,6 +3030,7 @@
     Wk.say = toast;
     Wk.start();
   };
+  const zero3 = V3();
   const nextSky = () => {
     skyI = (skyI + 1) % 6;
     G.save('tk-sky', skyI);
@@ -3696,6 +3698,7 @@
       Tw.step(dt);
       Vs.step(dt);
       Br.step(dt);
+      Gu.step(dt);
       Str.step(dt);
       Cars.step(dt);
       Sh.step(dt);
@@ -3791,6 +3794,7 @@
       }
     }
     Rn.step(still() ? 0 : rdt * ts, rdt);
+    if (Fx.scud) Fx.scud.material.uniforms.uSv.value.copy(S.alive ? S.vel : zero3);
     City.lod(cam.position);
     Rf.step();
     Gd.step();
@@ -3876,6 +3880,7 @@
     Fe.step(still() ? 0 : rdt * ts, rdt, mode === 'fly' && S.alive && !rep && game !== 'test', camI === 1);
     Ar.step(still() ? 0 : rdt * ts, mode !== 'menu' && mode !== 'load' && game !== 'test');
     Du.draw();
+    Gu.draw();
     Br.draw();
     if (S.alive) {
       Jet.root.updateMatrix();

@@ -15,6 +15,9 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 | city.js | `City` | city generator, facade and ground shaders, height map, `City.hit`, `City.top` |
 | live.js | `Lv` | boats, wakes, light slots; calls `Ax.fly` and `Ft.step` |
 | break.js | `Br` | breaks any model made of pieces: bonds, load paths, rigid lumps, single pieces (see below) |
+| land.js, sights.js | `Lm`, `Vs` | landmarks made of pieces, and where they stand (`Vs.P0`) |
+| burst.js | `Bu` | what flies out of anything of `Br`: chunks of its own material, rods and pipes in torn edges |
+| guests.js | `Gu` | dummies inside the landmarks: sit, walk, duck, run, are thrown out |
 | fleet.js | `Ft` | every other aircraft: models, liveries, sky traffic, helicopters, collisions (see below) |
 | places.js | `Pl` | runways `Pl.RW`, landmarks, point lights |
 | lax.js | `Ax` | the airport: land, ground shader, terminals, tower, life on the aprons, traffic, taxi routes (see below) |
@@ -71,3 +74,9 @@ Realism first, readable at a glance, no Lego look. Fine debris rather than big b
 
 ## Before you hand over a change
 Load the page, start "自由飞行", crash into a tower, press P (pause), P again, restart with R. The console must stay clean and the picture must never turn black. Say in one line what changed and in which file.
+
+## Landmarks (land.js) and how they break
+- `Lm.K[k].build()` returns `pieces`; each has `p, n, c` (triangles, normals, linear colours), `kind` (material, list `KD` in break.js), and may have `k` (material number per corner, set with `mesh.as(n)`: 7 glass one sees through, 13 carpet, 15 plaster, 16 lamp, 17 milky glass, 18 band of light in changing colours, 19 concrete) and `deco` (corners from here on are drawn but bear nothing: furniture fixed to its floor).
+- `build()` also fills `Lm.K[k].people`: [x, y of the floor, z, way they look, what they do, metres they walk]. Furniture names its own seats with `who(...)`, visitors stand in the table `MORE`. Whoever finds no floor is left out by guests.js.
+- `emit`: [x, y, z, r, g, b, size, kind of light (9), phase].
+- An aircraft: `Br.hit` where it strikes, then `Br.bore` lets the blow run on through the building. `give` lets the part above settle and lean, `bend` opens it across, `peel` drops its skin, `Bu.torn` leaves rods in the edge.

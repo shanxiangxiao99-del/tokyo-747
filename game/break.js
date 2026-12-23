@@ -2,7 +2,8 @@
    Br.kit(pieces, o) works out once per model what touches what, how heavy it is and what it rests on. Br.add(kit, {...}) puts one
    into the world: whole, it is one draw call. A blow (Br.hit) tears pieces out; what no longer hangs on anything that stands on
    the ground falls as one rigid lump, leaning over its last edge first, and is crushed, cracked and scattered where it strikes. */
-const Br = { L: [], C: [], n: 0, ev: null };
+const Br = { L: [], C: [], n: 0, ev: null },
+  /* whoever is inside: guests.js */ Gu = {};
 {
   const MS = G.level > 1 ? 1500 : G.level ? 900 : 400 /* single pieces on the move at once */,
     MC = G.level > 1 ? 48 : 28 /* lumps */,
@@ -26,10 +27,15 @@ const Br = { L: [], C: [], n: 0, ev: null };
     earth: [12, 1700, 2e5, 12, 5, 'stone', 0.02, 0.9, 'crush'],
     cloth: [13, 70, 3e5, 90, 90, 'fluff', 0.15, 0.7, 'crunch'],
     dark: [14, 2200, 2.4e6, 130, 80, 'dark', 0.2, 0.45, 'crunch'],
+    plaster: [15, 1300, 3e5, 22, 6, 'stone', 0.08, 0.75, 'crush'],
+    lamp: [16, 600, 1e5, 14, 4, 'glass', 0.08, 0.6, 'glass'],
+    opal: [17, 1500, 8e4, 12, 4, 'glass', 0.05, 0.4, 'glass'],
+    led: [18, 1500, 8e4, 12, 4, 'glass', 0.05, 0.4, 'glass'],
+    concrete: [19, 2300, 1.6e6, 40, 10, 'stone', 0.1, 0.75, 'crush'],
   };
   const KL = Object.values(KD),
     /* joules to break a square metre of joint */
-    TG = KL.map((k) => (k[0] === 7 ? 1.5e3 : k[0] === 1 ? 1.6e4 : k[0] === 0 ? 4e4 : k[0] === 2 ? 5e4 : k[0] === 12 ? 1e4 : 1.3e5));
+    TG = KL.map((k) => (k[0] === 7 ? 1.5e3 : k[0] === 1 ? 1.6e4 : k[0] === 0 ? 4e4 : k[0] === 19 ? 6e4 : k[0] > 14 ? 1.2e4 : k[0] === 2 ? 5e4 : k[0] === 12 ? 1e4 : 1.3e5));
   Br.KD = KD;
   /* ---------- turning a vector by a quaternion without making anything ---------- */
   let rx = 0,
@@ -174,7 +180,8 @@ const Br = { L: [], C: [], n: 0, ev: null };
       cl = new Uint8Array(V * 4),
       ix = new Uint16Array(V * 2),
       ts = new Int32Array(n + 1) /* first triangle of each piece */,
-      us = new Int32Array(n + 1) /* first corner of each piece */;
+      us = new Int32Array(n + 1) /* first corner of each piece */,
+      te = new Int32Array(n) /* end of those that bear */;
     /* corners, each once per piece */
     let big = 0;
     for (const m of P) big = Math.max(big, m.p.length / 3);
@@ -270,6 +277,9 @@ const Br = { L: [], C: [], n: 0, ev: null };
       const ox = p[0],
         oy = p[1],
         oz = p[2];
+      /* what only stands on the piece (its last triangles, from corner m.deco on) is drawn, but bears and joins nothing */
+      const Ls = m.deco === undefined ? L : m.deco * 3;
+      te[i] = t + Ls / 9;
       for (let j = 0, v = t * 12, w = t * 6; j < L; j += 3, v += 4, w += 2) {
         nk[v] = N[j] * 127;
         nk[v + 1] = N[j + 1] * 127;
@@ -283,6 +293,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
         cl[v + 3] = 255;
         ix[w] = i;
         ix[w + 1] = aux ? aux[j / 3] : 0;
+        if (j >= Ls) continue;
         const x = p[j],
           y = p[j + 1],
           z = p[j + 2];
@@ -315,7 +326,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
         uy[nu] = y;
         uz[nu++] = z;
       }
-      for (let j = 0; j < L; j += 9) {
+      for (let j = 0; j < Ls; j += 9) {
         const bx = p[j + 3] - p[j],
           by = p[j + 4] - p[j + 1],
           bz = p[j + 5] - p[j + 2],
@@ -404,6 +415,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
     }
     ts[n] = t;
     us[n] = nu;
+    K.ts = ts;
     /* the same corner in two pieces: there they touch */
     {
       let HS = 1024;
@@ -451,7 +463,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
         cs[nc++] = u;
       }
       if (!nc) return 0;
-      for (let q = ts[j]; q < ts[j + 1] && s < 65536; q++) {
+      for (let q = ts[j]; q < te[j] && s < 65536; q++) {
         const a = q * 9;
         if (
           Math.min(pos[a], pos[a + 3], pos[a + 6]) > bx[3] ||
@@ -714,7 +726,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
     K.lo = lo;
     K.hi = hi;
     yield;
-    yield* grid(K, pos, ts);
+    yield* grid(K, pos, ts, te);
     if (o.ao !== 0) openness(K, pos, nk, cl);
     yield;
     const t3 = performance.now();
@@ -752,9 +764,28 @@ const Br = { L: [], C: [], n: 0, ev: null };
     gm.setAttribute('aN', new THREE.BufferAttribute(nk, 4, true));
     gm.setAttribute('aC', new THREE.BufferAttribute(cl, 4, true));
     gm.setAttribute('aI', new THREE.BufferAttribute(ix, 2));
+    /* the panes are drawn by themselves, so that one sees through them */
+    if (!o.paint && o.glass !== 0) {
+      let c = 0;
+      for (let q = 0; q < T; q++) if (nk[q * 12 + 3] === 7) c++;
+      if (c) {
+        const I = new Uint32Array(c * 3);
+        c = 0;
+        for (let q = 0; q < T; q++)
+          if (nk[q * 12 + 3] === 7) {
+            I[c++] = q * 3;
+            I[c++] = q * 3 + 1;
+            I[c++] = q * 3 + 2;
+          }
+        const g = (K.geoG = new THREE.BufferGeometry());
+        for (const k in gm.attributes) g.setAttribute(k, gm.attributes[k]);
+        g.setIndex(new THREE.BufferAttribute(I, 1));
+      }
+    }
     K.mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
     K.rad = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2;
     gm.boundingSphere = new THREE.Sphere(V3(...K.mid), K.rad);
+    if (K.geoG) K.geoG.boundingSphere = gm.boundingSphere;
     if (o.far) K.farG = Br.plain(o.far, o.farKind);
     K.info = {
       ms: Math.round(performance.now() - t0),
@@ -790,7 +821,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
     return g;
   };
   /* ---------- cells: which pieces show in this cubic metre, where, and which way they face ---------- */
-  const grid = function* (K, pos, ts) {
+  const grid = function* (K, pos, ts, te) {
     const { n, lo, hi, c, h, vol } = K,
       sz = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]],
       g = (K.gs = clamp(Math.cbrt((sz[0] * sz[1] * sz[2]) / 240000), 0.8, 2.2)),
@@ -844,7 +875,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
     };
     for (let i = 0; i < n; i++) {
       if (due()) yield due(1);
-      for (let t = ts[i]; t < ts[i + 1]; t++) {
+      for (let t = ts[i]; t < te[i]; t++) {
         const o = t * 9,
           ax = pos[o],
           ay = pos[o + 1],
@@ -1187,7 +1218,9 @@ const Br = { L: [], C: [], n: 0, ev: null };
     if (o.me) {
       G.scene.remove(o.me);
       if (o.fm) G.scene.remove(o.fm);
-      for (const m of [o.me.material, o.me.customDepthMaterial, o.fm?.material]) m?.dispose();
+      if (o.gm) G.scene.remove(o.gm);
+      for (const m of [o.me.material, o.me.customDepthMaterial, o.fm?.material, o.gm?.material]) m?.dispose();
+      Bu.drop(o);
     }
     o.tex.dispose();
   };
@@ -1243,14 +1276,61 @@ const Br = { L: [], C: [], n: 0, ev: null };
     }
     return false;
   };
+  /* the floor under x, y, z (in the axes of the model): highest upward face not above y + up, down to dn below. Gives the piece, and fy */
+  Br.fy = 0;
+  Br.under = (o, x, y, z, up = 0.25, dn = 1) => {
+    const K = o.K,
+      { gs: g, gn: N, lo, gh, gx, gp, ts } = K,
+      P = K.geo.attributes.position.array,
+      i = Math.floor((x - lo[0]) / g),
+      k = Math.floor((z - lo[2]) / g);
+    if (i < 0 || k < 0 || i >= N[0] || k >= N[2]) return -1;
+    let best = y - dn,
+      r = -1;
+    const m = seen();
+    for (let j = Math.min(N[1] - 1, Math.floor((y + up - lo[1]) / g)), j1 = Math.max(0, Math.floor((y - dn - lo[1]) / g)); j >= j1; j--)
+      for (let e = gh[(j * N[2] + k) * N[0] + i]; e >= 0; e = gx[e]) {
+        const p = gp[e];
+        if (mark[p] === m || o.st[p]) continue;
+        mark[p] = m;
+        if (Math.abs(x - K.c[p * 3]) > K.h[p * 3] || Math.abs(z - K.c[p * 3 + 2]) > K.h[p * 3 + 2]) continue;
+        for (let t = ts[p] * 9, t1 = ts[p + 1] * 9; t < t1; t += 9) {
+          const ax = P[t] - x,
+            az = P[t + 2] - z,
+            bx = P[t + 3] - x,
+            bz = P[t + 5] - z,
+            cx = P[t + 6] - x,
+            cz = P[t + 8] - z,
+            u = bz * cx - bx * cz,
+            v = cz * ax - cx * az,
+            w = az * bx - ax * bz;
+          /* faces that look up go round this way when seen from above */
+          if (u < 0 || v < 0 || w < 0) continue;
+          const s = u + v + w;
+          if (s < 1e-9) continue;
+          const Y = (P[t + 1] * u + P[t + 4] * v + P[t + 7] * w) / s;
+          if (Y > best && Y <= y + up) {
+            best = Y;
+            r = p;
+          }
+        }
+      }
+    Br.fy = best;
+    return r;
+  };
   /* standing objects round a point; the list is used again by the next call */
   Br.near = (x, z, r) => {
     nr.length = 0;
     for (const o of Br.L) if (!o.air && (o.cx - x) ** 2 + (o.cz - z) ** 2 < (o.cr + r) ** 2) nr.push(o);
     return nr;
   };
+  const BQ = [];
   Br.reset = () => {
+    hung.length = 0;
     Br.C.length = 0;
+    BQ.length = 0;
+    Bu.reset();
+    Gu.reset?.();
     nS = 0;
     hk.fill(-1);
     for (let i = Br.L.length; i--; ) if (Br.L[i].tmp) Br.drop(Br.L[i]);
@@ -1299,6 +1379,14 @@ const Br = { L: [], C: [], n: 0, ev: null };
       k = KL[K.kd[i]],
       vol = K.vol[i] * o.s ** 3,
       r = K.r[i] * o.s;
+    {
+      const D = o.D,
+        j = i * 8,
+        q = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1,
+        m = clamp(5 + vol * 5 + r * 5, 5, 60) * (nS > MS * 0.6 ? 0.6 : 1);
+      if (D[j + 4] ** 2 + D[j + 5] ** 2 + D[j + 6] ** 2 + D[j + 7] ** 2 > 0.5) Bu.chips(o, i, m, D[j], D[j + 1], D[j + 2], D[j + 4], D[j + 5], D[j + 6], D[j + 7], vx / q, vy / q, vz / q, q * 0.7, 0.3 + 3 / (q + 4));
+      else Bu.chips(o, i, m, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, vx / q, vy / q, vz / q, q * 0.7, 0.3 + 3 / (q + 4));
+    }
     P0.set(x, y, z);
     P1.set(vx * 0.5, vy * 0.35, vz * 0.5);
     const sp = 2 + Math.sqrt(vx * vx + vy * vy + vz * vz) * 0.16 * e,
@@ -1455,6 +1543,13 @@ const Br = { L: [], C: [], n: 0, ev: null };
         m = K.m[i] * s * s * s,
         q3 = i * 3;
       ST[k] += dt;
+      if (r > 3.4 && !o.air && K.fixed && ST[k] > 0.12 + 1.3 * h01(i * 3 + 1) && h01(i * 5 + 2) < 0.75) {
+        /* nothing this large stays in one piece for long */
+        grit(o, i, SX[k], SY[k], SZ[k], VX[k], VY[k], VZ[k], 1);
+        gone(o, i);
+        kill(k);
+        continue;
+      }
       let vx = VX[k],
         vy = VY[k] - GR * dt,
         vz = VZ[k];
@@ -1597,6 +1692,8 @@ const Br = { L: [], C: [], n: 0, ev: null };
         if (hits) {
           y += Math.min(deep, Math.max(0.02, deep * 0.35));
           if (top > 5) {
+            /* cars, people and the airport feel it */
+            if (m > 250 && thud-- > 0) G.onThud?.(P0.set(x, y, z), top, m, clamp(r, 0.5, 4));
             /* about half burst, the others stay blocks: a heap needs both */
             const h = h01(i + o.k * 7),
               sh = kd[4] * (h < 0.58 ? 3.4 : 0.3 + h);
@@ -1691,7 +1788,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
         g = hung[hq + 3],
         z = hung[hq + 4];
       if (o.st[i] === 3 && Br.L.includes(o)) {
-        if (Math.max(floor(x, z), City.top(x, z)) > g - 1) continue;
+        if (Math.max(floor(x, z), City.top(x, z)) > g - 1 || Br.at(x, g - 0.4, z) || Br.at(x, g - 1.5, z)) continue;
         const D = o.D,
           j = i * 8;
         loose(o, i, D[j], D[j + 1], D[j + 2], D[j + 4], D[j + 5], D[j + 6], D[j + 7], rn(), -0.5, rn(), 1);
@@ -1832,6 +1929,9 @@ const Br = { L: [], C: [], n: 0, ev: null };
       chg: 0,
       brk: 0,
       air: o.air ? 1 : 0,
+      pl: 0.05,
+      nb: 0.25 + Math.random() * 0.5,
+      fb: 0.07 + Math.random() * 0.12,
       /* no broken end is even: the air turns each section its own way */
       ta: rn() * 1.1,
       tb: rn() * 0.8,
@@ -1940,6 +2040,26 @@ const Br = { L: [], C: [], n: 0, ev: null };
       }
     }
     frame(c);
+    if (c.pin) {
+      /* the part that still stands on the edge stays there, the others are free */
+      let e = 1e9;
+      parts.forEach((p, q) => {
+        if (p.length < 2) return;
+        for (const i of p) {
+          rot(K.c[i * 3] * o.s, K.c[i * 3 + 1] * o.s, K.c[i * 3 + 2] * o.s, c.a, c.b, c.c, c.d);
+          const l = (fx + rx - c.px) ** 2 + (fy + ry - c.py) ** 2 + (fz + rz - c.pz) ** 2;
+          if (l < e) {
+            e = l;
+            from = q;
+          }
+        }
+      });
+      best = parts[from].length;
+      if (e > (c.pr + 5) ** 2) {
+        c.pin = 0;
+        c.t = 0.3;
+      }
+    }
     const { a, b, c: cc, d } = c,
       tx = fx,
       ty = fy,
@@ -1995,6 +2115,18 @@ const Br = { L: [], C: [], n: 0, ev: null };
         e.hurt = (c.hurt || 0) * 0.7;
         e.t = c.t;
         e.gr = c.gr;
+        if (c.pdx !== undefined && c.t < 6) {
+          e.pdx = c.pdx;
+          e.pdz = c.pdz;
+        }
+        if (c.pin) {
+          /* it goes the way it was leaning, a little ahead of the rest */
+          e.wx += c.pdz * (0.1 + 0.2 * Math.random());
+          e.wz -= c.pdx * (0.1 + 0.2 * Math.random());
+          e.vx += c.pdx * (0.4 + Math.random());
+          e.vz += c.pdz * (0.4 + Math.random());
+          e.t = 0.2;
+        }
       }
     });
     if (c.n < 2) {
@@ -2095,7 +2227,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
         py = c.y - c.py,
         pz = c.z - c.pz,
         q = clamp(c.t / c.pin, 0, 1),
-        k = (0.04 + 0.96 * q * q) * GR,
+        k = (0.04 + 0.96 * q * q) * GR * (c.kk || 1),
         /* torque of its weight about the edge over its inertia about the edge, taken along the axis it falls about */
         l2 = px * px + py * py + pz * pz,
         ax = pz,
@@ -2112,9 +2244,9 @@ const Br = { L: [], C: [], n: 0, ev: null };
       wy *= f;
       wz *= f;
       vx = wy * pz - wz * py;
-      vy = wz * px - wx * pz - 0.1 * (1 - q);
+      vy = wz * px - wx * pz - 0.1 * (1 - q) - (c.sk || 0) * q;
       vz = wx * py - wy * px;
-      c.py -= 0.1 * (1 - q) * dt;
+      c.py -= (0.1 * (1 - q) + (c.sk || 0) * q) * dt;
       c.tilt += Math.sqrt(wx * wx + wz * wz) * dt;
       if (Math.random() < dt * 9) {
         P0.set(c.px + rn() * c.pr, c.py, c.pz + rn() * c.pr);
@@ -2122,7 +2254,58 @@ const Br = { L: [], C: [], n: 0, ev: null };
         Gt.burst?.(KL[c.pk][5], P0, P1, 26, 2.5, { r: c.pr * 0.8 });
       }
       if (c.t < c.pin && Math.random() < dt * 3) say(c.pk > 1 ? 'tear' : 'crush', c.px, c.py, c.pz, 0.5, 0.5 + Math.random() * 0.25, 0.3);
-      if (c.tilt > c.pa || (c.pb >= 0 && o.st[c.pb]) || c.t > c.pin + 5) {
+      if (c.t > (c.gn || 0)) {
+        /* the edge it turns on is crushed bit by bit */
+        c.gn = c.t + 0.1 + Math.random() * 0.12;
+        /* it settles into the hole: what it comes down on and its own lowest pieces grind each other to bits */
+        if (c.sk > 0.3)
+          for (let t = 0, m = 0; t < 60 && m < 5 && c.n > 12; t++) {
+            const k = (Math.random() * c.n) | 0,
+              i = id[k];
+            rot((K.c[i * 3] - c.lx) * s, (K.c[i * 3 + 1] - c.ly) * s, (K.c[i * 3 + 2] - c.lz) * s, c.a, c.b, c.c, c.d);
+            const X = c.x + rx,
+              Y = c.y + ry,
+              Z = c.z + rz;
+            if (Y > c.py + 9 || !inside(o, X, Y - K.h[i * 3 + 1] * s * 0.8, Z)) continue;
+            m++;
+            const h = res.i,
+              ax = c.pdx * 6 + (X - c.px) * 0.25,
+              az = c.pdz * 6 + (Z - c.pz) * 0.25;
+            if (Math.random() < 0.6) knock(o, h, 0.4 * K.m[h] * 900, K.m[i] * 9, ax, 2, az);
+            const j = shed(c, k, 0.3, 2.5, 2);
+            if (j < 0) continue;
+            VX[j] += ax * 0.6;
+            VZ[j] += az * 0.6;
+            if (Math.random() < 0.6) {
+              grit(o, i, SX[j], SY[j], SZ[j], ax, 2, az);
+              gone(o, i);
+              kill(j);
+            }
+          }
+        for (let k = c.n, m = 0; k-- && m < 2 && c.n > 8; ) {
+          const i = id[k];
+          if (Math.abs(K.c[i * 3 + 1] - c.ly) * s > c.R) continue;
+          rot((K.c[i * 3] - c.lx) * s, (K.c[i * 3 + 1] - c.ly) * s, (K.c[i * 3 + 2] - c.lz) * s, c.a, c.b, c.c, c.d);
+          if ((c.x + rx - c.px) ** 2 + (c.y + ry - c.py) ** 2 + (c.z + rz - c.pz) ** 2 > (c.pr + 0.6 + K.r[i] * s * 0.5) ** 2 || Math.random() < 0.6) continue;
+          const j = shed(c, k, 0.4, 2, 2);
+          m++;
+          if (j >= 0 && Math.random() < 0.6) {
+            grit(o, i, SX[j], SY[j], SZ[j], c.pdx * 5, -1, c.pdz * 5);
+            gone(o, i);
+            kill(j);
+          }
+        }
+      }
+      if (c.pb >= 0 && o.st[c.pb]) {
+        /* the edge gives under it: it drops a little and goes on leaning over the next one */
+        c.pb = -1;
+        c.py -= 0.35;
+        c.y -= 0.35;
+        c.wx *= 0.7;
+        c.wz *= 0.7;
+        G.onThud?.(P0.set(c.px, c.py, c.pz), 3, c.m * 0.02, c.pr);
+      }
+      if (c.tilt > c.pa || c.t > c.pin + 6) {
         c.pin = 0;
         c.t = 0.3;
         if (c.pb >= 0) bite(c, c.px, c.py, c.pz, c.pr * 0.5 + 0.8);
@@ -2428,6 +2611,11 @@ const Br = { L: [], C: [], n: 0, ev: null };
           Br.dust(X, Y + 1, Z, 3 + c.R * 0.3, 2);
           Bl.shake = Math.max(Bl.shake || 0, clamp((c.m * hard * 2.4e-7 * 260) / (P0.distanceTo(G.cam.position) + 60), 0, 0.7));
           Br.ev?.('land', P0, hard, o, kP[0]);
+          if (hard > 9 && c.m > 3e4 && pits-- > 0) {
+            /* it breaks the street, and a bridge that it comes down on */
+            if (typeof Gd !== 'undefined' && Gd.crater && Y < GY + 4) Gd.crater(P0.set(X, GY + 0.5, Z), clamp(c.R * 0.22, 1.2, 5), clamp(hard * 0.022, 0.2, 0.9), P1.set(vx * 0.2, 0, vz * 0.2));
+            if (typeof St !== 'undefined' && St.near) St.near(X, Z, c.R * 0.5, (q) => St.hit(q, V3(X, Y, Z), clamp(c.R * 0.25, 1.2, 4), V3(vx, -hard, vz), 0.6));
+          }
         }
       }
       const f = Math.exp(-dt * (0.5 + Math.min(3, nk * 0.1)));
@@ -2472,6 +2660,19 @@ const Br = { L: [], C: [], n: 0, ev: null };
       strain(c, sp);
       if (c.hurt) c.hurt *= 0.93;
     }
+    /* a part of a building breaks up on its way down, stage by stage */
+    if (!c.air && K.fixed && !c.dead) {
+      const v = Math.sqrt(vx * vx + vy * vy + vz * vz) + Math.sqrt(wx * wx + wy * wy + wz * wz) * c.R;
+      if (v > 1.2 && c.t > c.pl) {
+        c.pl = c.t + 0.07 + Math.random() * 0.14;
+        peel(c, Math.min(4, 1 + ((c.n / 60) | 0)));
+      }
+      if (c.pin ? c.tilt > c.fb : c.t > c.nb && v > 2) {
+        c.fb = c.tilt + 0.09 + Math.random() * 0.16;
+        c.nb = c.t + (0.22 + 0.5 * Math.random()) * clamp(c.R / 9, 0.7, 1.8);
+        if (c.n > 9) bend(c);
+      }
+    }
     if (c.chg) {
       if (c.n < 2) {
         if (c.n) shed(c, 0, 1, 0, 1);
@@ -2491,6 +2692,8 @@ const Br = { L: [], C: [], n: 0, ev: null };
         o.st[i] = 3;
         rot(K.c[i * 3] * s, K.c[i * 3 + 1] * s, K.c[i * 3 + 2] * s, c.a, c.b, c.c, c.d);
         if (fy + ry < GY + 12) pile(fx + rx, fz + rz, K.vol[i] * s ** 3 * 0.8, K.r[i] * s);
+        /* what found a hold high up comes down when that goes */
+        if (fy + ry > GY + 5) hung.push(o, i, fx + rx, fy + ry - K.r[i] * s * 0.6, fz + rz);
       }
       Br.ev?.('rest', P0.set(c.x, c.y, c.z), 0, o, id[0]);
       c.dead = 1;
@@ -2571,6 +2774,130 @@ const Br = { L: [], C: [], n: 0, ev: null };
       }
     }
   };
+  /* a building in the air has nothing to hold it together: it opens across its length at the weakest place near the middle, the joint
+     crumbles, and both parts go on by themselves. axis: how it lies, u: where along it */
+  const bend = (c) => {
+    const { o, K, id } = c,
+      s = o.s;
+    let lo0 = 1e9,
+      lo1 = 1e9,
+      lo2 = 1e9,
+      hi0 = -1e9,
+      hi1 = -1e9,
+      hi2 = -1e9;
+    for (let k = 0; k < c.n; k++) {
+      const q = id[k] * 3,
+        C = K.c;
+      if (C[q] < lo0) lo0 = C[q];
+      if (C[q] > hi0) hi0 = C[q];
+      if (C[q + 1] < lo1) lo1 = C[q + 1];
+      if (C[q + 1] > hi1) hi1 = C[q + 1];
+      if (C[q + 2] < lo2) lo2 = C[q + 2];
+      if (C[q + 2] > hi2) hi2 = C[q + 2];
+    }
+    const e0 = hi0 - lo0,
+      e1 = (hi1 - lo1) * 1.15,
+      e2 = hi2 - lo2;
+    let x = e0 > e1 && e0 > e2 ? 0 : e1 > e2 ? 1 : 2;
+    if (Math.random() < 0.2) x = (x + 1 + ((Math.random() * 2) | 0)) % 3;
+    const L = x === 0 ? e0 : x === 1 ? hi1 - lo1 : e2,
+      A = x === 0 ? lo0 : x === 1 ? lo1 : lo2;
+    if (L * s < 2) return 0;
+    /* the plane is never quite level, nor even */
+    const t1 = rn() * 0.7,
+      t2 = rn() * 0.7,
+      a1 = (x + 1) % 3,
+      a2 = (x + 2) % 3,
+      p1 = Math.random() * 6,
+      side = (i, u) => {
+        const q = i * 3,
+          v = K.c[q + a1] - (a1 === 0 ? c.lx : a1 === 1 ? c.ly : c.lz),
+          w = K.c[q + a2] - (a2 === 0 ? c.lx : a2 === 1 ? c.ly : c.lz);
+        return K.c[q + x] - u - v * t1 - w * t2 - Math.sin(v * 0.7 + p1) * 0.9 - Math.sin(w * 0.9 + p1 * 2) * 0.7;
+      };
+    let best = 1e18,
+      at = 0;
+    for (let t = 0; t < 4; t++) {
+      const u = A + L * (0.24 + 0.52 * Math.random());
+      let w = 0,
+        m = 0;
+      for (let k = 0; k < c.n; k += c.n > 160 ? 3 : 1) {
+        const i = id[k];
+        const si = side(i, u);
+        if (si > 0) m++;
+        for (let q = K.as[i]; q < K.as[i + 1]; q++) {
+          const e = K.al[q],
+            j = K.ba[e] ^ K.bb[e] ^ i;
+          if (j > i && o.bh[e] > 0 && si > 0 !== side(j, u) > 0) w += K.bA[e] * K.bw[e] * o.bh[e];
+        }
+      }
+      if (m && w < best) {
+        best = w;
+        at = u;
+      }
+    }
+    if (best > 1e17) return 0;
+    const rag = [];
+    let X = 0,
+      Y = 0,
+      Z = 0,
+      n = 0;
+    for (let k = 0; k < c.n; k++) {
+      const i = id[k],
+        si = side(i, at) > 0;
+      let cut = 0;
+      for (let q = K.as[i]; q < K.as[i + 1]; q++) {
+        const e = K.al[q],
+          j = K.ba[e] ^ K.bb[e] ^ i;
+        if (o.bh[e] <= 0 || side(j, at) > 0 === si) continue;
+        cut = 1;
+        o.bh[e] = 0;
+        o.hu[i] = o.hu[j] = 1;
+        if (Math.random() < 0.5) Bu.torn(o, e, Math.random() < 0.5 ? i : j);
+        X += K.bc[e * 3];
+        Y += K.bc[e * 3 + 1];
+        Z += K.bc[e * 3 + 2];
+        n++;
+      }
+      if (cut && Math.random() < 0.34) rag.push(i);
+    }
+    if (!n) return 0;
+    c.chg = 1;
+    /* the seam itself falls apart */
+    for (const i of rag) {
+      if (c.n < 4 || o.ow[i] !== c.k) continue;
+      let k = 0;
+      while (k < c.n && id[k] !== i) k++;
+      if (k === c.n) continue;
+      const j = shed(c, k, 0.95, 1.6, 2.5);
+      if (j >= 0 && Math.random() < 0.5) {
+        grit(o, i, SX[j], SY[j], SZ[j], c.vx, c.vy, c.vz, 1);
+        gone(o, i);
+        kill(j);
+      }
+    }
+    frame(c);
+    rot((X / n) * s, (Y / n) * s, (Z / n) * s, c.a, c.b, c.c, c.d);
+    X = fx + rx;
+    Y = fy + ry;
+    Z = fz + rz;
+    Br.dust(X, Y, Z, 1.5 + Math.min(6, c.R * 0.25), 1);
+    say(KL[K.kd[id[0]]][8], X, Y, Z, clamp(c.R * 0.05, 0.2, 0.9), 0.6 + Math.random() * 0.4, 0.12);
+    return 1;
+  };
+  /* bits come off its skin all the time it moves */
+  const peel = (c, m) => {
+    const { o, K, id } = c;
+    for (let t = 0; t < m && c.n > 6; t++) {
+      const k = (Math.random() * c.n) | 0,
+        i = id[k];
+      let b = 0;
+      for (let q = K.as[i]; q < K.as[i + 1]; q++) if (o.bh[K.al[q]] > 0) b++;
+      /* what hangs on by few joints goes first */
+      if (b > 5 && Math.random() < 0.75) continue;
+      shed(c, k, 0.9, 1, 3);
+    }
+  };
   /* crumble the pieces of a lump round a point */
   const bite = (c, x, y, z, r) => {
     const { o, K } = c;
@@ -2582,6 +2909,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
   };
   /* ================= blows ================= */
   /* pieces of o (standing, or of lump c) within r of a point come off, joints further out crack. k: how hard */
+  let lastM = 0 /* what the last blow tore out */;
   const blow = (o, c, x, y, z, r, vx, vy, vz, k, by = -1) => {
     const K = o.K,
       s = o.s,
@@ -2660,9 +2988,51 @@ const Br = { L: [], C: [], n: 0, ev: null };
         }
       }
     }
-    const list = ids.slice(0, nT);
+    const list = ids.slice(0, nT),
+      /* a fast heavy blow: what lies in its way goes to pieces at once */
+      fast = sp > 26 && k > 0.5,
+      ix = sp > 0.1 ? vx / sp : 0,
+      iy = sp > 0.1 ? vy / sp : 0,
+      iz = sp > 0.1 ? vz / sp : 0;
+    lastM = M * s ** 3;
+    for (let t = 0; t < nT; t++) {
+      /* rods, pipes and splinters stick out of what is left all round */
+      const i = ids[t];
+      for (let e0 = as[i]; e0 < as[i + 1]; e0++) {
+        const e = al[e0],
+          j = ba[e] ^ bb[e] ^ i;
+        if (o.st[j] < 2 && mark[j] !== m && (!c || o.ow[j] === c.k)) Bu.torn(o, e, j, vx, vy, vz);
+      }
+    }
     for (const s0 of list) {
       if (mark[s0] !== m) continue;
+      if (fast) {
+        const l = Math.hypot(Math.max(0, Math.abs(K.c[s0 * 3] - X) - h[s0 * 3] * 0.5), Math.max(0, Math.abs(K.c[s0 * 3 + 1] - Y) - h[s0 * 3 + 1] * 0.5), Math.max(0, Math.abs(K.c[s0 * 3 + 2] - Z) - h[s0 * 3 + 2] * 0.5)),
+          vol = K.vol[s0] * s ** 3,
+          tough = KL[kd[s0]][3] > 70 ? 0.55 : 1;
+        if (Math.random() < (l < R * 0.6 || K.r[s0] * s > 4 ? 0.94 : 0.5) * tough) {
+          mark[s0] = 0;
+          const n = clamp(14 + vol * 12 + K.r[s0] * 7, 18, 135);
+          Bu.chips(o, s0, n, tx, ty, tz, a, b, cc, d, ix, iy, iz, sp * (0.55 + 0.4 * Math.random()), 0.42);
+          if (c) {
+            let w = 0;
+            while (c.id[w] !== s0) w++;
+            c.id[w] = c.id[--c.n];
+            o.ow[s0] = 0;
+            c.chg = 1;
+          }
+          gone(o, s0);
+          if (got++ < 9) {
+            rot(K.c[s0 * 3] * s, K.c[s0 * 3 + 1] * s, K.c[s0 * 3 + 2] * s, a, b, cc, d);
+            P0.set(tx + rx, ty + ry, tz + rz);
+            P1.set(vx * 0.45, vy * 0.45, vz * 0.45);
+            Gt.burst?.(KL[kd[s0]][5], P0, P1, clamp(16 + vol * 12, 16, 110), 4 + sp * 0.13, { r: K.r[s0] * s, s: 0.8 });
+          }
+          continue;
+        }
+        /* the others lose a corner or two */
+        if (K.r[s0] * s > 0.7) Bu.chips(o, s0, clamp(5 + vol * 3, 5, 24), tx, ty, tz, a, b, cc, d, ix, iy, iz, sp * 0.6, 0.5);
+      }
       /* one handful */
       let u = 0,
         z0 = 0,
@@ -2678,7 +3048,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
         for (let e0 = as[i]; e0 < as[i + 1]; e0++) {
           const e = al[e0],
             j = ba[e] ^ bb[e] ^ i;
-          if (o.bh[e] <= 0 || mark[j] !== m || z0 > 5) continue;
+          if (o.bh[e] <= 0 || mark[j] !== m || z0 > (fast ? 1 : 5)) continue;
           mark[j] = 0;
           que[z0++] = j;
         }
@@ -2735,7 +3105,10 @@ const Br = { L: [], C: [], n: 0, ev: null };
         if (by < 0 || r > 1.4) say(q[8], x, y, z, clamp(0.25 + r * 0.16, 0.2, 1.2), 0.8 + Math.random() * 0.4, 0.07);
       }
     }
-    if (nT) Br.ev?.('hit', P0.set(x, y, z), P1.set(vx, vy, vz), o, list[0]);
+    if (nT) {
+      Br.ev?.('hit', P0.set(x, y, z), P1.set(vx, vy, vz), o, list[0]);
+      Gu.scare?.(o, x, y, z, r, vx, vy, vz);
+    }
     return nT;
   };
   /* something heavy strikes piece i of a thing that stands: E joules go into its joints, and if they are not enough it stays */
@@ -2792,6 +3165,39 @@ const Br = { L: [], C: [], n: 0, ev: null };
       t++;
     }
     return t;
+  };
+  /* the aircraft goes on through it: one blow after the other along its way, each a little later and weaker, until it is spent or out */
+  Br.bore = (o, p, v, r, M) => {
+    const sp = v.length();
+    if (sp < 25 || BQ.length > 5) return;
+    BQ.push({ o, x: p.x, y: p.y, z: p.z, ux: v.x / sp, uy: v.y / sp, uz: v.z / sp, v0: sp, v: sp, r, M, m: 0, s: 0, n: 0, em: 0, in: 1 });
+  };
+  const bore = (dt) => {
+    for (let q = BQ.length; q--; ) {
+      const b = BQ[q];
+      b.s += b.v * dt;
+      let g = 0;
+      while (b.n * 2.3 < b.s && g++ < 5) {
+        b.n++;
+        const d = b.n * 2.3,
+          x = b.x + b.ux * d,
+          y = b.y + b.uy * d,
+          z = b.z + b.uz * d,
+          r = b.r * (0.62 + 0.38 * (b.v / b.v0)) * (0.85 + 0.3 * Math.random()),
+          k = b.o.air ? 0 : blow(b.o, null, x + rn() * 1.4, y + rn() * 1.4, z + rn() * 1.4, r, b.ux * b.v, b.uy * b.v, b.uz * b.v, 0.75, 1);
+        if (k) {
+          /* most of what is in the way is thrown aside or ground up, only part of it is carried along */
+          b.m += lastM * 0.22;
+          b.v = b.v0 * (b.M / (b.M + b.m));
+          b.em = 0;
+          b.in = 1;
+        } else b.em++;
+        if (y < GY - 2 || b.v < 22 || b.em > 14 || b.n > 80) {
+          BQ.splice(q, 1);
+          break;
+        }
+      }
+    }
   };
   /* something went off */
   Br.blast = (p, r, k = 1) => {
@@ -3082,8 +3488,11 @@ const Br = { L: [], C: [], n: 0, ev: null };
     c.pdx = rx;
     c.pdz = rz;
     c.tilt = 0;
+    /* what stands on almost nothing settles at once, and tall things are given a hand, or they would hang there for seconds */
+    c.sk = clamp((u - 1.3) * 0.55, 0, 5.5) * clamp(c.R / 14, 0.3, 1);
+    c.kk = clamp(Math.sqrt((hh * o.s) / 16), 1, 3.4);
     /* tall things lean a long way before the last edge crumbles, squat ones slide off early */
-    c.pa = clamp(0.3 + (0.5 * hh * o.s) / (c.pr * 3 + 4), 0.35, 0.95) * (0.85 + Math.random() * 0.3) + (Math.abs(ny) < 0.5 ? 0.4 : 0);
+    c.pa = clamp(0.3 + (0.5 * hh * o.s) / (c.pr * 3 + 4), 0.4, 1.05) * (0.85 + Math.random() * 0.3) + (Math.abs(ny) < 0.5 ? 0.4 : 0);
     /* the more it is asked to carry, the sooner it goes */
     c.pin = clamp(1.5 / u, 0.16, 1.1) * (0.6 + Math.min(1, c.R / 14)) + 0.05;
     say(c.pk > 1 ? 'tear' : 'crunch', c.px, c.py, c.pz, 0.9, 0.55, 0.05);
@@ -3092,11 +3501,16 @@ const Br = { L: [], C: [], n: 0, ev: null };
     Gt.burst?.(KL[c.pk][5], P0, P1, 160, 4, { r: c.pr });
     Br.dust(c.px, c.py, c.pz, 2 + c.pr, 2);
     Br.ev?.('crack', P0, u, o, b);
+    Gu.scare?.(o, c.px, c.py, c.pz, 0.5, 0, 0, 0);
   };
   /* ================= every frame ================= */
+  let thud = 0,
+    pits = 0;
   Br.step = (dt) => {
     if (!(dt > 0)) return;
     fr++;
+    thud = 6;
+    pits = 2;
     const n = Math.min(4, Math.ceil(dt / 0.0205)),
       h = dt / n;
     for (let q = 0; q < n; q++) {
@@ -3106,6 +3520,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
           /* one thing after the other */
           if (check(o)) o.chk = 1 + Math.random();
         }
+      if (BQ.length) bore(h);
       if (nS) stepS(h);
       if (Br.C.length) {
         for (let k = 0, m = Br.C.length; k < m; k++) if (!Br.C[k].dead) stepL(Br.C[k], h);
@@ -3117,6 +3532,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
     }
     if (hung.length) hang();
     Br.n = nS;
+    Bu.step(dt);
   };
   Br.fin = () => ({ S: nS, C: Br.C.length, SX, SY, SZ, VX, VY, VZ });
   /* ================= what it looks like ================= */
@@ -3148,7 +3564,7 @@ void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(
  float k=vK.x,px=max(length(gx)+length(gy),1e-4)*.6,ro=.9,mt=0.,gl=0.,f1=smoothstep(1.6,.3,px),f2=smoothstep(.28,.05,px),f3=smoothstep(.05,.012,px),up=vM.y;
  vec4 t0=T3(q*.023),t1=T3(q*.13+.31),t2=f2>0.?T3(q*.7+.63):vec4(.5),t3=f3>0.?T3(q*3.1+.17):vec4(.5);float hv=vK.y-.5;
  if(k<.5||k>11.5&&k<12.5){ /* stone, earth */
-  a*=1.+.12*hv+.55*(t0.b-.5)+.6*(t1.b-.5)*f1+.42*(t2.g-.55)*f2+.4*(t3.g-.55)*f3;float s=T3(vec3(q.x*.31,q.y*.02,q.z*.31)).b;a*=1.-.42*smoothstep(.5,.72,s)*(1.-abs(up))*f1;a=mix(a,a*vec3(1.06,1.,.9),t1.r);
+  a*=1.+.12*hv+.55*(t0.b-.5)+.6*(t1.b-.5)*f1+.42*(t2.g-.55)*f2+.4*(t3.g-.55)*f3;float s=T3(vec3(q.x*.31,q.y*.02,q.z*.31)).b;a*=1.-.22*smoothstep(.5,.72,s)*(1.-abs(up))*f1*smoothstep(.5,.72,vA);a=mix(a,a*vec3(1.06,1.,.9),t1.r);
   n=normalize(n+(vec3(t2.g,t2.r,t2.b)-vec3(.55,.4,.5))*.3*f2+(t3.grb-.5)*.26*f3);gl=.25;ro=.86;}
  else if(k<1.5){a*=1.+.2*hv+.5*(t1.b-.5)*f1+.35*(t2.g-.55)*f2;gl=.7;ro=.5;n=normalize(n+(t2.grb-.5)*.09*f2);}
  else if(k<2.5){vec4 g=T3(q*vec3(1.9,.23,1.9));a*=1.+.16*hv+(.5*(g.g-.55)+.3*(g.b-.5))*f1;a*=1.-.3*smoothstep(.55,.75,t0.b);gl=.3;ro=.74;}
@@ -3168,7 +3584,15 @@ void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(
  else if(k<10.5){a*=1.+.4*(t2.g-.55)*f2;gl=.12;ro=.8;}
  else if(k<11.5){a*=.8+.4*step(.5,fract((q.x+q.y+q.z)*7.))*f3;mt=.3;gl=.4;ro=.5;}
  else if(k<13.5){a*=1.+.3*(t2.g-.55)*f2+.4*(t3.g-.5)*f3;ro=1.;}
- else{a*=1.+.4*(t2.g-.55)*f2;mt=.6;gl=.6;ro=.38;}
+ else if(k<14.5){a*=1.+.4*(t2.g-.55)*f2;mt=.6;gl=.6;ro=.38;}
+ else if(k<15.5){a*=1.+.05*hv+.1*(t1.b-.5)*f1+.12*(t2.g-.55)*f2;gl=.1;ro=.9;}
+ else if(k<16.5)em=a*(1.-vK.w)*(uAmb*.55+uNt*.4);
+ else if(k>18.5){/* poured concrete: rings of formwork, holes of the anchors, thin runs of water */
+  float y=q.y/2.1,h=h1(vec2(floor(y),7.)),s=T3(vec3(q.x*.5,q.y*.012,q.z*.5)).b,e=min(fract(y),1.-fract(y))*2.1;a*=.96+.08*h+.22*(t0.b-.5)+.24*(t1.b-.5)*f1+.3*(t2.g-.55)*f2+.3*(t3.g-.55)*f3;a*=1.-.16*smoothstep(.52,.74,s)*(1.-abs(up))*f1*smoothstep(.5,.72,vA);
+  a*=1.-.22*smoothstep(.045,.0,e-px)*smoothstep(.5,.05,px)*(1.-abs(up));gl=.2;ro=.88;n=normalize(n+(vec3(t2.g,t2.r,t2.b)-vec3(.55,.4,.5))*.14*f2+(t3.grb-.5)*.16*f3);}
+ else if(k>17.5){/* bands of light whose colour changes and climbs */a*=.3;gl=.5;ro=.3;em=(.5+.5*cos(6.2832*(vL.y*.003-uT*.045+vec3(0.,.33,.67))))*(1.-vK.w)*uNt*uNt*.75;}
+ else{/* milky glass, lit from behind at night */gl=.9;ro=.12;em=a*(1.-vK.w)*uNt*uNt*.16;}
+ /* rooms have their own light */{float in0=smoothstep(.62,.42,vA)*(1.-vK.w)*step(.5,abs(k-9.))*(k>15.5&&k<18.5?0.:1.);em+=a*in0*(uAmb*.11+vec3(1.,.8,.55)*uNt*uNt*.07);}
  float so=burnt(vP);a*=1.-.92*so;mt*=1.-so;gl*=1.-so;if(uWet>0.){a*=1.-.3*uWet*(1.-mt);gl=mix(gl,1.,uWet*.5);ro=mix(ro,.22,uWet*.45*max(up,.3));}
  float ao=vA,sv=sunB(vP,n);
 #ifdef PAINT
@@ -3183,12 +3607,18 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
  em+=apron(a,n);
 #endif
  /* lit from its foot at night */if(uFl.w>0.)em+=a*uFl.rgb*uNt*uNt*(.35+.65*exp(-max(vP.y-uFl.w,0.)*.03))*(.6-.4*n.y)*ao*(1.-vK.w);
+#ifdef GLS
+ {/* what is behind shows, less so the flatter one looks and the farther it is */float nv=max(dot(-V,n),0.),F=.04+.96*pow(1.-nv,5.),op=mix(.36,1.,smoothstep(70.,640.,D));op=max(op,so);op*=1.-.5*step(.5,vK.w)*step(op,.99);
+ vec3 R=reflect(V,n),e=skyL(vec3(R.x,max(R.y,.012),R.z)),b=mix(litv(a,vP,n,ao,sv)+em,c,smoothstep(.6,1.,op));float s=pow(max(dot(R,uSun),0.),900.);vec3 q=mix(b*op*(1.-F)+e*F+uSunC*sv*s*18.*F,b,smoothstep(.85,1.,op));float al=op+(1.-op)*F;vec3 T=airT(uCam,vP);
+ gl_FragColor=vec4(q*T+skyL(normalize(vec3(V.x,max(V.y,.003),V.z)))*(1.-T)*al,al);return;}
+#endif
  gl_FragColor=vec4(aerial(c+em,uCam,vP),1.);}`;
   const DP = '#include <packing>\nvoid main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}';
   /* paint: { d: defines, glsl, u } from whoever paints this kind of thing */
   let one = null;
   const looks = (o, a) => {
     const p = a.paint || o.K.o.paint,
+      g = !p && o.K.geoG,
       R = o.K.fixed ? o.K.rad * o.s : 0,
       u = (o.u = {
         tB: { value: o.tex },
@@ -3203,12 +3633,12 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
       });
     return {
       m: G.mat(
-        `${VCOM}${VO}${PV}${p ? p.vd : ''}void main(){vec3 p,n;float w;if(!piece(p,n,w)){gl_Position=vec4(2.,2.,2.,1.);return;}${p ? p.vx : ''}vP=p;vN=n;vL=position;vM=aN.xyz;vC=aN.w*127.>8.5&&aN.w*127.<9.5?aC.rgb:aC.rgb*aC.rgb;vA=aC.a;vK=vec4(floor(aN.w*127.+.5),h1(vec2(aI.x,3.)),aI.y,w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+        `${VCOM}${VO}${PV}${p ? p.vd : ''}void main(){vec3 p,n;float w;if(!piece(p,n,w)${g ? '||abs(aN.w*127.-7.)<.5' : ''}){gl_Position=vec4(2.,2.,2.,1.);return;}${p ? p.vx : ''}vP=p;vN=n;vL=position;vM=aN.xyz;vC=aN.w*127.>8.5&&aN.w*127.<9.5?aC.rgb:aC.rgb*aC.rgb;vA=${p ? 'aC.a' : 'mix(aC.a,.93,w*.8)'};vK=vec4(floor(aN.w*127.+.5),h1(vec2(aI.x,3.)),aI.y,w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         Br.frag(p ? p.glsl : ''),
         { u, d: p ? { OWN: 1, PAINT: 1, ...p.d } : { OWN: 1 } },
       ),
       d: new THREE.ShaderMaterial({
-        vertexShader: `${PV}void main(){vec3 p,n;float w;if(!piece(p,n,w)){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+        vertexShader: `${PV}void main(){vec3 p,n;float w;if(!piece(p,n,w)${g ? '||abs(aN.w*127.-7.)<.5' : ''}){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         fragmentShader: DP,
         uniforms: { tB: u.tB, uO: u.uO, uQ: u.uQ },
         side: THREE.DoubleSide,
@@ -3224,8 +3654,19 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
     m.castShadow = true;
     m.matrixAutoUpdate = false;
     m.boundingSphere = new THREE.Sphere(V3(), 1);
+    if (o.K.geoG && !(a.paint || o.K.o.paint)) {
+      const v = l.m.vertexShader.slice(l.m.vertexShader.indexOf(VCOM)).replace('||abs(aN.w*127.-7.)<.5', ''),
+        g = (o.gm = new THREE.Mesh(o.K.geoG, G.mat(v, Br.frag(''), { u: l.u, d: { OWN: 1, GLS: 1 }, tr: true, dw: false })));
+      g.material.blending = THREE.CustomBlending;
+      g.material.blendSrc = THREE.OneFactor;
+      g.material.blendDst = THREE.OneMinusSrcAlphaFactor;
+      g.matrixAutoUpdate = false;
+      g.renderOrder = 6;
+      g.boundingSphere = m.boundingSphere;
+      G.scene.add(g);
+    }
     if (o.K.farG) {
-      const f = (o.fm = new THREE.Mesh(o.K.farG, G.mat(l.m.vertexShader.slice(l.m.vertexShader.indexOf(VCOM)), Br.frag(''), { u: { ...l.u, tB: { value: one } }, d: { FARV: 1 } })));
+      const f = (o.fm = new THREE.Mesh(o.K.farG, G.mat(l.m.vertexShader.slice(l.m.vertexShader.indexOf(VCOM)).replace('||abs(aN.w*127.-7.)<.5', ''), Br.frag(''), { u: { ...l.u, tB: { value: one } }, d: { FARV: 1 } })));
       f.matrixAutoUpdate = false;
       f.boundingSphere = m.boundingSphere;
       G.scene.add(f);
@@ -3244,11 +3685,13 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
         kind: 'stone',
         fix: true,
       }),
-      P = [T(0), T(0.1)];
-    Br.D = [null, ...paints].map((paint) => {
-      const o = Br.add(Br.kit(P, { far: P[0], paint }), { x: 0, y: -900, z: 0, paint });
+      P = [T(0), T(0.1)],
+      Q = [...P, { ...T(0.2), kind: 'glass' }];
+    Br.D = [null, 0, ...paints].map((paint) => {
+      const o = Br.add(Br.kit(paint === 0 ? Q : P, { far: P[0], paint }), { x: 0, y: -900, z: 0, paint });
       o.me.frustumCulled = false;
       if (o.fm) o.fm.frustumCulled = false;
+      if (o.gm) o.gm.frustumCulled = false;
       Br.L.pop();
       return o;
     });
@@ -3259,6 +3702,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
       generateMipmaps: false,
     });
     for (const o of Br.D) o.u.tSs.value = sun.t.depthTexture;
+    Bu.init();
   };
   /* ---------- the shadow it throws on itself: one map for whichever stands nearest ---------- */
   const SZ2 = G.level > 0 ? 2048 : 512,
@@ -3317,8 +3761,12 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
   };
   /* before the picture: which model to draw, where the pieces are, how large the whole now is */
   Br.draw = () => {
+    Bu.draw();
     if (Br.D) {
-      if (Br.D[0].me.visible && G.t > 0) for (const o of Br.D) o.me.visible = o.fm.visible = false;
+      if (Br.D[0].me.visible && G.t > 0) for (const o of Br.D) {
+          o.me.visible = o.fm.visible = false;
+          if (o.gm) o.gm.visible = false;
+        }
     }
     const c = G.cam.position;
     let b = null,
@@ -3328,6 +3776,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
       const d = Math.hypot(o.cx - c.x, o.cy - c.y, o.cz - c.z) - o.cr,
         near = o.hit || !o.fm || d < (o.K.o.lod || 900);
       o.me.visible = !!(near && o.vis);
+      if (o.gm) o.gm.visible = o.me.visible;
       if (o.fm) o.fm.visible = !!(!near && o.vis);
       o.u.uO.value.set(o.x, o.y, o.z, o.s);
       o.u.uQ.value.set(o.qx, o.qy, o.qz, o.qw);

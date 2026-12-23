@@ -19,6 +19,8 @@ const Rn = { on: 0, fl: 0, a: 0 };
     nT = 9,
     fq = [],
     base = null,
+    sh = { n: 1, f: 0, x: 0, z: 0, r: 2000, q: [], a: 1 },
+    sp0 = V3(),
     wp = 0,
     wk = 0;
   Rn.init = () => {
@@ -430,6 +432,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
     }
     for (const k of ['position', 'aD', 'aI']) g.attributes[k].needsUpdate = !0;
     g.setDrawRange(0, n * 6);
+    sp0.set(x, 0, z);
     /* two or three strokes through the same channel */ Rn.fl = 1;
     fq = [0.09 + Math.random() * 0.06];
     if (Math.random() < 0.7) fq.push(0.2 + Math.random() * 0.12);
@@ -446,7 +449,10 @@ const Rn = { on: 0, fl: 0, a: 0 };
   Rn.step = (dt, rdt) => {
     const k = Rn.on;
     Rn.a += ((k ? 1 : 0) - Rn.a) * Math.min(1, rdt * 2);
-    if (!k) return;
+    if (!k) {
+      G.u.uBolt.value.z = 0;
+      return;
+    }
     const c = G.cam.position,
       U = st.material.uniforms,
       wx = -3.4 + Math.sin(G.t * 0.31) * 1.2,
@@ -468,11 +474,42 @@ const Rn = { on: 0, fl: 0, a: 0 };
       .multiplyScalar(ts)
       .sub(Rn.cv || v0.set(0, 0, 0));
     U.uEx.value = 0.026;
-    U.uK.value = k;
+    U.uK.value = k * (Ar.in ? 1 : 1.75);
     U.uJk.value = S.alive ? (S.V < 22 ? 2 : 1) : 0;
     if (S.alive) {
       U.uJp.value.copy(S.pos);
       U.uJm.value.setFromMatrix4(m4.makeRotationFromQuaternion(q0.copy(S.q).invert()));
+    }
+    /* sheet lightning: somewhere in the clouds it flickers all the time, near and far */
+    if (k > 1.2) {
+      sh.n -= dt;
+      if (sh.n < 0) {
+        sh.n = 0.5 + Math.random() * Math.random() * 6;
+        const a = Math.random() * TAU,
+          d = 900 + Math.random() * 13000;
+        sh.x = c.x + Math.cos(a) * d;
+        sh.z = c.z + Math.sin(a) * d;
+        sh.r = 1300 + Math.random() * 2600;
+        sh.q = [0, 0.05 + Math.random() * 0.07, 0.16 + Math.random() * 0.1, 0.3 + Math.random() * 0.25].slice(0, 2 + ((Math.random() * 3) | 0));
+        sh.a = 0.35 + Math.random() * 0.8;
+        if (d < 9000) {
+          const t = Math.min(9, d / 343);
+          Snd.play('boom', clamp(1500 / (d + 1800), 0.06, 0.55), 0.3 + Math.random() * 0.12, t, clamp(1500 - d * 0.12, 130, 1500));
+          Snd.play('rubble', clamp(1200 / (d + 2200), 0.05, 0.45), 0.34, t + 0.3, clamp(900 - d * 0.07, 110, 900));
+        }
+      }
+      sh.f *= Math.exp(-dt * 9);
+      for (let i = sh.q.length - 1; i >= 0; i--) if ((sh.q[i] -= dt) <= 0) {
+        sh.q.splice(i, 1);
+        sh.f = sh.a * (0.6 + Math.random() * 0.5);
+      }
+    } else sh.f = 0;
+    {
+      const B = G.u.uBolt.value,
+        me = Rn.fl * 1.5 > sh.f;
+      if (me) B.set(sp0.x, sp0.z, Rn.fl * 1.5, 2600);
+      else B.set(sh.x, sh.z, sh.f, sh.r);
+      B.z = B.z < 0.01 ? 0 : (B.z * 0.55) / G.expo;
     }
     /* the storm */ nT -= dt;
     if (nT < 0) {
