@@ -490,26 +490,12 @@ const Sh = { k: {}, L: [] };
         },
         { vt: 26, r: 0.18, flat: 1 },
       );
-    reg(
+    Sh.reg(
       'row3',
-      150,
-      (m) => {
-        for (let i = -1; i < 2; i++) {
-          const x = i * 0.5;
-          m.box(x, 0.05, 0, 0.46, 0.13, 0.48, bl);
-          m.box(x, 0.43, 0.22, 0.44, 0.7, 0.11, bl, 0.12);
-          m.box(x, 0.78, 0.33, 0.3, 0.16, 0.08, hd, 0.02);
-          m.box(x, 0.3, 0.3, 0.33, 0.24, 0.02, C('#8c8f92'), 0.03);
-        }
-        for (const x of [-0.76, -0.25, 0.25, 0.76]) m.box(x, 0.2, 0, 0.045, 0.05, 0.42, dk);
-        for (const x of [-0.42, 0.42]) {
-          m.box(x, -0.2, 0.12, 0.05, 0.36, 0.05, al);
-          m.box(x, -0.2, -0.14, 0.05, 0.36, 0.05, al);
-          m.box(x, -0.37, 0, 0.07, 0.04, 0.56, al);
-        }
-        m.box(0, -0.04, 0, 1.4, 0.05, 0.05, al);
-      },
-      { vt: 42, r: 0.38 },
+      Cab.row(),
+      Jet.lib.patch(new THREE.MeshStandardMaterial({ map: Hm.map, vertexColors: !0, roughness: 0.8, side: THREE.DoubleSide })),
+      Math.ceil(150 * f1),
+      { sh: 1, vt: 42, r: 0.38 },
     );
     reg(
       'uld',

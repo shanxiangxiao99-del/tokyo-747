@@ -46,8 +46,8 @@ def body(V,dele,skin,dummy=False):
 def eyes(V,dummy):
     if dummy:
         r=Rig(V);L=[]
-        for q in 'LR':c=r.H('eye.'+q);t=r.Tl('eye.'+q);rad=.0126;e=lathe(rad*np.sin(np.linspace(.02,1.3,3)),rad*np.cos(np.linspace(.02,1.3,3)),7,c-nrm(t-c)*.0004,nrm(t-c),lin([.79,.52,.176]),oneW('head'));e.uv=np.full((len(e.p),2),.5);put(e,'white');e.mt=np.zeros(len(e.p),np.uint8);L.append(e)
-        mo=r.Tl('oris01');t=np.linspace(-1,1,5);e=lathe(.0062*np.sqrt(np.maximum(1-t**2,0))+1e-5,t*.0225,6,mo+np.array([0,.0005,.0074]),[1,0,0],lin([.60,.38,.12]),oneW('head'));e.uv=np.full((len(e.p),2),.5);put(e,'white');e.mt=np.zeros(len(e.p),np.uint8);L.append(e)
+        for q in 'LR':c=r.H('eye.'+q);t=r.Tl('eye.'+q);rad=.0126;e=lathe(rad*np.sin(np.linspace(.02,1.3,3)),rad*np.cos(np.linspace(.02,1.3,3)),7,c-nrm(t-c)*.0004,nrm(t-c),lin([.80,.61,.36]),oneW('head'));e.uv=np.full((len(e.p),2),.5);put(e,'white');e.mt=np.zeros(len(e.p),np.uint8);L.append(e)
+        mo=r.Tl('oris01');t=np.linspace(-1,1,5);e=lathe(.0062*np.sqrt(np.maximum(1-t**2,0))+1e-5,t*.0225,6,mo+np.array([0,.0005,.0074]),[1,0,0],lin([.62,.44,.24]),oneW('head'));e.uv=np.full((len(e.p),2),.5);put(e,'white');e.mt=np.zeros(len(e.p),np.uint8);L.append(e)
         return L
     c=cloth('eyes/low-poly');m=build(fitw(c,V),c.T,c.F,c.FT,cw(c));put(m,'eye');m.c=np.ones((len(m.p),3));m.mt=np.zeros(len(m.p),np.uint8);return [m]
 def marks(V,hm):

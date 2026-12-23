@@ -77,10 +77,10 @@ def other(V,k):
         for q in 'LR':s=SD[q];B.leg(q,(s*.07,-1,-.01),(s*.01,-1,.03),(s*.2,-.33,-1));B.arm(q,(s*.2,-1,.08),(s*.05,-1,-.22),(s*-.05,-1,-.16),(s*-1,0,.15));hands(B,q,'rest')
         B.solve();return B
     if k.startswith('limp'):
-        B.spine(root=0,rx=[-30,26,-12][int(k[-1])-1],rz=[8,-14,18][int(k[-1])-1],ry=[10,-18,25][int(k[-1])-1],head=[(-24,10,8),(22,-20,12),(-10,30,-18)][int(k[-1])-1])
+        B.spine(root=0,rx=[-14,12,-6][int(k[-1])-1],rz=[8,-14,18][int(k[-1])-1],ry=[10,-18,25][int(k[-1])-1],head=[(-24,10,8),(22,-20,12),(-10,30,-18)][int(k[-1])-1])
         for q in 'LR':
-            s=SD[q];u=nrm([s*(.35+R.rand()*.5),-.4+R.rand()*1.1,-.9+R.rand()*1.2]);f=nrm(u*.5+np.array([s*-.1,.1+R.rand()*.6,-.8]));B.arm(q,u,f,nrm(f+R.randn(3)*.25),nrm(np.cross(f,[s,.4,.2])));hands(B,q,'rest' if R.rand()<.5 else 'open')
-            t=nrm([s*(.12+R.rand()*.2),-1,-.9+R.rand()*1.3]);sh=nrm(t*.6+np.array([0,-.5,.35+R.rand()*.5]));B.leg(q,t,sh,nrm(sh*.5+np.array([0,-.3,-.9])))
+            s=SD[q];u=nrm([s*(.55+R.rand()*.45),-.75+R.rand()*1.7,-.22+R.rand()*.34]);f=nrm(u*.55+np.array([s*(.45-R.rand()*.9),.55-R.rand()*.9,-.16-R.rand()*.12]));B.arm(q,u,f,nrm(f+R.randn(3)*.2),nrm(np.cross(f,[s*.3,.3,1.])));hands(B,q,'rest' if R.rand()<.5 else 'open')
+            t=nrm([s*(.12+R.rand()*.42),-1,-.22+R.rand()*.2]);sh=nrm(t+np.array([s*(-.35+R.rand()*.4),-.1,.12+R.rand()*.32]));B.leg(q,t,sh,nrm(sh+np.array([s*.3,-.1,-.5])))
         B.solve();return B
     if k=='ground':
         B.spine(root=-6,rx=-26,head=(-18,10,4));hy=.105;B.move=np.array([0,hy,.1])-(r.H('upperleg01.L')+r.H('upperleg01.R'))/2
@@ -102,7 +102,7 @@ def bake():
         # loose ones: three thrown bodies and one that stands, from different people
         k=LP[i];BB=other(V,k);m=o[0];p,n=posed(m,BB);m2=Mesh(p=p,n=n,uv=m.uv,I=m.I,src=np.arange(len(p)),W=m.W,c=m.c,mt=m.mt);out[k]=m2;pk.mesh(k,m2,uv=True,extra=dict(g=(lambda m:m.mt.astype(np.uint8),0)))
         m=o[1];p,n=posed(m,BB);m2=Mesh(p=p,n=n,uv=m.uv,I=m.I,src=np.arange(len(p)),W=m.W,c=m.c,mt=m.mt);pk.mesh(k+'_',m2,uv=True,extra=dict(g=(lambda m:m.mt.astype(np.uint8),0)))
-    pk.h['lo2']=[float(x) for x in (-.45,-.05,-1.0)];pk.h['sz2']=[.9,1.65,1.6];pk.save(ROOT+'out/cabin.bin');print({k:(v['nv'],v['ni']//3) for k,v in pk.h['m'].items()});pickle.dump(out,open(ROOT+'cabin.pkl','wb'));return out
+    pk.h['lo2']=[float(x) for x in (-.45,-.05,-1.0)];pk.h['sz2']=[.9,1.65,1.6];pk.h['tile']={k:[int(x) if not isinstance(x,(bool,np.bool_)) else int(x) for x in i.pos[0]] for k,i in atlas()['items'].items() if k.startswith('t_') or k in('white','mark')};pk.h['tsz']=[AW,AH];pk.save(ROOT+'out/cabin.bin');print({k:(v['nv'],v['ni']//3) for k,v in pk.h['m'].items()});pickle.dump(out,open(ROOT+'cabin.pkl','wb'));return out
 if __name__=='__main__':
     out=bake();vw.link(ROOT+'out/people.webp');TINT=[{1:(.30,.33,.40)},{1:(.30,.33,.24),2:(.22,.30,.48),3:(.8,.82,.9)},{1:(.62,.20,.16),2:(.25,.33,.5)},{1:(.62,.72,.85),2:(.30,.28,.24)},{1:(.9,.86,.80),2:(.12,.12,.14)},{1:(.88,.74,.25),2:(.33,.42,.6)}];L=[]
     def tint(m,i):

@@ -454,7 +454,7 @@
     G.setSky(skyI);
     Pl.before();
     Pl.terminals();
-    const [tr] = await Promise.all([City.load(bar), Surfaces.load()]);
+    const [tr] = await Promise.all([City.load(bar), Surfaces.load(), Cab.load()]);
     City.build(tr);
     bar(0.7);
     await new Promise((r) => setTimeout(r));
@@ -470,6 +470,7 @@
     Jet.park(Pl.stands, scene);
     Wr.make();
     Jet.mkStumps();
+    Cab.make();
     City.finish();
     Fx.bakeHeight();
     bar(0.86);
@@ -3459,7 +3460,10 @@
         S.basis();
       }
       if (S.bodies.length) S.debris(dt);
-      if (Wr.on) Wr.step(dt);
+      if (Wr.on) {
+        Wr.step(dt);
+        Cab.step(dt);
+      }
       if (Ct.on) Ct.after(dt);
       if (Eye.on || (camI === 1 && S.alive && game !== 'test')) Eye.step(dt, rdt);
       if (S.wreck) {
@@ -3636,6 +3640,7 @@
       Pit.dt = still() ? 0 : rdt * ts;
       Pit.pose(S);
     }
+    Cab.draw(cam);
     if (mode === 'fly' && !hide) drawMark();
     const sw = Bl.sw;
     if (sw) {
