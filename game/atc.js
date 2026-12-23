@@ -264,7 +264,7 @@ Atc.T = {
     $a.append(tag, txt);
     document.body.append($a);
   };
-  const vis = (e) => (e && !e.hidden && e.offsetParent !== null ? e.getBoundingClientRect() : null);
+  const vis = (e) => (e && !e.hidden && e.getClientRects().length ? e.getBoundingClientRect() : null);
   /* above whatever stands at the bottom in the middle; the trick counter moves up with it */
   const seat = () => {
     const g = (k) => document.getElementById(k),
@@ -342,6 +342,7 @@ Atc.T = {
     cur = { it, k, t: len(k) + 0.25, id, pri: it.pri, v: it.v ?? 1 };
     it.ch.t = now;
     it.ch.on = 1;
+    if (it.on) it.on();
     Atc.log.push([+now.toFixed(1), k.join('+'), words(k)[1]]);
     if (Atc.log.length > 200) Atc.log.shift();
     show(k, it.v && it.v < 0.6);
@@ -368,7 +369,7 @@ Atc.T = {
     });
   };
   /* how loud: lower while the aircraft itself is warning, or something explodes */
-  const lvl = (c) => 0.62 * c.v * (Snd.busy?.() ? 0.34 : 1) * ((Bl.shake || 0) > 0.9 ? 0.5 : 1);
+  const lvl = (c) => c.v * (Snd.busy?.() ? 0.34 : 1) * ((Bl.shake || 0) > 0.9 ? 0.5 : 1);
   /* list: transmissions that belong together, one after the other. pri: 9 mayday .. 1 chatter. wait: how long it may be held back, gap: silence before it */
   const talk = (list, o = {}) => {
     if (!Atc.on || !list[0]) return !1;
@@ -383,7 +384,7 @@ Atc.T = {
     for (const x of list) {
       if (!x) continue;
       const [k, g] = Array.isArray(x) && typeof x[1] === 'number' ? x : [x, null];
-      q.push({ k, pri, ch, g: first ? (o.delay ?? 0.2) : (g ?? rnd(0.35, 0.8)), w: now + (o.delay ?? 0) + (o.wait ?? 7), v: o.v, first, if: o.if });
+      q.push({ k, pri, ch, g: first ? (o.delay ?? 0.2) : (g ?? rnd(0.35, 0.8)), w: now + (o.delay ?? 0) + (o.wait ?? 7), v: o.v, first, if: o.if, on: first ? o.on : 0 });
       first = 0;
     }
     return !0;
@@ -485,11 +486,12 @@ Atc.T = {
         hd = S.F.x * e.ux + S.F.z * e.uz;
       if (al < -200 || al > 12500 || hd < 0.94) continue;
       const w = Math.abs(lat);
-      if (w > 260 + al * 0.17 || S.pos.y - GY > al * 0.105 + 260) continue;
+      if (w > 140 + al * 0.07 || S.pos.y - GY > al * 0.105 + 260) continue;
       if (!b || w < b.w) b = { e, al, lat, w };
     }
     return b;
   };
+  Atc.lined = lined;
   /* the nearest other aircraft that is coming closer: metres, clock, seconds until closest */
   const o1 = { d: 1e9 };
   Atc.near = () => {
@@ -533,6 +535,8 @@ Atc.T = {
     }
     talk([...first, ...(n ? [pick(['rm1', 'rm2'])] : []), ...extra], { pri: 8, wait: 14, delay: rnd(0.5, 1.1) });
   };
+  /* they asked him to climb: see whether he does */
+  const said = () => (F.cl = now);
   const watch = (dt, c) => {
     const D = G.D,
       p = S.pos,
@@ -735,23 +739,19 @@ Atc.T = {
       if (F.st === 0 && F.lt > 2.6 && now > (F.quiet || 0)) {
         F.st = 1;
         F.sT = now;
-        talk([one(['lo1a', 'lo1b', 'lo1c']) || 'lo1b'], { pri: 4, wait: 5 });
-        F.cl = now;
+        talk([one(['lo1a', 'lo1b', 'lo1c']) || 'lo1b'], { pri: 4, wait: 6, on: said });
       } else if (F.st === 1 && now - F.sT > 10 && F.lt > 6) {
         F.st = 2;
         F.sT = now;
-        talk([(D.ah < 11 && 'lo2c') || (ra < 110 ? one(['lo2a', 'lo2b']) : 'lo2b')], { pri: 5, wait: 5 });
-        F.cl = now;
+        talk([(D.ah < 11 && 'lo2c') || (ra < 110 ? one(['lo2a', 'lo2b']) : 'lo2b')], { pri: 5, wait: 6, on: said });
       } else if (F.st === 2 && now - F.sT > 15) {
         F.st = 3;
         F.sT = now + (gta ? rnd(6, 16) : 4);
-        talk([one(['lo3a', 'lo3b'])], { pri: 5, wait: 5 });
-        F.cl = now;
+        talk([one(['lo3a', 'lo3b'])], { pri: 5, wait: 6, on: said });
       } else if (F.st >= 3 && now - F.sT > 30) {
         F.sT = now + rnd(4, gta ? 34 : 16);
         F.st++;
-        talk([gta ? one(['lo4a', 'lo4b', 'lo4c', 'lo4d', 'lo4e'], 260) : one(['lo2a', 'lo2b', 'lo3a', 'lo3b'], 55)], { pri: 4, wait: 5 });
-        F.cl = now;
+        talk([gta ? one(['lo4a', 'lo4b', 'lo4c', 'lo4d', 'lo4e'], 260) : one(['lo2a', 'lo2b', 'lo3a', 'lo3b'], 55)], { pri: 4, wait: 6, on: said });
       }
     } else if (F.st && agl > 320) {
       F.up = (F.up || 0) + dt;
@@ -779,7 +779,7 @@ Atc.T = {
           d = Math.hypot(dx, dz);
         if (d < 900 && d > 60 && p.y < h + 50 && (S.vel.x * dx + S.vel.z * dz) / (d * Math.max(V, 1)) > 0.965 && d / V < 6.5 && cd('lm' + h, 75)) {
           if (h === 333) F.tt = 1;
-          talk([...a, Math.random() < 0.5 ? 'nmr' : null], { pri: 6, wait: 2 });
+          talk([...a, Math.random() < 0.5 ? 'nmr' : null], { pri: 7, wait: 2 });
         }
       }
     /* ===== tricks ===== */
@@ -813,7 +813,7 @@ Atc.T = {
     const o = Atc.near();
     F.nt = o && o.t < 11 && o.d < 1150 ? o : null;
     F.ntT = now;
-    if (F.nt && !F.em && cd('tf', 100)) talk([['cl', 'tf', clock(o.b), o.k === 'h' ? 'tfh' : 'tfa'], 'tfr'], { pri: 5, wait: 2.5, delay: 1.6 });
+    if (F.nt && !F.em && F.t > 9 && !F.st && cd('tf', 100)) talk([['cl', 'tf', clock(o.b), o.k === 'h' ? 'tfh' : 'tfa'], 'tfr'], { pri: 5, wait: 2.5, delay: 1.6 });
     /* ===== the frequency is never quite empty ===== */
     if (!F.em && !cur && !q.length && !F.st && now > F.cg) {
       F.cg = now + rnd(62, 95);

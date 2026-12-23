@@ -1220,10 +1220,10 @@
   /* ================= warnings: ground proximity, stall, overspeed, fire ================= */
   const Warn = {
     cd: {},
-    lastRA: 9e3,
+    lastRA: 0,
     reset() {
       this.cd = {};
-      this.lastRA = 9e3;
+      this.lastRA = 0;
       this.lv = '';
       this.bad = this.ap = this.mx = this.beep = this.alt = 0;
       this.tk = -99;
@@ -1282,14 +1282,16 @@
       D.vmo = vmo;
       D.vs1 = mix(172, 112, Math.min(1, S.flap * 1.25)) * Math.sqrt(Math.max(1, Math.min(1.6, Math.abs(S.g) || 1)));
       const ov = kt > vmo + 4 || (S.gear > 0.05 && kt > 275);
-      Snd.loop('clack', ov ? 0.4 : 0);
+      Snd.loop('clack', ov ? 0.6 : 0);
       if (ov) set(t.over, 2);
       const fe = Jet.eng.some((e) => e.fire > 0.5);
       Snd.loop('bell', fe && !Snd.busy() && bellOff < G.t ? 0.36 : fe && bellOff < G.t ? 0.12 : 0);
       if (fe) set(t.fire, 2);
       D.pull = !1;
       if (air && fast) {
-        const ah = (D.ah = S.ahead()),
+        /* the last stretch before a runway: masts and hangars beside it are no reason to shout */
+        const rw = onAp && Atc.lined(),
+          ah = (D.ah = rw && rw.al < 3000 ? 99 : S.ahead()),
           close = vs < -3 && ra / -vs < (onAp ? 7 : 13) && vsf < -(onAp ? 900 + ra * 2.6 : 1500 + ra * 4.2);
         if (ah < 8.5 || (close && ra < 700)) {
           D.pull = !0;

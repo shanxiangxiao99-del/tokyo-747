@@ -8,7 +8,7 @@ const FILES = [
   ['jet.js', '747 外形'], ['pit.js', '驾驶舱'], ['wreck.js', '飞机怎么断、怎么烧'], ['bldg.js', '楼怎么碎、怎么倒'], ['shards.js', '碎片'],
   ['office.js', '楼里的家具'], ['room.js', '玻璃后面的房间'], ['blast.js', '爆炸'], ['fluid.js', '火和烟'], ['city.js', '城市和外墙'], ['places.js', '机场和地标'], ['struct.js', '桥和吊车'],
   ['cars.js', '车'], ['street.js', '行人和树'], ['rescue.js', '消防车、救护车'], ['live.js', '船、直升机、客机'], ['rain.js', '雨和闪电'],
-  ['snd.js', '声音'], ['stunt.js', '竞速和特技'], ['test.js', '碰撞测试'], ['trouble.js', '随机故障'], ['loads.js', '乘客和载重'],
+  ['snd.js', '声音'], ['atc.js', '塔台说的话'], ['stunt.js', '竞速和特技'], ['test.js', '碰撞测试'], ['trouble.js', '随机故障'], ['loads.js', '乘客和载重'],
   ['signs.js', '店招牌'], ['roof.js', '屋顶'], ['ground.js', '地面坑洞'], ['fx.js', '画面和光'], ['env.js', '反光'], ['base.js', '天空和公共代码'],
 ];
 /* numbers that anyone can change: label, note, file, where the number stands, from, to, step, unit */

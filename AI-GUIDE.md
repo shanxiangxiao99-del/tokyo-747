@@ -23,6 +23,7 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 | sim.js | `S` | flight model, 120 steps a second |
 | pit.js, hud.js | `Pit`, `Hud` | cockpit, screen display |
 | snd.js | `Snd` | sound, voice warnings |
+| atc.js (atc.mp3, atc.json) | `Atc` | control tower: what it says and when, captions, cockpit tones |
 | cars.js, street.js, rescue.js | `Cars`, `Str`, `Rs` | traffic, people and trees, fire engines |
 | roof.js, ground.js, struct.js | `Rf`, `Gd`, `St` | roof details, craters, bridges and cranes |
 | loads.js, trouble.js, rain.js | `Ld`, `Tb`, `Rn` | passengers and load, random failures, rain |
