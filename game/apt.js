@@ -299,8 +299,14 @@ void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),f
  l.x+=position.y*position.y*.05*sin(uT*2.3+p.x*.35+p.y*.2);
  vec3 a=mix(vec3(.084,.108,.036),vec3(.158,.17,.064),mid);a=mix(a,vec3(.285,.238,.132),smoothstep(.43,.66,dry+(n1-.5)*.2)*.75);vC=a*(.55+.95*position.y)*(.85+.4*j.y);
  vP=vec3(p.x+l.x,4.06+l.y,p.y+l.z);vN=vec3(0.,1.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
-          V + `varying vec3 vC;void main(){vec3 n=vec3(0.,1.,0.);float bk=burnt(vP);gl_FragColor=vec4(aerial(lit(vC*(1.-.9*bk)*(1.-.35*uWet),vP,n,.9),uCam,vP),1.);}`,
-          { side: THREE.DoubleSide, u: Object.fromEntries(['uPix', 'tAx', 'tAc', 'uAo', 'uAc', 'uR', 'uRd', 'uRn'].map((k) => [k, { value: null }])) },
+          V +
+            `varying vec3 vC;void main(){vec3 n=vec3(0.,1.,0.);float bk=burnt(vP);gl_FragColor=vec4(aerial(lit(vC*(1.-.9*bk)*(1.-.35*uWet),vP,n,.9),uCam,vP),1.);}`,
+          {
+            side: THREE.DoubleSide,
+            u: Object.fromEntries(
+              ['uPix', 'tAx', 'tAc', 'uAo', 'uAc', 'uR', 'uRd', 'uRn'].map((k) => [k, { value: null }]),
+            ),
+          },
         ),
       );
     o2.frustumCulled = !1;
@@ -308,7 +314,8 @@ void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),f
     Ax.tuft = o2;
     /* it stands on the ground of whichever airport is active */
     Ax.swap = (A) => {
-      for (const k of ['uPix', 'tAx', 'tAc', 'uAo', 'uAc', 'uR', 'uRd', 'uRn']) o2.material.uniforms[k].value = A.gm.material.uniforms[k].value;
+      for (const k of ['uPix', 'tAx', 'tAc', 'uAo', 'uAc', 'uR', 'uRd', 'uRn'])
+        o2.material.uniforms[k].value = A.gm.material.uniforms[k].value;
     };
   };
   /* ================= palms, columns of light, lit signs: shapes and looks ================= */
@@ -366,7 +373,8 @@ void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),f
         c1 = dead ? COL('#a28d63').toArray() : COL(['#7f9c45', '#8aa650', '#6d8c3c'][i % 3]).toArray();
       tri(at(0, 0.035, 0), at(0, -0.035, 0), b, [c0], 1);
       for (let q = 0; q < 6; q++) {
-        const e = (u) => at(l * 0.55 + Math.cos(u) * f, Math.sin(u) * f, 0.12 + 0.35 * Math.abs(Math.sin(u)) + (q % 2) * 0.05),
+        const e = (u) =>
+            at(l * 0.55 + Math.cos(u) * f, Math.sin(u) * f, 0.12 + 0.35 * Math.abs(Math.sin(u)) + (q % 2) * 0.05),
           u0 = -1.5 + q * 0.5;
         tri(b, e(u0), e(u0 + 0.46), [c0, c1, c1], 1);
       }
@@ -380,48 +388,46 @@ void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),f
   };
   const palmMat = () => {
     const V = City.shaders.VCOM;
-    return (palmM ??=
-      G.mat(
-        V +
-          `attribute float aW;varying vec3 vC;varying float vH;void main(){vC=color*instanceColor;vec3 q=position;float s=length(instanceMatrix[1].xyz);vec3 o=instanceMatrix[3].xyz;vH=q.y/18.;
+    return (palmM ??= G.mat(
+      V +
+        `attribute float aW;varying vec3 vC;varying float vH;void main(){vC=color*instanceColor;vec3 q=position;float s=length(instanceMatrix[1].xyz);vec3 o=instanceMatrix[3].xyz;vH=q.y/18.;
  /* the head sways with the wind, its fans tremble */float t=uT*1.1+o.x*.03+o.z*.02;float k=vH*vH;q.x+=k*(.22*sin(t)+.1*sin(t*2.7+1.));q.z+=k*.16*sin(t*.83+2.);q.y+=aW*.05*sin(uT*5.+position.x*4.+o.x);
  vec4 p=instanceMatrix*vec4(q,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`,
-        V +
-          `varying vec3 vC;varying float vH;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 a=vC;if(vH<.96)a*=.75+.45*vn(vec2(vP.y*2.6,vP.x+vP.z));a*=1.-.9*burnt(vP);float sv=sunVis(vP,vec3(0.));
+      V +
+        `varying vec3 vC;varying float vH;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 a=vC;if(vH<.96)a*=.75+.45*vn(vec2(vP.y*2.6,vP.x+vP.z));a*=1.-.9*burnt(vP);float sv=sunVis(vP,vec3(0.));
  vec3 c=litv(a,vP,n,mix(1.,.55,smoothstep(.95,.8,vH)*smoothstep(.0,.1,vH)*0.),sv);c+=a*uSunC*sv*max(dot(-n,uSun),0.)*.16*step(.96,vH);c+=a*vec3(1.,.8,.5)*uNt*uNt*(.06+.4*exp(-max(vP.y-4.,0.)/7.));gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
-        { side: THREE.DoubleSide, vc: !0 },
-      ));
+      { side: THREE.DoubleSide, vc: !0 },
+    ));
   };
   let pylonM = null;
   const pylonMat = () => {
     const V = City.shaders.VCOM;
-    return (pylonM ??=
-        G.mat(
-          V +
-            `varying vec3 vO;flat varying vec4 vI;void main(){vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*(normal/vec3(3.2,900.,3.2)));vO=vec3(uv.x,position.y*length(instanceMatrix[1].xyz),normal.y);vI=vec4(instanceColor.x,length(instanceMatrix[1].xyz),instanceMatrix[3].xz);gl_Position=projectionMatrix*viewMatrix*p;}`,
-          V +
-            `varying vec3 vO;flat varying vec4 vI;
+    return (pylonM ??= G.mat(
+      V +
+        `varying vec3 vO;flat varying vec4 vI;void main(){vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*(normal/vec3(3.2,900.,3.2)));vO=vec3(uv.x,position.y*length(instanceMatrix[1].xyz),normal.y);vI=vec4(instanceColor.x,length(instanceMatrix[1].xyz),instanceMatrix[3].xz);gl_Position=projectionMatrix*viewMatrix*p;}`,
+      V +
+        `varying vec3 vO;flat varying vec4 vI;
 /* the whole avenue changes colour together, slowly, each column a little later than the last */
 vec3 hue(float t){vec3 k=.5+.5*cos(6.28318*(t+vec3(0.,.33,.67)));return mix(k,vec3(1.),.12);}
 void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);float px=max(length(fwidth(vP))*.5,1e-3),y=vO.y;vec3 L=hue(uT*.021+vI.x*.55+y*.004);float ring=1.-smoothstep(.05,.05+px,abs(fract(y/2.5)-.5)*2.5);float rib=1.-smoothstep(.035,.035+px*.3,abs(fract(vO.x*10.)-.5)*.6);
  vec3 a=mix(vec3(.46,.53,.54),vec3(.36,.37,.38),max(ring,rib)*smoothstep(1.2,.2,px));float f=max(dot(n,-V),0.);float sv=sunVis(vP,n);vec3 c=litv(a,vP,n,.9,sv);vec3 R=reflect(V,n);c=mix(c,skyL(vec3(R.x,max(R.y,.01),R.z)),.12+.6*pow(1.-f,4.));
  c+=L*(uNt*uNt*(.55+1.1*f)*(1.-.6*max(ring,rib))*(.75+.5*exp(-y/7.))+.03*f);gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
-        ));
+    ));
   };
   let signM = null;
   const signMat = () => {
     const V = City.shaders.VCOM;
-    return (signM ??=
-        G.mat(
-          V + `attribute vec2 aK;varying vec2 vU;flat varying vec2 vK;void main(){vP=position;vN=normal;vU=uv;vK=aK;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
-          V +
-            `varying vec2 vU;flat varying vec2 vK;uniform sampler2D tAt;void main(){float k=floor(vK.x+.5);vec3 n=normalize(vN),a=vec3(.03),e=vec3(0.);vec2 gx=dFdx(vU),gy=dFdy(vU);float g=textureGrad(tAt,vU,gx,gy).r,tf=max(length(gx),length(gy))*2048.;g=mix(smoothstep(.34,.66,g),g,clamp(tf,0.,1.));
+    return (signM ??= G.mat(
+      V +
+        `attribute vec2 aK;varying vec2 vU;flat varying vec2 vK;void main(){vP=position;vN=normal;vU=uv;vK=aK;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+      V +
+        `varying vec2 vU;flat varying vec2 vK;uniform sampler2D tAt;void main(){float k=floor(vK.x+.5);vec3 n=normalize(vN),a=vec3(.03),e=vec3(0.);vec2 gx=dFdx(vU),gy=dFdy(vU);float g=textureGrad(tAt,vU,gx,gy).r,tf=max(length(gx),length(gy))*2048.;g=mix(smoothstep(.34,.66,g),g,clamp(tf,0.,1.));
  float c=k>39.?0.:mod(k,20.);bool face=k<20.;if(c==0.){a=k>40.5?vec3(.75,.32,.04):vec3(.12);}
  else{vec3 bg=c==3.?vec3(.62,.03,.025):c==5.?vec3(.82,.56,.03):c==6.?vec3(.02,.09,.3):vec3(.018),fg=c==4.?vec3(.95,.66,.06):c==5.?vec3(.01):vec3(.92);
   if(c>7.5){if(!face||g<.4)discard;a=c<8.5?vec3(.86):vec3(.035,.05,.1);e=vec3(1.,.95,.86)*uNt*uNt*1.1;}else{a=face?mix(bg,fg,g):bg;e=a*uNt*uNt*(c==5.?.62:.8);a*=.8;}}
  if(!gl_FrontFacing)n=-n;gl_FragColor=vec4(aerial(lit(a,vP,n,.9)+e*(1.-burnt(vP)),uCam,vP),1.);}`,
-          { side: THREE.DoubleSide, u: { tAt: { value: Ax.tAt } } },
-        ));
+      { side: THREE.DoubleSide, u: { tAt: { value: Ax.tAt } } },
+    ));
   };
   /* ================= houses of the facade shader: they break like the city's ================= */
   /* the hash that picks a facade's colours, done in single precision like the card does; small seeds keep it exact */
@@ -450,13 +456,12 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);float px=max(length(fwidth
   let paneM = null;
   const paneMat = () => {
     const V = City.shaders.VCOM;
-    return (paneM ??=
-        G.mat(
-          V + 'void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',
-          V +
-            'void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 R=reflect(V,n);float F=.05+.95*pow(1.-max(dot(-V,n),0.),5.);vec3 c=skyL(vec3(R.x,max(R.y,.01),R.z))*F+uSunC*pow(max(dot(R,uSun),0.),900.)*(dot(vN,uCam-vP)>0.?2.:0.);gl_FragColor=vec4(aerial(c,uCam,vP)*1.,.16+.6*F);}',
-          { tr: !0, dw: !1, side: THREE.DoubleSide },
-        ));
+    return (paneM ??= G.mat(
+      V + 'void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',
+      V +
+        'void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 R=reflect(V,n);float F=.05+.95*pow(1.-max(dot(-V,n),0.),5.);vec3 c=skyL(vec3(R.x,max(R.y,.01),R.z))*F+uSunC*pow(max(dot(R,uSun),0.),900.)*(dot(vN,uCam-vP)>0.?2.:0.);gl_FragColor=vec4(aerial(c,uCam,vP)*1.,.16+.6*F);}',
+      { tr: !0, dw: !1, side: THREE.DoubleSide },
+    ));
   };
   /* ================= everything of steel, sheet and concrete: boxes with a surface each. They break with struct.js ================= */
   /* surfaces: 0 paint, 1 ribbed sheet, 2 concrete, 3 glass with frames, 4 lamp, 5 rubber and grille, 6 roof skin, 7 wall with a row of windows,
@@ -465,16 +470,18 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);float px=max(length(fwidth
   const smat = (model) => (SM[model ? 1 : 0] ??= smat0(model));
   const smat0 = (model) => {
     const vs = model
-      ? City.shaders.VCOM +
-        `attribute float aM;attribute vec4 aU;varying vec3 vC;varying vec4 vU;flat varying float vM;
+        ? City.shaders.VCOM +
+          `attribute float aM;attribute vec4 aU;varying vec3 vC;varying vec4 vU;flat varying float vM;
 void main(){vM=aM>49.?aM-50.:aM;vC=aM>49.?color*instanceColor:color;vU=aU;vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`
-      : City.shaders.VCOM +
-        `attribute float aM;varying vec3 vC,vL,vH;flat varying float vM;flat varying vec3 vF;
+        : City.shaders.VCOM +
+          `attribute float aM;varying vec3 vC,vL,vH;flat varying float vM;flat varying vec3 vF;
 void main(){vC=instanceColor;vec3 a=instanceMatrix[0].xyz,b=instanceMatrix[1].xyz,c=instanceMatrix[2].xyz;vec3 s=vec3(length(a),length(b),length(c));vH=s*.5;vL=position*s;vM=aM;vF=normal;
  vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(a/max(dot(a,a),1e-6)*normal.x+b/max(dot(b,b),1e-6)*normal.y+c/max(dot(c,c),1e-6)*normal.z);gl_Position=projectionMatrix*viewMatrix*p;}`,
       fs =
         City.shaders.VCOM +
-        (model ? 'varying vec4 vU;varying vec3 vC;flat varying float vM;\n#define MODEL\n' : 'varying vec3 vC,vL,vH;flat varying float vM;flat varying vec3 vF;') +
+        (model
+          ? 'varying vec4 vU;varying vec3 vC;flat varying float vM;\n#define MODEL\n'
+          : 'varying vec3 vC,vL,vH;flat varying float vM;flat varying vec3 vF;') +
         Ax.glow +
         `uniform float uPix;
 float bx(float d,float h,float w){return clamp((h+w*.5-abs(d))/w,0.,1.)*min(1.,2.*h/w);}
@@ -509,18 +516,22 @@ void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/
  /* the floodlights of the aprons fall on everything that stands there */
  if(uNt>.2&&m!=4.){float r=glowA(vP);c+=a*vec3(1.,.9,.74)*uNt*uNt*r*(.07+.11*max(n.y,0.)+.08*side)*exp(-max(vP.y-22.,0.)/9.)*(1.-w);}
  gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`;
-    return G.mat(vs, fs, { vc: !!model, side: model ? THREE.DoubleSide : THREE.FrontSide, u: { uPix: City.pix, uAo: UAO, uFz: UAZ } });
+    return G.mat(vs, fs, {
+      vc: !!model,
+      side: model ? THREE.DoubleSide : THREE.FrontSide,
+      u: { uPix: City.pix, uAo: UAO, uFz: UAZ },
+    });
   };
   let deckM = null;
   const deckMat = () =>
-    (deckM ??=
-        G.mat(
-          City.shaders.VCOM + `attribute vec4 aR;varying vec4 vRd;varying float vS2;attribute float aS;void main(){vP=position;vN=normal;vRd=aR;vS2=aS;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-          '#define WAY\n' +
-            City.shaders.VCOM +
-            Surfaces.glsl +
-            City.shaders.GCAR +
-            `varying vec4 vRd;varying float vS2;
+    (deckM ??= G.mat(
+      City.shaders.VCOM +
+        `attribute vec4 aR;varying vec4 vRd;varying float vS2;attribute float aS;void main(){vP=position;vN=normal;vRd=aR;vS2=aS;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+      '#define WAY\n' +
+        City.shaders.VCOM +
+        Surfaces.glsl +
+        City.shaders.GCAR +
+        `varying vec4 vRd;varying float vS2;
 float sq(float x){return x*x;}
 void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=vRd.x,W=vRd.y,px=max(length(fwidth(vP.xz))*.7,1e-3);gL=log2(px);
  /* driven one way round, the halls always on the right: v from the inner parapet, five lanes, then the pavement */
@@ -531,8 +542,8 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
  }else{a*=.8+.35*FB(vec2(s,vP.y*2.),.4);a*=1.-.3*bx(fract(s/12.)*12.-6.,.03,px);if(n.y<-.6)em+=vec3(1.,.86,.62)*uNt*uNt*(.05+1.4*bx(abs(t)-6.,.14,px)*bx(fract(s/6.)*6.-3.,1.1,px));}
  a*=1.-.94*burnt(vP);if(uWet>0.)a*=1.-.4*uWet*max(n.y,0.);
  gl_FragColor=vec4(aerial(lit(a,vP,n,mix(1.,skyAO(vP,n),.6))+em,uCam,vP),1.);}`,
-          { side: THREE.DoubleSide },
-        ));
+      { side: THREE.DoubleSide },
+    ));
   /* ================= everything on wheels: small models of boxes that taper and lean, one mesh for each kind ================= */
   /* x ahead, y up, z to the right; wheels stand on y = 0 */
   const model = (f, far) => {
@@ -550,7 +561,14 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
           /* u level, v up the face */ u = Math.abs(n.y) > 0.75 ? V3(1, 0, 0) : V3(-n.z, 0, n.x).normalize(),
           w = n.clone().cross(u).normalize(),
           mid = v.reduce((s, p) => s.add(V3(...p)), V3()).multiplyScalar(1 / v.length),
-          q = v.map((p) => [V3(...p).sub(mid).dot(u), V3(...p).sub(mid).dot(w)]),
+          q = v.map((p) => [
+            V3(...p)
+              .sub(mid)
+              .dot(u),
+            V3(...p)
+              .sub(mid)
+              .dot(w),
+          ]),
           hu = Math.max(...q.map((p) => Math.abs(p[0]))),
           hv = Math.max(...q.map((p) => Math.abs(p[1])));
         if (w.y < 0) for (const p of q) p[1] = -p[1];
@@ -567,7 +585,11 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
     const b = (x, y, z, l, h, w, c, m = 0, { tx = 1, tz = 1, rk = 0, side = m, ends = m } = {}) => {
       if (far && l * h < 0.5 && w * h < 0.5 && l * w < 0.9) return;
       c = COL(c);
-      const v = (i, j, k) => [x + ((i * l) / 2) * (j ? tx : 1) - (j ? rk : 0), y + j * h, z + ((k * w) / 2) * (j ? tz : 1)];
+      const v = (i, j, k) => [
+        x + ((i * l) / 2) * (j ? tx : 1) - (j ? rk : 0),
+        y + j * h,
+        z + ((k * w) / 2) * (j ? tz : 1),
+      ];
       face([v(-1, 0, 1), v(1, 0, 1), v(1, 1, 1), v(-1, 1, 1)], c, side);
       face([v(1, 0, -1), v(-1, 0, -1), v(-1, 1, -1), v(1, 1, -1)], c, side);
       face([v(1, 0, 1), v(1, 0, -1), v(1, 1, -1), v(1, 1, 1)], c, ends);
@@ -580,12 +602,18 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
       c = COL(c);
       const p = (i, s) => {
         const t = (i * TAU) / n;
-        return way === 'z' ? [x + Math.cos(t) * r, y + Math.sin(t) * r, z + (s * w) / 2] : [x + (s * w) / 2, y + Math.sin(t) * r, z + Math.cos(t) * r];
+        return way === 'z'
+          ? [x + Math.cos(t) * r, y + Math.sin(t) * r, z + (s * w) / 2]
+          : [x + (s * w) / 2, y + Math.sin(t) * r, z + Math.cos(t) * r];
       };
       const A = [],
         B = [];
       for (let i = 0; i < n; i++) {
-        face(way === 'z' ? [p(i, 1), p(i, -1), p(i + 1, -1), p(i + 1, 1)] : [p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1)], c, m);
+        face(
+          way === 'z' ? [p(i, 1), p(i, -1), p(i + 1, -1), p(i + 1, 1)] : [p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1)],
+          c,
+          m,
+        );
         A.push(p(i, 1));
         B.unshift(p(i, -1));
       }
@@ -616,153 +644,269 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
   const W1 = '#ffffff',
     KIND = {
       /* tractor that pushes aircraft: long, low, a cab at the front */
-      tug: [9, 3.6, 1.7, ({ b, wh, cab }) => {
-        b(0, 0.45, 0, 8.6, 0.85, 3.3, W1, 50, { tx: 0.96, tz: 0.95 });
-        b(-1.4, 1.3, 0, 4.6, 0.35, 3, '#c7ccce', 0);
-        cab(3, 1.1, 1.9, 1.35, 2.7, W1);
-        for (const x of [-2.9, 2.6]) for (const z of [-1.35, 1.35]) wh(x, z, 0.62, 0.5);
-        b(-4.4, 0.35, 0, 0.5, 0.6, 2.2, '#2a2f33', 5);
-        b(3, 2.46, 0, 0.3, 0.16, 0.9, '#ff9a1e', 4);
-        for (const z of [-1.4, 1.4]) b(4.31, 0.75, z, 0.04, 0.2, 0.4, '#fff4da', 4);
-        for (const z of [-1.67, 1.67]) b(0, 0.6, z, 7.8, 0.22, 0.02, '#d9a52a', 10);
-      }],
+      tug: [
+        9,
+        3.6,
+        1.7,
+        ({ b, wh, cab }) => {
+          b(0, 0.45, 0, 8.6, 0.85, 3.3, W1, 50, { tx: 0.96, tz: 0.95 });
+          b(-1.4, 1.3, 0, 4.6, 0.35, 3, '#c7ccce', 0);
+          cab(3, 1.1, 1.9, 1.35, 2.7, W1);
+          for (const x of [-2.9, 2.6]) for (const z of [-1.35, 1.35]) wh(x, z, 0.62, 0.5);
+          b(-4.4, 0.35, 0, 0.5, 0.6, 2.2, '#2a2f33', 5);
+          b(3, 2.46, 0, 0.3, 0.16, 0.9, '#ff9a1e', 4);
+          for (const z of [-1.4, 1.4]) b(4.31, 0.75, z, 0.04, 0.2, 0.4, '#fff4da', 4);
+          for (const z of [-1.67, 1.67]) b(0, 0.6, z, 7.8, 0.22, 0.02, '#d9a52a', 10);
+        },
+      ],
       /* baggage tractor with three carts */
-      bags: [15, 1.7, 1.9, ({ b, wh }) => {
-        b(5.6, 0.4, 0, 3, 0.7, 1.5, W1, 50, { tx: 0.96 });
-        b(5.1, 1.1, 0, 1.2, 0.85, 1.35, '#1a2228', 3, { tx: 0.8 });
-        b(5.1, 1.95, 0, 1.3, 0.08, 1.45, W1, 50);
-        for (const x of [4.7, 6.6]) for (const z of [-0.65, 0.65]) wh(x, z, 0.36, 0.26);
-        b(5.1, 2.03, 0, 0.2, 0.14, 0.2, '#ff9a1e', 4);
-        for (let k = 0; k < 3; k++) {
-          const x = 2.2 - k * 3.7;
-          b(x, 0.45, 0, 3, 0.16, 1.55, '#5c666c', 0);
-          for (const u of [-1.4, 1.4]) for (const z of [-0.72, 0.72]) b(x + u, 0.6, z, 0.06, 1.25, 0.06, '#8d9498', 0);
-          b(x, 1.85, 0, 3.1, 0.08, 1.65, '#c9d0d3', 0);
-          for (const u of [-1.05, 1.05]) for (const z of [-0.6, 0.6]) wh(x + u, z, 0.24, 0.16);
-          const cs = ['#29343d', '#5a2a2a', '#2b4a63', '#6d6552', '#1c1f22', '#7a5a34'];
-          for (let i = 0; i < 7; i++) b(x - 1.05 + (i % 4) * 0.7, 0.61 + (i > 3 ? 0.5 : 0), (i % 2 ? 0.3 : -0.32) * (i > 3 ? 0.6 : 1), 0.62, 0.48, 0.66, cs[(i * 5 + k * 2) % 6], 0);
-          b(x + 1.85, 0.5, 0, 0.8, 0.06, 0.08, '#2a2f33', 0);
-        }
-      }],
+      bags: [
+        15,
+        1.7,
+        1.9,
+        ({ b, wh }) => {
+          b(5.6, 0.4, 0, 3, 0.7, 1.5, W1, 50, { tx: 0.96 });
+          b(5.1, 1.1, 0, 1.2, 0.85, 1.35, '#1a2228', 3, { tx: 0.8 });
+          b(5.1, 1.95, 0, 1.3, 0.08, 1.45, W1, 50);
+          for (const x of [4.7, 6.6]) for (const z of [-0.65, 0.65]) wh(x, z, 0.36, 0.26);
+          b(5.1, 2.03, 0, 0.2, 0.14, 0.2, '#ff9a1e', 4);
+          for (let k = 0; k < 3; k++) {
+            const x = 2.2 - k * 3.7;
+            b(x, 0.45, 0, 3, 0.16, 1.55, '#5c666c', 0);
+            for (const u of [-1.4, 1.4])
+              for (const z of [-0.72, 0.72]) b(x + u, 0.6, z, 0.06, 1.25, 0.06, '#8d9498', 0);
+            b(x, 1.85, 0, 3.1, 0.08, 1.65, '#c9d0d3', 0);
+            for (const u of [-1.05, 1.05]) for (const z of [-0.6, 0.6]) wh(x + u, z, 0.24, 0.16);
+            const cs = ['#29343d', '#5a2a2a', '#2b4a63', '#6d6552', '#1c1f22', '#7a5a34'];
+            for (let i = 0; i < 7; i++)
+              b(
+                x - 1.05 + (i % 4) * 0.7,
+                0.61 + (i > 3 ? 0.5 : 0),
+                (i % 2 ? 0.3 : -0.32) * (i > 3 ? 0.6 : 1),
+                0.62,
+                0.48,
+                0.66,
+                cs[(i * 5 + k * 2) % 6],
+                0,
+              );
+            b(x + 1.85, 0.5, 0, 0.8, 0.06, 0.08, '#2a2f33', 0);
+          }
+        },
+      ],
       /* belt loader reaching up to the hold */
-      belt: [8, 2.2, 3.4, ({ b, wh, face, cab }) => {
-        b(-0.4, 0.45, 0, 6.4, 0.5, 1.9, W1, 50, { tx: 0.97 });
-        cab(-2.4, 0.9, 1.4, 1.35, 0.9, W1);
-        for (const x of [-2.6, 1.9]) for (const z of [-0.85, 0.85]) wh(x, z, 0.42, 0.3);
-        const c = COL('#1c1f22'),
-          e = COL('#d9a52a'),
-          p = (x, z, dy = 0) => [x, 0.95 + (x + 4) * 0.27 + dy, z];
-        face([p(-4, 1.05), p(4.4, 1.05), p(4.4, 0.35), p(-4, 0.35)], c, 5);
-        face([p(-4, 0.35), p(4.4, 0.35), p(4.4, -0.0), p(-4, 0)], c, 5);
-        for (const z of [1.08, 0]) face([p(-4, z, -0.25), p(4.4, z, -0.25), p(4.4, z, 0.12), p(-4, z, 0.12)], e, 0);
-        face([p(4.4, 1.05, -0.25), p(4.4, 0, -0.25), p(4.4, 0, 0.1), p(4.4, 1.05, 0.1)], c, 5);
-        for (const x of [-1, 1.6]) b(x, 0.9, 0.5, 0.18, 0.75 + (x + 1) * 0.3, 0.6, '#8d9498', 0);
-      }],
+      belt: [
+        8,
+        2.2,
+        3.4,
+        ({ b, wh, face, cab }) => {
+          b(-0.4, 0.45, 0, 6.4, 0.5, 1.9, W1, 50, { tx: 0.97 });
+          cab(-2.4, 0.9, 1.4, 1.35, 0.9, W1);
+          for (const x of [-2.6, 1.9]) for (const z of [-0.85, 0.85]) wh(x, z, 0.42, 0.3);
+          const c = COL('#1c1f22'),
+            e = COL('#d9a52a'),
+            p = (x, z, dy = 0) => [x, 0.95 + (x + 4) * 0.27 + dy, z];
+          face([p(-4, 1.05), p(4.4, 1.05), p(4.4, 0.35), p(-4, 0.35)], c, 5);
+          face([p(-4, 0.35), p(4.4, 0.35), p(4.4, -0.0), p(-4, 0)], c, 5);
+          for (const z of [1.08, 0]) face([p(-4, z, -0.25), p(4.4, z, -0.25), p(4.4, z, 0.12), p(-4, z, 0.12)], e, 0);
+          face([p(4.4, 1.05, -0.25), p(4.4, 0, -0.25), p(4.4, 0, 0.1), p(4.4, 1.05, 0.1)], c, 5);
+          for (const x of [-1, 1.6]) b(x, 0.9, 0.5, 0.18, 0.75 + (x + 1) * 0.3, 0.6, '#8d9498', 0);
+        },
+      ],
       /* tanker */
-      fuel: [11.5, 2.6, 3.4, ({ b, d, wh, cab }) => {
-        cab(4.7, 0.75, 2, 2.2, 2.45, W1);
-        b(-0.6, 0.65, 0, 9.6, 0.35, 1.1, '#2a2f33', 0);
-        d(-1.2, 2.05, 0, 1.18, 7.6, '#e6e9ea', 0, 16, 'x');
-        b(-1.2, 1.6, 0, 7.2, 0.42, 2.41, W1, 50);
-        b(-1.2, 3.16, 0, 6.6, 0.12, 0.7, '#9aa1a4', 5);
-        for (const x of [4.6, -2.6, -3.9]) for (const z of [-1.05, 1.05]) wh(x, z, 0.5, 0.36);
-        b(1.2, 0.8, 1.1, 1.6, 0.8, 0.3, '#c0392b', 0);
-        b(4.4, 2.95, 0, 0.3, 0.16, 1, '#ff9a1e', 4);
-      }],
+      fuel: [
+        11.5,
+        2.6,
+        3.4,
+        ({ b, d, wh, cab }) => {
+          cab(4.7, 0.75, 2, 2.2, 2.45, W1);
+          b(-0.6, 0.65, 0, 9.6, 0.35, 1.1, '#2a2f33', 0);
+          d(-1.2, 2.05, 0, 1.18, 7.6, '#e6e9ea', 0, 16, 'x');
+          b(-1.2, 1.6, 0, 7.2, 0.42, 2.41, W1, 50);
+          b(-1.2, 3.16, 0, 6.6, 0.12, 0.7, '#9aa1a4', 5);
+          for (const x of [4.6, -2.6, -3.9]) for (const z of [-1.05, 1.05]) wh(x, z, 0.5, 0.36);
+          b(1.2, 0.8, 1.1, 1.6, 0.8, 0.3, '#c0392b', 0);
+          b(4.4, 2.95, 0, 0.3, 0.16, 1, '#ff9a1e', 4);
+        },
+      ],
       /* catering: the body lifted up to the door on crossed legs */
-      cater: [8.6, 2.5, 5.4, ({ b, wh, cab, face }) => {
-        cab(3.3, 0.7, 1.9, 2, 2.3, W1);
-        b(-0.4, 0.62, 0, 7.4, 0.3, 1.2, '#2a2f33', 0);
-        b(-0.9, 2.85, 0, 6, 2.35, 2.45, '#eceeed', 1);
-        b(-0.9, 3.2, 0, 5.4, 1, 2.47, W1, 50);
-        b(2.6, 2.85, 0, 1, 0.1, 2.2, '#8d9498', 5);
-        const c = COL('#70797d');
-        for (const z of [-0.8, 0.8]) for (const s of [-1, 1]) face([[-3 * s - 0.9, 0.95, z], [-3 * s - 0.65, 0.95, z], [3 * s - 0.65, 2.85, z], [3 * s - 0.9, 2.85, z]], c, 0);
-        for (const x of [3.2, -2.6]) for (const z of [-1, 1]) wh(x, z, 0.48, 0.36);
-      }],
+      cater: [
+        8.6,
+        2.5,
+        5.4,
+        ({ b, wh, cab, face }) => {
+          cab(3.3, 0.7, 1.9, 2, 2.3, W1);
+          b(-0.4, 0.62, 0, 7.4, 0.3, 1.2, '#2a2f33', 0);
+          b(-0.9, 2.85, 0, 6, 2.35, 2.45, '#eceeed', 1);
+          b(-0.9, 3.2, 0, 5.4, 1, 2.47, W1, 50);
+          b(2.6, 2.85, 0, 1, 0.1, 2.2, '#8d9498', 5);
+          const c = COL('#70797d');
+          for (const z of [-0.8, 0.8])
+            for (const s of [-1, 1])
+              face(
+                [
+                  [-3 * s - 0.9, 0.95, z],
+                  [-3 * s - 0.65, 0.95, z],
+                  [3 * s - 0.65, 2.85, z],
+                  [3 * s - 0.9, 2.85, z],
+                ],
+                c,
+                0,
+              );
+          for (const x of [3.2, -2.6]) for (const z of [-1, 1]) wh(x, z, 0.48, 0.36);
+        },
+      ],
       /* loader for containers: two platforms, one up at the hold */
-      load: [9.4, 3.9, 3.3, ({ b, wh, face }) => {
-        b(0, 0.4, 0, 8.8, 0.4, 3.2, W1, 50);
-        b(-1.6, 0.8, 0, 5.4, 0.25, 3, '#5c666c', 5);
-        b(3, 2.7, 0, 3, 0.3, 3.5, W1, 50);
-        const c = COL('#8d9498');
-        for (const z of [-1.4, 1.4]) for (const s of [-1, 1]) face([[3 - 1.3 * s, 0.8, z], [3.2 - 1.3 * s, 0.8, z], [3.2 + 1.3 * s, 2.7, z], [3 + 1.3 * s, 2.7, z]], c, 0);
-        b(4.2, 3, -1.55, 0.7, 1.3, 0.5, '#1a2228', 3);
-        for (const z of [-1.7, 1.7]) for (let i = 0; i < 4; i++) b(1.7 + i * 0.85, 3, z, 0.05, 1, 0.05, '#d9a52a', 0);
-        b(-1.9, 1.05, 0, 3, 1.62, 2.3, '#cfd5d7', 1);
-        for (const x of [-3.4, 3.2]) for (const z of [-1.4, 1.4]) wh(x, z, 0.4, 0.4);
-      }],
+      load: [
+        9.4,
+        3.9,
+        3.3,
+        ({ b, wh, face }) => {
+          b(0, 0.4, 0, 8.8, 0.4, 3.2, W1, 50);
+          b(-1.6, 0.8, 0, 5.4, 0.25, 3, '#5c666c', 5);
+          b(3, 2.7, 0, 3, 0.3, 3.5, W1, 50);
+          const c = COL('#8d9498');
+          for (const z of [-1.4, 1.4])
+            for (const s of [-1, 1])
+              face(
+                [
+                  [3 - 1.3 * s, 0.8, z],
+                  [3.2 - 1.3 * s, 0.8, z],
+                  [3.2 + 1.3 * s, 2.7, z],
+                  [3 + 1.3 * s, 2.7, z],
+                ],
+                c,
+                0,
+              );
+          b(4.2, 3, -1.55, 0.7, 1.3, 0.5, '#1a2228', 3);
+          for (const z of [-1.7, 1.7]) for (let i = 0; i < 4; i++) b(1.7 + i * 0.85, 3, z, 0.05, 1, 0.05, '#d9a52a', 0);
+          b(-1.9, 1.05, 0, 3, 1.62, 2.3, '#cfd5d7', 1);
+          for (const x of [-3.4, 3.2]) for (const z of [-1.4, 1.4]) wh(x, z, 0.4, 0.4);
+        },
+      ],
       /* ground power, air starter: a box on wheels */
-      gpu: [3.8, 1.8, 1.8, ({ b, wh }) => {
-        b(0, 0.5, 0, 3.2, 1.25, 1.6, W1, 50, { tx: 0.97 });
-        b(0.2, 0.75, 0, 1.6, 0.7, 1.63, '#2a2f33', 5);
-        for (const x of [-1, 1]) for (const z of [-0.72, 0.72]) wh(x, z, 0.3, 0.2);
-        b(2, 0.5, 0, 1, 0.07, 0.1, '#2a2f33', 0);
-      }],
+      gpu: [
+        3.8,
+        1.8,
+        1.8,
+        ({ b, wh }) => {
+          b(0, 0.5, 0, 3.2, 1.25, 1.6, W1, 50, { tx: 0.97 });
+          b(0.2, 0.75, 0, 1.6, 0.7, 1.63, '#2a2f33', 5);
+          for (const x of [-1, 1]) for (const z of [-0.72, 0.72]) wh(x, z, 0.3, 0.2);
+          b(2, 0.5, 0, 1, 0.07, 0.1, '#2a2f33', 0);
+        },
+      ],
       /* container on a dolly */
-      dolly: [3.9, 2.4, 2.1, ({ b, wh }) => {
-        b(0, 0.4, 0, 3.4, 0.16, 2.4, '#5c666c', 0);
-        b(0, 0.56, 0, 3.05, 1.55, 2.25, W1, 51);
-        for (const x of [-1.2, 1.2]) for (const z of [-0.95, 0.95]) wh(x, z, 0.24, 0.18);
-        b(2, 0.45, 0, 0.7, 0.06, 0.08, '#2a2f33', 0);
-      }],
+      dolly: [
+        3.9,
+        2.4,
+        2.1,
+        ({ b, wh }) => {
+          b(0, 0.4, 0, 3.4, 0.16, 2.4, '#5c666c', 0);
+          b(0, 0.56, 0, 3.05, 1.55, 2.25, W1, 51);
+          for (const x of [-1.2, 1.2]) for (const z of [-0.95, 0.95]) wh(x, z, 0.24, 0.18);
+          b(2, 0.45, 0, 0.7, 0.06, 0.08, '#2a2f33', 0);
+        },
+      ],
       /* apron bus */
-      bus: [13.4, 3, 3.1, ({ b, wh }) => {
-        b(0, 0.32, 0, 13.2, 0.85, 2.95, W1, 50, { tx: 0.99 });
-        b(0, 1.17, 0, 13.05, 1.35, 2.9, '#1a2228', 3, { tx: 0.985, tz: 0.97 });
-        b(0, 2.52, 0, 12.85, 0.45, 2.82, W1, 50, { tx: 0.985, tz: 0.94 });
-        b(-1, 2.95, 0, 5, 0.22, 1.8, '#dfe3e3', 5);
-        for (const x of [-4, 4.2]) for (const z of [-1.3, 1.3]) wh(x, z, 0.5, 0.36);
-        for (const z of [-1.1, 1.1]) b(6.6, 0.6, z, 0.04, 0.2, 0.42, '#fff4da', 4);
-      }],
+      bus: [
+        13.4,
+        3,
+        3.1,
+        ({ b, wh }) => {
+          b(0, 0.32, 0, 13.2, 0.85, 2.95, W1, 50, { tx: 0.99 });
+          b(0, 1.17, 0, 13.05, 1.35, 2.9, '#1a2228', 3, { tx: 0.985, tz: 0.97 });
+          b(0, 2.52, 0, 12.85, 0.45, 2.82, W1, 50, { tx: 0.985, tz: 0.94 });
+          b(-1, 2.95, 0, 5, 0.22, 1.8, '#dfe3e3', 5);
+          for (const x of [-4, 4.2]) for (const z of [-1.3, 1.3]) wh(x, z, 0.5, 0.36);
+          for (const z of [-1.1, 1.1]) b(6.6, 0.6, z, 0.04, 0.2, 0.42, '#fff4da', 4);
+        },
+      ],
       /* follow-me car */
-      follow: [5.2, 2, 2.2, ({ b, wh }) => {
-        b(0, 0.45, 0, 5, 0.55, 1.9, '#e6b11e', 10, { tx: 0.98 });
-        b(0.4, 1, 0, 2.2, 0.6, 1.8, '#1a2228', 3, { tx: 0.72, tz: 0.86 });
-        b(0.4, 1.6, 0, 1.5, 0.07, 1.5, '#e6b11e', 0);
-        b(-1.5, 1, 0, 1.8, 0.3, 1.8, '#e6b11e', 0);
-        b(-1.3, 1.65, 0, 0.12, 0.55, 1.7, '#ffcf3a', 4);
-        b(0.4, 1.67, 0, 0.3, 0.15, 1.1, '#ff9a1e', 4);
-        for (const x of [-1.5, 1.6]) for (const z of [-0.85, 0.85]) wh(x, z, 0.38, 0.26);
-      }],
+      follow: [
+        5.2,
+        2,
+        2.2,
+        ({ b, wh }) => {
+          b(0, 0.45, 0, 5, 0.55, 1.9, '#e6b11e', 10, { tx: 0.98 });
+          b(0.4, 1, 0, 2.2, 0.6, 1.8, '#1a2228', 3, { tx: 0.72, tz: 0.86 });
+          b(0.4, 1.6, 0, 1.5, 0.07, 1.5, '#e6b11e', 0);
+          b(-1.5, 1, 0, 1.8, 0.3, 1.8, '#e6b11e', 0);
+          b(-1.3, 1.65, 0, 0.12, 0.55, 1.7, '#ffcf3a', 4);
+          b(0.4, 1.67, 0, 0.3, 0.15, 1.1, '#ff9a1e', 4);
+          for (const x of [-1.5, 1.6]) for (const z of [-0.85, 0.85]) wh(x, z, 0.38, 0.26);
+        },
+      ],
       /* van of the ground services */
-      van: [5.4, 2, 2.3, ({ b, wh }) => {
-        b(-0.3, 0.42, 0, 4.7, 0.75, 1.95, W1, 50);
-        b(-0.75, 1.17, 0, 3.8, 1.05, 1.9, W1, 50, { tx: 0.95, tz: 0.9, rk: 0.05 });
-        b(1.55, 1.17, 0, 1.1, 0.75, 1.85, '#1a2228', 3, { tx: 0.45, tz: 0.88, rk: 0.35 });
-        b(2.25, 0.42, 0, 0.8, 0.62, 1.9, W1, 50, { tx: 0.8, rk: 0.1 });
-        b(-0.4, 1.4, 0, 2.2, 0.5, 1.93, '#1a2228', 3, { tz: 0.95 });
-        b(0.6, 2.22, 0, 0.25, 0.15, 0.8, '#ff9a1e', 4);
-        for (const x of [-1.6, 1.7]) for (const z of [-0.88, 0.88]) wh(x, z, 0.36, 0.24);
-        for (const z of [-0.75, 0.75]) b(2.66, 0.65, z, 0.03, 0.16, 0.34, '#fff4da', 4);
-      }],
+      van: [
+        5.4,
+        2,
+        2.3,
+        ({ b, wh }) => {
+          b(-0.3, 0.42, 0, 4.7, 0.75, 1.95, W1, 50);
+          b(-0.75, 1.17, 0, 3.8, 1.05, 1.9, W1, 50, { tx: 0.95, tz: 0.9, rk: 0.05 });
+          b(1.55, 1.17, 0, 1.1, 0.75, 1.85, '#1a2228', 3, { tx: 0.45, tz: 0.88, rk: 0.35 });
+          b(2.25, 0.42, 0, 0.8, 0.62, 1.9, W1, 50, { tx: 0.8, rk: 0.1 });
+          b(-0.4, 1.4, 0, 2.2, 0.5, 1.93, '#1a2228', 3, { tz: 0.95 });
+          b(0.6, 2.22, 0, 0.25, 0.15, 0.8, '#ff9a1e', 4);
+          for (const x of [-1.6, 1.7]) for (const z of [-0.88, 0.88]) wh(x, z, 0.36, 0.24);
+          for (const z of [-0.75, 0.75]) b(2.66, 0.65, z, 0.03, 0.16, 0.34, '#fff4da', 4);
+        },
+      ],
       /* passenger car, for the lots, the car parks and the roads */
-      car: [4.6, 1.82, 1.46, ({ b, wh }) => {
-        b(0, 0.32, 0, 4.5, 0.5, 1.78, W1, 50, { tx: 0.97, tz: 0.97 });
-        b(-0.15, 0.82, 0, 2.7, 0.56, 1.68, '#1a2228', 3, { tx: 0.62, tz: 0.82, rk: 0.12 });
-        b(-0.27, 1.38, 0, 1.68, 0.05, 1.38, W1, 50);
-        for (const x of [-1.38, 1.4]) for (const z of [-0.78, 0.78]) wh(x, z, 0.33, 0.22);
-        for (const z of [-0.62, 0.62]) {
-          b(2.24, 0.56, z, 0.04, 0.13, 0.34, '#fff4da', 4);
-          b(-2.24, 0.6, z, 0.04, 0.12, 0.32, '#d01a10', 4);
-        }
-      }],
+      car: [
+        4.6,
+        1.82,
+        1.46,
+        ({ b, wh }) => {
+          b(0, 0.32, 0, 4.5, 0.5, 1.78, W1, 50, { tx: 0.97, tz: 0.97 });
+          b(-0.15, 0.82, 0, 2.7, 0.56, 1.68, '#1a2228', 3, { tx: 0.62, tz: 0.82, rk: 0.12 });
+          b(-0.27, 1.38, 0, 1.68, 0.05, 1.38, W1, 50);
+          for (const x of [-1.38, 1.4]) for (const z of [-0.78, 0.78]) wh(x, z, 0.33, 0.22);
+          for (const z of [-0.62, 0.62]) {
+            b(2.24, 0.56, z, 0.04, 0.13, 0.34, '#fff4da', 4);
+            b(-2.24, 0.6, z, 0.04, 0.12, 0.32, '#d01a10', 4);
+          }
+        },
+      ],
       /* engine of the airfield's fire brigade */
-      fire: [11.6, 3, 3.7, ({ b, wh, cab }) => {
-        cab(4.2, 0.95, 2.6, 2.35, 2.95, '#c8d420', 0);
-        b(-1.4, 0.95, 0, 8, 2.3, 2.95, '#c8d420', 0, { tx: 0.98, tz: 0.96 });
-        b(-1.4, 1.5, 0, 7.4, 0.35, 2.98, '#e9ecec', 0);
-        b(3.2, 3.32, 0, 1.6, 0.3, 0.5, '#2a2f33', 0);
-        b(4.1, 3.3, 0, 0.35, 0.2, 2.2, '#2a6cff', 4);
-        for (const x of [3.9, 0.4, -2.2, -4]) for (const z of [-1.25, 1.25]) wh(x, z, 0.66, 0.46);
-      }],
-      cone: [0.5, 0.5, 0.75, ({ b }) => {
-        b(0, 0, 0, 0.42, 0.05, 0.42, '#1c1f22', 0);
-        b(0, 0.05, 0, 0.3, 0.68, 0.3, '#ef5a1c', 0, { tx: 0.16, tz: 0.16 });
-      }],
+      fire: [
+        11.6,
+        3,
+        3.7,
+        ({ b, wh, cab }) => {
+          cab(4.2, 0.95, 2.6, 2.35, 2.95, '#c8d420', 0);
+          b(-1.4, 0.95, 0, 8, 2.3, 2.95, '#c8d420', 0, { tx: 0.98, tz: 0.96 });
+          b(-1.4, 1.5, 0, 7.4, 0.35, 2.98, '#e9ecec', 0);
+          b(3.2, 3.32, 0, 1.6, 0.3, 0.5, '#2a2f33', 0);
+          b(4.1, 3.3, 0, 0.35, 0.2, 2.2, '#2a6cff', 4);
+          for (const x of [3.9, 0.4, -2.2, -4]) for (const z of [-1.25, 1.25]) wh(x, z, 0.66, 0.46);
+        },
+      ],
+      cone: [
+        0.5,
+        0.5,
+        0.75,
+        ({ b }) => {
+          b(0, 0, 0, 0.42, 0.05, 0.42, '#1c1f22', 0);
+          b(0, 0.05, 0, 0.3, 0.68, 0.3, '#ef5a1c', 0, { tx: 0.16, tz: 0.16 });
+        },
+      ],
     };
   const LIVERY = ['#e8eaea', '#f0c02a', '#e8eaea', '#d8dcdc', '#e2622a', '#e8eaea', '#2f6fa8'],
-    PAINT = ['#d9dcdc', '#1b1d20', '#8a9094', '#c4c9cb', '#7d1c1c', '#1e3a63', '#e9e9e4', '#33383c', '#5c6166', '#9a2a1f', '#26463a', '#b9b2a2'];
+    PAINT = [
+      '#d9dcdc',
+      '#1b1d20',
+      '#8a9094',
+      '#c4c9cb',
+      '#7d1c1c',
+      '#1e3a63',
+      '#e9e9e4',
+      '#33383c',
+      '#5c6166',
+      '#9a2a1f',
+      '#26463a',
+      '#b9b2a2',
+    ];
   /* ================= the other aircraft ================= */
   /* Models, liveries, lamps, shadows and how they break are those of fleet.js. Here: which type stands where. */
   /* metres that matter on the ground: nose: from the origin ahead to the nose wheel, wb: from there to the main wheels, up: height of the
@@ -824,10 +968,9 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
   };
   const crewMat = () => {
     const V = City.shaders.VCOM;
-    return (crewM ??=
-        G.mat(
-          V +
-            `attribute float aM;varying vec3 vC;flat varying float vM;uniform float uNear;
+    return (crewM ??= G.mat(
+      V +
+        `attribute float aM;varying vec3 vC;flat varying float vM;uniform float uNear;
 void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r=instanceColor.y*6.283,arm=step(.2,abs(q.z)),z=sign(q.z);
  /* 0 stands, 1 bends to his work, 2 waves the wands, 3 walks */
  float up=w>1.5&&w<2.5?2.25+.55*sin(uT*3.1+r):w>.5&&w<1.5?.75+.35*sin(uT*1.7+r*3.+z):w>2.5?.45*sin(uT*5.2+r)*z:.06*sin(uT*.9+r);
@@ -837,32 +980,41 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
  if(w>.5&&w<1.5){float a=.22+.18*sin(uT*.8+r*2.);float h=max(q.y-.95,0.);q.x+=h*sin(a);q.y-=h*(1.-cos(a));}
  if(vM>3.5&&vM<4.5&&arm>.5&&w<1.5)gl_Position=vec4(2.);
  vec4 p=instanceMatrix*vec4(q,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*n);gl_Position=projectionMatrix*viewMatrix*p;float D=distance(p.xyz,uCam);if(D>900.||D<uNear)gl_Position=vec4(2.,2.,2.,1.);}`,
-          V +
-            `varying vec3 vC;flat varying float vM;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 a=vC;float sv=sunVis(vP,vec3(0.));vec3 c=litv(a,vP,n,.8,sv);c+=a*vec3(1.,.9,.74)*uNt*uNt*(.09+.1*max(n.y,0.));if(vM>3.5)c+=vC*uNt*uNt*(vC.g<.5?3.:.25);gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
-          { side: THREE.DoubleSide, vc: !0, u: { uNear: UNEAR } },
-        ));
+      V +
+        `varying vec3 vC;flat varying float vM;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 a=vC;float sv=sunVis(vP,vec3(0.));vec3 c=litv(a,vP,n,.8,sv);c+=a*vec3(1.,.9,.74)*uNt*uNt*(.09+.1*max(n.y,0.));if(vM>3.5)c+=vC*uNt*uNt*(vC.g<.5?3.:.25);gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
+      { side: THREE.DoubleSide, vc: !0, u: { uNear: UNEAR } },
+    ));
   };
   /* the aerial of the radar: a curved lattice on a turning head, with the bar of the second radar on top */
   let dishG = null;
   const dishGeo = () => {
     if (dishG) return dishG;
     const g = model(({ b, face }) => {
-        const c = COL('#e2571e'),
-          w = COL('#d9dddd');
-        b(0, 0, 0, 1.2, 1.1, 1.2, '#cfd4d5', 0);
-        for (let i = -6; i < 6; i++) {
-          const f = (z) => 1.1 - z * z * 0.05;
-          for (let j = 0; j < 4; j++) {
-            const y0 = 1 + j * 0.85,
-              y1 = y0 + 0.7,
-              q = (y) => (y - 2.7) * (y - 2.7) * -0.06;
-            face([[f(i) + q(y0), y0, i], [f(i + 0.9) + q(y0), y0, i + 0.9], [f(i + 0.9) + q(y1), y1, i + 0.9], [f(i) + q(y1), y1, i]], j % 2 ? w : c, 5);
-          }
+      const c = COL('#e2571e'),
+        w = COL('#d9dddd');
+      b(0, 0, 0, 1.2, 1.1, 1.2, '#cfd4d5', 0);
+      for (let i = -6; i < 6; i++) {
+        const f = (z) => 1.1 - z * z * 0.05;
+        for (let j = 0; j < 4; j++) {
+          const y0 = 1 + j * 0.85,
+            y1 = y0 + 0.7,
+            q = (y) => (y - 2.7) * (y - 2.7) * -0.06;
+          face(
+            [
+              [f(i) + q(y0), y0, i],
+              [f(i + 0.9) + q(y0), y0, i + 0.9],
+              [f(i + 0.9) + q(y1), y1, i + 0.9],
+              [f(i) + q(y1), y1, i],
+            ],
+            j % 2 ? w : c,
+            5,
+          );
         }
-        b(0.9, 4.6, 0, 0.35, 0.5, 9, '#e6e9ea', 0);
-        b(3, 1.2, 0, 2.6, 0.16, 0.2, '#cfd4d5', 0);
-        b(4.2, 1, 0, 0.5, 0.7, 1, '#cfd4d5', 0);
-      });
+      }
+      b(0.9, 4.6, 0, 0.35, 0.5, 9, '#e6e9ea', 0);
+      b(3, 1.2, 0, 2.6, 0.16, 0.2, '#cfd4d5', 0);
+      b(4.2, 1, 0, 0.5, 0.7, 1, '#cfd4d5', 0);
+    });
     return (dishG = g);
   };
   let dyed = 0;
@@ -901,7 +1053,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       }
     };
     const obox = (m, o, x, y, z, q) => {
-      const P = (i, j, k) => [o[0] + x[0] * i + y[0] * j + z[0] * k, o[1] + x[1] * i + y[1] * j + z[1] * k, o[2] + x[2] * i + y[2] * j + z[2] * k],
+      const P = (i, j, k) => [
+          o[0] + x[0] * i + y[0] * j + z[0] * k,
+          o[1] + x[1] * i + y[1] * j + z[1] * k,
+          o[2] + x[2] * i + y[2] * j + z[2] * k,
+        ],
         u = (v, s) => {
           const l = Math.hypot(...v) || 1;
           return [(v[0] / l) * s, (v[1] / l) * s, (v[2] / l) * s];
@@ -941,7 +1097,15 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           r = r0.map((v) => v / rl),
           s = [r[1] * u[2] - r[2] * u[1], r[2] * u[0] - r[0] * u[2], r[0] * u[1] - r[1] * u[0]],
           q = rgb(c),
-          f = () => obox(cur, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], r.map((v) => (v * w) / 2), s.map((v) => (v * t) / 2), u.map((v) => (-v * l) / 2), q);
+          f = () =>
+            obox(
+              cur,
+              [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
+              r.map((v) => (v * w) / 2),
+              s.map((v) => (v * t) / 2),
+              u.map((v) => (-v * l) / 2),
+              q,
+            );
         cur ? f() : one(k, f);
       },
     };
@@ -972,7 +1136,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         return Array.from({ length: n }, (_, j) => {
           const w = ((j + (p[4] ? 0.5 : 0)) * TAU) / n,
             q = f.map((v, h) => v * Math.cos(w) * (p[5] ?? 1) + g[h] * Math.sin(w));
-          return [at([p[0] + q[0] * p[3], p[1] + q[1] * p[3], p[2] + q[2] * p[3]]), [c * q[0] - s * q[2], q[1], s * q[0] + c * q[2]]];
+          return [
+            at([p[0] + q[0] * p[3], p[1] + q[1] * p[3], p[2] + q[2] * p[3]]),
+            [c * q[0] - s * q[2], q[1], s * q[0] + c * q[2]],
+          ];
         });
       });
       const tri = (a, b, d, q) => {
@@ -995,19 +1162,93 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       f(m);
       B.L.push(m);
     };
-    one((m) => tube(m, [[0, hip - 0.07, 0, 0.12, 0, 0.8], [0, hip + 0.1, 0, 0.165, 0, 0.7], [0, hip + 0.18, 0, 0.13, 0, 0.7], [0, hip + 0.4, 0, 0.185, 0, 0.68], [0, hip + 0.54, 0, 0.16, 0, 0.62], [0, hip + 0.6, 0, 0.05]], [blk, blk, yel, yel, yel], 8));
+    one((m) =>
+      tube(
+        m,
+        [
+          [0, hip - 0.07, 0, 0.12, 0, 0.8],
+          [0, hip + 0.1, 0, 0.165, 0, 0.7],
+          [0, hip + 0.18, 0, 0.13, 0, 0.7],
+          [0, hip + 0.4, 0, 0.185, 0, 0.68],
+          [0, hip + 0.54, 0, 0.16, 0, 0.62],
+          [0, hip + 0.6, 0, 0.05],
+        ],
+        [blk, blk, yel, yel, yel],
+        8,
+      ),
+    );
     /* head: four fields, yellow and black by turns, at the temples */
-    one((m) => tube(m, [[0, hip + 0.57, 0, 0.052], [0.01, hip + 0.66, 0, 0.054], [0.02, hip + 0.7, 0, 0.082], [0.025, hip + 0.79, 0, 0.1], [0.02, hip + 0.88, 0, 0.083], [0.015, hip + 0.925, 0, 0.02]], (k, j) => (k < 1 ? blk : (k === 2 || k === 3) && (j + k) % 4 === 1 ? blk : yel), 8));
+    one((m) =>
+      tube(
+        m,
+        [
+          [0, hip + 0.57, 0, 0.052],
+          [0.01, hip + 0.66, 0, 0.054],
+          [0.02, hip + 0.7, 0, 0.082],
+          [0.025, hip + 0.79, 0, 0.1],
+          [0.02, hip + 0.88, 0, 0.083],
+          [0.015, hip + 0.925, 0, 0.02],
+        ],
+        (k, j) => (k < 1 ? blk : (k === 2 || k === 3) && (j + k) % 4 === 1 ? blk : yel),
+        8,
+      ),
+    );
     for (const e of [-1, 1]) {
       one((m) =>
         st
-          ? tube(m, [[0, hip + 0.5, e * 0.2, 0.05], [0.03, hip + 0.22, e * 0.24, 0.042], [0.05, hip + 0.18, e * 0.24, 0.045], [0.27, hip + 0.16, e * 0.17, 0.034], [0.34, hip + 0.15, e * 0.16, 0.036]], [yel, blk, yel, blk], 6)
-          : tube(m, [[0, hip + 0.5, e * 0.2, 0.05], [0, hip + 0.24, e * 0.25, 0.042], [0.01, hip + 0.19, e * 0.25, 0.045], [0.06, hip - 0.03, e * 0.25, 0.033], [0.08, hip - 0.12, e * 0.25, 0.036]], [yel, blk, yel, blk], 6),
+          ? tube(
+              m,
+              [
+                [0, hip + 0.5, e * 0.2, 0.05],
+                [0.03, hip + 0.22, e * 0.24, 0.042],
+                [0.05, hip + 0.18, e * 0.24, 0.045],
+                [0.27, hip + 0.16, e * 0.17, 0.034],
+                [0.34, hip + 0.15, e * 0.16, 0.036],
+              ],
+              [yel, blk, yel, blk],
+              6,
+            )
+          : tube(
+              m,
+              [
+                [0, hip + 0.5, e * 0.2, 0.05],
+                [0, hip + 0.24, e * 0.25, 0.042],
+                [0.01, hip + 0.19, e * 0.25, 0.045],
+                [0.06, hip - 0.03, e * 0.25, 0.033],
+                [0.08, hip - 0.12, e * 0.25, 0.036],
+              ],
+              [yel, blk, yel, blk],
+              6,
+            ),
       );
       one((m) =>
         st
-          ? tube(m, [[0.02, hip, e * 0.1, 0.085], [0.38, hip + 0.02, e * 0.11, 0.066], [0.46, hip - 0.03, e * 0.11, 0.064], [0.47, 0.12, e * 0.11, 0.045], [0.48, 0.04, e * 0.11, 0.045], [0.64, 0.03, e * 0.12, 0.035]], [yel, blk, yel, blk, blk], 6)
-          : tube(m, [[0, hip - 0.02, e * 0.09, 0.09], [0, 0.55, e * 0.1, 0.066], [0, 0.47, e * 0.1, 0.064], [0, 0.12, e * 0.1, 0.044], [0.02, 0.04, e * 0.1, 0.045], [0.18, 0.03, e * 0.12, 0.034]], [yel, blk, yel, blk, blk], 6),
+          ? tube(
+              m,
+              [
+                [0.02, hip, e * 0.1, 0.085],
+                [0.38, hip + 0.02, e * 0.11, 0.066],
+                [0.46, hip - 0.03, e * 0.11, 0.064],
+                [0.47, 0.12, e * 0.11, 0.045],
+                [0.48, 0.04, e * 0.11, 0.045],
+                [0.64, 0.03, e * 0.12, 0.035],
+              ],
+              [yel, blk, yel, blk, blk],
+              6,
+            )
+          : tube(
+              m,
+              [
+                [0, hip - 0.02, e * 0.09, 0.09],
+                [0, 0.55, e * 0.1, 0.066],
+                [0, 0.47, e * 0.1, 0.064],
+                [0, 0.12, e * 0.1, 0.044],
+                [0.02, 0.04, e * 0.1, 0.045],
+                [0.18, 0.03, e * 0.12, 0.034],
+              ],
+              [yel, blk, yel, blk, blk],
+              6,
+            ),
       );
     }
   };
@@ -1078,7 +1319,17 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     /* ---- the floor in plates, what lies on it ---- */
     const fl = kind === 'hall' ? ['#b9b4a8', '#aeaaa0', '#c2bdb1'] : ['#4d5c68', '#46545f', '#55646f'];
     for (let i = 0; i < 5; i++)
-      for (let j = 0; j < nz; j++) B.box('stone', -hw + (i + 0.5) * (w / 5), f - 0.5, -hd + (j + 0.5) * dz, w / 5, 0.5, dz, fl[(i * 3 + j * 5) % 3]);
+      for (let j = 0; j < nz; j++)
+        B.box(
+          'stone',
+          -hw + (i + 0.5) * (w / 5),
+          f - 0.5,
+          -hd + (j + 0.5) * dz,
+          w / 5,
+          0.5,
+          dz,
+          fl[(i * 3 + j * 5) % 3],
+        );
     /* ---- glass on both sides: panes between posts and rails ---- */
     const rows = Math.max(2, Math.round((H - f - 0.8) / 3.1)),
       rh = (H - f - 0.8) / rows,
@@ -1100,24 +1351,65 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
               e = [x, y + rh, zz(y + rh)],
               g = [0, 0, s],
               g2 = [0, 0, -s];
-            for (const [v, n] of [...(s > 0 ? [a, b, c, a, c, e] : [a, c, b, a, e, c]).map((v) => [v, g]), ...(s > 0 ? [a, c, b, a, e, c] : [a, b, c, a, c, e]).map((v) => [[v[0], v[1], v[2] - s * 0.05], g2])]) {
+            for (const [v, n] of [
+              ...(s > 0 ? [a, b, c, a, c, e] : [a, c, b, a, e, c]).map((v) => [v, g]),
+              ...(s > 0 ? [a, c, b, a, e, c] : [a, b, c, a, c, e]).map((v) => [[v[0], v[1], v[2] - s * 0.05], g2]),
+            ]) {
               m.p.push(...v);
               m.n.push(...n);
               m.c.push(...q);
             }
             glass.push(m);
             /* rails, every second bay as one */
-            if (i % 2 === 0) B.bar('white', [x, y, zz(y) - s * 0.08], [x + 2 * dx, y, zz(y) - s * 0.08], 0.12, 0.1, frame);
+            if (i % 2 === 0)
+              B.bar('white', [x, y, zz(y) - s * 0.08], [x + 2 * dx, y, zz(y) - s * 0.08], 0.12, 0.1, frame);
           }
         if (i < nx || o.end) {
           B.bar('white', [x, f, zz(f) - s * 0.12], [x, (f + top) / 2, zz((f + top) / 2) - s * 0.12], 0.1, 0.24, frame);
-          B.bar('white', [x, (f + top) / 2, zz((f + top) / 2) - s * 0.12], [x, top - 0.6, zz(top - 0.6) - s * 0.12], 0.1, 0.24, frame);
+          B.bar(
+            'white',
+            [x, (f + top) / 2, zz((f + top) / 2) - s * 0.12],
+            [x, top - 0.6, zz(top - 0.6) - s * 0.12],
+            0.1,
+            0.24,
+            frame,
+          );
         }
       }
       /* the beam over the glass, a sill below it */
       for (let i = 0; i < 5; i++) B.box('metal', -hw + (i + 0.5) * (w / 5), H - 0.8, zz(H), w / 5, 0.8, 0.7, skin);
-      for (let i = 0; i < 5; i++) B.box('metal', -hw + (i + 0.5) * (w / 5), f - 0.55, s * (hd - 0.1), w / 5, 0.7, 0.5, skin);
+      for (let i = 0; i < 5; i++)
+        B.box('metal', -hw + (i + 0.5) * (w / 5), f - 0.55, s * (hd - 0.1), w / 5, 0.7, 0.5, skin);
     }
+    /* where the roof stands high over the wall: a second row of glass between them */
+    for (const s of [-1, 1])
+      for (let i = 0; i < nx; i++) {
+        const x0 = -hw + i * dx,
+          x1 = x0 + dx,
+          z = s * (hd - 0.35 + lean),
+          y0 = rf(x0 + 0.01, z) - 0.24,
+          y1 = rf(x1 - 0.01, z) - 0.24;
+        if (Math.max(y0, y1) < H + 0.5) continue;
+        const m = { p: [], n: [], c: [], kind: 'glass', fix: 0 },
+          q = rgb(tint),
+          L = [
+            [x0, H, z],
+            [x1, H, z],
+            [x1, Math.max(H + 0.02, y1), z],
+            [x0, Math.max(H + 0.02, y0), z],
+          ];
+        for (const [k, g] of [
+          [1, s],
+          [0, -s],
+        ])
+          for (const j of g > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) {
+            m.p.push(L[j][0], L[j][1], L[j][2] - (k ? 0 : s * 0.05));
+            m.n.push(0, 0, g);
+            m.c.push(...q);
+          }
+        glass.push(m);
+        B.bar('white', [x0, H, z - s * 0.1], [x0, Math.max(H + 0.1, y0), z - s * 0.1], 0.1, 0.16, frame);
+      }
     /* ---- the roof: trusses across, purlins along, sheets, windows in it ---- */
     const over = o.over ?? 1.6,
       nr = Math.max(4, Math.round((d + 2 * over) / 5)),
@@ -1130,12 +1422,30 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           y1 = rf(x, z1) - 0.45;
         B.bar('white', [x, y0, z0], [x, y1, z1], 0.24, 0.24, frame);
         B.bar('white', [x, y0 - 1.15, z0], [x, y1 - 1.15, z1], 0.2, 0.2, frame);
-        B.bar('white', j & 1 ? [x, y0, z0] : [x, y0 - 1.15, z0], j & 1 ? [x, y1 - 1.15, z1] : [x, y1, z1], 0.12, 0.12, frame);
+        B.bar(
+          'white',
+          j & 1 ? [x, y0, z0] : [x, y0 - 1.15, z0],
+          j & 1 ? [x, y1 - 1.15, z1] : [x, y1, z1],
+          0.12,
+          0.12,
+          frame,
+        );
       }
       /* struts that open like a branch above every column */
-      for (const z of cz) for (const e of [-1, 1]) B.bar('white', [x, rf(x, z) - 4.2, z], [x + e * 4.6, rf(x + e * 4.6, z) - 0.4, z], 0.16, 0.16, frame);
+      for (const z of cz)
+        for (const e of [-1, 1])
+          B.bar('white', [x, rf(x, z) - 4.2, z], [x + e * 4.6, rf(x + e * 4.6, z) - 0.4, z], 0.16, 0.16, frame);
     }
-    for (let j = 1; j < nr; j++) for (let i = 0; i < 2; i++) B.bar('white', [-hw + i * hw, rf(-hw + i * hw, rz(j)) - 0.26, rz(j)], [i * hw, rf(i * hw, rz(j)) - 0.26, rz(j)], 0.12, 0.2, frame);
+    for (let j = 1; j < nr; j++)
+      for (let i = 0; i < 2; i++)
+        B.bar(
+          'white',
+          [-hw + i * hw, rf(-hw + i * hw, rz(j)) - 0.26, rz(j)],
+          [i * hw, rf(i * hw, rz(j)) - 0.26, rz(j)],
+          0.12,
+          0.2,
+          frame,
+        );
     for (let i = 0; i < 5; i++)
       for (let j = 0; j < nr; j++) {
         const x0 = -hw + (i * w) / 5,
@@ -1171,11 +1481,25 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         put(dn(a), dn(b), dn(c), N2, c1);
         if (j === 0 || j === nr - 1) {
           const [p, q] = j ? [e, c] : [b, a];
-          for (const t of [[p, dn(p), dn(q)], [p, dn(q), q]]) put(...t, [0, 0, j ? 1 : -1], c0);
+          for (const t of [
+            [p, dn(p), dn(q)],
+            [p, dn(q), q],
+          ])
+            put(...t, [0, 0, j ? 1 : -1], c0);
         }
         (up ? glass : B.L).push(m);
         /* light in the ceiling: a long thin tray under every second sheet */
-        if (!up && (i === 1 || i === 3) && j > 0 && j < nr - 1) B.box('glow', (x0 + x1) / 2, rf((x0 + x1) / 2, (z0 + z1) / 2) - 0.62, (z0 + z1) / 2, 3.6, 0.09, 0.34, '#fff2dc');
+        if (!up && (i === 1 || i === 3) && j > 0 && j < nr - 1)
+          B.box(
+            'glow',
+            (x0 + x1) / 2,
+            rf((x0 + x1) / 2, (z0 + z1) / 2) - 0.62,
+            (z0 + z1) / 2,
+            3.6,
+            0.09,
+            0.34,
+            '#fff2dc',
+          );
       }
     if (kind === 'hall') {
       /* ---- check-in: two islands of desks with belts behind them, screens above ---- */
@@ -1196,7 +1520,16 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
             if (k % 2 === 0) doll(B, ix + s * 1.05, f, z, s > 0 ? 0 : Math.PI, 0, k);
             if ((k + (s > 0 ? 1 : 0)) % 3 === 0) {
               doll(B, ix + s * (2.8 + R()), f, z, s > 0 ? Math.PI : 0, 0, k + 1);
-              B.box('cloth', ix + s * 3.3, f, z + 0.7, 0.34, 0.62, 0.5, ['#7d2424', '#26405e', '#3a3d40', '#4d5a3a'][(k * 3 + (s > 0 ? 1 : 0)) % 4]);
+              B.box(
+                'cloth',
+                ix + s * 3.3,
+                f,
+                z + 0.7,
+                0.34,
+                0.62,
+                0.5,
+                ['#7d2424', '#26405e', '#3a3d40', '#4d5a3a'][(k * 3 + (s > 0 ? 1 : 0)) % 4],
+              );
             }
           }
           B.box('rubber', ix, f, z, 1.1, 0.5, L / 7, '#26292b');
@@ -1207,16 +1540,33 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       }
       /* ---- the board with the flights, over the way in; shops on a gallery at the back ---- */
       B.box('screen', 0, f + 5, -hd + 9, 7.5, 2.6, 0.24, '#0d2d4a');
-      for (const e of [-3.2, 3.2]) B.bar('cable', [e, f + 7.6, -hd + 9], [e, rf(e, -hd + 9) - 0.5, -hd + 9], 0.06, 0.06, '#5b6165');
+      for (const e of [-3.2, 3.2])
+        B.bar('cable', [e, f + 7.6, -hd + 9], [e, rf(e, -hd + 9) - 0.5, -hd + 9], 0.06, 0.06, '#5b6165');
       const gy = f + 4.6;
       for (let i = 0; i < 5; i++) {
         const x = -hw + (i + 0.5) * (w / 5);
         B.box('stone', x, gy - 0.4, hd - 5.2, w / 5, 0.4, 8.2, '#b2ada2');
-        B.box('metal', x, f, hd - 5.4, w / 5 - 0.3, 3.4, 0.16, ['#7b2f2a', '#2f4b46', '#3a3f5e', '#6d5a2f', '#444a4f'][i]);
-        B.box('screen', x, f + 3.4, hd - 5.5, w / 5 - 0.8, 0.7, 0.2, ['#e8d9b0', '#cfe6e2', '#dfe2f4', '#f0dfa8', '#e4e8ea'][i]);
-        glass.push(
-          B.one('glass', () => B.box('', x, gy, hd - 9.2, w / 5 - 0.1, 1.05, 0.06, tint)) && B.L.pop(),
+        B.box(
+          'metal',
+          x,
+          f,
+          hd - 5.4,
+          w / 5 - 0.3,
+          3.4,
+          0.16,
+          ['#7b2f2a', '#2f4b46', '#3a3f5e', '#6d5a2f', '#444a4f'][i],
         );
+        B.box(
+          'screen',
+          x,
+          f + 3.4,
+          hd - 5.5,
+          w / 5 - 0.8,
+          0.7,
+          0.2,
+          ['#e8d9b0', '#cfe6e2', '#dfe2f4', '#f0dfa8', '#e4e8ea'][i],
+        );
+        glass.push(B.one('glass', () => B.box('', x, gy, hd - 9.2, w / 5 - 0.1, 1.05, 0.06, tint)) && B.L.pop());
         if (i % 2) doll(B, x + 1, gy, hd - 8.2, -P2, 0, i);
       }
       for (const x of [-9, -3, 3, 9]) {
@@ -1259,7 +1609,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           if (R() < 0.6) doll(B, x, f + 0.12, s * 1.5, s > 0 ? 0 : Math.PI, 0, k);
         }
       B.box('screen', hw - 5, f + 3, 0, 0.16, 0.8, 5.4, '#d49a12');
-      for (const e of [-2, 2]) B.bar('cable', [hw - 5, f + 3.8, e], [hw - 5, rf(hw - 5, e) - 0.4, e], 0.05, 0.05, '#5b6165');
+      for (const e of [-2, 2])
+        B.bar('cable', [hw - 5, f + 3.8, e], [hw - 5, rf(hw - 5, e) - 0.4, e], 0.05, 0.05, '#5b6165');
     }
     /* ---- on the roof: air plant in its casings ---- */
     if (o.plant !== 0)
@@ -1291,7 +1642,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   };
   const BAYS = (Ax.BAYS = {});
   /* name -> how it is built; several airports may share one */
-  Ax.bay = (name, o) => (BAYS[name] ??= { o: { w: 30, d: 48, H: 17, f: 5.6, kind: 'hall', roof: 'flat', ...o }, K: null, n: 0 });
+  Ax.bay = (name, o) =>
+    (BAYS[name] ??= { o: { w: 30, d: 48, H: 17, f: 5.6, kind: 'hall', roof: 'flat', ...o }, K: null, n: 0 });
   /* in slices */
   const bayKit = function* (b) {
     if (b.K) return b.K;
@@ -1312,10 +1664,22 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           y = m.p[i * 3 + 1],
           z = m.p[i * 3 + 2],
           top = q.H + sh2(clamp((2 * x) / q.w, -0.999, 0.999), (2 * z) / q.d),
-          ins = y1 > q.f - 0.06 && Math.abs(z) < q.d / 2 - 0.3 && y < top - 0.1 && !(y1 <= q.f + 0.2 && m.n[i * 3 + 1] < -0.5);
+          ins =
+            y1 > q.f - 0.06 &&
+            Math.abs(z) < q.d / 2 - 0.3 &&
+            y < top - 0.1 &&
+            !(y1 <= q.f + 0.2 && m.n[i * 3 + 1] < -0.5);
         ao[i] = m.kind === 'glass' || !ins ? 1 : 0.5;
       }
-      P.push({ ao, p: Float32Array.from(m.p), n: m.n, c: m.c, kind: KIND2[m.kind] ?? m.kind, k: LIT[m.kind] ? new Uint8Array(m.p.length / 3).fill(LIT[m.kind]) : null, fix: m.fix });
+      P.push({
+        ao,
+        p: Float32Array.from(m.p),
+        n: m.n,
+        c: m.c,
+        kind: KIND2[m.kind] ?? m.kind,
+        k: LIT[m.kind] ? new Uint8Array(m.p.length / 3).fill(LIT[m.kind]) : null,
+        fix: m.fix,
+      });
       if (!(P.length & 63)) yield;
     }
     const o = b.o,
@@ -1334,7 +1698,14 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         zm = (z0 + z1) / 2,
         y0 = o.H + sh(0.5, z0),
         y1 = o.H + sh(0.5, z1);
-      F.bar('', [-o.w / 2, (y0 + y1) / 2 - 0.3, (zm * o.d) / 2], [o.w / 2, (y0 + y1) / 2 - 0.3, (zm * o.d) / 2], (o.d / n) * 1.12, 0.6 + Math.abs(y1 - y0) * 0.7, o.skin ?? '#d9dddd');
+      F.bar(
+        '',
+        [-o.w / 2, (y0 + y1) / 2 - 0.3, (zm * o.d) / 2],
+        [o.w / 2, (y0 + y1) / 2 - 0.3, (zm * o.d) / 2],
+        (o.d / n) * 1.12,
+        0.6 + Math.abs(y1 - y0) * 0.7,
+        o.skin ?? '#d9dddd',
+      );
     }
     void top;
     const far = { p: [], n: [], c: [], a: [] };
@@ -1344,7 +1715,14 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       far.n.push(...m.n);
       far.c.push(...m.c);
     }
-    const j = Br.kitJob(P, { far: { p: Float32Array.from(far.p), n: far.n, c: far.c, a: far.a }, farKind: 'metal', name: 'bay', lod: o.lod ?? (G.level > 1 ? 520 : 380), ao: 0, clear });
+    const j = Br.kitJob(P, {
+      far: { p: Float32Array.from(far.p), n: far.n, c: far.c, a: far.a },
+      farKind: 'metal',
+      name: 'bay',
+      lod: o.lod ?? (G.level > 1 ? 520 : 380),
+      ao: 0,
+      clear,
+    });
     for (;;) {
       const r = j.next();
       if (r.done) {
@@ -1359,6 +1737,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   /* kinds only the airports have: glowing trays and screens; for breaking they are metal and glass */
   const KIND2 = { glow: 'metal', screen: 'metal', white: 'steel' },
     LIT = { glow: 20, screen: 21, white: 22 };
+  /* for tests: the kit of a bay at once */
+  Ax.bayT = (n) => {
+    for (const _ of bayKit(BAYS[n])) void _;
+    return BAYS[n].K;
+  };
   /* ================= one airport ================= */
   const make = (P) => {
     const A = {
@@ -1387,7 +1770,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       [OX, OZ] = P.o,
       ANG = Math.atan2(uz, ux),
       HD = P.hd ?? 90 /* the holding points are this far from the middle of a runway */,
-      KT = {} /* what a plan gets to work with */;
+      KT = {}; /* what a plan gets to work with */
     const W = (A.W = (a, b) => [OX + ux * a + rx * b, OZ + uz * a + rz * b]),
       LC = (A.L = (x, z) => [(x - OX) * ux + (z - OZ) * uz, (x - OX) * rx + (z - OZ) * rz]);
     A.ang = ANG;
@@ -1399,7 +1782,19 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           dx = b[0] - a[0],
           dz = b[1] - a[1],
           L = Math.hypot(dx, dz);
-        const q = { n: r.n, m: r.m, a, b, L, W: r.W ?? 60, ux: dx / L, uz: dz / L, cx: (a[0] + b[0]) / 2, cz: (a[1] + b[1]) / 2, h: (Math.atan2(dx, -dz) / DEG + 360) % 360 };
+        const q = {
+          n: r.n,
+          m: r.m,
+          a,
+          b,
+          L,
+          W: r.W ?? 60,
+          ux: dx / L,
+          uz: dz / L,
+          cx: (a[0] + b[0]) / 2,
+          cz: (a[1] + b[1]) / 2,
+          h: (Math.atan2(dx, -dz) / DEG + 360) % 360,
+        };
         q.con = r.con ? 1 : 0;
         q.long = r.long ?? 1;
         q.app = r.app ?? [16, 16];
@@ -1428,7 +1823,20 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     };
     /* sg 1: turns right. am: direction from the centre to the middle of the arc */
     const arc = (k, ca, cb, R, am, L, sg, hw, c = []) => {
-      Q.push([ca, cb, Math.cos(am), Math.sin(am), L, hw, K[k] + 50, sg * R, c[0] || 0, c[1] || 0, c[2] || 0, c[3] || 0]);
+      Q.push([
+        ca,
+        cb,
+        Math.cos(am),
+        Math.sin(am),
+        L,
+        hw,
+        K[k] + 50,
+        sg * R,
+        c[0] || 0,
+        c[1] || 0,
+        c[2] || 0,
+        c[3] || 0,
+      ]);
       return Q.length - 1;
     };
     /* a line through corner points, its corners rounded: straight pieces and arcs. R: one radius or one for each corner */
@@ -1566,7 +1974,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     let NODE = null;
     const weld = () => {
       const S = [];
-      for (const w of NET) for (let i = 0; i < w.p.length - 1; i++) S.push({ w, i, a: w.p[i], b: w.p[i + 1], cut: [0, 1] });
+      for (const w of NET)
+        for (let i = 0; i < w.p.length - 1; i++) S.push({ w, i, a: w.p[i], b: w.p[i + 1], cut: [0, 1] });
       for (const s of S) {
         s.dx = s.b[0] - s.a[0];
         s.dy = s.b[1] - s.a[1];
@@ -1579,10 +1988,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           d = Math.abs(-(q[0] - s.a[0]) * s.dy + (q[1] - s.a[1]) * s.dx);
         return d < 1.6 && t > -1.6 && t < s.L + 1.6 ? clamp(t / s.L, 0, 1) : -1;
       };
-      for (const q of MARK) for (const s of S) {
-        const t = foot(s, q);
-        if (t >= 0) s.cut.push(t);
-      }
+      for (const q of MARK)
+        for (const s of S) {
+          const t = foot(s, q);
+          if (t >= 0) s.cut.push(t);
+        }
       for (let i = 0; i < S.length; i++)
         for (let j = i + 1; j < S.length; j++) {
           const p = S[i],
@@ -1621,7 +2031,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
               if (an > 2.2 || an < 0.3) continue;
               const R = Math.min(tx ? 50 : 48, (Math.min(l0, l1) - 1) / Math.tan(an / 2)),
                 k = R * Math.tan(an / 2) + 0.5;
-              draw(tx ? 'tx' : 'ln', lane([[X[0] + p.dx * f * k, X[1] + p.dy * f * k], X, [X[0] + q.dx * g * k, X[1] + q.dy * g * k]], R), tx ? 13.5 : 0.15);
+              draw(
+                tx ? 'tx' : 'ln',
+                lane([[X[0] + p.dx * f * k, X[1] + p.dy * f * k], X, [X[0] + q.dx * g * k, X[1] + q.dy * g * k]], R),
+                tx ? 13.5 : 0.15,
+              );
             }
         }
       /* the stopping lines */
@@ -1715,7 +2129,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           for (let i = pts.length - 2; i > 0; i--) {
             const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]],
               cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
-            if (Math.abs(cr) < 0.01 * Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(c[0] - b[0], c[1] - b[1])) pts.splice(i, 1);
+            if (Math.abs(cr) < 0.01 * Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(c[0] - b[0], c[1] - b[1]))
+              pts.splice(i, 1);
           }
           for (let i = 1; i < pts.length - 1; i++) R.push(48);
           return { pts, R, via, c: q.c };
@@ -1723,7 +2138,17 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         for (const g of N[q.n].e) {
           const dt = q.da || q.db ? q.da * g.da + q.db * g.db : 1;
           if (dt < -0.45) continue;
-          push(q.c + g.l * (g.back ? 8 : 1) * (g.w.k === 'tl' && g.w.n !== lane0 ? 2.6 : 1) + Math.acos(clamp(dt, -1, 1)) * 60 + (g.x ? 500 : 0), g.to, g.da, g.db, q, g);
+          push(
+            q.c +
+              g.l * (g.back ? 8 : 1) * (g.w.k === 'tl' && g.w.n !== lane0 ? 2.6 : 1) +
+              Math.acos(clamp(dt, -1, 1)) * 60 +
+              (g.x ? 500 : 0),
+            g.to,
+            g.da,
+            g.db,
+            q,
+            g,
+          );
         }
       }
       return null;
@@ -1770,7 +2195,24 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       } else if (o.from) ln(o.from, o.R ?? 34);
       txt(n, a - da * (L - 4) - db * 4.2, b - db * (L - 4) + da * 4.2, da, db, w ? 3 : 2.4, 4);
       const [x, z] = W(a, b),
-        s = { n, a, b, da, db, w, L, hw, x, z, h: (Math.atan2(ux * da + rx * db, -(uz * da + rz * db)) / DEG + 360) % 360, used: 0, J, jd, jl, ...o };
+        s = {
+          n,
+          a,
+          b,
+          da,
+          db,
+          w,
+          L,
+          hw,
+          x,
+          z,
+          h: (Math.atan2(ux * da + rx * db, -(uz * da + rz * db)) / DEG + 360) % 360,
+          used: 0,
+          J,
+          jd,
+          jl,
+          ...o,
+        };
       STD.push(s);
       return s;
     };
@@ -1791,7 +2233,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       lot = (a0, a1, b0, b1) => {
         pt(a0 - 9, a1 + 9, b0 - 9, b1 + 9, [3]);
         seg('pk', a0, (b0 + b1) / 2, a1, (b0 + b1) / 2, (b1 - b0) / 2, [a0 * 0.01]);
-        for (let a = a0 + 40; a < a1; a += 78) for (const b of [mix(b0, b1, 0.27), mix(b0, b1, 0.75)]) pool(a, b, 52, 0.5);
+        for (let a = a0 + 40; a < a1; a += 78)
+          for (const b of [mix(b0, b1, 0.27), mix(b0, b1, 0.75)]) pool(a, b, 52, 0.5);
         LOTS.push([a0, a1, b0, b1]);
       };
     /* ================= floodlights: where the masts stand and where their light falls ================= */
@@ -1800,7 +2243,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       mast = (a, b, y, h, da, db, r = 96, k = 1) => {
         FLOOD.push([a, b, y, h, da, db]);
         const l = Math.hypot(da, db) || 1;
-        seg('lp', a + (da / l) * 26, b + (db / l) * 26, a + (da / l) * 26 + 1, b + (db / l) * 26, r, [0.42 * k, 0.385 * k, 0.325 * k]);
+        seg('lp', a + (da / l) * 26, b + (db / l) * 26, a + (da / l) * 26 + 1, b + (db / l) * 26, r, [
+          0.42 * k,
+          0.385 * k,
+          0.325 * k,
+        ]);
       },
       pool = (a, b, r = 34, k = 0.55) => seg('lp', a, b, a + 1, b, r, [0.78 * k, 0.58 * k, 0.37 * k]);
     /* patches where slabs were renewed along a line, and the grates of the drains beside a runway */
@@ -1822,11 +2269,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           }
       });
     };
-      let CELL = [],
-        CA = 0,
-        CB = 0,
-        NA = 1,
-        NB = 1;
+    let CELL = [],
+      CA = 0,
+      CB = 0,
+      NA = 1,
+      NB = 1;
     const table = () => {
       /* the cells reach as far as anything that is drawn */
       let a0 = 1e9,
@@ -1866,7 +2313,17 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           ar = kk > 49,
           k = ar ? kk - 50 : kk,
           rc =
-            k === K.tx ? hw + 15 : k === K.ap ? hw + 15 : k === K.lp ? hw : k === K.tt ? Math.hypot(L, hw) : k === K.rd ? hw + 2.5 : hw + 0.8;
+            k === K.tx
+              ? hw + 15
+              : k === K.ap
+                ? hw + 15
+                : k === K.lp
+                  ? hw
+                  : k === K.tt
+                    ? Math.hypot(L, hw)
+                    : k === K.rd
+                      ? hw + 2.5
+                      : hw + 0.8;
         const P = [];
         if (ar) {
           const R = Math.abs(q[7]),
@@ -1898,7 +2355,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
                 t = -x * ex[1] + z * ex[0],
                 round = k === K.lp || k === K.tt || (k === K.pt && q[9] > 0);
               const h = CL * 0.5 * (Math.abs(ex[0]) + Math.abs(ex[1]));
-              if (round ? Math.hypot(x, z) > rc + half : s < -ends - h || s > l + ends + h || Math.abs(t) > rc + h) continue;
+              if (round ? Math.hypot(x, z) > rc + half : s < -ends - h || s > l + ends + h || Math.abs(t) > rc + h)
+                continue;
               seen.add(key);
               cell[key].push(i);
             }
@@ -1927,7 +2385,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         return t;
       };
       Object.assign(A.stat, { prims: Q.length, entries: n, most: mx });
-      return { tAt: { value: Ax.tAt }, uAc: { value: V4(CA, CB, NA, NB) }, tAx: { value: tx(D, TW, TH, THREE.RGBAFormat) }, tAc: { value: tx(C, NA, NB, THREE.RGFormat) } };
+      return {
+        tAt: { value: Ax.tAt },
+        uAc: { value: V4(CA, CB, NA, NB) },
+        tAx: { value: tx(D, TW, TH, THREE.RGBAFormat) },
+        tAc: { value: tx(C, NA, NB, THREE.RGFormat) },
+      };
     };
     /* ================= the shore: stone slopes under a low wall, a road and a fence behind it ================= */
     const shore = () => {
@@ -1962,7 +2425,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
               const x = x0 + (dx * k) / m,
                 z = z0 + (dz * k) / m;
               let sg = 0;
-              for (const q of [1, -1]) if (wet(x + nx * 14 * q, z + nz * 14 * q) && own(x - nx * 14 * q, z - nz * 14 * q)) sg = q;
+              for (const q of [1, -1])
+                if (wet(x + nx * 14 * q, z + nz * 14 * q) && own(x - nx * 14 * q, z - nz * 14 * q)) sg = q;
               if (!sg) {
                 run = null;
                 continue;
@@ -2026,7 +2490,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         m = new THREE.Mesh(
           g,
           G.mat(
-            V + `varying vec2 vU;void main(){vP=position;vN=normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+            V +
+              `varying vec2 vU;void main(){vP=position;vN=normal;vU=uv;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
             V +
               `varying vec2 vU;
   /* blocks: nearest and second nearest corner of a scattered grid */
@@ -2067,9 +2532,9 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         }
     };
     const pad = (l) => {
-        while (l.length < NRW) l.push(V4(1e7, 1e7, 1, 0));
-        return l;
-      };
+      while (l.length < NRW) l.push(V4(1e7, 1e7, 1, 0));
+      return l;
+    };
     const field = () => {
       const P = [],
         I = [];
@@ -2123,7 +2588,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           h = 0.62 + 0.55 * hashI(i, 5),
           w = 0.95 + 0.25 * hashI(i, 6);
         E.set((hashI(i, 1) - 0.5) * 0.05, hashI(i, 2) * TAU, (hashI(i, 3) - 0.5) * 0.05);
-        A.palm.setMatrixAt(i, M.compose(v.set(p[0], GY, p[1]), q.setFromEuler(E), s.set(w * Math.sqrt(k), h * k, w * Math.sqrt(k))));
+        A.palm.setMatrixAt(
+          i,
+          M.compose(v.set(p[0], GY, p[1]), q.setFromEuler(E), s.set(w * Math.sqrt(k), h * k, w * Math.sqrt(k))),
+        );
         A.palm.setColorAt(i, col.setScalar(0.82 + 0.34 * hashI(i, 4)));
       });
       A.palm.frustumCulled = !1;
@@ -2137,11 +2605,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       if (!L.length) return;
       const g = new THREE.CylinderGeometry(1, 1, 1, 20, 1, !1);
       g.translate(0, 0.5, 0);
-      const m = new THREE.InstancedMesh(
-          g,
-          pylonMat(),
-          L.length,
-        );
+      const m = new THREE.InstancedMesh(g, pylonMat(), L.length);
       const M = new THREE.Matrix4(),
         c = new THREE.Color();
       A.PYL = [];
@@ -2186,8 +2650,17 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           quad = (d, u0, v0, u1, v1, hw, hh2, k, back) => {
             const o2 = P.length / 3,
               g = back ? -1 : 1;
-            for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-              P.push(c[0] + t[0] * hw * i * g + n[0] * d, GY + s.y + pad + h + j * hh2, c[1] + t[1] * hw * i * g + n[1] * d);
+            for (const [i, j] of [
+              [-1, -1],
+              [1, -1],
+              [1, 1],
+              [-1, 1],
+            ]) {
+              P.push(
+                c[0] + t[0] * hw * i * g + n[0] * d,
+                GY + s.y + pad + h + j * hh2,
+                c[1] + t[1] * hw * i * g + n[1] * d,
+              );
               N.push(n[0] * g, 0, n[1] * g);
               U.push(i < 0 ? u0 : u1, j < 0 ? v1 : v0);
               AK.push(k, fr2 ? 0 : 1);
@@ -2197,7 +2670,14 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         quad(0.09, r[0], r[1], r[2], r[3], w, h, s.col);
         if (fr2) {
           /* letters on a wall: they go with it */
-          WORDS.push({ v: v0, x: c[0] - n[0] * 3, z: c[1] - n[1] * 3, y: GY + s.y, k: P.slice(v0 * 3, v0 * 3 + 12), gone: 0 });
+          WORDS.push({
+            v: v0,
+            x: c[0] - n[0] * 3,
+            z: c[1] - n[1] * 3,
+            y: GY + s.y,
+            k: P.slice(v0 * 3, v0 * 3 + 12),
+            gone: 0,
+          });
           continue;
         }
         /* frame, back and legs: a dark box */
@@ -2209,7 +2689,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         for (const e of [-1, 1]) {
           const o2 = P.length / 3,
             x = e * hw;
-          for (const [d, y] of [[0.07, -hy], [-0.12, -hy], [-0.12, hy], [0.07, hy]]) {
+          for (const [d, y] of [
+            [0.07, -hy],
+            [-0.12, -hy],
+            [-0.12, hy],
+            [0.07, hy],
+          ]) {
             P.push(c[0] + t[0] * x + n[0] * d, GY + s.y + pad + h + y, c[1] + t[1] * x + n[1] * d);
             N.push(t[0] * e, 0, t[1] * e);
             U.push(0, 0);
@@ -2218,7 +2703,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           I.push(o2, o2 + 1, o2 + 2, o2, o2 + 2, o2 + 3);
           const o3 = P.length / 3,
             lx = e * hw * 0.7;
-          for (const [q, y] of [[-0.07, 0], [0.07, 0], [0.07, s.y + 0.1], [-0.07, s.y + 0.1]]) {
+          for (const [q, y] of [
+            [-0.07, 0],
+            [0.07, 0],
+            [0.07, s.y + 0.1],
+            [-0.07, s.y + 0.1],
+          ]) {
             P.push(c[0] + t[0] * (lx + q), GY + y, c[1] + t[1] * (lx + q));
             N.push(n[0], 0, n[1]);
             U.push(0, 0);
@@ -2233,10 +2723,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
       g.setAttribute('aK', new THREE.Float32BufferAttribute(AK, 2));
       g.setIndex(I);
-      const m = new THREE.Mesh(
-          g,
-          signMat(),
-        );
+      const m = new THREE.Mesh(g, signMat());
       m.frustumCulled = !1;
       put(m);
       A.signM = m;
@@ -2323,7 +2810,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         m = new THREE.Mesh(
           g,
           G.mat(
-            V + `varying vec2 vU;void main(){vP=position;vN=vec3(0.,1.,0.);vU=uv;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+            V +
+              `varying vec2 vU;void main(){vP=position;vN=vec3(0.,1.,0.);vU=uv;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
             V +
               `varying vec2 vU;float ln(float d,float h,float w){return clamp((h+w*.5-abs(d))/w,0.,1.)*min(1.,2.*h/w);}void main(){float D=length(vP-uCam);if(D>1500.)discard;vec2 w=max(fwidth(vU),vec2(1e-3));float y=vU.y,p=ln(fract(vU.x/3.)*3.-1.5,.035,w.x)*step(y,2.6);p=max(p,ln(y-2.35,.03,w.y));
    vec2 g=vec2(vU.x+y,vU.x-y)/.075;float q=max(w.x,w.y)/.075;float mesh=y<2.35?mix(max(step(.86,fract(g.x)),step(.86,fract(g.y))),.26,smoothstep(.25,.8,q)):0.;for(int k=uZ;k<3;k++)mesh=max(mesh,ln(y-2.5-.15*float(k),.012,w.y));float a=max(p,mesh*.85);
@@ -2338,12 +2826,15 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     /* la along a, lb along b; y above the ground. rot turns it by quarters, so that the long side is the one with doors */
     const add = (a, b, la, lb, h, sd, st, y = 0, rot = 0) => {
       const p = W(a, b);
-      rot ? City.add(p[0], p[1], lb, la, h, ANG + P2, sd, st, GY + y) : City.add(p[0], p[1], la, lb, h, ANG, sd, st, GY + y);
+      rot
+        ? City.add(p[0], p[1], lb, la, h, ANG + P2, sd, st, GY + y)
+        : City.add(p[0], p[1], la, lb, h, ANG, sd, st, GY + y);
     };
     /* eight sides, inner radius r */
     const oct = (a, b, r, h, sd, st, y) => {
       const p = W(a, b);
-      for (let k = 0; k < 4; k++) City.add(p[0], p[1], r * 2, r * 0.828, h + k * 0.05, ANG + (k * Math.PI) / 4, sd, st, GY + y);
+      for (let k = 0; k < 4; k++)
+        City.add(p[0], p[1], r * 2, r * 0.828, h + k * 0.05, ANG + (k * Math.PI) / 4, sd, st, GY + y);
     };
     /* ================= steel, sheet, concrete: boxes with a surface each, in batches. They break with struct.js ================= */
     /* The plan's build is run twice. The first time, while the game loads, only its lamps, its shadow boxes and its largest boxes are
@@ -2361,7 +2852,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       WAYM = [],
       BAYQ = [],
       G2 = (A.G2 = new Map()),
-      MESH = [] /* all that goes when he is far away */;
+      MESH = []; /* all that goes when he is far away */
     const put = (m) => {
         City.group.add(m);
         MESH.push(m);
@@ -2441,7 +2932,9 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         PARTS.push({ m, near: cur.near ?? 7000, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius });
         /* pieces may fly far */
         m.boundingSphere.radius += 150;
-        St.reg(m, (g) => (g[0] === 'q' ? { kind: 'pier', W: A.way } : { kind: g[0] === 'h' ? 'shed' : g[0] === 'c' ? 'box' : 'steel' })).forEach((v, k) => G2.set(k, v));
+        St.reg(m, (g) =>
+          g[0] === 'q' ? { kind: 'pier', W: A.way } : { kind: g[0] === 'h' ? 'shed' : g[0] === 'c' ? 'box' : 'steel' },
+        ).forEach((v, k) => G2.set(k, v));
       }
       o = new City.Solid();
       MT = [];
@@ -2558,10 +3051,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       }
       let i = 0;
       const g = City.ribbon(p, half, () => y[i++], 1.25),
-        m = new THREE.Mesh(
-          g,
-          deckMat(),
-        );
+        m = new THREE.Mesh(g, deckMat());
       m.frustumCulled = !1;
       put(m);
       const cut = [0];
@@ -2580,7 +3070,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           h = y[k] - GY - 1.2;
         if (h < 2.2) return;
         grp(g + k);
-        for (const t of [-half + 1.9, half - 1.9]) box(c[0] - ub * t, c[1] + ua * t, 1.3, 1.3, h, '#aaa69c', 0, 2, Math.atan2(ub, ua));
+        for (const t of [-half + 1.9, half - 1.9])
+          box(c[0] - ub * t, c[1] + ua * t, 1.3, 1.3, h, '#aaa69c', 0, 2, Math.atan2(ub, ua));
         box(c[0], c[1], 1.5, half * 2 - 1.5, 0.9, '#a5a198', h - 0.6, 2, Math.atan2(ub, ua));
       };
       cut.forEach((k, i) => {
@@ -2589,91 +3080,176 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         if (i < cut.length - 2) frame((k + cut[i + 1]) >> 1, 'Q');
       });
     };
-  const hangar = (h, wd, o2 = {}) => {
-        /* its door looks along -a, the middle of the door is the origin */
-        const a0 = 0,
-          b = 0,
-          dp = o2.dp ?? 118,
-          ht = o2.ht ?? 31,
-          n = 10,
-          m = 9,
-          roof = (u) => ht + 8.5 * (1 - u * u);
-        grp('h' + h);
-        for (let i = 0; i < n; i++) {
-          const x = a0 + (dp * (i + 0.5)) / n;
-          for (const s of [-1, 1])
-            for (const y of [0, 1]) box(x, b + (s * wd) / 2, dp / n, 0.45, ht / 2, y ? '#d3d8d9' : o2.wall ?? '#9aa6ad', (y * ht) / 2, 1);
+    const hangar = (h, wd, o2 = {}) => {
+      /* its door looks along -a, the middle of the door is the origin */
+      const a0 = 0,
+        b = 0,
+        dp = o2.dp ?? 118,
+        ht = o2.ht ?? 31,
+        n = 10,
+        m = 9,
+        roof = (u) => ht + 8.5 * (1 - u * u);
+      grp('h' + h);
+      for (let i = 0; i < n; i++) {
+        const x = a0 + (dp * (i + 0.5)) / n;
+        for (const s of [-1, 1])
+          for (const y of [0, 1])
+            box(x, b + (s * wd) / 2, dp / n, 0.45, ht / 2, y ? '#d3d8d9' : (o2.wall ?? '#9aa6ad'), (y * ht) / 2, 1);
+      }
+      for (let j = 0; j < m; j++) {
+        const v0 = b - wd / 2 + (wd * j) / m,
+          v1 = v0 + wd / m,
+          v = (v0 + v1) / 2,
+          r0 = roof((j / m) * 2 - 1),
+          r1 = roof(((j + 1) / m) * 2 - 1),
+          lo2 = Math.min(r0, r1);
+        for (const y of [0, 1])
+          box(
+            a0 + dp,
+            v,
+            0.45,
+            wd / m,
+            y ? (r0 + r1) / 2 - ht / 2 : ht / 2,
+            y ? '#d3d8d9' : '#9aa6ad',
+            (y * ht) / 2,
+            1,
+          );
+        /* doors in leaves of eighteen metres, three of them pushed aside */
+        const open = h ? j > 2 && j < 6 : j > 3 && j < 7,
+          d = open ? (j < 5 ? (h ? 2 : 3) : h ? 6 : 7) : j;
+        box(
+          a0 - 0.8 - (open ? 0.9 + (j % 2) : 0) * 0.9,
+          b - wd / 2 + (wd * (d + 0.5)) / m,
+          0.5,
+          wd / m,
+          ht - 4,
+          j % 2 ? '#dde1e1' : '#d2d8d9',
+          0,
+          9,
+        );
+        /* the front above them, cut to the curve */
+        box(a0, v, 1.2, wd / m, lo2 - ht + 4, '#eceeed', ht - 4, 0);
+        bar(a0, v0, r0 - 0.9, a0, v1, r1 - 0.9, 1.2, '#eceeed', 0, 2.4);
+        for (let i = 0; i < 8; i++)
+          bar(
+            a0 + (dp * (i + 0.5)) / 8,
+            v0,
+            r0,
+            a0 + (dp * (i + 0.5)) / 8,
+            v1,
+            r1,
+            dp / 8,
+            j % 3 === 1 && i % 2 ? '#a9c0c9' : '#c5cbcd',
+            j % 3 === 1 && i % 2 ? 3 : 6,
+            0.4,
+          );
+        for (let i = 0; i <= 4; i++)
+          bar(
+            a0 + 2 + ((dp - 4) * i) / 4,
+            v0,
+            r0 - 1.1,
+            a0 + 2 + ((dp - 4) * i) / 4,
+            v1,
+            r1 - 1.1,
+            0.9,
+            '#7b8589',
+            0,
+            1.7,
+          );
+      }
+      for (let i = 0; i <= 4; i++)
+        for (const s of [-1, 1]) box(a0 + 2 + ((dp - 4) * i) / 4, b + s * (wd / 2 - 1), 1, 1, ht - 0.6, '#7b8589', 0);
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 4; j++)
+          box(
+            a0 + 2 + ((dp - 4) * (i + 1)) / 4,
+            b - 55 + j * 36,
+            2,
+            2,
+            0.3,
+            '#fff2dc',
+            roof((-55 + j * 36) / (wd / 2)) - 2.2,
+            4,
+          );
+      for (let i = 0; i < 14; i++)
+        box(
+          a0 + 14 + ((i * 37) % 95),
+          b + (i % 2 ? 1 : -1) * (60 + (i % 5) * 3),
+          3 + (i % 3) * 2,
+          2.4,
+          1.6 + (i % 4) * 0.5,
+          ['#c9a227', '#3f6d9a', '#c9cdce', '#9a4636'][i % 4],
+          0,
+        );
+      box(a0 - 1.4, b, 0.3, 62, 6, o2.band ?? '#16305c', ht - 2.8, 0);
+      soft(a0 + dp / 2, b, dp, wd, ht + 5);
+    };
+    const tank = (i, a, b, r = 21, ht = 15) => {
+      const n = 24;
+      grp('t' + i);
+      for (let k = 0; k < n; k++) {
+        const t = (k * TAU) / n,
+          l = 2 * r * Math.tan(Math.PI / n) * 1.03;
+        for (const y of [0, 1])
+          box(a + Math.cos(t) * r, b + Math.sin(t) * r, 0.35, l, ht / 2, y ? '#eef0ef' : '#e6e9e8', (y * ht) / 2, 0, t);
+        if (k < 9)
+          bar(
+            a + Math.cos(t) * (r + 0.7),
+            b + Math.sin(t) * (r + 0.7),
+            k * 1.7,
+            a + Math.cos(t + TAU / n) * (r + 0.7),
+            b + Math.sin(t + TAU / n) * (r + 0.7),
+            (k + 1) * 1.7,
+            0.8,
+            '#8b9296',
+            5,
+            0.15,
+          );
+      }
+      for (let k = 0; k < 6; k++)
+        box(a, b, r * 2.02, r * 0.54, 0.4 + k * 0.03, '#e9ecea', ht + 0.02 * k, 0, (k * Math.PI) / 6);
+      for (const [u, v, x, z] of [
+        [0, 1, r * 3 - 1, 0.4],
+        [0, -1, r * 3 - 1, 0.4],
+        [1, 0, 0.4, r * 3.1],
+        [-1, 0, 0.4, r * 3.1],
+      ])
+        box(a + u * r * 1.48, b + v * r * 1.57, x, z, 1.7, '#a9a59b', 0, 2);
+      soft(a, b, r * 1.8, r * 1.8, ht);
+    };
+    const radar = (a, b) => {
+      A.radar = [a, b];
+      const v0 = LCt(a, b);
+      A.radar = v0;
+      grp('radar');
+      for (let i = 0; i < 4; i++)
+        for (const [u, v] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ]) {
+          const y0 = i * 5.5,
+            k0 = mix(3.4, 2.2, i / 4),
+            k1 = mix(3.4, 2.2, (i + 1) / 4);
+          bar(a + u * k0, b + v * k0, y0, a + u * k1, b + v * k1, y0 + 5.5, 0.34, '#d8431c');
+          bar(a + u * k0, b + v * k0, y0, a - v * k1, b + u * k1, y0 + 5.5, 0.16, '#efece4');
+          bar(a + u * k1, b + v * k1, y0 + 5.5, a - v * k1, b + u * k1, y0 + 5.5, 0.18, '#efece4');
         }
-        for (let j = 0; j < m; j++) {
-          const v0 = b - wd / 2 + (wd * j) / m,
-            v1 = v0 + wd / m,
-            v = (v0 + v1) / 2,
-            r0 = roof((j / m) * 2 - 1),
-            r1 = roof(((j + 1) / m) * 2 - 1),
-            lo2 = Math.min(r0, r1);
-          for (const y of [0, 1]) box(a0 + dp, v, 0.45, wd / m, y ? (r0 + r1) / 2 - ht / 2 : ht / 2, y ? '#d3d8d9' : '#9aa6ad', (y * ht) / 2, 1);
-          /* doors in leaves of eighteen metres, three of them pushed aside */
-          const open = h ? j > 2 && j < 6 : j > 3 && j < 7,
-            d = open ? (j < 5 ? (h ? 2 : 3) : h ? 6 : 7) : j;
-          box(a0 - 0.8 - (open ? 0.9 + (j % 2) : 0) * 0.9, b - wd / 2 + (wd * (d + 0.5)) / m, 0.5, wd / m, ht - 4, j % 2 ? '#dde1e1' : '#d2d8d9', 0, 9);
-          /* the front above them, cut to the curve */
-          box(a0, v, 1.2, wd / m, lo2 - ht + 4, '#eceeed', ht - 4, 0);
-          bar(a0, v0, r0 - 0.9, a0, v1, r1 - 0.9, 1.2, '#eceeed', 0, 2.4);
-          for (let i = 0; i < 8; i++) bar(a0 + (dp * (i + 0.5)) / 8, v0, r0, a0 + (dp * (i + 0.5)) / 8, v1, r1, dp / 8, j % 3 === 1 && i % 2 ? '#a9c0c9' : '#c5cbcd', j % 3 === 1 && i % 2 ? 3 : 6, 0.4);
-          for (let i = 0; i <= 4; i++) bar(a0 + 2 + ((dp - 4) * i) / 4, v0, r0 - 1.1, a0 + 2 + ((dp - 4) * i) / 4, v1, r1 - 1.1, 0.9, '#7b8589', 0, 1.7);
-        }
-        for (let i = 0; i <= 4; i++) for (const s of [-1, 1]) box(a0 + 2 + ((dp - 4) * i) / 4, b + s * (wd / 2 - 1), 1, 1, ht - 0.6, '#7b8589', 0);
-        for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) box(a0 + 2 + ((dp - 4) * (i + 1)) / 4, b - 55 + j * 36, 2, 2, 0.3, '#fff2dc', roof((-55 + j * 36) / (wd / 2)) - 2.2, 4);
-        for (let i = 0; i < 14; i++) box(a0 + 14 + ((i * 37) % 95), b + (i % 2 ? 1 : -1) * (60 + (i % 5) * 3), 3 + (i % 3) * 2, 2.4, 1.6 + (i % 4) * 0.5, ['#c9a227', '#3f6d9a', '#c9cdce', '#9a4636'][i % 4], 0);
-        box(a0 - 1.4, b, 0.3, 62, 6, o2.band ?? '#16305c', ht - 2.8, 0);
-        soft(a0 + dp / 2, b, dp, wd, ht + 5);
-      };
-  const tank = (i, a, b, r = 21, ht = 15) => {
-        const n = 24;
-        grp('t' + i);
-        for (let k = 0; k < n; k++) {
-          const t = (k * TAU) / n,
-            l = 2 * r * Math.tan(Math.PI / n) * 1.03;
-          for (const y of [0, 1]) box(a + Math.cos(t) * r, b + Math.sin(t) * r, 0.35, l, ht / 2, y ? '#eef0ef' : '#e6e9e8', (y * ht) / 2, 0, t);
-          if (k < 9) bar(a + Math.cos(t) * (r + 0.7), b + Math.sin(t) * (r + 0.7), k * 1.7, a + Math.cos(t + TAU / n) * (r + 0.7), b + Math.sin(t + TAU / n) * (r + 0.7), (k + 1) * 1.7, 0.8, '#8b9296', 5, 0.15);
-        }
-        for (let k = 0; k < 6; k++) box(a, b, r * 2.02, r * 0.54, 0.4 + k * 0.03, '#e9ecea', ht + 0.02 * k, 0, (k * Math.PI) / 6);
-        for (const [u, v, x, z] of [
-          [0, 1, r * 3 - 1, 0.4],
-          [0, -1, r * 3 - 1, 0.4],
-          [1, 0, 0.4, r * 3.1],
-          [-1, 0, 0.4, r * 3.1],
-        ])
-          box(a + u * r * 1.48, b + v * r * 1.57, x, z, 1.7, '#a9a59b', 0, 2);
-        soft(a, b, r * 1.8, r * 1.8, ht);
-      };
-  const radar = (a, b) => {
-        A.radar = [a, b];
-        const v0 = LCt(a, b);
-        A.radar = v0;
-        grp('radar');
-        for (let i = 0; i < 4; i++)
-          for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-            const y0 = i * 5.5,
-              k0 = mix(3.4, 2.2, i / 4),
-              k1 = mix(3.4, 2.2, (i + 1) / 4);
-            bar(a + u * k0, b + v * k0, y0, a + u * k1, b + v * k1, y0 + 5.5, 0.34, '#d8431c');
-            bar(a + u * k0, b + v * k0, y0, a - v * k1, b + u * k1, y0 + 5.5, 0.16, '#efece4');
-            bar(a + u * k1, b + v * k1, y0 + 5.5, a - v * k1, b + u * k1, y0 + 5.5, 0.18, '#efece4');
-          }
-        box(a, b, 6, 6, 0.5, '#cfd4d5', 22);
-        box(a, b, 1.6, 1.6, 2, '#cfd4d5', 22.5);
-        box(a + 9, b, 9, 6, 4, '#e2dfd6', 0, 1);
-        lt(a, b, 27.5, '#ff2a14', 4, 1.6, 1);
-      };
-      /* long waves of white sheet over a hall, higher at a = 0: hs their crests, w the width of one, dp their length */
-      const waves = (key, hs, w = 34.5, dp = 152, lo = 23.5) => {
-        const n = 14;
-        hs.forEach((H, k) => {
+      box(a, b, 6, 6, 0.5, '#cfd4d5', 22);
+      box(a, b, 1.6, 1.6, 2, '#cfd4d5', 22.5);
+      box(a + 9, b, 9, 6, 4, '#e2dfd6', 0, 1);
+      lt(a, b, 27.5, '#ff2a14', 4, 1.6, 1);
+    };
+    /* long waves of white sheet over a hall, higher at a = 0: hs their crests, w the width of one, dp their length */
+    const waves = (key, hs, w = 34.5, dp = 152, lo = 23.5) => {
+      const n = 14;
+      hs.forEach((H, k) => {
         const b = (k - (hs.length - 1) / 2) * w,
           e = w / 2 - 1.65;
         grp(key + k);
-        const wave = (t) => lo + (H - lo) * Math.pow(Math.sin(Math.min(1, (1 - t) * 1.18 + 0.02) * Math.PI * 0.86), 1.25);
+        const wave = (t) =>
+          lo + (H - lo) * Math.pow(Math.sin(Math.min(1, (1 - t) * 1.18 + 0.02) * Math.PI * 0.86), 1.25);
         let q = null;
         for (let i = 0; i <= n; i++) {
           const t = i / n,
@@ -2685,40 +3261,46 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           }
           q = [a, y];
         }
-        for (const a of [16, dp - 12]) for (const v of [-e, e]) box(a, b + v, 0.9, 0.9, wave(a / dp) - 0.4, '#cfd4d5', 0, 0);
-        });
-      };
-      const parking = (i, a0, a1, cb, lb = 100) => {
-          const la = a1 - a0,
-            n = 4,
-            c = ['#b9b2a3', '#aeb0ad', '#c2b8a6', '#a9aaa6'][i % 4],
-            k0 = (A.PARK ??= []).push([a0, a1, cb, lb, 'p' + i]);
-          void k0;
-          grp('p' + i);
-          for (let l = 1; l <= 5; l++) {
-            const y = l * 3.3;
-            for (let u = 0; u < n; u++) for (const v of [-0.25, 0.25]) box(a0 + (la * (u + 0.5)) / n, cb + v * lb, la / n, lb / 2, 0.45, c, y - 0.45, l === 5 ? 12 : 2);
-            for (const v of [-1, 1]) {
-              for (let u = 0; u < n; u++) box(a0 + (la * (u + 0.5)) / n, cb + (v * lb) / 2, la / n, 0.3, 1.45, c, y - 0.45, 2);
-              for (let u = 0; u < 3; u++) box(v < 0 ? a0 : a1, cb + (u - 1) * (lb / 3), 0.3, lb / 3, 1.45, c, y - 0.45, 2);
-            }
-          }
-          for (let u = 0; u <= 12; u++) for (const v of [-0.49, -0.17, 0.17, 0.49]) box(a0 + 0.6 + ((la - 1.2) * u) / 12, cb + v * lb, 0.8, 0.8, 16.4, c, 0, 2);
-          for (const [u, v] of [
-            [0.02, -0.52],
-            [0.98, 0.52],
-          ]) {
-            box(a0 + la * u, cb + v * lb, 7, 6, 21, '#d8d4c9', 0, 2);
-            box(a0 + la * u, cb + v * lb + Math.sign(v) * 3.05, 4, 0.2, 18, '#7f98a4', 1.5, 3);
-          }
-          for (let u = 0; u < 5; u++) {
-            const a = a0 + la * (0.1 + 0.2 * u);
-            box(a, cb, 0.3, 0.3, 7, STL, 16.5);
-            box(a, cb, 0.5, 2.4, 0.2, '#fff0d8', 23.4, 4);
-            lt(a, cb, 23.3, '#ffe6c0', 9, 1.2);
-          }
-          soft(a0 + la / 2, cb, la, lb, 17.6);
-      };
+        for (const a of [16, dp - 12])
+          for (const v of [-e, e]) box(a, b + v, 0.9, 0.9, wave(a / dp) - 0.4, '#cfd4d5', 0, 0);
+      });
+    };
+    const parking = (i, a0, a1, cb, lb = 100) => {
+      const la = a1 - a0,
+        n = 4,
+        c = ['#b9b2a3', '#aeb0ad', '#c2b8a6', '#a9aaa6'][i % 4],
+        k0 = (A.PARK ??= []).push([a0, a1, cb, lb, 'p' + i]);
+      void k0;
+      grp('p' + i);
+      for (let l = 1; l <= 5; l++) {
+        const y = l * 3.3;
+        for (let u = 0; u < n; u++)
+          for (const v of [-0.25, 0.25])
+            box(a0 + (la * (u + 0.5)) / n, cb + v * lb, la / n, lb / 2, 0.45, c, y - 0.45, l === 5 ? 12 : 2);
+        for (const v of [-1, 1]) {
+          for (let u = 0; u < n; u++)
+            box(a0 + (la * (u + 0.5)) / n, cb + (v * lb) / 2, la / n, 0.3, 1.45, c, y - 0.45, 2);
+          for (let u = 0; u < 3; u++) box(v < 0 ? a0 : a1, cb + (u - 1) * (lb / 3), 0.3, lb / 3, 1.45, c, y - 0.45, 2);
+        }
+      }
+      for (let u = 0; u <= 12; u++)
+        for (const v of [-0.49, -0.17, 0.17, 0.49])
+          box(a0 + 0.6 + ((la - 1.2) * u) / 12, cb + v * lb, 0.8, 0.8, 16.4, c, 0, 2);
+      for (const [u, v] of [
+        [0.02, -0.52],
+        [0.98, 0.52],
+      ]) {
+        box(a0 + la * u, cb + v * lb, 7, 6, 21, '#d8d4c9', 0, 2);
+        box(a0 + la * u, cb + v * lb + Math.sign(v) * 3.05, 4, 0.2, 18, '#7f98a4', 1.5, 3);
+      }
+      for (let u = 0; u < 5; u++) {
+        const a = a0 + la * (0.1 + 0.2 * u);
+        box(a, cb, 0.3, 0.3, 7, STL, 16.5);
+        box(a, cb, 0.5, 2.4, 0.2, '#fff0d8', 23.4, 4);
+        lt(a, cb, 23.3, '#ffe6c0', 9, 1.2);
+      }
+      soft(a0 + la / 2, cb, la, lb, 17.6);
+    };
     /* the restaurant on crossed arches */
     const arches = () => {
       const ca = 0,
@@ -2735,7 +3317,19 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
             y = H * (1 - Math.pow(Math.abs(x), 2.35)),
             r = S * x,
             P = [ca + Math.cos(t) * r, cb + Math.sin(t) * r, y];
-          if (q) bar(q[0], q[1], q[2], P[0], P[1], P[2], mix(2.1, 3.4, Math.abs(x)), '#eef0ee', 0, mix(1.7, 2.6, Math.abs(x)));
+          if (q)
+            bar(
+              q[0],
+              q[1],
+              q[2],
+              P[0],
+              P[1],
+              P[2],
+              mix(2.1, 3.4, Math.abs(x)),
+              '#eef0ee',
+              0,
+              mix(1.7, 2.6, Math.abs(x)),
+            );
           q = P;
         }
       }
@@ -2766,15 +3360,29 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         lt(ca + Math.cos(t) * 44, cb + Math.sin(t) * 44, 1, ['#7a5cff', '#3f8cff', '#ff5cc8'][i % 3], 26, 1.6);
       }
       lt(ca, cb, 42.5, '#ff2a14', 4, 1.7, 1);
-        };
+    };
+    /* a hollow shaft of eight sides: panels storey by storey, floors with a stair between them. r half its width, H its height */
+    const shell = (r, H, c0, c1, m = 2, y0 = 0) => {
+      const n = Math.round(H / 3.6),
+        h = H / n,
+        l = 2 * r * Math.tan(Math.PI / 8) * 1.02;
+      for (let i = 0; i < n; i++) {
+        for (let k = 0; k < 8; k++) {
+          const t = (k * Math.PI) / 4;
+          box(Math.cos(t) * (r - 0.18), Math.sin(t) * (r - 0.18), 0.36, l, h, (i + k) & 1 ? c0 : c1, y0 + i * h, m, t);
+        }
+        box(0, 0, r * 1.75, r * 1.75, 0.22, '#a9a69d', y0 + i * h, 2);
+        bar(-r * 0.5, -r * 0.4, y0 + i * h + 0.2, r * 0.5, -r * 0.4, y0 + (i + 1) * h, 1, '#8b8f90', 5, 0.18);
+      }
+    };
     /* a slim shaft between four white blades that open like a flower under the cab */
     const flower = () => {
       const ta = 0,
         tb = 0,
-        /* half width of the blades at height t 0..1 */ bl = (t) => mix(9.5, 5.6, Math.sin(Math.min(1, t * 1.25) * P2)) + 6.6 * Math.pow(Math.max(0, (t - 0.72) / 0.28), 2);
+        /* half width of the blades at height t 0..1 */ bl = (t) =>
+          mix(9.5, 5.6, Math.sin(Math.min(1, t * 1.25) * P2)) + 6.6 * Math.pow(Math.max(0, (t - 0.72) / 0.28), 2);
       grp('tower');
-      for (let i = 0; i < 9; i++)
-        for (const r of [0, P2 / 2]) box(ta, tb, 8.4 - r * 0.3, 8.4 - r * 0.3, 8.35, i % 2 ? '#cfccc2' : '#d6d3c9', i * 8.35, 2, r);
+      shell(4.1, 75.2, '#d6d3c9', '#cbc8be', 2);
       for (let k = 0; k < 4; k++) {
         const t = k * P2 + P2 / 2,
           c = Math.cos(t),
@@ -2786,11 +3394,13 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
             P = [ta + c * r, tb + s * r, v * 77];
           if (q) bar(q[0], q[1], q[2], P[0], P[1], P[2], 0.9, '#eff1f0', 0, 3.2);
           q = P;
-          if (i % 2 === 0 && i && i < 13) bar(ta + c * 3.8, tb + s * 3.8, v * 77, P[0], P[1], v * 77, 0.5, '#d9dcdb', 0, 0.8);
+          if (i % 2 === 0 && i && i < 13)
+            bar(ta + c * 3.8, tb + s * 3.8, v * 77, P[0], P[1], v * 77, 0.5, '#d9dcdb', 0, 0.8);
         }
         /* glass strips of the lifts between the blades */
         const u = k * P2;
-        for (let i = 0; i < 6; i++) box(ta + Math.cos(u) * 4.3, tb + Math.sin(u) * 4.3, 0.4, 3.4, 12, '#6f8a98', 1 + i * 12.2, 3, u);
+        for (let i = 0; i < 6; i++)
+          box(ta + Math.cos(u) * 4.3, tb + Math.sin(u) * 4.3, 0.4, 3.4, 12, '#6f8a98', 1 + i * 12.2, 3, u);
       }
       cabin(81.5);
     };
@@ -2818,7 +3428,16 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       for (let i = 0; i < 24; i++) {
         const t = (i * TAU) / 24;
         box(ta + Math.cos(t) * 11.1, tb + Math.sin(t) * 11.1, 0.08, 0.08, 1.1, '#d8dcdc', H);
-        bar(ta + Math.cos(t) * 11.1, tb + Math.sin(t) * 11.1, H + 1.1, ta + Math.cos(t + TAU / 24) * 11.1, tb + Math.sin(t + TAU / 24) * 11.1, H + 1.1, 0.09, '#d8dcdc');
+        bar(
+          ta + Math.cos(t) * 11.1,
+          tb + Math.sin(t) * 11.1,
+          H + 1.1,
+          ta + Math.cos(t + TAU / 24) * 11.1,
+          tb + Math.sin(t + TAU / 24) * 11.1,
+          H + 1.1,
+          0.09,
+          '#d8dcdc',
+        );
       }
       ring(8.1, H, 1.25, '#dfe2e1', 0, 0.35);
       /* the frames between the leaning panes, the roof, what stands on it */
@@ -2834,7 +3453,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       box(ta, tb, 0.35, 0.35, 11, '#d8dcdc', H + 7.9);
       box(ta + 3, tb - 2, 0.15, 0.15, 6, '#d8dcdc', H + 6.3);
       box(ta - 3, tb + 2.4, 0.15, 0.15, 5, '#d8dcdc', H + 6.3);
-      for (let i = 0; i < 3; i++) box(ta, tb, 2.8 - i * 0.7, 2.8 - i * 0.7, 0.9, '#f2f4f3', H + 7.9 + i * 0.85, 0, i * 0.5);
+      for (let i = 0; i < 3; i++)
+        box(ta, tb, 2.8 - i * 0.7, 2.8 - i * 0.7, 0.9, '#f2f4f3', H + 7.9 + i * 0.85, 0, i * 0.5);
       /* desks with screens all round, chairs, a stair head in the middle */
       for (let i = 0; i < 12; i++) {
         if (i % 6 === 5) continue;
@@ -2842,7 +3462,19 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           c = Math.cos(t),
           s = Math.sin(t);
         box(ta + c * 7, tb + s * 7, 1.1, 3.2, 0.82, '#4a5157', H, 0, t);
-        for (const v of [-0.85, 0.05, 0.95]) bar(ta + c * 7.25 - s * v, tb + s * 7.25 + c * v, H + 0.84, ta + c * 7.42 - s * v, tb + s * 7.42 + c * v, H + 1.36, 0.8, '#0c1013', 8, 0.05);
+        for (const v of [-0.85, 0.05, 0.95])
+          bar(
+            ta + c * 7.25 - s * v,
+            tb + s * 7.25 + c * v,
+            H + 0.84,
+            ta + c * 7.42 - s * v,
+            tb + s * 7.42 + c * v,
+            H + 1.36,
+            0.8,
+            '#0c1013',
+            8,
+            0.05,
+          );
         if (i % 2 === 0) {
           box(ta + c * 5.7, tb + s * 5.7, 0.55, 0.55, 0.12, '#1c2023', H + 0.5, 0, t);
           bar(ta + c * 5.45, tb + s * 5.45, H + 0.6, ta + c * 5.36, tb + s * 5.36, H + 1.25, 0.5, '#1c2023', 0, 0.08);
@@ -2857,8 +3489,9 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         [a, b] = tp(ta, tb);
       A.tower = { x, y: GY + H + 1.85, z, a, b, H, r: r0t };
       lt(ta, tb, H + 19.5, '#ff2a14', 6, 2, 1);
-      for (let i = 0; i < 4; i++) lt(ta + Math.cos(i * P2) * 10.6, tb + Math.sin(i * P2) * 10.6, H - 0.9, '#fff0d8', 7, 1);
-        };
+      for (let i = 0; i < 4; i++)
+        lt(ta + Math.cos(i * P2) * 10.6, tb + Math.sin(i * P2) * 10.6, H - 0.9, '#fff0d8', 7, 1);
+    };
     /* letters ten metres high, in a row along +b, facing -a */
     const letters = (w = A.word, o2 = {}) => {
       const la = 0,
@@ -2868,18 +3501,68 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         c = '#f4f5f3',
         /* strokes in a unit box: from across, up to across, up */
         ST5 = {
-          L: [[0, 0, 0, 1], [0, 0, 1, 0]],
-          A: [[0, 0, 0.42, 1], [1, 0, 0.58, 1], [0.2, 0.34, 0.8, 0.34]],
-          X: [[0, 0, 1, 1], [1, 0, 0, 1]],
-          H: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0.5, 1, 0.5]],
-          N: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 1, 1, 0]],
-          D: [[0, 0, 0, 1], [0, 0, 0.6, 0], [0, 1, 0.6, 1], [0.6, 0, 1, 0.3], [1, 0.3, 1, 0.7], [1, 0.7, 0.6, 1]],
-          O: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0, 1, 0], [0, 1, 1, 1]],
-          T: [[0, 1, 1, 1], [0.5, 0, 0.5, 1]],
-          C: [[0, 0, 0, 1], [0, 0, 1, 0], [0, 1, 1, 1]],
-          Z: [[0, 0, 1, 0], [0, 1, 1, 1], [0, 0, 1, 1]],
-          E: [[0, 0, 0, 1], [0, 0, 1, 0], [0, 1, 1, 1], [0, 0.5, 0.8, 0.5]],
-          Y: [[0, 1, 0.5, 0.45], [1, 1, 0.5, 0.45], [0.5, 0, 0.5, 0.45]],
+          L: [
+            [0, 0, 0, 1],
+            [0, 0, 1, 0],
+          ],
+          A: [
+            [0, 0, 0.42, 1],
+            [1, 0, 0.58, 1],
+            [0.2, 0.34, 0.8, 0.34],
+          ],
+          X: [
+            [0, 0, 1, 1],
+            [1, 0, 0, 1],
+          ],
+          H: [
+            [0, 0, 0, 1],
+            [1, 0, 1, 1],
+            [0, 0.5, 1, 0.5],
+          ],
+          N: [
+            [0, 0, 0, 1],
+            [1, 0, 1, 1],
+            [0, 1, 1, 0],
+          ],
+          D: [
+            [0, 0, 0, 1],
+            [0, 0, 0.6, 0],
+            [0, 1, 0.6, 1],
+            [0.6, 0, 1, 0.3],
+            [1, 0.3, 1, 0.7],
+            [1, 0.7, 0.6, 1],
+          ],
+          O: [
+            [0, 0, 0, 1],
+            [1, 0, 1, 1],
+            [0, 0, 1, 0],
+            [0, 1, 1, 1],
+          ],
+          T: [
+            [0, 1, 1, 1],
+            [0.5, 0, 0.5, 1],
+          ],
+          C: [
+            [0, 0, 0, 1],
+            [0, 0, 1, 0],
+            [0, 1, 1, 1],
+          ],
+          Z: [
+            [0, 0, 1, 0],
+            [0, 1, 1, 1],
+            [0, 0, 1, 1],
+          ],
+          E: [
+            [0, 0, 0, 1],
+            [0, 0, 1, 0],
+            [0, 1, 1, 1],
+            [0, 0.5, 0.8, 0.5],
+          ],
+          Y: [
+            [0, 1, 0.5, 0.45],
+            [1, 1, 0.5, 0.45],
+            [0.5, 0, 0.5, 0.45],
+          ],
         },
         n = w.length;
       grp('word');
@@ -2889,78 +3572,90 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           up = (y) => 1 + T / 2 + y * (H - T);
         for (const [x0, y0, x1, y1] of ST5[k] || []) {
           if (x0 === x1) box(la, at(x0), D, T, (y1 - y0) * (H - T) + T, c, up(y0) - T / 2, 11);
-          else if (y0 === y1) box(la, (at(x0) + at(x1)) / 2, D - 0.02, 6 * Math.abs(x1 - x0) + T, T, c, up(y0) - T / 2, 11);
+          else if (y0 === y1)
+            box(la, (at(x0) + at(x1)) / 2, D - 0.02, 6 * Math.abs(x1 - x0) + T, T, c, up(y0) - T / 2, 11);
           else {
             const l = Math.hypot((x1 - x0) * 6, (y1 - y0) * (H - T)),
               e = T / 2 / l;
-            bar(la, at(x0 - (x1 - x0) * e), up(y0 - (y1 - y0) * e), la, at(x1 + (x1 - x0) * e), up(y1 + (y1 - y0) * e), D + 0.02, c, 11, T);
+            bar(
+              la,
+              at(x0 - (x1 - x0) * e),
+              up(y0 - (y1 - y0) * e),
+              la,
+              at(x1 + (x1 - x0) * e),
+              up(y1 + (y1 - y0) * e),
+              D + 0.02,
+              c,
+              11,
+              T,
+            );
           }
         }
       });
       for (let i = 0; i < n * 2; i++) lt(la - 5, i * 5, 0.6, '#fff4e0', 10, 0.8);
-        };
-      /* what stands about at a cargo shed between a0 and a1 whose back wall is at 0 and whose apron side lies at b = 58 + ... */
-      const goods = (i, a0, a1) => {
-        const R = RNG(55 + i),
-          b1 = 0;
-        for (let k = 0; k < 16; k++) {
-          const a = a0 + 8 + ((a1 - a0 - 16) * k) / 15;
-          if (R() < 0.3) continue;
-          grp('c' + i + '_' + k);
-          const c = ['#dfe1e0', '#c9cdce', '#b5432e', '#2f5d8c', '#d9b13a'][(R() * 5) | 0];
-          box(a, b1 - 8, 2.5, 13, 2.8, c, 1.2, 1);
-          box(a, b1 - 6, 2.2, 9, 0.9, '#22262a', 0.2, 5);
-          if (R() < 0.6) {
-            box(a, b1 - 16.8, 2.4, 2.6, 2.7, ['#e8e8e6', '#2b4f7c', '#a3261e'][(R() * 3) | 0], 0.6);
-            box(a, b1 - 18.2, 2.1, 0.2, 1.1, '#161c20', 2, 3);
-          }
+    };
+    /* what stands about at a cargo shed between a0 and a1 whose back wall is at 0 and whose apron side lies at b = 58 + ... */
+    const goods = (i, a0, a1) => {
+      const R = RNG(55 + i),
+        b1 = 0;
+      for (let k = 0; k < 16; k++) {
+        const a = a0 + 8 + ((a1 - a0 - 16) * k) / 15;
+        if (R() < 0.3) continue;
+        grp('c' + i + '_' + k);
+        const c = ['#dfe1e0', '#c9cdce', '#b5432e', '#2f5d8c', '#d9b13a'][(R() * 5) | 0];
+        box(a, b1 - 8, 2.5, 13, 2.8, c, 1.2, 1);
+        box(a, b1 - 6, 2.2, 9, 0.9, '#22262a', 0.2, 5);
+        if (R() < 0.6) {
+          box(a, b1 - 16.8, 2.4, 2.6, 2.7, ['#e8e8e6', '#2b4f7c', '#a3261e'][(R() * 3) | 0], 0.6);
+          box(a, b1 - 18.2, 2.1, 0.2, 1.1, '#161c20', 2, 3);
         }
-        for (let k = 0; k < 26; k++) {
-          grp('d' + i + '_' + k);
-          const a = mix(a0 + 6, a1 - 6, R()),
-            b = b1 + 64 + R() * 5;
-          box(a, b, 3.1, 2.3, 1.6, ['#c7cdd0', '#aeb7bb', '#d8dbd9', '#8fa0a8'][(R() * 4) | 0], 0.55, 1);
-          box(a, b, 3.3, 2.5, 0.3, '#3a4045', 0.25, 5);
+      }
+      for (let k = 0; k < 26; k++) {
+        grp('d' + i + '_' + k);
+        const a = mix(a0 + 6, a1 - 6, R()),
+          b = b1 + 64 + R() * 5;
+        box(a, b, 3.1, 2.3, 1.6, ['#c7cdd0', '#aeb7bb', '#d8dbd9', '#8fa0a8'][(R() * 4) | 0], 0.55, 1);
+        box(a, b, 3.3, 2.5, 0.3, '#3a4045', 0.25, 5);
+      }
+    };
+    const loc = (r, s, k) => {
+      const at = (d, v) => LC(r.a[0] + r.ux * d - r.uz * v, r.a[1] + r.uz * d + r.ux * v);
+      grp('i' + k);
+      for (let i = -9; i <= 9; i++) {
+        const p = at(s, i * 2.3),
+          q = at(s - Math.sign(s) * 1.5, i * 2.3);
+        box(p[0], p[1], 0.12, 0.12, 2.6, '#e2571e', 0);
+        bar(p[0], p[1], 2.6, q[0], q[1], 2.6, 0.1, '#e8e4dc');
+        box(p[0], p[1], 0.9, 1.5, 0.08, '#e2571e', 2.6);
+      }
+      const h = at(s, 32);
+      box(h[0], h[1], 5, 3.4, 2.8, '#e8e4dc', 0, 1);
+    };
+    const slope = (r, end, sd, k) => {
+      const d = end ? r.L - 330 : 330,
+        p = LC(r.a[0] + r.ux * d - r.uz * sd, r.a[1] + r.uz * d + r.ux * sd);
+      grp('s' + k);
+      for (let i = 0; i < 6; i++) box(p[0], p[1], 0.55, 0.55, 2.9, i % 2 ? '#efece4' : '#d8431c', i * 2.9);
+      for (const y of [4.6, 9.2, 13.8]) box(p[0] + (end ? 0.5 : -0.5), p[1], 0.4, 3, 0.5, '#efece4', y);
+      box(p[0] + 4, p[1] + 3, 4, 3, 2.8, '#e8e4dc', 0, 1);
+      lt(p[0], p[1], 17.8, '#ff2a14', 3, 1.3, 1);
+    };
+    const wall = (r, d, wd, k) => {
+      const at = (e, v) => LC(r.a[0] + r.ux * e - r.uz * v, r.a[1] + r.uz * e + r.ux * v);
+      grp('b' + k);
+      const m = Math.round(wd / 4);
+      for (let i = 0; i < m; i++) {
+        const v = -wd / 2 + (i + 0.5) * 4,
+          p = at(d, v),
+          q = at(d + Math.sign(d) * 1.9, v);
+        bar(q[0], q[1], 0, p[0], p[1], 0.1, 0.12, STL);
+        for (let j = 0; j < 4; j++) {
+          const e = at(d + Math.sign(d) * (0.35 * j), v),
+            f = at(d + Math.sign(d) * (0.35 * j + 0.75), v);
+          bar(e[0], e[1], 0.35 + j * 0.85, f[0], f[1], 1 + j * 0.85, 3.96, j % 2 ? '#e4e6e4' : '#d5532a', 0, 0.08);
         }
-      };
-      const loc = (r, s, k) => {
-        const at = (d, v) => LC(r.a[0] + r.ux * d - r.uz * v, r.a[1] + r.uz * d + r.ux * v);
-        grp('i' + k);
-        for (let i = -9; i <= 9; i++) {
-          const p = at(s, i * 2.3),
-            q = at(s - Math.sign(s) * 1.5, i * 2.3);
-          box(p[0], p[1], 0.12, 0.12, 2.6, '#e2571e', 0);
-          bar(p[0], p[1], 2.6, q[0], q[1], 2.6, 0.1, '#e8e4dc');
-          box(p[0], p[1], 0.9, 1.5, 0.08, '#e2571e', 2.6);
-        }
-        const h = at(s, 32);
-        box(h[0], h[1], 5, 3.4, 2.8, '#e8e4dc', 0, 1);
-      };
-      const slope = (r, end, sd, k) => {
-        const d = end ? r.L - 330 : 330,
-          p = LC(r.a[0] + r.ux * d - r.uz * sd, r.a[1] + r.uz * d + r.ux * sd);
-        grp('s' + k);
-        for (let i = 0; i < 6; i++) box(p[0], p[1], 0.55, 0.55, 2.9, i % 2 ? '#efece4' : '#d8431c', i * 2.9);
-        for (const y of [4.6, 9.2, 13.8]) box(p[0] + (end ? 0.5 : -0.5), p[1], 0.4, 3, 0.5, '#efece4', y);
-        box(p[0] + 4, p[1] + 3, 4, 3, 2.8, '#e8e4dc', 0, 1);
-        lt(p[0], p[1], 17.8, '#ff2a14', 3, 1.3, 1);
-      };
-      const wall = (r, d, wd, k) => {
-        const at = (e, v) => LC(r.a[0] + r.ux * e - r.uz * v, r.a[1] + r.uz * e + r.ux * v);
-        grp('b' + k);
-        const m = Math.round(wd / 4);
-        for (let i = 0; i < m; i++) {
-          const v = -wd / 2 + (i + 0.5) * 4,
-            p = at(d, v),
-            q = at(d + Math.sign(d) * 1.9, v);
-          bar(q[0], q[1], 0, p[0], p[1], 0.1, 0.12, STL);
-          for (let j = 0; j < 4; j++) {
-            const e = at(d + Math.sign(d) * (0.35 * j), v),
-              f = at(d + Math.sign(d) * (0.35 * j + 0.75), v);
-            bar(e[0], e[1], 0.35 + j * 0.85, f[0], f[1], 1 + j * 0.85, 3.96, j % 2 ? '#e4e6e4' : '#d5532a', 0, 0.08);
-          }
-        }
-      };
+      }
+    };
 
     /* everything the plan need not think of: bridges at the stands, aerials, masts, lamps, approach lights, wind socks */
     const steelAuto = function* () {
@@ -3020,10 +3715,21 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
               z = c[0][1] + r.uz * d,
               wet = City.cls(x, z) === 0 || r.wet,
               p = LC(x, z),
-              t = Math.atan2((r.ux * rx + r.uz * rz), (r.ux * ux + r.uz * uz)),
+              t = Math.atan2(r.ux * rx + r.uz * rz, r.ux * ux + r.uz * uz),
               w = i === 10 ? 32 : 4.6;
             grp('a' + r.n + e + i);
-            for (const v of i === 10 ? [-12, 0, 12] : [0]) box(p[0] - Math.sin(t) * v, p[1] + Math.cos(t) * v, wet ? 0.8 : 0.16, wet ? 0.8 : 0.16, wet ? 9 : 1.1, wet ? '#8f8c86' : '#d9762c', wet ? -8 : 0, wet ? 2 : 0, t);
+            for (const v of i === 10 ? [-12, 0, 12] : [0])
+              box(
+                p[0] - Math.sin(t) * v,
+                p[1] + Math.cos(t) * v,
+                wet ? 0.8 : 0.16,
+                wet ? 0.8 : 0.16,
+                wet ? 9 : 1.1,
+                wet ? '#8f8c86' : '#d9762c',
+                wet ? -8 : 0,
+                wet ? 2 : 0,
+                t,
+              );
             if (wet) box(p[0] - Math.cos(t) * 15, p[1] - Math.sin(t) * 15, 30, 1.4, 0.25, '#9a978f', 0.7, 2, t);
             box(p[0], p[1], 0.14, w, 0.14, '#d9762c', 1.1, 0, t);
           }
@@ -3036,7 +3742,19 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
             p = LC(r.a[0] + r.ux * d - r.uz * v, r.a[1] + r.uz * d + r.ux * v);
           grp('n' + r.n + e);
           box(p[0], p[1], 0.18, 0.18, 6.4, '#e8e8e4', 0);
-          for (let i = 0; i < 5; i++) bar(p[0] + i * 0.72, p[1] + i * 0.55, 6.1 - i * 0.13, p[0] + (i + 1) * 0.72, p[1] + (i + 1) * 0.55, 5.97 - i * 0.13, 1 - i * 0.13, i % 2 ? '#f4f1ea' : '#e4501e', 0, 1 - i * 0.13);
+          for (let i = 0; i < 5; i++)
+            bar(
+              p[0] + i * 0.72,
+              p[1] + i * 0.55,
+              6.1 - i * 0.13,
+              p[0] + (i + 1) * 0.72,
+              p[1] + (i + 1) * 0.55,
+              5.97 - i * 0.13,
+              1 - i * 0.13,
+              i % 2 ? '#f4f1ea' : '#e4501e',
+              0,
+              1 - i * 0.13,
+            );
         }
 
       part();
@@ -3050,10 +3768,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           cb = db / l;
         box(a, b, y ? 0.35 : 0.55, y ? 0.35 : 0.55, h, '#9aa1a4', y, 0, t);
         box(a + ca * 0.3, b + cb * 0.3, 0.3, 4.6, 0.3, '#7d8589', y + h, 0, t);
-        for (const v of [-1.7, -0.6, 0.6, 1.7]) box(a + ca * 0.6 - cb * v, b + cb * 0.6 + ca * v, 0.5, 0.9, 0.6, '#fff4e2', y + h - 0.5, 4, t);
+        for (const v of [-1.7, -0.6, 0.6, 1.7])
+          box(a + ca * 0.6 - cb * v, b + cb * 0.6 + ca * v, 0.5, 0.9, 0.6, '#fff4e2', y + h - 0.5, 4, t);
         lt(a + ca * 0.9, b + cb * 0.9, y + h - 0.2, '#fff1da', 42, 1.7);
       });
-
     };
     /* street lamps: a, b, height, the way the arm points, two: both ways */
     const LAMP = [],
@@ -3092,10 +3810,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
       g.setIndex(I);
-      const m = new THREE.Mesh(
-          g,
-          paneMat(),
-        );
+      const m = new THREE.Mesh(g, paneMat());
       m.renderOrder = 6;
       m.frustumCulled = !1;
       put(m);
@@ -3119,14 +3834,33 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           z = p[1],
           /* two sheds in three belong to the freight line */
           lv = s.cargo && hashI(s.a | 0, 5) < 0.7 ? 3 : (s.liv ?? 0) % 6;
-        A.planes.push({ ax: 1, T: s.T, lv: lv === 3 && !s.cargo ? 0 : lv, sd: hashI(s.a | 0, s.b | 0, 4), x, z, y: GY + J.up, h, q: new THREE.Quaternion().setFromEuler(jE.set(0, -h, 0)), vx: 0, vy: 0, vz: 0, pi: 0, fl: 0, ge: 1, on: 1, o: null, st: s });
+        A.planes.push({
+          ax: 1,
+          T: s.T,
+          lv: lv === 3 && !s.cargo ? 0 : lv,
+          sd: hashI(s.a | 0, s.b | 0, 4),
+          x,
+          z,
+          y: GY + J.up,
+          h,
+          q: new THREE.Quaternion().setFromEuler(jE.set(0, -h, 0)),
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          pi: 0,
+          fl: 0,
+          ge: 1,
+          on: 1,
+          o: null,
+          st: s,
+        });
       }
     };
     const PUTS = [],
       FOLK = [],
       /* one vehicle of a kind, standing: t the way it looks (from a towards b), c colour, y height */
       thing = (k, a, b, t = 0, c, y = 0) => PUTS.push([k, a, b, t, c, y]),
-      FLEET = (A.FLEET = {}), /* kind -> { m mesh, n used, list of { x, z, h, y, ... } } */
+      FLEET = (A.FLEET = {}) /* kind -> { m mesh, n used, list of { x, z, h, y, ... } } */,
       want = {}; /* kind -> [[a, b, heading in the field's axes, colour, height]] */
     const place = (k, a, b, t, c, y = 0) => (want[k] ??= []).push([a, b, t, c, y]);
     const CREW = (A.CREW = []); /* a, b, way, what they do: 0 stand, 1 work, 2 wave the wands, 3 walk */
@@ -3163,7 +3897,9 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           /* an empty stand still has its things in the boxes beside it */
           const e = s.hw * 0.76;
           if (R() < 0.7) put('belt', -6, e * pick([-1, 1]), 0.1);
-          if (R() < 0.8) for (let i = 0, n = 2 + ((R() * 4) | 0); i < n; i++) put('dolly', 2 - i * 4.1, s.w ? e : -e, 0, pick(['#c9d0d3', '#e2e5e5', '#9fb0b8']));
+          if (R() < 0.8)
+            for (let i = 0, n = 2 + ((R() * 4) | 0); i < n; i++)
+              put('dolly', 2 - i * 4.1, s.w ? e : -e, 0, pick(['#c9d0d3', '#e2e5e5', '#9fb0b8']));
           if (R() < 0.5) put('gpu', 1, -e, 0.2);
           if (R() < 0.35) put('van', -11, -e, 0);
           continue;
@@ -3175,7 +3911,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         if (W0) {
           if (R() < 0.85) put('load', -13.5, -8.4, -P2, lv());
           if (R() < 0.75) put('load', -39, -8.2, -P2, lv());
-          for (let i = 0, n = 3 + ((R() * 3) | 0); i < n; i++) put('dolly', -11.5 - (i % 2) * 1, -15.5 - i * 4.1, P2, pick(['#c9d0d3', '#e2e5e5', '#9fb0b8']));
+          for (let i = 0, n = 3 + ((R() * 3) | 0); i < n; i++)
+            put('dolly', -11.5 - (i % 2) * 1, -15.5 - i * 4.1, P2, pick(['#c9d0d3', '#e2e5e5', '#9fb0b8']));
           if (R() < 0.7) put('dolly', -39, -15.8, P2, '#d9dcdc');
         } else {
           put('belt', -6.6, -6.4, -P2, lv());
@@ -3201,8 +3938,19 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       for (const [a0, a1, cb, lb] of A.PARK || [])
         for (let r = 0; r < 6; r++)
           for (let a = a0 + 6; a < a1 - 5; a += 2.75) {
-            if (R() < 0.3 || Math.abs(((a - a0) / (a1 - a0)) * 5 - Math.round(((a - a0) / (a1 - a0)) * 5 - 0.5) - 0.5) < 0.02) continue;
-            place('car', a, cb + [-46.4, -30.6, -25, 25, 30.6, 46.4][r] * (lb / 100), P2 * (r % 2 ? 1 : -1), col(), 16.5);
+            if (
+              R() < 0.3 ||
+              Math.abs(((a - a0) / (a1 - a0)) * 5 - Math.round(((a - a0) / (a1 - a0)) * 5 - 0.5) - 0.5) < 0.02
+            )
+              continue;
+            place(
+              'car',
+              a,
+              cb + [-46.4, -30.6, -25, 25, 30.6, 46.4][r] * (lb / 100),
+              P2 * (r % 2 ? 1 : -1),
+              col(),
+              16.5,
+            );
           }
       for (const q of FOLK) CREW.push(q);
       for (const q of PUTS) place(q[0], q[1], q[2], q[3], q[4] ?? (q[0] === 'car' ? col() : lv()), q[5] || 0);
@@ -3215,7 +3963,17 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           n = L.length + extra;
         if (!n) continue;
         const m = new THREE.InstancedMesh(g, smat(1), n),
-          f = (FLEET[k] = { m, near: g, far: geoOf(k)[1], k, n: L.length, len: KIND[k][0], w: KIND[k][1], h: KIND[k][2], L: [] });
+          f = (FLEET[k] = {
+            m,
+            near: g,
+            far: geoOf(k)[1],
+            k,
+            n: L.length,
+            len: KIND[k][0],
+            w: KIND[k][1],
+            h: KIND[k][2],
+            L: [],
+          });
         L.forEach(([a, b, t, c, y], i) => {
           const p = W(a, b),
             h = t + ANG; /* turn of local x in the world, from x towards z */
@@ -3278,7 +4036,25 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           sd = 6 + c[4],
           on2 = r && c.run < 11;
         jQ.setFromAxisAngle(jUp, Math.atan2(ux2, uz2));
-        Fk.put(x, GY, z, jQ, sd, on2 ? c.run * 1.5 : 0, on2 ? 2 : 0, w === 2 ? 'wave' : w === 1 ? 'talk' : 0, w === 2 ? 1 : w === 1 ? 0.7 : 0, w === 1 && c[4] > 0.6 ? 0.35 : 0, 0, w === 1 ? -0.2 : 0, 0, null, 0, d, G.t);
+        Fk.put(
+          x,
+          GY,
+          z,
+          jQ,
+          sd,
+          on2 ? c.run * 1.5 : 0,
+          on2 ? 2 : 0,
+          w === 2 ? 'wave' : w === 1 ? 'talk' : 0,
+          w === 2 ? 1 : w === 1 ? 0.7 : 0,
+          w === 1 && c[4] > 0.6 ? 0.35 : 0,
+          0,
+          w === 1 ? -0.2 : 0,
+          0,
+          null,
+          0,
+          d,
+          G.t,
+        );
       }
     };
     /* ================= aircraft that come and go ================= */
@@ -3336,7 +4112,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           c = pts[i + 1],
           l0 = Math.hypot(b[0] - a[0], b[1] - a[1]),
           l1 = Math.hypot(c[0] - b[0], c[1] - b[1]);
-        if (l0 < 1 || l1 < 1 || Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) < 0.01 * l0 * l1) continue;
+        if (
+          l0 < 1 ||
+          l1 < 1 ||
+          Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) < 0.01 * l0 * l1
+        )
+          continue;
         p.push(b);
         r.push(R[i - 1]);
       }
@@ -3358,7 +4139,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         }
       }
       /* he only runs beside it: no matter */
-      return o.filter((q) => q[2] !== not && w.ab.some(([a, b, s]) => s >= q[0] && s <= q[1] && Math.abs(rq(q[2], a, b)[1]) < 30)).sort((x, y) => x[0] - y[0]);
+      return o
+        .filter(
+          (q) => q[2] !== not && w.ab.some(([a, b, s]) => s >= q[0] && s <= q[1] && Math.abs(rq(q[2], a, b)[1]) < 30),
+        )
+        .sort((x, y) => x[0] - y[0]);
     };
     const legs = (s, ra, rd2) => {
       if (!s.J) return null;
@@ -3371,9 +4156,9 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       for (const e of A.ents) {
         if (e.r !== rd2 || e.e) continue;
         const q = route(s.J, [e.a, e.b], null, s.lane);
-        if (q && (!out || q.c < out.c)) (out = q), (out.e = e);
+        if (q && (!out || q.c < out.c)) ((out = q), (out.e = e));
       }
-      if (!out || out.pts.length < 2) return (A.why = 'out'), null;
+      if (!out || out.pts.length < 2) return ((A.why = 'out'), null);
       const d0 = [out.pts[1][0] - s.J[0], out.pts[1][1] - s.J[1]],
         l0 = Math.hypot(...d0);
       d0[0] /= l0;
@@ -3381,7 +4166,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       /* is there room behind him to be pushed back into? */
       if (s.jl) {
         const f = d0[0] * s.jd[0] + d0[1] * s.jd[1];
-        if (Math.abs(f) > 0.9 && (f > 0 ? s.jl[0] : s.jl[1]) < tl0 - 26) return (A.why = 'tail'), null;
+        if (Math.abs(f) > 0.9 && (f > 0 ? s.jl[0] : s.jl[1]) < tl0 - 26) return ((A.why = 'tail'), null);
       }
       for (const x of A.exits) {
         if (x.r !== ra || x.f < 0 || x.s < (s.w ? 1450 : 1200)) continue;
@@ -3390,9 +4175,9 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           q = route(p, s.J, [(p[0] - x.p[2][0]) / l, (p[1] - x.p[2][1]) / l], s.lane);
         if (!q) continue;
         q.c += Math.abs(x.s - 1700) * 0.6;
-        if (!inn || q.c < inn.c) (inn = q), (X = x);
+        if (!inn || q.c < inn.c) ((inn = q), (X = x));
       }
-      if (!inn) return (A.why = 'in'), null;
+      if (!inn) return ((A.why = 'in'), null);
       const tail = [s.J[0] - d0[0] * tl0, s.J[1] - d0[1] * tl0],
         Ri = RW[ra],
         [ip, ir] = simp([rp(ra, -15500), X.p[1], X.p[2], ...inn.pts, nose], [600, X.R[1], 48, ...inn.R, Rj]),
@@ -3418,7 +4203,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       };
       IN.lock = sAt(IN, (a, b, q) => q > IN.off + 20 && inLane(a, b));
       OUT.free = sAt(OUT, (a, b, q) => q > 60 && !inLane(a, b));
-      OUT.line = sAt(OUT, (a, b, q) => q > 60 && Math.abs(rq(rd2, a, b)[1]) < 0.5 && Math.abs(rq(rd2, a, b)[0] - out.e.s) < 90);
+      OUT.line = sAt(
+        OUT,
+        (a, b, q) => q > 60 && Math.abs(rq(rd2, a, b)[1]) < 0.5 && Math.abs(rq(rd2, a, b)[0] - out.e.s) < 90,
+      );
       let h = OUT.line;
       for (const [a, b, q] of OUT.ab) if (q < OUT.line) h = Math.abs(rq(rd2, a, b)[1]) < HD + 2 ? h : q + 12;
       OUT.hold = Math.min(h, OUT.line - 60);
@@ -3442,7 +4230,9 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         const w = l.length < want * 3 ? 3 : 2;
         if ((n[s.lane] || 0) >= w || (s.w && HOME.filter((q) => q.w).length > want * 0.6)) continue;
         /* the pair of runways nearest to him, as long as not everybody wants the same */
-        const pr = P.use.arr.map((r, i) => [r, P.use.dep[i % P.use.dep.length], Math.abs(rq(r, s.a, s.b)[1])]).filter((q) => HOME.filter((h) => h.g.ra === q[0]).length < want / P.use.arr.length);
+        const pr = P.use.arr
+          .map((r, i) => [r, P.use.dep[i % P.use.dep.length], Math.abs(rq(r, s.a, s.b)[1])])
+          .filter((q) => HOME.filter((h) => h.g.ra === q[0]).length < want / P.use.arr.length);
         pr.sort((x, y) => x[2] - y[2]);
         const g = pr.length ? legs(s, pr[0][0], pr[0][1]) : null;
         yield;
@@ -3461,7 +4251,44 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         s.T = typeOf(s);
         const g = s.g,
           J = Ax.jet(s.T);
-        TR.push({ ax: 1, i, g, r: g.ra, T: s.T, lv: 0, sd: 0, k: J.k, up: J.up, nz: J.nose, wb: J.wb, x: 0, y: 0, z: 0, a: 0, h: 0, pi: 0, ro: 0, q: new THREE.Quaternion(), v: 0, vx: 0, vy: 0, vz: 0, w: 0, fl: 0, ge: 1, on: !0, o: null, i0: 0, i1: 0, ga: 0, bl: 0, b0: null, f: null, hit: 0, stk: 0 });
+        TR.push({
+          ax: 1,
+          i,
+          g,
+          r: g.ra,
+          T: s.T,
+          lv: 0,
+          sd: 0,
+          k: J.k,
+          up: J.up,
+          nz: J.nose,
+          wb: J.wb,
+          x: 0,
+          y: 0,
+          z: 0,
+          a: 0,
+          h: 0,
+          pi: 0,
+          ro: 0,
+          q: new THREE.Quaternion(),
+          v: 0,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          w: 0,
+          fl: 0,
+          ge: 1,
+          on: !0,
+          o: null,
+          i0: 0,
+          i1: 0,
+          ga: 0,
+          bl: 0,
+          b0: null,
+          f: null,
+          hit: 0,
+          stk: 0,
+        });
       });
     };
     /* everybody somewhere in his circle: some wait at the holding points, some roll, some are on their way in */
@@ -3478,11 +4305,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           if (i % 2 === 0) {
             const k = (no[g.rd] = (no[g.rd] ?? -1) + 1),
               q = g.OUT.hold - 6 - k * 125;
-            if (q > g.OUT.free + 60) (st = 'out'), (s = q);
+            if (q > g.OUT.free + 60) ((st = 'out'), (s = q));
           } else {
             const k = (ni[g.ra] = (ni[g.ra] ?? -1) + 1);
-            if (k === 0) (st = 'in'), (s = 15500 - 5200);
-            else if (k === 1 && g.IN.off + 260 < g.IN.lock - 60) (st = 'in'), (s = g.IN.off + 260);
+            if (k === 0) ((st = 'in'), (s = 15500 - 5200));
+            else if (k === 1 && g.IN.off + 260 < g.IN.lock - 60) ((st = 'in'), (s = g.IN.off + 260));
           }
         }
         p.ga = p.hit = 0;
@@ -3528,7 +4355,13 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       if (h > 1100) return !1;
       const f = S.F.x * R.ux + S.F.z * R.uz,
         al = -Math.sign(f) * s - R.L / 2;
-      return Math.abs(f) > 0.93 && al > -R.L && al < 13000 && t < 190 + Math.max(0, al) * 0.07 && h < Math.max(0, al) * 0.11 + 320;
+      return (
+        Math.abs(f) > 0.93 &&
+        al > -R.L &&
+        al < 13000 &&
+        t < 190 + Math.max(0, al) * 0.07 &&
+        h < Math.max(0, al) * 0.11 + 320
+      );
     };
     A.mine = mine;
     /* is another aircraft on runway r, or about to land on it */
@@ -3579,8 +4412,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     };
     /* before a moment is played again: all of them whole */
     A.mend = (but) => {
-      for (const p of A.planes) if (p.o) (p.o = null), (p.on = 1);
-      for (const p of TR) if (p.o || p.hit) (p.o = null), p === but ? (p.hit = 0) : A.back(p);
+      for (const p of A.planes) if (p.o) ((p.o = null), (p.on = 1));
+      for (const p of TR) if (p.o || p.hit) ((p.o = null), p === but ? (p.hit = 0) : A.back(p));
     };
     const seenBy = (x, y, z, r) => {
       const c = G.cam.position,
@@ -3593,7 +4426,15 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     /* nobody rolls where he will be pushed back to */
     const clearOf = (p) => {
       const [x, z] = W(...p.g.s.J);
-      for (const q of TR) if (q !== p && q.on && q.y < GY + 12 && q.st !== 'gate' && (q.x - x) ** 2 + (q.z - z) ** 2 < (q.v > 1 ? 210 : 120) ** 2) return !1;
+      for (const q of TR)
+        if (
+          q !== p &&
+          q.on &&
+          q.y < GY + 12 &&
+          q.st !== 'gate' &&
+          (q.x - x) ** 2 + (q.z - z) ** 2 < (q.v > 1 ? 210 : 120) ** 2
+        )
+          return !1;
       return !0;
     };
     const stepT = (p, dt) => {
@@ -3675,7 +4516,9 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           const d = P.hold - p.s;
           if (d < 220) {
             let ok = !own[p.r] && !mine(p.r);
-            if (ok) for (const q of TR) if (q !== p && q.r === p.r && q.st === 'in' && !q.ga && q.s > 15500 - 6200 && q.s < q.g.IN.off) ok = !1;
+            if (ok)
+              for (const q of TR)
+                if (q !== p && q.r === p.r && q.st === 'in' && !q.ga && q.s > 15500 - 6200 && q.s < q.g.IN.off) ok = !1;
             if (ok && d < 12) {
               own[p.r] = p;
               p.t = 0;
@@ -3697,7 +4540,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       /* another runway in the way: across it only when nobody uses it */
       for (const c of P.X2) {
         if (p.s > c[1] + 34) {
-          if (p.s < c[1] + 90 && own[c[2]] === p && !(p.st === 'out' && c[2] === p.r && p.s > P.hold - 30)) own[c[2]] = null;
+          if (p.s < c[1] + 90 && own[c[2]] === p && !(p.st === 'out' && c[2] === p.r && p.s > P.hold - 30))
+            own[c[2]] = null;
           continue;
         }
         const d = c[0] - p.s;
@@ -3705,7 +4549,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         if (d < 200) {
           if (own[c[2]] !== p) {
             let ok = !own[c[2]] && !mine(c[2]);
-            if (ok) for (const q of TR) if (q !== p && q.r === c[2] && q.st === 'in' && !q.ga && q.s > 15500 - 4200 && q.s < q.g.IN.off) ok = !1;
+            if (ok)
+              for (const q of TR)
+                if (q !== p && q.r === c[2] && q.st === 'in' && !q.ga && q.s > 15500 - 4200 && q.s < q.g.IN.off)
+                  ok = !1;
             if (ok && d < 24) own[c[2]] = p;
             else v = Math.min(v, Math.max(0, d - 4) * 0.14);
           }
@@ -3727,7 +4574,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       p.wf = null;
       if (!roll && !p.ga && p.stk < 110 && p.y < GY + 12 && (p.st === 'out' || p.s > P.off - 60)) {
         for (const q of TR) {
-          if (q === p || !q.on || q.y > GY + 12 || q.st === 'away' || (q.x - p.x) ** 2 + (q.z - p.z) ** 2 > 270 * 270) continue;
+          if (q === p || !q.on || q.y > GY + 12 || q.st === 'away' || (q.x - p.x) ** 2 + (q.z - p.z) ** 2 > 270 * 270)
+            continue;
           const Pq = q.st === 'in' ? q.g.IN : q.st === 'out' ? q.g.OUT : q.g.PU,
             R = 29 * (k + q.k) + 5;
           let hit = 0,
@@ -3760,7 +4608,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
             l = Math.abs(-dx * s + dz * c);
           if (f < 5 || f > 190 || l > 24 + half * 0.4 + f * 0.05) return;
           /* both see each other: the elder goes first */
-          if (!first && -dx * Math.sin(a2) + dz * Math.cos(a2) > 5 && Math.abs(dx * Math.cos(a2) + dz * Math.sin(a2)) < 40) return;
+          if (
+            !first &&
+            -dx * Math.sin(a2) + dz * Math.cos(a2) > 5 &&
+            Math.abs(dx * Math.cos(a2) + dz * Math.sin(a2)) < 40
+          )
+            return;
           v = Math.min(v, Math.max(0, f - 52 * k - half - 14) * 0.16);
         };
         for (const q of TR) if (q !== p && q.on && q.y < GY + 12) look(q.x, q.z, q.a, q.i < p.i, 32 * q.k);
@@ -3859,12 +4712,28 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         /* wheels and flaps go with the way that is left or the height that is gained */
         const D = 15500 + TD0 - p.s,
           alt = p.y - GY - p.up,
-          f = p.st === 'in' && !p.ga ? (D > 6500 ? 0.45 : p.s > g.IN.off + 60 ? 0 : 1) : p.st === 'out' || p.ga ? (alt < 380 ? 0.45 : 0) : 0,
+          f =
+            p.st === 'in' && !p.ga
+              ? D > 6500
+                ? 0.45
+                : p.s > g.IN.off + 60
+                  ? 0
+                  : 1
+              : p.st === 'out' || p.ga
+                ? alt < 380
+                  ? 0.45
+                  : 0
+                : 0,
           w = p.st === 'in' && !p.ga ? (D < 8500 ? 1 : 0) : alt < 35 ? 1 : 0;
         p.fl += clamp(f - p.fl, -0.05 * dt, 0.05 * dt);
         p.ge += clamp(w - p.ge, -0.13 * dt, 0.13 * dt);
         /* lamps: 0 none at the gate, 1 rolling, 2 on the runway or in the air */
-        p.li = p.air || (p.st === 'out' && p.s > g.OUT.hold) || (p.st === 'in' && p.s < g.IN.off) ? 2 : p.st === 'gate' ? 0 : 1;
+        p.li =
+          p.air || (p.st === 'out' && p.s > g.OUT.hold) || (p.st === 'in' && p.s < g.IN.off)
+            ? 2
+            : p.st === 'gate'
+              ? 0
+              : 1;
       }
       if (dt > 1e-4) {
         p.vx = (p.x - x0) / dt;
@@ -3882,7 +4751,19 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         const l = Math.hypot(a1 - a0, b1 - b0),
           x = ((b1 - b0) / l) * 2,
           y = (-(a1 - a0) / l) * 2;
-        svc([[a0 + x, b0 + y], [a1 + x, b1 + y], [a1 - x, b1 - y], [a0 - x, b0 - y], [a0 + x * 0.95, b0 + y * 0.95]], 1.9, v, kinds, n);
+        svc(
+          [
+            [a0 + x, b0 + y],
+            [a1 + x, b1 + y],
+            [a1 - x, b1 - y],
+            [a0 - x, b0 - y],
+            [a0 + x * 0.95, b0 + y * 0.95],
+          ],
+          1.9,
+          v,
+          kinds,
+          n,
+        );
       },
       APRON = ['bags', 'bags', 'van', 'bus', 'dolly', 'tug', 'belt', 'fuel', 'cater'],
       wayPlan = () => {
@@ -3895,7 +4776,13 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           w.i = WAYS.length;
           w.v = q.v;
           w.go = 1;
-          w.cars = Array.from({ length: q.n }, (_, i) => ({ k: q.kinds[(R() * q.kinds.length) | 0], q: (i + 0.15 + 0.6 * R()) / q.n, c: pal[(R() * pal.length) | 0], o: 0, p: 0 }));
+          w.cars = Array.from({ length: q.n }, (_, i) => ({
+            k: q.kinds[(R() * q.kinds.length) | 0],
+            q: (i + 0.15 + 0.6 * R()) / q.n,
+            c: pal[(R() * pal.length) | 0],
+            o: 0,
+            p: 0,
+          }));
           WAYS.push(w);
           for (const c of w.cars) A.roll[c.k] = (A.roll[c.k] || 0) + 1;
         }
@@ -3981,10 +4868,27 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     const e1 = new THREE.Euler();
     const toss = (f, i, x, y, z, vx, vy, vz) => {
       if (FLY.length > 160) return;
-      FLY.push({ f, i, x, y, z, vx, vy, vz, a: Math.random() * TAU, b: 0, c: 0, wa: (Math.random() - 0.5) * 5, wb: (Math.random() - 0.5) * 7, wc: (Math.random() - 0.5) * 6, t: 0, h: f.h * 0.35 });
+      FLY.push({
+        f,
+        i,
+        x,
+        y,
+        z,
+        vx,
+        vy,
+        vz,
+        a: Math.random() * TAU,
+        b: 0,
+        c: 0,
+        wa: (Math.random() - 0.5) * 5,
+        wb: (Math.random() - 0.5) * 7,
+        wc: (Math.random() - 0.5) * 6,
+        t: 0,
+        h: f.h * 0.35,
+      });
     };
     const tumble = (dt) => {
-      for (let k = FLY.length; k--;) {
+      for (let k = FLY.length; k--; ) {
         const q = FLY[k];
         q.t += dt;
         q.vy -= 9.81 * dt;
@@ -4008,9 +4912,17 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           q.wb *= Math.exp(-dt * 4);
           q.wc *= Math.exp(-dt * 4);
         }
-        q.f.m.setMatrixAt(q.i, jM.compose(jP.set(q.x, q.y - q.h * Math.cos(q.b) * Math.cos(q.c), q.z), jQ.setFromEuler(e1.set(q.c, q.a, q.b, 'YXZ')), jS.set(1, 1, 1)));
+        q.f.m.setMatrixAt(
+          q.i,
+          jM.compose(
+            jP.set(q.x, q.y - q.h * Math.cos(q.b) * Math.cos(q.c), q.z),
+            jQ.setFromEuler(e1.set(q.c, q.a, q.b, 'YXZ')),
+            jS.set(1, 1, 1),
+          ),
+        );
         q.f.m.instanceMatrix.needsUpdate = !0;
-        if (q.t > 9 || (q.t > 2 && Math.abs(q.vx) + Math.abs(q.vz) + Math.abs(q.wa) < 0.4 && q.y <= g + 0.01)) FLY.splice(k, 1);
+        if (q.t > 9 || (q.t > 2 && Math.abs(q.vx) + Math.abs(q.vz) + Math.abs(q.wa) < 0.4 && q.y <= g + 0.01))
+          FLY.splice(k, 1);
       }
     };
     /* vehicles within r of p fly off with v; pw how hard */
@@ -4027,7 +4939,16 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           c.on = 0;
           const d = Math.sqrt(d2) || 1,
             q = pw * (0.5 + 0.7 * Math.random());
-          toss(f, c.i, c.x, c.y + f.h * 0.4, c.z, (away ? (dx / d) * q : vx * 0.55 + (dx / d) * q * 0.4) + (Math.random() - 0.5) * 3, 2 + q * 0.28, (away ? (dz / d) * q : vz * 0.55 + (dz / d) * q * 0.4) + (Math.random() - 0.5) * 3);
+          toss(
+            f,
+            c.i,
+            c.x,
+            c.y + f.h * 0.4,
+            c.z,
+            (away ? (dx / d) * q : vx * 0.55 + (dx / d) * q * 0.4) + (Math.random() - 0.5) * 3,
+            2 + q * 0.28,
+            (away ? (dz / d) * q : vz * 0.55 + (dz / d) * q * 0.4) + (Math.random() - 0.5) * 3,
+          );
           if (k !== 'cone') hitN++;
         }
       }
@@ -4041,7 +4962,16 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           c.gone = 1;
           hitN++;
           const q = pw * (0.5 + 0.7 * Math.random());
-          toss(c.f, c.i, c.x, GY + 1, c.z, (away ? 0 : vx * 0.55) + (dx / d) * q * 0.7, 2 + q * 0.28, (away ? 0 : vz * 0.55) + (dz / d) * q * 0.7);
+          toss(
+            c.f,
+            c.i,
+            c.x,
+            GY + 1,
+            c.z,
+            (away ? 0 : vx * 0.55) + (dx / d) * q * 0.7,
+            2 + q * 0.28,
+            (away ? 0 : vz * 0.55) + (dz / d) * q * 0.7,
+          );
         }
     };
     let hitN = 0;
@@ -4062,7 +4992,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       });
     };
     const running = (dt) => {
-      for (let k = RUN.length; k--;) {
+      for (let k = RUN.length; k--; ) {
         const q = RUN[k];
         q.c.run += dt;
         q.x += q.ux * q.v * dt;
@@ -4082,7 +5012,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       const k = q.T.D * 0.4,
         l = Math.hypot(p.x - q.x, p.z - q.z) || 1,
         /* not further from its axis than the skin */ at = V3(p.x, clamp(p.y, GY + 1.5, q.y + k), p.z);
-      if (v === V00) at.set(q.x + ((p.x - q.x) / l) * k + Math.sin(q.h) * (Math.random() - 0.5) * q.T.L * 0.7, q.y, q.z + ((p.z - q.z) / l) * k - Math.cos(q.h) * (Math.random() - 0.5) * q.T.L * 0.7);
+      if (v === V00)
+        at.set(
+          q.x + ((p.x - q.x) / l) * k + Math.sin(q.h) * (Math.random() - 0.5) * q.T.L * 0.7,
+          q.y,
+          q.z + ((p.z - q.z) / l) * k - Math.cos(q.h) * (Math.random() - 0.5) * q.T.L * 0.7,
+        );
       const w = v === V00 ? V3((q.x - p.x) / l, 0.45, (q.z - p.z) / l).multiplyScalar(48) : V3(v.x, v.y, v.z);
       Ft.smash(q, q.T, at, w, 'hull', v === V00 ? 1.1 : clamp((w.length() / 75) * (big ? 1.5 : 1), 0.6, 2.4));
       Bl.boom?.(at, big ? 12 : 8, { v: w.multiplyScalar(0.2) });
@@ -4094,33 +5029,54 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       const v = S.vel,
         fast = Math.hypot(v.x, v.z);
       /* palms and pylons reach higher than the wheels */
-      if (S.pos.y >= GY + 8 && S.pos.y < GY + 26 && fast > 20) for (const [f, l, r] of HITS) fell(S.pos.x + S.F.x * f - S.F.z * l, S.pos.z + S.F.z * f + S.F.x * l, r + 1, v.x, v.z);
+      if (S.pos.y >= GY + 8 && S.pos.y < GY + 26 && fast > 20)
+        for (const [f, l, r] of HITS)
+          fell(S.pos.x + S.F.x * f - S.F.z * l, S.pos.z + S.F.z * f + S.F.x * l, r + 1, v.x, v.z);
       /* what the wheels, the engines and the hull run over */
       if (S.pos.y < GY + 8 && fast > 1.5) {
         const c = S.F.x,
           s = S.F.z,
           h = Math.hypot(c, s) || 1;
         hitN = 0;
-        for (const [f, l, r] of HITS) sweep(S.pos.x + (c / h) * f - (s / h) * l, S.pos.z + (s / h) * f + (c / h) * l, r, v.x, v.z, Math.min(26, fast * 0.5));
-        if (S.pos.y < GY + 20) for (const [f, l, r] of HITS) fell(S.pos.x + (c / h) * f - (s / h) * l, S.pos.z + (s / h) * f + (c / h) * l, r + 1.5, v.x, v.z);
+        for (const [f, l, r] of HITS)
+          sweep(
+            S.pos.x + (c / h) * f - (s / h) * l,
+            S.pos.z + (s / h) * f + (c / h) * l,
+            r,
+            v.x,
+            v.z,
+            Math.min(26, fast * 0.5),
+          );
+        if (S.pos.y < GY + 20)
+          for (const [f, l, r] of HITS)
+            fell(S.pos.x + (c / h) * f - (s / h) * l, S.pos.z + (s / h) * f + (c / h) * l, r + 1.5, v.x, v.z);
         if (hitN) {
           S.shake = Math.min(1, 0.3 + hitN * 0.2);
           S.vel.multiplyScalar(1 - Math.min(0.2, 0.03 * hitN));
           Snd.at?.('crunch', S.pos, G.cam.position, 1.1, 1.1);
-          if (fast > 26 && Math.random() < 0.5 * hitN) S.lose?.(Math.random() < 0.5 ? 'e2' : 'e3', v5.copy(S.pos).setY(GY + 2).clone(), V3(0, 1, 0), v.clone());
+          if (fast > 26 && Math.random() < 0.5 * hitN)
+            S.lose?.(
+              Math.random() < 0.5 ? 'e2' : 'e3',
+              v5
+                .copy(S.pos)
+                .setY(GY + 2)
+                .clone(),
+              V3(0, 1, 0),
+              v.clone(),
+            );
         }
         if (fast > 5) flee(S.pos.x + (c / h) * 30, S.pos.z + (s / h) * 30, 46);
       }
     };
     const HITS = [
-        [26, 0, 3.4],
-        [4, 0, 5],
-        [-10, 0, 5],
-        [6, 11.9, 2.6],
-        [6, -11.9, 2.6],
-        [-1, 21, 2.4],
-        [-1, -21, 2.4],
-      ];
+      [26, 0, 3.4],
+      [4, 0, 5],
+      [-10, 0, 5],
+      [6, 11.9, 2.6],
+      [6, -11.9, 2.6],
+      [-1, 21, 2.4],
+      [-1, -21, 2.4],
+    ];
     /* something went off, or a heavy piece came down */
     A.blast = (p, r, pw = 1) => {
       if (p.y > GY + 40 || r < 4) return;
@@ -4129,8 +5085,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       sweep(p.x, p.z, r * 0.8, 0, 0, clamp(r * 0.7, 6, 24), 1);
       fell(p.x, p.z, r * 0.6, 0, 0);
       flee(p.x, p.z, r * 2 + 50);
-      for (const q of A.planes) if (q.on && Math.hypot(q.x - p.x, q.z - p.z) < r * 0.85 + 9) LATE.push([q, 0.12 + Math.random() * 0.5, V3(p.x, p.y, p.z)]);
-      for (const q of TR) if (q.on && !q.hit && q.y < GY + 30 && Math.hypot(q.x - p.x, q.z - p.z) < r * 0.85 + 9) LATE.push([q, 0.12 + Math.random() * 0.5, V3(p.x, p.y, p.z)]);
+      for (const q of A.planes)
+        if (q.on && Math.hypot(q.x - p.x, q.z - p.z) < r * 0.85 + 9)
+          LATE.push([q, 0.12 + Math.random() * 0.5, V3(p.x, p.y, p.z)]);
+      for (const q of TR)
+        if (q.on && !q.hit && q.y < GY + 30 && Math.hypot(q.x - p.x, q.z - p.z) < r * 0.85 + 9)
+          LATE.push([q, 0.12 + Math.random() * 0.5, V3(p.x, p.y, p.z)]);
       void pw;
     };
     A.thud = (p, v, m, r) => {
@@ -4141,7 +5101,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         for (const q of l) {
           if (q.o) {
             /* what is left of it is struck once more */
-            if (G.t - (q.ht ?? -9) < 0.12 || Math.hypot(p.x - q.x, p.z - q.z) > 34 * q.T.span / 65) continue;
+            if (G.t - (q.ht ?? -9) < 0.12 || Math.hypot(p.x - q.x, p.z - q.z) > (34 * q.T.span) / 65) continue;
             q.ht = G.t;
             Br.hit(q.o, V3(p.x, p.y, p.z), clamp(r * 0.8, 0.8, 3), v, 0.5);
             continue;
@@ -4189,26 +5149,31 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         if (m.H[1] > 0.4 || m.c.y < GY + 15) continue;
         const dx = u.c.x - m.c.x,
           dz = u.c.z - m.c.z;
-        if (Math.abs(dx * m.E[0].x + dz * m.E[0].z) <= m.H[0] + 0.2 && Math.abs(dx * m.E[2].x + dz * m.E[2].z) <= m.H[2] + 0.2) return m;
+        if (
+          Math.abs(dx * m.E[0].x + dz * m.E[0].z) <= m.H[0] + 0.2 &&
+          Math.abs(dx * m.E[2].x + dz * m.E[2].z) <= m.H[2] + 0.2
+        )
+          return m;
       }
       return { st: 0 };
     };
     /* palms and pylons */
     const FELL = [];
     const fell = (x, z, r, vx, vz) => {
-      if (A.palm) PALM.forEach((q, i) => {
-        if (q.dn) return;
-        const p = (q.p ??= W(q[0], q[1])),
-          dx = p[0] - x,
-          dz = p[1] - z;
-        if (dx * dx + dz * dz > r * r) return;
-        q.dn = 1;
-        q.m = new THREE.Matrix4();
-        A.palm.getMatrixAt(i, q.m);
-        const l = Math.hypot(vx, vz);
-        FELL.push({ q, i, t: 0, a: l > 1 ? Math.atan2(vz, vx) : Math.atan2(dz, dx), v: 0.5 + l * 0.02, k: 0 });
-        Sh.bits?.('soil', V3(p[0], GY + 0.5, p[1]), V3(vx * 0.2, 4, vz * 0.2), 6, 5, { r: 1 });
-      });
+      if (A.palm)
+        PALM.forEach((q, i) => {
+          if (q.dn) return;
+          const p = (q.p ??= W(q[0], q[1])),
+            dx = p[0] - x,
+            dz = p[1] - z;
+          if (dx * dx + dz * dz > r * r) return;
+          q.dn = 1;
+          q.m = new THREE.Matrix4();
+          A.palm.getMatrixAt(i, q.m);
+          const l = Math.hypot(vx, vz);
+          FELL.push({ q, i, t: 0, a: l > 1 ? Math.atan2(vz, vx) : Math.atan2(dz, dx), v: 0.5 + l * 0.02, k: 0 });
+          Sh.bits?.('soil', V3(p[0], GY + 0.5, p[1]), V3(vx * 0.2, 4, vz * 0.2), 6, 5, { r: 1 });
+        });
       A.PYL?.forEach((q, i) => {
         if (q.dn || Math.hypot(q[0] - x, q[1] - z) > r + 1.5) return;
         q.dn = 1;
@@ -4217,13 +5182,14 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         jM.copy(q.m).elements[5] *= 0.07;
         A.pyl.setMatrixAt(i, jM);
         A.pyl.instanceMatrix.needsUpdate = !0;
-        for (let k = 0; k < 4; k++) Sh.bits?.('glass', V3(q[0], GY + 3 + (k * q[2]) / 4, q[1]), V3(vx * 0.4, 2, vz * 0.4), 14, 12, { r: 2 });
+        for (let k = 0; k < 4; k++)
+          Sh.bits?.('glass', V3(q[0], GY + 3 + (k * q[2]) / 4, q[1]), V3(vx * 0.4, 2, vz * 0.4), 14, 12, { r: 2 });
         Snd.at?.('crunch', V3(q[0], GY + 8, q[1]), G.cam.position, 1, 1.2);
         hitN++;
       });
     };
     const felling = (dt) => {
-      for (let k = FELL.length; k--;) {
+      for (let k = FELL.length; k--; ) {
         const f = FELL[k];
         f.v += dt * 1.4;
         f.k = Math.min(1.5, f.k + f.v * dt);
@@ -4248,7 +5214,16 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           if (!u.c.on) continue;
           if (u.q ? u.q.st : u.s && u.s.mem && (u.m ??= slabOf(u)).st) {
             u.c.on = 0;
-            toss(FLEET.car, u.c.i, u.c.x, u.c.y + 0.5, u.c.z, (Math.random() - 0.5) * 2, -0.5, (Math.random() - 0.5) * 2);
+            toss(
+              FLEET.car,
+              u.c.i,
+              u.c.x,
+              u.c.y + 0.5,
+              u.c.z,
+              (Math.random() - 0.5) * 2,
+              -0.5,
+              (Math.random() - 0.5) * 2,
+            );
           }
         }
       /* the panes of the cab and the turning aerial go with what carries them */
@@ -4288,10 +5263,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     const tugs = (dt) => {
       const f = FLEET.tug;
       if (!f) return;
-      for (const p of TR) if (p.st === 'push' && p.on && !p.hit && !TUGS.some((t) => t && t.p === p)) {
-        const i = TUGS.indexOf(null);
-        if (i >= 0) TUGS[i] = { p, d: 0 };
-      }
+      for (const p of TR)
+        if (p.st === 'push' && p.on && !p.hit && !TUGS.some((t) => t && t.p === p)) {
+          const i = TUGS.indexOf(null);
+          if (i >= 0) TUGS[i] = { p, d: 0 };
+        }
       for (let i = 0; i < TUGS.length; i++) {
         const t = TUGS[i],
           j = f.push + i;
@@ -4319,7 +5295,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         const q = t.d * 0.02,
           x = t.x + t.c * t.d * 0.25 - t.s * t.d * 0.95 * t0(p),
           z = t.z + t.s * t.d * 0.25 + t.c * t.d * 0.95 * t0(p);
-        f.m.setMatrixAt(j, jM.makeRotationY(-(Math.atan2(t.s, t.c) + Math.PI + Math.min(1.3, q * 3) * t0(p) * -1)).setPosition(x, GY, z));
+        f.m.setMatrixAt(
+          j,
+          jM.makeRotationY(-(Math.atan2(t.s, t.c) + Math.PI + Math.min(1.3, q * 3) * t0(p) * -1)).setPosition(x, GY, z),
+        );
       }
       f.m.instanceMatrix.needsUpdate = !0;
     };
@@ -4342,7 +5321,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       const c = CREW[CREW.mine],
         st = A.stand[0];
       if (!c || c.run || !st || !A.crewM) return;
-      const w = S.alive && S.pos.y < GY + 9 && S.V > 0.3 && S.V < 16 && Math.hypot(S.pos.x - st.x, S.pos.z - st.z) < 170 ? 2 : 0;
+      const w =
+        S.alive && S.pos.y < GY + 9 && S.V > 0.3 && S.V < 16 && Math.hypot(S.pos.x - st.x, S.pos.z - st.z) < 170
+          ? 2
+          : 0;
       if (w === wav) return;
       wav = w;
       A.crewM.setColorAt(CREW.mine, jC.setRGB(w / 4, c[4], 0));
@@ -4351,7 +5333,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     A.reset = () => {
       if (!A.on) return;
       LATE.length = FLY.length = 0;
-      for (const q of A.planes) (q.on = 1), (q.o = null);
+      for (const q of A.planes) ((q.on = 1), (q.o = null));
       for (const k in FLEET)
         for (const c of FLEET[k].L)
           if (!c.on) {
@@ -4364,7 +5346,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       for (const u of UP) u.m = null;
       for (const m of [A.pane, A.dish]) if (m) m.visible = !0;
       FELL.length = 0;
-      for (const [l, m] of [[PALM, A.palm], [A.PYL, A.pyl]])
+      for (const [l, m] of [
+        [PALM, A.palm],
+        [A.PYL, A.pyl],
+      ])
         l?.forEach((q, i) => {
           if (!q.dn) return;
           q.dn = 0;
@@ -4434,11 +5419,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           l = Math.hypot(q[0] - p[0], q[1] - p[1]),
           x = (q[0] - p[0]) / l,
           y = (q[1] - p[1]) / l;
-        for (let s = 260; s < l - 120; s += 640) for (const g of [-1, 1]) {
-          const a = p[0] + x * s - y * g * (HW + 13),
-            b = p[1] + y * s + x * g * (HW + 13);
-          if (paved(a, b) > 3 && !onRunway(a, b, 26)) sign(w.n, a, b, -x * g, -y * g, 1.1, 4);
-        }
+        for (let s = 260; s < l - 120; s += 640)
+          for (const g of [-1, 1]) {
+            const a = p[0] + x * s - y * g * (HW + 13),
+              b = p[1] + y * s + x * g * (HW + 13);
+            if (paved(a, b) > 3 && !onRunway(a, b, 26)) sign(w.n, a, b, -x * g, -y * g, 1.1, 4);
+          }
       }
     };
     const onRunway = (a, b, e) => {
@@ -4487,7 +5473,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           for (const r of RW) {
             const dx = x - r.cx,
               dz = z - r.cz;
-            if (Math.abs(dx * r.ux + dz * r.uz) < r.L / 2 + 4 && Math.abs(-dx * r.uz + dz * r.ux) < r.W / 2 + e) return !0;
+            if (Math.abs(dx * r.ux + dz * r.uz) < r.L / 2 + 4 && Math.abs(-dx * r.uz + dz * r.ux) < r.W / 2 + e)
+              return !0;
           }
           return !1;
         };
@@ -4516,23 +5503,41 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           else lo(s, 0.6, '#ffffff', 1.8, 0.3, 0, 0, 0.12);
         }
         for (const e of [0, 1]) {
-          const out = e ? fw2 : bk, /* the way to an aircraft on its approach */
+          const out = e ? fw2 : bk /* the way to an aircraft on its approach */,
             S2 = (v) => (e ? L + v : -v);
           for (let t = -30; t <= 30; t += 3) lo(S2(2.5), t, '#30ff80', 3.4, 0.42, 5, out);
-          for (const q of [-1, 1]) for (let i = 0; i < 5; i++) lo(S2(2.5), q * (33.5 + i * 3), '#30ff80', 3.4, 0.42, 8, out);
+          for (const q of [-1, 1])
+            for (let i = 0; i < 5; i++) lo(S2(2.5), q * (33.5 + i * 3), '#30ff80', 3.4, 0.42, 8, out);
           /* touchdown zone */
-          if (long) for (let i = 1; i <= 30; i++) for (const t of [-11.6, -10.1, -8.6, 8.6, 10.1, 11.6]) lo(S2(-i * 30), t, '#ffffff', 2, 0.3, 8, out, 0.12);
+          if (long)
+            for (let i = 1; i <= 30; i++)
+              for (const t of [-11.6, -10.1, -8.6, 8.6, 10.1, 11.6])
+                lo(S2(-i * 30), t, '#ffffff', 2, 0.3, 8, out, 0.12);
           const N = r.app[e];
           for (let k = 1; k <= N; k++) {
             const s = S2(k * 30),
               y = k < 4 ? 0.25 : 1.35;
             for (const t of [-1.8, -0.9, 0, 0.9, 1.8]) lo(s, t, '#ffffff', 4, 0.5, 8, out, y);
-            if (k === 10) for (let t = 4.5; t <= 15; t += 1.5) for (const q of [-1, 1]) lo(s, t * q, '#ffffff', 4, 0.5, 8, out, y);
+            if (k === 10)
+              for (let t = 4.5; t <= 15; t += 1.5) for (const q of [-1, 1]) lo(s, t * q, '#ffffff', 4, 0.5, 8, out, y);
             if (k >= 10) lo(s, 0, '#ffffff', 30, 0.75, 4, k / N, y + 0.3);
-            if (k < 10 && long) for (const q of [-1, 1]) for (const t of [8.2, 9.7, 11.2]) lo(s, t * q, '#ff3a28', 3, 0.45, 8, out, y);
-            if (k < 10) for (const q of [-1, 1]) if (k === 5) for (const t of [5, 6.2, 12.6]) lo(s, t * q, '#ffffff', 3.4, 0.45, 8, out, y);
+            if (k < 10 && long)
+              for (const q of [-1, 1]) for (const t of [8.2, 9.7, 11.2]) lo(s, t * q, '#ff3a28', 3, 0.45, 8, out, y);
+            if (k < 10)
+              for (const q of [-1, 1])
+                if (k === 5) for (const t of [5, 6.2, 12.6]) lo(s, t * q, '#ffffff', 3.4, 0.45, 8, out, y);
           }
-          for (let k = 0; k < 4; k++) lo(e ? L - 410 : 410, (e ? 1 : -1) * (46 + k * 9), '#ffffff', 18, 0.8, 3, [2.5, 2.83, 3.17, 3.5][3 - k], 0.9);
+          for (let k = 0; k < 4; k++)
+            lo(
+              e ? L - 410 : 410,
+              (e ? 1 : -1) * (46 + k * 9),
+              '#ffffff',
+              18,
+              0.8,
+              3,
+              [2.5, 2.83, 3.17, 3.5][3 - k],
+              0.9,
+            );
         }
       });
       /* taxiways: green along the middle, closer in bends; blue at the edges */
@@ -4591,9 +5596,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       }
       /* holding points: a red bar in the pavement, yellow lamps winking on both sides */
       for (const h of HOLDS) {
-        for (let t = -13.5; t <= 13.5; t += 3) at(h.a - h.da - h.db * t, h.b - h.db + h.da * t, 0.12, '#ff2a18', 2.2, 0.3);
+        for (let t = -13.5; t <= 13.5; t += 3)
+          at(h.a - h.da - h.db * t, h.b - h.db + h.da * t, 0.12, '#ff2a18', 2.2, 0.3);
         for (const v of [-1, 1])
-          for (const u of [0, 0.5]) at(h.a - h.db * v * (HW + 9 + u * 1.2), h.b + h.da * v * (HW + 9 + u * 1.2), 0.9, '#ffc02a', 9, 0.6, 1, u);
+          for (const u of [0, 0.5])
+            at(h.a - h.db * v * (HW + 9 + u * 1.2), h.b + h.da * v * (HW + 9 + u * 1.2), 0.9, '#ffc02a', 9, 0.6, 1, u);
       }
       A.stat.lights = n;
     };
@@ -4647,7 +5654,14 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       for (const x of A.exits) {
         const p0 = W(...x.p[0]),
           R = RW[x.r];
-        Object.assign(x, { x: p0[0], z: p0[1], s0: x.s, s: x.f > 0 ? x.s - 161 : R.L - x.s - 161, rw: x.f > 0 ? R.n : R.m, v: 25 });
+        Object.assign(x, {
+          x: p0[0],
+          z: p0[1],
+          s0: x.s,
+          s: x.f > 0 ? x.s - 161 : R.L - x.s - 161,
+          rw: x.f > 0 ? R.n : R.m,
+          v: 25,
+        });
         x.s1 = x.s;
         x.s = x.s0;
       }
@@ -4659,7 +5673,14 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           h = HOLDS.filter((q) => q.r === e.r && Math.hypot(q.a - e.a, q.b - e.b) < HD + 6)[0];
         if (!h || A.hold[n]) continue;
         const [x, z] = W(h.a, h.b);
-        A.hold[n] = { n: e.n, x, z, h: (Math.atan2(ux * h.da + rx * h.db, -(uz * h.da + rz * h.db)) / DEG + 360) % 360, r: e.r, line: W(e.a, e.b) };
+        A.hold[n] = {
+          n: e.n,
+          x,
+          z,
+          h: (Math.atan2(ux * h.da + rx * h.db, -(uz * h.da + rz * h.db)) / DEG + 360) % 360,
+          r: e.r,
+          line: W(e.a, e.b),
+        };
       }
     };
     const aO = { p: 0 };
@@ -4697,16 +5718,18 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           stepT(p, dt);
           if (p.on && !p.hit) set(p, dt);
         }
-        for (let i = LATE.length; i--;) if ((LATE[i][1] -= dt) < 0) {
-          const [q, , p] = LATE.splice(i, 1)[0];
-          wreckJet(q, p, V00, 0);
-        }
+        for (let i = LATE.length; i--; )
+          if ((LATE[i][1] -= dt) < 0) {
+            const [q, , p] = LATE.splice(i, 1)[0];
+            wreckJet(q, p, V00, 0);
+          }
         if (A.on > 1) {
           if (live) crash();
           /* pieces of the player's aircraft tear through what stands about */
           if (S.wreck && d < 3000)
             for (const b of Wr.B)
-              if (b.on && !b.rest && b.p.y < GY + 9 && b.v.x * b.v.x + b.v.z * b.v.z > 120) A.thud(b.p, b.v, b.hull ? 3e4 : 4e3, b.hull ? 3.2 : 1.4);
+              if (b.on && !b.rest && b.p.y < GY + 9 && b.v.x * b.v.x + b.v.z * b.v.z > 120)
+                A.thud(b.p, b.v, b.hull ? 3e4 : 4e3, b.hull ? 3.2 : 1.4);
           fallen(dt);
           tugs(dt);
           marshal();
@@ -4823,7 +5846,16 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       for (const n of new Set(BAYQ.map((q) => q[0]))) yield* bayKit(BAYS[n]);
       for (const [n, a, b, t, up] of BAYQ) {
         const p = W(a, b);
-        BR.push(Br.add(BAYS[n].K, { x: p[0], y: GY + up, z: p[1], a: ANG + t, id: A.code + BR.length, flood: { r: 1.15, g: 0.98, b: 0.78 } }));
+        BR.push(
+          Br.add(BAYS[n].K, {
+            x: p[0],
+            y: GY + up,
+            z: p[1],
+            a: ANG + t,
+            id: A.code + BR.length,
+            flood: { r: 1.15, g: 0.98, b: 0.78 },
+          }),
+        );
         yield;
       }
       traffic();
@@ -4840,7 +5872,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       for (const m of WAYM) St.drop(m);
       for (const m of MESH) {
         City.group.remove(m);
-        if (![palmG, crewG, dishG].includes(m.geometry) && !Object.values(GEO).some((g) => g.includes(m.geometry))) m.geometry.dispose();
+        if (![palmG, crewG, dishG].includes(m.geometry) && !Object.values(GEO).some((g) => g.includes(m.geometry)))
+          m.geometry.dispose();
         m.dispose?.();
       }
       PARTS.length = WAYM.length = MESH.length = ROOFM.length = 0;
@@ -4856,13 +5889,96 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       A.on = 0;
     };
     Object.assign(KT, {
-      A, P, W, L: LC, RW, rp, rq, ux, uz, rx, rz, ang: ANG, HW, P2, seg, arc, lane, draw, walk, tw, tl, ent, ret, ap, ln, stand, mineAt, stands: STD, rd, pt, disc, lot, mast, pool, lamp, wearOf, txt,
-      sign, palm, pylon, add, oct, seed, box, bar, lt, soft, grp, part, spin, bay, hangar, tank, radar, waves, parking, arches, flower, cabin, letters, deck, goods, thing, svc, svcLine, APRON, keep: keepM, put, at: tp, plan: P, boxMat: () => smat(), thingMat: () => smat(1), model, hold,
+      A,
+      P,
+      W,
+      L: LC,
+      RW,
+      rp,
+      rq,
+      ux,
+      uz,
+      rx,
+      rz,
+      ang: ANG,
+      HW,
+      P2,
+      seg,
+      arc,
+      lane,
+      draw,
+      walk,
+      tw,
+      tl,
+      ent,
+      ret,
+      ap,
+      ln,
+      stand,
+      mineAt,
+      stands: STD,
+      rd,
+      pt,
+      disc,
+      lot,
+      mast,
+      pool,
+      lamp,
+      wearOf,
+      txt,
+      sign,
+      palm,
+      pylon,
+      add,
+      oct,
+      seed,
+      box,
+      bar,
+      lt,
+      soft,
+      grp,
+      part,
+      spin,
+      bay,
+      hangar,
+      tank,
+      radar,
+      waves,
+      parking,
+      arches,
+      shell,
+      flower,
+      cabin,
+      letters,
+      deck,
+      goods,
+      thing,
+      svc,
+      svcLine,
+      APRON,
+      keep: keepM,
+      put,
+      at: tp,
+      plan: P,
+      boxMat: () => smat(),
+      thingMat: () => smat(1),
+      model,
+      hold,
       man: (a, b, t, w) => FOLK.push([a, b, t, w, hashI(a * 7, b * 7)]),
     });
     P.draw(KT);
     A.weldT = weld;
     A.legsT = legs;
+    A.baseT = (LT) => {
+      ATL ??= new Proxy({}, { get: () => [0, 0, 1, 1, 1] });
+      LTF = LT;
+      fo = new City.Solid();
+      DRY = 1;
+      part();
+      for (const _ of P.build(KT)) void _;
+      part();
+      far = mesh(fo, FM);
+    };
     /* for tests without a picture: only the traffic */
     A.simT = () => {
       for (const _ of crewOf()) void _;
@@ -4888,12 +6004,14 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     }
     const k = HS / N,
       f = (q) => clamp(Math.floor((q - HX) / k), 0, N - 1);
-    for (let j = f(z0); j <= f(z1); j++) for (let i = f(x0); i <= f(x1); i++) if (inRing(r, HX + (i + 0.5) * k, HX + (j + 0.5) * k)) m[j * N + i] = v;
+    for (let j = f(z0); j <= f(z1); j++)
+      for (let i = f(x0); i <= f(x1); i++) if (inRing(r, HX + (i + 0.5) * k, HX + (j + 0.5) * k)) m[j * N + i] = v;
   };
   Ax.fill = fillRing;
   const face = () => {
     for (const A of Ax.all)
-      for (const k of Object.keys(A)) if (!(k in Ax)) Object.defineProperty(Ax, k, { get: () => Ax.cur?.[k], configurable: !0, enumerable: !0 });
+      for (const k of Object.keys(A))
+        if (!(k in Ax)) Object.defineProperty(Ax, k, { get: () => Ax.cur?.[k], configurable: !0, enumerable: !0 });
   };
   /* a plan file calls this */
   Ax.plan = (P) => {
@@ -4927,13 +6045,18 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   };
   /* the runway with this name, wherever it is; its airport becomes the active one */
   Ax.rw = (n) => {
-    for (const A of [Ax.cur, ...Ax.all]) for (const r of A.RW) if (r.n === n || r.m === n) return Ax.use(A.i), r;
+    for (const A of [Ax.cur, ...Ax.all]) for (const r of A.RW) if (r.n === n || r.m === n) return (Ax.use(A.i), r);
     return null;
   };
   /* how high a building may be at a place, above the sea: low under the last miles before every runway */
   let CAP = null;
   Ax.cap = (x, z) => {
-    CAP ??= Ax.all.flatMap((A) => A.RW.flatMap((r) => [[r.a[0], r.a[1], -r.ux, -r.uz], [r.b[0], r.b[1], r.ux, r.uz]]));
+    CAP ??= Ax.all.flatMap((A) =>
+      A.RW.flatMap((r) => [
+        [r.a[0], r.a[1], -r.ux, -r.uz],
+        [r.b[0], r.b[1], r.ux, r.uz],
+      ]),
+    );
     let c = 1e9;
     for (const [a, b, ux, uz] of CAP) {
       const dx = x - a,
@@ -4945,6 +6068,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     }
     return c;
   };
+  Ax.sand = (x, z) => {
+    for (const A of Ax.all) {
+      const h = A.plan.ground?.(x, z);
+      if (h !== undefined) return h;
+    }
+  };
   Ax.sandy = (x, z) => Ax.all.some((A) => A.plan.sandy?.(x, z));
   const NEAR = 14000;
   /* which one is nearest, and is it time to build it or to let it go? */
@@ -4953,7 +6082,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       m = Math.hypot(x - Ax.cur.o[0], z - Ax.cur.o[1]) * 0.82;
     Ax.all.forEach((A, i) => {
       const d = Math.hypot(x - A.o[0], z - A.o[1]);
-      if (d < m) (m = d), (b = i);
+      if (d < m) ((m = d), (b = i));
     });
     Ax.use(b);
     const A = Ax.cur,
@@ -4999,9 +6128,24 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     face();
     Ax.msLoad = Math.round(performance.now() - t0);
   };
+  /* called once behind the loading picture, when everything that breaks is ready: the bays of the terminals are worked out for all airports
+     (later that would be felt), the first airport is built, and every look exists that another one may want */
+  Ax.ready = () => {
+    for (const k in BAYS) for (const _ of bayKit(BAYS[k])) void _;
+    const A = Ax.cur;
+    for (const _ of A.fine()) void _;
+    const m = (Ax.spare = new THREE.InstancedMesh(palmGeo(), palmMat(), 1));
+    m.setMatrixAt(0, new THREE.Matrix4().makeScale(0.001, 0.001, 0.001).setPosition(0, -900, 0));
+    m.setColorAt(0, COL('#fff'));
+    m.frustumCulled = !1;
+    City.group.add(m);
+  };
   Ax.fly = (dt, live = !0) => {
     const p = live && S.alive ? S.pos : G.cam.position;
-    if (Ax.tuft) Ax.tend(p.x, p.z);
+    if (Ax.tuft) {
+      if (Ax.spare?.visible && G.t > 1) Ax.spare.visible = !1;
+      Ax.tend(p.x, p.z);
+    }
     Ax.cur.fly(dt, live);
   };
   Pl.stands = [];

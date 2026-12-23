@@ -530,6 +530,7 @@
     Br.init(Ft.paints());
     Br.ev = Ft.land;
     Vs.place();
+    Ax.ready();
     Sk.init();
     Ar.init();
     Lv.init();

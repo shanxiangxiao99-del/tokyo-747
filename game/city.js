@@ -761,6 +761,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   };
   City.ground = (x, z) => {
     const c = City.cls(x, z);
+    /* the sand of the ocean beach slopes */
+    if (c === 3 && x < -21860) return Ax.sand(x, z) ?? GY;
     return c === 0 ? 0 : c < 0 ? 0 : c === 6 ? Vs.h(x, z) : GY;
   };
   const bins = [];
