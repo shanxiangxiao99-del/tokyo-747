@@ -3080,7 +3080,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       v = (P.v = new Float32Array(n)),
       ab = P.ab;
     for (let i = 0; i < n; i++) {
-      let c = 11.5;
+      let c = 13.5;
       if (i && i < n - 1) {
         const a = ab[i - 1],
           b = ab[i],
@@ -3235,10 +3235,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         /* back into the pattern when nobody else is close ahead on the same line */
         for (const q of TR) if (q !== p && q.r === p.r && q.st === 'in' && q.s < 9500) return;
         const R = Pl.RW[p.r],
-          far = 15500 - 3400;
+          far = 15500 - 5000;
         if (seenBy(R.a[0] - R.ux * far, GY + far * 0.0524, R.a[1] - R.uz * far, 7000)) return;
         paintNew(p);
-        go(p, 'in', 3400);
+        go(p, 'in', 5000);
         p.v = 74;
         p.ga = 0;
       }
@@ -3246,7 +3246,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     }
     if (p.st === 'gate') {
       p.v = 0;
-      if (p.t > 35 + ((p.i * 37) % 50) && !alley.has(g.key)) {
+      if (p.t > 20 + ((p.i * 37) % 30) && !alley.has(g.key)) {
         alley.set(g.key, p);
         go(p, 'push');
       }
@@ -3347,7 +3347,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         go(p, 'gate');
         alley.delete(g.key);
       }
-    } else if (p.s > P.line + 14500) {
+    } else if (p.s > P.line + 11500) {
       p.w8 = 5 + Math.random() * 14;
       go(p, 'away');
     }
@@ -3884,6 +3884,15 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           toss(FLEET.car, u.c.i, u.c.x, u.c.y + 0.5, u.c.z, (Math.random() - 0.5) * 2, -0.5, (Math.random() - 0.5) * 2);
         }
       }
+    /* the panes of the cab and the turning aerial go with what carries them */
+    if (St.used) {
+      if (Ax.pane.visible && lost('tower', 80)) {
+        Ax.pane.visible = !1;
+        const t = Ax.tower;
+        Sh.bits?.('glass', v5.set(t.x, t.y, t.z), V00, 40, 12, { r: 8 });
+      }
+      if (Ax.dish.visible && lost('radar', 21)) Ax.dish.visible = !1;
+    }
     if (!Bd.L.length) return;
     for (const r of ROOFM)
       if (!r.gone && City.top(r.p.x, r.p.z) < r.p.y - 1.4) {
@@ -3895,6 +3904,12 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         w.gone = 1;
         words(w, 0);
       }
+  };
+  /* has structure g lost a member higher than h metres */
+  const lost = (g, h) => {
+    const L = Ax.G2.get(g).mem;
+    if (L) for (const m of L) if (m.st && m.c.y > GY + h) return !0;
+    return !1;
   };
   const words = (w, on2) => {
     const a = Ax.signM.geometry.attributes.position;
@@ -4073,6 +4088,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     for (const w of WAYS) for (const c of w.cars) c.gone = 0;
     for (const r of ROOFM) r.gone = 0;
     for (const u of UP) u.m = null;
+    Ax.pane.visible = Ax.dish.visible = !0;
     FELL.length = 0;
     for (const [l, m] of [[PALM, Ax.palm], [Ax.PYL, Ax.pyl]])
       l.forEach((q, i) => {
