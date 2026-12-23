@@ -1083,6 +1083,7 @@ const S = {
       vs: S.vel.y,
       E,
       pt: pt.clone(),
+      cy: S.pos.y,
       bank: S.bank() / DEG,
       pitch: S.pitch() / DEG,
       g: Math.round(clamp((S.V * S.V) / (2 * 9.81 * (why === 'sea' ? 9 : 6)), 6, 400)),
