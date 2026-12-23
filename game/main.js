@@ -11,9 +11,9 @@
       gpu2: '显卡连续重启，已换成低一档画质',
       gpu3: '显卡程序一直起不来。关掉其他用显卡的网页或游戏，再点这里重试。',
       tour: '起飞环游',
-      tour2: '羽田 34R 起飞，飞过地标再降落',
+      tour2: '从登机口出发，起飞，飞过地标再降落',
       land: '城市进近',
-      land2: '从涩谷上空降落羽田 16L',
+      land2: '飞过城市上空，降落你选的机场',
       free: '自由飞行',
       free2: '东京湾上空开始，想怎么飞都行',
       fire: '发动机起火',
@@ -24,6 +24,9 @@
       qs: ['低', '高', '极致'],
       sky: '时间',
       skies: ['黄昏', '正午', '蓝调', '夜晚', '雨天', '雷雨夜'],
+      apt: '机场',
+      gt: '起飞',
+      gts: ['从登机口开始', '直接上跑道'],
       ast: '辅助驾驶',
       on: '开',
       off: '关',
@@ -74,7 +77,7 @@
         fire: '*2 号发动机起火！* 按 [X] 灭火',
         fired: '火灭了。少一台发动机，稳住，降落 *22 跑道*',
       },
-      wp: { rb: '彩虹大桥', tw: '东京塔', sj: '新宿都厅', st: '晴空塔' },
+      wp: { sea: '海湾沙滩', twist: '旋转高楼', tiananmen: '天安门', cntower: 'CN 塔', opener: '开瓶器大楼', towerbridge: '伦敦塔桥', rb: '彩虹大桥', tw: '东京塔', sj: '新宿都厅', st: '晴空塔' },
       rwy: '跑道',
       warn: {
         pull: '拉起来',
@@ -190,9 +193,9 @@
       gpu2: 'It restarted again, so graphics went down one step',
       gpu3: 'The graphics process will not start. Close other pages or games that use the GPU, then click here.',
       tour: 'Takeoff tour',
-      tour2: 'Haneda 34R, past the landmarks, then land',
+      tour2: 'From the gate, up past the landmarks, then land',
       land: 'City approach',
-      land2: 'Down over Shibuya to Haneda 16L',
+      land2: 'Down over the city to the airport you choose',
       free: 'Free flight',
       free2: 'Start over Tokyo Bay, go anywhere',
       fire: 'Engine fire',
@@ -203,6 +206,9 @@
       qs: ['Low', 'High', 'Ultra'],
       sky: 'Time',
       skies: ['Sunset', 'Noon', 'Blue hour', 'Night', 'Rain', 'Night storm'],
+      apt: 'Airport',
+      gt: 'Take-off',
+      gts: ['from the gate', 'on the runway'],
       ast: 'Flight assist',
       on: 'on',
       off: 'off',
@@ -253,7 +259,7 @@
         fire: '*Engine 2 fire!* Press [X]',
         fired: 'Fire out. One engine down, steady, land on *22*',
       },
-      wp: { rb: 'Rainbow Bridge', tw: 'Tokyo Tower', sj: 'Shinjuku', st: 'Skytree' },
+      wp: { sea: 'the beach', twist: 'Twisting Tower', tiananmen: 'Tiananmen gate', cntower: 'CN Tower', opener: 'Opener Tower', towerbridge: 'Tower Bridge', rb: 'Rainbow Bridge', tw: 'Tokyo Tower', sj: 'Shinjuku', st: 'Skytree' },
       rwy: 'Runway',
       warn: {
         pull: 'PULL UP',
@@ -374,6 +380,9 @@
   S.gta = G.load('tk-gta', '1') === '1';
   S.real = !S.gta;
   let skyI = clamp(+G.load('tk-sky', 0) | 0, 0, 5);
+  /* where one starts and lands: 0 Haneda, 1 Los Angeles, 2 Toronto */
+  let apI = clamp(+G.load('tk-ap', 0) | 0, 0, Ax.all.length - 1),
+    gateOn = G.load('tk-gate', '1') === '1';
   const night = { k: 1, g: 0, m: null };
   {
     const s0 = G.setSky;
@@ -400,6 +409,8 @@
       : (G.enhanced ? 'Look: Enhanced' : 'Look: Original');
     $('oLook').title = t.reload;
     $('oSky').textContent = t.sky + '：' + t.skies[skyI];
+    $('oAp').textContent = t.apt + '：' + (lang === 'zh' ? { HND: '东京羽田', LAX: '洛杉矶 LAX', YYZ: '多伦多' } : { HND: 'Tokyo', LAX: 'Los Angeles', YYZ: 'Toronto' })[Ax.all[apI].code];
+    $('oGate').textContent = t.gt + '：' + t.gts[gateOn ? 0 : 1];
     $('oAst').textContent = t.ctl + '：' + t.ctls[S.gta ? 0 : 1];
     $('oSmk').textContent = t.smk + '：' + t.smks[G.smkI];
     $('oPf').textContent = (lang === 'zh' ? '性能数据：' : 'Stats: ') + (pfOn ? t.on : t.off);
@@ -608,7 +619,25 @@
       if (r.m === n) return { r, n, p: r.b, ux: -r.ux, uz: -r.uz, h: (r.h + 180) % 360 };
     }
   };
-  const WP = () => [
+  const goAp = () => {
+    apI = clamp(apI, 0, Ax.all.length - 1);
+    const A = Ax.all[apI];
+    Ax.use(apI);
+    Ax.tend(A.o[0], A.o[1], !0);
+    return A.code;
+  };
+  const lm = (k, h) => [k, [Vs.P0[k][0], Vs.P0[k][1]], h];
+  const WP = () => Ax.all[apI].code === 'LAX' ? [
+    ['sea', [-24600, 15800], 420],
+    lm('twist', 620),
+    lm('tiananmen', 300),
+    ['tw', Pl.TOWER, 660],
+  ] : Ax.all[apI].code === 'YYZ' ? [
+    lm('cntower', 620),
+    lm('opener', 560),
+    lm('towerbridge', 300),
+    ['tw', Pl.TOWER, 660],
+  ] : [
     ['rb', LL(139.7636, 35.6365), 360],
     ['tw', Pl.TOWER, 660],
     ['sj', Pl.TOCHO, 520],
@@ -667,6 +696,8 @@
     Tb.reset();
     Sk.reset();
     Ar.reset();
+    S.gear = S.gearSet = 1;
+    Rd.reset();
     S.bo = 0;
     Jet.root.visible = !0;
     setTimeout(Lv.reset, 0);
@@ -682,12 +713,14 @@
       Ct.begin();
       step = 'test';
     } else if (g === 'tour') {
-      const t = rw('34R');
+      const c = goAp(),
+        t = rw(Rd.DEP[c]);
       S.set(t.p[0] + t.ux * 75, GY + 5.74, t.p[1] + t.uz * 75, t.h, 0, { flap: 0.33, flapSet: 0.33 });
       step = 'thr';
-      tgt = rw('22');
+      tgt = rw(Rd.BACK[c]);
+      if (gateOn && Rd.gate(Rd.DEP[c], t)) step = 'gate';
     } else if (g === 'land') {
-      const t = rw('16L'),
+      const t = rw(Rd.ARR[goAp()]),
         d = 13500;
       S.set(t.p[0] - t.ux * d - t.uz * 120, GY + (d + 400) * 0.0524 + 16, t.p[1] - t.uz * d + t.ux * 120, t.h, 82, {
         thr: 0.36,
@@ -700,6 +733,7 @@
       tgt = t;
       step = 'app';
     } else if (g === 'fire') {
+      Ax.use(0);
       const t = rw('22'),
         d = 17500;
       S.set(t.p[0] - t.ux * d, GY + 940, t.p[1] - t.uz * d, t.h, 112, {
@@ -713,6 +747,7 @@
       step = 'free';
     } else {
       S.set(3900, 430, 4300, 322, 122, { thr: 0.5, gear: 0, pitch: 2.5 });
+      Ax.use(0);
       tgt = rw('22');
       step = 'free';
     }
@@ -1819,6 +1854,11 @@
     D.wpd = 0;
     D.ils = null;
     D.vref = 0;
+    if (step === 'gate') {
+      Hud.rich($('task'), (Rd.txt || '') + (lang === 'zh' ? ' · 按住 [Shift] 快进 · [回车] 直接上跑道' : ' · hold [Shift] to go faster · [Enter] straight to the runway'));
+      $('task').hidden = !1;
+      return;
+    }
     if (step === 'thr') {
       s = t.thr;
       if (S.thr > 0.9) step = 'roll';
@@ -2085,6 +2125,7 @@
       c.quaternion.copy(S.q);
       c.rotateY(-look.x);
       c.rotateX(-0.125 - look.y + tk.v * 0.012);
+      Fe.cam?.(c);
     } else if (camI === 2) {
       near = 1;
       fov = 60;
@@ -2189,6 +2230,7 @@
     }
     if (Math.abs(c.near - near) > 1e-3 || Math.abs(c.fov - fov) > 0.02) {
       c.near = near;
+      fov += Rd.fov;
       c.fov = cut ? fov : mix(c.fov, fov, 1 - Math.exp(-dt * 6));
       c.updateProjectionMatrix();
     }
@@ -2914,6 +2956,11 @@
       }
       if (Ct.key(k, e)) return;
     }
+    if (k === 'Enter' && step === 'gate' && mode === 'fly' && Rd.on) {
+      e.preventDefault();
+      Rd.skip();
+      return;
+    }
     if (k === 'k' && !e.repeat && mode !== 'menu' && mode !== 'load') {
       shot();
       return;
@@ -3325,6 +3372,16 @@
     reloadGraphics(u);
   };
   $('oSky').onclick = nextSky;
+  $('oAp').onclick = () => {
+    apI = (apI + 1) % Ax.all.length;
+    G.save('tk-ap', apI);
+    words();
+  };
+  $('oGate').onclick = () => {
+    gateOn = !gateOn;
+    G.save('tk-gate', gateOn ? '1' : '0');
+    words();
+  };
   $('oAst').onclick = () => {
     S.gta = !S.gta;
     S.real = !S.gta;
@@ -3681,8 +3738,26 @@
         if (!rep) {
           controls(rdt);
           autoCfg();
-          Tb.step(dt, K, game === 'free' || game === 'tour');
+          if (!Rd.on) Tb.step(dt, K, game === 'free' || game === 'tour');
           Fu.step(dt);
+        }
+        if (step === 'gate' && !rep) {
+          Rd.zh = lang === 'zh';
+          Rd.say = (a, b) => toast(a, b);
+          if (Rd.on) Rd.txt = Rd.drive(dt * (K.Shift || K.shift ? 5 : 1));
+          if (!Rd.on) {
+            /* on the centre line, engines idling: his aircraft now */
+            const W = Rd.w,
+              P = Rd.at || [W.h.line[0] + W.g.ux * 100, W.h.line[1] + W.g.uz * 100],
+              k = (P[0] - W.g.p[0]) * W.g.ux + (P[1] - W.g.p[1]) * W.g.uz,
+              sl = S.fl;
+            Rd.at = null;
+            S.set(W.g.p[0] + W.g.ux * k, GY + 5.74, W.g.p[1] + W.g.uz * k, W.g.h, 0, { flap: 0.33, flapSet: 0.33 });
+            void sl;
+            for (const e of Jet.eng) e.n1 = 0.27;
+            step = 'thr';
+            Snd.chime();
+          }
         }
         if (!rep && (kT -= dt) <= 0) {
           kT = 0.1;
@@ -3690,11 +3765,12 @@
         }
         acc += dt;
         let n = 0;
+        if (Rd.on) acc = 0;
         while (acc >= H && n++ < 10 && S.alive) {
           S.step(H);
           acc -= H;
         }
-        if (S.alive) S.collide(dt);
+        if (S.alive && !Rd.on) S.collide(dt);
         if (S.alive) Dm.feel(dt);
       }
       if (S.alive && game !== 'test' && acc > 0 && !still() && !Eye.lead) {
@@ -3930,6 +4006,7 @@
     }
     Cab.draw(cam);
     Ar.in = Eye.on || Wk.on || camI === 1 || camI === 2 ? 1 : 0;
+    Rd.step(still() ? 0 : rdt * ts, camI === 1 || Wk.on, mode === 'fly' && !rep && game !== 'test');
     Fe.step(still() ? 0 : rdt * ts, rdt, mode === 'fly' && S.alive && !rep && game !== 'test', camI === 1);
     Ar.step(still() ? 0 : rdt * ts, mode !== 'menu' && mode !== 'load' && game !== 'test');
     Du.draw();

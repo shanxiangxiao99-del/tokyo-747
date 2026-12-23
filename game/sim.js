@@ -427,7 +427,7 @@ const S = {
     let Tm = 0;
     for (const e of Jet.eng) {
       const ok = e.on && e.p.userData.on,
-        tg = ok ? 0.25 + 0.75 * S.thr : e.p.userData.on ? 0.12 * Math.min(1, V / 120) : 0;
+        tg = ok ? 0.25 + 0.75 * Math.max(S.thr, S.rev > 0.5 && V > 24 ? 0.62 * S.rev : 0) : e.p.userData.on ? 0.12 * Math.min(1, V / 120) : 0;
       e.n1 += (tg - e.n1) * (1 - Math.exp(-dt * (tg > e.n1 ? 0.75 : 0.55)));
       const r = clamp((e.n1 - 0.25) / 0.75, 0, 1);
       let T = ok
