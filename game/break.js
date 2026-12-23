@@ -1347,7 +1347,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
     for (const o of Br.L) {
       o.air = 0;
       if (!o.hit) continue;
-      o.hit = o.chk = o.ext = 0;
+      o.hit = o.chk = o.ext = o.bay = 0;
       o.st.fill(0);
       o.ow.fill(0);
       o.bh.fill(1);
@@ -3174,6 +3174,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
       loose(o, i, D[j], D[j + 1], D[j + 2], D[j + 4], D[j + 5], D[j + 6], D[j + 7], v.x * 0.3 + rn() * 4, Math.abs(v.y) * 0.2 + Math.random() * 5, v.z * 0.3 + rn() * 4, 3);
       t++;
     }
+    if (o.K.o.span) o.bay = Math.min(9, (o.bay || 0) + t * 0.09);
     return t;
   };
   /* the aircraft goes on through it: one blow after the other along its way, each a little later and weaker, until it is spent or out */
@@ -3334,7 +3335,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
     /* and is what holds still enough? */
     const no = sweep(K, o.st, o.bh);
     let b = -1,
-      u = 1;
+      /* a frame of many bays finds other ways for its load */
+      u = K.o.span ? 2.4 : 1;
     for (let k = 0; k < no; k++) {
       const i = ord[k];
       if (!fix[i] && sg[i] > u) {
@@ -3343,6 +3345,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
       }
     }
     o.ut = u;
+    /* the harder it was struck, the more bays follow; what hangs on nothing always does */
+    if (K.o.span && b >= 0 && u < 40) {
+      if (!(o.bay >= 1)) b = -1;
+      else o.bay--;
+    }
     if (b >= 0) {
       give(o, b, u);
       cut++;
@@ -3378,6 +3385,12 @@ const Br = { L: [], C: [], n: 0, ev: null },
           continue;
         }
         if (mark[j] === m) continue;
+        /* a wide low house does not lose its whole roof at once: only the bays round the weak one go */
+        if (K.o.span && Math.hypot(C[j * 3] - C[b * 3], C[j * 3 + 2] - C[b * 3 + 2]) > K.o.span * (0.75 + 0.5 * h01(j))) {
+          o.bh[e] = 0;
+          o.hu[i] = o.hu[j] = 1;
+          continue;
+        }
         mark[j] = m;
         que[z++] = j;
       }

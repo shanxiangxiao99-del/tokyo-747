@@ -1175,7 +1175,7 @@ const Vs = {};
     for (const k in Vs.M) {
       const q = Vs.P0[k],
         f = FL[k] || FL.arch;
-      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, lod: k === 'liberty' ? 1300 : 900, lit: k.startsWith('mall') ? 0.25 : 0 }), {
+      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, lod: k === 'liberty' ? 1300 : 900, lit: k.startsWith('mall') ? 0.25 : 0, span: k.startsWith('mall') ? 13 : 0 }), {
         x: q[0],
         y: q[3],
         z: q[1],
