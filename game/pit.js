@@ -542,7 +542,7 @@ const Pit = {};
     Pit.hemi.intensity = 6.4 * dk;
     Pit.sun.color.setRGB(...u.uSunC.value.toArray()).multiplyScalar(dk);
     Pit.sun.position.copy(u.uSun.value).multiplyScalar(6);
-    Pit.fl.forEach((l, i) => (l.intensity = (i ? 0.07 + 0.05 * nt : 0.1 + 0.14 * nt) * e * lu));
+    Pit.fl.forEach((l, i) => (l.intensity = (i ? 0.018 + 0.095 * nt : 0.03 + 0.19 * nt) * e * lu));
     Kt.sync(Pit.root);
   };
   /* needles, cards and pointers */

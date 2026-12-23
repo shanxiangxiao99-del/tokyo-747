@@ -377,7 +377,7 @@
         if (v % 200 === 0) {
           const a = Math.abs(v),
             q = Math.floor(a / 1000);
-          if (q) tx(g, (v < 0 ? '-' : '') + q, 514, y, 17.5, W, 'r');
+          if (q) tx(g, (v < 0 ? '-' : '') + q, 518, y, 17.5, W, 'r');
           tx(g, String(a % 1000).padStart(a < 1000 ? 1 : 3, '0'), 551, y, 14, W, 'r');
           if (v % 1000 === 0) {
             ln(g, [494, y - 14, 554, y - 14], W, 2);

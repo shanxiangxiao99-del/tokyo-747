@@ -215,7 +215,7 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
               `#include <lights_fragment_maps>
 {float wk=.1+winl(vRl,normalize(uVR*normal))*3.1;
 #ifdef KIT
-wk*=1.-.9*vX.w;
+wk=(wk*1.12+.03)*(1.-.86*vX.w);
 #endif
 irradiance*=wk;iblIrradiance*=wk;radiance*=clamp(wk,.06,1.);}`,
             )
