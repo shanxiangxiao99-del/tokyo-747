@@ -1213,7 +1213,7 @@ const Vs = {};
     if (!Br.L.length || !(dt > 0)) return;
     const w = S.alive ? S.pos : (Wr.focus ? Wr.focus(pc) || pc : S.pos);
     Vs.nb = Br.near(w.x, w.z, 190).length;
-    if (!Vs.nb || !S.alive) return;
+    if (!Vs.nb || !S.alive || Rd.on || (S.gnd && S.V < 2)) return;
     let low = 1e9;
     for (const o of Br.near(S.pos.x, S.pos.z, 46)) low = Math.min(low, S.pos.y - 34 - o.cy - o.cr);
     if (low > 0) return;

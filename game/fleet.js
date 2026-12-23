@@ -4081,7 +4081,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     struck(p, p.T, dt);
   };
   Ft.plane = (dt) => {
-    if (!S.alive || S.wreck) return;
+    if (!S.alive || S.wreck || Rd.on) return;
     for (const p of Ft.L) if (!(p.w > 0) && !p.o && p.vis && S.alive) close(p, dt);
     for (const p of Ax.P || []) if (p.on && !p.hit && !p.o && S.alive) close(p, dt);
     /* those at the gates */
