@@ -863,6 +863,7 @@ const St = { S: [], B: [], D: [] };
   };
   const isF = (k) => k === 'f' || k === 'wiL' || k === 'wiR';
   St.plane = (dt) => {
+    if (Rd.on || (S.gnd && S.V < 2)) return;
     if (!S.alive || S.pos.y > GY + 720) return;
     const n = Math.max(1, Math.ceil((S.V * dt) / 2.6));
     let done = 0;
