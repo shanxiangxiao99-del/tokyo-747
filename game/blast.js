@@ -9,6 +9,7 @@ const Bl = { fires: [] };
     Bl.next = [];
     Bl.burn = [];
     Sh.clear();
+    Gt.clear();
     Bl.nb = 0;
     for (const b of Wr.B) b.lit = b.src = b.lt = 0;
     Bl.sw = null;
@@ -914,9 +915,36 @@ const Bl = { fires: [] };
     },
     gouge: (p, v, w) => Bl.gouge(p, v, w),
     lost: (k, p, fire) => {
+      const v = S.vel.clone().multiplyScalar(0.93),
+        e = k[0] === 'e',
+        w = k[0] === 'w' || k[0] === 't';
       Snd.at('crunch', p, G.cam.position, 1);
-      if (fire && (k[0] === 'e' || k[0] === 'w') && S.alive)
-        Bl.boom(p, k[0] === 'e' ? 13 : 24, { v: S.vel.clone().multiplyScalar(0.6) });
+      Snd.at('tear', p, G.cam.position, 1.1, 0.75);
+      setTimeout(() => Snd.at('tear', p, G.cam.position, 0.7, 1.1), 140);
+      setTimeout(() => Snd.at('crunch', p, G.cam.position, 0.6, 1.3), 260);
+      Bl.shake = Math.max(Bl.shake || 0, 1);
+      /* everything that was inside comes out with it */
+      Sh.skin(p, v, e ? 26 : 64, 13, 0.85, { r: e ? 3 : 8 });
+      Sh.bits('rib', p, v, e ? 4 : 18, 12, { r: e ? 2 : 8 });
+      Sh.bits('beam', p, v, e ? 6 : 18, 12, { r: e ? 2 : 8 });
+      Sh.bits('cable', p, v, e ? 6 : 14, 10, { r: e ? 2 : 6 });
+      if (e) Sh.bits('blade', p, v, 34, 22, { r: 1.6, w: 26 });
+      else Sh.bits('flapp', p, v, 5, 11, { r: 8, w: 8 });
+      Gt.burst('skin', p, v, e ? 700 : 1700, 15, { r: e ? 3 : 9 });
+      Gt.burst('dark', p, v, e ? 500 : 600, 14, { r: e ? 3 : 7 });
+      for (let i = 0; i < 40; i++)
+        Fx.emit({
+          p: V3(p.x + rn() * 4, p.y + rn() * 3, p.z + rn() * 4),
+          v: V3(v.x * 0.8 + rn() * 40, v.y * 0.8 + rn() * 34, v.z * 0.8 + rn() * 40),
+          s: 0.05 + Math.random() * 0.06,
+          type: 2,
+          life: 0.5 + Math.random() * 1.2,
+          a: 1.5,
+          c: [1, 0.72, 0.36],
+          drag: 0.5,
+          streak: 0.014,
+        });
+      if (fire && (e || w) && S.alive) Bl.boom(p, e ? 4 : 6, { v: v.clone() });
     },
     wreck: (p, n, E, why) => {
       const c = G.cam.position;

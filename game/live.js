@@ -489,7 +489,12 @@ const Lv = { B: [], H: [], P: [], N: 0 };
     },
   ];
   /* ---------- the map of the water ---------- */
-  const MQ = 150;
+  const MQ = 150,
+    PN = 40,
+    PR = 64,
+    pA = new Float32Array(PN * PR * 2);
+  let pT,
+    pR = 0;
   let rt, wS, wC, wm, wg;
   const st = []; /* splash rings, foam patches, jet wash: x,z,r0,t,l,k,a */
   Lv.stamp = (x, z, r, l, k = 1, a = 1, dx = 0, dz = 0) => {
@@ -509,7 +514,7 @@ const Lv = { B: [], H: [], P: [], N: 0 };
     const g = (wg = new THREE.InstancedBufferGeometry()),
       p = [],
       I = [],
-      n = 14;
+      n = 30;
     for (let i = 0; i <= n; i++) for (const s of [-1, 1]) p.push(i / n, 0, s);
     for (let i = 0; i < n; i++) {
       const o = i * 2;
@@ -523,17 +528,26 @@ const Lv = { B: [], H: [], P: [], N: 0 };
         new THREE.InstancedBufferAttribute(new Float32Array(MQ * 4), 4).setUsage(THREE.DynamicDrawUsage),
       );
     g.instanceCount = 0;
-    /* iA: x,z,heading,length  iB: kind,amount,curve or age 0..1,seed */
+    /* where each boat has really been: one row a boat, newest place first */
+    pT = new THREE.DataTexture(pA, PN, PR, THREE.RGFormat, THREE.FloatType);
+    pT.needsUpdate = !0;
+    /* iA: x,z,heading,length  iB: kind,amount,row of the path or age 0..1,seed */
     const m = G.mat(
-      `attribute vec4 iA,iB;uniform vec4 uFq;varying vec2 vB;flat varying vec4 vI,vJ;void main(){float L=iA.w,k=iB.x;vec2 f=vec2(cos(iA.z),sin(iA.z)),r=vec2(-f.y,f.x),q;if(k<.5){float b=position.x*L*9.,h=L*.09+b*.24+2.5;vB=vec2(b,position.z*h);q=iA.xy+f*(L*.47-b)+r*(position.z*h+iB.z*b*b*.5);}else{float R=k<1.5?L:k<2.5?L:L;vB=vec2(position.x*2.-1.,position.z);q=iA.xy+f*vB.x*R*(k>2.5?3.2:1.)+r*vB.y*R;}vI=iA;vJ=iB;gl_Position=vec4((q-uFq.xy)*uFq.z*2.,0.,1.);}`,
-      `varying vec2 vB;flat varying vec4 vI,vJ;void main(){float L=vI.w,k=vJ.x,am=vJ.y;vec2 f=vec2(cos(vI.z),sin(vI.z)),r=vec2(-f.y,f.x);float fo=0.;vec2 s=vec2(0.);
+      `attribute vec4 iA,iB;uniform vec4 uFq;uniform highp sampler2D tPt;varying vec2 vB,vF;flat varying vec4 vI,vJ;void main(){float L=iA.w,k=iB.x;vec2 f=vec2(cos(iA.z),sin(iA.z)),r=vec2(-f.y,f.x),q;vF=f;if(k<.5){float b=position.x*L*9.,h=L*.09+b*.24+2.5;vB=vec2(b,position.z*h);
+ /* the wake lies along the way the boat has come, not behind its stern like a stick */
+ float d=b-L*.47,ds=L*.25,of=fract(iB.z)*ds;int n=int(iB.z);vec2 c=iA.xy-f*d,t=f;
+ if(d>0.){vec2 p0=texelFetch(tPt,ivec2(0,n),0).rg;if(d<of)c=mix(iA.xy,p0,d/max(of,.01));
+  else{float u=min((d-of)/ds,37.);int i=int(u);float w=fract(u);vec2 a=texelFetch(tPt,ivec2(i,n),0).rg,e=texelFetch(tPt,ivec2(i+1,n),0).rg,g=texelFetch(tPt,ivec2(i+2,n),0).rg;c=mix(a,e,w);t=mix(a-e,e-g,w);}
+  t=normalize(mix(f,t/max(length(t),1e-3),smoothstep(0.,L*.5,d))+1e-5);}
+ r=vec2(-t.y,t.x);vF=t;q=c+r*(position.z*h);}else{float R=k<1.5?L:k<2.5?L:L;vB=vec2(position.x*2.-1.,position.z);q=iA.xy+f*vB.x*R*(k>2.5?3.2:1.)+r*vB.y*R;}vI=iA;vJ=iB;gl_Position=vec4((q-uFq.xy)*uFq.z*2.,0.,1.);}`,
+      `varying vec2 vB,vF;flat varying vec4 vI,vJ;void main(){float L=vI.w,k=vJ.x,am=vJ.y;vec2 f=normalize(vF),r=vec2(-f.y,f.x);float fo=0.;vec2 s=vec2(0.);
     if(k<.5){float b=vB.x,v=vB.y,a=abs(v),ar=a-b*.19-L*.045,w=L*.02+.5+b*.022;float e=exp(-ar*ar/(w*w)),fd=exp(-b/(L*3.6))*(1.-smoothstep(.7,1.,b/(L*9.)));fo=e*fd*.9;float tr=L*.055+b*.014+.35;fo+=exp(-v*v/(tr*tr)*1.4)*smoothstep(L*.75,L*1.,b)*exp(-(b-L)/(L*3.2))*(1.-smoothstep(.75,1.,b/(L*9.)))*.95;fo+=exp(-ar*ar/(w*w*.3))*exp(-b/(L*.5))*.5;
      float wv=sin(ar*6.2832/(L*.1+2.2)+b*.02)*exp(-max(ar,0.)/(L*.2+2.))*step(a,b*.19+L*.2+4.)*exp(-b/(L*5.));s=r*sign(v)*(e*.3*exp(-b/(L*5.))+wv*.13)+f*wv*.05;fo*=am;s*=am;}
     else if(k<1.5){/* ring */float R=length(vB),g=vJ.z,e=(R-g*.82)/.1;fo=exp(-e*e)*(1.-g)*.8+exp(-R*R*7.)*(1.-g)*(1.-g)*1.2;s=(R>1e-3?(f*vB.x+r*vB.y)/R:vec2(0.))*cos(e*1.8)*exp(-e*e*.5)*(1.-g)*.45;fo*=am;s*=am;}
     else if(k<2.5){float R=length(vB);fo=(1.-smoothstep(.2,1.,R+.35*(vn(vB*3.+vJ.w*9.)-.5)))*am*(1.-vJ.z);}
     else{/* jet wash: beaten flat, white in the middle, ripples outward */float R=length(vB);float e=(1.-smoothstep(.1,1.,R))*am*(1.-vJ.z);fo=e*.75;s=(f*vB.x*.3+r*vB.y)*sin(R*17.-uT*9.)*e*.5;}
     gl_FragColor=vec4(fo,s,1.);}`,
-      { tr: !0, dw: !1, side: THREE.DoubleSide, u: { uFq: Lv.uFq } },
+      { tr: !0, dw: !1, side: THREE.DoubleSide, u: { uFq: Lv.uFq, tPt: { value: pT } } },
     );
     m.blending = THREE.CustomBlending;
     m.blendSrc = m.blendDst = THREE.OneFactor;
@@ -562,6 +576,43 @@ const Lv = { B: [], H: [], P: [], N: 0 };
     B[o + 3] = sd;
     wg.instanceCount = n + 1;
   };
+  /* the way a boat has come, a point every quarter of its length */
+  const path = (b) => {
+    const ds = T[b.k].L * 0.25;
+    b.pt ??= new Float32Array(PN * 2);
+    let d = b.pn === undefined ? 1e9 : Math.hypot(b.x - b.pt[b.pn * 2], b.z - b.pt[b.pn * 2 + 1]);
+    if (d > ds * 5) {
+      const c = Math.cos(b.a) * ds,
+        s = Math.sin(b.a) * ds;
+      for (let i = 0; i < PN; i++) {
+        b.pt[(PN - 1 - i) * 2] = b.x - c * i;
+        b.pt[(PN - 1 - i) * 2 + 1] = b.z - s * i;
+      }
+      b.pn = PN - 1;
+      d = 0;
+    }
+    while (d >= ds) {
+      const o = b.pn * 2,
+        k = ds / d,
+        x = mix(b.pt[o], b.x, k),
+        z = mix(b.pt[o + 1], b.z, k);
+      b.pn = (b.pn + 1) % PN;
+      b.pt[b.pn * 2] = x;
+      b.pt[b.pn * 2 + 1] = z;
+      d -= ds;
+    }
+    b.pd = clamp(d / ds, 0, 0.99);
+  };
+  const row = (b) => {
+    if (!b.pt || pR >= PR) return -1;
+    const o = pR * PN * 2;
+    for (let j = 0; j < PN; j++) {
+      const i = ((b.pn - j + PN) % PN) * 2;
+      pA[o + j * 2] = b.pt[i];
+      pA[o + j * 2 + 1] = b.pt[i + 1];
+    }
+    return pR++ + b.pd;
+  };
   /* once per picture, before the scene */
   Lv.water = (R) => {
     if (!rt) return;
@@ -576,14 +627,19 @@ const Lv = { B: [], H: [], P: [], N: 0 };
       cz = Math.round((p.z + (f.z / h) * sz * 0.34) / tx) * tx;
     Lv.uFq.value.set(cx, cz, 1 / sz, 0);
     wg.instanceCount = 0;
+    pR = 0;
     const R2 = sz * 0.75;
     for (const b of Lv.B) {
       if (b.sk > 1) continue;
       const L = T[b.k].L,
         am = clamp(b.v / T[b.k].v, 0, 1.2) * (b.k === 4 ? 0.3 : b.k === 7 ? 0.6 : 1);
-      if (am > 0.04 && Math.hypot(b.x - cx, b.z - cz) < R2 + L * 9)
-        wput(b.x, b.z, b.a, L, 0, am, clamp(-b.w / Math.max(b.v, 1), -0.02, 0.02), b.s);
+      if (am > 0.04 && b.on !== 0 && Math.hypot(b.x - cx, b.z - cz) < R2 + L * 9) {
+        path(b);
+        const r = row(b);
+        if (r >= 0) wput(b.x, b.z, b.a, L, 0, am, r, b.s);
+      }
     }
+    pT.needsUpdate = !0;
     for (const q of st)
       if (Math.hypot(q.x - cx, q.z - cz) < R2 + q.r)
         wput(q.x, q.z, Math.atan2(q.dz, q.dx), q.r, q.k, q.a, q.t / q.l, q.r * 0.37);
@@ -737,6 +793,7 @@ const Lv = { B: [], H: [], P: [], N: 0 };
     b.a += b.w * dt * Math.min(1, (b.v / t.v) * 1.6);
     b.x += Math.cos(b.a) * b.v * dt;
     b.z += Math.sin(b.a) * b.v * dt;
+    path(b);
   };
   const poseB = (b) => {
     const t = T[b.k],

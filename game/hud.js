@@ -409,6 +409,213 @@ const Hud = {};
     }
     g.restore();
   };
+  /* one round instrument in the corner: speed round the outside, thrust inside it, height under the digits, the tank at the foot.
+     Beside it the aircraft from above, faint while all is well. 760 by 480 */
+  const N = (z, i = 1) => `${i ? 'italic ' : ''}600 ${z}px Dash,"Barlow Condensed","Arial Narrow",Arial,sans-serif`,
+    T = (z, w = 600) => `${w} ${z}px "PingFang SC","Microsoft YaHei",B612,Arial,sans-serif`;
+  let nv = 0,
+    na = 0;
+  Hud.dial = (c, D, t) => {
+    const g = c.getContext('2d'),
+      X = 528,
+      Y = 232,
+      R = 194,
+      A0 = 0.77 * Math.PI,
+      A1 = 2.23 * Math.PI,
+      VM = 1200,
+      v = S.V * 3.6,
+      an = (k) => A0 + (A1 - A0) * clamp(k, 0, 1),
+      arc = (r, w, a, b, col, cap) => {
+        g.lineWidth = w;
+        g.strokeStyle = col;
+        g.lineCap = cap || 'butt';
+        g.beginPath();
+        g.arc(X, Y, r, a, b);
+        g.stroke();
+      };
+    nv += (v - nv) * 0.35;
+    na += (D.eng.reduce((a, e) => a + (e.lost || !e.on ? 0 : e.n1), 0) / 4 - na) * 0.3;
+    g.clearRect(0, 0, 760, 480);
+    {
+      const b = g.createRadialGradient(X, Y, 60, X, Y, R + 40);
+      b.addColorStop(0, 'rgba(5,9,13,.6)');
+      b.addColorStop(0.82, 'rgba(5,9,13,.42)');
+      b.addColorStop(1, 'rgba(5,9,13,0)');
+      g.fillStyle = b;
+      g.beginPath();
+      g.arc(X, Y, R + 40, 0, TAU);
+      g.fill();
+    }
+    /* speed */
+    const lim = S.gta ? 1210 : 810;
+    arc(R, 9, A0, A1, 'rgba(255,255,255,.17)');
+    arc(R, 9, an(lim / VM), A1 + 0.0001, 'rgba(255,66,52,.75)');
+    const f = g.createLinearGradient(X - R, 0, X + R, 0);
+    f.addColorStop(0, '#9fb6c4');
+    f.addColorStop(1, '#ffffff');
+    arc(R, 9, A0, an(nv / VM), nv > lim ? '#ff4a3a' : f);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (let i = 0; i <= 12; i++) {
+      const a = an(i / 12),
+        cs = Math.cos(a),
+        sn = Math.sin(a),
+        b = i % 2 === 0;
+      g.strokeStyle = 'rgba(255,255,255,' + (b ? 0.85 : 0.4) + ')';
+      g.lineWidth = b ? 3 : 2;
+      g.beginPath();
+      g.moveTo(X + cs * (R - 9), Y + sn * (R - 9));
+      g.lineTo(X + cs * (R - (b ? 20 : 15)), Y + sn * (R - (b ? 20 : 15)));
+      g.stroke();
+      if (b) {
+        g.font = N(24, 0);
+        g.fillStyle = i * 100 >= lim ? '#ff7a6c' : 'rgba(255,255,255,.72)';
+        g.fillText(i, X + cs * (R - 38), Y + sn * (R - 38));
+      }
+    }
+    /* thrust */
+    const bo = (S.bo || 0) > 0.05;
+    arc(R - 62, 5, A0, A1, 'rgba(255,255,255,.12)', 'round');
+    if (na > 0.05) arc(R - 62, 5, A0, an(na), bo ? '#ff7a2c' : D.rev ? '#45e07a' : '#59c8ff', 'round');
+    /* needle */
+    {
+      const a = an(nv / VM);
+      g.save();
+      g.translate(X, Y);
+      g.rotate(a);
+      g.shadowColor = '#ff3a28';
+      g.shadowBlur = 14;
+      g.fillStyle = '#ff5140';
+      g.beginPath();
+      g.moveTo(R - 74, -3.5);
+      g.lineTo(R + 7, -1.4);
+      g.lineTo(R + 7, 1.4);
+      g.lineTo(R - 74, 3.5);
+      g.fill();
+      g.restore();
+    }
+    g.shadowColor = 'rgba(0,0,0,.8)';
+    g.shadowBlur = 8;
+    g.fillStyle = '#fff';
+    g.font = N(104);
+    g.fillText(Math.round(v), X - 6, Y - 10);
+    g.font = T(17);
+    g.fillStyle = 'rgba(255,255,255,.78)';
+    g.fillText(t.kmh, X, Y + 46);
+    g.fillStyle = bo ? '#ff9a55' : 'rgba(255,255,255,.7)';
+    g.fillText(bo ? t.bo : t.th + ' ' + Math.round(clamp(na, 0, 1.1) * 100) + '%', X, Y - 74);
+    /* height, with an arrow while it climbs or sinks */
+    const h = Math.round(Math.max(0, S.pos.y - 5.9 - GY));
+    g.font = N(42);
+    g.fillStyle = '#fff';
+    const s = h.toLocaleString('en-US'),
+      w = g.measureText(s).width;
+    g.fillText(s, X - 6, Y + 88);
+    g.font = T(17);
+    g.fillStyle = 'rgba(255,255,255,.78)';
+    g.textAlign = 'left';
+    g.fillText(t.m, X + w / 2 + 2, Y + 92);
+    if (Math.abs(D.vs) > 200) {
+      const up = D.vs > 0,
+        x = X - w / 2 - 24,
+        y = Y + 88;
+      g.fillStyle = up ? '#8fe6a4' : D.vs < -2400 ? '#ff6a5a' : '#ffd07a';
+      g.beginPath();
+      g.moveTo(x, y + (up ? -10 : 10));
+      g.lineTo(x + 9, y + (up ? 6 : -6));
+      g.lineTo(x - 9, y + (up ? 6 : -6));
+      g.fill();
+    }
+    /* the tank */
+    if (typeof Fu !== 'undefined') {
+      const k = Fu.level(),
+        lk = Fu.leak[0] || Fu.leak[2],
+        fl = ((G.t * 2.4) | 0) % 2,
+        co = k < 0.1 || lk ? (fl ? '#ff5140' : '#8c2a22') : k < 0.22 ? '#ffb02e' : '#eef3f5',
+        x0 = X - 84,
+        y0 = Y + 150;
+      /* a pump */
+      g.fillStyle = co;
+      g.beginPath();
+      g.roundRect(x0 - 12, y0 - 14, 17, 27, 3);
+      g.fill();
+      g.fillRect(x0 - 15, y0 + 11, 23, 4);
+      g.fillStyle = 'rgba(5,9,13,.9)';
+      g.fillRect(x0 - 8.5, y0 - 10, 10, 8);
+      g.strokeStyle = co;
+      g.lineWidth = 3;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(x0 + 6, y0 - 3);
+      g.quadraticCurveTo(x0 + 12, y0 - 2, x0 + 11, y0 + 6);
+      g.quadraticCurveTo(x0 + 13, y0 + 13, x0 + 16, y0 + 5);
+      g.lineTo(x0 + 15, y0 - 7);
+      g.lineTo(x0 + 10, y0 - 12);
+      g.stroke();
+      const n = 10;
+      for (let i = 0; i < n; i++) {
+        const a = clamp(k * n - i, 0, 1);
+        g.fillStyle = 'rgba(255,255,255,.2)';
+        g.fillRect(x0 + 28 + i * 11, y0 - 8, 8, 17);
+        if (a > 0) {
+          g.fillStyle = co;
+          g.fillRect(x0 + 28 + i * 11, y0 - 8, 8 * a, 17);
+        }
+      }
+      g.fillStyle = '#fff';
+      g.font = N(26);
+      g.fillText(Math.ceil(k * 100) + '%', x0 + 145, y0 + 1);
+      if (lk) {
+        g.textAlign = 'center';
+        g.font = T(17);
+        g.fillStyle = '#ff7a6c';
+        g.fillText(t.lk, X, y0 + 32);
+      }
+    }
+    g.shadowBlur = 0;
+    /* the aircraft from above */
+    const hl = Hud.health();
+    g.save();
+    g.globalAlpha = 1;
+    if (hl > 0.995) {
+      g.globalAlpha = 0.5;
+      ghost(g, 170, 268, 2.3);
+    } else plan(g, 170, 268, 2.7);
+    g.restore();
+    /* what is out: wheels, flaps, brakes */
+    g.shadowColor = 'rgba(0,0,0,.85)';
+    g.shadowBlur = 6;
+    g.textAlign = 'center';
+    let y = 392;
+    const tag = (a, col) => {
+      g.font = T(18);
+      g.fillStyle = col;
+      g.fillText(a, 170, y);
+      y += 26;
+    };
+    if (D.gear > 0.03) tag(t.g + (D.gear > 0.97 ? '' : ' …'), D.gear > 0.97 ? '#7be596' : '#ffc35a');
+    if (D.flap > 0.02) tag(t.f + ' ' + Math.round(D.flap * 30) + '°', '#dfe7eb');
+    if (D.spd > 0.05 || D.brk) tag(D.brk && D.gnd ? t.b : t.s, '#ffc35a');
+    y = 150;
+    for (const m of D.msg.slice(0, 3)) {
+      g.font = T(18, 700);
+      g.fillStyle = m[1] > 1 ? '#ff6a5a' : '#ffc35a';
+      g.fillText(m[0], 170, y, 300);
+      y -= 26;
+    }
+    g.shadowBlur = 0;
+  };
+  /* the same outline in one colour */
+  const ghost = (g, x, y, k) => {
+    g.translate(x, y);
+    g.beginPath();
+    for (const n of ['wiL', 'wiR', 'woL', 'woR', 'stL', 'stR', 'fus', 'e1', 'e2', 'e3', 'e4', 'fin']) {
+      SH[n].forEach(([a, b], i) => (i ? g.lineTo(a * k, b * k) : g.moveTo(a * k, b * k)));
+      g.closePath();
+    }
+    g.fillStyle = '#dfe8ed';
+    g.fill();
+  };
   /* 960 by 560: engines and airframe on the left screen, primary flight display on the right one */
   const bez = (g, x, y, w, h) => {
     const b = g.createLinearGradient(x, y, x, y + h);

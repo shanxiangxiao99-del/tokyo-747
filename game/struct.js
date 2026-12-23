@@ -877,7 +877,7 @@ const St = { S: [], B: [], D: [] };
             const pt = v3.clone();
             if (m.fix) {
               if (s.kind === 'ship') St.flood(s, pt);
-              if (isF(c.k)) {
+              if (c.k === 'f') {
                 S.wreckNow(pt, nx, S.V, 'bld');
                 done = 1;
               } else S.lose(c.k, pt, nx, S.vel.clone());
@@ -890,7 +890,18 @@ const St = { S: [], B: [], D: [] };
               break;
             }
             St.hit(s, pt, c.k === 'f' ? 4.2 : 2.4, S.vel.clone(), 0.7);
-            if (isF(c.k)) {
+            const H = c.k === 'f' ? Jet.parts.fusF.userData : null;
+            if (H && s.kind !== 'ship' && m.m < 9000 && H.hp > 0.25) {
+              /* a mast or a jib gives way before the hull does */ H.hp -= 0.12 + m.m * 1.6e-5;
+              S.vel.multiplyScalar(0.985);
+              S.shake = 1;
+              S.graze(pt, nx, S.vel, S.V, 0);
+            } else if (c.k[0] === 'w' && c.k[1] === 'i') {
+              S.lose(c.k, pt, nx, S.vel.clone());
+              S.w.y += c.a.x < 0 ? 0.35 : -0.35;
+              S.vel.multiplyScalar(0.93);
+              S.shake = 1.2;
+            } else if (isF(c.k)) {
               if (s.kind === 'shed')
                 (Bl.next ??= []).push(
                   [pt.clone().addScaledVector(S.vel, 0.12), 0.14],
@@ -921,7 +932,7 @@ const St = { S: [], B: [], D: [] };
       cb.copy(c.b).applyQuaternion(S.q).add(S.pos);
       deckHit(ca, cb, c.r, (W, k, pt) => {
         St.span(W, k, S.vel, pt, 1);
-        if (isF(c.k)) S.wreckNow(pt, nx, S.V, 'bld');
+        if (c.k === 'f') S.wreckNow(pt, nx, S.V, 'bld');
         else S.lose(c.k, pt, nx, S.vel.clone());
       });
     }

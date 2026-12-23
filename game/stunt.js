@@ -114,7 +114,7 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0, race:
   Sk.step = (dt, K, on, D) => {
     if (!$b) return;
     const V = S.V;
-    $b.hidden = !on || !S.alive;
+    $b.hidden = !on || !S.alive || !!S.bad;
     {
       /* touching something ends the chain */ let n = 0;
       for (const p in Jet.parts) if (!Jet.parts[p].userData.on) n++;
@@ -124,7 +124,7 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0, race:
       }
       hurt = n;
     }
-    if (!on || !S.alive) {
+    if (!on || !S.alive || S.bad) {
       Sk.bo = 0;
       ribbons(dt, !1);
       return;

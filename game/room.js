@@ -81,7 +81,7 @@ vec3 room(vec2 P,vec3 d,float fh,float W,float s,float ty,vec3 A,vec3 sn,vec3 L,
 `;
 Rm.shat = `
 /* a broken pane. p: metres from its middle, hf: half its size, k: how badly. x: the glass is gone here, y: crack lines, z: bright broken edge */
-vec3 shat(vec2 p,vec2 hf,float s,float k,float px){vec2 c=(h2(vec2(s,3.1))-.5)*hf*1.2,q=p-c;float r=length(q),n=9.+floor(h1(vec2(s,5.3))*8.),e=(atan(q.y,q.x)/6.2831853+.5)*n,i=floor(e),f=e-i;float ra=h1(vec2(i,s+.7)),rb=h1(vec2(mod(i+1.,n),s+.7));ra=ra*ra*1.5+.16;rb=rb*rb*1.5+.16;float R=max(hf.x,hf.y)*(.12+1.35*k)*mix(ra,rb,f);
+vec3 shat(vec2 p,vec2 hf,float s,float k,float px){vec2 c=(h2(vec2(s,3.1))-.5)*hf*1.2,q=p-c;float r=length(q),n=8.+floor(h1(vec2(s,5.3))*7.),an=atan(q.y,q.x);an+=.3*sin(an*2.+s)+.2*sin(an*3.+s*1.7);float e=fract(an/6.2831853+.5)*n,i=floor(e),f=e-i;float ra=h1(vec2(i,s+.7)),rb=h1(vec2(mod(i+1.,n),s+.7));ra=ra*ra*1.5+.16;rb=rb*rb*1.5+.16;/* straight splinters from crack to crack */float dl=6.2831853/n,R=max(hf.x,hf.y)*(.12+1.35*k)*ra*rb*sin(dl)/(ra*sin(f*dl)+rb*sin((1.-f)*dl))*(1.+.2*abs(fract(f*2.+h1(vec2(i,s+4.)))-.5)-.05);
  float g=smoothstep(R+px,R-px,r),w=.0035+px*.8,rad=smoothstep(w*2.,0.,min(f,1.-f)/n*6.2831853*r)*min(1.,.006/w+.25),g2=abs(fract(r/(.17+.1*h1(vec2(s,9.)))+.4*h1(vec2(i,s+2.)))-.5)*.2,ring=smoothstep(w*2.,0.,g2)*step(r,R*2.4)*min(1.,.006/w+.2);
  return vec3(g,max(rad,ring)*(1.-g),smoothstep(.014+px,0.,abs(r-R)));}
 `;

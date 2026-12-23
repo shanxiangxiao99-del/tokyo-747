@@ -131,6 +131,7 @@ const Ld = { P: [], fl: 0, ov: 0 };
     IT ??= items();
     drop(dt);
     Bd2.step(dt);
+    hurt(dt);
     if (!S.alive || Ld.off) return;
     const V = S.V,
       gt = S.gta;
@@ -159,13 +160,13 @@ const Ld = { P: [], fl: 0, ov: 0 };
       for (const i of IT) i.g.userData.sh = 0;
       return;
     }
-    /* too fast for the airframe: it hums, then flutters, then sheds */ const lim = gt ? 262 : 196,
+    /* too fast for the airframe: it hums, then flutters, then sheds */ const lim = gt ? 338 : 226,
       o = clamp((V - lim) / 34, 0, 1.6);
     S.flu += (o - S.flu) * Math.min(1, dt * 1.4);
     Ld.ov = o > 0.12 ? Ld.ov + dt * o : Math.max(0, Ld.ov - dt);
-    const fo = S.flap > 0.12 ? clamp((V - (gt ? mix(172, 138, S.flap) : mix(138, 104, S.flap))) / 22, 0, 1.4) : 0,
-      go = S.spd > 0.3 ? clamp((V - (gt ? 250 : 205)) / 30, 0, 1) : 0,
-      gl = clamp((Math.abs(S.g - 1) - (gt ? 3.4 : 1.9)) / 1.2, 0, 1.4);
+    const fo = S.flap > 0.12 ? clamp((V - (gt ? mix(205, 172, S.flap) : mix(142, 112, S.flap))) / 22, 0, 1.4) : 0,
+      go = S.spd > 0.3 ? clamp((V - (gt ? 320 : 215)) / 30, 0, 1) : 0,
+      gl = clamp((Math.abs(S.g - 1) - (gt ? 6 : 2.3)) / (gt ? 2.2 : 1.3), 0, 1.4);
     for (const i of IT) {
       if (i.off) continue;
       const u = i.g.userData,
@@ -255,6 +256,101 @@ const Ld = { P: [], fl: 0, ov: 0 };
       }
     }
   };
+  /* ---------- a wing that has been torn: fuel pours out and burns, skin and ribs keep coming off in the wind ---------- */
+  const end = (i, o) => {
+    const wi = Jet.parts[i ? 'wiR' : 'wiL'].userData.on,
+      wo = Jet.parts[i ? 'woR' : 'woL'].userData.on,
+      x = !wi ? 3.6 : !wo ? 16.6 : Math.min(S.cut[i], 31.5),
+      sg = i ? 1 : -1,
+      u = Math.random();
+    return o
+      .set(
+        sg * x,
+        Jet.wing.Y(x) + 0.1 + (S.fx + sg * (S.fa || 0)) * Math.max(0, (x - 3.2) / 29) ** 2,
+        Jet.wing.LE(x) + Jet.wing.C(x) * (0.15 + 0.6 * u),
+      )
+      .applyQuaternion(S.q)
+      .add(S.pos);
+  };
+  let hT = 0,
+    hS = 0;
+  const hurt = (dt) => {
+    if (!S.alive || !S.bad || S.V < 20) return;
+    for (const i of [0, 1]) {
+      const gone = !Jet.parts[i ? 'woR' : 'woL'].userData.on,
+        tip = S.cut[i] < 31;
+      if (!gone && !tip) continue;
+      const f = S.hot[i] > 0 ? 1 : 0;
+      hT += dt * (f ? 60 : 26);
+      while (hT > 1) {
+        hT--;
+        end(i, v1).addScaledVector(S.vel, -Math.random() * dt);
+        /* a white veil of fuel, and drops of fire in it */
+        Fx.emit({
+          p: v1,
+          v: v2.copy(S.vel).multiplyScalar(0.55 + 0.3 * Math.random()),
+          s: 0.6,
+          gs: 5,
+          type: 0,
+          life: 1.1 + Math.random() * 1.2,
+          a: f ? 0.16 : 0.3,
+          c: [0.86, 0.87, 0.88],
+          drag: 1,
+        });
+        if (f && Math.random() < 0.55)
+          Fx.emit({
+            p: v1,
+            v: v2.set(rn() * 16, rn() * 12, rn() * 16).addScaledVector(S.vel, 0.6 + 0.3 * Math.random()),
+            s: 0.05 + Math.random() * 0.07,
+            type: 2,
+            life: 0.5 + Math.random() * 1.3,
+            a: 1.5,
+            c: [1, 0.55, 0.16],
+            drag: 0.4,
+            streak: 0.03,
+          });
+      }
+      /* pieces keep leaving */
+      hS -= dt;
+      if (hS < 0) {
+        hS = 0.05 + Math.random() * (S.fail > 0 ? 0.08 : 0.22);
+        end(i, v1);
+        v2.copy(S.vel).multiplyScalar(0.94);
+        Sh.skin(v1, v2, 1 + ((Math.random() * 2) | 0), 7, 0.55, { r: 2 });
+        Gt.burst('skin', v1, v2, 34, 6, { r: 2.4 });
+        if (Math.random() < 0.3) Sh.bits(Math.random() < 0.5 ? 'rib' : 'cable', v1, v2, 1, 6, { r: 2 });
+        if (Math.random() < 0.1) Sh.bits('flapp', v1, v2, 1, 6, { r: 2, w: 9 });
+        if (Math.random() < 0.16) {
+          Snd.play('tear', 0.35 + Math.random() * 0.4, 0.7 + Math.random() * 0.7);
+          Bl.shake = Math.max(Bl.shake || 0, 0.22);
+        }
+      }
+    }
+  };
+  Fx.flSrc.push(() => {
+    if (!S.alive || S.wreck || !S.bad) return;
+    const q = S.q;
+    for (const i of [0, 1]) {
+      if (!(S.hot[i] > 0) || !Jet.parts[i ? 'wiR' : 'wiL'].userData.on) continue;
+      const x = Jet.parts[i ? 'woR' : 'woL'].userData.on ? S.cut[i] : 16.4,
+        sg = i ? 1 : -1,
+        k = Math.min(1, S.hot[i] * 1.4),
+        fl = 0.86 + 0.14 * Math.sin(G.t * 21 + i) * Math.sin(G.t * 8.3);
+      for (const [u, r, l] of [
+        [0.3, 1.15, 12],
+        [0.62, 0.9, 9],
+      ]) {
+        v1.set(
+          sg * (x + 0.2),
+          Jet.wing.Y(x) + (S.fx + sg * (S.fa || 0)) * Math.max(0, (x - 3.2) / 29) ** 2,
+          Jet.wing.LE(x) + Jet.wing.C(x) * u,
+        )
+          .applyQuaternion(q)
+          .add(S.pos);
+        Fx.flame(v1.x, v1.y, v1.z, q.x, q.y, q.z, q.w, r * k, l * k * fl, k, 0.2 + u + i * 0.3, (Math.max(16, S.V * 0.55) / r) * 0.052);
+      }
+    }
+  });
   /* ---------- birds ---------- */
   const Bd2 = (() => {
     const N = 46,
@@ -365,7 +461,7 @@ const Ld = { P: [], fl: 0, ov: 0 };
       if (where >= 0) {
         const e = Jet.eng[where],
           zh = document.documentElement.lang[0] === 'z';
-        if (Math.random() < 0.55 && e.on) {
+        if (Tb.on && Math.random() < 0.5 && e.on) {
           e.fire = Math.max(e.fire, 0.75);
           Snd.play('boom', 0.5, 1.5);
           const p = V3(e.x, e.y, e.z + 3)
@@ -418,7 +514,7 @@ const Ld = { P: [], fl: 0, ov: 0 };
           nx -= dt;
           if (nx < 0 && !L.length) {
             spawn();
-            nx = 45 + Math.random() * 70;
+            nx = 90 + Math.random() * 140;
           }
         }
         if (!L.length) {

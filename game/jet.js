@@ -1,5 +1,5 @@
 /* The 747: lofted airframe split into parts that can bend, burn and come off, plus a glass cockpit. */
-const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 } } };
+const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uClip: { value: new THREE.Vector2(33, 33) } } };
 {
   const cub = (T, x) => {
     let i = 0;
@@ -472,17 +472,25 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 } } }
       if (flex) {
         s.uniforms.uFx = Jet.U.uFx;
         s.uniforms.uFa = Jet.U.uFa;
+        s.uniforms.uClip = Jet.U.uClip;
         s.vertexShader =
-          'uniform float uFx,uFa;\n' +
+          'uniform float uFx,uFa;varying vec2 vCx;\n' +
           s.vertexShader.replace(
             '#include <begin_vertex>',
-            '#include <begin_vertex>\ntransformed.y+=(uFx+sign(position.x)*uFa)*pow(max(abs(position.x)-3.2,0.)/29.,2.);',
+            '#include <begin_vertex>\nvCx=position.xz;transformed.y+=(uFx+sign(position.x)*uFa)*pow(max(abs(position.x)-3.2,0.)/29.,2.);',
           );
       }
       s.fragmentShader = s.fragmentShader.replace(
         '#include <dithering_fragment>',
         '#include <dithering_fragment>\ngl_FragColor.a=1.;',
       );
+      if (flex)
+        s.fragmentShader =
+          'uniform vec2 uClip;varying vec2 vCx;\n' +
+          s.fragmentShader.replace(
+            '#include <color_fragment>',
+            '#include <color_fragment>\n{float l=vCx.x<0.?uClip.x:uClip.y;if(l<31.){float j=(fract(sin(floor(vCx.y*2.3)*12.99)*437.5)-.5)*1.5+(fract(sin(floor(vCx.y*8.)*7.3)*171.3)-.5)*.5,d=l+j-abs(vCx.x);if(d<0.)discard;diffuseColor.rgb=mix(vec3(.42,.43,.43),diffuseColor.rgb,smoothstep(.0,.22,d));}}',
+          );
     };
     m.customProgramCacheKey = () => 'j' + (flex ? 1 : 0);
     return m;
@@ -1190,6 +1198,99 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 } } }
     ];
     return root;
   };
+  /* what is left standing where a wing has gone: torn skin, two spars, stringers, pipes and wires. o: outside the inner engine, i: at the body */
+  Jet.mkStumps = () => {
+    const { lin, wy, wt, foil } = Jet.lib,
+      m0 = patch(
+        new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide }),
+        !0,
+      ),
+      sk = COL('#b9bfc3'),
+      al = COL('#8f9698'),
+      pr = COL('#7d8656'),
+      dk = COL('#0e1113'),
+      so = COL('#23211f'),
+      wire = ['#d8d4c8', '#7a3a24', '#c9a23a', '#2f5c8a'].map(COL);
+    Jet.stumps = {};
+    for (const [n, x0, k, len] of [
+      ['oL', 16.5, -1, 1],
+      ['oR', 16.5, 1, 1],
+      ['iL', 3.1, -1, 1.7],
+      ['iR', 3.1, 1, 1.7],
+    ]) {
+      const m = new Wr.Mesh2(),
+        R = RNG(n.charCodeAt(0) * 7 + k + 9),
+        c = lin(x0, 2),
+        at = (x, u, up) => {
+          const h =
+            foil(clamp(u, 0.002, 1), wt(x0)) * c * (up ? 1 : -0.82) +
+            Math.sin(u * Math.PI) * c * 0.012 -
+            (u - 0.25) * c * Math.tan(mix(2.5, -1.5, x0 / 32) * DEG);
+          return [k * x, wy(x) + h, lin(x, 1) + u * c];
+        },
+        N = 26;
+      for (let i = 0; i < N; i++) {
+        const u0 = i / N,
+          u1 = (i + 1) / N;
+        /* dark inside */ m.quad(at(x0 - 0.35, u0, 1), at(x0 - 0.35, u1, 1), at(x0 - 0.35, u1, 0), at(x0 - 0.35, u0, 0), dk);
+        for (const up of [1, 0]) {
+          /* strips of skin, bent up or down, some short, some long */
+          for (let j = 0; j < 2; j++) {
+            const a = mix(u0, u1, j / 2),
+              b = mix(u0, u1, (j + 1) / 2),
+              l = len * (0.12 + R() * R() * 1.5),
+              cu = (R() - 0.35) * l * 0.8 * (up ? 1 : -1),
+              A = at(x0 - 0.05, a, up),
+              B = at(x0 - 0.05, b, up),
+              C = at(x0 + l, mix(a, b, 0.55 + R() * 0.5), up),
+              D = at(x0 + l * (0.5 + R() * 0.5), mix(a, b, R() * 0.45), up);
+            C[1] += cu;
+            D[1] += cu * 0.7;
+            m.quad(A, B, C, D, R() < 0.24 ? so : R() < 0.6 ? sk : R() < 0.75 ? pr : al);
+          }
+        }
+      }
+      for (const u of [0.13, 0.36, 0.61]) {
+        const l = len * (0.5 + R() * 1.1),
+          a = at(x0 - 0.3, u, 1),
+          b = at(x0 - 0.3, u, 0),
+          q = at(x0 + l, u, 1),
+          w = at(x0 + l * 0.72, u, 0);
+        m.quad(a, q, w, b, pr);
+        for (const p of [q, w]) m.box((a[0] + p[0]) / 2, (a[1] + p[1]) / 2, p[2], Math.abs(p[0] - a[0]), 0.09, 0.3, al);
+      }
+      for (let i = 0; i < 22; i++) {
+        const u = 0.06 + R() * 0.75,
+          q = at(x0, u, R() < 0.5),
+          l = len * (0.3 + R() * 1.4);
+        m.box(q[0] + k * l * 0.45, q[1] * 1 - 0.06, q[2], l, 0.05, 0.07, R() < 0.5 ? al : pr);
+      }
+      for (let i = 0; i < 26; i++) {
+        const u = 0.08 + R() * 0.6;
+        let q = at(x0 - 0.1, u, 1),
+          dy = (R() - 0.7) * 0.12,
+          dz = (R() - 0.3) * 0.2;
+        q[1] -= R() * 0.5;
+        const w = 0.012 + R() * 0.022,
+          cl = wire[(R() * 4) | 0],
+          L = len * (0.5 + R() * 1.6) / 6;
+        for (let j = 0; j < 6; j++) {
+          const e = [q[0] + k * L, q[1] + dy, q[2] + dz];
+          m.quad([q[0], q[1] - w, q[2]], [q[0], q[1] + w, q[2]], [e[0], e[1] + w, e[2]], [e[0], e[1] - w, e[2]], cl);
+          m.quad([q[0], q[1], q[2] - w], [q[0], q[1], q[2] + w], [e[0], e[1], e[2] + w], [e[0], e[1], e[2] - w], cl);
+          q = e;
+          dy -= 0.03 * R();
+          dz += 0.05 * R();
+        }
+      }
+      const o = new THREE.Mesh(m.geo(), m0);
+      o.visible = !1;
+      o.castShadow = o.receiveShadow = !0;
+      o.frustumCulled = !1;
+      Jet.root.add(o);
+      Jet.stumps[n] = o;
+    }
+  };
   Jet.pose = (s, dt) => {
     /* s: flap 0..1, gear 0..1 (1 down), spoil, ail, ele, rud, fx */
     Jet.U.uFx.value = s.fx;
@@ -1315,8 +1416,11 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 } } }
       p.visible = !0;
       p.userData.on = !0;
       p.userData.hp = 1;
+      p.userData.ht = p.userData.first = 0;
       p.userData.tears?.forEach((t) => (t.visible = !1));
     }
+    for (const q in Jet.stumps || {}) Jet.stumps[q].visible = !1;
+    Jet.U.uClip.value.set(33, 33);
     for (const e of Jet.eng) {
       e.fire = 0;
       e.lo = 0;

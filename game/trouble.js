@@ -1,5 +1,6 @@
 /* Things that go wrong in the air: a surging engine, a fire, jammed flaps, gear that will not come down, a hydraulic leak, a downdraught, lightning. */
-const Tb = { on: G.load('tk-trb', '1') === '1', cur: null, t: 0 };
+/* nothing goes wrong by itself unless the player has asked for it in the menu */
+const Tb = { on: G.load('tk-trb2', '0') === '1', cur: null, t: 0 };
 {
   const zh = () => document.documentElement.lang[0] === 'z',
     say = (a, b, k = 1) => Ld.say?.([a, b], k),

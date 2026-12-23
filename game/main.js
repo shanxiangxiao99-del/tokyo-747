@@ -105,6 +105,8 @@
         fin: '垂尾脱落',
         stL: '左平尾脱落',
         stR: '右平尾脱落',
+        tipL: '左翼尖断掉',
+        tipR: '右翼尖断掉',
       },
       pause: '已暂停',
       pauseP: '飞机停在半空等你。',
@@ -126,12 +128,13 @@
       slow: '慢动作',
       auto: '自动',
       menu: '主菜单',
-      crash: { bld: '撞上建筑', gnd: '坠毁', sea: '坠入海中', hard: '重着陆解体' },
+      crash: { bld: '撞上建筑', gnd: '坠毁', sea: '坠入海中', hard: '重着陆解体', air: '空中解体' },
       crashP: {
         bld: '高速撞击后机体解体。',
         gnd: '机体触地后解体起火。',
         sea: '水面在这个速度下和混凝土差不多硬。',
         hard: '下沉率超过起落架极限，机体折断。',
+        air: '机体在空中散架，碎片落了一路。',
       },
       r: {
         bl: '撞毁建筑',
@@ -271,6 +274,8 @@
         fin: 'Tail fin gone',
         stL: 'Left tailplane gone',
         stR: 'Right tailplane gone',
+        tipL: 'Left wing tip gone',
+        tipR: 'Right wing tip gone',
       },
       pause: 'Paused',
       pauseP: 'The jet is hanging in mid-air for you.',
@@ -292,12 +297,13 @@
       slow: 'Slow motion',
       auto: 'auto',
       menu: 'Main menu',
-      crash: { bld: 'Hit a building', gnd: 'Crashed', sea: 'Into the sea', hard: 'Broke up on landing' },
+      crash: { bld: 'Hit a building', gnd: 'Crashed', sea: 'Into the sea', hard: 'Broke up on landing', air: 'Broke up in the air' },
       crashP: {
         bld: 'The airframe broke up on impact.',
         gnd: 'The airframe broke up and burned.',
         sea: 'At this speed water is as hard as concrete.',
         hard: 'The sink rate was beyond the gear limit.',
+        air: 'The airframe came apart in the air.',
       },
       r: {
         bl: 'Buildings',
@@ -382,7 +388,7 @@
     $('keys').replaceChildren(...t.keys.flatMap(([a, b]) => [el('b', '', a), el('span', '', b)]));
   };
   words();
-  const OSD = ['task', 'mark', 'map', 'big', 'inst'];
+  const OSD = ['task', 'mark', 'map', 'dial', 'inst'];
   let gone = !1,
     okT = 0,
     R,
@@ -454,6 +460,7 @@
     Jet.pose({ flap: 0, gear: 1, spoil: 0, ail: 0, ele: 0, rud: 0, fx: 0, wheel: 0 }, 0);
     Jet.park(Pl.stands, scene);
     Wr.make();
+    Jet.mkStumps();
     City.finish();
     Fx.bakeHeight();
     bar(0.86);
@@ -474,6 +481,7 @@
     Fx.envInit(R);
     Fl.init(R);
     Pit.make();
+    Gt.init();
     Sh.init();
     Of.init();
     Bd.init();
@@ -483,6 +491,7 @@
     Str.regs();
     Rf.init();
     Sh.parts();
+    Fg.make();
     Gd.init(R);
     Ct.init();
     St.init();
@@ -513,6 +522,7 @@
     );
     bar(1);
     ready = !0;
+    for (const f of ['italic 600 40px Dash', '600 20px Dash', '700 20px B612']) document.fonts?.load(f).catch(() => {});
     $('load').hidden = !0;
     if (st?.p) {
       begin(st.game);
@@ -604,7 +614,7 @@
     Gd.reset();
     St.reset();
     Wr.stop();
-    (Jet.reset(), Ld.reset());
+    (Jet.reset(), Ld.reset(), Fu.reset());
     Tb.reset();
     Sk.reset();
     Sk.end();
@@ -686,7 +696,7 @@
     Gd.reset();
     St.reset();
     Wr.stop();
-    (Jet.reset(), Ld.reset());
+    (Jet.reset(), Ld.reset(), Fu.reset());
     Jet.root.visible = !0;
     ts = 1;
     cardUp = !1;
@@ -982,6 +992,7 @@
     ])
       o.k[k] = S[k];
     o.e = Jet.eng.map((e) => [e.on, e.fire, e.out, e.n1]);
+    o.x = S.loss();
     hist.push(o);
     if (hist.length > 40) hist.shift();
   };
@@ -1016,7 +1027,7 @@
     Gd.reset();
     St.reset();
     Wr.stop();
-    (Jet.reset(), Ld.reset());
+    (Jet.reset(), Ld.reset(), Fu.reset());
     S.bodies.length = 0;
     S.wreck = !1;
     S.alive = !0;
@@ -1028,6 +1039,7 @@
     S.w.copy(o.w);
     Object.assign(S, o.k);
     Jet.eng.forEach((e, i) => ([e.on, e.fire, e.out, e.n1] = o.e[i]));
+    S.unloss(o.x);
     S.basis();
     Jet.root.visible = !0;
     mode = 'fly';
@@ -1589,9 +1601,10 @@
     } else if (S.wreck || rep) {
       if (S.wreck) Wr.focus(tmp);
       else tmp.copy(S.pos).addScaledVector(S.F, 18);
-      const k9 = rep && !S.wreck ? 0 : 1 - Math.exp(-dt * (S.wreck ? 1.5 : 0));
+      const k9 = rep && !S.wreck ? 0 : 1 - Math.exp(-dt * (Wr.air ? 9 : S.wreck ? 1.5 : 0));
       tmp.y = Math.max(tmp.y, GY + 4);
       if (!rep || S.wreck) cc.p.lerp(tmp, k9 * 0.8);
+      else cc.p.copy(tmp);
       const r = (cc.r || 110) * zoom,
         el = clamp(Math.atan2(cc.u || 26, cc.r || 110) + look.y * 1.1, -0.05, 1.45),
         x = cc.p.x + Math.cos(cc.a + look.x) * Math.cos(el) * r,
@@ -2346,6 +2359,11 @@
       volKey(k === '-' || k === '_' ? -0.05 : 0.05);
       return;
     }
+    if (k === 'Escape' && !e.repeat && mode !== 'menu' && mode !== 'load' && (game === 'test' || still() || cardUp || S.wreck || rep)) {
+      e.preventDefault();
+      toMenu();
+      return;
+    }
     if (
       mode !== 'menu' &&
       mode !== 'load' &&
@@ -2403,6 +2421,9 @@
     else if (k === 'h') {
       hide = !hide;
       show();
+    } else if (k === 'i') {
+      insOn = !insOn;
+      G.save('tk-inst', insOn ? 1 : 0);
     } else if (k === 'r') begin(game);
     else if (k === 'm') {
       Snd.set(!Snd.on);
@@ -2692,7 +2713,7 @@
   $('oPf').onclick = () => setPf(!pfOn);
   $('oTrb').onclick = () => {
     Tb.on = !Tb.on;
-    G.save('tk-trb', Tb.on ? 1 : 0);
+    G.save('tk-trb2', Tb.on ? 1 : 0);
     words();
   };
   $('oSnd').onclick = () => {
@@ -2967,7 +2988,8 @@
       );
     }
   });
-  let inT = 0;
+  let inT = 0,
+    insOn = G.load('tk-inst', '0') === '1';
   const instruments = (dt) => {
     D.kt = S.V * 1.9438;
     D.alt = (S.pos.y - 6) * 3.281;
@@ -3002,26 +3024,43 @@
       Pit.tx[w].needsUpdate = !0;
     } else Pit.drawPFD(Pit.pfd, D);
     const out = camI === 1 || S.wreck || !!rep || !S.alive;
-    $('map').hidden = $('inst').hidden = $('big').hidden = out;
+    $('map').hidden = $('dial').hidden = out;
+    $('inst').hidden = out || !insOn;
     if (!out) {
       D.brk = S.brk > 0.2;
       Hud.map($('map'), D, { boost: Sk.bst, boosting: Sk.bo > 0.05 });
       const t =
         lang === 'zh'
-          ? { f: '襟翼', g: '起落架', dn: '放下', up: '收起', b: '刹车', s: '减速板', gs: '升降' }
-          : { f: 'FLAPS', g: 'GEAR', dn: 'DOWN', up: 'UP', b: 'BRAKES', s: 'SPD BRK', gs: 'V/S' };
-      Hud.inst($('inst'), D, t);
-      const c = $('big').children,
-        q = [
-          Math.round(S.V * 3.6),
-          L().r.kmh.trim(),
-          Math.round(Math.max(0, S.pos.y - 5.9 - GY)),
-          lang === 'zh' ? '米' : 'm',
-        ];
-      q.forEach((v, i) => {
-        v = String(v);
-        if (c[i].textContent !== v) c[i].textContent = v;
-      });
+          ? {
+              f: '襟翼',
+              g: '起落架',
+              dn: '放下',
+              up: '收起',
+              b: '刹车',
+              s: '减速板',
+              gs: '升降',
+              kmh: '公里/时',
+              m: '米',
+              th: '推力',
+              bo: '加速中',
+              lk: '漏油',
+            }
+          : {
+              f: 'FLAPS',
+              g: 'GEAR',
+              dn: 'DOWN',
+              up: 'UP',
+              b: 'BRAKES',
+              s: 'SPD BRK',
+              gs: 'V/S',
+              kmh: 'km/h',
+              m: 'm',
+              th: 'THRUST',
+              bo: 'BOOST',
+              lk: 'FUEL LEAK',
+            };
+      if (insOn) Hud.inst($('inst'), D, t);
+      Hud.dial($('dial'), D, t);
     }
   };
   /* ================= loop ================= */
@@ -3060,6 +3099,7 @@
           controls(rdt);
           autoCfg();
           Tb.step(dt, K, game === 'free' || game === 'tour');
+          Fu.step(dt);
         }
         if (!rep && (kT -= dt) <= 0) {
           kT = 0.1;
@@ -3098,8 +3138,17 @@
       if (Ct.on) Ct.after(dt);
       if (S.wreck) {
         crashT += rdt;
-        if (crashT > 0.5 && S.impact && S.impact.b === undefined) S.impact.b = target() || null;
-        if (crashT > 1.2 && !cardUp) {
+        if (Wr.air) {
+          /* still falling: nothing is counted before it has come down */ const h = Wr.B.find((b) => b.hull && b.hit !== undefined);
+          if (h) {
+            Wr.air = !1;
+            S.impact.pt.copy(h.p);
+            crashT = 0;
+            Bl.shake = Math.max(Bl.shake || 0, 1);
+          } else if (crashT > 60) Wr.air = !1;
+        }
+        if (crashT > 0.5 && S.impact && S.impact.b === undefined && !Wr.air) S.impact.b = target() || null;
+        if (crashT > 1.2 && !cardUp && !Wr.air) {
           const i = S.impact,
             t = L();
           mode = 'over';
@@ -3119,6 +3168,8 @@
       Str.step(dt);
       Cars.step(dt);
       Sh.step(dt);
+      Fg.step(dt);
+      Gt.step();
       Fx.stepParts(dt);
       Pl.step(dt);
       Rs.step(dt);
@@ -3340,7 +3391,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 20  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 21  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

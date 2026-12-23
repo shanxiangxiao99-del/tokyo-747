@@ -708,6 +708,7 @@ const Sh = { k: {}, L: [] };
     LI = ['#e4e4df', '#d5d6d2', '#c9ccd0'].map(COL),
     CO = ['#a8a39a', '#989389', '#b7b1a5', '#8b8880', '#c2b9a8'].map(COL);
   Sh.skin = (p, v, n, spread, size = 1, o = {}) => {
+    if (n > 1) Gt.burst('skin', p, v, n * 7, spread * 1.15, { r: o.r || 2.5 });
     for (let i = 0; i < n; i++) {
       const t = Math.random(),
         s = size * (0.35 + Math.pow(Math.random(), 2.2) * 2.6);
@@ -727,7 +728,10 @@ const Sh = { k: {}, L: [] };
       );
     }
   };
+  const FINE = { glass: ['glass', 9], insul: ['fluff', 12], liner: ['fluff', 5], beam: ['dark', 5], rib: ['skin', 4], cable: ['dark', 6], bar: ['stone', 8], seat: ['fluff', 5], duct: ['skin', 6] };
   Sh.bits = (k, p, v, n, spread, o = {}) => {
+    const fi = FINE[k];
+    if (fi) Gt.burst(fi[0], p, v, n * fi[1], spread * 1.15, { r: o.r || 2.5 });
     if (Sh.live > Bd.shm) n = Math.random() < 0.4 ? Math.ceil(n * 0.3) : 0;
     const cs = o.c ? null : k === 'bag' ? BG : k === 'insul' ? IN : k === 'cable' ? CB : k === 'liner' ? LI : null;
     for (let i = 0; i < n; i++) {
@@ -754,6 +758,7 @@ const Sh = { k: {}, L: [] };
     }
   };
   Sh.rubble = (p, v, n, spread, size = 1, o = {}) => {
+    Gt.burst('stone', p, v, n * 11, spread * 1.2, { r: o.r || 4, s: 0.8 + size * 0.5 });
     if (Sh.live > Bd.shm) n = Math.random() < 0.35 ? Math.ceil(n * 0.3) : 0;
     for (let i = 0; i < n; i++) {
       const t = Math.random(),

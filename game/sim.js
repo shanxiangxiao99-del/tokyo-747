@@ -1,4 +1,5 @@
-/* Flight physics for a 250 t four-engine jet, contact with ground, water and buildings, and what breaks. */
+/* Flight physics for a 250 t four-engine jet, contact with ground, water and buildings, and what breaks.
+   Whole, it flies by the simple model. Once something is missing every surface is worked out by itself (Hv, further down). */
 const S = {
   pos: V3(),
   vel: V3(),
@@ -31,6 +32,11 @@ const S = {
   wet: !1,
   wheel: 0,
   shake: 0,
+  /* how far out each wing still reaches, left and right; strength left in each wing; is it still whole */
+  cut: [33, 33],
+  hw: [1, 1],
+  hot: [0, 0],
+  bad: 0,
 };
 {
   const MASS = 25e4,
@@ -136,7 +142,209 @@ const S = {
     S.st = S.buf = 0;
     S.down = null;
     S.belly = 0;
+    S.bad = 0;
+    S.cut[0] = S.cut[1] = 33;
+    S.hw[0] = S.hw[1] = 1;
+    S.hot[0] = S.hot[1] = 0;
+    S.it = S.rb = S.yb = 0;
+    S.fail = 0;
+    S.ovT = 0;
+    Jet.U.uClip.value.set(33, 33);
+    bal();
   };
+  /* ---------- an aircraft that is no longer whole: every surface lifts, drags and stalls by itself, where it is and in the air it meets.
+     Nothing but its own shape and what is left of the controls holds it straight ---------- */
+  const SRF = [
+      ['wiL', -1, 163, -9.3, -1.1, 2.4, 0],
+      ['wiR', 1, 163, 9.3, -1.1, 2.4, 0],
+      ['woL', -1, 100, -23, 0.4, 10, 1],
+      ['woR', 1, 100, 23, 0.4, 10, 1],
+      ['stL', -1, 64, -5.4, 2, 33.6, 2],
+      ['stR', 1, 64, 5.4, 2, 33.6, 2],
+      ['fin', 0, 77, 0, 7.4, 32.4, 3],
+    ].map((a) => ({ k: a[0], s: a[1], A: a[2], r: V3(a[3], a[4], a[5]), t: a[6], N: 0 })),
+    MW = {
+      wiL: 25e3,
+      wiR: 25e3,
+      woL: 8e3,
+      woR: 8e3,
+      e1: 5.4e3,
+      e2: 5.4e3,
+      e3: 5.4e3,
+      e4: 5.4e3,
+      stL: 2.3e3,
+      stR: 2.3e3,
+      fin: 2.5e3,
+    },
+    cg = V3(0, -0.4, 3),
+    Iq = V3().copy(I),
+    rr = V3(),
+    pv = V3(),
+    fp = V3(),
+    bm = V3(),
+    cf = V3();
+  let mass = MASS;
+  /* weight, balance and inertia of what is left */
+  const bal = () => {
+    let x = 0,
+      z = 3 * MASS,
+      iz = I.z;
+    mass = MASS;
+    for (const k in MW)
+      if (Jet.parts[k] && !on(k)) {
+        const c = Jet.parts[k].userData.c;
+        mass -= MW[k];
+        x -= MW[k] * c.x;
+        z -= MW[k] * c.z;
+        iz -= MW[k] * c.x * c.x;
+      }
+    cg.set(x / mass, -0.4, z / mass);
+    Iq.set((I.x * mass) / MASS, (I.y * mass) / MASS, Math.max(iz, 6e6));
+    S.m = mass;
+  };
+  const surf = (rho, be, fl, ail, ele, rud, F0, M0) => {
+    let cw = 0,
+      nw = 0;
+    for (const q of SRF) {
+      q.N = 0;
+      if (!on(q.k)) continue;
+      let A = q.A,
+        x = q.r.x,
+        z = q.r.z;
+      if (q.t === 1) {
+        const c = S.cut[q.s < 0 ? 0 : 1];
+        if (c < 31) {
+          A *= c < 24 ? 0.5 : 0.79;
+          x = q.s * (c < 24 ? 19.4 : 21.9);
+          z = c < 24 ? 6.8 : 8.9;
+        }
+      }
+      rr.set(x - cg.x, q.r.y - cg.y, z - cg.z);
+      pv.copy(S.w).cross(rr).add(vb);
+      if (q.t === 3) {
+        const l = Math.hypot(pv.x, pv.z) || 1,
+          a = Math.atan2(pv.x, -pv.z) + rud * 0.2,
+          t = ss(0.3, 0.5, Math.abs(a)),
+          cy = mix(3.1 * a, 1.05 * Math.sin(2 * a), t),
+          cd = 0.012 + mix(0.06 * cy * cy, 1.6 * Math.sin(a) ** 2, t),
+          k = (0.5 * rho * l * l * A) / l;
+        fp.set((-cy * -pv.z - cd * pv.x) * k, 0, (-cy * -pv.x - cd * pv.z) * k);
+        q.N = fp.x;
+      } else {
+        const up = pv.y,
+          l = Math.hypot(up, pv.z) || 1,
+          w = q.t < 2;
+        let a = Math.atan2(-up, -pv.z);
+        if (w)
+          a +=
+            0.053 +
+            fl * (q.t ? 0.05 : 0.2) -
+            q.s * ail * (q.t ? 0.013 : 0.024) +
+            (S.asy || 0) * q.s * -0.35 +
+            q.s * S.rb -
+            0.05 * S.spd;
+        else a += S.it - 0.075 * (nw ? cw / nw : 0) - ele * 0.2;
+        const am = w ? mix(0.25, 0.28, fl) : 0.3,
+          t = ss(am, am + 0.13, Math.abs(a)),
+          /* with the outer half ripped away the rest has lost skin, slats and flaps too */ hu =
+            q.t === 0 && !on(q.s < 0 ? 'woL' : 'woR') ? 0.7 : 1,
+          cl = mix((w ? 5.1 : 4.2) * a, 1.05 * Math.sin(2 * a), t) * hu,
+          cd = 0.012 + mix(0.05 * cl * cl, 1.75 * Math.sin(a) ** 2, t) + 0.07 * fl * fl + (1 - hu) * 0.13,
+          /* in a slip the wing that goes ahead carries more */ sw = w ? clamp(1 + 1.05 * q.s * be, 0.35, 1.6) : 1,
+          k = (0.5 * rho * l * l * A * sw) / l;
+        if (w) {
+          cw += cl;
+          nw++;
+        }
+        fp.set(0, (cl * -pv.z - cd * up) * k, (cl * up - cd * pv.z) * k);
+        q.N = fp.y;
+      }
+      F0.add(fp);
+      M0.add(cf.copy(rr).cross(fp));
+    }
+    /* the body: drag, and a push away from straight that the tail has to hold against */
+    for (const z of [-21, 0, 20]) {
+      rr.set(-cg.x, -cg.y, z - cg.z);
+      pv.copy(S.w).cross(rr).add(vb);
+      const c = Math.hypot(pv.x, pv.y) * -0.5 * rho * 130;
+      fp.set(pv.x * c * 0.85, pv.y * c, 0);
+      F0.add(fp);
+      M0.add(cf.copy(rr).cross(fp));
+    }
+    const V = vb.length(),
+      cd0 = 4.2 + 11.5 * S.gear + 6 * (S.dra || 0) * 100;
+    F0.addScaledVector(vb, -0.5 * rho * V * cd0);
+    M0.x += rho * 2100 * -vb.z * -vb.y;
+    M0.y += rho * 2300 * -vb.z * vb.x;
+    /* torn ends stand in the wind */
+    for (const [k, x, z, A] of [
+      ['wiL', -3.4, -2, 13],
+      ['wiR', 3.4, -2, 13],
+      ['woL', -16.4, 6, 7],
+      ['woR', 16.4, 6, 7],
+    ])
+      if (!on(k) && !(k[1] === 'o' && !on('wi' + k[2]))) {
+        const f = 0.5 * rho * V * Math.abs(vb.z) * A * (x < 0 ? 1 + S.yb : 1 - S.yb);
+        F0.z += f;
+        M0.y -= x * f;
+      }
+  };
+  /* what each joint can take, in g of the whole aircraft: the big modes forgive more */
+  const loads = (dt, V) => {
+    const ul = S.gta ? 7 : 4.6,
+      g = Object.fromEntries(SRF.map((q) => [q.k, q]));
+    S.shd = 0;
+    for (const i of [0, 1]) {
+      const s = i ? 'R' : 'L',
+        a = g['wi' + s],
+        b = g['wo' + s];
+      if (!on(a.k)) continue;
+      /* a burning wing loses its strength in seconds */ if (S.hot[i] > 0) {
+        S.hot[i] += dt;
+        S.hw[i] = Math.max(0.04, S.hw[i] - dt * (S.gta ? 0.088 : 0.105));
+      }
+      const mr = (Math.abs(a.N * 6.3 + (on(b.k) ? b.N * 20 : 0)) / (14.1e6 * ul)) * (S.hot[i] > 0 ? 2.6 : 1),
+        mo = on(b.k) ? Math.abs(b.N * 6.6) / (3.08e6 * ul) : 0;
+      S.shd = Math.max(S.shd, mr / S.hw[i], mo);
+      if (mo > 1) {
+        tear(b.k, i ? 17 : -17, 6);
+        return;
+      }
+      if (mr > S.hw[i]) {
+        tear(a.k, i ? 4 : -4, 0);
+        S.fail = Math.max(S.fail, 0.01);
+        return;
+      }
+    }
+    for (const [k, c, x, z] of [
+      ['stL', 1.35e6, -3, 31],
+      ['stR', 1.35e6, 3, 31],
+      ['fin', 1.35e6, 0, 30],
+    ]) {
+      const n = Math.abs(g[k].N) / (c * (S.gta ? 1.5 : 1));
+      S.shd = Math.max(S.shd, n);
+      if (on(k) && n > 1) {
+        tear(k, x, z);
+        return;
+      }
+    }
+    /* with a whole wing or the tail gone there is nothing left to fly: a few turns and it goes to pieces */
+    const lost = !on('wiL') || !on('wiR') ? 1 : (!on('stL') && !on('stR')) || !on('fin') ? 0.7 : 0;
+    if (lost) {
+      const rate = S.w.length(),
+        q = clamp((V - 60) / 120, 0.2, 1.6);
+      S.fail += dt * lost * (0.16 + rate * 0.36 + (Math.abs(S.be) + Math.abs(S.al)) * 0.8) * q;
+      if (S.fail > 1 && S.pos.y > GY + 40) {
+        const p = V3(0, 0, S.w.x > 0 ? 12 : -8).applyQuaternion(S.q).add(S.pos);
+        wreck(p, S.vel.clone().normalize().negate(), V * 0.5, 'air');
+      }
+    }
+  };
+  const tear = (k, x, z) => {
+    const p = V3(x, 0, z).applyQuaternion(S.q).add(S.pos);
+    lose(k, p, S.U.clone().multiplyScalar(S.g < 0 ? -1 : 1), S.vel, !0, 1);
+  };
+  S.bal = bal;
   S.step = (dt) => {
     if (!S.alive) return;
     S.basis();
@@ -172,13 +380,27 @@ const S = {
       0.45 * be * be +
       (1 - lf) * 0.09 +
       (S.dra || 0) +
-      0.035 * ss(238, 300, V) +
-      0.16 * ss(290, 370, V);
+      (S.gta
+        ? (0.026 - 0.018 * ss(0, 0.6, S.bo || 0)) * ss(225, 285, V) + 0.13 * ss(315, 370, V)
+        : 0.035 * ss(238, 300, V) + 0.16 * ss(290, 370, V));
     f.set(0, 0, 0);
     let mx = 0,
       my = 0,
       mz = 0;
-    if (V > 1) {
+    const bad = S.bad && !S.gnd;
+    if (bad) {
+      bm.set(0, 0, 0);
+      /* no hand is steady in a machine like this, but the pilot fights it */
+      const lvl = S.assist && Math.min(S.cut[0], S.cut[1]) > 24 && on('woL') && on('woR'),
+        a = clamp(S.ail + (lvl && Math.abs(S.ail) < 0.05 ? clamp(-S.bank() * 0.8, -0.5, 0.5) : 0) + S.w.z * 0.5, -1, 1);
+      surf(rho, be, fl, a, S.ele, clamp(S.rud - be * 0.6, -1, 1), f, bm);
+      S.g = f.y / (mass * GR);
+      /* loose metal in the wind: it shakes and pulls about */
+      const sh = clamp(Q / 12e3, 0, 2) * 2.4e6;
+      bm.x += sh * Math.sin(G.t * 17.3) * Math.sin(G.t * 2.1);
+      bm.y += sh * 0.8 * Math.sin(G.t * 13.1 + 1);
+      bm.z += sh * 1.1 * Math.sin(G.t * 19.7 + 2) * Math.sin(G.t * 3.3);
+    } else if (V > 1) {
       const x = vb.x / V,
         y = vb.y / V,
         z = vb.z / V,
@@ -206,11 +428,15 @@ const S = {
       Tm += T;
       f.z -= T;
       my += T * e.x * 1;
+      if (bad) {
+        bm.y += T * (e.x - cg.x);
+        bm.x -= T * (e.y - cg.y);
+      }
     }
     const imb = my;
     S.T = Tm;
     f.applyQuaternion(S.q);
-    f.y -= MASS * GR;
+    f.y -= mass * GR;
     /* attitude */
     const bank = S.bank(),
       pit = S.pitch(),
@@ -224,7 +450,9 @@ const S = {
       if (Math.abs(S.ail) < 0.04) p = Math.abs(bank) < 0.42 ? clamp(-bank * 0.5, -0.14, 0.14) : 0;
       const g = Math.asin(clamp(S.vel.y / Math.max(V, 1), -1, 1));
       if (Math.abs(S.ele) > 0.04) {
-        q = S.ele * 0.36;
+        /* full stick pulls a little over five g; only with the boost burning can it be pulled hard enough to break */
+        const gm = 5.4 + 4.2 * ss(0.3, 0.9, S.bo || 0);
+        q = clamp(S.ele * 0.36, (-GR * gm * 0.62) / Math.max(V, 60), (GR * gm) / Math.max(V, 60));
         S.gHold = g;
       } else {
         S.gHold = clamp(S.gHold, -1.35, 1.35);
@@ -314,13 +542,25 @@ const S = {
     }
     const w = S.w,
       e = (S.gnd ? eff : Math.max(eff, 0.08)) * soft;
-    const qk = S.gta ? 2.3 : S.real && !S.gnd ? 0.72 : 1;
-    w.z += (-p - w.z) * (1 - Math.exp(-dt * 2.1 * qk * e * ctl));
-    w.x += (q - w.x) * (1 - Math.exp(-dt * 1.9 * qk * e * Math.max(cE, 0.1)));
-    w.y += (r - w.y) * (1 - Math.exp(-dt * (S.real && !S.gnd ? 0.75 : 1.7) * e * ctl));
-    w.y += (imb / I.y) * dt * (S.real ? 0.8 : S.assist && eff > 0.3 ? 0.25 : 1);
-    w.z += (mz / I.z) * dt * 0.9;
-    if (cE < 0.9) w.x -= (1 - cE) * 0.25 * eff * dt;
+    if (bad) {
+      cf.set(w.x * Iq.x, w.y * Iq.y, w.z * Iq.z);
+      rr.copy(w).cross(cf);
+      w.x += ((bm.x - rr.x) / Iq.x) * dt;
+      w.y += ((bm.y - rr.y) / Iq.y) * dt;
+      w.z += ((bm.z - rr.z) / Iq.z) * dt;
+      const l = w.length();
+      if (l > 4.2) w.multiplyScalar(4.2 / l);
+      loads(dt, V);
+      if (!S.alive) return;
+    } else {
+      const qk = S.gta ? 2.3 : S.real && !S.gnd ? 0.72 : 1;
+      w.z += (-p - w.z) * (1 - Math.exp(-dt * 2.1 * qk * e * ctl));
+      w.x += (q - w.x) * (1 - Math.exp(-dt * 1.9 * qk * e * Math.max(cE, 0.1)));
+      w.y += (r - w.y) * (1 - Math.exp(-dt * (S.real && !S.gnd ? 0.75 : 1.7) * e * ctl));
+      w.y += (imb / I.y) * dt * (S.real ? 0.8 : S.assist && eff > 0.3 ? 0.25 : 1);
+      w.z += (mz / I.z) * dt * 0.9;
+      if (cE < 0.9) w.x -= (1 - cE) * 0.25 * eff * dt;
+    }
     /* wheels */
     let load = 0;
     S.nose = !1;
@@ -349,12 +589,12 @@ const S = {
     const rw = Pl.onRunway(S.pos.x, S.pos.z);
     S.rw = rw;
     if (S.gnd && !was) ev('touch', -S.vel.y, bank, pit, rw);
-    S.vel.addScaledVector(f, dt / MASS);
+    S.vel.addScaledVector(f, dt / mass);
     if (S.gnd) {
       const l = Math.hypot(F.x, F.z) || 1,
         fx = F.x / l,
         fz = F.z / l,
-        gp = Math.min(1, load / (MASS * GR));
+        gp = Math.min(1, load / (mass * GR));
       let vf = S.vel.x * fx + S.vel.z * fz,
         vs = -S.vel.x * fz + S.vel.z * fx;
       vs -= clamp(vs * 5 * dt, -6.5 * gp * dt, 6.5 * gp * dt);
@@ -419,7 +659,7 @@ const S = {
     const n = Math.max(1, Math.ceil((S.V * dt) / 2.2));
     for (const c of CP) {
       const P = Jet.parts[c.k].userData;
-      if (!P.on) continue;
+      if (!P.on || (c.k[1] === 'o' && Math.abs(c.p.x) > S.cut[c.p.x < 0 ? 0 : 1])) continue;
       a1.copy(c.p);
       a1.y += c.p.x && Math.abs(c.p.x) > 4 ? S.fx * Math.pow((Math.abs(c.p.x) - 3.2) / 29, 2) : 0;
       a2.copy(a1).applyQuaternion(S.q);
@@ -480,9 +720,46 @@ const S = {
     ev('mark', pt, sm ? 9 : clamp(5 + E * 0.16, 6, 24), nr.clone());
     if (E > 9) {
       local(c, nr, E);
-      if (c.k.startsWith('fus') || (c.k.startsWith('wi') && !sm)) {
-        wreck(pt, nr.clone(), E, 'bld');
-        return !0;
+      const fus = c.k.startsWith('fus');
+      if (fus || c.k.startsWith('wi')) {
+        const gl = Math.max(vn, 0) / Math.max(sp, 1);
+        if (sm || gl < (fus ? 0.4 : 0.27)) {
+          if (!P.ht || G.t - P.ht > 0.1) {
+            P.ht = G.t;
+            P.hp -= (sm ? 0.1 + sp * 0.0009 : 0.09 + Math.max(vn, 0) * 0.0062) * (S.gta ? 0.75 : 1) * (fus ? 1 : 1.25);
+            Bd.poke(pt, S.vel, sp, sm ? 3.4 : 2.2, sm ? 1 : 0);
+            graze(pt, nr, v, sp, sm);
+            if (Math.random() < 0.3 && !fus && P.hp < 0.6) burn(c.p.x < 0 ? 0 : 1);
+          }
+          if (P.hp > 0) {
+            if (!sm) {
+              S.vel.addScaledVector(nr, Math.max(vn, 0) * 1.12 + 1);
+              S.pos.addScaledVector(nr, 0.5);
+            }
+            S.vel.multiplyScalar(sm ? 0.988 : 0.984);
+            S.w.y += clamp(-c.p.z / 40, -0.6, 0.6) * (nx * S.R.x + nz * S.R.z) * -0.12;
+            S.w.z += rn2() * 0.1;
+            S.shake = 1;
+            return !1;
+          }
+        }
+        if (fus) {
+          wreck(pt, nr.clone(), E, 'bld');
+          return !0;
+        }
+        /* the wall takes the wing, the rest goes on without it */
+        lose(c.k, pt, nr, v);
+        Bd.poke(pt, S.vel, sp, 4, 1);
+        S.w.y += (c.p.x > 0 ? -1 : 1) * Math.min(0.9, 0.2 + E * 0.004);
+        S.vel.multiplyScalar(0.88);
+        S.shake = 1.4;
+        return !1;
+      }
+      if (c.k[1] === 'o' && Math.abs(c.p.x) > 28 && (sm || E < 70)) {
+        /* only the tip caught it */ clip(c.p.x < 0 ? 0 : 1, sm || E < 40 ? 27.4 : 22.2, pt, nr);
+        S.w.y += clamp(c.p.x / 30, -1, 1) * -0.16;
+        S.shake = 1;
+        return !1;
       }
       P.hp = 0;
       lose(c.k, pt, nr, v);
@@ -498,6 +775,81 @@ const S = {
     ev('crunch', pt, 0.4);
     return !1;
   };
+  const rn2 = () => Math.random() - 0.5;
+  const graze = (p, n, v, sp, sm) => {
+    const u = v.clone().multiplyScalar(0.55).addScaledVector(n, 6);
+    Sh.skin(p, u, 14, 9, 0.7, { r: 3 });
+    Sh.bits('rib', p, u, 3, 9, { r: 2 });
+    Sh.bits('glass', p, u.clone().multiplyScalar(0.5), sm ? 8 : 26, 10, { r: 4, s: 0.3 });
+    Gt.burst('skin', p, u, 260, 11, { r: 3 });
+    Gt.burst('stone', p, u.clone().multiplyScalar(0.4), 420, 12, { r: 4, n });
+    for (let i = 0; i < 26; i++)
+      Fx.emit({
+        p: V3(p.x + rn2(), p.y + rn2(), p.z + rn2()),
+        v: V3(v.x * 0.7 + rn2() * 30, v.y * 0.6 + rn2() * 26, v.z * 0.7 + rn2() * 30).addScaledVector(n, 9),
+        s: 0.06,
+        type: 2,
+        life: 0.5 + Math.random() * 0.8,
+        a: 1.5,
+        c: [1, 0.72, 0.36],
+        drag: 0.6,
+        streak: 0.035,
+        bounce: 1,
+      });
+    ev('crunch', p, clamp(sp / 160, 0.5, 1.1));
+    Snd.at('tear', p, G.cam.position, 0.9, 0.8 + Math.random() * 0.4);
+  };
+  S.graze = graze;
+  /* fuel runs out of a torn wing and burns */
+  const burn = (i) => {
+    if (S.hot[i] || !on(i ? 'wiR' : 'wiL')) return;
+    S.hot[i] = 0.01;
+  };
+  S.ignite = burn;
+  /* the wing breaks off outside x: the rest stays on */
+  const clip = (i, x, pt, nr) => {
+    const k = i ? 'woR' : 'woL';
+    if (!on(k) || S.cut[i] <= x + 0.1) return;
+    if (x < 17) return lose(k, pt, nr, S.vel);
+    first();
+    S.cut[i] = x;
+    S.bad = 1;
+    Jet.U.uClip.value.setComponent(i, x);
+    S.clipFit();
+    bal();
+    Wr.shed(k, pt, { from: x, k: 12, n: nr, keep: 0.94 });
+    const w = V3((i ? 1 : -1) * (x + 2), 1, 13).applyQuaternion(S.q).add(S.pos);
+    ev('lost', i ? 'tipR' : 'tipL', w, !1);
+  };
+  S.clip = clip;
+  /* flaps, slats and lamps past the break go with it */
+  S.clipFit = () => {
+    for (const k of ['ail', 'flap', 'spoil', 'slat'])
+      for (const g of Jet.anim[k] || []) {
+        const u = g.userData;
+        if (u.x === undefined) continue;
+        const l = S.cut[u.k < 0 ? 0 : 1];
+        if (l < 31 && u.x > l - 3) {
+          g.visible = !1;
+          if (u.bay) u.bay.visible = !1;
+        }
+      }
+  };
+  /* the setting of the tail that held it level a moment ago, so that nothing jumps when the finer model takes over */
+  const first = () => {
+    if (S.bad || S.V < 20) return;
+    qi.copy(S.q).invert();
+    vb.copy(S.vel).applyQuaternion(qi);
+    const rho = 1.225 * Math.exp(-S.pos.y / 9000),
+      m = [0, 0.02].map((i) => {
+        S.it = i;
+        f.set(0, 0, 0);
+        bm.set(0, 0, 0);
+        surf(rho, S.be, S.flap, 0, 0, 0, f, bm);
+        return bm.x;
+      });
+    S.it = clamp((-m[0] / (m[1] - m[0] || 1)) * 0.02, -0.14, 0.14);
+  };
   const scrape = (c, x, gy, z, pen, v, dt, wet) => {
     /* ground or water */
     const P = Jet.parts[c.k].userData,
@@ -511,13 +863,13 @@ const S = {
       P.first = G.t;
       ev(wet ? 'splash' : 'crunch', pt, clamp(vn / 8 + h / 160, 0.15, 1.2));
     }
-    const lim = fus ? (wet ? 6.5 : 7.5) : eng ? (wet ? 2.5 : 3.2) : 4.5;
-    if ((vn > lim * (fus ? 1.7 : 1.3) && fus) || (fus && c.p.z < -30 && vn > 5 && S.pitch() < -0.16)) {
+    const lim = fus ? (wet ? 8 : 9.5) : eng ? (wet ? 3 : 4.2) : 5.5;
+    if ((vn > lim * (S.gta ? 2.1 : 1.7) && fus) || (fus && c.p.z < -30 && vn > 11 && S.pitch() < -0.16)) {
       local(c, up, vn + h * 0.1);
       wreck(pt, up.clone(), Math.hypot(vn, h * 0.4), wet ? 'sea' : 'gnd');
       return !0;
     }
-    P.hp -= dt * (h * 0.004 + vn * 0.03) * (wet ? 1.6 : 1) * (fus ? 0.16 : eng ? 1.4 : 0.8);
+    P.hp -= dt * (h * 0.004 + vn * 0.03) * (wet ? 1.6 : 1) * (fus ? 0.09 : eng ? 1.2 : 0.55);
     if (vn > lim) P.hp -= 0.6;
     if (!wet && h > 8) {
       S.scr = Math.max(S.scr, clamp(h / 60, 0.2, 1));
@@ -528,8 +880,8 @@ const S = {
     const k = wet ? 0.9e6 : 3.2e6,
       n = clamp(k * pen - (wet ? 3.4e5 : 4.4e5) * v.y, 0, 5e6);
     const mu = wet ? 0.34 + 0.012 * h : 0.38;
-    S.vel.y += (n / MASS) * dt;
-    const fr = Math.min((h / Math.max(dt, 1e-4)) * 0.02, (mu * n) / MASS + (wet ? h * h * 0.0007 : 0));
+    S.vel.y += (n / mass) * dt;
+    const fr = Math.min((h / Math.max(dt, 1e-4)) * 0.02, (mu * n) / mass + (wet ? h * h * 0.0007 : 0));
     if (h > 0.3) {
       S.vel.x -= (v.x / h) * fr * dt;
       S.vel.z -= (v.z / h) * fr * dt;
@@ -577,9 +929,10 @@ const S = {
     stL: [5.5, 0.6, 4],
     stR: [5.5, 0.6, 4],
   };
-  const lose = (k, pt, nr, v, fire = !0) => {
+  const lose = (k, pt, nr, v, fire = !0, own = 0) => {
     const p = Jet.parts[k];
-    if (!p.userData.on) return;
+    if (!p || !p.userData.on) return;
+    first();
     for (const [a, b] of [
       ['wiL', 'woL'],
       ['wiR', 'woR'],
@@ -593,38 +946,87 @@ const S = {
     ])
       if (k === a) lose(b, pt, nr, v, !1);
     p.userData.on = !1;
-    const c = p.userData.c;
-    const w = c.clone().applyQuaternion(S.q).add(S.pos),
-      vel = S.w.clone().cross(c).applyQuaternion(S.q).add(S.vel);
+    p.visible = !1;
+    const w = p.userData.c.clone().applyQuaternion(S.q).add(S.pos);
     const e = Jet.eng.find((q) => q.p === p);
     if (e) {
       e.on = !1;
       e.fire = 0;
+    } else S.bad = 1;
+    bal();
+    if (S.alive) {
+      /* it goes as the plates, flaps and ribs it is made of, torn from the break outwards */
+      const n = Wr.shed(k, pt, { k: own ? 9 : 13, n: nr, keep: 0.95, fire: fire && k[0] !== 's' ? 0.2 : 0 });
+      if (k[0] === 'w') {
+        const i = k[2] === 'L' ? 0 : 1;
+        if (k[1] === 'o') burn(i);
+        S.hw[i] = Math.min(S.hw[i], 0.85);
+        /* the blow goes through the whole aircraft, and what is left is never even */
+        S.w.z += (i ? 1 : -1) * -0.2;
+        S.w.y += (i ? 1 : -1) * -0.05;
+        S.w.x += rn2() * 0.1;
+        S.rb += rn2() * 0.035;
+        S.yb = clamp(S.yb + rn2() * 0.9, -0.7, 0.7);
+        S.it += 0.014;
+      } else if (k === 'fin') {
+        S.w.y += (Math.random() < 0.5 ? -1 : 1) * (0.07 + Math.random() * 0.08);
+        S.w.z += rn2() * 0.2;
+      } else if (k[0] === 's') {
+        S.w.x -= 0.05 + Math.random() * 0.06;
+        S.w.z += rn2() * 0.16;
+      }
+      void n;
+      stump();
     }
-    G.scene.attach(p); /* re-centre on the part's own middle */
-    const h = new THREE.Group();
-    h.position.copy(w);
-    h.quaternion.copy(S.q);
-    G.scene.add(h);
-    h.attach(p);
-    const x = EXT[k];
-    const r = () => Math.random() - 0.5;
-    vel.addScaledVector(nr, 2 + Math.random() * 7).add(V3(r() * 9, Math.random() * 7, r() * 9));
-    S.bodies.push({
-      h,
-      k,
-      x,
-      v: vel,
-      q: h.quaternion,
-      p: h.position,
-      w: V3(r() * 2.6, r() * 2, r() * 2.6),
-      m: x[0] * x[1] * x[2],
-      fire: fire ? (k[0] === 'e' || k[0] === 'w' ? 18 + Math.random() * 16 : k === 'fusM' ? 45 : 8) : 0,
-      t: 0,
-      rest: 0,
-    });
-    p.userData.tears?.forEach((t) => (t.visible = !0));
     ev('lost', k, w, fire);
+  };
+  /* the open end that stays behind */
+  const stump = () => {
+    for (const q in Jet.stumps || {}) {
+      const g = Jet.stumps[q],
+        i = q[1] === 'L' ? 0 : 1,
+        wi = on(i ? 'wiR' : 'wiL'),
+        wo = on(i ? 'woR' : 'woL');
+      g.visible = q[0] === 'o' ? wi && !wo : !wi;
+    }
+  };
+  S.stump = stump;
+  /* what is missing, to be kept with a moment that can be played again */
+  S.loss = () => ({
+    off: Object.keys(Jet.parts).filter((k) => !on(k)),
+    cut: S.cut.slice(),
+    hw: S.hw.slice(),
+    hot: S.hot.slice(),
+    it: S.it,
+    rb: S.rb,
+    yb: S.yb,
+    bad: S.bad,
+    fail: S.fail,
+    fu: typeof Fu === 'undefined' ? null : Fu.keep(),
+  });
+  S.unloss = (o) => {
+    if (!o) return;
+    S.cut = o.cut.slice();
+    S.hw = o.hw.slice();
+    S.hot = o.hot.slice();
+    S.it = o.it;
+    S.rb = o.rb;
+    S.yb = o.yb;
+    S.bad = o.bad;
+    S.fail = o.fail;
+    for (const k of o.off) {
+      Jet.parts[k].userData.on = !1;
+      Jet.parts[k].visible = !1;
+    }
+    for (const b of Wr.B) {
+      const k = Wr.PART[b.k];
+      if (b.fg && k && (!on(k) || (k[1] === 'o' && Math.abs(b.c.x) > S.cut[b.c.x < 0 ? 0 : 1]))) b.fg.on = 2;
+    }
+    Jet.U.uClip.value.set(S.cut[0], S.cut[1]);
+    S.clipFit();
+    bal();
+    stump();
+    if (o.fu) Fu.set(o.fu);
   };
   S.lose = lose;
   const wreck = (pt, nr, E, why) => {
@@ -644,6 +1046,7 @@ const S = {
       g: Math.round(clamp((S.V * S.V) / (2 * 9.81 * (why === 'sea' ? 9 : 6)), 6, 400)),
     };
     S.shake = 1.6;
+    if (why === 'air') Wr.air = !0;
     Wr.start();
     ev('wreck', pt, nr, E, why);
   };

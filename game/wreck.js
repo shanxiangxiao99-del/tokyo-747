@@ -6,7 +6,11 @@ const Wr = { on: !1, B: [], J: [], U: { uWT: { value: 0 }, uCut: { value: new TH
     rn = () => Math.random() - 0.5,
     H = 1 / 900;
   /* ---------- shader patch: folding, flattening, ragged holes, bare structure on the inside ---------- */
-  const VS = `#ifdef DUM
+  const VS = `#ifdef FRG
+/* which piece a corner belongs to, how the torn edge is bent (w: 1 on the edge), where every piece has got to */
+attribute float aF;attribute vec4 aJ;uniform mat4 uB[NPC];varying float vEd;
+#endif
+#ifdef DUM
 attribute vec4 aP;uniform vec4 uDm;
 #endif
 uniform vec4 uC0,uC1,uK0,uK1;varying vec3 vRt;varying float vFold;
@@ -30,7 +34,10 @@ void wreck(inout vec3 p){
    p.xy+=d*(tr*.5+.18+.5*(wn(vec2(th*4.,f*1.7+uC0.w))-.5))*z*min(1.,r*.6);s=m-R*(m-s);t=uC0.z>0.?s:1.-s;p.z=uC0.x+t*uC0.y+(wn(vec2(th*3.,uC0.w+f))-.5)*.5*z;vFold=max(vFold,z);}}
 }
 `;
-  const FS = `uniform vec4 uCut;varying vec3 vRt;varying float vFold;uniform vec4 uC0,uC1,uC2,uK0,uK1;
+  const FS = `#ifdef FRG
+varying float vEd;
+#endif
+uniform vec4 uCut;varying vec3 vRt;varying float vFold;uniform vec4 uC0,uC1,uC2,uK0,uK1;
 #ifdef SKIN
 varying vec3 vE;
 #endif
@@ -41,13 +48,14 @@ float crk(float d,float ph,vec4 k){if(k.x<=0.)return 9.;float a=abs(fract(ph-k.y
 vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);return normalize(abs(det)*N-sign(det)*(dFdx(h)*r1+dFdy(h)*r2));}
 `;
   /* uC2: tear level, burn, wing(1) or hull(0) */
-  const patch = (m, b, skin, dum) => {
+  const patch = (Wr.patch = (m, b, skin, dum, frg) => {
     const c = m.clone();
     c.side = THREE.DoubleSide;
     const old = m.onBeforeCompile,
       k = m.customProgramCacheKey?.() || '';
     c.onBeforeCompile = (s, r) => {
       old?.call(m, s, r);
+      if (s.uniforms.uClip) s.uniforms.uClip = { value: new THREE.Vector2(99, 99) };
       s.uniforms.uCut = Wr.U.uCut;
       s.uniforms.uDm = b.u.uDm;
       s.uniforms.uC0 = b.u.uC0;
@@ -55,8 +63,18 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       s.uniforms.uC2 = b.u.uC2;
       s.uniforms.uK0 = b.u.uK0;
       s.uniforms.uK1 = b.u.uK1;
+      if (frg) s.uniforms.uB = b.u.uB;
       s.vertexShader =
-        VS + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwreck(transformed);');
+        VS +
+        s.vertexShader
+          .replace(
+            '#include <beginnormal_vertex>',
+            '#include <beginnormal_vertex>\n#ifdef FRG\nobjectNormal=mat3(uB[int(aF+.5)])*objectNormal;\n#endif',
+          )
+          .replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\nwreck(transformed);\n#ifdef FRG\nvEd=aJ.w;transformed=(uB[int(aF+.5)]*vec4(transformed+aJ.xyz,1.)).xyz;\n#endif',
+          );
       s.fragmentShader =
         FS +
         s.fragmentShader
@@ -76,14 +94,18 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
      if(!gl_FrontFacing){float fr=smoothstep(.46,.5,abs(fract(g.y/.52)-.5)),st=smoothstep(.44,.5,abs(fract(g.x/.24)-.5));vec3 pr=mix(vec3(.24,.27,.12),vec3(.33,.35,.18),fn2(g*2.));pr=mix(pr,vec3(.12,.14,.06),max(fr,st*.7));pr=mix(pr,vec3(.55,.5,.38),step(.62,fn2(g*.55+4.))*(1.-uC2.z)*.8);diffuseColor.rgb=pr;}
      diffuseColor.rgb*=1.-.93*clamp(br,0.,1.);}`
         : `diffuseColor.rgb*=1.-.9*clamp(uC2.y*.9,0.,1.);`
-    }`,
+    }
+#ifdef FRG
+    {float e=smoothstep(.55,.97,vEd+(fn2(vRt.xz*5.+vRt.y*3.)-.5)*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.51,.52)*(.5+.6*fn2(vRt.xz*9.)),e*.85);}
+#endif`,
           );
     };
     if (skin) c.defines = { ...c.defines, SKIN: 1 };
     if (dum) c.defines = { ...c.defines, DUM: 1 };
-    c.customProgramCacheKey = () => k + 'w' + (skin ? 1 : dum ? 2 : 0);
+    if (frg) c.defines = { ...c.defines, FRG: 1, NPC: frg };
+    c.customProgramCacheKey = () => k + 'w' + (skin ? 1 : dum ? 2 : 0) + (frg ? 'f' : '');
     return c;
-  };
+  });
   /* ---------- geometry ---------- */
   let N = 96,
     CUT = [
@@ -952,6 +974,39 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     tR0: 'stR',
     tR1: 'stR',
   };
+  Wr.PART = PART;
+  /* one body takes over from the flying aircraft; returns whether that part was still on */
+  const place1 = (b, ww) => {
+    b.q.copy(S.q);
+    t0.copy(b.c).applyQuaternion(S.q);
+    b.p.copy(S.pos).add(t0);
+    b.v.copy(ww).cross(t0).add(S.vel);
+    b.w.copy(ww);
+    b.cr = b.fl = 0;
+    b.pul = !1;
+    b.rest = 0;
+    b.burn = 0;
+    b.fire = 0;
+    b.wet = !1;
+    b.tear = 0;
+    b.u.uC0.value.z = 0;
+    b.u.uC1.value.set(0, -1, 99, 0);
+    b.u.uC2.value.x = b.u.uC2.value.y = b.u.uC2.value.w = 0;
+    b.u.uK0.value.set(0, 0, 0, 0);
+    b.u.uK1.value.set(0, 0, 0, 0);
+  };
+  /* parts torn off in flight: they burst into their own pieces while the rest flies on. from: only what lies outside this distance from the middle */
+  Wr.shed = (k, at, o = {}) => {
+    const ww = S.w.clone().applyQuaternion(S.q);
+    let n = 0;
+    for (const b of Wr.B) {
+      if (PART[b.k] !== k || !b.fg || b.fg.on) continue;
+      if (o.from && Math.abs(b.c.x) < o.from) continue;
+      place1(b, ww);
+      n += Fg.burst(b, { at, ...o });
+    }
+    return n;
+  };
   const VT = { f: 115, w: 62, e: 130, t: 48, g: 95 };
   Wr.start = () => {
     Wr.on = !0;
@@ -966,6 +1021,11 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     M4.copy(Jet.root.matrixWorld).invert();
     const ww = S.w.clone().applyQuaternion(S.q);
     for (const b of Wr.B) {
+      if (b.fg?.on) {
+        /* torn off before, already in pieces */ b.on = !1;
+        b.g.visible = !1;
+        continue;
+      }
       const k = PART[b.k];
       b.on = k ? Jet.parts[k].userData.on : b.gear === undefined || S.gear > 0.4;
       b.g.visible = b.on;
@@ -981,6 +1041,9 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       b.fire = 0;
       b.wet = !1;
       b.hot = 0;
+      b.op = 0;
+      b.hit = undefined;
+      b.lit = b.src = b.lt = 0;
       b.fuel0 = b.fuel;
       b.leak = 0;
       b.a = V3();
@@ -1003,7 +1066,8 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     for (const b of Wr.B) {
       b.u.uC0.value.w = b.i * 3.7 + 1 + (vr ? Math.random() * 40 : 0);
       b.ig = vr && Math.random() < 0.3 ? 0.5 + Math.random() * 2.6 : 0.05 + Math.random() * 0.12;
-      if (vr) b.fuel0 = b.fuel * (0.35 + Math.random() * 0.9);
+      /* the fuller the tanks, the bigger the fire */ if (vr)
+        b.fuel0 = b.fuel * (0.35 + Math.random() * 0.9) * clamp(0.25 + Fu.level() * 1.2, 0.12, 1.4);
     }
     Wr.J.forEach((j, i) => {
       j.F0 ??= j.F;
@@ -1039,7 +1103,8 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
   };
   Wr.stop = () => {
     Wr.on = !1;
-    Wr.sled = !1;
+    Wr.sled = Wr.air = !1;
+    Fg.reset();
     Wr.group.visible = !1;
     for (const b of Wr.B) b.g.visible = !1;
   };
@@ -1060,9 +1125,10 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     let m = 0;
     o.set(0, 0, 0);
     for (const b of Wr.B)
-      if (b.on && b.hull) {
-        o.addScaledVector(b.p, b.m);
-        m += b.m;
+      if (b.hull && (b.on || (b.shat && !Wr.air))) {
+        const k = b.on ? b.m : b.m * 0.35;
+        o.addScaledVector(b.p, k);
+        m += k;
       }
     return m ? o.divideScalar(m) : o.copy(S.pos);
   };
@@ -1091,6 +1157,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     const p = t0.clone(),
       v = a.v.clone().add(b.v).multiplyScalar(0.5);
     if (j.cut) {
+      a.op = b.op = 1;
       a.tat[1].visible = b.tat[0].visible = !0;
       a.u.uK1.value.x = b.u.uK0.value.x = 0;
       a.tear = Math.max(a.tear, 0.05);
@@ -1300,6 +1367,10 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     if (tl > 0.05) push(b, rb, im.copy(t3).multiplyScalar(-Math.min((0.46 + hitR.sd) * jn, kk * 0.8 * tl) / tl), 1);
     if (tl > 6) Wr.ev('grind', P, dv, b, tl, n);
     if (-vn > 6) Wr.ev('bang', P, dv, b, -vn, n);
+    if (!b.hull && b.gear === undefined && -vn > (eng ? 34 : 21)) {
+      Wr.shatter(b, P, n, dv);
+      return;
+    }
     if (pen > 0.4) {
       b.p.addScaledVector(n, Math.min(pen * 0.12, 0.3));
     }
@@ -1320,6 +1391,26 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       .add(V3(rn() * s * 0.16, Math.random() * s * 0.12, rn() * s * 0.16));
     b.w.set(rn() * 3, rn() * 2, rn() * 3);
     if (b.fuel0 > 0) spill(b, p, v);
+    apart(b, p, n, v, ins);
+  };
+  /* nothing is left that could hold it together: it flies off as the plates and frames it was made of */
+  const apart = (b, p, n, v, ins) => {
+    if (!b.fg || b.fg.on) return;
+    const s = v.length(),
+      vn = v.dot(n);
+    if (!ins) b.v.copy(v).addScaledVector(n, -vn * 1.12).multiplyScalar(0.62);
+    if (b.fuel0 > 0) {
+      b.ig = 0;
+      Wr.ev('fuel', p.clone(), b.v.clone(), b, 1);
+    }
+    Fg.burst(b, { at: p, k: clamp(4 + s * 0.13, 5, 24), n: ins ? null : n, fire: b.lit ? 0.45 : 0.1 });
+    Gt.burst('skin', p, b.v, 420, 7 + s * 0.12, { r: b.hull ? 5 : 3, n: ins ? null : n });
+    Gt.burst(b.hull ? 'fluff' : 'dark', p, b.v, b.hull ? 260 : 120, 6 + s * 0.08, { r: 4 });
+  };
+  Wr.shatter = (b, p, n, v) => {
+    if (!b.on || !b.fg || b.fg.on) return;
+    for (const j of Wr.J) if (j.on && (j.a === b || j.b === b)) snap(j);
+    apart(b, p.clone(), n.clone(), v.clone(), !1);
   };
   /* mass of everything still joined to a body */
   let asT = -1;
@@ -1352,6 +1443,53 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     }
     return Wr.am[b.as] || b.m;
   };
+  /* ---------- the air: every surface carries its own lift and drag, barrels only drag. Whatever is stronger than a joint breaks it ---------- */
+  const vl = V3(),
+    fo = V3(),
+    AREA = {
+      wL0: 92,
+      wL1: 74,
+      wL2: 45,
+      wL3: 32,
+      wL4: 21,
+      finL: 46,
+      finU: 28,
+      tL0: 38,
+      tL1: 17,
+    };
+  const wind = (b, h) => {
+    vl.copy(b.v).applyQuaternion(qm.copy(b.q).invert());
+    const rho = 0.6125 * Math.exp(-Math.max(0, b.p.y) / 9000),
+      V = vl.length();
+    if (V < 2) return;
+    if (b.wing) {
+      const A = AREA[b.k.replace('R', 'L')] || 20,
+        fin = b.k[0] === 'f',
+        up = fin ? vl.x : vl.y,
+        a = Math.atan2(-up, -vl.z) + (b.wi !== undefined ? 0.045 : 0),
+        q = rho * (up * up + vl.z * vl.z) * A,
+        t = ss(0.24, 0.4, Math.abs(a)),
+        cl = mix(4.7 * a, 1.05 * Math.sin(2 * a), t),
+        cd = 0.02 + mix(0.05 * cl * cl, 1.7 * Math.sin(a) ** 2, t),
+        l = Math.hypot(up, vl.z) || 1,
+        y = (cl * -vl.z - cd * up) / l,
+        z = (cl * up - cd * vl.z) / l;
+      fo.set(fin ? y * q : -vl.x * Math.abs(vl.x) * rho * 3, fin ? -vl.y * Math.abs(vl.y) * rho * 3 : y * q, z * q);
+      /* the lift acts ahead of the middle of a torn-off wing: it goes head over heels */
+      t0.set(0, 0, -b.x[2] * 0.42).cross(fo).applyQuaternion(b.q);
+      b.w.addScaledVector(t0, b.ii * h);
+    } else if (b.hull) {
+      const c = Math.hypot(vl.x, vl.y),
+        k = -rho * 0.95 * b.x[0] * 2 * b.L * c;
+      fo.set(vl.x * k, vl.y * k, -vl.z * Math.abs(vl.z) * rho * (b.op ? 24 : 1.6));
+    } else fo.copy(vl).multiplyScalar(-rho * V * (b.k[0] === 'e' ? 3.4 : 2.2));
+    const m = fo.length(),
+      mx = (b.m * V * 0.4) / h;
+    if (m > mx) fo.multiplyScalar(mx / m);
+    fo.applyQuaternion(b.q);
+    b.v.addScaledVector(fo, b.im * h);
+    b.w.multiplyScalar(1 - h * 0.12);
+  };
   /* ---------- step ---------- */
   Wr.ev = () => {};
   const sub = (h) => {
@@ -1359,6 +1497,10 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     for (const b of Wr.B) {
       if (!b.on || b.rest > 1.4) continue;
       b.v.y -= 9.81 * h;
+      if (Wr.air && b.hit === undefined) {
+        wind(b, h);
+        continue;
+      }
       const s = b.v.length(),
         vt = VT[b.k[0]] || 80;
       b.v.multiplyScalar(1 - Math.min(0.2, ((9.81 * s) / (vt * vt)) * h));
@@ -1484,6 +1626,10 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       e += 0.5 * b.m * s;
       if (s < 0.6 && b.w.lengthSq() < 0.08 && Wr.t > 1.5) b.rest += dt;
       else if (b.rest < 1.4) b.rest = 0;
+      if (b.wing && b.tear > 0.47 && s > 500) {
+        Wr.shatter(b, t0.copy(b.p), t1.copy(b.v).normalize().negate(), b.v);
+        continue;
+      }
       if (b.leak > 0) {
         b.leak += dt;
         if (b.leak < 2.2) Wr.ev('fuel', b.p, b.v, b, dt);
