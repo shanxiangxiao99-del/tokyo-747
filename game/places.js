@@ -15,7 +15,7 @@ const Pl = { trains: [], lights: [], ships: [] };
       0,
     ]); /* these move: the aircraft's, then boats, helicopters and airliners (live.js) */
   const LT = (x, y, z, c, i, size, kind = 0, ph = 0) =>
-    Pl.lights.push([x, y, z, c, i, size, kind, ph]); /* kind 0 steady 1 slow red blink 2 strobe 3 papi 4 rabbit */
+    Pl.lights.push([x, y, z, c, i, size, kind, ph]); /* kind 0 steady 1 slow red blink 2 strobe 3 papi 4 rabbit, 5 to 8 with a direction (lax.js) */
   Pl.TOWER = at(139.7454, 35.6586);
   Pl.TREE = at(139.8107, 35.7101);
   Pl.RB = [at(139.7583, 35.6377), at(139.769, 35.6353)];
@@ -1268,7 +1268,9 @@ const Pl = { trains: [], lights: [], ships: [] };
     if(k>.5&&k<1.5)i*=mix(.12,1.,smoothstep(-.2,.5,sin(uT*2.1+aQ.w*6.283)))*smoothstep(.3,.75,uNt);
     else if(k>1.5&&k<2.5)i*=step(.94,fract(uT*.7+aQ.w));
     else if(k>2.5&&k<3.5){float a=atan(uCam.y-position.y,length(uCam.xz-position.xz))*57.29578;c=a>aQ.w?vec3(1.):vec3(1.,.04,.02);}
-    else if(k>3.5){float f=fract(uT*2.+aQ.w);i*=smoothstep(.9,1.,f);}
+    else if(k>3.5&&k<4.5){float f=fract(uT*2.+aQ.w);i*=smoothstep(.9,1.,f);}
+    /* lamps with a direction: another colour from behind, or none */
+    else if(k>4.5){float f=dot(normalize(uCam.xz-position.xz),vec2(cos(aQ.w),sin(aQ.w)));if(k>7.5)i*=smoothstep(-.02,.2,f);else if(f<0.)c=k<5.5?vec3(1.,.03,.015):k<6.5?vec3(1.,.87,.62):vec3(1.);}
     vec2 uv=gl_Position.xy/gl_Position.w*.5+.5;float z=texture2D(tD,uv).r;float lz=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));float vis=lz>-v.z-max(2.,d*.004)-min(90.,d*d/uPx*3./max(abs(uCam.y-position.y),4.))*step(position.y,9.)?1.:0.;
     float s=aQ.y*uPx/d*2.4;float day=mix(.35,1.,smoothstep(0.,.6,uNt));float e=1.;if(s<1.7){e=s*s/2.89;s=1.7;}e=max(e,.012*smoothstep(26000.,2000.,d));vec3 T=exp(-d*4.4e-6*uHaze*exp(-max(uCam.y,0.)/2400.)*vec3(1.,1.2,1.6));
     vC=c*i*e*T*day*vis*.9;gl_PointSize=min(s,90.);if(vis<.5||v.z>0.||dot(vC,vec3(1.))<1e-4)gl_Position=vec4(2.,2.,2.,1.);}`,

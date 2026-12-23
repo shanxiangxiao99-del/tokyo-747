@@ -598,6 +598,7 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
     CB = -3060,
     NA = 234,
     NB = 178;
+  let CELL = [];
   const table = () => {
     const at = (Ax.tAt = atlas());
     for (const t of text) {
@@ -652,6 +653,7 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
           }
       }
     });
+    CELL = cell;
     const n = cell.reduce((s, c) => s + c.length, 0),
       TW = 1536,
       TH = Math.ceil((n * 3) / TW),
@@ -3695,6 +3697,154 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     spread();
     for (const p of TR) if (p.on) set(p, 0);
   };
+  /* ================= lights of the field ================= */
+  /* Kinds of places.js: 0 steady, 1 blink, 2 strobe, 3 glide path, 4 rabbit; with a direction (an angle in the world, ph):
+     5 this colour seen from there, red from behind; 6 and warm white from behind; 7 and white from behind; 8 seen from there only */
+  const paved = (a, b) => {
+    /* metres outside of all taxiways and aprons, negative on them */
+    const u = Math.floor((a - CA) / CL),
+      v = Math.floor((b - CB) / CL);
+    let m = 99;
+    if (u < 0 || v < 0 || u >= NA || v >= NB) return m;
+    for (const i of CELL[v * NA + u]) {
+      const [x, z, da, db, L, hw, kk, sr] = Q[i],
+        ar = kk > 49,
+        k = ar ? kk - 50 : kk;
+      if (k !== K.tx && k !== K.ap) continue;
+      const p = a - x,
+        q = b - z;
+      let s, t;
+      if (ar) {
+        const l = Math.hypot(p, q),
+          R = Math.abs(sr);
+        s = R * Math.atan2(da * q - db * p, da * p + db * q);
+        s = Math.abs(s) - L / 2;
+        t = Math.abs(l - R) - hw;
+      } else {
+        s = p * da + q * db;
+        s = Math.max(-s, s - L);
+        t = Math.abs(-p * db + q * da) - hw;
+      }
+      m = Math.min(m, s > 0 && t > 0 ? Math.hypot(s, t) : Math.max(s, t));
+    }
+    return m;
+  };
+  const lights = (LT) => {
+    const warm = '#fff0cf',
+      onRw = (x, z, e) => {
+        for (const r of Pl.RW) {
+          const dx = x - r.cx,
+            dz = z - r.cz;
+          if (Math.abs(dx * r.ux + dz * r.uz) < r.L / 2 + 4 && Math.abs(-dx * r.uz + dz * r.ux) < r.W / 2 + e) return !0;
+        }
+        return !1;
+      };
+    let n = 0;
+    Pl.RW.forEach((r, j) => {
+      const L = r.L,
+        long = j < 2,
+        fw2 = Math.atan2(r.uz, r.ux),
+        bk = Math.atan2(-r.uz, -r.ux),
+        lo = (s, t, c, i, z, k = 0, ph = 0, y = 0.4) => {
+          LT(r.a[0] + r.ux * s - r.uz * t, GY + y, r.a[1] + r.uz * s + r.ux * t, c, i, z, k, ph);
+          n++;
+        };
+      /* edges: the last 600 m are yellow for whoever runs towards them */
+      for (let s = 0; s <= L; s += 60)
+        for (const t of [-31.5, 31.5])
+          if (s > L - 600) lo(s, t, '#ffbe3c', 3.4, 0.42, 6, bk);
+          else if (s < 600) lo(s, t, '#ffbe3c', 3.4, 0.42, 6, fw2);
+          else lo(s, t, warm, 3.4, 0.42);
+      /* centre line: white, red and white, red */
+      for (let s = 15, i = 0; s < L; s += long ? 15 : 30, i++) {
+        const f = L - s,
+          red = (d) => d < 300 || (d < 900 && i % 2);
+        if (f < 900) lo(s, 0.6, red(f) ? '#ff3020' : '#ffffff', 1.8, 0.3, 7, bk, 0.12);
+        else if (s < 900) lo(s, 0.6, red(s) ? '#ff3020' : '#ffffff', 1.8, 0.3, 7, fw2, 0.12);
+        else lo(s, 0.6, '#ffffff', 1.8, 0.3, 0, 0, 0.12);
+      }
+      for (const e of [0, 1]) {
+        const out = e ? fw2 : bk, /* the way to an aircraft on its approach */
+          S2 = (v) => (e ? L + v : -v);
+        for (let t = -30; t <= 30; t += 3) lo(S2(2.5), t, '#30ff80', 3.4, 0.42, 5, out);
+        for (const q of [-1, 1]) for (let i = 0; i < 5; i++) lo(S2(2.5), q * (33.5 + i * 3), '#30ff80', 3.4, 0.42, 8, out);
+        /* touchdown zone */
+        if (long) for (let i = 1; i <= 30; i++) for (const t of [-11.6, -10.1, -8.6, 8.6, 10.1, 11.6]) lo(S2(-i * 30), t, '#ffffff', 2, 0.3, 8, out, 0.12);
+        const N = Ax.appr(r, e);
+        for (let k = 1; k <= N; k++) {
+          const s = S2(k * 30),
+            y = k < 4 ? 0.25 : 1.35;
+          for (const t of [-1.8, -0.9, 0, 0.9, 1.8]) lo(s, t, '#ffffff', 4, 0.5, 8, out, y);
+          if (k === 10) for (let t = 4.5; t <= 15; t += 1.5) for (const q of [-1, 1]) lo(s, t * q, '#ffffff', 4, 0.5, 8, out, y);
+          if (k >= 10) lo(s, 0, '#ffffff', 30, 0.75, 4, k / N, y + 0.3);
+          if (k < 10 && long) for (const q of [-1, 1]) for (const t of [8.2, 9.7, 11.2]) lo(s, t * q, '#ff3a28', 3, 0.45, 8, out, y);
+          if (k < 10) for (const q of [-1, 1]) if (k === 5) for (const t of [5, 6.2, 12.6]) lo(s, t * q, '#ffffff', 3.4, 0.45, 8, out, y);
+        }
+        for (let k = 0; k < 4; k++) lo(e ? L - 410 : 410, (e ? 1 : -1) * (46 + k * 9), '#ffffff', 18, 0.8, 3, [2.5, 2.83, 3.17, 3.5][3 - k], 0.9);
+      }
+    });
+    /* taxiways: green along the middle, closer in bends; blue at the edges */
+    const at = (a, b, y, c, i, z, k = 0, ph = 0) => {
+      const p = W(a, b);
+      LT(p[0], GY + y, p[1], c, i, z, k, ph);
+      n++;
+    };
+    for (const q of Q) {
+      const kk = q[6],
+        ar = kk > 49,
+        k = ar ? kk - 50 : kk;
+      if (k !== K.tx) continue;
+      const L = q[4],
+        R = Math.abs(q[7]),
+        m0 = Math.atan2(q[3], q[2]),
+        pos = (s, t) => {
+          if (ar) {
+            const g = m0 + (s - L / 2) / R;
+            return [q[0] + Math.cos(g) * (R + t), q[1] + Math.sin(g) * (R + t)];
+          }
+          return [q[0] + q[2] * s - q[3] * t, q[1] + q[3] * s + q[2] * t];
+        },
+        st = ar && R < 400 ? 12 : 30,
+        lead = q[8] > 0;
+      let i = 0;
+      for (let s = st / 2; s < L; s += st, i++) {
+        const p = pos(s, 0.5),
+          w = W(...p);
+        if (onRw(w[0], w[1], 2) && !lead) continue;
+        at(p[0], p[1], 0.12, lead && i % 2 ? '#ffd23c' : '#28e878', 1.7, 0.27);
+      }
+      const e = ar ? (R < 400 ? 14 : 30) : 58;
+      for (let s = e / 2; s < L; s += e)
+        for (const t of [-(q[5] + 1.3), q[5] + 1.3]) {
+          const p = pos(s, t),
+            w = W(...p);
+          if (paved(p[0], p[1]) > 0.7 && !onRw(w[0], w[1], 9)) at(p[0], p[1], 0.4, '#3a62ff', 2.2, 0.32);
+        }
+    }
+    for (const q of Q) {
+      if (q[6] !== K.ap) continue;
+      for (const [a0, b0, a1, b1] of [
+        [q[0], q[1] - q[5] - 1.3, q[0] + q[4], q[1] - q[5] - 1.3],
+        [q[0], q[1] + q[5] + 1.3, q[0] + q[4], q[1] + q[5] + 1.3],
+        [q[0] - 1.3, q[1] - q[5], q[0] - 1.3, q[1] + q[5]],
+        [q[0] + q[4] + 1.3, q[1] - q[5], q[0] + q[4] + 1.3, q[1] + q[5]],
+      ]) {
+        const l = Math.hypot(a1 - a0, b1 - b0);
+        for (let s = 20; s < l; s += 58) {
+          const a = mix(a0, a1, s / l),
+            b = mix(b0, b1, s / l);
+          if (paved(a, b) > 0.7 && !(Math.abs(b) < 215 && a > 200 && a < 1600)) at(a, b, 0.4, '#3a62ff', 2.2, 0.32);
+        }
+      }
+    }
+    /* holding points: a red bar in the pavement, yellow lamps winking on both sides */
+    for (const h of HOLDS) {
+      for (let t = -13.5; t <= 13.5; t += 3) at(h.a - h.da - h.db * t, h.b - h.db + h.da * t, 0.12, '#ff2a18', 2.2, 0.3);
+      for (const v of [-1, 1])
+        for (const u of [0, 0.5]) at(h.a - h.db * v * (HW + 9 + u * 1.2), h.b + h.da * v * (HW + 9 + u * 1.2), 0.9, '#ffc02a', 9, 0.6, 1, u);
+    }
+    Ax.stat.lights = n;
+  };
   /* ================= everything, once the city stands: LT adds a point of light ================= */
   Pl.stands = [];
   Ax.build = (LT) => {
@@ -3730,5 +3880,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     traffic();
     Ax.reset();
     tick('apron');
+    lights(LT);
+    tick('lights');
   };
 }
