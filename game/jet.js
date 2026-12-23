@@ -1,5 +1,9 @@
 /* The 747: lofted airframe split into parts that can bend, burn and come off, plus a glass cockpit. */
-const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uClip: { value: new THREE.Vector2(33, 33) } } };
+const Jet = {
+  parts: {},
+  anim: {},
+  U: { uFx: { value: 0 }, uFa: { value: 0 }, uClip: { value: new THREE.Vector2(33, 33) } },
+};
 {
   const cub = (T, x) => {
     let i = 0;
@@ -234,23 +238,6 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
         g.stroke();
       }
     }
-    g.strokeStyle = 'rgba(60,70,78,.17)';
-    g.lineWidth = Math.max(1, px * 0.012);
-    for (let s = 3; s < LEN; s += 2.54) {
-      g.beginPath();
-      g.moveTo(X(s), 0);
-      g.lineTo(X(s), H);
-      g.stroke();
-    }
-    for (const y of [2.6, 1.25, -0.6, -2.4])
-      for (const sd of [1, -1]) {
-        g.beginPath();
-        for (let s = 5; s < 62; s += 0.6) {
-          const yy = Math.min(y, cub(TM, s) - 0.1);
-          if (yy > cub(TB, s) + 0.1) g.lineTo(X(s), Y(s, yy, sd));
-        }
-        g.stroke();
-      }
     const R = RNG(6);
     for (let i = 0; i < 900; i++) {
       const s = 8 + R() * 56,
@@ -444,20 +431,6 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
       g.fillStyle = `rgba(${R() < 0.5 ? '70,78,84' : '215,220,224'},${R() * 0.09})`;
       g.fillRect(R() * 2048, R() * 1024, 40 + R() * 300, 10 + R() * 120);
     }
-    g.strokeStyle = 'rgba(50,58,64,.35)';
-    g.lineWidth = 2;
-    for (let x = 0; x < 2048; x += 74) {
-      g.beginPath();
-      g.moveTo(x, 0);
-      g.lineTo(x, 1024);
-      g.stroke();
-    }
-    for (const v of [0.09, 0.15, 0.36, 0.62, 0.69, 0.85, 0.91]) {
-      g.beginPath();
-      g.moveTo(0, v * 1024);
-      g.lineTo(2048, v * 1024);
-      g.stroke();
-    }
     for (let i = 0; i < 120; i++) {
       const x = R() * 2048;
       const q = g.createLinearGradient(0, 0, 0, 200);
@@ -506,18 +479,34 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
   };
   Jet.make = () => {
     const M = (Jet.M = {
-      skin: PM({
-        map: livery(),
-        ...Surfaces.paint?.(12, 4, 0.15),
-        roughness: Surfaces.paint ? 0.47 : 0.42,
-        metalness: 0.0,
-        clearcoat: Surfaces.paint ? 0.46 : 0.38,
-        clearcoatRoughness: 0.16,
-        envMapIntensity: 1.1,
-        side: THREE.DoubleSide,
-        shadowSide: THREE.BackSide,
-      }, !1, 1),
-      fin: PM({ map: finTex(), roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.12, envMapIntensity: 1.1, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, !1, 1),
+      skin: PM(
+        {
+          map: livery(),
+          ...Surfaces.paint?.(12, 4, 0.15),
+          roughness: Surfaces.paint ? 0.47 : 0.42,
+          metalness: 0.0,
+          clearcoat: Surfaces.paint ? 0.46 : 0.38,
+          clearcoatRoughness: 0.16,
+          envMapIntensity: 1.1,
+          side: THREE.DoubleSide,
+          shadowSide: THREE.BackSide,
+        },
+        !1,
+        1,
+      ),
+      fin: PM(
+        {
+          map: finTex(),
+          roughness: 0.4,
+          clearcoat: 0.5,
+          clearcoatRoughness: 0.12,
+          envMapIntensity: 1.1,
+          side: THREE.DoubleSide,
+          shadowSide: THREE.BackSide,
+        },
+        !1,
+        1,
+      ),
       wing: PM(
         {
           map: wingTex(),
@@ -533,15 +522,30 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
         !0,
         1,
       ),
-      wingS: SM({ map: null, color: '#aeb5ba', roughness: 0.45, metalness: 0.45, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, !0, 1),
-      nac: PM({ color: '#eceeee', roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.06, side: THREE.DoubleSide }, !1, 1),
+      wingS: SM(
+        {
+          map: null,
+          color: '#aeb5ba',
+          roughness: 0.45,
+          metalness: 0.45,
+          side: THREE.DoubleSide,
+          shadowSide: THREE.BackSide,
+        },
+        !0,
+        1,
+      ),
+      canoe: SM({ color: '#aeb5ba', roughness: 0.45, metalness: 0.3, side: THREE.DoubleSide }),
+      nac: PM(
+        { color: '#eceeee', roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.06, side: THREE.DoubleSide },
+        !1,
+        1,
+      ),
       chrome: SM({ color: '#dfe4e8', roughness: 0.12, metalness: 1, side: THREE.DoubleSide }),
       hot: SM({ color: '#55504a', roughness: 0.42, metalness: 0.9, side: THREE.DoubleSide }),
       dark: SM({ color: '#14181b', roughness: 0.75, metalness: 0.2, side: THREE.DoubleSide }),
       tyre: SM({ color: '#16181a', roughness: 0.92 }),
       strut: SM({ color: '#c9cdd0', roughness: 0.35, metalness: 0.7 }),
       raw: SM({ color: '#8a8d8c', roughness: 0.55, metalness: 0.75, side: THREE.DoubleSide }),
-      fan: null,
     });
     M.wing.defines = { ...M.wing.defines, WNG: 1 };
     const root = (Jet.root = new THREE.Group()),
@@ -792,7 +796,22 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setIndex(I);
       g.computeVertexNormals();
-      add(P.fusM, g, (M.skinB = PM({ color: '#aab0b4', roughness: 0.4, clearcoat: 0.45, clearcoatRoughness: 0.16, side: THREE.DoubleSide, shadowSide: THREE.BackSide }, !1, 1)));
+      add(
+        P.fusM,
+        g,
+        (M.skinB = PM(
+          {
+            color: '#aab0b4',
+            roughness: 0.4,
+            clearcoat: 0.45,
+            clearcoatRoughness: 0.16,
+            side: THREE.DoubleSide,
+            shadowSide: THREE.BackSide,
+          },
+          !1,
+          1,
+        )),
+      );
     }
     for (const [s, k] of [
       ['L', -1],
@@ -882,15 +901,20 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
         ge.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
         ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         ge.setIndex(I2);
-        const g2 = ge.toNonIndexed();
-        g2.computeVertexNormals();
-        add(
-          g,
-          g2,
-          top
-            ? (M.spoil ??= SM({ color: '#c3c8cb', roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide }))
-            : (M.flap ??= SM({ color: '#b4babe', roughness: 0.45, metalness: 0.4, side: THREE.DoubleSide })),
-        );
+        if (kind === 'flap') {
+          g.userData.el = Jx.flap(k, x0, x1, c0, O0);
+          g.add(...g.userData.el);
+        } else {
+          const g2 = ge.toNonIndexed();
+          g2.computeVertexNormals();
+          add(
+            g,
+            g2,
+            top
+              ? (M.spoil ??= SM({ color: '#c3c8cb', roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide }))
+              : (M.flap ??= SM({ color: '#b4babe', roughness: 0.45, metalness: 0.4, side: THREE.DoubleSide })),
+          );
+        }
         if (top) {
           /* actuator rods under the panel, and the bay it uncovers */ for (const f of [0.3, 0.7]) {
             const x = mix(x0, x1, f),
@@ -901,24 +925,8 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
             r.position.copy(a).add(V3(0, -0.16, -0.12));
             r.rotation.x = 0.7;
           }
-          const w = new THREE.Group(),
-            wp = [],
-            wi = [];
-          for (let i = 0; i <= n; i++)
-            for (const u of [c0 + 0.004, c1 - 0.004]) {
-              const a = at(mix(x0 + 0.06, x1 - 0.06, i / n), u, !0);
-              wp.push(a.x, a.y + 0.008, a.z);
-            }
-          for (let i = 0; i < n; i++) {
-            const o = i * 2;
-            k > 0 ? wi.push(o, o + 1, o + 3, o, o + 3, o + 2) : wi.push(o, o + 3, o + 1, o, o + 2, o + 3);
-          }
-          const wg = new THREE.BufferGeometry();
-          wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
-          wg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((wp.length / 3) * 2), 2));
-          wg.setIndex(wi);
-          wg.computeVertexNormals();
-          add(w, wg, (M.bay ??= SM({ color: '#15181a', roughness: 0.95, side: THREE.DoubleSide })));
+          const w = new THREE.Group();
+          w.add(Jx.well(k, [x0, x1, c0, c1]));
           pt.add(w);
           g.userData.bay = w;
         }
@@ -968,16 +976,14 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
             k,
           );
         add(g, g1, M.wingS);
+        g.add(Jx.track(k, a, b));
         p.add(g);
         (Jet.anim.slat ??= []).push(g);
       }
       for (const x of [6.2, 9.8, 15, 19.6]) {
-        const p = x < 16.4 ? I : O,
-          g = new THREE.SphereGeometry(1, 14, 10);
-        g.scale(0.3, 0.42, 2.7);
-        const z = lin(x, 1) + lin(x, 2) * 0.88;
-        g.translate(k * x, wy(x) - 0.75, z);
-        add(p, g, M.wingS);
+        add(x < 16.4 ? I : O, Jx.canoe(k, x, 0), M.wingS);
+        const g = Jet.anim.flap.at(x < 11.5 ? -3 : x < 16.4 ? -2 : -1);
+        add(g, Jx.canoe(k, x, 1, g.position), M.canoe);
       }
       /* tail */
       add(
@@ -1017,39 +1023,6 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
     );
     M.fin.side = THREE.DoubleSide;
     /* engines */
-    const fanT = (() => {
-      const [c, g] = cvs(512, 512);
-      g.fillStyle = '#07090a';
-      g.fillRect(0, 0, 512, 512);
-      g.translate(256, 256);
-      for (let i = 0; i < 38; i++) {
-        g.save();
-        g.rotate((i / 38) * TAU);
-        const q = g.createLinearGradient(-16, 0, 22, 0);
-        q.addColorStop(0, '#1d2225');
-        q.addColorStop(0.5, '#8d969c');
-        q.addColorStop(1, '#2a3034');
-        g.fillStyle = q;
-        g.beginPath();
-        g.moveTo(-5, -66);
-        g.quadraticCurveTo(10, -160, -12, -252);
-        g.lineTo(20, -252);
-        g.quadraticCurveTo(34, -160, 10, -66);
-        g.fill();
-        g.restore();
-      }
-      g.fillStyle = '#2b3034';
-      g.beginPath();
-      g.arc(0, 0, 72, 0, TAU);
-      g.fill();
-      g.strokeStyle = '#f2f2f2';
-      g.lineWidth = 11;
-      g.beginPath();
-      for (let a = 0; a < 4.6; a += 0.1) g.lineTo(Math.cos(a) * (10 + a * 11), Math.sin(a) * (10 + a * 11));
-      g.stroke();
-      return tex(c);
-    })();
-    M.fan = SM({ map: fanT, roughness: 0.35, metalness: 0.7 });
     Jet.eng = [];
     [[-21.2], [-11.9], [11.9], [21.2]].forEach(([x], i) => {
       const ax = Math.abs(x),
@@ -1131,9 +1104,8 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
       );
       const f = new THREE.Group();
       f.position.set(x, y, z - 1.95);
-      add(f, new THREE.CircleGeometry(1.17, 48).rotateY(Math.PI), M.fan);
-      add(f, new THREE.ConeGeometry(0.32, 0.62, 24).rotateX(-Math.PI / 2), M.dark, 0, 0, -0.3);
       p.add(f);
+      Jx.engine(p, f, x, y, z, i);
       const top = wy(ax),
         zl = lin(ax, 1);
       const v = [
@@ -1155,6 +1127,7 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
       Jet.eng.push({ p, f, x, y, z, n1: 0.25, fire: 0, on: !0, out: !1 });
     });
     Gr.make(P);
+    Jx.make(P);
     /* lamps */
     Jet.lamps = [
       [-32.9, 1.5, 18.4, '#ff2a1a', 0],
@@ -1204,7 +1177,13 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
       for (let i = 0; i < N; i++) {
         const u0 = i / N,
           u1 = (i + 1) / N;
-        /* dark inside */ m.quad(at(x0 - 0.35, u0, 1), at(x0 - 0.35, u1, 1), at(x0 - 0.35, u1, 0), at(x0 - 0.35, u0, 0), dk);
+        /* dark inside */ m.quad(
+          at(x0 - 0.35, u0, 1),
+          at(x0 - 0.35, u1, 1),
+          at(x0 - 0.35, u1, 0),
+          at(x0 - 0.35, u0, 0),
+          dk,
+        );
         for (const up of [1, 0]) {
           /* strips of skin, bent up or down, some short, some long */
           for (let j = 0; j < 2; j++) {
@@ -1245,7 +1224,7 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
         q[1] -= R() * 0.5;
         const w = 0.012 + R() * 0.022,
           cl = wire[(R() * 4) | 0],
-          L = len * (0.5 + R() * 1.6) / 6;
+          L = (len * (0.5 + R() * 1.6)) / 6;
         for (let j = 0; j < 6; j++) {
           const e = [q[0] + k * L, q[1] + dy, q[2] + dz];
           m.quad([q[0], q[1] - w, q[2]], [q[0], q[1] + w, q[2]], [e[0], e[1] + w, e[2]], [e[0], e[1] - w, e[2]], cl);
@@ -1296,6 +1275,7 @@ const Jet = { parts: {}, anim: {}, U: { uFx: { value: 0 }, uFa: { value: 0 }, uC
         .addScaledVector(u.dn, -f * 0.12 * u.c * u.k * u.k);
       g.position.z = u.z + f * 0.12 * u.c;
       hq(g, f * 0.66 + sk(g, 0.09));
+      Jx.slots(u.el, f, u.c, u.ax);
     }
     for (const g of A.spoil) {
       const u = g.userData,

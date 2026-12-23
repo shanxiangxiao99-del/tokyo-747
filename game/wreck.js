@@ -1060,7 +1060,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       let v = !0,
         a = r.o;
       while (a && a !== Jet.root) {
-        if (!a.visible && !Jet.parts[a.name]) v = !1;
+        if (!a.visible && !Jet.parts[a.name] && !a.userData.deep) v = !1;
         a = a.parent;
       }
       r.c.visible = v;

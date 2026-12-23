@@ -78,7 +78,11 @@ const Hd = {};
           q = [];
         for (let n = 0; n < 3; n++)
           q.push(
-            0.5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t2 + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t3),
+            0.5 *
+              (2 * b[n] +
+                (c[n] - a[n]) * t +
+                (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t2 +
+                (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t3),
           );
         o.push(q);
       }
@@ -206,7 +210,8 @@ const Hd = {};
           const [z, r] = pr[j + e],
             row = [],
             c = add(a, d, z);
-          for (let i = 0; i <= n; i++) row.push(this.v(add(c, cs[i], r), add(mul(d, nn[0]), cs[i], nn[1]), i / n, S + e * l));
+          for (let i = 0; i <= n; i++)
+            row.push(this.v(add(c, cs[i], r), add(mul(d, nn[0]), cs[i], nn[1]), i / n, S + e * l));
           R.push(row);
         }
         S += l;
@@ -221,11 +226,31 @@ const Hd = {};
     cyl(a, b, r, n = 10, r2 = r) {
       const l = len(sub(b, a)),
         e = Math.min(r * 0.18, l * 0.2);
-      return this.rev(a, b, r < 0.024 ? [[0, 0], [0, r], [l, r2], [l, 0]] : [[0, 0], [0, r - e], [e, r], [l - e, r2], [l, r2 - e], [l, 0]], n);
+      return this.rev(
+        a,
+        b,
+        r < 0.024
+          ? [
+              [0, 0],
+              [0, r],
+              [l, r2],
+              [l, 0],
+            ]
+          : [
+              [0, 0],
+              [0, r - e],
+              [e, r],
+              [l - e, r2],
+              [l, r2 - e],
+              [l, 0],
+            ],
+        n,
+      );
     }
     ball(c, r, n = 10) {
       const p = [];
-      for (let i = 0; i <= 6; i++) p.push([r - Math.cos((i / 6) * Math.PI) * r, Math.sin((i / 6) * Math.PI) * r + 1e-6]);
+      for (let i = 0; i <= 6; i++)
+        p.push([r - Math.cos((i / 6) * Math.PI) * r, Math.sin((i / 6) * Math.PI) * r + 1e-6]);
       return this.rev(add(c, [0, -r, 0]), add(c, [0, r, 0]), p, n, { smooth: true });
     }
     /* pipe or wire along points. o.w: [bone at start, bone at end] for hoses that flex */
@@ -588,7 +613,11 @@ const Hd = {};
       for (let i = 0; i < N.length; i++) N[i] = clamp(Math.round(this.n[i] * 32767), -32767, 32767);
       g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true));
       /* kept in the root, so that dark paint has enough steps */
-      U8(this.c.map((v) => Math.sqrt(Math.max(0, v))), 3, 'color');
+      U8(
+        this.c.map((v) => Math.sqrt(Math.max(0, v))),
+        3,
+        'color',
+      );
       U8(this.m, 4, 'aM');
       g.setAttribute('aK', new THREE.BufferAttribute(new Float32Array(this.u), 3));
       if (rig) {
@@ -603,7 +632,11 @@ const Hd = {};
         g.setAttribute('skinIndex', new THREE.BufferAttribute(a, 4));
         g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
       }
-      g.setIndex(n > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.i), 1) : new THREE.BufferAttribute(new Uint16Array(this.i), 1));
+      g.setIndex(
+        n > 65535
+          ? new THREE.BufferAttribute(new Uint32Array(this.i), 1)
+          : new THREE.BufferAttribute(new Uint16Array(this.i), 1),
+      );
       this.p = this.n = this.c = this.m = this.u = this.w = this.i = null;
       return g;
     }
@@ -683,25 +716,49 @@ float hdD,hdR=0.;{float fw=length(fwidth(vHp)),n1=hdn(vHp*3.1),n2=mix(.5,hdn(vHp
  else if(k<2.5){vec4 t=texture2D(tWd,vHk.xy);diffuseColor.rgb=t.rgb*(.75+.3*n2);}
  else if(k<3.5){/* tread: four straight grooves; x across from -1 to 1, y round */float x=vHk.x,w=fwidth(x),fa=smoothstep(.1,.02,w),g=0.;for(int i=0;i<4;i++){float c=-.54+.36*float(i);g=max(g,smoothstep(.055+w,.04,abs(x-c)));}hdH=-g*.012*fa;diffuseColor.rgb*=mix(1.,1.-.8*g,smoothstep(.3,.08,w));diffuseColor.rgb+=.018*n2*step(abs(x),.95);hdR=.05*n2;}
  else if(k<4.5){float b=abs(fract(vHk.y*60.+vHk.x*4.)-.5)+abs(fract(vHk.y*60.-vHk.x*4.)-.5);diffuseColor.rgb*=.7+.45*b*smoothstep(.02,.004,fwidth(vHk.y));}
- else if(k>5.5){/* outside paint over rivets: clean, the rows only just show */vec2 g=vHk.xy,f=fwidth(g);float fa=smoothstep(.012,.003,max(f.x,f.y));vec2 a=vec2(mod(g.x,.034)-.017,mod(g.y+.02,.3)-.02),b=vec2(mod(g.x+.02,.5)-.02,mod(g.y,.034)-.017);float r=min(length(a),length(b));hdH=smoothstep(.006,.004,r)*.0005*fa;diffuseColor.rgb*=1.-.1*smoothstep(.0065,.005,r)*smoothstep(.003,.0045,r)*fa;hdD*=.12;}
+ else if(k>5.5){/* outside paint over rivets: clean, the rows only just show */vec2 g=vHk.xy,f=fwidth(g);float fa=smoothstep(.012,.003,max(f.x,f.y));vec2 a=vec2(mod(g.x,.034)-.017,mod(g.y+.02,.3)-.02),b=vec2(mod(g.x+.02,.5)-.02,mod(g.y,.034)-.017);float r=min(length(a),length(b));hdH=smoothstep(.006,.004,r)*.0005*fa;diffuseColor.rgb*=1.-(vHm.y>.6?0.:.1)*smoothstep(.0065,.005,r)*smoothstep(.003,.0045,r)*fa;hdD*=.12;}
  else{/* quilted blanket: pillows held by threads */vec2 g=abs(fract(vHk.xy*vec2(5.,5.))-.5)*2.;float h=(1.-pow(g.x,6.))*(1.-pow(g.y,6.));hdH=h*.012*smoothstep(.05,.01,fwidth(vHk.x))+.004*n2;diffuseColor.rgb*=.75+.3*h;}
 }
 `;
-  Hd.mat = () => {
-    if (Hd.M) return Hd.M;
-    Hd.U.tWd.value = atlas();
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide, envMapIntensity: 1 });
+  /* f: for things on the wings, which bend */
+  Hd.mat = (f = 0) => {
+    if (f ? Hd.MF : Hd.M) return f ? Hd.MF : Hd.M;
+    Hd.U.tWd.value ??= atlas();
+    const m = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 1,
+      metalness: 1,
+      side: THREE.DoubleSide,
+      envMapIntensity: 1,
+    });
     m.shadowSide = THREE.FrontSide;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, Hd.U);
-      s.vertexShader = VP + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHm=aM;vHk=aK;vHp=position;');
+      Object.assign(s.uniforms, Hd.U, f ? { uFx: Jet.U.uFx, uFa: Jet.U.uFa, uClip: Jet.U.uClip } : {});
+      s.vertexShader =
+        VP +
+        (f ? 'uniform float uFx,uFa;\n' : '') +
+        s.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvHm=aM;vHk=aK;vHp=position;' +
+            (f ? 'transformed.y+=(uFx+sign(position.x)*uFa)*pow(max(abs(position.x)-3.2,0.)/29.,2.);' : ''),
+        );
       s.fragmentShader =
         FP +
+        (f ? 'uniform vec2 uClip;\n' : '') +
         s.fragmentShader
-          .replace('#include <color_fragment>', '#include <color_fragment>\n' + FC)
+          .replace(
+            '#include <color_fragment>',
+            (f ? 'if(abs(vHp.x)>(vHp.x<0.?uClip.x:uClip.y))discard;\n' : '') + '#include <color_fragment>\n' + FC,
+          )
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vHm.x+hdR,.05,1.);')
-          .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vHk.z>1.5&&vHk.z<2.5?0.:vHm.y*(1.-.6*hdD);')
-          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(hdH!=0.)normal=hdb(normal,-vViewPosition,hdH);')
+          .replace(
+            '#include <metalnessmap_fragment>',
+            'float metalnessFactor=vHk.z>1.5&&vHk.z<2.5?0.:vHm.y*(1.-.6*hdD);',
+          )
+          .replace(
+            '#include <normal_fragment_maps>',
+            '#include <normal_fragment_maps>\nif(hdH!=0.)normal=hdb(normal,-vViewPosition,hdH);',
+          )
           .replace(
             '#include <emissivemap_fragment>',
             '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.64)*uLamp*vHm.w*vHm.w;',
@@ -712,8 +769,8 @@ float hdD,hdR=0.;{float fw=length(fwidth(vHp)),n1=hdn(vHp*3.1),n2=mix(.5,hdn(vHp
           )
           .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.;');
     };
-    m.customProgramCacheKey = () => 'hd';
-    return (Hd.M = m);
+    m.customProgramCacheKey = () => (f ? 'hdf' : 'hd');
+    return f ? (Hd.MF = m) : (Hd.M = m);
   };
   /* ---------- many rigid parts, one draw: matrices in a small picture. They are kept in aircraft axes, so the same rig serves the flying aircraft and the wreck ---------- */
   Hd.Rig = class {

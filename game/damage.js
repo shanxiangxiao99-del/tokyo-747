@@ -274,23 +274,23 @@ const Dm = { HL: [], hA: 0, J: [], n: 0, open: 0, U: {}, in: null };
   Dm.VH = `#ifndef USE_INSTANCING
 attribute vec4 aDm;
 #endif
-varying vec4 vDm;varying vec3 vDp;uniform sampler2D tDm;
+varying vec4 vDm;varying vec3 vDp;varying float vDu;uniform sampler2D tDm;
 `;
   Dm.V = `#ifdef USE_INSTANCING
-vDm=vec4(-1.);vDp=vec3(0.);
+vDm=vec4(-1.);vDp=vec3(0.);vDu=0.;
 #else
-vDm=aDm;vDp=position;
+vDm=aDm;vDp=position;vDu=normal.y;
 #ifndef FRG
 {float dg=textureLod(tDm,aDm.xy,1.).g;transformed-=normal*dg*dg*.42;}
 #endif
 #endif`;
-  Dm.FH = `varying vec4 vDm;varying vec3 vDp;uniform sampler2D tDm;float dRim=0.,dScf=0.,dHgt=0.;
+  Dm.FH = `varying vec4 vDm;varying vec3 vDp;varying float vDu;uniform sampler2D tDm;float dRim=0.,dScf=0.,dHgt=0.;
 float dmh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float dmn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(dmh(i),dmh(i+vec2(1,0)),f.x),mix(dmh(i+vec2(0,1)),dmh(i+vec2(1,1)),f.x),f.y);}
 vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);return normalize(abs(det)*N-sign(det)*(dFdx(h)*r1+dFdy(h)*r2));}
 `;
   /* sk: paint (1) or something under it (0) */
-  Dm.F = Gr.cut + `if(vDm.x>0.){vec4 dm=texture2D(tDm,vDm.xy);if(dm.r+dm.g+dm.b+dm.a>.006){vec2 q=vDm.zw;float n1=dmn(q*6.3),n2=dmn(q*21.),n3=dmn(q*67.),e=dm.r+((n1-.5)*.4+(n2-.5)*.27+(n3-.5)*.11)*smoothstep(.03,.4,dm.r);
+  Dm.F = Gr.cut + Jx.cut + Jx.F + `if(vDm.x>0.){vec4 dm=texture2D(tDm,vDm.xy);if(dm.r+dm.g+dm.b+dm.a>.006){vec2 q=vDm.zw;float n1=dmn(q*6.3),n2=dmn(q*21.),n3=dmn(q*67.),e=dm.r+((n1-.5)*.4+(n2-.5)*.27+(n3-.5)*.11)*smoothstep(.03,.4,dm.r);
  if(dm.r>.1&&e>.5)discard;
  dRim=smoothstep(.2,.44,e)*step(.1,dm.r);dScf=smoothstep(.3,.72,dm.b*(.5+dmn(q*vec2(2.6,38.))*.9+.25*(n3-.5)));
  vec3 al=vec3(.5,.51,.52)*(.66+.6*n2),pr=vec3(.34,.38,.16)*(.75+.5*n2);
@@ -303,7 +303,7 @@ vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
  if(!gl_FrontFacing&&vDm.x>0.&&vDm.y<.499){/* from inside one looks out of the windows */float s=vDp.z+33.,y=vDp.y;vec2 w=vec2(9.);if(abs(y-.42)<.3&&s>4.7&&s<61.){float c=4.9+floor((s-4.9)/.508+.5)*.508;if(min(min(abs(c-8.6),abs(c-17.8)),min(min(abs(c-28.4),abs(c-41.8)),abs(c-57.2)))>.95)w=vec2(s-c,y-.42);}else if(abs(y-3.62)<.3&&s>8.2&&s<22.6){float c=8.4+floor((s-8.4)/.508+.5)*.508;if(abs(c-14.8)>.9)w=vec2(s-c,y-3.62);}vec2 q=abs(w)/vec2(.128,.188);if(pow(q.x,3.2)+pow(q.y,3.2)<1.)discard;}
  #endif
  if(!gl_FrontFacing&&vDm.x>0.){vec2 g=vDm.zw;float fr=smoothstep(.45,.49,abs(fract(g.x/.508)-.5)),st=smoothstep(.43,.49,abs(fract(g.y/.24)-.5));vec3 pr=mix(vec3(.12,.142,.072),vec3(.175,.2,.105),dmn(g*2.));diffuseColor.rgb=mix(pr,vec3(.06,.07,.038),max(fr,st*.7));}`;
-  Dm.N = `if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
+  Dm.N = `dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
   /* the lining behind the skin: torn a little wider, with white insulation at the rim */
   Dm.FL = `if(vDm.x>0.){vec4 dm=texture2D(tDm,vDm.xy);if(dm.r+dm.a>.006){vec2 q=vDm.zw;float n1=dmn(q*4.7+9.),n2=dmn(q*17.),e=dm.r+((n1-.5)*.6+(n2-.5)*.3)*smoothstep(.03,.4,dm.r);if(dm.r>.1&&e>.56)discard;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.74,.62)*(.7+.5*n2),smoothstep(.22,.42,e)*step(.1,dm.r));diffuseColor.rgb*=1.-.9*clamp(dm.a*(.5+.8*n1),0.,1.);}}`;
@@ -321,7 +321,7 @@ vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + Dm.F)
         .replace(
           '#include <metalnessmap_fragment>',
-          '#include <metalnessmap_fragment>\n{float k=max(dRim,dScf);metalnessFactor=mix(metalnessFactor,.82,k);roughnessFactor=mix(roughnessFactor,.4,k);}',
+          '#include <metalnessmap_fragment>\n{float k=max(dRim,dScf);metalnessFactor=mix(metalnessFactor,.82,k);roughnessFactor=mix(roughnessFactor,.4,k);roughnessFactor=clamp(roughnessFactor+jxR,.05,1.);}',
         )
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + Dm.N)
         .replace(
