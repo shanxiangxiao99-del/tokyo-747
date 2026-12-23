@@ -1542,7 +1542,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
       }
       /* tailplane with end plates */
       const st = wtab([[0.05, 0.78, 4.55, 0.62, 0.12, 0, 0], [1.25, 0.8, 4.6, 0.55, 0.11, 0, 0]]);
-      wingM(m, st, s, PLAIN, lo ? 1 : 2, lo ? 4 : 10, { cm: 0 });
+      wingM(m, st, s, HB, lo ? 1 : 2, lo ? 4 : 10, { cm: 0 });
       const ep = wtab([[1.27, 0.32, 4.75, 0.5, 0.09, 90, 0], [1.27, 0.8, 4.5, 0.75, 0.09, 90, 0], [1.27, 1.5, 4.95, 0.45, 0.09, 90, 0]]);
       wingM(m, ep, s, HB, lo ? 2 : 4, lo ? 4 : 8, { cm: 0 });
       /* skids: tubes bent up in front, bows across */
@@ -3868,8 +3868,8 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
     const dir = U.clone().sub(own),
       rel = dir.length();
     dir.divideScalar(rel || 1);
-    const deep = a === 'hull' ? e * (air ? 9 : 2) : e * 2.6,
-      r0 = clamp((air ? 1.3 : 0.7) + e * (air ? 0.75 : 0.3), 0.8, T.D * 0.62);
+    const deep = a === 'hull' ? e * (air ? 9 : 4) : e * 2.6,
+      r0 = clamp((air ? 1.3 : 0.8) + e * (air ? 0.75 : 0.5), 0.8, T.D * 0.62);
     for (let s = 0, k = 0; s <= deep && k < 9; s += r0 * 1.5, k++) {
       const f = 1 - s / (deep + 3);
       Br.hit(o, P.clone().addScaledVector(dir, s), r0 * (0.7 + 0.45 * f), own.clone().addScaledVector(dir, rel * (0.25 + 0.6 * f)), 0.3 + e * 0.3 * f);
@@ -3897,7 +3897,12 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       c.wy += clamp((z * jx - x * jz) * k, -mx, mx) + rn() * 0.12;
       c.wz += clamp((x * jy - y * jx) * k, -mx, mx) + rn() * 0.5;
       /* the frames are bent all along it: more of it opens in the next seconds */
-      c.hurt = air ? e * 0.16 : 0.05;
+      c.hurt = air ? e * 0.16 : e * 0.35;
+      /* three tonnes do not stop a jumbo: they go with it */
+      const f = air ? 0.1 * clamp(25e4 / (25e4 + c.m), 0, 1) : 0.45;
+      c.vx += jx * f;
+      c.vy += jy * f + (air ? 0 : 5);
+      c.vz += jz * f;
       if (T.B) c.wy += (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random() * 1.8); /* nothing holds it against its own rotor any more */
     }
     spark(P, V3().copy(U).lerp(own, 0.5), 60, 3);

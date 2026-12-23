@@ -1139,6 +1139,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       qw: 1,
       hit: 0,
       ext: 0,
+      tmp: a.tmp ? 1 : 0 /* goes with the next reset */,
       chk: 0,
       vis: 1,
     };
@@ -1831,6 +1832,10 @@ const Br = { L: [], C: [], n: 0, ev: null };
       chg: 0,
       brk: 0,
       air: o.air ? 1 : 0,
+      /* no broken end is even: the air turns each section its own way */
+      ta: rn() * 1.1,
+      tb: rn() * 0.8,
+      tc: rn() * 1.5,
     };
     for (let k = 0; k < n; k++) {
       o.st[c.id[k]] = 1;
@@ -2177,6 +2182,12 @@ const Br = { L: [], C: [], n: 0, ev: null };
         wx += w00 * ux + w01 * uy + w02 * uz;
         wy += w01 * ux + w11 * uy + w12 * uz;
         wz += w02 * ux + w12 * uy + w22 * uz;
+        if (c.air) {
+          const g = dt * Math.min(1.5, sp / 70);
+          wx += (r00 * c.ta + r01 * c.tb + r02 * c.tc) * g;
+          wy += (r10 * c.ta + r11 * c.tb + r12 * c.tc) * g;
+          wz += (r20 * c.ta + r21 * c.tb + r22 * c.tc) * g;
+        }
         const f = Math.exp(-dt * (c.air ? 0.55 : 0.08) * Math.min(2, sp / 60));
         wx *= f;
         wy *= f;
