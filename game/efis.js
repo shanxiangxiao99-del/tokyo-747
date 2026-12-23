@@ -13,7 +13,7 @@
     CN = '#2fd9ff',
     AM = '#ffad1c',
     RD = '#ff2a1c',
-    GY = '#55525f' /* the violet grey behind the tapes */;
+    GY = '#55525f'; /* the violet grey behind the tapes */
   const K = (Pit.K = G.level ? 1.25 : 1),
     N = Math.round(640 * K);
   Pit.pfd = cv(N, N);
@@ -111,7 +111,8 @@
     const S = strip(h, c),
       hs = h * 0.74;
     let n = 0;
-    for (let i = 0; i < s.length; i++) if (s[i] !== '~') n += (i && s[i - 1] === '~' ? 0.74 : 1) * (s[i] === '.' || s[i] === ':' ? 0.62 : 1);
+    for (let i = 0; i < s.length; i++)
+      if (s[i] !== '~') n += (i && s[i - 1] === '~' ? 0.74 : 1) * (s[i] === '.' || s[i] === ':' ? 0.62 : 1);
     const w = (n - 0.26) * h * AD;
     x = a === 'c' ? x - w / 2 : a === 'r' ? x - w : x;
     for (let i = 0; i < s.length; i++) {
@@ -189,7 +190,17 @@
     return {
       at: D.rev ? 'IDLE' : D.gnd ? (D.thr > 0.6 ? 'THR REF' : '') : to ? 'THR REF' : D.thr < 0.12 ? 'IDLE' : 'SPD',
       roll: D.gnd ? (D.thr > 0.6 ? 'TO/GA' : '') : ap ? 'LOC' : D.wp ? 'LNAV' : 'HDG HOLD',
-      pitch: D.gnd ? (D.thr > 0.6 ? 'TO/GA' : '') : ap ? 'G/S' : Math.abs(D.vs) > 700 ? 'FLCH SPD' : D.wp ? 'VNAV ALT' : 'ALT',
+      pitch: D.gnd
+        ? D.thr > 0.6
+          ? 'TO/GA'
+          : ''
+        : ap
+          ? 'G/S'
+          : Math.abs(D.vs) > 700
+            ? 'FLCH SPD'
+            : D.wp
+              ? 'VNAV ALT'
+              : 'ALT',
       r2: ap && !D.gnd ? 'ROLLOUT' : '',
       p2: ap && !D.gnd ? 'FLARE' : D.gnd && D.thr > 0.6 ? 'VNAV' : '',
     };
@@ -258,7 +269,8 @@
           tx(g, Math.abs(d), w + 9, y, 16, W);
         }
         /* red chevrons point back to the horizon */
-        if (Math.abs(d) >= 30 && d % 10 === 0) poly(g, [-22, y - Math.sign(d) * 30, 0, y - Math.sign(d) * 10, 22, y - Math.sign(d) * 30], null, RD, 4);
+        if (Math.abs(d) >= 30 && d % 10 === 0)
+          poly(g, [-22, y - Math.sign(d) * 30, 0, y - Math.sign(d) * 10, 22, y - Math.sign(d) * 30], null, RD, 4);
       }
     });
     g.restore();
@@ -299,7 +311,26 @@
     }
     /* the aircraft */
     for (const s of [-1, 1])
-      poly(g, [CX + s * 112, CY - 5, CX + s * 50, CY - 5, CX + s * 50, CY + 22, CX + s * 59, CY + 22, CX + s * 59, CY + 5, CX + s * 112, CY + 5], '#030304', W, 2.4);
+      poly(
+        g,
+        [
+          CX + s * 112,
+          CY - 5,
+          CX + s * 50,
+          CY - 5,
+          CX + s * 50,
+          CY + 22,
+          CX + s * 59,
+          CY + 22,
+          CX + s * 59,
+          CY + 5,
+          CX + s * 112,
+          CY + 5,
+        ],
+        '#030304',
+        W,
+        2.4,
+      );
     poly(g, [CX - 5, CY - 5, CX + 5, CY - 5, CX + 5, CY + 5, CX - 5, CY + 5], '#030304', W, 2.4);
     tx(g, D.assist ? 'FD' : 'MAN', CX, 136, 18, D.assist ? GN : AM, 'c');
     /* ---- speed ---- */
@@ -336,7 +367,19 @@
         }
       }
       /* flap speeds */
-      for (const [v, s] of D.vref ? [[D.vref, 'REF'], [D.vref + 20, '20'], [D.vref + 40, '5']] : D.flap > 0.02 ? [[232, 'UP'], [212, '1'], [192, '5']] : [[232, 'UP']]) {
+      for (const [v, s] of D.vref
+        ? [
+            [D.vref, 'REF'],
+            [D.vref + 20, '20'],
+            [D.vref + 40, '5'],
+          ]
+        : D.flap > 0.02
+          ? [
+              [232, 'UP'],
+              [212, '1'],
+              [192, '5'],
+            ]
+          : [[232, 'UP']]) {
         const y = sy(v);
         if (y < T0 || y > T1) continue;
         ln(g, [91, y, 102, y], GN, 3);
@@ -364,7 +407,9 @@
     tx(g, D.gnd && kt < 40 ? sel.spd : sel.spd, 72, 72, 21, MG, 'r');
     {
       const mach = kt / (661.5 * (1 - al * 3.4e-6)) / Math.sqrt(Math.max(0.3, 1 - al * 6.88e-6)) ** 1.4;
-      mach > 0.4 ? tx(g, '.' + String(Math.round(mach * 1000)).padStart(3, '0'), 18, 576, 21, W) : tx(g, '~G~S' + Math.round(D.gs ?? kt), 12, 576, 21, W);
+      mach > 0.4
+        ? tx(g, '.' + String(Math.round(mach * 1000)).padStart(3, '0'), 18, 576, 21, W)
+        : tx(g, '~G~S' + Math.round(D.gs ?? kt), 12, 576, 21, W);
     }
     /* ---- height ---- */
     const ay = (v) => CY - (v - al) * 0.56;
@@ -397,9 +442,21 @@
         ln(g, [476, gy, 560, gy], AM, 3);
       }
       const yb = clamp(ay(sel.alt), T0 + 4, T1 - 4);
-      poly(g, [464, yb - 17, 488, yb - 17, 488, yb - 8, 478, yb, 488, yb + 8, 488, yb + 17, 464, yb + 17], null, MG, 2.8);
+      poly(
+        g,
+        [464, yb - 17, 488, yb - 17, 488, yb - 8, 478, yb, 488, yb + 8, 488, yb + 17, 464, yb + 17],
+        null,
+        MG,
+        2.8,
+      );
     });
-    poly(g, [566, CY - 33, 492, CY - 33, 492, CY - 9, 480, CY, 492, CY + 9, 492, CY + 33, 566, CY + 33], '#030304', W, 2.6);
+    poly(
+      g,
+      [566, CY - 33, 492, CY - 33, 492, CY - 9, 480, CY, 492, CY + 9, 492, CY + 33, 566, CY + 33],
+      '#030304',
+      W,
+      2.6,
+    );
     {
       const a = Math.max(0, al),
         t = Math.floor(a / 10000),
@@ -427,14 +484,16 @@
           return -Math.sign(v) * (a < 1 ? a * 54 : a < 2 ? 54 + (a - 1) * 32 : 86 + (a - 2) * 8.6);
         },
         v = D.vs / 1000;
-      for (const q of [0.5, 1, 1.5, 2, 4, 6]) for (const s of [-1, 1]) {
-        const y = CY + f(q * s);
-        ln(g, [q % 1 && q < 2 ? 594 : 592, y, 601, y], W, q % 1 ? 2 : 3);
-        if (q === 1 || q === 2 || q === 6) tx(g, q, 583, y, 12.5, W);
-      }
+      for (const q of [0.5, 1, 1.5, 2, 4, 6])
+        for (const s of [-1, 1]) {
+          const y = CY + f(q * s);
+          ln(g, [q % 1 && q < 2 ? 594 : 592, y, 601, y], W, q % 1 ? 2 : 3);
+          if (q === 1 || q === 2 || q === 6) tx(g, q, 583, y, 12.5, W);
+        }
       ln(g, [588, CY, 601, CY], W, 3);
       inBox(g, 580, 180, 56, 280, () => ln(g, [668, CY, 602, CY + f(v)], W, 4));
-      if (Math.abs(D.vs) > 400) tx(g, Math.min(9999, Math.round(Math.abs(D.vs) / 50) * 50), 634, v > 0 ? 172 : 469, 17, W, 'r');
+      if (Math.abs(D.vs) > 400)
+        tx(g, Math.min(9999, Math.round(Math.abs(D.vs) / 50) * 50), 634, v > 0 ? 172 : 469, 17, W, 'r');
     }
     /* ---- compass ---- */
     g.save();
@@ -462,7 +521,7 @@
     }
     {
       /* selected heading, and the way over the ground */
-      let q = (((sel.hdg - D.hdg + 540) % 360) + 360) % 360 - 180;
+      let q = ((((sel.hdg - D.hdg + 540) % 360) + 360) % 360) - 180;
       q = clamp(q, -40, 40) * DEG;
       g.save();
       g.rotate(q);
@@ -507,7 +566,23 @@
       g.fillRect(CX - 40, 453, 80, 29);
       tx(g, v, CX, 468, 21, f < 200 ? AM : W, 'c');
       /* the runway rises to meet the aircraft */
-      if (f < 200 && D.gear > 0.9 && D.ils) poly(g, [CX - 26, CY + 24 + f * 0.5, CX + 26, CY + 24 + f * 0.5, CX + 34, CY + 40 + f * 0.5, CX - 34, CY + 40 + f * 0.5], '#1d8d3a', GN, 2);
+      if (f < 200 && D.gear > 0.9 && D.ils)
+        poly(
+          g,
+          [
+            CX - 26,
+            CY + 24 + f * 0.5,
+            CX + 26,
+            CY + 24 + f * 0.5,
+            CX + 34,
+            CY + 40 + f * 0.5,
+            CX - 34,
+            CY + 40 + f * 0.5,
+          ],
+          '#1d8d3a',
+          GN,
+          2,
+        );
     }
     if (D.pull || D.stall) {
       const s = D.pull ? 'PULL UP' : 'STALL';
@@ -571,7 +646,14 @@
       for (let i = 0; i < n; i++) {
         const v = nz(i, j, 9, 1) * 0.5 + nz(i, j, 22, 2) * 0.27 + nz(i, j, 60, 3) * 0.15 + nz(i, j, 128, 4) * 0.1,
           o = (j * n + i) * 4,
-          q = v > 0.72 ? [235, 30, 22, 255] : v > 0.655 ? [240, 208, 30, 255] : v > 0.555 ? [22, 200, 58, 255] : [0, 0, 0, 0];
+          q =
+            v > 0.72
+              ? [235, 30, 22, 255]
+              : v > 0.655
+                ? [240, 208, 30, 255]
+                : v > 0.555
+                  ? [22, 200, 58, 255]
+                  : [0, 0, 0, 0];
         im.data.set(q, o);
       }
     g.putImageData(im, 0, 0);
@@ -654,7 +736,17 @@
       const w = P(...D.wp);
       up(w[0], w[1], () => {
         poly(g, [0, -13, 3.4, -3.4, 13, 0, 3.4, 3.4, 0, 13, -3.4, 3.4, -13, 0, -3.4, -3.4], null, MG, 2.6);
-        tx(g, ('' + (D.wpn || '')).replace(/[^\x20-\x7e]/g, '').toUpperCase().slice(0, 9) || 'WPT', 18, 10, 15, MG);
+        tx(
+          g,
+          ('' + (D.wpn || ''))
+            .replace(/[^\x20-\x7e]/g, '')
+            .toUpperCase()
+            .slice(0, 9) || 'WPT',
+          18,
+          10,
+          15,
+          MG,
+        );
       });
     }
     g.restore();
@@ -705,7 +797,7 @@
     }
     /* chosen heading */
     {
-      let q = (((sel.hdg - D.hdg + 540) % 360) + 360) % 360 - 180;
+      let q = ((((sel.hdg - D.hdg + 540) % 360) + 360) % 360) - 180;
       if (Math.abs(q) < 46) {
         g.save();
         g.translate(NX, NY);
@@ -742,7 +834,7 @@
     g.restore();
     /* altitude reached here */
     if (Math.abs(D.vs) > 200 && Math.sign(sel.alt - D.alt) === Math.sign(D.vs)) {
-      const d = ((sel.alt - D.alt) / D.vs) * 60 * (gs / 1.944) / mpp;
+      const d = (((sel.alt - D.alt) / D.vs) * 60 * (gs / 1.944)) / mpp;
       if (d > 14 && d < NR - 10) {
         g.strokeStyle = GN;
         g.lineWidth = 3;
@@ -791,9 +883,33 @@
     tx(g, String(Math.round(D.hdg) % 360 || 360).padStart(3, '0'), 318, 33, 26, W, 'c');
     poly(g, [NX, 70, NX - 9, 56, NX + 9, 56], '#020203', W, 2.6);
     if (D.wpn || D.wp) {
-      tx(g, ('' + (D.wpn || 'WPT')).replace(/[^\x20-\x7e]/g, '').toUpperCase().slice(0, 11).trim() || 'WPT01', 630, 20, 18, MG, 'r');
+      tx(
+        g,
+        ('' + (D.wpn || 'WPT'))
+          .replace(/[^\x20-\x7e]/g, '')
+          .toUpperCase()
+          .slice(0, 11)
+          .trim() || 'WPT01',
+        630,
+        20,
+        18,
+        MG,
+        'r',
+      );
       const z = new Date(Date.now() + (D.wpd / 1852 / Math.max(60, gs)) * 36e5);
-      tx(g, String(z.getUTCHours()).padStart(2, '0') + String(z.getUTCMinutes()).padStart(2, '0') + '.' + ((z.getUTCSeconds() / 6) | 0) + '~Z', 630, 43, 18, W, 'r');
+      tx(
+        g,
+        String(z.getUTCHours()).padStart(2, '0') +
+          String(z.getUTCMinutes()).padStart(2, '0') +
+          '.' +
+          ((z.getUTCSeconds() / 6) | 0) +
+          '~Z',
+        630,
+        43,
+        18,
+        W,
+        'r',
+      );
       tx(g, ((D.wpd || 0) / 1852).toFixed(1) + '~N~M', 630, 66, 18, W, 'r');
     }
     const rn = typeof Rn !== 'undefined' && Rn.on;
@@ -865,7 +981,15 @@
     tx(g, 'TAT', 20, 24, 15, CN);
     tx(g, (tat < 0 ? '-' : '+') + Math.abs(tat) + '~C', 60, 24, 18, W);
     const ref = D.gnd ? 1.062 : D.flap > 0.2 || D.vref ? 1.058 : D.vs > 500 ? 1.012 : 0.965;
-    tx(g, D.rev ? 'REV' : D.gnd ? 'TO' : D.vref || D.flap > 0.2 ? 'GA' : D.vs > 500 ? 'CLB' : 'CRZ', 188, 24, 18, GN, 'c');
+    tx(
+      g,
+      D.rev ? 'REV' : D.gnd ? 'TO' : D.vref || D.flap > 0.2 ? 'GA' : D.vs > 500 ? 'CLB' : 'CRZ',
+      188,
+      24,
+      18,
+      GN,
+      'c',
+    );
     D.eng.forEach((e, i) => {
       const c = col(e),
         q = EN[i],
@@ -874,16 +998,39 @@
       tx(g, rv ? 'REV' : (ref * 100).toFixed(1), x, 49, 15, GN, 'c');
       const cmd = D.rev ? 0.72 : 0.22 + 0.82 * D.thr;
       const t = tape(g, x, 62, 152, e.lost ? 0 : e.n1 / 1.15, e.lost ? 'XX' : (e.n1 * 104).toFixed(1), c, [
-        [1.0 , RD, 13],
+        [1.0, RD, 13],
         [0.965, AM, 11],
         [ref / 1.196, GN, 12],
       ]);
-      if (!e.lost && e.on) poly(g, [x + 9, t + 152 * (1 - clamp(cmd / 1.15, 0, 1)), x + 19, t + 152 * (1 - clamp(cmd / 1.15, 0, 1)) - 6, x + 19, t + 152 * (1 - clamp(cmd / 1.15, 0, 1)) + 6], null, W, 2);
+      if (!e.lost && e.on)
+        poly(
+          g,
+          [
+            x + 9,
+            t + 152 * (1 - clamp(cmd / 1.15, 0, 1)),
+            x + 19,
+            t + 152 * (1 - clamp(cmd / 1.15, 0, 1)) - 6,
+            x + 19,
+            t + 152 * (1 - clamp(cmd / 1.15, 0, 1)) + 6,
+          ],
+          null,
+          W,
+          2,
+        );
       const h = q.egt;
-      tape(g, x, 288, 104, e.lost ? 0 : h / 1000, e.lost ? 'XX' : Math.round(h), h > 925 && !e.lost ? RD : h > 880 && !e.lost ? AM : c === RD ? RD : c, [
-        [0.96, RD, 13],
-        [0.925, AM, 11],
-      ]);
+      tape(
+        g,
+        x,
+        288,
+        104,
+        e.lost ? 0 : h / 1000,
+        e.lost ? 'XX' : Math.round(h),
+        h > 925 && !e.lost ? RD : h > 880 && !e.lost ? AM : c === RD ? RD : c,
+        [
+          [0.96, RD, 13],
+          [0.925, AM, 11],
+        ],
+      );
       if (e.fire && (G.t * 2) % 1 < 0.6) tx(g, 'FIRE', x, 446, 16, RD, 'c');
       else if (!e.on && !e.lost) tx(g, 'FAIL', x, 446, 15, AM, 'c');
     });
@@ -892,7 +1039,17 @@
     /* messages: red ones first */
     let y = 26;
     for (const m of D.msg.slice(0, 11)) {
-      tx(g, String(m[0]).replace(/[^\x20-\x7e]/g, '').toUpperCase().slice(0, 17), m[1] > 1 ? 380 : 386, y, 17, m[1] > 1 ? RD : m[1] ? AM : W);
+      tx(
+        g,
+        String(m[0])
+          .replace(/[^\x20-\x7e]/g, '')
+          .toUpperCase()
+          .slice(0, 17),
+        m[1] > 1 ? 380 : 386,
+        y,
+        17,
+        m[1] > 1 ? RD : m[1] ? AM : W,
+      );
       y += 24;
     }
     /* wheels */
@@ -904,9 +1061,10 @@
       if (!u) {
         ln(g, [x - 40, v - 17, x + 40, v - 17, x + 40, v + 17, x - 40, v + 17, x - 40, v - 17], d ? GN : W, 2.8);
         if (d) tx(g, 'DOWN', x, v, 20, GN, 'c');
-        else inBox(g, x - 39, v - 16, 78, 32, () => {
-          for (let i = -4; i < 14; i++) ln(g, [x - 60 + i * 11, v + 20, x - 24 + i * 11, v - 20], W, 2.4);
-        });
+        else
+          inBox(g, x - 39, v - 16, 78, 32, () => {
+            for (let i = -4; i < 14; i++) ln(g, [x - 60 + i * 11, v + 20, x - 24 + i * 11, v - 20], W, 2.4);
+          });
         tx(g, 'GEAR', x, v + 33, 16, CN, 'c');
       } else {
         ln(g, [x - 40, v - 17, x + 40, v - 17, x + 40, v + 17, x - 40, v + 17, x - 40, v - 17], '#8e8c99', 2);
@@ -982,8 +1140,14 @@
       ln(g, [x - 37, 280, x + 37, 280, x + 37, 307, x - 37, 307, x - 37, 280], c === W ? '#d9d9e2' : c, 2.4);
       tx(g, z ? 'XX' : q.ff.toFixed(1), x + 32, 294, 18, c, 'r');
       const op = z ? 0 : q.op;
-      pt(x, 330, 74, op / 80, Math.round(op), op < 22 ? (op < 12 ? RD : AM) : W, [[0, 0.16, RD], [0.16, 0.28, AM]]);
-      pt(x, 424, 74, q.ot / 180, z ? 'XX' : Math.round(q.ot), W, [[0.93, 1, RD], [0.86, 0.93, AM]]);
+      pt(x, 330, 74, op / 80, Math.round(op), op < 22 ? (op < 12 ? RD : AM) : W, [
+        [0, 0.16, RD],
+        [0.16, 0.28, AM],
+      ]);
+      pt(x, 424, 74, q.ot / 180, z ? 'XX' : Math.round(q.ot), W, [
+        [0.93, 1, RD],
+        [0.86, 0.93, AM],
+      ]);
       tx(g, z ? 'XX' : q.oq.toFixed(0), x + 18, 530, 18, q.oq < 5 ? AM : W, 'r');
       pt(x, 556, 66, q.vb / 5, z ? 'XX' : q.vb.toFixed(1), q.vb > 2.6 ? AM : W);
     });

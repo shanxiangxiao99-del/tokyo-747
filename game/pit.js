@@ -12,7 +12,14 @@ const Pit = {};
   };
   /* the glass of a screen: its picture, a trace of glow, and the side windows mirrored in it */
   const glass = (tex) => {
-    const m = new THREE.MeshStandardMaterial({ color: '#020203', roughness: 0.12, metalness: 0, emissive: '#fff', emissiveMap: tex, envMapIntensity: 0.12 });
+    const m = new THREE.MeshStandardMaterial({
+      color: '#020203',
+      roughness: 0.12,
+      metalness: 0,
+      emissive: '#fff',
+      emissiveMap: tex,
+      envMapIntensity: 0.12,
+    });
     m.onBeforeCompile = (s) => {
       s.uniforms.uEy = Dk.E ? Dk.E.uEy : { value: V3() };
       s.uniforms.uAc = G.u.uAmb;
@@ -76,9 +83,10 @@ const Pit = {};
       }
       Kt.put(g, k);
     };
-    /* one window: a solid frame with a rounded opening, bent into place */
+    /* one window: a solid frame with a rounded opening */
     Pit.pn = [];
     Pit.scr = [];
+    Pit.jn = [];
     const pane = (P, bd, mt, ex = 0.05) => {
       Pit.pn.push(P);
       const p = P.map((a) => V3(...a)),
@@ -88,8 +96,7 @@ const Pit = {};
         q = p.map((a) => {
           const d = a.clone().sub(p[0]);
           return new THREE.Vector2(d.dot(ux), d.dot(uy));
-        }),
-        c = q.reduce((a, b) => a.add(b), new THREE.Vector2()).multiplyScalar(0.25);
+        });
       const off = (d) =>
         q.map((_, i) => {
           const a = q[(i + 3) % 4],
@@ -131,7 +138,8 @@ const Pit = {};
       /* the rubber lip the glass sits in, and the screws that hold the frame */
       const H = h.getPoints(14),
         q3 = [];
-      for (const a of H) if (!q3.length || q3.at(-1).distanceTo(V3(a.x, a.y, 0.05)) > 0.012) q3.push(V3(a.x, a.y, 0.05));
+      for (const a of H)
+        if (!q3.length || q3.at(-1).distanceTo(V3(a.x, a.y, 0.05)) > 0.012) q3.push(V3(a.x, a.y, 0.05));
       if (q3[0].distanceTo(q3.at(-1)) < 0.02) q3.pop();
       const lip = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q3, !0, 'catmullrom', 0.3), 110, 0.0085, 6, !0);
       Kt.put(lip, RU, B4);
@@ -157,7 +165,11 @@ const Pit = {};
       Kt.put(
         Dk.rb(t, A.distanceTo(B), t, t * 0.3, 3),
         mt,
-        new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), B.clone().sub(A).normalize()), V3(1, 1, 1)),
+        new THREE.Matrix4().compose(
+          A.clone().add(B).multiplyScalar(0.5),
+          new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), B.clone().sub(A).normalize()),
+          V3(1, 1, 1),
+        ),
       );
     };
     const mir = (P, s) => {
@@ -166,12 +178,14 @@ const Pit = {};
     };
     const a = [0, -0.2, -1.47],
       b = [1.12, -0.2, -1.13],
-      c = [0.97, 0.4, -0.8],
-      d = [0, 0.4, -1.09],
+      /* the corners are chosen so that every pane is flat and the frames meet along the posts */
+      c = [1.0601, 0.4, -0.7731],
+      d = [0, 0.4, -1.0949],
       e = [1.48, -0.19, -0.3],
       f = [1.29, 0.41, -0.24],
       g0 = [1.58, -0.18, 0.62],
-      h0 = [1.37, 0.41, 0.58];
+      h0 = [1.3821, 0.41, 0.58];
+    Pit.wc = { c, f, h: h0 };
     for (const s of [-1, 1]) {
       pane(mir([a, b, c, d], s), 0.034, FR);
       pane(mir([b, e, f, c], s), 0.04, FR);
@@ -205,6 +219,37 @@ const Pit = {};
       bar3(U(h0), U(f), 0.034, FR);
       bar3(U(f), U(c), 0.034, FR);
       bar3(U(c), U(d), 0.034, FR);
+      /* a cover strip on each post, over the line where two frames meet */
+      for (const [i, j, u, v] of [
+        [0, 1, b, c],
+        [1, 2, e, f],
+      ]) {
+        const [n1, n2] = [i, j].map((k) => {
+            const P = Pit.pn[Pit.pn.length - 3 + k].map((t) => V3(...t));
+            return P[1].clone().sub(P[0]).cross(P[3].clone().sub(P[0])).normalize();
+          }),
+          A = V3(...M(u)),
+          y = V3(...M(v)).sub(A),
+          l = y.length(),
+          z = n1.clone().add(n2).normalize(),
+          m = A.addScaledVector(y, 0.5).addScaledVector(z, 0.0612 / z.dot(n1)),
+          x = y.normalize().clone().cross(z).normalize(),
+          T = new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)).setPosition(m);
+        Pit.jn.push([T.clone().invert(), l]);
+        Kt.put(Dk.rb(0.05, l + 0.09, 0.016, 0.0065, 4), FR, T);
+        for (let k = -3; k <= 3; k++)
+          Kt.turn(
+            T.clone().multiply(at(0, (k / 3) * (l / 2 - 0.03), 0.0078)),
+            [
+              [0.0046, -0.001],
+              [0.0044, 0.0009],
+              [0.0036, 0.0014],
+              [0, 0.0014],
+            ],
+            9,
+            ink('#5d574d', 0.42, 0.6),
+          );
+      }
       bar3(M(b), M(e), 0.05, G2);
       bar3(M(e), M(g0), 0.05, G2);
       bar3(M(a), M(b), 0.045, I.lt);
@@ -215,12 +260,50 @@ const Pit = {};
       const q = new THREE.Quaternion(),
         k = ink('#5d574d', 0.42, 0.6);
       for (let i = 0; i < Pit.scr.length; i += 2) {
-        const M = new THREE.Matrix4().compose(Pit.scr[i], q.setFromUnitVectors(V3(0, 0, 1), Pit.scr[i + 1]), V3(1, 1, 1));
-        Kt.turn(M, [[0.0046, -0.001], [0.0044, 0.0009], [0.0036, 0.0014], [0, 0.0014]], 9, k);
+        /* none under the strips on the posts */
+        if (
+          Pit.jn.some(([T, l]) => {
+            const p = Pit.scr[i].clone().applyMatrix4(T);
+            return Math.abs(p.x) < 0.03 && Math.abs(p.y) < l / 2 + 0.05 && Math.abs(p.z) < 0.05;
+          })
+        )
+          continue;
+        const M = new THREE.Matrix4().compose(
+          Pit.scr[i],
+          q.setFromUnitVectors(V3(0, 0, 1), Pit.scr[i + 1]),
+          V3(1, 1, 1),
+        );
+        Kt.turn(
+          M,
+          [
+            [0.0046, -0.001],
+            [0.0044, 0.0009],
+            [0.0036, 0.0014],
+            [0, 0.0014],
+          ],
+          9,
+          k,
+        );
       }
     }
-    quad([[X - 0.7, 0.66, -1.0], [X + 0.7, 0.66, -1.0], [X + 0.7, 0.74, 1.3], [X - 0.7, 0.74, 1.3]], G1);
-    quad([[X - 1.75, -1.42, 1.33], [X + 1.75, -1.42, 1.33], [X + 1.75, 0.85, 1.33], [X - 1.75, 0.85, 1.33]], G2);
+    quad(
+      [
+        [X - 0.7, 0.66, -1.0],
+        [X + 0.7, 0.66, -1.0],
+        [X + 0.7, 0.74, 1.3],
+        [X - 0.7, 0.74, 1.3],
+      ],
+      G1,
+    );
+    quad(
+      [
+        [X - 1.75, -1.42, 1.33],
+        [X + 1.75, -1.42, 1.33],
+        [X + 1.75, 0.85, 1.33],
+        [X - 1.75, 0.85, 1.33],
+      ],
+      G2,
+    );
     Kt.quad(at(X, -1.35, -0.1, -Math.PI / 2), -1.7, -1.5, 1.7, 1.5, 0, ink('#1b1d21', 0.97, 0, 1), null, 0.12);
     /* what stands behind the main panel */
     Kt.quad(at(X, -1.05, -0.985), -1.3, -0.34, 1.3, 0.42, 0, I.gap, null, 0.1);
@@ -273,11 +356,39 @@ const Pit = {};
       w(g, 'BOEING 747-400', 40, 5, 3, { c: C, w: 15 });
       let y = 14;
       for (const [t, L] of [
-        ['BEFORE TAKEOFF', [['FLIGHT CONTROLS', 'CHECKED'], ['FLAPS', '20  GREEN'], ['STAB TRIM', 'SET']]],
-        ['AFTER TAKEOFF', [['LANDING GEAR', 'UP'], ['FLAPS', 'UP'], ['ALTIMETERS', 'SET']]],
-        ['DESCENT', [['RECALL', 'CHECKED'], ['AUTOBRAKE', 'SET'], ['LANDING DATA', 'VREF']]],
+        [
+          'BEFORE TAKEOFF',
+          [
+            ['FLIGHT CONTROLS', 'CHECKED'],
+            ['FLAPS', '20  GREEN'],
+            ['STAB TRIM', 'SET'],
+          ],
+        ],
+        [
+          'AFTER TAKEOFF',
+          [
+            ['LANDING GEAR', 'UP'],
+            ['FLAPS', 'UP'],
+            ['ALTIMETERS', 'SET'],
+          ],
+        ],
+        [
+          'DESCENT',
+          [
+            ['RECALL', 'CHECKED'],
+            ['AUTOBRAKE', 'SET'],
+            ['LANDING DATA', 'VREF'],
+          ],
+        ],
         ['APPROACH', [['ALTIMETERS', 'SET']]],
-        ['LANDING', [['SPEEDBRAKE', 'ARMED'], ['LANDING GEAR', 'DOWN'], ['FLAPS', '30  GREEN']]],
+        [
+          'LANDING',
+          [
+            ['SPEEDBRAKE', 'ARMED'],
+            ['LANDING GEAR', 'DOWN'],
+            ['FLAPS', '30  GREEN'],
+          ],
+        ],
       ]) {
         g.fillStyle = 'rgba(0,0,0,.08)';
         g.fillRect(2, y - 2.6, 76, 5.4);
@@ -303,12 +414,26 @@ const Pit = {};
       const h = new THREE.Group();
       h.position.set(0, 0.65, 0.035);
       g.add(h);
-      for (let i = 0; i < 5; i++) Kt.put(new THREE.TorusGeometry(0.105 - i * 0.0135, 0.0105, 8, 34).rotateX(Math.PI / 2), KN, at(x, -1.338 + i * 0.0145, -0.6));
+      for (let i = 0; i < 5; i++)
+        Kt.put(
+          new THREE.TorusGeometry(0.105 - i * 0.0135, 0.0105, 8, 34).rotateX(Math.PI / 2),
+          KN,
+          at(x, -1.338 + i * 0.0145, -0.6),
+        );
       bone(g, () => {
         Kt.put(new THREE.CylinderGeometry(0.031, 0.0375, 0.62, 28, 1), YK, at(0, 0.31, 0));
         Kt.put(new THREE.CylinderGeometry(0.0365, 0.0365, 0.045, 28), KN, at(0, 0.3, 0));
         Kt.put(Dk.rb(0.07, 0.09, 0.075, 0.02, 5), YK, at(0, 0.61, 0.004));
-        Kt.turn(at(0, 0.635, 0.036), [[0.03, 0], [0.03, 0.006], [0.026, 0.009]], 28, I.dm);
+        Kt.turn(
+          at(0, 0.635, 0.036),
+          [
+            [0.03, 0],
+            [0.03, 0.006],
+            [0.026, 0.009],
+          ],
+          28,
+          I.dm,
+        );
       });
       bone(h, () => {
         Kt.put(Dk.rb(0.15, 0.078, 0.05, 0.022, 6), YK);
@@ -316,24 +441,46 @@ const Pit = {};
         Kt.put(Dk.rb(0.092, 0.166, 0.018, 0.006, 4), ink('#33251d', 0.45, 0, 0.2), at(0, 0.052, 0.019));
         Kt.quad(at(0, 0.054, 0.0286, -0.012), -0.04, -0.073, 0.04, 0.073, 0, { ...I.pap, c: [1, 1, 1] }, cl.uv(), 0.03);
         Kt.put(Dk.rb(0.09, 0.017, 0.013, 0.004, 3), ink('#5a4a3b', 0.42, 0.3), at(0, 0.128, 0.032));
-        for (const s of [-1, 1]) Kt.turn(at(s * 0.036, 0.128, 0.0382), [[0.0034, 0], [0.003, 0.001], [0, 0.0012]], 12, I.ch);
+        for (const s of [-1, 1])
+          Kt.turn(
+            at(s * 0.036, 0.128, 0.0382),
+            [
+              [0.0034, 0],
+              [0.003, 0.001],
+              [0, 0.0012],
+            ],
+            12,
+            I.ch,
+          );
         Kt.put(Dk.rb(0.006, 0.146, 0.012, 0.002, 1), I.ch, at(0.0445, 0.054, 0.03));
-        Kt.turn(at(0, -0.024, 0.025), [[0.019, 0], [0.019, 0.004], [0.017, 0.0056], [0, 0.0056]], 28, ink('#3a2a22', 0.35));
-        const lg = Pit.lgo || (Pit.lgo = (() => {
-          const p = new Kt.Pic(34, 34, 5);
-          Kt.clip(p, (g) => {
-            g.fillStyle = '#2a1c16';
-            g.fillRect(-1, -1, 36, 36);
-            g.strokeStyle = '#c9c2b2';
-            g.lineWidth = 0.7;
-            g.beginPath();
-            g.arc(17, 17, 14.6, 0, TAU);
-            g.stroke();
-            Kt.word(g, '747', 17, 15.4, 8.6, { c: '#e8e2d2', w: 17 });
-            Kt.word(g, 'BOEING', 17, 23, 3, { c: '#e8e2d2', w: 13 });
-          });
-          return p;
-        })());
+        Kt.turn(
+          at(0, -0.024, 0.025),
+          [
+            [0.019, 0],
+            [0.019, 0.004],
+            [0.017, 0.0056],
+            [0, 0.0056],
+          ],
+          28,
+          ink('#3a2a22', 0.35),
+        );
+        const lg =
+          Pit.lgo ||
+          (Pit.lgo = (() => {
+            const p = new Kt.Pic(34, 34, 5);
+            Kt.clip(p, (g) => {
+              g.fillStyle = '#2a1c16';
+              g.fillRect(-1, -1, 36, 36);
+              g.strokeStyle = '#c9c2b2';
+              g.lineWidth = 0.7;
+              g.beginPath();
+              g.arc(17, 17, 14.6, 0, TAU);
+              g.stroke();
+              Kt.word(g, '747', 17, 15.4, 8.6, { c: '#e8e2d2', w: 17 });
+              Kt.word(g, 'BOEING', 17, 23, 3, { c: '#e8e2d2', w: 13 });
+            });
+            return p;
+          })());
         Kt.disc(at(0, -0.024, 0.025), 0.0168, 0.0058, { ...I.dial, r: 0.35, e: 0 }, lg.uv(), 28);
         for (const s of [-1, 1]) {
           const cu = new THREE.CatmullRomCurve3(
@@ -355,15 +502,38 @@ const Pit = {};
           Kt.plate(T, -0.0125, -0.0155, 0.0125, 0.0155, 0, 0.0016, I.dm);
           for (const q of [-1, 1]) {
             Kt.put(Dk.rb(0.009, 0.0235, 0.0075, 0.0022, 3), I.bk, T.clone().multiply(at(q * 0.0056, 0, 0.0042)));
-            for (let i = -2; i < 3; i++) Kt.quad(T, q * 0.0056 - 0.0036, i * 0.004 - 0.0003, q * 0.0056 + 0.0036, i * 0.004 + 0.0003, 0.0081, I.st);
+            for (let i = -2; i < 3; i++)
+              Kt.quad(
+                T,
+                q * 0.0056 - 0.0036,
+                i * 0.004 - 0.0003,
+                q * 0.0056 + 0.0036,
+                i * 0.004 + 0.0003,
+                0.0081,
+                I.st,
+              );
           }
-          Kt.turn(at(e.x + s * 0.0205, e.y + 0.012, e.z + 0.002, 0, (s * Math.PI) / 2, 0), [[0.0066, 0], [0.0066, 0.003], [0.0052, 0.005], [0, 0.0054]], 16, I.red);
+          Kt.turn(
+            at(e.x + s * 0.0205, e.y + 0.012, e.z + 0.002, 0, (s * Math.PI) / 2, 0),
+            [
+              [0.0066, 0],
+              [0.0066, 0.003],
+              [0.0052, 0.005],
+              [0, 0.0054],
+            ],
+            16,
+            I.red,
+          );
           /* the talk switch on the back, a seam round the grip */
           Kt.put(Dk.rb(0.0115, 0.02, 0.012, 0.004, 3), I.bk, at(s * 0.166, 0.118, -0.0002));
           for (const u of [0.52, 0.83]) {
             const p = cu.getPoint(u),
               t = cu.getTangent(u);
-            Kt.put(new THREE.TorusGeometry(0.0162, 0.0008, 6, 24), I.bk, new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), t), V3(1, 1, 1)));
+            Kt.put(
+              new THREE.TorusGeometry(0.0162, 0.0008, 6, 24),
+              I.bk,
+              new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), t), V3(1, 1, 1)),
+            );
           }
         }
       });
@@ -403,13 +573,35 @@ const Pit = {};
       hr.rotation.x = -0.14;
       R.add(hr);
       Pit.off.push(hr);
-      bone(hr, () => Kt.put(Dk.rb(0.3, 0.21, 0.1, 0.045, 7), LE));
+      bone(hr, () => {
+        Kt.put(Dk.rb(0.3, 0.21, 0.1, 0.045, 7), LE);
+        /* piping round both faces, and a stitched seam down the front */
+        for (const z of [-0.0368, 0.0368]) {
+          const q = [];
+          for (let i = 0; i < 4; i++)
+            for (let j = 0; j < 5; j++) {
+              const a = ((i + j / 4) * Math.PI) / 2,
+                u = i === 0 || i === 3 ? 1 : -1,
+                w = i < 2 ? 1 : -1;
+              q.push(V3(u * 0.105 + Math.cos(a) * 0.0322, w * 0.06 + Math.sin(a) * 0.0322, z));
+            }
+          Kt.put(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q, !0, 'centripetal'), 72, 0.0023, 5, !0),
+            ink('#2f231a', 0.5, 0, 0.4),
+          );
+        }
+        for (const s of [-1, 1])
+          Kt.put(new THREE.BoxGeometry(0.0016, 0.15, 0.0012), ink('#2f231a', 0.6), at(s * 0.062, 0, -0.0502));
+      });
       for (const s of [-1, 1]) {
         Kt.put(Dk.rb(0.06, 0.05, 0.36, 0.022, 6), LE, M(x + s * 0.295, -0.665, 0.14));
         Kt.put(Dk.rb(0.02, 0.2, 0.05, 0.008, 3), KN, M(x + s * 0.3, -0.77, 0.26));
       }
     }
-    wl.mesh(new THREE.MeshStandardMaterial({ color: '#8f8b83', roughness: 1, map: wool, bumpMap: wool, bumpScale: 2.2 }), R);
+    wl.mesh(
+      new THREE.MeshStandardMaterial({ color: '#8f8b83', roughness: 1, map: wool, bumpMap: wool, bumpScale: 2.2 }),
+      R,
+    );
     /* ---------- the magnetic compass under the middle post: a card that swims in its bowl ---------- */
     {
       const g = new THREE.Group();
@@ -423,7 +615,15 @@ const Pit = {};
         for (let i = 0; i < 72; i++) {
           c.fillStyle = '#e9f2e6';
           c.fillRect((i / 72) * 150 - 0.16, 9.4, 0.32, i % 2 ? 1.7 : 3);
-          if (i % 6 === 0) Kt.word(c, ['N', '3', '6', 'E', '12', '15', 'S', '21', '24', 'W', '30', '33'][i / 6], ((i / 72) * 150 + 0.001) % 150, 5, 5.2, { c: '#e9f2e6', w: 15 });
+          if (i % 6 === 0)
+            Kt.word(
+              c,
+              ['N', '3', '6', 'E', '12', '15', 'S', '21', '24', 'W', '30', '33'][i / 6],
+              ((i / 72) * 150 + 0.001) % 150,
+              5,
+              5.2,
+              { c: '#e9f2e6', w: 15 },
+            );
         }
       });
       bone(g, () => {
@@ -438,10 +638,18 @@ const Pit = {};
       g.add(k);
       const uv = p.uv();
       Kt.l = 30;
-      bone(k, () => Kt.sheet((u, v) => {
-        const a = (u - 0.5) * TAU;
-        return [Math.sin(a) * 0.0238, (v - 0.5) * 0.0118, Math.cos(a) * 0.0238];
-      }, 48, 1, I.dial, uv));
+      bone(k, () =>
+        Kt.sheet(
+          (u, v) => {
+            const a = (u - 0.5) * TAU;
+            return [Math.sin(a) * 0.0238, (v - 0.5) * 0.0118, Math.cos(a) * 0.0238];
+          },
+          48,
+          1,
+          I.dial,
+          uv,
+        ),
+      );
       Kt.l = 0;
     }
     /* the card that says how far the compass is out, on the post below it */
@@ -466,9 +674,45 @@ const Pit = {};
           g.stroke();
         }
         ['FOR', 'STEER', 'FOR', 'STEER'].forEach((s, i) => Kt.word(g, s, 10 + i * 14, 12, 2.3, C));
-        ['N', '001', 'S', '181', '030', '030', '210', '209', '060', '058', '240', '241', 'E', '089', 'W', '271', '120', '121', '300', '299'].forEach((s, i) => Kt.word(g, s, 10 + (i % 4) * 14, 18 + ((i / 4) | 0) * 6, 2.8, i % 2 ? { c: '#24408c', w: 13 } : C));
+        [
+          'N',
+          '001',
+          'S',
+          '181',
+          '030',
+          '030',
+          '210',
+          '209',
+          '060',
+          '058',
+          '240',
+          '241',
+          'E',
+          '089',
+          'W',
+          '271',
+          '120',
+          '121',
+          '300',
+          '299',
+        ].forEach((s, i) =>
+          Kt.word(g, s, 10 + (i % 4) * 14, 18 + ((i / 4) | 0) * 6, 2.8, i % 2 ? { c: '#24408c', w: 13 } : C),
+        );
       });
-      Kt.plate(at(X, 0.1915, -1.1345, 0.565), -0.031, -0.024, 0.031, 0.024, 0, 0.0016, { ...I.pap, c: [1, 1, 1] }, p.uv(), 0.0004, 0, I.pap);
+      Kt.plate(
+        at(X, 0.1915, -1.1345, 0.565),
+        -0.031,
+        -0.024,
+        0.031,
+        0.024,
+        0,
+        0.0016,
+        { ...I.pap, c: [1, 1, 1] },
+        p.uv(),
+        0.0004,
+        0,
+        I.pap,
+      );
     }
     /* ---------- light ---------- */
     const hemi = (Pit.hemi = new THREE.HemisphereLight('#fff', '#888', 1)),
@@ -529,7 +773,13 @@ const Pit = {};
       nt = u.uNt.value;
     const lu = Dk.lum ?? 1,
       dk = Dk.k ?? 1;
-    Pit.lit.forEach((m, i) => (m.emissiveIntensity = 0.74 * e * (Dk.on && Dk.pw < 0.9 ? (hashI(i, (G.t * 24) | 0, 3) < Dk.pw * 1.2 ? 0.4 + 0.6 * lu : 0.004) : lu)));
+    Pit.lit.forEach(
+      (m, i) =>
+        (m.emissiveIntensity =
+          0.74 *
+          e *
+          (Dk.on && Dk.pw < 0.9 ? (hashI(i, (G.t * 24) | 0, 3) < Dk.pw * 1.2 ? 0.4 + 0.6 * lu : 0.004) : lu)),
+    );
     /* lettering and little lamps: by day one hardly sees that they are lit, at night one sees nothing else */
     Kt.uK.value = (0.03 + 0.72 * nt) * e * lu;
     Kt.uF.value.set(1, 0.72, 0.42).multiplyScalar((0.05 + 0.3 * nt) * e * lu);

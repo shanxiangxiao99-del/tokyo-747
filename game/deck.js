@@ -645,14 +645,13 @@ radiance=mix(radiance,vec3(dot(radiance,vec3(.3,.55,.15)))*vec3(1.06,1.,.9),.82)
       /* reading lamp on a bendy neck */
       b.add(tube([[1.47, -0.23, 0.3], [1.44, -0.12, 0.27], [1.36, -0.04, 0.2], [1.26, -0.03, 0.12]].map((p) => [W(p[0]), p[1], p[2]]), 0.0062, 22, 8), '#17181a');
       b.add(cyl(0.014, 0.024, 0.045, 18), '#17181a', A(1.245, -0.037, 0.105, 0.5, 0, 0.9));
-      /* handles over the windows, visor rail, speaker */
+      /* handles over the windows */
       const hh = (x, y, z, l, ry) => {
         b.add(tube([[-l / 2, 0, 0], [-l / 2 + 0.012, -0.034, 0.006], [0, -0.041, 0.01], [l / 2 - 0.012, -0.034, 0.006], [l / 2, 0, 0]], 0.0085, 26, 10), '#1c1d1f', A(x, y, z, 0, ry));
         for (const q of [-1, 1]) b.add(cyl(0.016, 0.016, 0.01, 16), '#1c1d1f', A(x + (Math.cos(ry) * q * l) / 2, y + 0.001, z - (Math.sin(ry) * q * l) / 2));
       };
       hh(0.5, 0.507, -0.868, 0.17, -0.29);
       hh(1.0, 0.532, 0.06, 0.2, -1.47);
-      b.add(tube([[0.95, 0.445, -0.76], [1.14, 0.452, -0.48], [1.27, 0.455, -0.22], [1.33, 0.452, 0.2], [1.36, 0.45, 0.56]].map((p) => [W(p[0]), p[1], p[2]]), 0.0055, 40, 8), '#303236');
       /* pedals: cast frames with a ribbed tread, on their hanging arms */
       for (const q of [-0.11, 0.11]) {
         const F = A(0.53 + q * s, -1.195, -0.79, -0.5);
