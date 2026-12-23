@@ -591,14 +591,15 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
     t.setAttribute('iB', M.mb);
     t.instanceCount = 0;
     const mt = G.mat(
-      `attribute vec4 iA,iB;varying vec2 vU;varying vec4 vS;varying vec3 vP;flat varying vec4 vI;void main(){vec3 d=iB.xyz;float L=length(d);d/=max(L,1e-3);vec3 a=iA.xyz,e=a-uCam;float y=position.y*.5+.5;vec3 c=a-d*(y*L-iA.w*1.6);vec3 s=normalize(cross(d,c-uCam)+1e-4);float w=iA.w*(2.1+y*7.5);vP=c+s*position.x*w;vU=vec2(position.x,y);vI=vec4(L,iA.w,iB.w,0.);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);vS=gl_Position;}`,
-      `varying vec2 vU;varying vec4 vS;varying vec3 vP;flat varying vec4 vI;uniform float uFire;${DZ}void main(){float z=dz(vS);if(z<0.)discard;float y=vU.y,x=vU.x,L=vI.x/vI.y;
- vec3 q=vec3(x*(.35+y*.9)*.42+vI.z*5.,y*L*.021-uT*.9*(1.-y*.8)+vI.z,vI.z*3.);float n=T3(q).b*.55+T3(q*2.6+.3).g*.45,m=T3(q*vec3(6.,4.,1.)).g;
- float wd=mix(.52,.9,y),e=1.-abs(x)/wd;float d=smoothstep(0.,.55,e+(n-.5)*1.5-.05)*smoothstep(1.,.55,y+(n-.5)*.5)*smoothstep(0.,.012,y);
- float hot=clamp(1.25-y*3.4+(n-.5)*1.3+e*.5-.35,0.,1.);vec3 f=mix(mix(vec3(1.,.1,.01),vec3(1.,.36,.06),smoothstep(0.,.5,hot)),vec3(1.,.8,.45),smoothstep(.5,1.,hot))*pow(hot,1.7)*2.2;
- float head=exp(-dot(vec2(x*2.6,y*L*.24),vec2(x*2.6,y*L*.24)));f+=vec3(1.,.72,.4)*head*1.6;
- float a=d*mix(.85,.5,y)*(.55+.45*m);vec3 sm=vec3(.09,.08,.075)*(uAmb*.5+uSide*.5+uSunC*.1)*(.6+.8*m)+vec3(1.,.3,.08)*uFire*.03*(1.-y);
- a=max(a,min(head,1.));a*=clamp(z*.2,0.,1.);if(a<.004)discard;vec3 T=airT(uCam,vP);vec3 hz=skyL(normalize(vec3(vP.x-uCam.x,max(vP.y-uCam.y,.01),vP.z-uCam.z)));gl_FragColor=vec4((sm*(1.-hot)*T+hz*(1.-T))*a+f*uFire*d*T+vec3(1.,.72,.4)*head*uFire*1.3*T,a);}`,
+      `attribute vec4 iA,iB;varying vec2 vU;varying vec4 vS;varying vec3 vP;flat varying vec4 vI;void main(){vec3 d=iB.xyz;float L=length(d),r=iA.w;d/=max(L,1e-3);vec3 a=iA.xyz;float l=mix(-5.,L/r,position.y*.5+.5),w=4.4+max(l,0.)*.062;vec3 c=a-d*l*r,s=normalize(cross(d,c-uCam)+1e-4);vP=c+s*position.x*w*r;vU=vec2(position.x*w,l);vI=vec4(L/r,r,iB.w,0.);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);vS=gl_Position;}`,
+      `varying vec2 vU;varying vec4 vS;varying vec3 vP;flat varying vec4 vI;uniform float uFire;${DZ}void main(){float z=dz(vS);if(z<0.)discard;/* all lengths in radii of the stone: x across, l behind it */float x=vU.x,l=vU.y,y=clamp(l/vI.x,0.,1.),sd=vI.z*7.;
+ float tm=uT*1.7;vec3 q=vec3(x*.055+sd,l*.021-tm*.16,sd*.7+uT*.05);vec4 n0=T3(q),n1=T3(vec3(x*.15+n0.r*.5+sd,l*.052-tm*.42,uT*.11)),n2=T3(vec3(x*.42+n1.g*.4,l*.15-tm*1.1,sd));float n=n0.b*.42+n1.g*.36+n2.g*.22;
+ /* the air it pushes aside: round in front, then torn wider and wider */float wd=1.35*sqrt(max(l+1.5,0.)/(l*.35+1.8))+max(l,0.)*.043,X=x+(n0.r-.5)*max(l,0.)*.05,e=1.-abs(X)/max(wd,.01);
+ float d=smoothstep(-.05,.6,e+(n-.5)*1.7)*step(-1.5,l)*smoothstep(1.,.5,y+(n-.5)*.4);
+ float hot=clamp(1.15-l*.02+(n-.5)*1.7+min(e,.6)*.5-.25,0.,1.);vec3 f=mix(mix(vec3(1.,.1,.01),vec3(1.,.34,.05),smoothstep(0.,.55,hot)),vec3(1.,.78,.42),smoothstep(.6,1.,hot))*pow(hot,2.2)*1.9;
+ float rr=length(vec2(x,l*.8)),head=exp(-rr*rr*.42)+.22*exp(-rr*.9)*smoothstep(4.4,2.6,length(vec2(x,min(l+.6,0.))));
+ float a=d*mix(.92,.4,y)*(.5+.5*n1.g+.2);float sh=.35+1.1*smoothstep(.35,.7,n);vec3 sm=vec3(.075,.066,.06)*(uAmb*.55+uSide*.5+uSunC*.1)*sh+vec3(1.,.26,.06)*uFire*.05*exp(-l*.018)*sh;
+ a=clamp(a*clamp(z*.2,0.,1.),0.,1.);if(a+head<.004)discard;vec3 T=airT(uCam,vP);vec3 hz=skyL(normalize(vec3(vP.x-uCam.x,max(vP.y-uCam.y,.01),vP.z-uCam.z)));gl_FragColor=vec4((sm*(1.-hot*.8)*T+hz*(1.-T))*a+(f*d+vec3(1.,.66,.34)*head*.75)*uFire*T,a);}`,
       { tr: !0, dw: !1, side: THREE.DoubleSide, u: { uFire: Fx.U.uFire, tZ: Fx.U.tZ, uNF: Fx.U.uNF } },
     );
     over(mt);
@@ -615,9 +616,9 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
       City.shaders.VCOM + `attribute vec2 aD;varying vec2 vD;void main(){vP=position;vN=normal;vD=aD;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
       City.shaders.VCOM +
         `varying vec2 vD;uniform float uHot,uFire;void main(){float d=4.-vP.y;vec3 n=normalize(cross(dFdx(vP),dFdy(vP))),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;gL=log2(max(length(vP-uCam)*.0009,.02));
- vec2 q=vec2(vD.x,vP.y);float n1=FB(q,.13),n2=VN(q,.9),n3=VN(q,3.1);float ly=d+n1*3.-1.5;
- vec3 a=ly<.7?vec3(.12,.12,.122):ly<1.5?vec3(.4,.38,.35):ly<9.?mix(vec3(.2,.13,.075),vec3(.3,.2,.12),n2):ly<17.?mix(vec3(.31,.28,.23),vec3(.22,.2,.17),n2):mix(vec3(.12,.115,.11),vec3(.2,.19,.18),n2);a*=.6+.8*n3;a*=1.-.3*step(.5,fract(ly*.8+n1*2.))*step(1.5,ly);
- n=normalize(n+(vec3(n2,n3,n1)-.5)*.9);float ao=exp(-d*.075);float sv=sunVis(vec3(vP.x,max(vP.y,4.2),vP.z),vec3(0.,1.,0.))*smoothstep(9.,2.,d);vec3 c=litv(a,vP,n,ao*.8,sv);
+ vec2 q=vec2(vD.x,vP.y);float n1=FB(q,.13),n2=VN(q,.9),n3=VN(q,3.1);float n4=T3(vP*.041).b,n5=T3(vP*.16).g;float ly=d+n1*3.-1.5+(n4-.5)*7.;
+ vec3 a=ly<.7?vec3(.12,.12,.122):ly<1.5?vec3(.4,.38,.35):ly<9.?mix(vec3(.2,.13,.075),vec3(.3,.2,.12),n2):ly<17.?mix(vec3(.31,.28,.23),vec3(.22,.2,.17),n2):mix(vec3(.12,.115,.11),vec3(.2,.19,.18),n2);a*=(.45+.7*n5)*(.7+.6*n3);a*=1.-.22*smoothstep(.3,.7,vn(vec2(ly*1.3,n4*4.)))*step(1.5,ly);
+ n=normalize(n+(vec3(n2,n3,n1)-.5)*.6+(T3(vP*.12+.3).grb-.5)*1.5);float ao=exp(-d*.075);float sv=sunVis(vec3(vP.x,max(vP.y,4.2),vP.z),vec3(0.,1.,0.))*smoothstep(9.,2.,d);vec3 c=litv(a,vP,n,ao*.8,sv);
  float g=smoothstep(26.,60.,d+(n1-.5)*16.);float vein=smoothstep(.07,.0,abs(FB(q+uT*.12,.09)-.5));c+=uHot*uFire*(vec3(1.,.16,.02)*g*(.10+.3*n2)+vec3(1.,.5,.12)*vein*g*.9+vec3(1.,.2,.04)*.018*smoothstep(4.,40.,d));gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
       { side: THREE.DoubleSide, still: 1, u: { uHot: { value: 0 }, uFire: Fx.U.uFire } },
     );
@@ -722,8 +723,8 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
       D = [],
       I = [],
       Y = [3.7, 0.5, -5, -14, -30, -54].map((y) => 4 - (4 - y) * dp),
-      W = [6.6, 4.4, 2.6, 1.2, 0.4, 0.05],
-      SC = [1, 1, 0.92, 0.72, 0.42, 0.12],
+      W = [6.6, 4.4, 2.6, 1.2, 0.4, 0],
+      SC = [1, 1, 0.92, 0.72, 0.42, 0],
       R = RNG(CK.L.length + 3);
     CK.ix = [];
     for (const L of CK.P)
@@ -749,7 +750,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
               x = mix(x0, x1, t),
               z = mix(z0, z1, t);
             for (let k = 0; k < 6; k++) {
-              const g = (hashI((x * 3) | 0, k, s + 5) - 0.5) * (k ? 1.7 : 0.4) * (k < 5 ? 1 : 0.2),
+              const g = (hashI((x * 3) | 0, k, s + 5) - 0.5) * (k ? 1.7 : 0.4) * (k < 5 ? 1 : 0),
                 e = w * SC[k] + W[k] * (hot ? 1 : 0.9) + g;
               P.push(x + nx * e, Y[k] + (k && k < 5 ? (R() - 0.5) * 1.6 * dp : 0), z + nz * e);
               N.push(-nx, 0.1, -nz);
