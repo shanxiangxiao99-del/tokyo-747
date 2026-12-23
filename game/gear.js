@@ -73,16 +73,20 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     /* dir: +1 the brake sits towards -x */
     const b0 = h.b,
       w = 0.215,
-      N = lo === 2 ? 20 : lo ? 14 : lo === 0 ? 44 : 26;
+      N = lo === 2 ? 20 : lo ? 14 : lo === 0 ? 60 : 48;
     h.b = W;
     /* tyre: side walls smooth, tread with grooves */
     const pr = [
-        [-0.78, 0.3],
-        [-0.95, 0.35],
-        [-1.05, 0.46],
-        [-0.99, 0.55],
-        [-0.84, 0.6],
-        [-0.55, 0.619],
+        /* bead behind the flange, the fat side, a round shoulder, the crown */
+        [-0.76, 0.3],
+        [-0.86, 0.318],
+        [-0.98, 0.365],
+        [-1.06, 0.43],
+        [-1.07, 0.49],
+        [-1.02, 0.545],
+        [-0.91, 0.585],
+        [-0.76, 0.606],
+        [-0.42, 0.62],
         [0, WR],
       ],
       P = [
@@ -110,9 +114,10 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
           C = Math.cos(t),
           S = Math.sin(t),
           [x, r] = P[j],
-          tr = Math.abs(x) < 0.8 && r > 0.55;
+          tr = Math.abs(x) < 0.8 && r > 0.55,
+          sx = x < 0 ? -1 : 1;
         row.push(
-          h.v([c[0] + x * w, c[1] + C * r, c[2] + S * r], [nn[j][0], C * nn[j][1], S * nn[j][1]], tr ? x : 2, t * r),
+          h.v([c[0] + x * w, c[1] + C * r, c[2] + S * r], [nn[j][0], C * nn[j][1], S * nn[j][1]], tr ? x : sx * (2 + r), t),
         );
       }
       id.push(row);
@@ -2726,6 +2731,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
   };
   const ghost = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const ease = (a, b, k) => a + (b - a) * k;
+  const QI = new THREE.Quaternion();
   let last = -9,
     lastV = '';
   Gr.pose = (s, dt) => {
@@ -2734,6 +2740,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       up = s.gear < 0.004;
     /* how high each leg stands over the ground: the strut gives way, the bogie lays itself flat */
     let mv = 0;
+    Gr.sq = 0;
     const root = Jet.root,
       e = root.matrix.elements,
       Q = root.quaternion,
@@ -2746,7 +2753,10 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       if (s.gear > 0.5 && hy < GY + 60) {
         q1.set(L.T[0], AX - WR, L.T[2]).applyQuaternion(Q);
         const gap = hy + q1.y - (Gr.floor ? Gr.floor(root.position.x + q1.x, root.position.z + q1.z) : GY);
-        c = clamp(-gap, 0, 0.86);
+        /* the tyres give way too: a hand's breadth under the weight, much more when it comes down hard */
+        const sq = clamp(Math.min(0.06, -gap * 0.3) + Math.max(0, Gr.hit || 0) * (i ? 1 : 0.6), 0, 0.19) * (gap < 0 ? 1 : 0);
+        Gr.sq = Math.max(Gr.sq || 0, sq);
+        c = clamp(-gap - sq, 0, 0.86);
         if (L.tilt) t = Math.asin(clamp(gap / 0.735, 0, Math.sin(L.tilt)));
       }
       /* the wing trucks stay as they hang, the body trucks stand up a little so that they fit */
@@ -2756,6 +2766,12 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       Gr.c[i] = ease(c0, c, k);
       Gr.t[i] = ease(t0, t, k);
       mv += Math.abs(Gr.c[i] - c0) + Math.abs(Gr.t[i] - t0);
+    }
+    {
+      const U = Hd.U.uGp.value;
+      q1.set(0, 1, 0).applyQuaternion(QI.copy(Q).invert());
+      U.set(q1.x, q1.y, q1.z, hy - (Gr.floor ? Gr.floor(root.position.x, root.position.z) : GY));
+      Hd.U.uSq.value = Gr.sq;
     }
     const st = clamp(
         -(s.rud || 0) * (S && S.gnd ? 0.5 : 0) * clamp(1.4 - Math.abs(S ? S.V || 0 : 0) / 30, 0.1, 1),

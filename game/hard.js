@@ -30,7 +30,7 @@ const Hd = {};
     ['rubber', '#1b1c1d', 0.88, 0],
     ['tyre', '#2c2d2f', 0.86, 0],
     ['carbon', '#26272a', 0.7, 0.1],
-    ['hub', '#c4c8c9', 0.4, 0.35],
+    ['hub', '#a9a69e', 0.4, 0.35],
     ['red', '#b3261e', 0.4, 0],
     ['blue', '#2c5f9e', 0.38, 0.25],
     ['yellow', '#d9a521', 0.42, 0.15],
@@ -699,23 +699,62 @@ const Hd = {};
     return t;
   };
   /* ---------- the material ---------- */
-  Hd.U = { uLamp: { value: 0 }, tWd: { value: null }, uWet: { value: 0 } };
-  const VP = 'attribute vec4 aM;attribute vec3 aK;varying vec4 vHm;varying vec3 vHk;varying vec3 vHp;\n',
-    FP = `varying vec4 vHm;varying vec3 vHk;varying vec3 vHp;uniform float uLamp;uniform sampler2D tWd;float hdH=0.;
+  Hd.U = {
+    uLamp: { value: 0 },
+    tWd: { value: null },
+    uWet: { value: 0 },
+    tTy: { value: null },
+    uGp: { value: V4(0, 1, 0, 99) } /* the ground, in aircraft axes: tyres lie flat on it */,
+    uSq: { value: 0 } /* by how much they are pressed in */,
+  };
+  /* what is moulded into the side of a tyre: name, size, plies, arrows, once round. Height in the picture's brightness */
+  const side = () => {
+    const c = document.createElement('canvas');
+    c.width = 2048;
+    c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, 2048, 64);
+    g.fillStyle = '#fff';
+    g.textBaseline = 'middle';
+    g.font = '900 52px Arial, sans-serif';
+    g.fillText('AEROGRIP', 30, 34);
+    g.fillText('AEROGRIP', 1060, 34);
+    g.font = '700 30px Arial, sans-serif';
+    g.fillText('49x19.0-22   32 PR   235 MPH', 400, 20);
+    g.fillText('TUBELESS   LOAD 56600 LBS', 400, 48);
+    g.fillText('AIRCRAFT ONLY   INFLATE WITH NITROGEN', 1420, 20);
+    g.fillText('SERIAL 7470 1223   R-3', 1420, 48);
+    for (let i = 0; i < 6; i++) g.fillRect(920 + i * 16, 14, 6, 36);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    return t;
+  };
+  const VP = 'uniform vec4 uGp;uniform float uSq;attribute vec4 aM;attribute vec3 aK;varying vec4 vHm;varying vec3 vHk;varying vec3 vHp;\n',
+    FP = `varying vec4 vHm;varying vec3 vHk;varying vec3 vHp;uniform float uLamp;uniform sampler2D tWd,tTy;float hdH=0.;
 float hdh(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float hdn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hdh(i),hdh(i+vec3(1,0,0)),f.x),mix(hdh(i+vec3(0,1,0)),hdh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hdh(i+vec3(0,0,1)),hdh(i+vec3(1,0,1)),f.x),mix(hdh(i+vec3(0,1,1)),hdh(i+vec3(1,1,1)),f.x),f.y),f.z);}
 vec3 hdb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);return normalize(abs(det)*N-sign(det)*(dFdx(h)*r1+dFdy(h)*r2));}
 `,
     FC = `
 diffuseColor.rgb*=vColor.rgb; /* the colour is kept as its root */
-float hdD,hdR=0.;{float fw=length(fwidth(vHp)),n1=hdn(vHp*3.1),n2=mix(.5,hdn(vHp*19.),smoothstep(.06,.01,fw)),n3=mix(.5,hdn(vHp*83.),smoothstep(.014,.003,fw));
+float hdD,hdR=0.,hdT=0.;{float fw=length(fwidth(vHp)),n1=hdn(vHp*3.1),n2=mix(.5,hdn(vHp*19.),smoothstep(.06,.01,fw)),n3=mix(.5,hdn(vHp*83.),smoothstep(.014,.003,fw));
  hdD=smoothstep(.52,.86,n1*.55+n2*.45);float k=vHk.z;
  if(k<5.5)diffuseColor.rgb*=.86+.2*n1+.14*(n3-.5);
  if(k<.5){diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.45,.38),hdD*.32);hdR=hdD*.25+(n3-.5)*.12;}
  else if(k<1.5){/* sheet metal: rows of rivets, dirt where it lies */vec2 g=vHk.xy,f=fwidth(g);float fa=smoothstep(.02,.004,max(f.x,f.y));vec2 c=vec2(.034,.15);vec2 a=vec2(mod(g.x,c.x)-c.x*.5,mod(g.y+.02,c.y)-.02),b=vec2(mod(g.x+.02,c.y*2.)-.02,mod(g.y,c.x)-c.x*.5);float r=min(length(a),length(b)),h=smoothstep(.0055,.003,r);hdH=h*.0016*fa;float ring=smoothstep(.01,.0055,r)*(1.-h);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.5,.42),(hdD*.3+ring*.4*fa));hdR=hdD*.2;}
  else if(k<2.5){vec4 t=texture2D(tWd,vHk.xy);diffuseColor.rgb=t.rgb*(.75+.3*n2);}
- else if(k<3.5){/* tread: four straight grooves; x across from -1 to 1, y round */float x=vHk.x,w=fwidth(x),fa=smoothstep(.1,.02,w),g=0.;for(int i=0;i<4;i++){float c=-.54+.36*float(i);g=max(g,smoothstep(.055+w,.04,abs(x-c)));}hdH=-g*.012*fa;diffuseColor.rgb*=mix(1.,1.-.8*g,smoothstep(.3,.08,w));diffuseColor.rgb+=.018*n2*step(abs(x),.95);hdR=.05*n2;}
+ else if(k<3.5){/* tyre. |x| up to 1 across the tread, above 2 the side: 2 + radius; y the angle round */float x=vHk.x,fa=smoothstep(.02,.004,fw);vec3 base=vec3(.0135,.0135,.0142);
+  if(abs(x)<1.5){float w=fwidth(x),g=0.,ar=vHk.y*.62;for(int i=0;i<4;i++){float c=-.54+.36*float(i);g=max(g,smoothstep(.06+w,.045,abs(x-c)));}g*=smoothstep(.3,.08,w);
+   /* worn: fine lines round it, small cuts, rubber rolled up, grey dust off the runway */
+   float ln=mix(.5,hdn(vec3(x*95.,ar*1.3,3.)),fa),cu=smoothstep(.8,.86,hdn(vec3(x*13.,ar*42.,7.)))*fa;hdH=-g*.012*smoothstep(.1,.02,w)+(ln-.5)*.0011-cu*.0016;
+   diffuseColor.rgb=mix(base*(.8+.55*ln+.5*n1),vec3(.05,.047,.042),(1.-g)*(.12+.3*hdD)*step(abs(x),.93));diffuseColor.rgb*=(1.-.8*g)*(1.-.5*cu);hdR=.02;}
+  else{float r=abs(x)-2.,a=vHk.y/6.2832;vec2 q=vec2(x>0.?a:-a,(r-.415)/.092);float tx=q.y>0.&&q.y<1.?texture2D(tTy,q).g:0.;
+   float ri=smoothstep(.0035,.0015,abs(r-.362))+smoothstep(.003,.001,abs(r-.402))+smoothstep(.003,.001,abs(r-.519)),rb=smoothstep(.53,.545,r)*smoothstep(.592,.582,r)*(.5+.5*sin(vHk.y*230.));
+   hdH=(tx*.0016+ri*.0022+rb*.0013)*smoothstep(.012,.003,fw);diffuseColor.rgb=mix(base*(1.+.3*n2+.7*tx+.4*ri),vec3(.06,.052,.042),hdD*.22+smoothstep(.54,.6,r)*.14);hdR=-.18+.16*hdD-.05*tx;}
+  hdT=1.;}
  else if(k<4.5){float b=abs(fract(vHk.y*60.+vHk.x*4.)-.5)+abs(fract(vHk.y*60.-vHk.x*4.)-.5);diffuseColor.rgb*=.7+.45*b*smoothstep(.02,.004,fwidth(vHk.y));}
  else if(k>5.5){/* outside paint over rivets: clean, the rows only just show */vec2 g=vHk.xy,f=fwidth(g);float fa=smoothstep(.012,.003,max(f.x,f.y));vec2 a=vec2(mod(g.x,.034)-.017,mod(g.y+.02,.3)-.02),b=vec2(mod(g.x+.02,.5)-.02,mod(g.y,.034)-.017);float r=min(length(a),length(b));hdH=smoothstep(.006,.004,r)*.0005*fa;diffuseColor.rgb*=1.-(vHm.y>.6?0.:.1)*smoothstep(.0065,.005,r)*smoothstep(.003,.0045,r)*fa;hdD*=.12;}
  else{/* quilted blanket: pillows held by threads */vec2 g=abs(fract(vHk.xy*vec2(5.,5.))-.5)*2.;float h=(1.-pow(g.x,6.))*(1.-pow(g.y,6.));hdH=h*.012*smoothstep(.05,.01,fwidth(vHk.x))+.004*n2;diffuseColor.rgb*=.75+.3*h;}
@@ -728,6 +767,7 @@ float hdD,hdR=0.;{float fw=length(fwidth(vHp)),n1=hdn(vHp*3.1),n2=mix(.5,hdn(vHp
     const kind = f;
     f = f === 1;
     Hd.U.tWd.value ??= atlas();
+    Hd.U.tTy.value ??= side();
     const m = new THREE.MeshStandardMaterial({
       vertexColors: true,
       roughness: 1,
@@ -746,6 +786,11 @@ float hdD,hdR=0.;{float fw=length(fwidth(vHp)),n1=hdn(vHp*3.1),n2=mix(.5,hdn(vHp
           '#include <begin_vertex>\nvHm=aM;vHk=aK;vHp=position;' +
             (f ? 'transformed.y+=(uFx+sign(position.x)*uFa)*pow(max(abs(position.x)-3.2,0.)/29.,2.);' : ''),
         );
+      /* tyres on the ground: flat where they stand, bulging out beside it */
+      s.vertexShader = s.vertexShader.replace(
+        '#include <project_vertex>',
+        'if(aK.z>2.5&&aK.z<3.5&&uGp.w<30.){float gd=dot(uGp.xyz,transformed)+uGp.w;if(gd<.34){float q=1.-max(gd,0.)/.34;transformed.x+=clamp(aK.x,-1.,1.)*uSq*q*q*(abs(aK.x)>1.5?.62:.4);if(gd<.004)transformed-=uGp.xyz*(gd-.004);}}\n#include <project_vertex>',
+      );
       s.fragmentShader =
         FP +
         (f ? 'uniform vec2 uClip;\n' : '') +
@@ -769,7 +814,7 @@ float hdD,hdR=0.;{float fw=length(fwidth(vHp)),n1=hdn(vHp*3.1),n2=mix(.5,hdn(vHp
           )
           .replace(
             '#include <lights_fragment_end>',
-            '#include <lights_fragment_end>\n{float ao=vHm.z;reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*(.25+.75*ao);}',
+            '#include <lights_fragment_end>\n{float ao=vHm.z;reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*(.25+.75*ao);if(hdT>.5){reflectedLight.directSpecular*=.4;reflectedLight.indirectSpecular*=.55;}}',
           )
           .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.;');
     };

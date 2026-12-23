@@ -5960,7 +5960,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     });
     const level = (d) => {
       const c = G.cam.position;
-      if (Ax.tuft) Ax.tuft.visible = d < 9000 && c.y < GY + 42 && G.level > 0;
+      if (Ax.tuft) Ax.tuft.visible = d < 9000 && c.y < GY + 42 && G.level > 0 && !Ax.sandy(c.x, c.z);
       if (A.on < 2) return;
       const h = Math.max(d, (c.y - GY) * 0.9),
         l = h < 650 ? 0 : h < 2600 ? 1 : h < 9000 ? 2 : 3;
