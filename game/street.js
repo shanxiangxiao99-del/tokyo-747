@@ -942,8 +942,80 @@ const Str = { F: [], n: 0, off: 0 };
       B = p.p[b];
     return [mix(A[0], B[0], f), mix(A[1], B[1], f), B[0] - A[0], B[1] - A[1]];
   };
+  /* people on the grass: some stroll along a path of their own, others stand together under the trees */
+  const GC = new Map(),
+    GS = 27;
+  const lawn = (i, j) => {
+    const k = i * 8192 + j;
+    let o = GC.get(k);
+    if (o !== undefined) return o;
+    const h = hs(i * 1.7, j * 2.3),
+      x = (i + 0.2 + 0.6 * hs(i, j + 3)) * GS,
+      z = (j + 0.2 + 0.6 * hs(j, i + 9)) * GS,
+      ok = (X, Z) => City.cls(X, Z) === 2 && !Vs.clear(X, Z, -12);
+    o = null;
+    if (h < 0.5 && (ok(x, z) || (h < 0.42 && Tw.inside(x, z, -5)?.k === 'park'))) {
+      const a = hs(i + 5, j) * TAU,
+        l = 9 + 12 * hs(j, i),
+        c = Math.cos(a) * l,
+        e = Math.sin(a) * l,
+        w = h < 0.24 && ok(x - c, z - e) && ok(x + c, z + e);
+      o = {
+        id: k,
+        w,
+        h,
+        d: 1,
+        p: [
+          [x - c, z - e],
+          [x + c, z + e],
+        ],
+        s: [0, 2 * l],
+      };
+    }
+    if (GC.size > 6000) GC.clear();
+    GC.set(k, o);
+    return o;
+  };
+  const green = (x, z, R, fn) => {
+    const lim = mix(0.5, 0.17, G.u.uNt.value);
+    for (let i = Math.floor((x - R) / GS); i <= (x + R) / GS; i++)
+      for (let j = Math.floor((z - R) / GS); j <= (z + R) / GS; j++) {
+        const o = lawn(i, j);
+        if (!o || o.h > lim) continue;
+        const L = o.s[1],
+          m = along(o, L / 2);
+        if (Math.hypot(m[0] - x, m[1] - z) > R) continue;
+        if (o.w) {
+          /* up and down, one or two side by side */
+          const v = 0.8 + 0.4 * hs(o.id, 2),
+            t = FT * v + 40 * hs(o.id, 4),
+            f = t % (2 * L),
+            d = f < L ? 1 : -1,
+            q = along(o, d > 0 ? f : 2 * L - f),
+            l = Math.hypot(q[2], q[3]) || 1,
+            n = hs(o.id, 6) < 0.45 ? 2 : 1;
+          for (let k = 0; k < n; k++) {
+            const X = q[0] - (q[3] / l) * k * 0.75,
+              Z = q[1] + (q[2] / l) * k * 0.75;
+            fn(X, Z, (q[2] / l) * d, (q[3] / l) * d, v, hs(o.id, 13 + k), t + k * 0.4, o, d > 0 ? f : 2 * L - f, d, Math.hypot(X - x, Z - z));
+          }
+        } else {
+          const n = 1 + Math.floor(hs(o.id, 8) * 4),
+            a0 = hs(o.id, 9) * TAU;
+          for (let k = 0; k < n; k++) {
+            const a = a0 + (k / n) * TAU,
+              r = n > 1 ? 0.55 + n * 0.12 : 0,
+              X = m[0] + Math.cos(a) * r,
+              Z = m[1] + Math.sin(a) * r,
+              u = hs(o.id, 20 + k);
+            fn(X, Z, -Math.cos(a), -Math.sin(a), 1.2, hs(o.id, 30 + k), 0, o, L / 2, k & 1 ? -1 : 1, Math.hypot(X - x, Z - z), n > 1 ? (u < 0.6 ? 'talk' : u < 0.8 ? 'cross' : 'pocket') : u < 0.5 ? 'read' : u < 0.7 ? 'call' : 'still');
+          }
+        }
+      }
+  };
   /* every walker within R of a point */
   const each = (x, z, R, fn) => {
+    green(x, z, R, fn);
     for (const p of PT) {
       const L = p.s.at(-1);
       if (L < 16) continue;

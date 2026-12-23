@@ -1203,15 +1203,15 @@ const Tw = { P: [], Q: [], near: 0 };
     for (const q of keep) if ((x - q[0]) ** 2 + (z - q[1]) ** 2 < (q[2] + 30) ** 2) return 0;
     if (inn && v > 0.36) {
       /* two or three real apartment houses with a garden, not a row of little ones */
-      const m = w > 60 ? 3 : 2,
+      const m = w > 96 ? 2 : 1,
         W = w / m;
       for (let i = 0; i < m; i++) {
         const u = (i - (m - 1) / 2) * W,
-          h = 19 + R() * R() * 42,
+          h = 24 + R() * R() * 58,
           sd = R();
-        City.add(x + c * u, z + s * u, W * (0.62 + 0.2 * R()), d * (0.5 + 0.22 * R()), h, a, sd, [1, 1, 2, 3, 5][(R() * 5) | 0]);
+        City.add(x + c * u, z + s * u, Math.min(62, W * (0.55 + 0.2 * R())), Math.min(34, d * (0.36 + 0.2 * R())), h, a, sd, [1, 1, 2, 3, 5][(R() * 5) | 0]);
       }
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 11; i++) {
         const u = (R() - 0.5) * w * 0.94,
           t = d * 0.44 * (R() < 0.5 ? 1 : -1);
         City.gard.push([x + c * u - s * t, z + s * u + c * t, 5 + R() * 3, 2 + R() * 1.4, (R() < 0.4 ? 2 : 0) + R()]);

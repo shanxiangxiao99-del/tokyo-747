@@ -295,7 +295,7 @@ void main(){
   /* river-bank ball fields */ {vec2 c=floor(p/135.);float h=h1(c+5.);if(h<.34&&p.x>-20000.){vec2 f=(fract(p/135.)-.5)*135.;float an=floor(h*40.)*1.5708;f=vec2(cos(an)*f.x-sin(an)*f.y,sin(an)*f.x+cos(an)*f.y)+vec2(28.);float R=length(f);if(f.x>-6.&&f.y>-6.&&R<78.){a=mix(vec3(.12,.16,.055),vec3(.16,.2,.07),step(.5,fract((f.x+f.y)/9.)));if(R<40.)a=vec3(.36,.27,.17);vec2 dm=f-vec2(14.);if(max(abs(dm.x),abs(dm.y))<12.)a=vec3(.13,.17,.06);a=mix(a,vec3(.6),(bx(f.x,.08,px)*step(0.,f.y)+bx(f.y,.08,px)*step(0.,f.x))*.8);}}}}
  else if(cl>2.5&&cl<3.5){a=mix(vec3(.12,.14,.05),vec3(.2,.2,.09),mid);}
  else{
-  vec4 s;float e;vec2 nb;cellOf(p,s,e,nb);float r=s.w,bw=46.+44.*fract(r*7.13),bd=30.+20.*fract(r*13.7);float c=cos(s.z),q=sin(s.z);vec2 d=p-s.xy,l=vec2(c*d.x+q*d.y,-q*d.x+c*d.y);l+=vec2(10.*sin(l.y/88.+r*20.),8.*sin(l.x/112.+r*31.))*smoothstep(70.,210.,length(l));
+  vec4 s;float e;vec2 nb;cellOf(p,s,e,nb);float r=s.w,bw=84.+58.*fract(r*7.13),bd=60.+32.*fract(r*13.7);float c=cos(s.z),q=sin(s.z);vec2 d=p-s.xy,l=vec2(c*d.x+q*d.y,-q*d.x+c*d.y);l+=vec2(10.*sin(l.y/88.+r*20.),8.*sin(l.x/112.+r*31.))*smoothstep(70.,210.,length(l));
   vec2 g=vec2(l.x/bw,l.y/bd),f=(fract(g)-.5)*vec2(bw,bd);vec2 rd=vec2(bw,bd)*.5-abs(f);float lr=min(rd.x,rd.y);
   float lo=smoothstep(5.,14.,px);
   a=cl>4.5?mix(vec3(.31,.3,.285),vec3(.2,.2,.2),mid):vec3(.27,.265,.24);
@@ -307,7 +307,7 @@ void main(){
    else if(gh<.88){float g1=smoothstep(.7,1.,gb+(n1-.5)*.12*step(px,.5));k=mix(vec3(.44,.425,.39),mix(vec3(.075,.135,.028),vec3(.155,.215,.055),mid)*(.6+.5*n1+.3*n2),g1);if(gh>.74)k=mix(k,mix(vec3(.045,.095,.025),vec3(.085,.155,.04),n2),smoothstep(1.,1.3,gb)*(1.-smoothstep(2.,2.3,gb)));}
    else{k=vec3(.35,.342,.318)*(.74+.5*n1);float j=max(bx(abs(fract(l.x/3.6)-.5)*3.6-1.8,.025,px),bx(abs(fract(l.y/3.6)-.5)*3.6-1.8,.025,px));k*=1.-.5*j;k*=1.-.35*smoothstep(.6,.8,FB(p+13.,.23));}
    a=mix(k,a,lo*.4);}
-  float road=1.-smoothstep(2.9,2.9+px,lr);vec3 ra=vec3(.13,.13,.132)*(.85+.3*mid);if(px<1.2){float ln=rd.x<rd.y?l.y:l.x;ra=mix(ra,vec3(.5),bx(lr-2.45,.06,px)*.55);ra=mix(ra,vec3(.4,.4,.38),step(abs(max(rd.x,rd.y)-4.6),1.1)*step(.5,fract(ln*0.+lr*1.1))*.5*smoothstep(1.2,.4,px));}
+  float road=1.-smoothstep(4.1,4.1+px,lr);vec3 ra=vec3(.13,.13,.132)*(.85+.3*mid);if(px<1.2){float ln=rd.x<rd.y?l.y:l.x;ra=mix(ra,vec3(.5),bx(lr-3.65,.06,px)*.55);ra=mix(ra,vec3(.4,.4,.38),step(abs(max(rd.x,rd.y)-4.6),1.1)*step(.5,fract(ln*0.+lr*1.1))*.5*smoothstep(1.2,.4,px));}
   vec2 bi=floor(g);
   if(r>.3&&cl<1.5&&abs(l.x)<bw&&abs(l.y)<bd){ /* school: sandy sports ground with a painted track, and a pool */
    vec2 q2=l/vec2(bw,bd);a=mix(vec3(.42,.35,.25),vec3(.36,.3,.21),FB(p,.05))*(.9+.2*VN(p,.8));vec2 k=l-vec2(0.,bd*.12);vec2 ab=vec2(bw*.62,bd*.5);float R=min(ab.x,ab.y);float td=length(max(abs(k)-(ab-R),0.))-R;for(int i=0;i<4;i++)a=mix(a,vec3(.68),bx(td+1.2*float(i),.05,px)*.7);
@@ -685,8 +685,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       A = seeds[o + 2],
       r = seeds[o + 3],
       fr = (v) => v - Math.floor(v),
-      bw = 46 + 44 * fr(r * 7.13),
-      bd = 30 + 20 * fr(r * 13.7),
+      bw = 84 + 58 * fr(r * 7.13),
+      bd = 60 + 32 * fr(r * 13.7),
       c = Math.cos(A),
       s = Math.sin(A),
       nb = [];
@@ -1374,8 +1374,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             nb.push([vx / L, vz / L, L / 2]);
           }
         const fr = (v) => v - Math.floor(v),
-          bw = 46 + 44 * fr(r * 7.13),
-          bd = 30 + 20 * fr(r * 13.7),
+          bw = 84 + 58 * fr(r * 7.13),
+          bd = 60 + 32 * fr(r * 13.7),
           c = Math.cos(A),
           s = Math.sin(A);
         /* the streets bend: find where a grid position really lies, and which way the street runs there */
@@ -1469,8 +1469,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             const [t, H] = field(wx, wz),
               cen = Math.exp(-(((wx + 900) / 5200) ** 2 + ((wz + 4200) / 5200) ** 2)),
               ind = k0 === 5,
-              iw = bw - 6.4,
-              id = bd - 6.4;
+              iw = bw - 10,
+              id = bd - 10;
             if (danchi && k0 === 1 && e0 > 34) {
               if (R() < 0.52) {
                 const tall = R() < 0.18,
@@ -1559,7 +1559,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
               nx = iw > 60 && R() < 0.5 ? 2 : 1;
               for (let a = 0; a < nx; a++) lots.push([-iw / 2 + ((a + 0.5) * iw) / nx, 0, iw / nx, id]);
             } else if (big) {
-              nx = iw > 58 ? (R() < 0.6 ? 2 : 1) : 1;
+              nx = iw > 108 && R() < 0.45 ? 2 : 1;
               if (nx > 1) {
                 const q = iw * (0.38 + 0.24 * R());
                 lots.push([-iw / 2 + q / 2, 0, q, id], [iw / 2 - (iw - q) / 2, 0, iw - q, id]);
@@ -1578,22 +1578,19 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
                 else if (g > 0.6) lots.push([iw * 0.36, id * 0.28, 9, 7, 's']);
               } else if (v < 0.12 && cen < 0.6) lots.push([0, 0, iw, id, 'l']);
               else {
-                const lw = mix(12.5 + cen * 7 + t * 9, 34, far),
-                  two = far <= 0.72,
-                  k = two ? 0.38 + 0.24 * R() : 1;
-                for (const [b, l] of two
-                  ? [
-                      [-id / 2 + (id * k) / 2, id * k],
-                      [id / 2 - (id * (1 - k)) / 2, id * (1 - k)],
-                    ]
-                  : [[0, id]])
+                const lw = mix(19 + cen * 11 + t * 12, 40, far),
+                  m = Math.max(1, Math.round(id / mix(27, 40, far)));
+                for (let q = 0; q < m; q++) {
+                  const b = ((q + 0.5) / m - 0.5) * id,
+                    l = id / m;
                   for (const [a, w] of cuts(iw, lw * (0.8 + 0.45 * R())))
-                    if (R() > 0.15) lots.push([a, b, w, l]);
+                    if (R() > 0.24) lots.push([a, b, w, l]);
                     else if (k0 === 1 && R() < 0.55)
                       for (let i = 0; i < 2; i++) {
                         const q = warp(lx + a + (R() - 0.5) * w * 0.7, lz + b + (R() - 0.5) * l * 0.7);
                         plant(X + q[0], Z + q[1]);
                       }
+                }
               }
             }
             for (const [u0, v0, lw, ld, tag] of lots) {
@@ -1691,10 +1688,11 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
                             ? 4
                             : 5;
                   if (H > 130 && H < 152 && h > 60 && v < 0.6) st = 1;
-                  w *= 0.66 + 0.2 * R();
-                  dd *= 0.72 + 0.2 * R();
+                  w *= 0.56 + 0.2 * R();
+                  dd *= 0.6 + 0.2 * R();
+                  h *= 1.12;
                   if (h > 75) {
-                    const m = clamp(Math.min(w, dd) * 1.5, 24, 62);
+                    const m = clamp(Math.min(w, dd) * 1.6, 34, 78);
                     w = Math.min(w, m);
                     dd = Math.min(dd, m);
                   }
@@ -1711,7 +1709,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
                   h = 10 + R() * 16;
                   st = 1;
                 } else {
-                  h = 5.4 + R() * 4.2;
+                  h = 6.4 + R() * 5.4;
                   st = 0;
                   w *= 0.7 + 0.27 * R();
                   dd *= 0.66 + 0.3 * R();
