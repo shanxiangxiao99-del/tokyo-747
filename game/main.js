@@ -519,6 +519,7 @@
     Br.ev = Ft.land;
     Gu.init();
     await Vs.place();
+    Ml.place();
     Ax.ready();
     Sk.init();
     Ar.init();

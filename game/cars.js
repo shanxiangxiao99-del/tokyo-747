@@ -1881,6 +1881,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
         if (d < 330) shade(X, Y, Z, yaw, t.H, t.W / 2, t.L / 2);
       });
     }
+    if (typeof Ml !== 'undefined') Ml.sync();
     if (on)
       for (const p of Rf.cars) {
         let old = 0;

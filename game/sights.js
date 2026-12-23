@@ -1105,6 +1105,9 @@ const Vs = {};
     arch: [0.6, 0.45, 0.24],
     cntower: [0.14, 0.13, 0.14],
     torii: [0.6, 0.36, 0.2],
+    mallw: [0.11, 0.095, 0.07],
+    mallc: [0.11, 0.095, 0.07],
+    malle: [0.11, 0.095, 0.07],
   };
   Vs.M = {};
   Vs.load = async () => {
@@ -1172,7 +1175,7 @@ const Vs = {};
     for (const k in Vs.M) {
       const q = Vs.P0[k],
         f = FL[k] || FL.arch;
-      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, lod: k === 'liberty' ? 1300 : 900 }), {
+      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, lod: k === 'liberty' ? 1300 : 900, lit: k.startsWith('mall') ? 0.25 : 0 }), {
         x: q[0],
         y: q[3],
         z: q[1],

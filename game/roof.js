@@ -856,7 +856,8 @@ const Rf = { n: 0 };
     for (const k in K) K[k].c = 0;
     Rf.S.length = 0;
     Rf.cars.length = 0;
-    Rf.cars.push(...job.c);
+    for (const c of job.c) if (!City.bare?.(c[0], c[1], 2)) Rf.cars.push(c);
+    if (typeof Ml !== 'undefined') Ml.near(cx, cz, Rf.cars);
     for (const [L, dd] of o)
       for (const t of L) {
         if (dd > 1.1e5 && FINE.has(t.k)) continue;
@@ -909,6 +910,7 @@ const Rf = { n: 0 };
         Rf.n = 0;
         Rf.S.length = 0;
         Rf.cars.length = 0;
+        if (typeof Ml !== 'undefined') Ml.near(1e7, 1e7, Rf.cars);
         G.u.uRf.value.z = 0;
         cx = 1e9;
       }

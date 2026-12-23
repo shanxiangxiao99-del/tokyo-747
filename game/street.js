@@ -25,7 +25,7 @@ const Str = { F: [], n: 0, off: 0 };
     const { X, Z, r, bw, bd } = g,
       ok = (x, z) => {
         const c = City.cls(x, z);
-        return c === 1 || c === 5;
+        return (c === 1 || c === 5) && !City.bare?.(x, z, 3);
       };
     if (Math.hypot(X + 1500, Z + 1000) > 15500) return P;
     const M = Math.ceil(620 / bw),

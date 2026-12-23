@@ -405,6 +405,27 @@ void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),f
       { side: THREE.DoubleSide, vc: !0 },
     ));
   };
+  /* palms anywhere else: a list of [x, z] */
+  Ax.palms = (L) => {
+    if (!L.length) return null;
+    const o = new THREE.InstancedMesh(palmGeo(), palmMat(), L.length),
+      M = new THREE.Matrix4(),
+      E = new THREE.Euler(),
+      q = new THREE.Quaternion(),
+      v = V3(),
+      s = V3(),
+      c = new THREE.Color();
+    L.forEach(([x, z], i) => {
+      const h = 0.62 + 0.4 * hashI(i, 5, 9),
+        w = 0.95 + 0.25 * hashI(i, 6, 9);
+      E.set((hashI(i, 1, 9) - 0.5) * 0.05, hashI(i, 2, 9) * TAU, (hashI(i, 3, 9) - 0.5) * 0.05);
+      o.setMatrixAt(i, M.compose(v.set(x, GY, z), q.setFromEuler(E), s.set(w, h, w)));
+      o.setColorAt(i, c.setScalar(0.85 + 0.3 * hashI(i, 4, 9)));
+    });
+    o.frustumCulled = !1;
+    City.group.add(o);
+    return o;
+  };
   /* a maple: a stem that forks, and its crown of single leaves with five points, thin enough to see the sky through */
   let mapleG = null,
     mapleM = null;
