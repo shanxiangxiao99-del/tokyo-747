@@ -96,7 +96,7 @@ const Ax = { all: [], i: -1, cur: null, ao: V4(1e6, 1e6, 1, 0), az: [V4(), V4(),
     `uniform sampler2D tGd,tAt;uniform highp sampler2D tAx,tAc;uniform vec4 uAo,uAc,uR[${NRW}],uRd[${NRW}];uniform int uRn;uniform float uPix,uSno;
 vec2 Jx,Jy;
 /* how much snow lies here: thin patches on the grass, a bank thrown up along the pavement. e metres from it */
-float snow(float s0,float mid,float n1,float e){return uSno*max(smoothstep(.5,.6,s0*.62+n1*.38),smoothstep(1.,4.,e+(n1-.5)*3.)*smoothstep(13.,7.,e+(n1-.5)*6.)*smoothstep(.3,.42,mid*.6+n1*.4));}
+float snow(float s0,float mid,float n1,float e){return uSno*max(smoothstep(.5,.59,s0*.62+n1*.38),smoothstep(1.,4.,e+(n1-.5)*3.)*smoothstep(13.,7.,e+(n1-.5)*6.)*smoothstep(.3,.42,mid*.6+n1*.4));}
 /* width of a pixel measured along n */
 float fw(vec2 n){return max(length(vec2(dot(Jx,n),dot(Jy,n))),1e-3);}
 float sq(float x){return x*x;}
@@ -164,7 +164,7 @@ void main(){
     ro=mix(ro,c,in1);rk+=(1.-rk)*in1;}}
   else if(kd<8.5){float m=C.x<.5?ds(t,1.2,.6,wt):ds(s+t,3.,.35,max(ws,wt));m*=in1;if(C.x<1.5)wl=max(wl,m);else rl=max(rl,m);}
   else if(kd<9.5){float d2=dot(r,r)/(B.y*B.y);if(d2<1.){d2=1.-d2;nl+=C.xyz*d2*d2*d2;}}
-  else if(kd<10.5&&C.x>4.5){/* what the de-icers spilt: 5 orange, 6 green, 7 old snow */float d2=length(r)/(B.y*.58)+(n1-.5)*1.1+(n2-.5)*.45,g=smoothstep(1.,.35,d2)*(C.x>6.5?.95:.62*smoothstep(.25,.6,FB(p+17.,.4)));vec3 c=C.x<5.5?vec3(.42,.125,.018):C.x<6.5?vec3(.11,.3,.07):vec3(.56,.58,.61)*(.8+.3*n1);fl=vec4(mix(fl.rgb,c,g/max(g+fl.a*(1.-g),1e-3)),fl.a+(1.-fl.a)*g);}
+  else if(kd<10.5&&C.x>4.5){/* what the de-icers spilt: 5 orange, 6 green, 7 old snow */float d2=length(r)/(B.y*.58)+(n1-.5)*1.1+(n2-.5)*.45,g=smoothstep(1.,.35,d2)*(C.x>6.5?.95:.78*smoothstep(.25,.6,FB(p+17.,.4)));vec3 c=C.x<5.5?vec3(.42,.125,.018):C.x<6.5?vec3(.11,.3,.07):vec3(.56,.58,.61)*(.8+.3*n1);fl=vec4(mix(fl.rgb,c,g/max(g+fl.a*(1.-g),1e-3)),fl.a+(1.-fl.a)*g);}
   else if(kd<10.5){if(C.y>.5)in1=clamp(.5-(length(r)-B.y)/px,0.,1.);if(in1>0.){vec3 c;
     if(C.x<.5)c=vec3(.078,.079,.082)*(.8+.42*n1);else if(C.x<1.5)c=vec3(.36,.352,.33)*(.86+.3*n1);
     else if(C.x<2.5){vec2 g=s*vec2(1.,0.)+t*vec2(0.,1.);c=vec3(.25,.243,.228)*(.8+.4*n1);c*=1.-.3*max(bx(fract(g.x/3.)*3.-1.5,.02,ws),bx(fract(g.y/3.)*3.-1.5,.02,wt));}
@@ -296,7 +296,7 @@ void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),f
   for(int w=uZ;w<cn;w++){int i=(c0+w)*3;ivec2 u=ivec2(i%1536,i/1536);vec4 A=texelFetch(tAx,u,0),B=texelFetch(tAx,u+ivec2(1,0),0),C=texelFetch(tAx,u+ivec2(2,0),0);float kd=B.z,s,t;vec2 r=q-A.xy;
    if(kd>49.){kd-=50.;float l=length(r),R=abs(B.w);vec2 h=r/max(l,.01);s=abs(R*atan(A.z*h.y-A.w*h.x,dot(A.zw,h)))-B.x*.5;t=abs(l-R)-B.y;}else{s=dot(r,A.zw);s=max(-s,s-B.x);t=abs(dot(r,vec2(-A.w,A.z)))-B.y;}
    float sd=s>0.&&t>0.?length(vec2(s,t)):max(s,t);if(kd<1.5)e=min(e,sd-12.);else if(kd>2.5&&kd<3.5||kd>6.5&&kd<7.5||kd>9.5&&kd<10.5&&abs(C.x-3.)>.5&&C.x<4.5){if(kd>9.&&C.y>.5)sd=length(r)-B.y;e=min(e,sd);}}}else e=-1.;
- if(uSno>0.){float n1=textureLod(tN2,p*.31*.015625,0.).b,md=textureLod(tN2,p*.03*.015625,0.).b,s0=textureLod(tN2,(p+vec2(40.,7.))*.012*.015625,0.).b;k*=1.-.85*max(smoothstep(.5,.6,s0*.62+n1*.38),smoothstep(1.,4.,e+(n1-.5)*3.)*smoothstep(13.,7.,e+(n1-.5)*6.)*smoothstep(.3,.42,md*.6+n1*.4));}
+ if(uSno>0.){float n1=textureLod(tN2,p*.31*.015625,0.).b,md=textureLod(tN2,p*.03*.015625,0.).b,s0=textureLod(tN2,(p+vec2(40.,7.))*.012*.015625,0.).b;k*=1.-.85*max(smoothstep(.5,.59,s0*.62+n1*.38),smoothstep(1.,4.,e+(n1-.5)*3.)*smoothstep(13.,7.,e+(n1-.5)*6.)*smoothstep(.3,.42,md*.6+n1*.4));}
  k*=smoothstep(.1,1.4,e+j.x*.6);if(uGd.w>.5){vec2 gq=(p-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.&&max(textureLod(tGd,gq,0.).r,textureLod(tGd,gq,0.).g)>.004)k=0.;}
  if(k<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
  float mid=textureLod(tN2,p*.03*.015625,0.).b,dry=textureLod(tN2,(p+vec2(310.,90.))*.0075*.015625,0.).b*.7+textureLod(tN2,p*.05*.015625,0.).b*.3,n1=textureLod(tN2,p*.31*.015625,0.).b;
@@ -1838,6 +1838,16 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         0.6 + Math.abs(y1 - y0) * 0.7,
         o.skin ?? '#d9dddd',
       );
+      /* the long window in the roof */
+      if (o.sky === 2)
+        F.bar(
+          '',
+          [-o.w / 10, (y0 + y1) / 2 - 0.12, (zm * o.d) / 2],
+          [o.w / 10, (y0 + y1) / 2 - 0.12, (zm * o.d) / 2],
+          (o.d / n) * 1.12,
+          0.62 + Math.abs(y1 - y0) * 0.7,
+          '#4f6e79',
+        );
     }
     void top;
     const far = { p: [], n: [], c: [], a: [] };
@@ -2694,7 +2704,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
             uR: { value: pad(RW.map((r) => V4(r.cx, r.cz, r.ux, r.uz))) },
             uRd: { value: pad(RW.map((r, i) => V4(r.L / 2, r.W / 2, r.con, i * 7 + 1))) },
             uRn: { value: RW.length },
-            uSno: { value: P.snow ?? 0 },
+            uSno: { value: A.plan.snow ?? 0 },
 
             uPix: City.pix,
           },
@@ -3431,7 +3441,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       const la = a1 - a0,
         n = 4,
         c = ['#b9b2a3', '#aeb0ad', '#c2b8a6', '#a9aaa6'][i % 4],
-        k0 = (A.PARK ??= []).push([a0, a1, cb, lb, 'p' + i]);
+        k0 = DRY || (A.PARK ??= []).push([a0, a1, cb, lb, 'p' + i]);
       void k0;
       grp('p' + i);
       for (let l = 1; l <= 5; l++) {
@@ -4104,7 +4114,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       }
       /* cars on top of the car parks, and whatever the plan has put somewhere */
       const col = () => PAINT[(R() * PAINT.length) | 0];
-      for (const [a0, a1, cb, lb] of A.PARK || [])
+      for (const [a0, a1, cb, lb, , y = 16.5] of A.PARK || [])
         for (let r = 0; r < 6; r++)
           for (let a = a0 + 6; a < a1 - 5; a += 2.75) {
             if (
@@ -4112,14 +4122,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
               Math.abs(((a - a0) / (a1 - a0)) * 5 - Math.round(((a - a0) / (a1 - a0)) * 5 - 0.5) - 0.5) < 0.02
             )
               continue;
-            place(
-              'car',
-              a,
-              cb + [-46.4, -30.6, -25, 25, 30.6, 46.4][r] * (lb / 100),
-              P2 * (r % 2 ? 1 : -1),
-              col(),
-              16.5,
-            );
+            place('car', a, cb + [-46.4, -30.6, -25, 25, 30.6, 46.4][r] * (lb / 100), P2 * (r % 2 ? 1 : -1), col(), y);
           }
       for (const q of FOLK) CREW.push(q);
       for (const q of PUTS) place(q[0], q[1], q[2], q[3], q[4] ?? (q[0] === 'car' ? col() : lv()), q[5] || 0);
@@ -5992,6 +5995,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       maples();
       yield;
       o = null;
+      A.PARK = [];
       part();
       for (const _ of P.build(KT)) yield _;
       part();
@@ -6146,6 +6150,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       model,
       hold,
       /* has group g lost a piece above h metres */
+      dry: () => DRY,
       lost: (g, h = -9) => A.on > 1 && lost(g, h),
       man: (a, b, t, w) => FOLK.push([a, b, t, w, hashI(a * 7, b * 7)]),
     });
