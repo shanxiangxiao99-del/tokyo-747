@@ -507,6 +507,7 @@ const Pl = { trains: [], lights: [], ships: [] };
       St.reg(pl.build(), (g) => ({ kind: 'pier', W: PW[g].W }));
     }
     Vs.gate();
+    Vs.island();
     /* river bridges */
     {
       const o = new S(),

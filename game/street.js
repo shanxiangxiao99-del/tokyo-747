@@ -665,7 +665,7 @@ const Str = { F: [], n: 0, off: 0 };
     const g = tree.geometry.attributes;
     for (const t of TN) {
       if (t[6].cut?.has(t[7])) continue;
-      g.iP.setXYZW(nT, t[0], GY, t[1], t[2]);
+      g.iP.setXYZW(nT, t[0], City.ground(t[0], t[1]) || GY, t[1], t[2]);
       g.iQ.setXYZW(nT, 0, 0, 0, 1);
       g.iC.setXYZW(nT, t[3], t[4], 0, 0);
       nT++;
@@ -680,7 +680,7 @@ const Str = { F: [], n: 0, off: 0 };
     TOP.push({
       k,
       x,
-      y: GY,
+      y: City.ground(x, z) || GY,
       z,
       h,
       dx: dx / l,
@@ -784,14 +784,14 @@ const Str = { F: [], n: 0, off: 0 };
       /* earth and leaves */ for (let i = 0; i < (up ? 7 : 2); i++)
         Sh.add(
           'soil',
-          { x: t[0] + rn() * 1.4, y: GY + 0.3, z: t[1] + rn() * 1.4 },
+          { x: t[0] + rn() * 1.4, y: (City.ground(t[0], t[1]) || GY) + 0.3, z: t[1] + rn() * 1.4 },
           { x: ux * s * 0.2 + rn() * 5, y: 2 + Math.random() * 4, z: uz * s * 0.2 + rn() * 5 },
           { s: 0.5 + Math.random() * 1.1, w: 6 },
         );
       for (let i = 0; i < 14; i++)
         Sh.add(
           'leaf',
-          { x: t[0] + rn() * t[3] * 1.6, y: GY + t[2] * (0.45 + Math.random() * 0.5), z: t[1] + rn() * t[3] * 1.6 },
+          { x: t[0] + rn() * t[3] * 1.6, y: (City.ground(t[0], t[1]) || GY) + t[2] * (0.45 + Math.random() * 0.5), z: t[1] + rn() * t[3] * 1.6 },
           { x: ux * s * 0.4 + rn() * 5, y: rn() * 4 + 2, z: uz * s * 0.4 + rn() * 5 },
           { s: 0.7 + Math.random() * 0.7, w: 12, c: LC[t[4] < 0.93 ? (Math.random() * 3) | 0 : 3] },
         );
@@ -1389,7 +1389,7 @@ const Str = { F: [], n: 0, off: 0 };
     },
     thud(p, v, m, r) {
       if (!RP || v < 4 || m < 60) return;
-      if (p.y < GY + 6 && m > 300) hitProps(p, r + 1.1, v * 0.5);
+      if (p.y < (City.ground(p.x, p.z) || GY) + 6 && m > 300) hitProps(p, r + 1.1, v * 0.5);
       for (const f of Str.F) {
         if (Math.abs(f.x - p.x) > r + 1.4 || Math.abs(f.z - p.z) > r + 1.4 || Math.abs(p.y - f.y) > 3) continue;
         const d = Math.hypot(f.x - p.x, f.z - p.z);

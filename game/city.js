@@ -442,12 +442,12 @@ void main(){vec3 n=normalize(vN),a=vec3(.33,.32,.3),em=vec3(0.);float s=vS2,t=vR
   const tvs =
     VCOM +
     `attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vH;uniform vec4 uTr;
-void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.,1.);return;}float a=iS*6.28,c=cos(a),s=sin(a);vec3 p,n;float r=h1(vec2(iS*91.,3.));
+void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.,1.);return;}float a=iS*6.28,c=cos(a),s=sin(a),gy=max(isl4(iA.xy).r,4.)-4.;vec3 p,n;float r=h1(vec2(iS*91.,3.));
  vC=iS>1.5?mix(vec3(.62,.36,.43),vec3(.78,.6,.64),r):r<.55?vec3(.082,.122,.032):r<.8?vec3(.118,.145,.042):r<.93?vec3(.05,.088,.038):vec3(.3,.15,.032);
  if(position.y>4.){p=vec3(position.x*iA.z*.024,4.+(position.y-5.)*iA.z*.42,position.z*iA.z*.024);n=normal;vC=vec3(.12,.095,.07);vH=vec2(-1.,.6);}
  else{vec3 d=normalize(position),L0=vec3(0.,1.,0.);float q=.56;for(int i=0;i<8;i++){vec2 h=h2(vec2(float(i)*3.7+iS*57.,iS*131.+float(i)));float y=clamp(1.08-1.7*(float(i)+.35)/8.,-1.,1.),t=float(i)*2.4+h.x*1.7,m=sqrt(max(0.,1.-y*y));vec3 L=vec3(m*cos(t),y,m*sin(t));float b=mix(.5,.8+.36*h.y,smoothstep(.5,.97,dot(d,L)));if(b>q){q=b;L0=L;}}
   p=d*q;n=normalize(p-L0*.4);vH=vec2(clamp(p.y*.5+.5,0.,1.),smoothstep(.54,.95,q));p.y=.5+p.y*(p.y<0.?.36:.5);p*=vec3(iA.w*1.04,iA.z,iA.w*1.04);p.y+=4.+iA.z*.12;}
- vP=vec3(c*p.x-s*p.z+iA.x,p.y,s*p.x+c*p.z+iA.y);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);
+ vP=vec3(c*p.x-s*p.z+iA.x,p.y+gy,s*p.x+c*p.z+iA.y);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);
  gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const tfs =
     VCOM +
@@ -463,10 +463,10 @@ void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.
 void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);float ct=length(o);vec2 d=o/max(ct,1e-3),e=c.xz+o*max(c.y-4.,0.)-b.xz;float L=length(e);if(L>.3)d=e/L;float A=sqrt(r*r+hv*hv*min(ct*ct,9.));vec2 q=vec2(position.x>0.?L+A*1.15:-A*1.15,position.z*r*1.15);vE=vec4(L,A,r,fract(b.x*.37+b.z*.53));vW=q;vec2 w=b.xz+d*q.x+vec2(-d.y,d.x)*q.y;vP=vec3(w.x,4.1,w.y);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const tsv =
     tss +
-    `attribute vec4 iA;attribute float iS;uniform vec4 uTr;void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(vec3(iA.x,4.,iA.y),vec3(iA.x,4.+iA.z*.66,iA.y),iA.w*.92,iA.z*.4);}`;
+    `attribute vec4 iA;attribute float iS;uniform vec4 uTr;void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||isl4(iA.xy).r>4.3){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(vec3(iA.x,4.,iA.y),vec3(iA.x,4.+iA.z*.66,iA.y),iA.w*.92,iA.z*.4);}`;
   const tsn =
     tss +
-    `attribute vec4 iP,iQ,iC;vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}void main(){if(iP.y>9.){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(iP.xyz,iP.xyz+rq(vec3(0.,iP.w*.58,0.),iQ),iC.x*.86*(1.-iC.w*.4),iP.w*.34);}`;
+    `attribute vec4 iP,iQ,iC;vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}void main(){if(iP.y>4.6){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(iP.xyz,iP.xyz+rq(vec3(0.,iP.w*.58,0.),iQ),iC.x*.86*(1.-iC.w*.4),iP.w*.34);}`;
   const tsf = `uniform sampler2D tGd;flat varying vec4 vE;varying vec2 vW;varying vec3 vP;void main(){DUG(vP.xz)float D=length(vP-uCam),k=vn(vP.xz*.8+vE.w*40.),m=vn(vP.xz*2.7)*.6+vn(vP.xz*6.1)*.4;float l=length(vec2((vW.x-vE.x)/vE.y,vW.y/vE.z))+(k-.5)*.42+(m-.5)*.2;float a=(1.-smoothstep(.78,.98,l))*(.72+.28*smoothstep(.2,.5,m+.35*(1.-l)));a=max(a,(1.-smoothstep(.14,.3,abs(vW.y)))*step(0.,vW.x)*step(vW.x,vE.x));float sv=sunVis(vP,vec3(0.,1.,0.));a*=mix(.24,.76,sv)*(1.-smoothstep(1100.,1500.,D));if(a<.01)discard;gl_FragColor=vec4(vec3(0.),a*airT(uCam,vP).g);}`;
   const quadG = () => {
     const g = new THREE.InstancedBufferGeometry();
@@ -746,7 +746,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   };
   City.ground = (x, z) => {
     const c = City.cls(x, z);
-    return c === 0 ? 0 : c < 0 ? 0 : GY;
+    return c === 0 ? 0 : c < 0 ? 0 : c === 6 ? Vs.h(x, z) : GY;
   };
   const bins = [];
   City.add = (x, z, w, d, h, a, sd, st, y = GY) => {
@@ -797,6 +797,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     t.unpackAlignment = 1;
     t.needsUpdate = !0;
     G.u.tMask.value = t;
+    Vs.isle(mask, MN);
+    t.needsUpdate = !0;
     Pl.quay();
     const unp = (a) => {
       const r = [];
@@ -1851,7 +1853,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         if (City.cls(x, z) !== 2) continue;
         const a = x + (R() - 0.5) * stp,
           b = z + (R() - 0.5) * stp;
-        if (City.cls(a, b) !== 2) continue;
+        if (City.cls(a, b) !== 2 || Vs.clear(a, b)) continue;
         const f = hashI((x / 70) | 0, (z / 70) | 0, 9);
         if (R() < (f < 0.25 ? 0.12 : 0.9)) trees.push(a, b);
       }
@@ -2062,7 +2064,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         /* cherry trees: rows along the water, groves in the parks */ wet =
           park && (City.cls(x + 34, z) === 0 || City.cls(x - 34, z) === 0 || City.cls(x, z + 34) === 0 || City.cls(x, z - 34) === 0),
         gr = hashI(Math.floor(x / 95), Math.floor(z / 95), 61),
-        sa = R() < (wet ? 0.8 : park ? (gr < 0.3 ? 0.85 : 0.06) : 0.07);
+        sa = R() < (wet || Vs.clear(x, z, 70) ? 0.8 : park ? (gr < 0.3 ? 0.85 : 0.06) : 0.07);
       (tb[b * CN + a] ??= []).push(
         x,
         z,
@@ -2094,11 +2096,12 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       }
       return [new THREE.Float32BufferAttribute(P, 3), new THREE.Float32BufferAttribute(N, 3)];
     };
-    const cr = [crown(3), crown(1)],
+    const cr = [crown(G.level > 1 ? 3 : 2), crown(1)],
       tm = G.mat(tvs, tfs),
       tq = G.mat(tsv, tsf, { tr: !0, dw: !1, po: -9, side: THREE.DoubleSide, u: { uSunV: G.u.uSun } });
     City.trees = [];
     let nt = 0;
+    Vs.grove(City.gard);
     for (const [x, z, h, r, sd] of City.gard) {
       const a = ((x - HX) / CH) | 0,
         b = ((z - HX) / CH) | 0;
@@ -2129,7 +2132,9 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         g1 = mk(cr[1]);
       const cx = HX + ((k % CN) + 0.5) * CH,
         cz = HX + (((k / CN) | 0) + 0.5) * CH;
-      g.boundingSphere = g1.boundingSphere = new THREE.Sphere(V3(cx, 10, cz), CH * 0.78);
+      /* on the island they climb several hundred metres */
+      const up = Math.max(Math.abs(cx - Vs.I.x), Math.abs(cz - Vs.I.z)) < Vs.I.R + CH ? 300 : 0;
+      g.boundingSphere = g1.boundingSphere = new THREE.Sphere(V3(cx, 10 + up, cz), CH * 0.78 + up);
       const m = new THREE.Mesh(g, tm);
       City.group.add(m);
       const q = quadG();

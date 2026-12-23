@@ -5,7 +5,24 @@ const Vs = {};
   /* ---------- the bridge: 1540 m from shore to shore, 1040 m between the towers, room for a jumbo underneath ---------- */
   Vs.A = [600, 4420];
   Vs.B = [2350, 4250];
+  /* where the famous ones stand: x, z, turn, height of their foot, circle kept clear */
+  Vs.P0 = {
+    castle: [-1500, -6100, Math.PI, 4, 92],
+    liberty: [2950, 5750, Math.PI + 0.25, 4, 0],
+    colos: [-6400, -5000, 0.4, 4, 104],
+    opera: [1530, 2738, Math.PI, 4, 118],
+    clock: [1478, -5190, 0.32, 4, 40],
+    arch: [-1215, -4850, 0.1, 4, 62],
+  };
+  Vs.clear = (x, z, m = 0) => {
+    for (const k in Vs.P0) {
+      const q = Vs.P0[k];
+      if (q[4] && (x - q[0]) ** 2 + (z - q[1]) ** 2 < (q[4] + m) ** 2) return !0;
+    }
+    return !1;
+  };
   Vs.keep = () => {
+    for (const k in Vs.P0) if (Vs.P0[k][4]) City.keep.push([Vs.P0[k][0], Vs.P0[k][1], Vs.P0[k][4]]);
     const [ax, az] = Vs.A,
       dx = Vs.B[0] - ax,
       dz = Vs.B[1] - az,
@@ -320,5 +337,348 @@ const Vs = {};
     );
     m.frustumCulled = !1;
     City.group.add(m);
+  };
+  /* ---------- a green mountain island in the bay: cliffs in the east, a village on a beach in the west ---------- */
+  const I = (Vs.I = { x: 11000, z: 7300, R: 3024, n: 0, H: null });
+  let NT = null;
+  const nz = (x, y) => {
+      const i = Math.floor(x),
+        j = Math.floor(y);
+      let u = x - i,
+        v = y - j;
+      u *= u * (3 - 2 * u);
+      v *= v * (3 - 2 * v);
+      const a = (j & 255) << 8,
+        b = ((j + 1) & 255) << 8,
+        k = i & 255,
+        l = (i + 1) & 255;
+      return (NT[a | k] + (NT[a | l] - NT[a | k]) * u) * (1 - v) + (NT[b | k] + (NT[b | l] - NT[b | k]) * u) * v;
+    },
+    fbm = (x, y, o) => {
+      let s = 0,
+        a = 0.5,
+        t = 0;
+      for (let i = 0; i < o; i++) {
+        s += a * nz(x, y);
+        t += a;
+        a *= 0.5;
+        x = x * 2.03 + 17.1;
+        y = y * 2.03 + 9.7;
+      }
+      return s / t;
+    },
+    rdg = (x, y, o) => {
+      let s = 0,
+        a = 0.5,
+        t = 0,
+        p = 1;
+      for (let i = 0; i < o; i++) {
+        let v = 1 - Math.abs(nz(x, y) * 2 - 1);
+        v *= v;
+        s += a * v * p;
+        p = clamp(v * 1.7, 0, 1);
+        t += a;
+        a *= 0.5;
+        x = x * 2.07 + 5.3;
+        y = y * 2.07 + 11.9;
+      }
+      return s / t;
+    };
+  const Q = { m: 0, w: 0, sh: 0, cf: 0 };
+  /* metres above the sea; Q.m: way to the shore, Q.sh: the level ground of the village */
+  const raw = (x, z) => {
+    const dx = x - I.x,
+      dz = z - I.z,
+      X = dx + (fbm(dx / 1100 + 3, dz / 1100 + 60, 3) - 0.5) * 640,
+      Z = dz + (fbm(dx / 1100 + 40, dz / 1100 + 7, 3) - 0.5) * 640,
+      d = Math.hypot(X, Z),
+      a = Math.atan2(Z, X),
+      w = Math.abs(((((a - 3.04 + Math.PI) % TAU) + TAU) % TAU) - Math.PI),
+      R = 2010 + 250 * Math.sin(2 * a + 0.8) + 170 * Math.sin(3 * a + 2.2) + 90 * Math.sin(5 * a + 0.7) - 640 * Math.exp(-((w / 0.36) ** 2)),
+      m = R - d + (fbm(dx / 210, dz / 210, 3) - 0.5) * 90 * ss(0.3, 0.6, w),
+      cf = ss(0.05, 0.75, Math.cos(a + 0.3));
+    Q.m = m;
+    Q.w = w;
+    Q.cf = cf;
+    Q.sh = 0;
+    if (m < 0) return Math.max(-26, m * mix(0.035, 0.32, cf) + Math.min(0, m + 160) * 0.12);
+    const low = Math.min(4.3, m * 0.05),
+      c = cf * (34 + 62 * fbm(dx / 330, dz / 330, 3)) * ss(0, 32, m),
+      env = ss(mix(190, 10, cf), mix(1500, 1150, cf), m),
+      r = rdg(dx / 1700 + 1.7, dz / 1700 + 5.2, 6),
+      px = dx - 260,
+      pz = dz + 240;
+    let h = low + c + env * (46 + 430 * r * ss(80, 1500, m) + 60 * fbm(dx / 260, dz / 260, 4)) + env * 210 * Math.exp(-(px * px + pz * pz) / 5.2e5);
+    const sh = ss(0.5, 0.4, w) * ss(70, 90, m) * ss(420, 330, m);
+    Q.sh = sh;
+    return mix(h, 4, sh);
+  };
+  const inI = (x, z) => x > I.x - I.R && x < I.x + I.R && z > I.z - I.R && z < I.z + I.R;
+  /* the very triangles that are drawn */
+  Vs.h = (x, z) => {
+    if (!I.H) return GY;
+    const c = (I.n - 1) / (2 * I.R),
+      u = (x - I.x + I.R) * c,
+      v = (z - I.z + I.R) * c,
+      i = Math.min(I.n - 2, Math.max(0, Math.floor(u))),
+      j = Math.min(I.n - 2, Math.max(0, Math.floor(v))),
+      f = u - i,
+      g = v - j,
+      o = j * I.n + i,
+      H = I.H;
+    return f + g < 1
+      ? H[o] + (H[o + 1] - H[o]) * f + (H[o + I.n] - H[o]) * g
+      : H[o + I.n + 1] + (H[o + I.n] - H[o + I.n + 1]) * (1 - f) + (H[o + 1] - H[o + I.n + 1]) * (1 - g);
+  };
+  Vs.on = (x, z) => !!I.H && inI(x, z);
+  const up1 = V3(0, 1, 0);
+  Vs.nrm = (x, z, o = V3()) => (Vs.on(x, z) ? o.set(Vs.h(x - 5, z) - Vs.h(x + 5, z), 10, Vs.h(x, z - 5) - Vs.h(x, z + 5)).normalize() : o.copy(up1));
+  /* called while the land is laid out: heights, land mask, village */
+  Vs.isle = (mask, MN) => {
+    const r = RNG(4711);
+    NT = new Float32Array(65536);
+    for (let i = 0; i < 65536; i++) NT[i] = r();
+    const n = (I.n = G.level > 1 ? 433 : 289),
+      c = (2 * I.R) / (n - 1),
+      H = (I.H = new Float32Array(n * n)),
+      T = new Uint16Array(n * n * 4),
+      hf = THREE.DataUtils.toHalfFloat;
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        const x = I.x - I.R + i * c,
+          z = I.z - I.R + j * c,
+          h = raw(x, z),
+          o = j * n + i;
+        H[o] = Math.abs(h - 4) < 0.02 ? 4 : h;
+        const dx = x - I.x,
+          dz = z - I.z,
+          f = Q.m < 95 || Q.sh > 0.02 ? 0 : ss(0.4, 0.56, fbm(dx / 330 + 9, dz / 330, 4) + 0.12 * ss(420, 60, h)) * ss(430, 300, h + 80 * nz(dx / 90, dz / 90));
+        T[o * 4] = hf(h);
+        T[o * 4 + 1] = hf(f);
+        T[o * 4 + 2] = hf(Q.sh);
+        /* cliffs, or in the village the way to the shore, which its lanes follow */
+        T[o * 4 + 3] = hf(Q.m <= 0 ? 0 : Q.w < 0.6 && Q.m < 480 ? -Q.m : Q.cf);
+      }
+    const t = new THREE.DataTexture(T, n, n, THREE.RGBAFormat, THREE.HalfFloatType);
+    t.minFilter = t.magFilter = THREE.LinearFilter;
+    t.needsUpdate = !0;
+    G.u.tIs.value = t;
+    /* texel centres: the first sample sits half a texel inside */
+    G.u.uIs.value.set(I.x - I.R - c / 2, I.z - I.R - c / 2, 2 * I.R + c, 1);
+    const k = 32768 / MN;
+    for (let j = Math.floor((I.z - I.R - HX) / k); j < (I.z + I.R - HX) / k; j++)
+      for (let i = Math.floor((I.x - I.R - HX) / k); i < (I.x + I.R - HX) / k; i++) {
+        const x = HX + (i + 0.5) * k,
+          z = HX + (j + 0.5) * k,
+          h = Vs.h(x, z);
+        if (h < 0.3) continue;
+        raw(x, z);
+        mask[j * MN + i] = Q.sh > 0.985 ? 1 : 6;
+      }
+    /* nothing of the ordinary city there */
+    City.keep.push([I.x, I.z, I.R + 60]);
+    /* the village: white houses along the bay, a few of them inns */
+    const R = RNG(77),
+      L = [];
+    for (let q = 0; q < 9000 && L.length < 230; q++) {
+      const x = I.x - 2600 + R() * 2300,
+        z = I.z - 1200 + R() * 2600;
+      raw(x, z);
+      if (Q.sh < 0.99 || Q.m < 104 || Math.abs(((Q.m - 104) % 62) - 31) < 9) continue;
+      const m0 = Q.m,
+        gx = (raw(x + 6, z), Q.m) - m0,
+        gz = (raw(x, z + 6), Q.m) - m0,
+        a = Math.atan2(gz, gx) + Math.PI / 2,
+        inn = R() < 0.12,
+        w = inn ? 17 + R() * 8 : 9 + R() * 5,
+        d = inn ? 12 : 7.5 + R() * 3,
+        r2 = Math.hypot(w, d) / 2;
+      if (L.some((e) => Math.hypot(e[0] - x, e[1] - z) < (e[2] + r2) * 0.93)) continue;
+      let ok = 1;
+      for (const [u, v] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        const ca = Math.cos(a),
+          sa = Math.sin(a);
+        raw(x + (ca * u * w - sa * v * d) * 0.6, z + (sa * u * w + ca * v * d) * 0.6);
+        if (Q.sh < 0.99) ok = 0;
+      }
+      if (!ok) continue;
+      L.push([x, z, r2]);
+      City.add(x, z, w, d, inn ? 11 + R() * 5 : 5.6 + R() * 2.4, a, R(), inn ? 1 : 0);
+    }
+    Vs.vil = L;
+  };
+  /* forest and cherry groves, handed over with the garden trees of the city */
+  Vs.grove = (out) => {
+    if (!I.H) return;
+    const R = RNG(23),
+      st = G.level > 1 ? 13 : G.level ? 18 : 30,
+      T = G.u.tIs.value.image.data,
+      hd = THREE.DataUtils.fromHalfFloat;
+    for (let z = I.z - I.R + 20; z < I.z + I.R - 20; z += st)
+      for (let x = I.x - I.R + 20; x < I.x + I.R - 20; x += st) {
+        const X = x + (R() - 0.5) * st * 1.5,
+          Z = z + (R() - 0.5) * st * 1.5,
+          p = R(),
+          q = R();
+        const i = Math.round(((X - I.x + I.R) / (2 * I.R)) * (I.n - 1)),
+          j = Math.round(((Z - I.z + I.R) / (2 * I.R)) * (I.n - 1)),
+          o = j * I.n + i,
+          h = I.H[o];
+        if (!(h > 2.4)) continue;
+        const f = hd(T[o * 4 + 1]),
+          sh = hd(T[o * 4 + 2]);
+        if (sh > 0.5) {
+          if (p < 0.12 && !Vs.vil.some((e) => Math.hypot(e[0] - X, e[1] - Z) < e[2] + 2)) out.push([X, Z, 6 + q * 3, 3 + q * 1.6, (q < 0.6 ? 2 : 0) + R()]);
+          continue;
+        }
+        if (p > f * 0.9 + 0.015) continue;
+        const n = Vs.nrm(X, Z, V3());
+        if (n.y < 0.74) continue;
+        const sa = nz(X / 210, Z / 210) > 0.62 && h < 230;
+        out.push([X, Z, sa ? 7 + q * 3 : 8 + q * 8, sa ? 4 + q * 2 : 4 + q * 3.4, (sa ? 2 : 0) + R() * (sa ? 1 : 0.94)]);
+      }
+  };
+  Vs.island = () => {
+    if (!I.H) return;
+    const { VCOM } = City.shaders,
+      S = City.Solid,
+      LT = Pl.LT,
+      n = I.n,
+      c = (2 * I.R) / (n - 1),
+      P = new Float32Array(n * n * 3),
+      N = new Float32Array(n * n * 3),
+      X = [];
+    const at = (i, j) => I.H[clamp(j, 0, n - 1) * n + clamp(i, 0, n - 1)];
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        const o = (j * n + i) * 3;
+        P[o] = I.x - I.R + i * c;
+        P[o + 1] = at(i, j);
+        P[o + 2] = I.z - I.R + j * c;
+        const u = at(i - 1, j) - at(i + 1, j),
+          v = at(i, j - 1) - at(i, j + 1),
+          l = Math.hypot(u, 2 * c, v);
+        N[o] = u / l;
+        N[o + 1] = (2 * c) / l;
+        N[o + 2] = v / l;
+        if (i < n - 1 && j < n - 1 && Math.max(at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)) > -4) {
+          const a = j * n + i;
+          X.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
+        }
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    g.setIndex(X);
+    g.boundingSphere = new THREE.Sphere(V3(I.x, 200, I.z), I.R * 1.45);
+    const m = new THREE.Mesh(
+      g,
+      G.mat(
+        VCOM + `void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+        VCOM +
+          `void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);float D=length(vP-uCam),px=max(D*.0011,1e-3);gL=log2(px);vec4 q=isl4(vP.xz);
+ float b=FB(vP.xz,.014),m=FB(vP.xz+71.,.09),f=VN(vP.xz,1.1),h=vP.y,fd=smoothstep(1.4,.2,px),sl=1.-n.y;
+ vec2 e=vec2(.35,0.);float n0=VN(vP.xz,.55)+.4*VN(vP.xz,2.3);vec2 gr=vec2(VN(vP.xz+e.xy,.55)+.4*VN(vP.xz+e.xy,2.3)-n0,VN(vP.xz+e.yx,.55)+.4*VN(vP.xz+e.yx,2.3)-n0);
+ /* layered rock where it is steep */float st=vn(vec2(vP.y*.23+b*9.,dot(vP.xz,vec2(.011,.017))))*.6+vn(vec2(vP.y*1.1+m*5.,vP.x*.05+vP.z*.04))*.4;
+ vec3 rock=mix(vec3(.105,.09,.08),vec3(.31,.265,.215),st)*(.72+.5*f);rock=mix(rock,vec3(.09,.105,.045),smoothstep(.55,.75,m)*.55*smoothstep(.55,.3,sl));
+ vec3 gs=mix(vec3(.07,.115,.026),vec3(.165,.195,.055),smoothstep(.3,.72,b*.6+m*.4));gs=mix(gs,vec3(.24,.215,.095),smoothstep(230.,470.,h+(m-.5)*160.)*.75);gs*=.78+.4*f;
+ vec3 wd=mix(vec3(.028,.052,.016),vec3(.06,.085,.026),m)*(.7+.6*f);vec3 a=mix(gs,wd,clamp(q.g*1.2,0.,1.));
+ float ro=smoothstep(.2,.36,sl+(m-.5)*.16);a=mix(a,rock,ro);
+ /* the beach: dry sand, a dark wet band, shells and weed along the tide line */float sd=smoothstep(4.6,3.1,h+(m-.5)*1.6)*smoothstep(.2,.1,sl)*(1.-q.b*step(3.9,h));vec3 sa=mix(vec3(.5,.42,.29),vec3(.66,.57,.41),b)*(.86+.22*f);float wet=smoothstep(1.25,.45,h+(m-.5)*.7);sa=mix(sa,sa*vec3(.42,.4,.38),wet);sa=mix(sa,vec3(.14,.12,.08),smoothstep(.62,.75,VN(vP.xz,.9))*smoothstep(.35,.0,abs(h-1.55+(m-.5)))*.7);a=mix(a,sa,sd);
+ /* the village: gardens, light gravel yards, lanes along the bay */float mm=max(-q.a,0.),ln=abs(mod(mm-104.,62.)-31.);vec3 pv=mix(vec3(.3,.275,.225),vec3(.4,.375,.32),b)*(.88+.2*f);pv=mix(mix(vec3(.07,.115,.028),vec3(.145,.185,.052),smoothstep(.3,.7,m))*(.8+.35*f),pv,smoothstep(.54,.6,FB(vP.xz+13.,.045)));pv=mix(pv,vec3(.21,.205,.195)*(.85+.25*f),smoothstep(3.3,3.1,ln)*step(100.,mm));pv=mix(pv,vec3(.4,.39,.36),(smoothstep(3.7,3.6,ln)-smoothstep(3.35,3.25,ln))*step(100.,mm)*fd);a=mix(a,pv,q.b*(1.-sd));
+ n=normalize(n+vec3(-gr.x,0.,-gr.y)*mix(1.1,2.6,ro)*fd*(1.-sd*.75)*(1.-q.b*.8));
+ a*=1.-.92*burnt(vP);vec3 o=vP+vec3(0.,2.2,0.)+n*1.5;float sv=sunVis(o,n),ao=skyAO(vP+vec3(0.,3.,0.),n)*mix(1.,.72,clamp(q.g*1.3-ro,0.,1.)*fd);
+ vec3 c=litv(a,vP,n,ao,sv);vec3 R=reflect(V,n);c+=wet*sd*(skyL(vec3(R.x,max(R.y,.02),R.z))*.5+uSunC*sv*pow(max(dot(R,uSun),0.),70.))*(.03+.5*pow(1.-max(dot(-V,n),0.),4.));
+ gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
+        {},
+      ),
+    );
+    City.group.add(m);
+    Vs.mesh = m;
+    /* its height goes into the map that shadows and reflections are traced through */
+    const hm = new THREE.Mesh(
+      g,
+      new THREE.ShaderMaterial({
+        vertexShader: 'varying float y;void main(){y=position.y;vec2 u=(position.xz+16884.)/32768.;gl_Position=vec4(u*2.-1.,1.-2.*(position.y+20.)/720.,1.);}',
+        fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(max(y,0.),0.,0.,1.);}',
+        side: THREE.DoubleSide,
+      }),
+    );
+    hm.frustumCulled = !1;
+    City.hScene.add(hm);
+    /* ---- lighthouse on the southern headland ---- */
+    const spot = (a, w) => {
+      for (let r = 2900; r > 300; r -= 6) {
+        const x = I.x + Math.cos(a) * r,
+          z = I.z + Math.sin(a) * r;
+        raw(x, z);
+        if (Q.m > w) return [x, z, Vs.h(x, z)];
+      }
+    };
+    const o = new S().grp('lh'),
+      [lx, lz, ly] = spot(2.36, 62),
+      ring = (y, h, r, cl, k = 4) => {
+        const t = Math.PI / 2 / k;
+        for (let i = 0; i < k; i++) o.box(lx, y + h / 2, lz, 2 * r * Math.cos(t), h, 2 * r * Math.sin(t), (i * Math.PI) / k, cl);
+      };
+    o.grp(null);
+    ring(ly - 6, 7.4, 9, '#8d8579', 4);
+    o.grp('lh');
+    for (let i = 0; i < 9; i++) ring(ly + 1.4 + i * 3.4, 3.42, 4.1 - i * 0.19, i % 3 === 1 ? '#b3281f' : '#eceae2');
+    ring(ly + 32, 0.5, 3.9, '#d8d4c8');
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU,
+        b = ((i + 1) / 12) * TAU,
+        f = (q, y) => V3(lx + Math.cos(q) * 3.7, y, lz + Math.sin(q) * 3.7);
+      o.beam(f(a, ly + 32.4), f(a, ly + 33.6), 0.07, '#3a3f42');
+      o.beam(f(a, ly + 33.6), f(b, ly + 33.6), 0.08, '#3a3f42');
+    }
+    ring(ly + 32.5, 3, 1.9, '#26343a', 4);
+    ring(ly + 35.5, 0.6, 2.5, '#b3281f', 4);
+    ring(ly + 36.1, 1, 1.6, '#b3281f', 4);
+    o.beam(V3(lx, ly + 37, lz), V3(lx, ly + 39.4, lz), 0.12, '#3a3f42');
+    LT(lx, ly + 34, lz, '#fff3d2', 60, 5, 1, 0.1);
+    o.box(lx + 14, ly + 1.4, lz + 4, 9, 4.6, 6, 0.4, '#eceae2');
+    o.box(lx + 14, ly + 4.2, lz + 4, 10, 1.2, 7, 0.4, '#9a3d2b');
+    Vs.light = [lx, ly, lz];
+    /* ---- the harbour: two moles and jetties with boats' berths ---- */
+    o.grp(null);
+    const a0 = 3.04,
+      sh = spot(a0, 2),
+      ux = -Math.cos(a0),
+      uz = -Math.sin(a0);
+    for (const s of [-1, 1]) {
+      const bx = sh[0] - uz * s * 150,
+        bz = sh[1] + ux * s * 150;
+      const f = (t) => [bx - ux * (10 + 226 * t) + uz * s * 74 * t * t, bz - uz * (10 + 226 * t) - ux * s * 74 * t * t];
+      for (let k = 0; k < 14; k++) {
+        const p = f(k / 14),
+          q = f((k + 1) / 14),
+          l = Math.hypot(q[0] - p[0], q[1] - p[1]) + 1.4;
+        o.box((p[0] + q[0]) / 2, 0.2, (p[1] + q[1]) / 2, l, 5, 8.4 + (k & 1) * 0.3, Math.atan2(q[1] - p[1], q[0] - p[0]), k & 1 ? '#97907f' : '#a39c8c');
+      }
+      const e = f(0.985);
+      o.box(e[0], 4.4, e[1], 2.2, 4.6, 2.2, 0, s > 0 ? '#1f7a45' : '#b3281f');
+      LT(e[0], 7.4, e[1], s > 0 ? '#2bff7a' : '#ff3018', 6, 1.6, 1, s * 0.3);
+    }
+    for (const k of [-70, -25, 22, 68]) {
+      o.grp('jet' + k);
+      const jx = sh[0] - uz * k,
+        jz = sh[1] + ux * k;
+      for (let i = 0; i < 9; i++) {
+        const q = -8 + i * 8;
+        o.box(jx - ux * q, 1.7, jz - uz * q, 8.05, 0.32, 3.2, Math.atan2(uz, ux), '#8a7355');
+        for (const e of [-1.3, 1.3]) o.beam(V3(jx - ux * q - uz * e, -3, jz - uz * q + ux * e), V3(jx - ux * q - uz * e, 2.5, jz - uz * q + ux * e), 0.3, '#5d4c38');
+      }
+      LT(jx - ux * 58, 4.2, jz - uz * 58, '#ffc98a', 2, 0.9);
+    }
+    St.reg(o.build('#ffd9a0', 0, 0.1), { fix: (q, m) => 0 });
+    for (const [x, z] of Vs.vil) if (hashI(x | 0, z | 0, 5) < 0.35) LT(x + 7, 7.5, z + 7, '#ffbe78', 1.5, 0.8);
+    Vs.bay = [sh[0], sh[1], ux, uz];
   };
 }

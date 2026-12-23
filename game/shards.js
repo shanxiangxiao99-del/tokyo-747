@@ -825,7 +825,7 @@ const Sh = { k: {}, L: [] };
   };
   Sh.floor = (x, z) => {
     const c = City.cls(x, z);
-    return c === 0 || c < 0 ? -3 : Gd.on ? GY - Gd.at(x, z) : GY;
+    return c === 0 || c < 0 ? -3 : c === 6 ? Vs.h(x, z) : Gd.on ? GY - Gd.at(x, z) : GY;
   };
   let fr = 0;
   Sh.live = 0;

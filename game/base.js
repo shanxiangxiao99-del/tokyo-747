@@ -312,6 +312,8 @@ Object.assign(G.u, {
   tHm: { value: null },
   tSh: { value: null },
   tMask: { value: null },
+  tIs: { value: null },
+  uIs: { value: new THREE.Vector4(1e7, 1e7, 1, 0) },
   tSeed: { value: null },
   tN3: { value: null },
   tN2: { value: G.noise2() },
@@ -366,7 +368,7 @@ G.setSky = (i) => {
 };
 G.glsl = `
 #define PI 3.14159265
-uniform sampler2D uSky,tHm,tSh,tMask,tSeed;uniform sampler2D tPs;uniform highp sampler3D tN3;
+uniform sampler2D uSky,tHm,tSh,tMask,tSeed,tIs;uniform vec4 uIs;uniform sampler2D tPs;uniform highp sampler3D tN3;
 uniform vec3 uSun,uSunC,uAmb,uSide,uCam;uniform vec4 uNr,uCr[6];uniform float uTT;uniform float uHaze,uNt,uT,uCov,uPsOn;uniform mat4 uPsM;
 uniform sampler2D tN2;uniform int uZ,uImpN;uniform float uWet;
 uniform vec3 uRf;uniform vec4 uGd;
@@ -391,6 +393,8 @@ float FB(vec2 p,float f){return textureLod(tN2,p*(f*.015625),max(gL+log2(f*16.),
 vec2 rip(vec2 p){vec2 o=vec2(0.);for(int k=uZ;k<2;k++){vec2 g=p*(k==0?2.3:3.7)+float(k)*5.3,i=floor(g),f=fract(g)-.5;vec2 r=h2(i);float t=fract(uT*(.9+.5*r.x)+r.y);vec2 d=f-(r-.5)*.5;float l=length(d),e=l-t*.42;o+=d/max(l,.02)*sin(clamp(e*46.,-3.14,3.14))*exp(-e*e*260.)*(1.-t);}return o;}
 float burnt(vec3 p){float k=-9.;for(int i=uZ;i<uImpN;i++)k=max(k,1.-length(p-uImp[i].xyz)/uImp[i].w-1.9*(1.-smoothstep(.6,15.,uT-uImT[i])));if(k<-.55)return 0.;float q=fb(p.xz*.3+p.y*.4),r=fb(p.xz*1.3+p.y*1.1+7.);return (1.-smoothstep(.1,1.15,1.-k+(q-.5)*1.5+(r-.5)*.5))*(.62+.38*r);}
 vec2 huv(vec2 p){return(p-HX)/HS;}
+/* the mountain island: height above the sea, forest, village, cliffs; -99 outside of its square */
+vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;return uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.?textureLod(tIs,u,0.):vec4(-99.,0.,0.,0.);}
 vec3 skyL(vec3 d){float hz=length(d.xz)+1e-5;float a=acos(clamp(dot(d.xz/hz,normalize(uSun.xz)),-1.,1.))/PI;float e=sqrt(clamp(asin(clamp(d.y,0.,1.))/(PI*.5),0.,1.));return TSK(vec2(a*(127./128.)+.5/128.,e*(95./96.)+.5/96.)).rgb;}
 float odens(float a,float b,float H){float d=b-a;return abs(d)<4.?exp(-max(a,0.)/H):H*(exp(-max(a,0.)/H)-exp(-max(b,0.)/H))/d;}
 vec3 airT(vec3 ro,vec3 p){float L=length(p-ro);return exp(-L*(vec3(5.802,13.558,33.1)*1e-6*odens(ro.y,p.y,8000.)+4.4e-6*uHaze*odens(ro.y,p.y,1200.)));}
@@ -414,6 +418,7 @@ vec3 lit(vec3 alb,vec3 p,vec3 n,float ao){return litv(alb,p,n,ao,sunVis(p,n));}
 /* march a ray through the city height field: distance to the first building, or -1 */
 float traceCity(vec3 ro,vec3 rd,float mx,int N){float t=9.,pt=0.;for(int i=uZ;i<N;i++){vec3 p=ro+rd*t;if(p.y>640.||t>mx)return-1.;vec2 u=huv(p.xz);if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return-1.;float h=textureLod(tHm,u,0.).r;if(h>5.&&p.y<h){for(int k=uZ;k<4;k++){float m=.5*(pt+t);vec3 q=ro+rd*m;if(q.y<textureLod(tHm,huv(q.xz),0.).r)t=m;else pt=m;}return t;}pt=t;t+=N<20?max(8.,t*.23):max(5.,t*.055);}return-1.;}
 vec3 cityHit(vec3 p,vec3 rd){vec2 c=floor(p.xz/26.);float a=h1(c);float s=uSunC.g<1e-6?0.:smoothstep(-2.,6.,p.y-TSH(huv(p.xz-rd.xz*8.)).r);
+  {vec4 q=isl4(p.xz);if(q.r>4.5&&p.y<q.r+30.)return mix(mix(vec3(.1,.13,.04),vec3(.04,.065,.02),q.g),vec3(.2,.17,.14),max(q.a,0.)*.8)/PI*(uSunC*s*.55+uSide*1.6);}
   float f=clamp(dot(-normalize(rd.xz+1e-4),normalize(uSun.xz)),0.,1.);vec3 alb=mix(vec3(.2,.22,.25),vec3(.5,.47,.43),a);
   float w=step(.5,fract(p.y/3.6))*step(.35,fract((p.x+p.z)/4.));float li=step(1.-.42*uNt,h1(floor(vec2((p.x+p.z)/4.,p.y/3.6))+c));
   return alb*(1.-.45*w)/PI*(uSunC*f*s*.9+uSide*1.6)+vec3(1.,.74,.46)*w*li*.05*uNt*uNt;}
@@ -426,6 +431,9 @@ const VG =
 const VH =
   'uniform vec3 uCam;uniform float uT,uNt,uHaze;uniform vec4 uSee;\n' +
   VG +
+  `uniform sampler2D tIs;uniform vec4 uIs;
+vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;return uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.?textureLod(tIs,u,0.):vec4(-99.,0.,0.,0.);}
+` +
   `float seeY(vec2 p,float r,float m){if(uSee.w<.001)return 1e5;vec2 d=uSee.xz-uCam.xz;float L=max(length(d),1.);d/=L;vec2 q=p-uCam.xz;float t=dot(q,d),s=abs(q.x*d.y-q.y*d.x),E=L-m,u=clamp((t+r)/L,0.,1.),rc=mix(3.,34.,u),y=mix(uCam.y,uSee.y,u)-rc*.55,k=max(smoothstep(rc+r,rc+r+30.,s),max(smoothstep(E-r-14.,E-r+10.,t),smoothstep(-r,-r-20.,t)));return max(y,7.)+(k+1.-uSee.w)*700.;}
 `;
 const MATS = [];

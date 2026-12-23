@@ -375,7 +375,7 @@ const S = {
     const am = mix(0.245, 0.27, fl);
     let CL = 0.27 + 0.95 * fl + 5.1 * clamp(al, -0.2, am) - 0.35 * S.spd;
     if (al > am) CL = mix(CL, 0.75, ss(am, am + 0.16, al));
-    const agl = S.pos.y - 6 - (City.cls(S.pos.x, S.pos.z) === 0 ? 0 : GY),
+    const agl = S.pos.y - 6 - City.ground(S.pos.x, S.pos.z),
       gef = mix(0.55, 1, clamp(agl / 45, 0, 1));
     const lL0 = S.asy || 0;
     const lL = (on('wiL') ? 0.31 : 0) + (on('woL') && on('wiL') ? 0.19 : 0),
@@ -584,7 +584,7 @@ const S = {
           z = S.pos.z + a1.z,
           c = City.cls(x, z);
         if (c === 0) continue;
-        const pen = GY - (S.pos.y + a1.y);
+        const pen = (c === 6 ? Vs.h(x, z) : GY) - (S.pos.y + a1.y);
         if (pen <= 0 || pen > 3) continue;
         a2.copy(w).cross(WH[k]).applyQuaternion(S.q);
         const n = clamp((k ? 2.3e6 : 1.1e6) * pen - (k ? 5.2e5 : 2.6e5) * (S.vel.y + a2.y), 0, 4e6);
@@ -696,9 +696,24 @@ const S = {
         y = S.pos.y + a2.y,
         z = S.pos.z + a2.z,
         cl = City.cls(x, z),
-        gy = cl === 0 ? 0 : cl < 0 ? 0 : GY,
+        gy = City.ground(x, z),
         pen = gy - y;
       if (pen <= 0) continue;
+      if (cl === 6) {
+        /* flown into the mountainside */
+        const nr = Vs.nrm(x, z),
+          vn = -a3.dot(nr);
+        if (vn > 13 || pen > 6) {
+          local(c, nr, vn);
+          if (c.k.startsWith('fus') || vn > 60) {
+            wreck(V3(x, gy, z), nr, Math.max(vn, S.V * 0.55), 'gnd');
+            return;
+          }
+          lose(c.k, V3(x, gy, z), nr, a3.clone());
+          S.shake = 1.2;
+          continue;
+        }
+      }
       if (cl === 0 && c.p.y > 1 && !c.k.startsWith('w') && S.V < 20) continue;
       if (scrape(c, x, gy, z, pen, a3.clone(), dt, cl === 0 || cl < 0)) return;
     }
@@ -1092,6 +1107,7 @@ const S = {
   };
   /* rigid debris: eight corners against ground, water and buildings */
   const cn = V3(),
+    cS = V3(),
     cv = V3(),
     im = V3();
   S.debris = (dt) => {
@@ -1151,8 +1167,11 @@ const S = {
               nz = bh.c * g;
               pen = dv;
             }
-          } else if (y < GY) pen = GY - y;
-          else continue;
+          } else {
+            pen = (c === 6 ? Vs.h(x, z) : GY) - y;
+            if (pen <= 0) continue;
+            if (c === 6) ({ x: nx, y: ny, z: nz } = Vs.nrm(x, z, cS));
+          }
           const vn = cv.x * nx + cv.y * ny + cv.z * nz;
           b.p.x += nx * pen * 0.35;
           b.p.y += ny * pen * 0.35;

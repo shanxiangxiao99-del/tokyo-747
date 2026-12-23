@@ -377,6 +377,11 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
  s2*=wind*wind+.46*unresolved;
 #endif
  float foam=0.,fn=fb(p.xz*.16);if(uFq.w>.5){vec2 fu=(p.xz-uFq.xy)*uFq.z+.5;float ed=smoothstep(0.,.05,min(min(fu.x,1.-fu.x),min(fu.y,1.-fu.y)));if(ed>0.){vec4 w=textureLod(tFm,fu,0.)*ed;float fd=mix(.75,vn(p.xz*1.9+uT*.4),smoothstep(900.,120.,tw));foam=smoothstep(.02,1.,w.r*(.35+fn*1.1)*(.55+.75*fd));s+=w.gb;}}
+ /* the shallows round the island: swell gets steeper, breaks and runs up the beach */
+ float dp=99.,cl=0.;{vec4 q=isl4(p.xz);if(q.r>-90.){dp=max(-q.r,0.);vec2 e=vec2(16.,0.);vec2 g=vec2(isl4(p.xz+e.xy).r-isl4(p.xz-e.xy).r,isl4(p.xz+e.yx).r-isl4(p.xz-e.yx).r);cl=smoothstep(3.,9.,length(g));g=normalize(g+1e-4);
+  float ph=dp*1.15+uT*.32+(fb(p.xz*.02)-.5)*2.6,w=fract(ph),br=smoothstep(4.6,1.4,dp)*smoothstep(-.1,.5,dp)*(1.-cl);s-=g*br*.5*(smoothstep(0.,.12,w)-smoothstep(.12,.45,w))*smoothstep(2600.,500.,tw);
+  float fr=smoothstep(.0,.05,w)*smoothstep(.5,.06,w)*br*(.55+.9*fn),sw=smoothstep(.55,.0,dp)*(.45+.55*sin(uT*.8+fb(p.xz*.013)*14.));float rk=cl*smoothstep(3.2,.2,dp-1.3*vn(p.xz*.11+uT*.22))*(.4+.6*fn);
+  foam=max(foam,clamp((max(fr,max(sw,rk)))*(.5+.8*vn(p.xz*1.3+uT*.3)),0.,1.));}}
  vec3 N=normalize(vec3(-s.x,1.,-s.y));float ndv=max(dot(-rd,N),.015);vec3 R=reflect(rd,N);R.y=abs(R.y)+.055*(1.-ndv)*(1.-ndv);R=normalize(R);float Fr=.02+.98*pow(1.-ndv,5.)*.86;
  vec3 ref=skyL(R);float hit=0.;
  {float m=max(3.,tw*.012);vec3 rr=normalize(vec3(R.x,max(R.y,.012),R.z));for(int i=uZ;i<SSR;i++){vec3 y=p+rr*m;vec4 k=uVP*vec4(y,1.);if(k.w<=0.)break;vec2 u=k.xy/k.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float zz=TZ(u).r;float l=lz(zz);if(k.w>l&&zz<FAR){if(k.w-l<m*.16+9.&&wpos(u,zz).y>.3){hit=smoothstep(0.,.07,min(min(u.x,1.-u.x),min(u.y,1.-u.y)));ref=mix(ref,TA(u).rgb,hit);}break;}m*=1.17;if(m>9000.)break;}
@@ -400,6 +405,7 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
  body*=mix(vec3(.48,.92,1.26),vec3(.8,1.22,1.31),clamp(gust-.62,0.,1.));
  Fr*=.94;
 #endif
+ if(dp<30.){vec3 sb=mix(vec3(.5,.43,.3),vec3(.1,.1,.085),cl)*(.85+.3*fb(p.xz*.05));vec3 wt=exp(-dp*vec3(.52,.13,.105)*1.6);vec3 li=(uSunC*max(uSun.y,0.)*sv+uAmb)/PI;vec3 sh=sb*li*wt+vec3(.012,.085,.078)*li*(1.-wt.b);body=mix(sh,body,smoothstep(2.,20.,dp));}
  vec3 c=mix(body,ref,Fr)+uSunC*sv*min(gl,60.)*(.02+.98*pow(1.-max(dot(H,uSun),0.),5.))*.8;
  float wc=smoothstep(.7,.9,fb(p.xz*vec2(.05,.028)+uT*.05))*smoothstep(700.,90.,tw)*.2*gust*smoothstep(.5,.9,vn(p.xz*vec2(.9,1.9)+uT*.5)*.5+vn(p.xz*3.7-uT*.3)*.5);c=mix(c,vec3(.62)/PI*(uSunC*max(uSun.y,.05)*sv+uAmb),clamp(foam+wc,0.,.85));
  vec3 dl=vec3(0.);for(int i=uZ;i<4;i++){vec3 d=uL[i].xyz-p;float r=dot(d,d);if(r>4e7)continue;vec3 l=d*inversesqrt(r);vec3 h=normalize(l-rd);vec2 g=h.xz/max(h.y,.05)+s;dl+=uLc[i]/(r+uL[i].w*uL[i].w)*(.03+.2*exp(-dot(g,g)/(6.*s2+.01)));}

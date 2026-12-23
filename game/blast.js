@@ -434,7 +434,8 @@ const Bl = { fires: [] };
         z = p.z + Math.sin(a) * q,
         y0 = p.y + (Math.random() - 0.35) * r * 0.8,
         f = Bd.floor(x, y0, z),
-        y = f > GY && y0 - f < 4.5 ? f : p.y - GY < 9 ? Math.max(GY, Sh.pile?.(x, z) || GY) : -99;
+        g = City.ground(x, z) || GY,
+        y = f > GY && y0 - f < 4.5 ? f : p.y - g < 9 ? Math.max(g, Sh.pile?.(x, z) || GY) : -99;
       if (y < 0 || (City.cls(x, z) < 1 && y <= GY)) continue;
       n--;
       if (Bl.burn.length > 46) Bl.burn.shift();
