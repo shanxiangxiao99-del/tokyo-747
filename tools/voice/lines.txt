@@ -71,7 +71,7 @@ wx3|D|Sakura 747, heavy showers over the bay. The runway lights are at full brig
 wx4|D|Sakura 747, lightning right over the city. Stay well away from it|樱花 747，市区正上方有闪电，离远一点
 wx5|D|Sakura 747, the sky is clear tonight. You can see every light in the city from up there|樱花 747，今晚天很晴，你在上面能看到全城的灯火
 wx6|D|Sakura 747, wet runways all over the airport. Braking action is medium|樱花 747，全场跑道都湿了，刹车效果中等
-wxr1|F|Copied the weather, thank you|天气收到，谢谢
+wxr1|F|We copied the weather, thank you|天气收到，谢谢
 wxr2|C|Thank you. Good to know|谢谢，知道了
 tq1|D|Sakura 747, how is the ride up there?|樱花 747，上面颠不颠？
 tqa|C|A few light bumps, otherwise smooth|有一点小颠簸，其他都平稳
@@ -263,12 +263,12 @@ i6r|C|Thank you. Cabin crew, take your seats|谢谢，乘务组请就座
 i7|F|Captain, we are a little low|机长，我们有点低
 i7r|C|I know|我知道
 i8|N|Flight deck, dinner is on the ceiling|驾驶舱，晚餐都在天花板上了
-i8r|C|Send it back down, please|请把它送回下面来
+i8r|C|Send it back down, please|请把它送回下面来|~
 i9|F|Engines are in the green. Fuel is good|发动机参数正常，油量充足
 i9r|C|Good. Let us enjoy this|好，好好享受吧
 i10|F|That was too close, Captain|机长，刚才太近了
 i10r|C|Noted|记住了
-i11|F|Got it back. Nice recovery|改出来了，漂亮
+i11|F|We got it back. Nice recovery|改出来了，漂亮
 # ---------- others on the frequency ----------
 c1p|U|Approach, Paper Crane 88, established on final|进近，纸鹤 88，已对准五边
 c1t|A|Paper Crane 88, contact Tower. So long|纸鹤 88，联系塔台，再见
@@ -294,7 +294,7 @@ c11p|U|Tower, Silver Fox 5, holding short, ready to go|塔台，银狐 5，跑�
 c11t|T|Silver Fox 5, hold your position. Landing traffic first|银狐 5，原地等待，先让落地的飞机
 c12p|V|Tower, Night Heron 7, the runway lights look beautiful tonight|塔台，夜鹭 7，今晚的跑道灯真漂亮
 c12t|T|Night Heron 7, we polished them just for you|夜鹭 7，特地为你擦亮的
-c13p|P|Tower, Blue Crane 216, is the coffee shop in the terminal still open?|塔台，蓝鹤 216，航站楼的咖啡店还开着吗？
+c13p|P|Tower, Blue Crane 216, is the coffee shop in the terminal still open?|塔台，蓝鹤 216，航站楼的咖啡店还开着吗？|~
 c13t|T|Affirm, Blue Crane 216. Bring me one, please|开着，蓝鹤 216，也给我带一杯
 c14p|H|Tower, Medic Five, landing on the hospital roof|塔台，救护五号，准备降落医院楼顶
 c14t|T|Medic Five, approved. Good work|救护五号，同意，辛苦了
@@ -312,7 +312,7 @@ c20t|G|Fuel truck 3, stop right there. A jet is crossing in front of you|加油�
 c20p|W|Fuel 3, holding|加油车 3 号，停下了
 c21p|H|Tower, News Six, the park is full of people. They are all waving|塔台，新闻六号，公园里全是人，都在挥手
 c21t|T|News Six, wave back. That is an order|新闻六号，挥回去，这是命令
-c22p|W|Tower, Bay Shuttle 14, first flight for my copilot today|塔台，海湾快线 14，我的副驾驶今天第一次飞
+c22p|W|Tower, Bay Shuttle 14, first flight for my copilot today|塔台，海湾快线 14，我的副驾驶今天第一次飞|~
 c22t|T|Welcome aboard. Do not copy the 747|欢迎！别学那架 747
 c24p|Q|Tower, Blue Crane 505, a balloon passed us on final. A red one|塔台，蓝鹤 505，五边上有个气球从旁边飘过去，红色的
 c24t|T|Blue Crane 505, roger. One red balloon|蓝鹤 505，收到，一个红气球
@@ -386,7 +386,7 @@ zY5|T|Sakura 747, the lake is lovely, but it is not a runway|樱花 747，湖是
 # ---------- others on the frequency, by airport ----------
 c30p|U|Tower, Paper Crane 88, on final for 25 left|塔台，纸鹤 88，25 左跑道五边|L|Tower, Paper Crane eight eight, on final for two five left.
 c30t|T|Paper Crane 88, cleared to land, 25 left|纸鹤 88，可以降落，25 左|L|Paper Crane eight eight, cleared to land, two five left.
-c31p|Q|Tower, Fuji Wing 801, ready at 24 left|塔台，富士翼 801，24 左准备好了|L|Tower, Fuji Wing eight zero one, ready at two four left.
+c31p|Q|Tower, Fuji Wing 801, ready at 24 left|塔台，富士翼 801，24 左准备好了|~L|Tower, Fuji Wing eight zero one, ready at two four left.
 c31t|T|Fuji Wing 801, 24 left, cleared for take-off. Enjoy the ocean|富士翼 801，24 左，可以起飞，好好看看大海|L|Fuji Wing eight zero one, two four left, cleared for takeoff. Enjoy the ocean.
 c32p|H|Tower, News Six, traffic is standing still on the freeway. Again|塔台，新闻六号，高速公路又堵死了|L
 c32t|T|News Six, that is not news|新闻六号，这不算新闻|L
@@ -394,7 +394,7 @@ c33p|W|Tower, Bay Shuttle 14, on final for 24 left|塔台，海湾快线 14，24
 c33t|T|Bay Shuttle 14, cleared to land, 24 left|海湾快线 14，可以降落，24 左|Y|Bay Shuttle fourteen, cleared to land, two four left.
 c34p|V|Tower, Night Heron 7, ready at runway 23|塔台，夜鹭 7，23 跑道准备好了|Y|Tower, Night Heron seven, ready at runway two three.
 c34t|T|Night Heron 7, runway 23, cleared for take-off. Stay warm|夜鹭 7，23 跑道，可以起飞，注意保暖|Y|Night Heron seven, runway two three, cleared for takeoff. Stay warm.
-c35p|P|Tower, Blue Crane 216, there is a goose on the taxiway. It will not move|塔台，蓝鹤 216，滑行道上有只大雁，它不肯走|Y
+c35p|P|Tower, Blue Crane 216, there is a goose on the taxiway. It will not move|塔台，蓝鹤 216，滑行道上有只大雁，它不肯走|~Y
 c35t|T|Blue Crane 216, hold position. The goose has priority|蓝鹤 216，原地等待，大雁优先|Y
 # ---------- on the ground ----------
 gc1|G|Sakura 747, taxi to the runway. Follow the green lights and hold short|樱花 747，滑行到跑道，跟着绿灯走，跑道外等待
@@ -507,18 +507,18 @@ j17r|C|Very funny|真好笑
 j18|F|I think that was the landing. Or the first of three|我想这算是落地了，或者说三次里的第一次
 j18r|C|Any landing counts|能落就算数
 j19|F|Birds! That was a bird!|鸟！刚才是只鸟！|!
-j20|F|Airspeed! Airspeed!|速度！速度！|!
+j20|F|Watch the speed! Watch the speed!|注意速度！注意速度！|!
 j21|F|Terrain! Pull up, pull up!|地形！拉起来，拉起来！|!
 j22|F|Building! Go right, go right!|大楼！往右，往右！|!
 j23|F|Building! Go left, go left!|大楼！往左，往左！|!
-j24|F|Bank! Bank! Level the wings!|坡度！坡度！改平！|!
+j24|F|Too much bank! Level the wings!|坡度太大！改平！|!
 j25|F|Overspeed! Throttle back!|超速了！收油门！|!
 j26|F|Traffic! Right in front of us!|有飞机！就在前面！|!
 j27|F|Gear! We forgot the gear!|起落架！忘了放起落架！|!
 j28|C|I have it. I have it|我来，我来|!
 j29|C|Come on, girl. Come on|加油，老伙计，加油|!
 j30|C|Hold together. Just a little longer|撑住，再撑一会儿|!
-j31|F|Masks on! Descend!|戴上面罩！下降！|!
+j31|F|Get your masks on! We are going down to 10,000!|戴上面罩！下降到 10000 英尺！|!
 j32|F|We are too heavy for this!|我们太重了，做不了这个！|!
 j33|C|That is why I love this job|这就是我爱这份工作的原因
 j34|F|Captain, the airport is behind us|机长，机场在我们后面
@@ -534,7 +534,7 @@ c40p|P|Tower, Blue Crane 216, did we miss an air show?|塔台，蓝鹤 216，我
 c40t|T|It is not on the program, Blue Crane 216|不在节目单上，蓝鹤 216
 c41p|Q|Tower, Fuji Wing 801, my passengers want to know if they can switch to the jumbo|塔台，富士翼 801，我的乘客问能不能换到那架大飞机上
 c41t|T|Fuji Wing 801, tell them no. For their own good|富士翼 801，告诉他们不行，为他们好
-c42p|U|Tower, Silver Fox 5, was that thunder?|塔台，银狐 5，刚才是打雷吗？
+c42p|U|Tower, this is Silver Fox 5. Was that thunder?|塔台，银狐 5，刚才是打雷吗？|~
 c42t|T|No, Silver Fox 5. That was a 747|不是，银狐 5，是一架 747
 c43p|H|Tower, Helicopter Two, the skyline looks shorter than yesterday|塔台，直升机二号，天际线好像比昨天矮了
 c43t|T|We noticed, Helicopter Two|我们也发现了，直升机二号
