@@ -158,7 +158,7 @@
         g: '峰值过载',
         att: '姿态',
         parts: '脱落部件',
-        folk: '受伤行人',
+        folk: '被撞倒的行人',
         time: '飞行时间',
         sink: '触地下沉率',
         cl: '偏离中线',
@@ -338,7 +338,7 @@
         g: 'Peak load',
         att: 'Attitude',
         parts: 'Parts lost',
-        folk: 'People hurt',
+        folk: 'People knocked down',
         time: 'Flight time',
         sink: 'Touchdown sink',
         cl: 'Off centreline',
@@ -468,7 +468,7 @@
     G.setSky(skyI);
     Pl.before();
     Pl.terminals();
-    const [tr] = await Promise.all([City.load(bar), Surfaces.load(), Cab.load()]);
+    const [tr] = await Promise.all([City.load(bar), Surfaces.load(), Cab.load(), Fk.load()]);
     City.build(tr);
     bar(0.7);
     await new Promise((r) => setTimeout(r));

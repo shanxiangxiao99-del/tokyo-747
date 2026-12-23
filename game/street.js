@@ -57,6 +57,11 @@ const Str = { F: [], n: 0, off: 0 };
               cur.s.push(cur.s.at(-1) + Math.hypot(x - a[0], z - a[1]));
             }
             cur.p.push([x, z]);
+            if (!cur.o && cur.p.length > 1) {
+              const a = cur.p.at(-2),
+                w2 = vert ? g.warp(q * bw + o + sd, t) : g.warp(t, q * bd + o + sd);
+              cur.o = -(z - a[1]) * (X + w2[0] - x) + (x - a[0]) * (Z + w2[1] - z) > 0 ? 1 : -1;
+            }
           } else cur = null;
         }
       }
@@ -136,6 +141,7 @@ const Str = { F: [], n: 0, off: 0 };
               P.paths.push(cur);
             } else cur.s.push(cur.s.at(-1) + 14);
             cur.p.push([x, z]);
+            if (el > 13) cur.o = -dz * -e[0] + dx * -e[1] > 0 ? 1 : -1;
           } else cur = null;
         }
       }
@@ -510,269 +516,21 @@ const Str = { F: [], n: 0, off: 0 };
     G.scene.add(tree);
     tshad = City.treeShade(tree);
   };
-  /* ================= people ================= */
+  /* ================= people: folk.js draws them; this table is also read by the umbrellas and the soft shadows ================= */
   let folk;
   const FMAX = q0 > 1 ? 420 : 200;
   const mkFolk = () => {
-    const P = [],
-      J = [],
-      K = [],
-      I = []; /* J: joint kind (0 body 1 arm 2 leg 3 head), side, distal weight, proximal weight. K: material */
-    const loft = (rings, n, kind, side, mat) => {
-      const o = P.length / 3;
-      for (const r of rings)
-        for (let i = 0; i <= n; i++) {
-          const a = (i / n) * TAU,
-            sx = Math.sin(a),
-            cz = Math.cos(a);
-          P.push(r[0] + sx * r[3], r[1], r[2] + cz * r[4]);
-          J.push(kind, side, r[5] || 0, r[6] ?? 1);
-          K.push(typeof mat === 'function' ? mat(r) : mat);
-        }
-      for (let j = 0; j < rings.length - 1; j++)
-        for (let i = 0; i < n; i++) {
-          const a = o + j * (n + 1) + i;
-          I.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1);
-        }
-      for (const [j, s] of [
-        [0, 1],
-        [rings.length - 1, -1],
-      ]) {
-        const c = P.length / 3,
-          r = rings[j];
-        P.push(r[0], r[1], r[2]);
-        J.push(kind, side, r[5] || 0, r[6] ?? 1);
-        K.push(typeof mat === 'function' ? mat(r) : mat);
-        for (let i = 0; i < n; i++) {
-          const a = o + j * (n + 1) + i;
-          s > 0 ? I.push(c, a + 1, a) : I.push(c, a, a + 1);
-        }
-      }
-    };
-    /* x y z rx rz */
-    loft(
-      [
-        [0, 0.86, 0, 0.145, 0.1],
-        [0, 0.94, 0, 0.165, 0.112],
-        [0, 1.0, 0, 0.158, 0.108],
-      ],
-      12,
-      0,
-      0,
-      2,
-    );
-    loft(
-      [
-        [0, 0.96, 0, 0.166, 0.114],
-        [0, 1.06, 0.004, 0.146, 0.1],
-        [0, 1.16, 0.008, 0.15, 0.104],
-        [0, 1.28, 0.012, 0.172, 0.112],
-        [0, 1.38, 0.006, 0.182, 0.106],
-        [0, 1.43, 0, 0.15, 0.088],
-        [0, 1.462, -0.004, 0.075, 0.066],
-      ],
-      12,
-      0,
-      0,
-      1,
-    );
-    loft(
-      [
-        [0, 1.44, -0.004, 0.052, 0.054],
-        [0, 1.515, 0.008, 0.05, 0.052],
-      ],
-      8,
-      3,
-      0,
-      0,
-    );
-    loft(
-      [
-        [0, 1.5, 0.02, 0.034, 0.04],
-        [0, 1.525, 0.022, 0.056, 0.064],
-        [0, 1.56, 0.018, 0.068, 0.082],
-        [0, 1.6, 0.01, 0.075, 0.09],
-        [0, 1.64, 0.004, 0.077, 0.092],
-        [0, 1.68, 0, 0.071, 0.085],
-        [0, 1.715, -0.004, 0.05, 0.06],
-        [0, 1.735, -0.006, 0.016, 0.02],
-      ],
-      12,
-      3,
-      0,
-      0,
-    );
-    /* hair: a cap, and a longer back that only some have */ loft(
-      [
-        [0, 1.585, -0.03, 0.082, 0.075],
-        [0, 1.64, -0.012, 0.086, 0.092],
-        [0, 1.69, -0.006, 0.08, 0.091],
-        [0, 1.73, -0.008, 0.055, 0.063],
-        [0, 1.752, -0.008, 0.015, 0.018],
-      ],
-      12,
-      3,
-      0,
-      4,
-    );
-    loft(
-      [
-        [0, 1.42, -0.075, 0.075, 0.028],
-        [0, 1.5, -0.068, 0.082, 0.036],
-        [0, 1.6, -0.05, 0.084, 0.06],
-        [0, 1.68, -0.03, 0.076, 0.06],
-      ],
-      10,
-      3,
-      0,
-      5,
-    );
-    for (const s of [-1, 1]) {
-      const x = s * 0.198;
-      loft(
-        [
-          [x - s * 0.022, 1.425, 0, 0.05, 0.056, 0, 0.35],
-          [x, 1.39, 0, 0.056, 0.06, 0, 1],
-          [x + s * 0.012, 1.28, 0, 0.048, 0.052, 0],
-          [x + s * 0.018, 1.17, 0, 0.042, 0.046, 0.25],
-          [x + s * 0.02, 1.13, 0, 0.041, 0.044, 0.6],
-          [x + s * 0.02, 1.08, 0.002, 0.04, 0.042, 1],
-          [x + s * 0.02, 0.98, 0.004, 0.034, 0.036, 1],
-          [x + s * 0.02, 0.905, 0.006, 0.029, 0.031, 1],
-        ],
-        8,
-        1,
-        s,
-        1,
-      );
-      loft(
-        [
-          [x + s * 0.02, 0.91, 0.006, 0.024, 0.029, 1],
-          [x + s * 0.02, 0.87, 0.01, 0.024, 0.04, 1],
-          [x + s * 0.018, 0.82, 0.016, 0.021, 0.042, 1],
-          [x + s * 0.012, 0.765, 0.022, 0.014, 0.026, 1],
-        ],
-        7,
-        1,
-        s,
-        0,
-      );
-      const h = s * 0.088;
-      loft(
-        [
-          [h, 0.93, 0, 0.082, 0.098, 0, 0.3],
-          [h, 0.87, 0, 0.084, 0.096, 0, 0.8],
-          [h, 0.78, 0.002, 0.078, 0.088, 0],
-          [h, 0.62, 0.004, 0.064, 0.074, 0],
-          [h, 0.53, 0.004, 0.055, 0.064, 0.3],
-          [h, 0.49, 0.004, 0.053, 0.06, 0.6],
-          [h, 0.44, -0.002, 0.053, 0.062, 1],
-          [h, 0.34, -0.01, 0.052, 0.062, 1],
-          [h, 0.2, -0.004, 0.042, 0.05, 1],
-          [h, 0.085, 0, 0.04, 0.048, 1],
-        ],
-        9,
-        2,
-        s,
-        2,
-      );
-      loft(
-        [
-          [h, 0.1, -0.004, 0.038, 0.046, 1],
-          [h, 0.07, 0.01, 0.044, 0.07, 1],
-          [h, 0.035, 0.035, 0.048, 0.115, 1],
-          [h, 0, 0.04, 0.047, 0.122, 1],
-        ],
-        9,
-        2,
-        s,
-        3,
-      );
-    }
-    /* skirt or long coat, shoulder bag, phone */ loft(
-      [
-        [0, 0.98, 0, 0.17, 0.12],
-        [0, 0.84, 0, 0.2, 0.15],
-        [0, 0.7, 0, 0.215, 0.165],
-        [0, 0.56, 0, 0.225, 0.175],
-      ],
-      14,
-      4,
-      0,
-      6,
-    );
-    {
-      const b = (x, y, z, w, h, d, k, kind, side, wt) => {
-        const o = P.length / 3;
-        for (let i = 0; i < 8; i++) {
-          P.push(x + (i & 1 ? w : -w) / 2, y + (i & 2 ? h : -h) / 2, z + (i & 4 ? d : -d) / 2);
-          J.push(kind, side, wt, 1);
-          K.push(k);
-        }
-        for (const f of [
-          [0, 2, 1, 1, 2, 3],
-          [4, 5, 6, 5, 7, 6],
-          [0, 1, 4, 1, 5, 4],
-          [2, 6, 3, 3, 6, 7],
-          [0, 4, 2, 2, 4, 6],
-          [1, 3, 5, 3, 7, 5],
-        ])
-          I.push(...f.map((v) => v + o));
-      };
-      b(0.24, 0.92, 0.02, 0.1, 0.26, 0.32, 7, 0, 0, 0);
-      b(0, 1.2, -0.17, 0.29, 0.42, 0.15, 8, 0, 0, 0);
-      b(0.216, 0.78, 0.05, 0.012, 0.13, 0.07, 9, 1, 1, 1);
-    }
     const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('aJ', new THREE.Float32BufferAttribute(J, 4));
-    g.setAttribute('aM', new THREE.Float32BufferAttribute(K, 1));
-    g.setIndex(I);
-    g.computeVertexNormals();
-    for (const k of ['iP', 'iQ', 'iA', 'iB'])
+    /* iP: feet, seed. iQ: attitude. iB: head turn, head pitch, 0 stands .. 1 lies (over .25: no umbrella), dust */
+    for (const k of ['iP', 'iQ', 'iB'])
       g.setAttribute(
         k,
         new THREE.InstancedBufferAttribute(new Float32Array(FMAX * 4), 4).setUsage(THREE.DynamicDrawUsage),
       );
     g.instanceCount = 0;
-    /* iP: feet, seed. iQ: attitude. iA: stride phase, gait 0 stand 1 walk 2 run, arms 0 swing 1 phone 2 shade eyes 3 over head 4 limp, crouch. iB: head turn, head pitch, limpness, dust */
-    folk = new THREE.Mesh(
-      g,
-      G.mat(
-        City.shaders.VCOM +
-          `attribute vec4 aJ,iP,iQ,iA,iB;attribute float aM;varying vec3 vL;flat varying float vM,vSd,vDu;
-   vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
-   void rx(inout vec3 p,inout vec3 n,vec2 c,float a){float s=sin(a),k=cos(a);p.yz-=c;p.yz=vec2(k*p.y-s*p.z,s*p.y+k*p.z)+c;n.yz=vec2(k*n.y-s*n.z,s*n.y+k*n.z);}
-   void rz(inout vec3 p,inout vec3 n,vec2 c,float a){float s=sin(a),k=cos(a);p.xy-=c;p.xy=vec2(k*p.x-s*p.y,s*p.x+k*p.y)+c;n.xy=vec2(k*n.x-s*n.y,s*n.x+k*n.y);}
-   void ry(inout vec3 p,inout vec3 n,vec2 c,float a){float s=sin(a),k=cos(a);p.xz-=c;p.xz=vec2(k*p.x+s*p.z,-s*p.x+k*p.z)+c;n.xz=vec2(k*n.x+s*n.z,-s*n.x+k*n.z);}
-   void main(){vec3 p=position,n=normal;vL=p;vM=aM;vSd=iP.w;vDu=iB.w;float sd=iP.w,fem=step(.5,fract(sd*7.31)),kid=step(.94,fract(sd*3.17));float ph=iA.x,g=iA.y,arm=iA.z,cr=iA.w,lm=iB.z,sg=aJ.y,mv=min(g,1.),run=clamp(g-1.,0.,1.);
-    p.x*=mix(1.,.92,fem*step(1.05,p.y)*step(p.y,1.45));float side=ph+(sg>0.?0.:3.14159),A=mix(.44,.86,run)*mv;
-    if(sd>=2.&&aM>3.5&&aM<4.5){p=(p-vec3(0.,1.6,0.))*vec3(1.17,1.12,1.2)+vec3(0.,1.612,0.);}
-    if(aM>4.5&&aM<5.5&&fem*step(.35,fract(sd*17.7))<.5)p=vec3(0.,1.5,-.02);
-    if(aM>5.5&&aM<6.5&&(fem<.5||fract(sd*5.3)>.42))p=vec3(0.,.9,0.);if(aM>6.5&&aM<7.5&&fract(sd*23.1)>.34)p=vec3(0.,1.,0.);if(aM>7.5&&aM<8.5&&fract(sd*29.7)>.2)p=vec3(0.,1.2,0.);if(aM>8.5&&(arm<.5||arm>1.5))p=vec3(.21,.8,.02);
-    if(aJ.x>1.5&&aJ.x<2.5){float th=A*sin(side),kn=mix(.12,.5,run)*mv+mix(.95,1.55,run)*mv*pow(max(cos(side+.25),0.),1.5);th=mix(th,-1.75,cr);kn=mix(kn,2.25,cr);float r1=fract(sd*13.7+sg*.31),r2=fract(sd*31.1+sg*.17);th=mix(th,-(r1-.35)*1.5,lm);kn=mix(kn,r2*1.5,lm);rx(p,n,vec2(.49,.0),kn*aJ.z);rx(p,n,vec2(.91,0.),-th*aJ.w*-1.);rz(p,n,vec2(sg*.09,.91),lm*(r2-.3)*.5*sg*aJ.w);}
-    else if(aJ.x>.5&&aJ.x<1.5){float sh=-A*.85*sin(side),el=mix(.22,1.5,run)*mix(.6,1.,mv),ab=.06;if(arm>.5&&arm<1.5){sh=1.05;el=1.45;ab=-.12;}else if(arm<2.5&&arm>1.5){if(sg>0.){sh=1.5;el=2.2;ab=.35;}}else if(arm<3.5&&arm>2.5){sh=2.5;el=1.9;ab=.25;}float r1=fract(sd*19.3+sg*.23),r2=fract(sd*37.9+sg*.41);sh=mix(sh,r1*2.6-.5,lm);el=mix(el,r2*1.6,lm);ab=mix(ab,.2+r2*1.1,lm);rx(p,n,vec2(1.13,0.),-el*aJ.z);rx(p,n,vec2(1.4,0.),-sh*aJ.w);rz(p,n,vec2(sg*.19,1.4),ab*sg*aJ.w);}
-    if(aM>5.5&&aM<6.5)p.z+=A*.24*sin(ph)*smoothstep(.98,.56,position.y)*sign(position.z)*.6;
-    if(aJ.x>2.5&&aJ.x<3.5){float f=smoothstep(1.45,1.53,position.y);rx(p,n,vec2(1.5,0.),iB.y*f);ry(p,n,vec2(0.,0.),iB.x*f);}
-    float ub=smoothstep(.9,1.05,position.y)*(aJ.x<1.5||aJ.x>2.5?1.:0.);rx(p,n,vec2(.95,0.),(mix(.03,.2,run)*mv+cr*.55+lm*(fract(sd*41.)-.5)*.5)*ub);ry(p,n,vec2(0.),A*.12*sin(ph)*ub);
-    p.y+=-cr*.42-.02*mv*(1.+run)*(1.-cos(ph*2.));float h=mix(mix(1.02,.94,fem),.66,kid)*(.96+.08*fract(sd*11.9));p*=h;
-    vP=iP.xyz+rq(p,iQ);vN=rq(n,iQ);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
-        City.shaders.VCOM +
-          `varying vec3 vL;flat varying float vM,vSd,vDu;
-   void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),p=vL,a;float sd=vSd,fem=step(.5,fract(sd*7.31)),f1=fract(sd*53.3),f2=fract(sd*71.9),f3=fract(sd*97.1);if(dot(n,V)>.2)n=-n;vec3 skin=mix(vec3(.5,.31,.2),vec3(.72,.5,.37),fract(sd*61.7)),hair=f3<.72?vec3(.018,.014,.012):f3<.9?vec3(.07,.04,.022):vec3(.33,.32,.31);float ro=0.;
-    vec3 top=f1<.18?vec3(.62,.62,.6):f1<.34?vec3(.03,.035,.045):f1<.46?vec3(.06,.09,.17):f1<.55?vec3(.33,.31,.28):f1<.63?vec3(.4,.07,.06):f1<.71?vec3(.14,.2,.15):f1<.79?vec3(.45,.33,.2):f1<.87?vec3(.25,.33,.44):f1<.94?vec3(.55,.42,.42):vec3(.5,.4,.1),bot=f2<.4?vec3(.03,.033,.045):f2<.65?vec3(.07,.1,.17):f2<.8?vec3(.3,.26,.2):f2<.92?vec3(.16,.16,.17):vec3(.42,.4,.37);bool suit=f3>.45&&f3<.72&&fem<.5;if(suit){top=bot*1.05;}
-    if(vM<.5){a=skin;if(p.y>1.5){float fz=step(.0,p.z);/* face */float ey=smoothstep(.011,.007,length((vec2(abs(p.x)-.03,p.y-1.625))*vec2(.62,1.25)))*fz;float br=smoothstep(.006,.003,abs(p.y-1.645))*step(abs(abs(p.x)-.031),.017)*fz;float mo=smoothstep(.005,.002,abs(p.y-1.562))*step(abs(p.x),.02)*fz;a=mix(a,vec3(.015),ey);a=mix(a,hair*1.4,br*.8);a=mix(a,vec3(.42,.16,.13),mo*.8);a*=.88+.12*smoothstep(1.54,1.6,p.y);if(fract(sd*83.)<.3&&p.y<1.605&&p.y>1.53&&p.z>.03)a=vec3(.68);}}
-    else if(vM<1.5){a=top;if(p.z>.05&&p.y>.97){if(suit){float vv=abs(p.x)-(p.y-1.17)*.22;if(p.y>1.17&&vv<0.)a=vec3(.62);if(p.y>1.12&&abs(p.x)<.014+.01*(1.44-p.y))a=f1<.5?vec3(.25,.03,.04):vec3(.05,.08,.2);}else if(f1>.3&&f1<.6&&abs(p.x)<.012)a*=.5;}if(!suit&&f1>.55&&f1<.7)a*=.7+.45*step(.5,fract(p.y*13.));a*=.88+.16*vn(p.xy*24.+sd*9.);}
-    else if(vM<2.5){a=bot;if(fem>.5&&fract(sd*5.3)<=.42&&p.y<.6)a=mix(skin,vec3(.05),step(.5,f1)*.75);a*=.88+.16*vn(p.xy*19.+sd*5.);}
-    else if(vM<3.5){a=f2<.55?vec3(.025):f2<.8?vec3(.55):vec3(.2,.1,.05);if(p.y<.018)a=vec3(.3);}else if(vM<5.5){a=hair*(.75+.5*vn(vec2(p.x*90.,p.y*9.)));ro=1.;}else if(vM<6.5)a=mix(bot,top,.35)*(.9+.12*step(.5,fract(atan(p.x,p.z)*5.)));else if(vM<7.5)a=f1<.5?vec3(.1,.055,.03):vec3(.03);else if(vM<8.5)a=f2<.5?vec3(.05,.06,.08):vec3(.3,.08,.06);else a=vec3(.02);
-    if(sd>=2.){/* uniforms */vec3 u=sd<3.?vec3(.4,.29,.12):sd<4.?vec3(.36,.46,.56):vec3(.022,.032,.075),hl=sd<3.?vec3(.62,.6,.5):sd<4.?vec3(.66):vec3(.02,.03,.07);if(vM>.5&&vM<2.5){a=u*(.86+.2*vn(p.xy*21.+sd*9.));float st=max(step(abs(p.y-1.12),.022),max(step(abs(p.y-.34),.022),step(abs(p.y-1.34),.016)*step(abs(p.x),.2)));if(sd<4.)a=mix(a,sd<3.?vec3(.72,.72,.4):vec3(.7,.2,.05),st);else if(p.y>.98)a=mix(a,vec3(.5,.55,.08),step(.09,abs(p.x))*step(abs(p.x),.13)+step(abs(p.y-1.1),.02));}else if(vM>3.5&&vM<5.5){a=hl;ro=0.;}else if(vM>2.5&&vM<3.5)a=vec3(.02);}
-    a=mix(a,vec3(.34,.32,.29),vDu*.72*(.55+.6*vn(p.xy*7.+sd*3.)));float ao=skyAO(vP,n)*mix(.55,1.,smoothstep(.0,1.,p.y)),sv=sunVis(vP,n);vec3 c=litv(a,vP,n,ao,sv);if(ro>.5)c+=uSunC*sv*.012*pow(max(dot(reflect(V,n),uSun),0.),18.);gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
-        { side: THREE.DoubleSide },
-      ),
-    );
-    folk.frustumCulled = !1;
-    G.scene.add(folk);
+    folk = { geometry: g };
     Str.folk = folk;
+    Fk.init(FMAX);
   };
   Str.init = () => {
     if (!RP) return;
@@ -1169,7 +927,8 @@ const Str = { F: [], n: 0, off: 0 };
   let FT = 0,
     crashed = 0,
     NF = 0;
-  const PD = 19,
+  const SG = 21,
+    PD = 19,
     LB = [];
   const along = (p, s) => {
     let a = 0,
@@ -1217,17 +976,60 @@ const Str = { F: [], n: 0, off: 0 };
           );
         }
       }
+      /* and some who stand about at the edge: with a telephone, waiting, two or three talking */
+      if (p.o)
+        for (let c = 0; c * SG < L - 8; c++) {
+          const h = hs(c * 3.7, p.id + 91);
+          if (h > 0.36) continue;
+          const s = 4 + c * SG + hs(c, p.id + 5) * (SG - 6),
+            q = along(p, Math.min(s, L)),
+            dd = Math.hypot(q[0] - x, q[1] - z);
+          if (dd > R) continue;
+          const l = Math.hypot(q[2], q[3]) || 1,
+            ux = q[2] / l,
+            uz = q[3] / l,
+            nx = -uz * p.o,
+            nz = ux * p.o,
+            k = h < 0.17 ? 2 + (h < 0.05) : 1;
+          for (let i = 0; i < k; i++) {
+            const sd = hs(c * 1.3 + i * 17.7, p.id + 23),
+              a = hs(c + i * 9.1, p.id + 41),
+              ou = 0.62 + (i === 2 ? 0.62 : 0.12 * a),
+              al = k === 1 ? 0 : i === 2 ? 0 : (i ? 1 : -1) * (0.42 + 0.06 * a);
+            /* talkers look at the middle, others at the road or along the street */
+            let fx = -nx + ux * (a - 0.5) * 2.4,
+              fz = -nz + uz * (a - 0.5) * 2.4;
+            if (k > 1) {
+              fx = -ux * al * 2 + nx * ((k === 3 ? 0.25 : 0.05) - (i === 2 ? 0.62 : 0)) * 2;
+              fz = -uz * al * 2 + nz * ((k === 3 ? 0.25 : 0.05) - (i === 2 ? 0.62 : 0)) * 2;
+            }
+            const f = Math.hypot(fx, fz) || 1;
+            fn(
+              q[0] + nx * ou + ux * al,
+              q[1] + nz * ou + uz * al,
+              fx / f,
+              fz / f,
+              1.2,
+              sd,
+              0,
+              p,
+              s,
+              i & 1 ? -1 : 1,
+              dd,
+              k > 1 ? (a < 0.62 ? 'talk' : a < 0.8 ? 'cross' : 'pocket') : a < 0.36 ? 'read' : a < 0.5 ? 'call' : a < 0.75 ? 'pocket' : a < 0.85 ? 'cross' : 'still',
+            );
+          }
+        }
     }
   };
+  /* nobody in the street comes to harm: they are knocked over, get up, or sit and wait for somebody to help them up */
   const HURT = [
-      ['擦伤', '膝盖擦伤', '手掌划伤', '扭伤脚踝'],
-      ['左臂骨折', '小腿骨折', '肋骨骨折', '脑震荡', '肩膀脱臼'],
-      ['重伤，需要急救', '多处骨折，需要急救', '内伤，需要急救'],
+      ['没事', '吓了一跳', '一身灰', '马上站起来'],
+      ['坐着缓一缓', '等人来扶', '有点晕', '等救护员'],
     ],
     HURTE = [
-      ['Scrapes', 'Grazed knee', 'Cut hand', 'Sprained ankle'],
-      ['Broken arm', 'Broken leg', 'Broken ribs', 'Concussion', 'Dislocated shoulder'],
-      ['Badly hurt, needs help', 'Several fractures, needs help', 'Internal injuries, needs help'],
+      ['Unhurt', 'Startled', 'Covered in dust', 'Getting up'],
+      ['Catching breath', 'Waiting for a hand', 'A bit dizzy', 'Waiting for the medics'],
     ];
   const wake = () => {
     if (crashed) return;
@@ -1243,8 +1045,11 @@ const Str = { F: [], n: 0, off: 0 };
       gather(x, z);
       Str.now = 0;
     }
-    each(x, z, RP, (X, Z, dx, dz, v, sd, ph, p, s, d, dd) => {
-      if (Str.F.length >= FMAX) return;
+    const L = [];
+    each(x, z, RP, (...a) => L.push(a));
+    L.sort((a, b) => a[10] - b[10]);
+    L.length = Math.min(L.length, Math.max(0, FMAX - have));
+    for (const [X, Z, dx, dz, v, sd, ph, p, s, d, dd, sl] of L)
       Str.F.push({
         x: X,
         y: GY,
@@ -1252,10 +1057,12 @@ const Str = { F: [], n: 0, off: 0 };
         yaw: Math.atan2(dx, dz),
         v,
         sd,
-        ph: (ph * 4.4) / v,
+        ph: ph / Fk.stride(sd, 1),
         st: 0,
-        g: 1,
-        arm: 0,
+        g: sl ? 0 : 1,
+        sl,
+        arm: sl || Str.way(sd),
+        aw: 1,
         cr: 0,
         lm: 0,
         ht: 0,
@@ -1275,26 +1082,27 @@ const Str = { F: [], n: 0, off: 0 };
         wz: 0,
         inj: -1,
       });
-    });
-    void have;
   };
   const down = (f, vx, vy, vz, lv) => {
-    if (f.st === 3 || (f.inj >= lv && f.st === 4)) {
+    /* right in the way of the wreck or of a blast: he is simply not shown any more */
+    if (lv > 1) {
+      f.st = 6;
       return;
     }
+    if (f.st === 6 || f.st === 3 || (f.inj >= lv && f.st === 4)) return;
+    const l = Math.hypot(vx, vz) || 1,
+      v = Math.min(l, 4.5),
+      /* pushed from behind he falls on his hands, from the front on his back */
+      bk = Math.sin(f.yaw) * vx + Math.cos(f.yaw) * vz < 0;
     f.st = 3;
     f.t = 0;
-    f.vx = vx;
-    f.vy = vy;
-    f.vz = vz;
-    f.w = (rn() > 0 ? 1 : -1) * (2 + Math.hypot(vx, vz) * 0.35);
-    const l = Math.hypot(vx, vz) || 1;
-    f.ax = vz / l;
-    f.az = -vx / l;
-    f.th = f.th || 0.05;
-    f.q0 = (f.q0 || new THREE.Quaternion()).setFromAxisAngle(Y, f.yaw);
+    f.vx = (vx / l) * v;
+    f.vz = (vz / l) * v;
+    f.fy = Math.atan2(bk ? -vx : vx, bk ? -vz : vz);
+    if (!f.lm) f.lp = (bk ? 'lieB' : 'lieF') + (Math.random() < 0.5 ? 1 : 2);
     f.g = 0;
-    f.arm = 4;
+    f.cr = 0;
+    f.arm = 0;
     f.inj = Math.max(f.inj, lv);
     f.du = Math.max(f.du, 0.25 + Math.random() * 0.6);
     f.ii = (Math.random() * 9) | 0;
@@ -1305,10 +1113,14 @@ const Str = { F: [], n: 0, off: 0 };
       dx = f.x - o.x,
       dz = f.z - o.z,
       D = Math.hypot(dx, dz) || 1;
+    if (f.st === 6) return;
+    const x0 = f.x,
+      z0 = f.z;
     if (f.st === 0) {
-      f.ph += dt * 4.4;
-      f.s += f.v * f.d * dt;
-      walkOn(f, f.v, dt);
+      if (!f.sl) {
+        f.s += f.v * f.d * dt;
+        walkOn(f, f.v, dt);
+      }
       if (f.t > f.wt) {
         f.st = D < 115 ? 2 : 1;
         f.t = 0;
@@ -1323,14 +1135,16 @@ const Str = { F: [], n: 0, off: 0 };
       face(f, -dx, -dz, dt, 4);
       f.g += (0 - f.g) * Math.min(1, dt * 6);
       f.hp += (-clamp(Math.atan2(h, D), 0, 0.75) - f.hp) * Math.min(1, dt * 3);
-      if (f.t > 1.1) f.arm = f.say < 0.3 ? 1 : f.say < 0.5 ? 2 : 0;
+      if (f.t > 0.7) gest(f, f.say < 0.3 ? 'film' : f.say < 0.48 ? 'shade' : f.say < 0.6 ? 'mouth' : f.say < 0.7 ? 'point' : f.say < 0.76 ? 'head' : 0, dt);
+      else gest(f, 0, dt);
       if ((D < 150 && f.t > 1.6 + f.say * 2) || f.t > 9 + f.say * 14) {
         f.st = D < 230 ? 2 : 5;
         f.t = 0;
       }
     } else if (f.st === 2) {
-      /* runs along the street, away from it */ f.arm = D < 60 ? 3 : 0;
-      f.hp *= 0.9;
+      /* runs along the street, away from it */ gest(f, D < 60 ? 'cover' : 0, dt);
+      f.hp *= Math.exp(-dt * 6);
+      f.ht *= Math.exp(-dt * 6);
       if (f.dirT === undefined || f.t > f.dirT) {
         f.dirT = f.t + 2;
         const a = along(f.p, clamp(f.s + 4, 0, f.p.s.at(-1))),
@@ -1339,13 +1153,13 @@ const Str = { F: [], n: 0, off: 0 };
       }
       const L = f.p.s.at(-1),
         end = f.d > 0 ? f.s > L - 1 : f.s < 1;
+      if (f.free) face(f, dx, dz, dt, 5);
       f.g += ((end ? 0 : 2) - f.g) * Math.min(1, dt * 4);
       if (end) {
         f.cr += ((D < 170 ? 1 : 0) - f.cr) * Math.min(1, dt * 3);
-        f.arm = D < 170 ? 3 : 0;
-        if (f.t > 14) f.cr *= 0.98;
+        gest(f, D < 170 ? 'cover' : 0, dt);
+        if (f.t > 14) f.cr *= Math.exp(-dt);
       } else {
-        f.ph += dt * 9.4;
         f.s += f.d * (3.6 + f.sd * 1.4) * dt;
         walkOn(f, 4, dt);
       }
@@ -1354,11 +1168,10 @@ const Str = { F: [], n: 0, off: 0 };
         f.t = 0;
       }
     } else if (f.st === 5) {
-      f.arm = 0;
-      f.hp *= 0.95;
-      f.cr *= 0.95;
+      gest(f, 0, dt);
+      f.hp *= Math.exp(-dt * 3);
+      f.cr *= Math.exp(-dt * 3);
       f.g += (1 - f.g) * Math.min(1, dt * 3);
-      f.ph += dt * 4.4;
       f.s += f.d * f.v * dt;
       if (f.s < 0 || f.s > f.p.s.at(-1)) {
         f.d = -f.d;
@@ -1366,51 +1179,26 @@ const Str = { F: [], n: 0, off: 0 };
       }
       walkOn(f, f.v, dt);
     } else if (f.st === 3) {
-      /* thrown */ f.vy -= 9.81 * dt;
-      f.x += f.vx * dt;
-      f.y += f.vy * dt;
-      f.z += f.vz * dt;
-      f.th += f.w * dt;
-      f.lm = Math.min(1, f.lm + dt * 5);
-      const g = Math.max(Sh.floor(f.x, f.z), Bd.pile(f.x, f.z)),
-        low = 0.16 * Math.abs(Math.sin(f.th));
-      if (City.hit(f.x, f.y + 0.6, f.z)) {
-        f.x -= f.vx * dt * 1.5;
-        f.z -= f.vz * dt * 1.5;
-        f.vx *= -0.15;
-        f.vz *= -0.15;
+      /* goes down: knees first, slides a little, lies there */ const k = Math.exp(-dt * 2.6);
+      f.vx *= k;
+      f.vz *= k;
+      const nx = f.x + f.vx * dt,
+        nz = f.z + f.vz * dt;
+      if (!City.hit(nx, f.y + 0.6, nz)) {
+        f.x = nx;
+        f.z = nz;
+      } else f.vx = f.vz = 0;
+      face(f, Math.sin(f.fy), Math.cos(f.fy), dt, 6);
+      f.lm = Math.min(1, f.lm + dt * 1.75);
+      f.hp *= k;
+      f.ht *= k;
+      const g = Math.max(Sh.floor(f.x, f.z), Bd.pile(f.x, f.z));
+      if (g < 0) f.st = 6; /* over the edge of the quay: not shown */
+      else f.y = Math.max(GY, g);
+      if (f.lm >= 1 && f.t > 1) {
+        f.st = 4;
+        f.t = 0;
       }
-      if (g < 0) {
-        if (f.y < -0.9) {
-          f.y = -0.9;
-          f.vy = 0;
-          f.vx *= 0.95;
-          f.vz *= 0.95;
-          f.th += (1.45 * Math.sign(f.th || 1) - f.th) * dt * 2;
-          f.w *= 0.9;
-          if (f.t > 5) {
-            f.st = 4;
-            f.t = 0;
-          }
-        }
-      } else if (f.y < g + low) {
-        f.y = g + low;
-        if (f.vy < -5 && f.inj < 1) f.inj = 1;
-        f.vy = f.vy < -3 ? -f.vy * 0.12 : 0;
-        const k = Math.exp(-dt * 5);
-        f.vx *= k;
-        f.vz *= k;
-        /* comes to lie on front or back */ const n =
-          Math.round((f.th - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2;
-        f.w *= Math.exp(-dt * 9);
-        f.th += (n - f.th) * Math.min(1, dt * 7);
-        if (Math.hypot(f.vx, f.vz) < 0.4 && Math.abs(n - f.th) < 0.08) {
-          f.st = 4;
-          f.t = 0;
-        }
-      }
-      Q2.setFromAxisAngle(mw.set(f.ax, 0, f.az), f.th);
-      f.q.copy(Q2).multiply(f.q0);
     } else if (f.st === 8) {
       /* crew: jogs to its place, then works */ const ex = f.tx - f.x,
         ez = f.tz - f.z,
@@ -1418,53 +1206,60 @@ const Str = { F: [], n: 0, off: 0 };
       f.lm = 0;
       if (D > 0.5 && f.t < 16) {
         f.rd = 0;
-        const v = Math.min(3.1, D * 2);
+        const v = Math.min(3.3, D * 2);
         face(f, ex, ez, dt, 8);
         f.g += ((D > 3 ? 1.7 : 1) - f.g) * Math.min(1, dt * 4);
-        f.ph += dt * 8.5;
         const nx = f.x + (ex / D) * v * dt,
           nz = f.z + (ez / D) * v * dt;
         if (!City.hit(nx, GY + 1, nz)) {
           f.x = nx;
           f.z = nz;
         } else f.t = 99;
-        f.arm = 0;
-        f.cr *= 0.9;
+        gest(f, 0, dt);
+        f.lm *= Math.exp(-dt * 6);
+        if (f.lm < 0.02) f.lm = 0;
       } else {
         f.rd = 1;
         face(f, f.lx - f.x, f.lz - f.z, dt, 5);
         f.g += (0 - f.g) * Math.min(1, dt * 6);
-        f.arm = f.kd === 2 ? 1 : 0;
-        f.cr += ((f.kn ? 1 : 0) - f.cr) * Math.min(1, dt * 3);
+        /* the medic kneels by him, the firemen hold the hose, the policeman waves people on */
+        f.lp = f.kn ? 'kneel' : 'hose';
+        if (f.kn || f.kd === 2) f.lm += (1 - f.lm) * Math.min(1, dt * 3);
+        else gest(f, f.kd === 4 && fr(f.sd * 9.1) < 0.6 ? 'wave' : f.kd === 4 ? 'point' : 0, dt);
       }
       f.y = Math.max(GY, Bd.pile(f.x, f.z));
     } else if (f.st === 4) {
-      /* lies there; those with light injuries get up again */ if (f.inj === 0 && f.t > 3 + f.sd * 4) {
-        f.th += (Math.round(f.th / (Math.PI * 2)) * Math.PI * 2 - f.th) * Math.min(1, dt * 2.4);
-        f.lm *= 1 - dt * 2.2;
-        f.cr = f.lm * 0.8;
-        f.y = Math.max(GY, Bd.pile(f.x, f.z));
-        Q2.setFromAxisAngle(mw.set(f.ax, 0, f.az), f.th);
-        f.q.copy(Q2).multiply(f.q0);
-        if (f.lm < 0.05) {
+      /* the lightly shaken get up again, the others sit up and wait for a hand */
+      f.y = Math.max(GY, Bd.pile(f.x, f.z));
+      if (f.lp[0] === 'l') {
+        f.lm = 1;
+        if (f.t > 1.2 + f.sd * 3) {
+          f.lq = f.lp;
+          f.lp = f.inj === 0 ? 'four' : 'sit';
+          f.lk = 0;
+        }
+      } else if (f.lk < 1) f.lk = Math.min(1, f.lk + dt * 1.1);
+      else if (f.inj === 0 || f.up) {
+        f.lm = Math.max(0, f.lm - dt * 0.75);
+        if (f.lm <= 0) {
           f.st = 1;
           f.t = 2;
-          f.lm = 0;
           f.cr = 0;
-          f.th = 0;
           f.free = 1;
+          f.lp = f.lq = 0;
         }
-      } else {
-        const g = Math.max(GY, Bd.pile(f.x, f.z));
-        if (f.y < g) f.y = g + 0.12;
+      } else if (f.md) {
+        /* a medic is with him: after a while he can stand */
+        f.mt = (f.mt || 0) + dt;
+        if (f.mt > 24 + f.sd * 14) f.up = 1;
       }
     }
-    if (f.st !== 3 && f.st !== 4) {
-      Q1.setFromAxisAngle(Y, f.yaw);
-      f.q.copy(Q1);
-      if (!f.free) f.y = GY;
-    }
-    /* the wreck itself ploughs through */ if (Wr.on && f.st !== 4)
+    /* steps as long as the way he made */
+    const sl = Math.hypot(f.x - x0, f.z - z0);
+    if (sl < 1) f.ph += sl / Fk.stride(f.sd, f.g);
+    f.q.setFromAxisAngle(Y, f.yaw);
+    if (f.st !== 3 && f.st !== 4 && !f.free) f.y = GY;
+    /* the wreck itself ploughs through */ if (Wr.on && f.st !== 6)
       for (const b of Wr.B) {
         if (!b.on || b.rest > 1) continue;
         const r = Math.max(b.x[0], b.x[1], b.x[2]) + 2,
@@ -1479,6 +1274,21 @@ const Str = { F: [], n: 0, off: 0 };
         down(f, b.v.x * 0.35 + rn() * 4, 2 + Math.min(3, v * 0.05), b.v.z * 0.35 + rn() * 4, 2);
         break;
       }
+  };
+  /* one gesture fades before the next begins */
+  const gest = (f, k, dt) => {
+    if (f.arm !== k) {
+      f.aw = (f.aw || 0) - dt * 3.5;
+      if (f.aw <= 0 || !f.arm) {
+        f.arm = k;
+        f.aw = 0;
+      }
+    } else f.aw = k ? Math.min(1, (f.aw || 0) + dt * 2.8) : 0;
+  };
+  /* on the way: some read their telephone, some talk into it */
+  Str.way = (sd) => {
+    const r = (sd * 43.7) % 1;
+    return sd >= 2 ? 0 : r < 0.09 ? 'read' : r < 0.15 ? 'call' : 0;
   };
   const face = (f, dx, dz, dt, k) => {
     let a = Math.atan2(dx, dz) - f.yaw;
@@ -1514,14 +1324,7 @@ const Str = { F: [], n: 0, off: 0 };
   Str.crew = (x, z, yaw, kd, tx, tz, lx, lz, kn) => {
     if (!RP) return null;
     wake();
-    let q = 0;
-    do q = Math.random();
-    while (
-      fr1((kd + q) * 7.31) > 0.5 ||
-      fr1((kd + q) * 3.17) > 0.93 ||
-      fr1((kd + q) * 23.1) < 0.34 ||
-      fr1((kd + q) * 29.7) < 0.2
-    );
+    const q = Math.random();
     const f = {
       x,
       y: GY,
@@ -1530,6 +1333,7 @@ const Str = { F: [], n: 0, off: 0 };
       v: 1.2,
       sd: kd + q,
       ph: 0,
+      aw: 0,
       st: 8,
       g: 1,
       arm: 0,
@@ -1563,7 +1367,6 @@ const Str = { F: [], n: 0, off: 0 };
     Str.F.push(f);
     return f;
   };
-  const fr1 = (x) => x - Math.floor(x);
   G.folk = {
     blast(p, r, pw) {
       if (!RP) return;
@@ -1603,7 +1406,9 @@ const Str = { F: [], n: 0, off: 0 };
     },
   };
   /* ================= every frame ================= */
-  let sw = 0;
+  let sw = 0,
+    rr = 1e9;
+  const HS = new Uint16Array(128);
   Str.step = (dt) => {
     if (!RP) return;
     const c = G.cam.position,
@@ -1611,6 +1416,9 @@ const Str = { F: [], n: 0, off: 0 };
     if (!on) {
       if (folk.geometry.instanceCount || Str.n) {
         folk.geometry.instanceCount = 0;
+        Fk.begin();
+        Fk.end();
+        Str.nf = 0;
         Str.n = 0;
         tshad.geometry.instanceCount = tree.geometry.instanceCount = 0;
         wires.geometry.instanceCount = 0;
@@ -1647,11 +1455,33 @@ const Str = { F: [], n: 0, off: 0 };
     if (crashed) for (const f of Str.F) stepF(f, dt);
     stepTop(dt);
     drawTop();
-    /* write the crowd */ const g = folk.geometry.attributes;
-    let n = 0;
+    /* write the crowd */ const g = folk.geometry.attributes,
+      tm = (Str.tm = (Str.tm || 0) + dt),
+      e = G.cam.matrixWorld.elements,
+      zf = Math.tan((G.cam.fov * Math.PI) / 360) / 0.466, /* a long lens brings them nearer */
+      wet = Str.umb?.();
+    let n = 0,
+      cnt = 0;
+    HS.fill(0);
     const ap = S.alive && Jet.root.visible ? S.pos : null;
-    const put = (x, y, z, q, sd, ph, gt, arm, cr, hy, hp, lm, du) => {
-      if (n >= FMAX) return;
+    Fk.begin();
+    const put = (x, y, z, q, sd, ph, gt, arm, aw, cr, hy, hp, lm, lp, du) => {
+      const dx = x - c.x,
+        dy = y + 0.9 - c.y,
+        dz = z - c.z,
+        d = Math.hypot(dx, dy, dz);
+      /* behind the camera, or too small to be seen */
+      if (d > 14 && dx * e[8] + dy * e[9] + dz * e[10] > 0) return;
+      if (d * zf > 420) return;
+      /* more people than places: the nearest are drawn */
+      cnt++;
+      HS[Math.min(127, (d / 4) | 0)]++;
+      if (n >= FMAX || d > rr) return;
+      let um = wet && fr(sd * 37.7) <= 0.86 && lm < 0.1 && cr < 0.3 && gt < 1.4 && (!arm || arm === 'pocket' || arm === 'cross' || arm === 'still');
+      if (um) {
+        arm = 'umb';
+        aw = 1;
+      }
       const o = n++ * 4;
       let a = g.iP.array;
       a[o] = x;
@@ -1663,24 +1493,21 @@ const Str = { F: [], n: 0, off: 0 };
       a[o + 1] = q.y;
       a[o + 2] = q.z;
       a[o + 3] = q.w;
-      a = g.iA.array;
-      a[o] = ph;
-      a[o + 1] = gt;
-      a[o + 2] = arm;
-      a[o + 3] = cr;
       a = g.iB.array;
       a[o] = hy;
       a[o + 1] = hp;
-      a[o + 2] = lm;
+      a[o + 2] = um ? 0 : Math.max(0.3, lm);
       a[o + 3] = du;
+      Fk.put(x, y, z, q, sd, ph, gt, arm, aw, cr, hy, hp, lm, lp, du, d * zf, tm);
     };
-    if (crashed)
+    const crowd = () => {
+     if (crashed)
       for (const f of Str.F) {
-        if (Math.hypot(f.x - c.x, f.z - c.z) < 460)
-          put(f.x, f.y, f.z, f.q, f.sd, f.ph, f.g, f.arm, f.cr, f.ht, f.hp, f.lm, f.du);
+        if (f.st !== 6 && Math.hypot(f.x - c.x, f.z - c.z) < 460)
+          put(f.x, f.y, f.z, f.q, f.sd, f.ph, f.g, f.arm, f.aw, f.cr, f.ht, f.hp, f.lm, f, f.du);
       }
     else
-      each(c.x, c.z, RP, (X, Z, dx, dz, v, sd, t) => {
+      each(c.x, c.z, RP, (X, Z, dx, dz, v, sd, t, p, s, d, dd, sl) => {
         const yaw = Math.atan2(dx, dz);
         let hy = 0,
           hp = 0;
@@ -1692,7 +1519,8 @@ const Str = { F: [], n: 0, off: 0 };
           if (D < 520 && ey < 430) {
             let a = Math.atan2(ex, ez) - yaw;
             a = ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-            const k = Math.abs(a) < 2 ? 1 : 0;
+            /* fades in with the distance and towards his back, so that no head jumps */
+            const k = clamp((520 - D) / 60, 0, 1) * clamp((2.3 - Math.abs(a)) / 0.5, 0, 1);
             hy = clamp(a, -1.15, 1.15) * k;
             hp = -clamp(Math.atan2(ey, D), 0, 0.85) * k;
           }
@@ -1703,26 +1531,46 @@ const Str = { F: [], n: 0, off: 0 };
           if (D2 < 32000) ck = clamp(1.5 - Math.sqrt(D2) / 120, 0, 1) * ((sd * 7) % 1 < 0.7 ? 1 : 0.3);
         }
         Q1.setFromAxisAngle(Y, yaw);
+        const a0 = sl || Str.way(sd),
+          up = Math.max(Math.abs(hy), -hp) > 0.25; /* a jumbo between the houses: the telephone can wait */
         put(
           X,
           GY + 0.02,
           Z,
           Q1,
           sd,
-          (t * 4.4) / v,
-          1 - ck,
-          ck > 0.5 ? 3 : 0,
+          t / Fk.stride(sd, 1),
+          sl ? 0 : 1 - ck,
+          ck > 0.05 ? 'cover' : up && a0 !== 'pocket' ? 0 : a0,
+          ck > 0.05 ? Math.min(1, ck * 1.6) : 1,
           ck * 0.7,
           hy * (1 - ck),
           hp * (1 - ck),
           0,
           0,
+          0,
         );
       });
+    };
+    crowd();
+    const full = n >= FMAX;
+    if (cnt > FMAX) {
+      let k = 0,
+        q = 0;
+      while (k < 127 && q + HS[k] <= FMAX) q += HS[k++];
+      rr = k * 4;
+    } else rr = 1e9;
+    if (full) {
+      /* the camera has jumped: once more with the right distance */
+      n = cnt = 0;
+      Fk.begin();
+      crowd();
+    }
+    Fk.end();
     folk.geometry.instanceCount = n;
     Str.nf = n;
     if (n)
-      for (const k of ['iP', 'iQ', 'iA', 'iB']) {
+      for (const k of ['iP', 'iQ', 'iB']) {
         g[k]._updateRange.count = n * 4;
         g[k].needsUpdate = !0;
       }
@@ -1763,14 +1611,14 @@ const Str = { F: [], n: 0, off: 0 };
       const zh = document.documentElement.lang[0] === 'z',
         L = [];
       for (const f of Str.F) {
-        if (f.inj < 0 || (f.st !== 4 && f.st !== 1)) continue;
+        if (f.inj < 0 || f.inj > 1 || (f.st !== 4 && f.st !== 1)) continue;
         const d = Math.hypot(f.x - c.x, f.y - c.y, f.z - c.z);
         if (d < 95) L.push([d, f]);
       }
       L.sort((a, b) => a[0] - b[0]);
       for (const [, f] of L) {
         if (k >= 7) break;
-        P1.set(f.x, f.y + 1.1, f.z).project(G.cam);
+        P1.set(f.x, f.y + (f.st === 4 && f.lp && f.lp[0] === 'l' ? 0.7 : f.st === 4 ? 1.25 : 2), f.z).project(G.cam);
         if (P1.z > 1 || Math.abs(P1.x) > 0.95 || Math.abs(P1.y) > 0.9) continue;
         const d = LB[k++],
           T = (zh ? HURT : HURTE)[f.inj],

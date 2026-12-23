@@ -705,7 +705,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
   /* soft contact shadow, stretched away from the sun */
   const sv2 = () =>
     City.shaders.VCOM +
-    `attribute vec4 iP,iQ;varying vec2 vU;flat varying vec4 vS;void main(){float c=cos(iQ.x),s=sin(iQ.x);vec2 o=-uSunV.xz*iQ.y*.55/max(uSunV.y,.22);vec2 q=position.xz*(iQ.zw+1.+abs(vec2(c*o.x+s*o.y,-s*o.x+c*o.y))*.5);vU=q;vS=vec4(iQ.zw,c*o.x+s*o.y,-s*o.x+c*o.y);q+=vS.zw*.5;vP=vec3(iP.x+c*q.x-s*q.y,iP.y+.03,iP.z+s*q.x+c*q.y);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
+    `attribute vec4 iP,iQ;varying vec2 vU;flat varying vec4 vS;void main(){float c=cos(iQ.x),s=sin(iQ.x);vec2 o=-uSunV.xz*iQ.y*.55/max(uSunV.y,.22);vec2 q=position.xz*(iQ.zw+1.+abs(vec2(c*o.x+s*o.y,-s*o.x+c*o.y))*.5);vS=vec4(iQ.zw,c*o.x+s*o.y,-s*o.x+c*o.y);q+=vS.zw*.5;vU=q;vP=vec3(iP.x+c*q.x-s*q.y,iP.y+.03,iP.z+s*q.x+c*q.y);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const sf2 = `varying vec3 vP,vN;varying vec2 vU;flat varying vec4 vS;void main(){vec2 d=abs(vU)-vS.xy+.15;float a=1.-smoothstep(-.25,.75,length(max(d,0.))+min(max(d.x,d.y),0.));vec2 e=abs(vU-vS.zw*.5)-vS.xy-abs(vS.zw)*.3;float b=1.-smoothstep(-.3,.35,max(e.x,e.y));float sv=sunVis(vP,vec3(0,1,0));gl_FragColor=vec4(vec3(0.),max(a*.72,b*.45*sv));}`;
   const M = [];
   let wheel,

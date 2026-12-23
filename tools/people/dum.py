@@ -220,7 +220,9 @@ class Pack:
         for k,(a,t) in (extra or {}).items():d[k]=s.arr(a(m) if callable(a) else a)
         d['i']=s.arr(m.I.astype(np.uint16));s.h['m'][name]=d;return m
     def save(s,p):
-        j=json.dumps(s.h,separators=(',',':')).encode();j+=b' '*((4-(len(j)+8)%4)%4);open(p,'wb').write(b'HMPK'+struct.pack('<I',len(j))+j+bytes(s.b));print(p,os.path.getsize(p))
+        """the pack itself, and the same as text (some web hosts hand out no .bin): that one goes into game/"""
+        import base64
+        j=json.dumps(s.h,separators=(',',':')).encode();j+=b' '*((4-(len(j)+8)%4)%4);B=b'HMPK'+struct.pack('<I',len(j))+j+bytes(s.b);open(p,'wb').write(B);q=os.path.splitext(p)[0]+'.json';json.dump({'d':base64.b64encode(B).decode()},open(q,'w'),separators=(',',':'));print(p,len(B),q,os.path.getsize(q))
 def clip(m,o,ax):
     """keep what lies on the side ax points to; the edge is cut exactly along the plane"""
     ax=nrm(ax);d=(m.p-o)@ax;p=[*m.p];n=[*m.n];uv=[*m.uv];src=[*m.src];c=[*m.c] if hasattr(m,'c') else None;A=[];B=[];T=[];K={};mx=int(m.src.max())+1;S={};I=[]

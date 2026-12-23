@@ -41,6 +41,7 @@ def body(V,dele,skin,dummy=False):
             if dummy:put(x,'b_dum')
             else:x.uv=np.full((len(x.p),2),.5);put(x,'white');x.c=np.tile(sc,(len(x.p),1));
         else:put(x,k+skin)
+        if not dummy:x.mt[:]=6
         x.part=k;out.append(x)
     return out,sc
 def eyes(V,dummy):
@@ -64,7 +65,7 @@ def occl(P,N,rm,n=72,far=.6,seed=3):
         d=R.randn(3);d/=np.linalg.norm(d);D=np.tile(d,(len(P),1));s=(D*N).sum(1);D=D*np.sign(s)[:,None];c=np.abs(s)
         l,ir,_=rm.intersects_location(P+N*.003+D*.002,D,multiple_hits=False);t=np.full(len(P),9.);t[ir]=np.linalg.norm(l-P[ir],axis=1);o+=c*np.clip(t/far,0,1)**.5;w+=c
     return o/w
-BUD={0:dict(head=760,hair=520,hand=150,arm=170,clothes=980,shoes=210),1:dict(head=130,hair=96,hand=16,arm=34,clothes=230,shoes=36)}
+BUD={0:dict(head=1350,hair=640,hand=150,arm=170,clothes=1050,shoes=210,hat=620,bag=230),1:dict(head=130,hair=96,hand=16,arm=34,clothes=230,shoes=36,hat=44,bag=44),2:dict(head=30,hair=26,hand=8,arm=10,clothes=74,shoes=14,hat=16,bag=12)}
 def char(S,lods=(0,1),B=None,keep_full=False):
     """S: dict(h=human params, skin, clothes, shoes, hair, dummy). Rest pose, feet on the ground"""
     dm=S.get('dummy');V=human(**S['h']);V=world(calm(V) if dm else V,.1);dl=set();G=[]
@@ -80,6 +81,7 @@ def char(S,lods=(0,1),B=None,keep_full=False):
             m=cutf2(m,ks) if ks.any() else m;d_={v for v in d_ if V[v,1]<sy+.075}
         dl|=d_;G.append(('shoes',m))
     if S.get('hair') and not dm:m,c=garment(S['hair'],V,'hair');G.append(('hair',m))
+    if S.get('mod'):S['mod'](G,V)
     bs,sc=body(V,dl,'dum' if dm else S['skin'],dm);E_=eyes(V,dm)
     for x in bs:G.append(({'s_':'head','p_':'hand','pR':'hand','b':'arm'}[x.part],x))
     y=min(m.p[:,1].min() for k,m in G if k in('shoes','arm','clothes'))
@@ -118,9 +120,13 @@ def char(S,lods=(0,1),B=None,keep_full=False):
                 if L:m=weldcolor(m)
                 if len(m.I)>t:m=simplify2(m,t,k,L)
                 P.append(m)
-        P+=[simplify2(e,14 if not dm else 99,'eye') if len(e.I)>40 else e for e in E_] if L==0 else []
+        n0=sum(len(m.p) for m in P)
+        P+=[simplify2(e,30 if not dm else 99,'eye') if len(e.I)>40 else e for e in E_] if L==0 else []
+        n1=sum(len(m.p) for m in P)
         if dm:P+=marks(V,max((m for m in P if getattr(m,'part',None)=='s_'),key=lambda m:len(m.I)))
-        M=joinc(P);M.ao=occl(M.p,M.n,rm);M.c=M.c*np.clip(.42+.58*M.ao/.86,.3,1)[:,None];M.p=M.p-[0,y,0];out[L]=M
+        M=joinc(P);M.ao=occl(M.p,M.n,rm);
+        if not dm:M.ao[n0:n1]=np.maximum(M.ao[n0:n1],.80)
+        M.c=M.c*np.clip(.42+.58*M.ao/.86,.3,1)[:,None];M.p=M.p-[0,y,0];out[L]=M
     return V-[0,y,0],out,sc
 def cutf2(m,k):
     I=m.I[k];u,inv=np.unique(I,return_inverse=True);r=Mesh(p=m.p[u],n=m.n[u],uv=m.uv[u],I=inv.reshape(-1,3),src=m.src[u],W=m.W[u],c=m.c[u],mt=m.mt[u])
