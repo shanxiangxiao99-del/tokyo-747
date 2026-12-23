@@ -1007,6 +1007,52 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
         }
         R.push(m.end());
       }
+      /* double winding stair in the pylon, platform under the crown windows, stair and museum floors in the pedestal */
+      for (const k of [0, Math.PI])
+        R.push(...winding(cx, cz, H + 0.3, H + 27.6, (y) => Math.min(1.05, hw(y) - 0.12), 3.9, k, [0.2, 0.2, 0.19]));
+      {
+        const m = new Mesh('metal'),
+          c = [-0.47, H + 31.05, -1.55];
+        m.lathe(
+          c[0],
+          c[2],
+          [
+            [0.01, c[1] - 0.1],
+            [1.0, c[1] - 0.1],
+            [1.0, c[1]],
+            [0.01, c[1]],
+          ],
+          10,
+          [0.24, 0.23, 0.21],
+        );
+        for (let i = 0; i < 6; i++) {
+          const a = Math.PI + (i / 6) * Math.PI,
+            b = a + Math.PI / 6;
+          m.bar(
+            [c[0] + 0.95 * Math.cos(a), c[1] + 1, c[2] + 0.95 * Math.sin(a)],
+            [c[0] + 0.95 * Math.cos(b), c[1] + 1, c[2] + 0.95 * Math.sin(b)],
+            0.05,
+            0.05,
+            dk,
+            [0, 1, 0],
+          ).bx(c[0] + 0.95 * Math.cos(a), c[1] + 0.5, c[2] + 0.95 * Math.sin(a), 0.05, 1, 0.05, dk);
+        }
+        m.bar([c[0] - 0.4, c[1] - 0.05, c[2] + 0.4], [cx - 0.5, H + 27.9, -0.9], 0.12, 0.12, ir).bar(
+          [c[0] + 0.4, c[1] - 0.05, c[2] + 0.4],
+          [cx + 0.5, H + 27.9, -0.9],
+          0.12,
+          0.12,
+          ir,
+        );
+        R.push(named(m, 'viewing platform', false));
+        R.push(...winding(0, 0, 13.6, 41, () => 1.3, 4.6, 0, [0.3, 0.29, 0.27], 'stone'));
+        for (const [i, y] of [13.52, 28.7, 35.3].entries())
+          for (const e of [-1, 1])
+            R.push(
+              i || e < 0 ? showcase(e * 2.9, y, e * 1.4, 0.2 * e, i) : bench(2.9, y, 1.2, 0),
+              bench(e * 1.2, y, -e * 3.1, Math.PI / 2),
+            );
+      }
       /* head arches */
       for (let s = 0; s < 2; s++) {
         const m = new Mesh('steel');
@@ -2589,34 +2635,67 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
       c = Math.cos(a),
       s = Math.sin(a);
     for (const [px, py, pz, w, h, d, col] of parts)
-      m.box([x + c * px - s * pz, y + py, z + s * px + c * pz], [(c * w) / 2, 0, (s * w) / 2], [0, h / 2, 0], [(-s * d) / 2, 0, (c * d) / 2], col);
+      m.box(
+        [x + c * px - s * pz, y + py, z + s * px + c * pz],
+        [(c * w) / 2, 0, (s * w) / 2],
+        [0, h / 2, 0],
+        [(-s * d) / 2, 0, (c * d) / 2],
+        col,
+      );
     return named(m, name, false);
   };
   const desks = (x, y, z, a, q) => {
     const P = [],
       w = q % 2 ? [0.55, 0.54, 0.5] : [0.42, 0.27, 0.14];
     for (const s of [-1, 1]) {
-      P.push([0, 0.72, s * 1.3, 1.5, 0.06, 2.3, w], [0, 0.35, s * 2.4, 1.3, 0.7, 0.06, w], [0, 0.35, s * 0.2, 1.3, 0.7, 0.06, w]);
-      P.push([-0.35, 1.02, s * 1.3, 0.05, 0.42, 0.75, [0.02, 0.025, 0.03]], [1.1, 0.45, s * 1.3, 0.5, 0.1, 0.5, GRY], [1.35, 0.78, s * 1.3, 0.08, 0.6, 0.5, GRY], [1.1, 0.2, s * 1.3, 0.12, 0.4, 0.12, GRY]);
+      P.push(
+        [0, 0.72, s * 1.3, 1.5, 0.06, 2.3, w],
+        [0, 0.35, s * 2.4, 1.3, 0.7, 0.06, w],
+        [0, 0.35, s * 0.2, 1.3, 0.7, 0.06, w],
+      );
+      P.push(
+        [-0.35, 1.02, s * 1.3, 0.05, 0.42, 0.75, [0.02, 0.025, 0.03]],
+        [1.1, 0.45, s * 1.3, 0.5, 0.1, 0.5, GRY],
+        [1.35, 0.78, s * 1.3, 0.08, 0.6, 0.5, GRY],
+        [1.1, 0.2, s * 1.3, 0.12, 0.4, 0.12, GRY],
+      );
     }
     return thing('wood', 'desks', x, y, z, a, P);
   };
   const lounge = (x, y, z, a, q) => {
     const c = q % 3 ? [0.12, 0.2, 0.24] : [0.42, 0.13, 0.08];
     return thing('cloth', 'sofas', x, y, z, a, [
-      [1.2, 0.22, 0, 0.9, 0.44, 2.4, c], [1.6, 0.6, 0, 0.2, 0.5, 2.4, c], [-1.2, 0.22, 0, 0.9, 0.44, 2.4, c], [-1.6, 0.6, 0, 0.2, 0.5, 2.4, c],
-      [0, 0.2, 0, 0.8, 0.4, 1.3, WDC], [0, 0.35, 2.1, 0.5, 0.7, 0.5, [0.5, 0.48, 0.44]], [0, 1.15, 2.1, 0.9, 0.9, 0.9, [0.07, 0.16, 0.04]],
+      [1.2, 0.22, 0, 0.9, 0.44, 2.4, c],
+      [1.6, 0.6, 0, 0.2, 0.5, 2.4, c],
+      [-1.2, 0.22, 0, 0.9, 0.44, 2.4, c],
+      [-1.6, 0.6, 0, 0.2, 0.5, 2.4, c],
+      [0, 0.2, 0, 0.8, 0.4, 1.3, WDC],
+      [0, 0.35, 2.1, 0.5, 0.7, 0.5, [0.5, 0.48, 0.44]],
+      [0, 1.15, 2.1, 0.9, 0.9, 0.9, [0.07, 0.16, 0.04]],
     ]);
   };
   const screenWall = (x, y, z, a, q) =>
     thing('wood', 'partition', x, y, z, a, [
-      [0, 1.4, 0, 0.12, 2.8, 4.2, [0.62, 0.6, 0.55]], [0.09, 1.5, 0, 0.06, 1.3, 2.6, q % 2 ? [0.16, 0.28, 0.36] : [0.45, 0.3, 0.12]], [-0.45, 0.45, 0.9, 0.7, 0.9, 1.8, WDC],
-      [-0.5, 0.3, -1.4, 0.5, 0.6, 0.5, [0.5, 0.48, 0.44]], [-0.5, 1.1, -1.4, 0.8, 1.0, 0.8, [0.08, 0.17, 0.05]],
+      [0, 1.4, 0, 0.12, 2.8, 4.2, [0.62, 0.6, 0.55]],
+      [0.09, 1.5, 0, 0.06, 1.3, 2.6, q % 2 ? [0.16, 0.28, 0.36] : [0.45, 0.3, 0.12]],
+      [-0.45, 0.45, 0.9, 0.7, 0.9, 1.8, WDC],
+      [-0.5, 0.3, -1.4, 0.5, 0.6, 0.5, [0.5, 0.48, 0.44]],
+      [-0.5, 1.1, -1.4, 0.8, 1.0, 0.8, [0.08, 0.17, 0.05]],
     ]);
   /* a table with chairs round it */
   const tableSet = (x, y, z, a, cloth = [0.62, 0.6, 0.55], ch = [0.42, 0.1, 0.07]) => {
-    const P = [[0, 0.74, 0, 1.2, 0.05, 1.2, cloth], [0, 0.36, 0, 0.14, 0.72, 0.14, GRY], [0, 0.03, 0, 0.6, 0.06, 0.6, GRY]];
-    for (const [u, v] of [[1.05, 0], [-1.05, 0], [0, 1.05], [0, -1.05]]) P.push([u, 0.23, v, 0.44, 0.46, 0.44, ch], [u * 1.2, 0.68, v * 1.2, u ? 0.06 : 0.44, 0.5, u ? 0.44 : 0.06, ch]);
+    const P = [
+      [0, 0.74, 0, 1.2, 0.05, 1.2, cloth],
+      [0, 0.36, 0, 0.14, 0.72, 0.14, GRY],
+      [0, 0.03, 0, 0.6, 0.06, 0.6, GRY],
+    ];
+    for (const [u, v] of [
+      [1.05, 0],
+      [-1.05, 0],
+      [0, 1.05],
+      [0, -1.05],
+    ])
+      P.push([u, 0.23, v, 0.44, 0.46, 0.44, ch], [u * 1.2, 0.68, v * 1.2, u ? 0.06 : 0.44, 0.5, u ? 0.44 : 0.06, ch]);
     return thing('wood', 'tables', x, y, z, a, P);
   };
   /* straight stair with open steps between two strings */
@@ -2626,10 +2705,18 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
       d = unit([B[0] - A[0], 0, B[2] - A[2]]),
       s = [-d[2], 0, d[0]],
       l = Math.hypot(B[0] - A[0], B[2] - A[2]) / n;
-    for (let i = 0; i < n; i++) m.box(lerp3(A, B, (i + 0.5) / n), mul(d, l * 0.55), [0, 0.035, 0], mul(s, w / 2), mul(col, 0.9 + 0.2 * (i % 2)));
+    for (let i = 0; i < n; i++)
+      m.box(lerp3(A, B, (i + 0.5) / n), mul(d, l * 0.55), [0, 0.035, 0], mul(s, w / 2), mul(col, 0.9 + 0.2 * (i % 2)));
     for (const e of [-1, 1]) {
       m.bar(add(A, s, (e * w) / 2), add(B, s, (e * w) / 2), 0.1, 0.32, mul(col, 0.75), [0, 1, 0]);
-      m.bar(add(add(A, s, (e * w) / 2), [0, 1, 0]), add(add(B, s, (e * w) / 2), [0, 1, 0]), 0.07, 0.07, mul(col, 0.6), [0, 1, 0]);
+      m.bar(
+        add(add(A, s, (e * w) / 2), [0, 1, 0]),
+        add(add(B, s, (e * w) / 2), [0, 1, 0]),
+        0.07,
+        0.07,
+        mul(col, 0.6),
+        [0, 1, 0],
+      );
     }
     return named(m, name, false);
   };
@@ -2649,8 +2736,22 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           c = [Math.cos(t), 0, Math.sin(t)],
           R0 = r(y),
           z = f(y);
-        m.box([cx + (c[0] * R0) / 2, y, z + (c[2] * R0) / 2], mul(c, R0 / 2), [0, 0.03, 0], mul([-c[2], 0, c[0]], 0.17), mul(col, 0.9 + 0.2 * (i % 2)));
-        if (i % 2 === 0) m.bar([cx + c[0] * R0, y, z + c[2] * R0], [cx + c[0] * R0, y + 1, z + c[2] * R0], 0.05, 0.05, mul(col, 0.8), [1, 0, 0]);
+        m.box(
+          [cx + (c[0] * R0) / 2, y, z + (c[2] * R0) / 2],
+          mul(c, R0 / 2),
+          [0, 0.03, 0],
+          mul([-c[2], 0, c[0]], 0.17),
+          mul(col, 0.9 + 0.2 * (i % 2)),
+        );
+        if (i % 2 === 0)
+          m.bar(
+            [cx + c[0] * R0, y, z + c[2] * R0],
+            [cx + c[0] * R0, y + 1, z + c[2] * R0],
+            0.05,
+            0.05,
+            mul(col, 0.8),
+            [1, 0, 0],
+          );
       }
       if (!k) m.bar([cx, a, f(a)], [cx, b, f(b)], 0.2, 0.2, mul(col, 0.7), [1, 0, 0]);
       R.push(named(m, 'winding stair', false));
@@ -2661,7 +2762,8 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
   const gear = (m, c, ax, r, d, n, col) => {
     const u = unit(cross(ax, Math.abs(ax[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])),
       v = cross(ax, u),
-      p = (i, k, e) => add(add(add(c, u, Math.cos((i / (n * 2)) * TAU) * k), v, Math.sin((i / (n * 2)) * TAU) * k), ax, e),
+      p = (i, k, e) =>
+        add(add(add(c, u, Math.cos((i / (n * 2)) * TAU) * k), v, Math.sin((i / (n * 2)) * TAU) * k), ax, e),
       R = (i) => (i % 2 ? r : r * 0.86);
     for (let i = 0; i < n * 2; i++) {
       const j = i + 1,
@@ -2669,10 +2771,64 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
         B = p(j, R(j), d / 2),
         C = p(j, R(j), -d / 2),
         D = p(i, R(i), -d / 2);
-      m.quad(D, C, B, A, col).tri(add(c, ax, d / 2), A, B, mul(col, 0.9)).tri(add(c, ax, -d / 2), C, D, mul(col, 0.9));
+      m.quad(D, C, B, A, col)
+        .tri(add(c, ax, d / 2), A, B, mul(col, 0.9))
+        .tri(add(c, ax, -d / 2), C, D, mul(col, 0.9));
     }
     return m;
   };
+  /* glass case on a wooden base with something in it */
+  const showcase = (x, y, z, a, q) =>
+    thing('wood', 'showcase', x, y, z, a, [
+      [0, 0.45, 0, 0.8, 0.9, 1.9, q % 2 ? [0.12, 0.07, 0.045] : [0.36, 0.22, 0.11]],
+      [0, 0.93, 0, 0.7, 0.06, 1.8, [0.5, 0.42, 0.3]],
+      [0, 1.18, -0.45, 0.24, 0.44, 0.24, q % 3 ? [0.2, 0.42, 0.36] : [0.5, 0.34, 0.1]],
+      [0, 1.08, 0.4, 0.3, 0.24, 0.42, q % 2 ? [0.55, 0.5, 0.42] : [0.35, 0.1, 0.06]],
+      [0, 1.72, 0, 0.8, 0.05, 1.9, [0.12, 0.07, 0.045]],
+      [0.38, 1.34, 0.93, 0.04, 0.76, 0.04, [0.12, 0.07, 0.045]],
+      [-0.38, 1.34, 0.93, 0.04, 0.76, 0.04, [0.12, 0.07, 0.045]],
+      [0.38, 1.34, -0.93, 0.04, 0.76, 0.04, [0.12, 0.07, 0.045]],
+      [-0.38, 1.34, -0.93, 0.04, 0.76, 0.04, [0.12, 0.07, 0.045]],
+    ]);
+  const bench = (x, y, z, a, col = WDC, l = 2.4, kind = 'wood') =>
+    thing(kind, 'bench', x, y, z, a, [
+      [0, 0.44, 0, 0.5, 0.07, l, col],
+      [0, 0.2, l * 0.38, 0.4, 0.4, 0.08, mul(col, 0.6)],
+      [0, 0.2, -l * 0.38, 0.4, 0.4, 0.08, mul(col, 0.6)],
+    ]);
+  /* folding screen: panels in a zigzag, painted on both sides */
+  const byobu = (x, y, z, a, q) => {
+    const m = new Mesh('cloth'),
+      c = Math.cos(a),
+      s = Math.sin(a);
+    for (let i = 0; i < 4; i++) {
+      const t = i % 2 ? 0.45 : -0.45,
+        u = (i - 1.5) * 0.86,
+        d = [-s * Math.cos(t) - c * Math.sin(t), 0, c * Math.cos(t) - s * Math.sin(t)],
+        o = [-s * u + x, y + 0.86, c * u + z],
+        n = [d[2], 0, -d[0]];
+      m.box(o, mul(d, 0.46), [0, 0.86, 0], mul(n, 0.025), [0.1, 0.05, 0.03]);
+      for (const f of [-1, 1]) {
+        m.box(add(o, n, f * 0.03), mul(d, 0.41), [0, 0.8, 0], mul(n, 0.008), [0.62, 0.46, 0.17]);
+        m.box(
+          add(add(o, n, f * 0.042), [0, -0.3 + 0.2 * hashI(i, q, 3), 0]),
+          mul(d, 0.34),
+          [0, 0.2 + 0.14 * hashI(i, q, 9), 0],
+          mul(n, 0.006),
+          hashI(i, q, 7) < 0.5 ? [0.06, 0.16, 0.1] : [0.1, 0.2, 0.3],
+        );
+      }
+    }
+    return named(m, 'screen', false);
+  };
+  /* chest with iron bands */
+  const chest = (x, y, z, a) =>
+    thing('wood', 'chest', x, y, z, a, [
+      [0, 0.42, 0, 0.7, 0.8, 1.5, [0.24, 0.13, 0.06]],
+      [0, 0.84, 0, 0.76, 0.08, 1.56, [0.17, 0.09, 0.045]],
+      [0, 0.44, 0.5, 0.74, 0.84, 0.08, [0.05, 0.05, 0.055]],
+      [0, 0.44, -0.5, 0.74, 0.84, 0.08, [0.05, 0.05, 0.055]],
+    ]);
   /*</inside>*/
 
   /* ================= 2. Castle: a white keep on a curved stone base ================= */
@@ -2990,7 +3146,13 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
         }
         /* floor and posts */
         if (!lite) {
-          const nx = Math.max(1, Math.round(q.a / 3.6)),
+          const dn = k && !S.flat && S.st[k - 1],
+            run = dn ? (q.y0 - dn.y0) * 0.75 : 0,
+            si = k % 2 ? 1 : -1,
+            sz0 = z0 + si * 0.55 * q.b,
+            xt = x0 + si * (run / 2),
+            ho = dn && [Math.min(xt - si * 2, xt), Math.max(xt - si * 2, xt), sz0 - 0.8, sz0 + 0.8],
+            nx = Math.max(1, Math.round(q.a / 3.6)),
             nz = Math.max(1, Math.round(q.b / 3.6)),
             ix = q.a - 0.6,
             iz = q.b - 0.6;
@@ -3002,19 +3164,57 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                 x = x0 - ix + w * (i + 0.5),
                 z = z0 - iz + d * (j + 0.5),
                 c = [0.26, 0.17, 0.095];
-              for (let p = 0; p < 5; p++)
-                m.bx(
-                  x,
-                  q.y0 + 0.02,
-                  z - d / 2 + (d * (p + 0.5)) / 5,
-                  w,
-                  0.1,
-                  d / 5 - 0.03,
-                  mul(c, 0.85 + 0.3 * hashI(p, i * 7 + j, k)),
+              /* a stretch from a to b, without what lies between u and v */
+              const gap = (a, b, u, v, f) => {
+                if (u >= b || v <= a) return f(a, b);
+                if (u > a + 0.05) f(a, u);
+                if (v < b - 0.05) f(v, b);
+              };
+              for (let p = 0; p < 5; p++) {
+                const zz = z - d / 2 + (d * (p + 0.5)) / 5,
+                  hit = ho && zz + d / 10 > ho[2] && zz - d / 10 < ho[3];
+                gap(x - w / 2, x + w / 2, hit ? ho[0] : 1e9, hit ? ho[1] : 1e9, (a, b) =>
+                  m.bx(
+                    (a + b) / 2,
+                    q.y0 + 0.02,
+                    zz,
+                    b - a,
+                    0.1,
+                    d / 5 - 0.03,
+                    mul(c, 0.85 + 0.3 * hashI(p, i * 7 + j, k)),
+                  ),
                 );
-              for (const t of [-0.3, 0.3]) m.bx(x + t * w, q.y0 - 0.2, z, 0.28, 0.34, d, mul(c, 0.7));
+              }
+              for (const t of [-0.3, 0.3]) {
+                const xx = x + t * w,
+                  hit = ho && xx + 0.14 > ho[0] && xx - 0.14 < ho[1];
+                gap(z - d / 2, z + d / 2, hit ? ho[2] - 0.4 : 1e9, hit ? ho[3] + 0.4 : 1e9, (a, b) =>
+                  m.bx(xx, q.y0 - 0.2, (a + b) / 2, 0.28, 0.34, b - a, mul(c, 0.7)),
+                );
+              }
               R.push(Object.assign(m.end(), { name: 'floor' }));
             }
+          if (dn)
+            R.push(
+              flight([xt - si * run, dn.y0 + 0.07, sz0], [xt - si * 0.05, q.y0 + 0.04, sz0], 1.2, [0.27, 0.17, 0.09]),
+            );
+          if (!S.flat && q.a > 6) {
+            const fy = q.y0 + 0.07;
+            R.push(
+              byobu(x0 - si * q.a * 0.55, fy, z0 - si * q.b * 0.3, si * 0.3, k),
+              byobu(x0 + si * q.a * 0.6, fy, z0 + 0.1 * q.b, Math.PI / 2 + 0.2, k + 4),
+            );
+            R.push(
+              chest(x0 + si * q.a * 0.12, fy, z0 - si * (q.b - 1.6), Math.PI / 2),
+              showcase(x0 - si * q.a * 0.15, fy, z0 - si * q.b * 0.38, Math.PI / 2, k),
+            );
+            if (q.a > 9)
+              R.push(
+                tableSet(x0 + si * q.a * 0.62, fy, z0 - si * q.b * 0.5, 0.4, [0.2, 0.11, 0.05], [0.3, 0.05, 0.04]),
+                bench(x0 - si * q.a * 0.7, fy, z0 + si * q.b * 0.62, 0),
+                chest(x0 - si * q.a * 0.35, fy, z0 + si * (q.b - 1.6), Math.PI / 2),
+              );
+          }
           const y1 = q.y1 + 1.6;
           for (const sx of [-0.42, 0.42])
             for (const sz of q.a > 9 ? [-0.42, 0.42] : [0]) {
@@ -3210,6 +3410,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
     const gate = (lite, far) => {
       const R = [],
         S = {
+          flat: 1,
           st: [{ a: 9.2, b: 3.4, y0: 6.6, y1: 10.2, e: 1.7, win: [6, 1], wy: 1.3 }],
           gab: { a: 8.0, b: 1.9, y0: 11.9, h: 2.5, fish: 0.8 },
         };
@@ -3275,6 +3476,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
     };
     /* gallery between the big and the small keep */
     const LINK = {
+      flat: 1,
       st: [{ a: 7.6, b: 4.0, y0: 9, y1: 12.7, e: 1.6, win: [5, 0], wy: 1.4 }],
       gab: { a: 7.4, b: 2.3, y0: 14.3, h: 2.6, fish: 0 },
     };
@@ -5019,6 +5221,81 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
         }
       }
       const fr = [0.045, 0.05, 0.055];
+      R.push(
+        ...winding(0, 0, 0.45, 48.3, () => 1.04, 5.4, 0, [0.3, 0.29, 0.27], 'stone'),
+        ...winding(3.7, 3.7, 48.45, 60.6, () => 0.95, 4.1, 0, [0.12, 0.13, 0.14]),
+      );
+      for (const [i, y] of [13.9, 22.4, 30.6, 38.8].entries()) {
+        const f = y + 0.21,
+          a = (i * Math.PI) / 2;
+        R.push(
+          showcase(3 * Math.cos(a), f, 3 * Math.sin(a), a, i),
+          bench(3.2 * Math.cos(a + 2.2), f, 3.2 * Math.sin(a + 2.2), a + 2.2),
+          showcase(3.1 * Math.cos(a + 3.9), f, 3.1 * Math.sin(a + 3.9), a + 3.9, i + 1),
+        );
+      }
+      {
+        /* clock room: the going train in its iron frame, bevel wheels in the middle with a shaft to every dial, fly fan, cabinets */
+        const f = 48.41,
+          BR2 = [0.5, 0.34, 0.1],
+          put = (m, n) => R.push(named(m, n, false));
+        const m = new Mesh('metal');
+        for (const x of [-1.7, 1.7]) for (const z of [-3.7, -2.3]) m.bx(x, f + 0.75, z, 0.16, 1.5, 0.16, fr);
+        for (const z of [-3.7, -2.3]) for (const y of [0.12, 1.42]) m.bx(0, f + y, z, 3.6, 0.18, 0.16, fr);
+        for (const x of [-1.7, 1.7])
+          m.bx(x, f + 1.42, -3, 0.16, 0.18, 1.5, fr).bx(x, f + 0.12, -3, 0.16, 0.18, 1.5, fr);
+        put(m, 'clock frame');
+        for (const [x, r, n, y] of [
+          [-1.0, 0.62, 22, 0.85],
+          [0.05, 0.42, 16, 0.95],
+          [0.85, 0.3, 12, 1.05],
+          [1.3, 0.22, 10, 0.75],
+        ]) {
+          const g = new Mesh('metal');
+          gear(g, [x, f + y, -2.62], [0, 0, 1], r, 0.09, n, BR2);
+          g.bar([x, f + y, -3.8], [x, f + y, -2.2], 0.09, 0.09, mul(fr, 1.5), [0, 1, 0]);
+          put(g, 'gear');
+        }
+        const d = new Mesh('metal');
+        d.tube(
+          [
+            [-1.2, f + 0.62, -3.25],
+            [1.2, f + 0.62, -3.25],
+          ],
+          0.3,
+          10,
+          [0.36, 0.25, 0.12],
+        );
+        put(d, 'drum');
+        const Yd = DY;
+        const v = new Mesh('metal');
+        v.bar([0, f + 1.4, -2.75], [0, Yd - 0.5, -0.4], 0.1, 0.1, mul(fr, 2)).bx(0, Yd, 0, 0.5, 0.7, 0.5, fr);
+        gear(v, [0, Yd - 0.42, 0], [0, 1, 0], 0.5, 0.1, 18, BR2);
+        put(v, 'gear box');
+        for (const [x, z] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          const g = new Mesh('metal');
+          g.bar([x * 0.24, Yd, z * 0.24], [x * 6.4, Yd, z * 6.4], 0.12, 0.12, mul(fr, 2.2));
+          gear(g, [x * 0.45, Yd, z * 0.45], [x, 0, z], 0.4, 0.08, 14, BR2);
+          put(g, 'shaft');
+        }
+        const p = new Mesh('metal');
+        p.bar([0, f + 0.55, -4.2], [0, 42.6, -4.2], 0.07, 0.07, mul(fr, 2)).tube(
+          [
+            [0, 42.2, -4.2],
+            [0, 43.3, -4.2],
+          ],
+          0.26,
+          10,
+          BR2,
+        );
+        put(p, 'pendulum');
+        R.push(chest(-3.7, f, 2.6, 0), showcase(3.9, f, -1.2, 0, 1), bench(-3.9, f, -0.6, 0));
+      }
       for (const s of [-1, 1]) {
         const m = new Mesh('metal');
         for (const z of [-3.2, 3.2]) m.bar([s * 2.6, 61.1, z], [s * 2.2, 69.6, z * 0.9], 0.36, 0.36, fr);
@@ -5106,6 +5383,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
       WT = [0.87, 0.865, 0.83],
       WM = [0.75, 0.75, 0.705],
       CE = [0.36, 0.55, 0.47],
+      bkc = [0.05, 0.045, 0.04],
       BZ = [0.42, 0.29, 0.13],
       GL = [0.075, 0.12, 0.13],
       WO = [0.34, 0.185, 0.08],
@@ -5373,25 +5651,33 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           );
           const sec = fi === 2 ? 4 : fi ? 8 : 12;
           for (let s = 0; s < sec; s++)
-          for (let j0 = 0; j0 < nv; j0 += 2) {
-            const m = new Mesh('metal'),
-              a = Math.round((s * nu) / sec),
-              b = Math.round(((s + 1) * nu) / sec);
-            for (let i = a; i < b; i++) for (let j = j0; j < Math.min(nv, j0 + 2); j++) {
-                if (i % 2 === 0)
-                  m.bar(dome(i, j, -0.12), dome(i, j + 1, -0.12), 0.2, 0.34, BZ, unit(sub(dome(i, j, -1), dome(i, j))));
-                if (j)
-                  m.bar(
-                    dome(i, j, -0.08),
-                    dome(i + 1, j, -0.08),
-                    0.13,
-                    0.24,
-                    BZ,
-                    unit(sub(dome(i, j, -1), dome(i, j))),
-                  );
-              }
-            R.push(Object.assign(m.end(), { name: 'ribs' }));
-          }
+            for (let j0 = 0; j0 < nv; j0 += 2) {
+              const m = new Mesh('metal'),
+                a = Math.round((s * nu) / sec),
+                b = Math.round(((s + 1) * nu) / sec);
+              for (let i = a; i < b; i++)
+                for (let j = j0; j < Math.min(nv, j0 + 2); j++) {
+                  if (i % 2 === 0)
+                    m.bar(
+                      dome(i, j, -0.12),
+                      dome(i, j + 1, -0.12),
+                      0.2,
+                      0.34,
+                      BZ,
+                      unit(sub(dome(i, j, -1), dome(i, j))),
+                    );
+                  if (j)
+                    m.bar(
+                      dome(i, j, -0.08),
+                      dome(i + 1, j, -0.08),
+                      0.13,
+                      0.24,
+                      BZ,
+                      unit(sub(dome(i, j, -1), dome(i, j))),
+                    );
+                }
+              R.push(Object.assign(m.end(), { name: 'ribs' }));
+            }
           /* the hall itself: a seed of warm wood under the glass, raked seats and a stage inside */
           const TW = new Tiles(null, mul(WO, 0.6)),
             rw = rg * 0.76,
@@ -5459,7 +5745,133 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                   WO,
                 );
               R.push(Object.assign(m.end(), { name: 'seats' }));
+              for (let i = 0; i < st; i++) {
+                const r = rw * (0.28 + (0.6 * (i + 0.42)) / st),
+                  k = Math.max(2, Math.floor((r * 0.4) / 0.72)),
+                  c = i % 2 ? [0.34, 0.04, 0.03] : [0.42, 0.055, 0.035],
+                  o = new Mesh('cloth');
+                for (let j = 0; j < k; j++) {
+                  const a = mix(a0, a1, (j + 0.5) / k),
+                    u = [Math.cos(a), 0, Math.sin(a)],
+                    t = [-u[2], 0, u[0]],
+                    p = [F.c[0] + r * u[0], Y2 + 0.1 + i * 0.55, F.c[1] + r * u[2]];
+                  o.box(add(p, [0, 0.24, 0]), mul(u, 0.24), [0, 0.24, 0], mul(t, 0.27), c).box(
+                    add(add(p, u, 0.29), [0, 0.52, 0]),
+                    mul(u, 0.05),
+                    [0, 0.52, 0],
+                    mul(t, 0.27),
+                    mul(c, 0.8),
+                  );
+                }
+                R.push(named(o, 'seat row', false));
+              }
             }
+          if (fi < 2) {
+            /* the stage opposite: boards in five wedges, a grand piano, desks and chairs, canopy of reflectors, organ pipes */
+            const c = [F.c[0], F.c[1]],
+              ys = Y2 + 0.95,
+              q = (r, a, y) => [c[0] + r * Math.cos(a), y, c[1] + r * Math.sin(a)];
+            for (let s = 0; s < 5; s++) {
+              const m = new Mesh('wood'),
+                r = rw * 0.84,
+                a0 = Math.PI + 0.12 + (s * (Math.PI - 0.24)) / 5,
+                a1 = a0 + (Math.PI - 0.24) / 5,
+                am = (a0 + a1) / 2,
+                L = [q(rw * 0.04, Math.PI * 1.5, ys), q(r, a0, ys), q(r, am, ys), q(r, a1, ys)],
+                B = L.map((v) => [v[0], Y2 - 0.1, v[2]]);
+              m.poly(L.slice().reverse(), [0.4, 0.25, 0.12]).poly(B, WO);
+              for (let i = 0; i < 4; i++) m.quad(L[i], L[(i + 1) % 4], B[(i + 1) % 4], B[i], mul(WO, 0.8));
+              R.push(named(m, 'stage', false));
+            }
+            const st = fi ? 0.62 : 1;
+            {
+              const m = new Mesh('wood'),
+                p = q(rw * 0.3, Math.PI * 1.42, ys),
+                bk = [0.018, 0.017, 0.018],
+                O = [
+                  [-0.75, -0.7],
+                  [0.75, -0.7],
+                  [0.75, 0.3],
+                  [0.3, 1.3],
+                  [-0.3, 1.5],
+                  [-0.75, 1.1],
+                ];
+              for (const [y0, y1, k] of [
+                [0.68, 1.0, 1],
+                [1.5, 1.53, 1],
+              ]) {
+                const A = O.map(([x, z]) => [p[0] + x * k, p[1] + y0, p[2] - z * k]),
+                  B = A.map((v) => [v[0], p[1] + y1, v[2]]);
+                m.poly(A.slice().reverse(), bk).poly(B, bk);
+                for (let i = 0; i < 6; i++) m.quad(A[i], A[(i + 1) % 6], B[(i + 1) % 6], B[i], bk);
+              }
+              for (const [x, z] of [
+                [-0.6, 0.5],
+                [0.6, 0.5],
+                [-0.1, -1.2],
+              ])
+                m.bx(p[0] + x, p[1] + 0.34, p[2] + z, 0.1, 0.68, 0.1, bk);
+              m.bx(p[0] + 0.7, p[1] + 1.25, p[2] - 0.2, 0.05, 0.5, 0.05, bk)
+                .bx(p[0], p[1] + 0.76, p[2] + 0.82, 1.3, 0.05, 0.22, [0.7, 0.68, 0.62])
+                .bx(p[0], p[1] + 0.24, p[2] + 1.35, 0.7, 0.48, 0.35, bk);
+              R.push(named(m, 'piano', false));
+            }
+            for (let i = 0; i < (fi ? 5 : 12); i++) {
+              const a = Math.PI + 0.35 + (i % 6) * ((Math.PI - 0.7) / (fi ? 4 : 5)),
+                p = q(rw * (i < 6 ? 0.58 : 0.74) * (fi ? 0.95 : 1), a, ys);
+              R.push(
+                thing('wood', 'desk', p[0], p[1], p[2], a + Math.PI, [
+                  [0, 0.24, 0, 0.44, 0.06, 0.44, bkc],
+                  [-0.2, 0.62, 0, 0.05, 0.5, 0.44, bkc],
+                  [0, 0.12, 0.18, 0.4, 0.24, 0.05, bkc],
+                  [0, 0.12, -0.18, 0.4, 0.24, 0.05, bkc],
+                  [0.75, 0.55, 0, 0.05, 1.1, 0.05, bkc],
+                  [0.72, 1.12, 0, 0.06, 0.32, 0.5, [0.62, 0.6, 0.54]],
+                ]),
+              );
+            }
+            for (let i = 0; i < (fi ? 3 : 6); i++) {
+              const p = q(rw * 0.42, Math.PI + 0.4 + i * (fi ? 1.1 : 0.47), Y2 + hw * (0.62 + 0.04 * (i % 2)));
+              R.push(
+                thing('wood', 'reflector', p[0], p[1], p[2], i, [
+                  [0, 0, 0, 1.9 * st, 0.12, 2.6 * st, [0.5, 0.33, 0.17]],
+                  [0.8 * st, 1.2, 0, 0.05, 2.4, 0.05, GRY],
+                  [-0.8 * st, 1.2, 0, 0.05, 2.4, 0.05, GRY],
+                ]),
+              );
+            }
+            for (let i = 0; i < (fi ? 2 : 4); i++) {
+              const a = Math.PI * 1.5 + (i - (fi ? 0.5 : 1.5)) * 0.2,
+                m = new Mesh('metal');
+              for (let j = 0; j < 5; j++) {
+                const p = q(rw * 0.9, a + (j - 2) * 0.036, ys + 0.6),
+                  h = (4.2 + 2.4 * Math.sin(((i * 5 + j) / (fi ? 9 : 19)) * Math.PI)) * st;
+                m.tube([p, [p[0], p[1] + h, p[2]]], 0.13 * st, 6, [0.5, 0.47, 0.4]);
+              }
+              R.push(named(m, 'pipes', false));
+            }
+            /* foyer between the wooden bowl and the glass */
+            const rf = (rw + rg) / 2;
+            for (let i = 0; i < (fi ? 6 : 12); i++) {
+              const a = 0.3 + (i / (fi ? 6 : 12)) * TAU,
+                p = q(rf, a, Y2 + 0.02);
+              R.push(
+                i % 3 === 0
+                  ? thing('wood', 'bar', p[0], p[1], p[2], a, [
+                      [0, 0.52, 0, 0.6, 1.04, 2.6, [0.3, 0.17, 0.08]],
+                      [0, 1.07, 0, 0.8, 0.06, 2.8, [0.06, 0.05, 0.05]],
+                      [-0.1, 1.25, 0.6, 0.2, 0.3, 0.5, BZ],
+                    ])
+                  : i % 3 === 1
+                    ? bench(p[0], p[1], p[2], a, [0.34, 0.05, 0.035], 2, 'cloth')
+                    : thing('cloth', 'plant', p[0], p[1], p[2], a, [
+                        [0, 0.3, 0, 0.6, 0.6, 0.6, [0.5, 0.48, 0.44]],
+                        [0, 1.1, 0, 0.9, 1, 0.9, [0.07, 0.17, 0.045]],
+                        [0.1, 1.8, 0.1, 0.6, 0.6, 0.6, [0.09, 0.2, 0.05]],
+                      ]),
+              );
+            }
+          }
         }
       });
       /* ---------- terrace ---------- */
@@ -7321,7 +7733,8 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           m.bx((x + b) / 2, (G0 + 12.3) / 2, 0, b - x, 12.3 - G0, 2 * z, c0);
           if (!lite) R.push(named(m, 'heart', true));
           if (c < WX && !lite)
-            for (let i = 0; i < 4; i++) { const q = new Mesh('earth'),
+            for (let i = 0; i < 4; i++) {
+              const q = new Mesh('earth'),
                 y = VS + r + 1.35;
               q.bx(c, (y + 12.3) / 2, -z + ((i + 0.5) * z) / 2, 2 * r + 2.7, 12.3 - y, z / 2, c0);
               R.push(named(q, 'heart'));
@@ -7661,6 +8074,56 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           for (let j = 1; j < 4; j++) lattice(H, UZ[j] + g, UZ[j + 1] - g, YP, Y1, 1.55);
         }
       }
+      if (!lite) {
+        /* exhibition: glass cases, blank panels, benches, a model of the gate on a table, a carpet down the middle */
+        const f = YP + 0.01;
+        for (let i = 0; i < 7; i++) {
+          const m = new Mesh('cloth');
+          m.bx(-18.6 + i * 6.2, YP + 0.03, 0, 6.15, 0.05, 3.2, [0.36, 0.03, 0.025]).bx(
+            -18.6 + i * 6.2,
+            YP + 0.06,
+            0,
+            6.15,
+            0.02,
+            2.5,
+            [0.44, 0.05, 0.035],
+          );
+          R.push(named(m, 'carpet', false));
+        }
+        for (let i = 0; i < 8; i++)
+          for (const e of [-1, 1]) {
+            const x = -19.6 + i * 5.6 + (i % 2) * 0.4;
+            if (Math.abs(x) < 3.4) continue;
+            R.push(
+              i % 3 === 1
+                ? thing('wood', 'panel', x, f, e * 6.2, Math.PI / 2, [
+                    [0, 1.35, 0, 0.12, 2.5, 3, [0.5, 0.06, 0.04]],
+                    [0.08, 1.5, 0, 0.05, 1.6, 2.4, [0.62, 0.57, 0.45]],
+                    [-0.08, 1.5, 0, 0.05, 1.6, 2.4, [0.45, 0.5, 0.48]],
+                    [0, 0.05, 1.2, 0.7, 0.1, 0.12, WDC],
+                    [0, 0.05, -1.2, 0.7, 0.1, 0.12, WDC],
+                  ])
+                : showcase(x, f, e * (i % 3 ? 6.6 : 5.2), Math.PI / 2, i + (e > 0 ? 3 : 0)),
+            );
+            if (i % 2) R.push(bench(x + 2.2, f, e * 7.9, Math.PI / 2, [0.24, 0.05, 0.03]));
+          }
+        const m = new Mesh('wood');
+        m.bx(0, f + 0.4, 5.6, 4.6, 0.8, 2.6, [0.16, 0.08, 0.045])
+          .bx(0, f + 1.0, 5.6, 3.8, 0.4, 1.5, RC)
+          .bx(0, f + 1.24, 5.6, 4.0, 0.08, 1.7, MB)
+          .bx(0, f + 1.42, 5.6, 2.2, 0.28, 0.9, mul(RC, 1.3));
+        m.quad([-1.4, f + 1.56, 6.25], [1.4, f + 1.56, 6.25], [1.1, f + 1.8, 5.6], [-1.1, f + 1.8, 5.6], TI).quad(
+          [1.4, f + 1.56, 4.95],
+          [-1.4, f + 1.56, 4.95],
+          [-1.1, f + 1.8, 5.6],
+          [1.1, f + 1.8, 5.6],
+          TI,
+        );
+        m.tri([1.4, f + 1.56, 6.25], [1.4, f + 1.56, 4.95], [1.1, f + 1.8, 5.6], TI)
+          .tri([-1.4, f + 1.56, 4.95], [-1.4, f + 1.56, 6.25], [-1.1, f + 1.8, 5.6], TI)
+          .quad([-1.4, f + 1.56, 4.95], [1.4, f + 1.56, 4.95], [1.4, f + 1.56, 6.25], [-1.4, f + 1.56, 6.25], RC);
+        R.push(named(m, 'model', false));
+      }
       /* painted beam with panels of blue, green and gold, and the brackets above it */
       const beams = (a, b, X, Z, y, name) => {
         four(a, b).forEach((w, k) => {
@@ -7704,7 +8167,9 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
               for (let j = 0; j < 4; j++)
                 dec(u0 + (0.1 + 0.22 * j) * l, u0 + (0.24 + 0.22 * j) * l, y - 0.43, y - 0.24, j % 2 ? GO : BL, 0.19);
             }
-            /* brackets */ R.push(named(m, name)); m = new Mesh('wood'); const n = Math.round(l / 1.5);
+            /* brackets */ R.push(named(m, name));
+            m = new Mesh('wood');
+            const n = Math.round(l / 1.5);
             for (let j = 0; j < n; j++) {
               const c = mix(u0, u1, (j + 0.5) / n),
                 q = j % 2 ? [BL, GN] : [GN, BL];
@@ -7714,7 +8179,10 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
               slab(m, F, c - 0.5, c + 0.5, y + 1.42, y + 1.62, 0.52, 0.92, q[1]);
             }
             slab(m, F, u0, u1, y + 0.85, y + 1.7, -0.2, -0.04, mul(RC, 0.75));
-            R.push(named(m, 'brackets')); } }); };
+            R.push(named(m, 'brackets'));
+          }
+        });
+      };
       if (!lite) {
         beams(HA, HB, UX, UZ, Y1, 'beam');
         const U2 = UX.slice(1, 9).map((x) => x * 1.115),
@@ -8278,7 +8746,9 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           const p = a + s * 0.42,
             A = [47 * Math.cos(p), 0, 47 * Math.sin(p)],
             B = [31 * Math.cos(a + s * 0.8), 92, 31 * Math.sin(a + s * 0.8)],
-            n = lite ? 1 : 15; for (let i = 0; i < n; i++) { const m = new Mesh('steel');
+            n = lite ? 1 : 15;
+          for (let i = 0; i < n; i++) {
+            const m = new Mesh('steel');
             m.tube(
               [lerp3(A, B, i / n), lerp3(A, B, (i + 1) / n)],
               (t) => 1.75 - (0.4 * (i + t)) / n,
@@ -8416,7 +8886,15 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
               (rx - 1.1) * Math.cos(b) * Math.sin(a),
             ]);
           }
-          for (let i = 0; i < 10; i += 2) R.push(named(new Mesh('steel').bar(L[i], L[i + 1], 0.5, 0.9, mul(ST, 0.6)).bar(L[i + 1], L[i + 2], 0.5, 0.9, mul(ST, 0.6)), 'ribs'));
+          for (let i = 0; i < 10; i += 2)
+            R.push(
+              named(
+                new Mesh('steel')
+                  .bar(L[i], L[i + 1], 0.5, 0.9, mul(ST, 0.6))
+                  .bar(L[i + 1], L[i + 2], 0.5, 0.9, mul(ST, 0.6)),
+                'ribs',
+              ),
+            );
           for (const y of floors) {
             const r = (rx - 1.2) * Math.sqrt(Math.max(0, 1 - ((y - cy) / (ry - 1.1)) ** 2));
             m.bar(
@@ -8435,6 +8913,8 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
             n = r > 14 ? 9 : 5;
           for (let k = 0; k < n; k++) {
             const m = new Mesh('stone'),
+              o = new Mesh('wood'),
+              w = new Mesh('metal'),
               K = 4,
               c = mul([0.42, 0.4, 0.37], 0.9 + 0.2 * hashI(k, y | 0, 3));
             for (let i = 0; i < K; i++) {
@@ -8449,7 +8929,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
               if (i === 0) m.quad(p(r0, y - 0.35, a), p(r0, y, a), p(r, y, a), p(r, y - 0.35, a), c);
               if (i === K - 1) m.quad(p(r, y - 0.35, b), p(r, y, b), p(r0, y, b), p(r0, y - 0.35, b), c);
               const t = (a + b) / 2;
-              m.lathe(
+              o.lathe(
                 (r - 2.6) * Math.cos(t),
                 (r - 2.6) * Math.sin(t),
                 [
@@ -8461,8 +8941,28 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                 7,
                 [0.5, 0.42, 0.33],
               );
+              for (const h of [0.55, 1.05])
+                w.bar(
+                  p(r - 0.5, y + h, a),
+                  p(r - 0.5, y + h, b),
+                  0.06,
+                  0.06,
+                  h > 1 ? [0.6, 0.6, 0.58] : GRY,
+                  [0, 1, 0],
+                );
+              w.bx(p(r - 0.5, 0, a)[0], y + 0.53, p(r - 0.5, 0, a)[2], 0.07, 1.06, 0.07, GRY);
+              if (r > 14 && i % 2)
+                o.bx(
+                  (r - 6.4) * Math.cos(t),
+                  y + 0.22,
+                  (r - 6.4) * Math.sin(t),
+                  1.1,
+                  0.44,
+                  1.1,
+                  k % 2 ? [0.34, 0.1, 0.07] : [0.1, 0.2, 0.22],
+                );
               for (const e of [-0.05, 0.05])
-                m.bx(
+                o.bx(
                   (r - 2.6) * Math.cos(t + e * 1.2),
                   y + 0.4,
                   (r - 2.6) * Math.sin(t + e * 1.2),
@@ -8472,7 +8972,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                   i % 2 ? [0.5, 0.12, 0.1] : [0.1, 0.22, 0.25],
                 );
             }
-            R.push(named(m, 'floor'));
+            R.push(named(m, 'floor'), named(o, 'tables', false), named(w, 'railing', false));
           }
         }
       };
@@ -8501,7 +9001,8 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
       );
       /* ring deck round the lower orb */
       {
-        const n = lite ? 1 : 30, Rr = 33,
+        const n = lite ? 1 : 30,
+          Rr = 33,
           y = 95;
         for (let k = 0; k < n; k++) {
           const m = new Mesh('steel'),
@@ -8745,6 +9246,127 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
         ? [12.6 + 28.4 * Math.pow(t, 1.75), 0.35 + 1.45 * Math.sin(Math.PI * Math.min(1, t)) ** 0.8]
         : [12.6 + 12.4 * Math.pow(t, 1.25), 0.35 + 0.75 * Math.sin(Math.PI * Math.min(1, t))];
     };
+    /* engine room in the pier: brick pillars, two boilers, cylinders with a toothed flywheel, accumulator, pipes, coal */
+    const engine = (R, cx, s, y) => {
+      const put = (m, n) => R.push(named(m, n, false)),
+        IR = [0.05, 0.055, 0.06],
+        GN2 = [0.05, 0.15, 0.1],
+        BS = [0.5, 0.35, 0.11],
+        top = 7.7;
+      for (const x of [-5.6, 5.6])
+        for (const z of [-12, -4, 4, 12]) {
+          const m = new Mesh('stone');
+          m.bx(cx + x, (y + top) / 2, z, 1.3, top - y, 1.3, [0.34, 0.17, 0.11]).bx(
+            cx + x,
+            top - 0.25,
+            z,
+            1.8,
+            0.5,
+            1.8,
+            [0.42, 0.38, 0.32],
+          );
+          put(m, 'pillar');
+        }
+      for (const e of [-1, 1]) {
+        const m = new Mesh('metal'),
+          x = cx + e * 2.4;
+        m.tube(
+          [
+            [x, y + 1.7, -14.4],
+            [x, y + 1.7, -6.8],
+          ],
+          1.35,
+          12,
+          mul(IR, 1.4),
+        );
+        for (const z of [-13.6, -10.6, -7.6]) m.bx(x, y + 0.25, z, 2.2, 0.5, 0.5, [0.34, 0.17, 0.11]);
+        m.tube(
+          [
+            [x, y + 2.9, -10],
+            [x, top - 0.1, -10],
+          ],
+          0.3,
+          8,
+          IR,
+        ).bx(x, y + 1.2, -14.5, 0.9, 0.7, 0.2, BS);
+        put(m, 'boiler');
+        const c = new Mesh('metal'),
+          q = cx + e * 2.6;
+        c.tube(
+          [
+            [q, y + 1.2, 0.4],
+            [q, y + 1.2, 3.4],
+          ],
+          0.62,
+          12,
+          GN2,
+        )
+          .tube(
+            [
+              [q, y + 1.2, 3.4],
+              [q, y + 1.2, 5.6],
+            ],
+            0.12,
+            8,
+            [0.5, 0.5, 0.5],
+          )
+          .bx(q, y + 0.3, 1.9, 1.1, 0.6, 3.4, IR);
+        c.bx(q, y + 2.0, 1.9, 0.5, 0.5, 1.6, GN2);
+        put(c, 'cylinder');
+        const g = new Mesh('metal');
+        gear(g, [cx + e * 0.9, y + 2.2, 7.4], [1, 0, 0], 2.0, 0.34, 26, GN2);
+        g.bar([cx + e * 0.4, y + 2.2, 7.4], [cx + e * 2.8, y + 2.2, 7.4], 0.32, 0.32, [0.42, 0.42, 0.42], [0, 1, 0]).bx(
+          cx + e * 2.4,
+          y + 0.95,
+          7.4,
+          0.5,
+          1.9,
+          0.9,
+          IR,
+        );
+        put(g, 'flywheel');
+        const p = new Mesh('metal');
+        p.tube(
+          [
+            [cx + e * 7.4, y + 3.8, -15],
+            [cx + e * 7.4, y + 3.8, 0],
+          ],
+          0.16,
+          6,
+          BS,
+        ).tube(
+          [
+            [cx + e * 7.4, y + 3.8, 0],
+            [cx + e * 7.4, y + 3.8, 15],
+          ],
+          0.16,
+          6,
+          BS,
+        );
+        for (const z of [-14, -5, 5, 14]) p.bx(cx + e * 7.7, y + 3.8, z, 0.7, 0.14, 0.14, IR);
+        put(p, 'pipes');
+        const a = new Mesh('metal');
+        a.tube(
+          [
+            [cx + e * 2.2, y, 12.6],
+            [cx + e * 2.2, y + 4.6, 12.6],
+          ],
+          0.95,
+          12,
+          [0.3, 0.06, 0.04],
+        ).tube(
+          [
+            [cx + e * 2.2, y + 4.6, 12.6],
+            [cx + e * 2.2, y + 6, 12.6],
+          ],
+          0.3,
+          8,
+          [0.5, 0.5, 0.5],
+        );
+        put(a, 'accumulator');
+      }
+      R.push(bench(cx - 4.4, y, 9.2, 0), chest(cx + 4.4, y, -1.2, 0), desks(cx + s * 4.6, y, 9.4, 0, 1));
+    };
     const make = (lite) => {
       const R = [],
         far = [],
@@ -8972,7 +9594,8 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           cut(T, 32, { seed: 5 + s, name: 'pier', fix: true, warp: 1.6 });
           /* top slabs around the tower, parapet, heart */
           const h = new Mesh('earth', true);
-          h.bx(cx, -0.6, 0, 16.4, 16.4, 34, [0.3, 0.27, 0.23]);
+          h.bx(cx, -4.1, 0, 16.4, 9.4, 34, [0.3, 0.27, 0.23]);
+          if (!lite) engine(R, cx, s, 0.62);
           if (!lite) R.push(named(h, 'heart', true));
           const top = O2.map((_, i) => at(i, 8.6, 0)),
             n = top.length;
@@ -9276,9 +9899,28 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
             for (const e of [-1, 1])
               for (const f of [-1, 1]) {
                 const m = new Mesh('stone');
-                m.bx(cx + e * 3.05, y + 0.12, f * 4.2, 6.1, 0.24, 8.4, [0.36, 0.33, 0.29]);
+                m.bx(cx + e * 3.75, y + 0.12, f * 4.2, 4.7, 0.24, 8.4, [0.36, 0.33, 0.29]).bx(
+                  cx + e * 0.7,
+                  y + 0.12,
+                  f * 4.9,
+                  1.4,
+                  0.24,
+                  7,
+                  [0.36, 0.33, 0.29],
+                );
                 R.push(named(m, 'floor'));
               }
+          R.push(...winding(cx, 0, 22.24, 48.8, () => 1.3, 4.45, 0, frame));
+          for (const [i, y] of [22.24, 32.24, 41.24].entries()) {
+            for (const f of [-1, 1])
+              R.push(
+                i === 1
+                  ? tableSet(cx + f * 3.2, y, f * 4.6, 0.5, [0.5, 0.42, 0.3])
+                  : showcase(cx + f * 3.3, y, f * 4.4, i, i + (f > 0)),
+                bench(cx - f * 3.6, y, f * 5.2, 0),
+                showcase(cx - f * 3.4, y, f * 1.8, 0.2, i),
+              );
+          }
         }
         /* ---- abutment tower ---- */
         const ex = s * XE;
@@ -9380,7 +10022,9 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           out(m, 'road');
         }
         /* ---- side span: deck panels, rails, hangers, chains ---- */
-        const x0 = 51.5, x1 = 113, n = lite ? 1 : 12;
+        const x0 = 51.5,
+          x1 = 113,
+          n = lite ? 1 : 12;
         for (let i = 0; i < n; i++)
           for (const f of [-1, 1]) {
             const a = mix(x0, x1, i / n),
@@ -9519,7 +10163,8 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           }
         /* ---- half of the opening span: tapering girders, deck, rails ---- */
         const hy = (x) => 8.5 - (1.0 + 3.4 * Math.pow(clamp(x / 30.5, 0, 1), 1.8));
-        for (let i = 0; i < (lite ? 1 : 6); i++) { const k = lite ? 1 : 6,
+        for (let i = 0; i < (lite ? 1 : 6); i++) {
+          const k = lite ? 1 : 6,
             a = 0.12 + (30.5 * i) / k,
             b = (30.5 * (i + 1)) / k - (i === k - 1 ? 0.15 : 0),
             xm = (s * (a + b)) / 2;
@@ -9580,7 +10225,8 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
         }
       }
       /* ---- the two high walkways ---- */
-      const n = lite ? 1 : 12, W0 = CX - A;
+      const n = lite ? 1 : 12,
+        W0 = CX - A;
       for (const f of [-1, 1])
         for (let i = 0; i < n; i++) {
           const m = new Mesh('steel'),
@@ -9589,7 +10235,15 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
             z = f * 6,
             y0 = 41.6,
             y1 = 46.2;
-          m.bx((a + b) / 2, y0, z, b - a, 0.5, 3.6, mul(BLU, 0.8)).bx((a + b) / 2, y1 + 0.15, z, b - a, 0.3, 4.0, SLT);
+          if (!lite && i > 2 && i < 9) {
+            /* glass underfoot between two girders */
+            for (const e of [-1, 1]) m.bx((a + b) / 2, y0, z + e * 1.4, b - a, 0.5, 0.8, mul(BLU, 0.8));
+            m.bx(a + 0.1, y0, z, 0.2, 0.5, 2, mul(BLU, 0.7)).bx(b - 0.1, y0, z, 0.2, 0.5, 2, mul(BLU, 0.7));
+            const g = new Mesh('glass');
+            g.bx((a + b) / 2, y0 + 0.15, z, b - a - 0.4, 0.2, 2, [0.16, 0.26, 0.27]);
+            R.push(named(g, 'glass floor', false));
+          } else m.bx((a + b) / 2, y0, z, b - a, 0.5, 3.6, mul(BLU, 0.8));
+          m.bx((a + b) / 2, y1 + 0.15, z, b - a, 0.3, 4.0, SLT);
           for (const e of [-1, 1]) {
             const q = z + e * 1.75;
             if (lite) {
@@ -9701,11 +10355,26 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
               Q = (a, b, d, e, col) => (sg > 0 ? m.quad(a, b, d, e, col) : m.quad(e, d, b, a, col)),
               K = S.fsub;
             for (let k = 0; k < K; k++)
-              for (const [a, b, col] of [[0, 2.4, mul(ST, 0.8)], [2.4, ZH, vary(S.glass, i * K + k, z)]]) {
-                Q(V(i, k / K, y0 + a), V(i, (k + 1) / K, y0 + a), V(i, (k + 1) / K, y0 + b), V(i, k / K, y0 + b), belt ? mul(ST, 0.6) : col);
+              for (const [a, b, col] of [
+                [0, 2.4, mul(ST, 0.8)],
+                [2.4, ZH, vary(S.glass, i * K + k, z)],
+              ]) {
+                Q(
+                  V(i, k / K, y0 + a),
+                  V(i, (k + 1) / K, y0 + a),
+                  V(i, (k + 1) / K, y0 + b),
+                  V(i, k / K, y0 + b),
+                  belt ? mul(ST, 0.6) : col,
+                );
                 if (crown) {
                   const n = out(i, (k + 0.5) / K, y0);
-                  Q(V(i, (k + 1) / K, y0 + a, -0.4, n), V(i, k / K, y0 + a, -0.4, n), V(i, k / K, y0 + b, -0.4, n), V(i, (k + 1) / K, y0 + b, -0.4, n), mul(ST, 0.7));
+                  Q(
+                    V(i, (k + 1) / K, y0 + a, -0.4, n),
+                    V(i, k / K, y0 + a, -0.4, n),
+                    V(i, k / K, y0 + b, -0.4, n),
+                    V(i, (k + 1) / K, y0 + b, -0.4, n),
+                    mul(ST, 0.7),
+                  );
                 }
               }
             far.push(m.end());
@@ -9726,7 +10395,13 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
               E = (k, y) => V(i, k / K, y);
             for (let k = 0; k < K; k++) {
               Q(E(k, ya), E(k + 1, ya), E(k + 1, ym), E(k, ym), mul(ST, belt ? 0.55 : 0.9));
-              Q(E(k, ym), E(k + 1, ym), E(k + 1, yb), E(k, yb), belt ? mul(ST, 0.34) : vary(S.glass, i * K + k, z * 2 + s, li));
+              Q(
+                E(k, ym),
+                E(k + 1, ym),
+                E(k + 1, yb),
+                E(k, yb),
+                belt ? mul(ST, 0.34) : vary(S.glass, i * K + k, z * 2 + s, li),
+              );
             }
             for (let k = 0; k < K; k += K / J) {
               const e = k + K / J;
@@ -9782,7 +10457,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
         for (let f = 0; f < 2 + (S.lid(z) ? 1 : 0); f++)
           for (let s = 0; s < sec; s++) {
             const m = new Mesh('stone'),
-              K = 3,
+              K = S.flat ? L.n / sec : 8,
               y = y0 + f * SH,
               yy = Math.min(y, S.floors * ZH - 0.01),
               P = (j, k, h) => {
@@ -9791,7 +10466,10 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
               },
               u = L.core,
               Q = (a, b, d, e, col) => (sg > 0 ? m.quad(a, b, d, e, col) : m.quad(e, d, b, a, col)),
-              cc = mul(f === 2 ? [0.3, 0.31, 0.32] : hashI(z, f, 4) < 0.5 ? c0 : [0.35, 0.29, 0.22], 0.9 + 0.2 * hashI(s, z, f));
+              cc = mul(
+                f === 2 ? [0.3, 0.31, 0.32] : hashI(z, f, 4) < 0.5 ? c0 : [0.35, 0.29, 0.22],
+                0.9 + 0.2 * hashI(s, z, f),
+              );
             for (let j = 0; j < K; j++) {
               Q(P(j, u, y), P(j, 1, y), P(j + 1, 1, y), P(j + 1, u, y), cc);
               Q(P(j + 1, u, y - 0.4), P(j + 1, 1, y - 0.4), P(j, 1, y - 0.4), P(j, u, y - 0.4), [0.5, 0.5, 0.49]);
@@ -9807,23 +10485,30 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
             }
             R.push(named(m, 'floors', z === 0 && f === 0));
           }
-        /* ---- furniture that can fly: a group of desks by the window, a partition with a plant ---- */
-        for (let f = 0; f < 2; f++) {
-          const y = y0 + f * SH,
+        /* ---- furniture that can fly: two groups per storey, desks by the window, sofas or a partition further in ---- */
+        for (let f = 0; f < 4; f++) {
+          const y = y0 + (f >> 1) * SH,
             q = hashI(z, f, 31),
-            u = (0.11 + z * 0.381 + f * 0.27 + li * 0.13) % 1,
-            p = IN(u, y, 1, 5.2),
+            u = (0.11 + z * 0.381 + f * 0.43 + li * 0.13) % 1,
+            p = IN(u, y, 1, f % 2 ? 7.5 : 4.6),
             a = Math.atan2(p[1] - mid(y)[1], p[0] - mid(y)[0]);
-          if (belt) continue;
-          R.push(q < 0.62 ? desks(p[0], y, p[1], a, z * 2 + f) : q < 0.8 ? lounge(p[0], y, p[1], a, z) : screenWall(p[0], y, p[1], a, z));
+          if (belt || (f % 2 && L.core < 0.1)) continue;
+          R.push(
+            f % 2 === 0 || q < 0.3
+              ? desks(p[0], y, p[1], a, z * 2 + f)
+              : q < 0.6
+                ? lounge(p[0], y, p[1], a, z)
+                : screenWall(p[0], y, p[1], a, z),
+          );
         }
         if (L.core > 0.1) {
           const m = new Mesh('stone'),
             K = 10,
-            ring = (y) => Array.from({ length: K }, (_, j) => {
-              const p = IN((j + 0.001) / K, y, L.core * 0.97);
-              return [p[0], y, p[1]];
-            }),
+            ring = (y) =>
+              Array.from({ length: K }, (_, j) => {
+                const p = IN((j + 0.001) / K, y, L.core * 0.97);
+                return [p[0], y, p[1]];
+              }),
             A = ring(y0),
             B = ring(y0 + ZH);
           if (sg < 0) {
@@ -9832,7 +10517,13 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           }
           for (let j = 0; j < K; j++) {
             const e = (j + 1) % K;
-            m.quad(A[j], A[e], B[e], B[j], mul(j % 3 ? [0.44, 0.42, 0.39] : [0.3, 0.32, 0.34], 0.9 + 0.15 * hashI(j, z, 3)));
+            m.quad(
+              A[j],
+              A[e],
+              B[e],
+              B[j],
+              mul(j % 3 ? [0.44, 0.42, 0.39] : [0.3, 0.32, 0.34], 0.9 + 0.15 * hashI(j, z, 3)),
+            );
           }
           m.poly(A.slice().reverse(), [0.35, 0.33, 0.3]).poly(B, [0.35, 0.33, 0.3]);
           R.push(named(m, 'core', z === 0));
@@ -9844,7 +10535,19 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
   {
     const base = (lite, r, R, far, col) => {
       const m = new Mesh('stone', true);
-      m.lathe(0, 0, [[r + 1.2, -0.5], [r + 1.2, 0.15], [r, 0.2], [r, 0.4], [0.01, 0.41]], lite ? 20 : 48, (i) => mul(col, i > 2 ? 0.85 : 1));
+      m.lathe(
+        0,
+        0,
+        [
+          [r + 1.2, -0.5],
+          [r + 1.2, 0.15],
+          [r, 0.2],
+          [r, 0.4],
+          [0.01, 0.41],
+        ],
+        lite ? 20 : 48,
+        (i) => mul(col, i > 2 ? 0.85 : 1),
+      );
       if (lite) far.push(m.end());
       else R.push(named(m, 'plinth', true));
     };
@@ -9865,7 +10568,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
       S = {
         zones: ZN,
         floors: ZF,
-        slim: 300,
+        slim: 120,
         glass: [0.1, 0.21, 0.24],
         steel: [0.36, 0.4, 0.41],
         fc: [0.62, 0.66, 0.66],
@@ -9887,7 +10590,10 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
         ET.push([p[0] * 1.06, y, p[1] * 1.06, 0.55, 0.85, 1, 1.3]);
       }
       const p = at(q, 0, TOP + 20);
-      ET.push([p[0] * 0.85, TOP + 18, p[1] * 0.85, 0.7, 0.92, 1, 4], [p[0], top(q, 0, ZN * ZH) + 1, p[1], 1, 0.06, 0.04, 2]);
+      ET.push(
+        [p[0] * 0.85, TOP + 18, p[1] * 0.85, 0.7, 0.92, 1, 4],
+        [p[0], top(q, 0, ZN * ZH) + 1, p[1], 1, 0.06, 0.04, 2],
+      );
     }
     Lm.K.twist = {
       w: 74,
@@ -9925,12 +10631,33 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           return [mix(a[0], b[0], t), mix(a[1], b[1], t)];
         };
       },
-      full = { n: 12, core: 0.4, sec: 4, at: poly([(y) => [-HA(y), -HB(y)], (y) => [HA(y), -HB(y)], (y) => [HA(y), HB(y)], (y) => [-HA(y), HB(y)]], [4, 2, 4, 2]) },
-      half = (s) => ({ n: 6, core: 0.05, sec: 3, at: poly([(y) => [s * eye(y), -HB(y)], (y) => [s * HA(y), -HB(y)], (y) => [s * HA(y), HB(y)], (y) => [s * eye(y), HB(y)]], [2, 1, 2, 1]) }),
+      full = {
+        n: 12,
+        core: 0.4,
+        sec: 4,
+        at: poly(
+          [(y) => [-HA(y), -HB(y)], (y) => [HA(y), -HB(y)], (y) => [HA(y), HB(y)], (y) => [-HA(y), HB(y)]],
+          [4, 2, 4, 2],
+        ),
+      },
+      half = (s) => ({
+        n: 6,
+        core: 0.05,
+        sec: 3,
+        at: poly(
+          [
+            (y) => [s * eye(y), -HB(y)],
+            (y) => [s * HA(y), -HB(y)],
+            (y) => [s * HA(y), HB(y)],
+            (y) => [s * eye(y), HB(y)],
+          ],
+          [2, 1, 2, 1],
+        ),
+      }),
       O2 = {
         zones: N,
         floors: N,
-        slim: 1e9,
+        slim: 120,
         flat: 1,
         glass: [0.115, 0.16, 0.23],
         steel: [0.42, 0.43, 0.45],
@@ -9948,7 +10675,14 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
       const y = mix(E0 + 8, E1 - 8, i / 9);
       for (const s of [-1, 1]) EO.push([s * (eye(y) - 1.2), y, 0, 1, 0.78, 0.5, 2.6]);
     }
-    for (const s of [-1, 1]) for (const f of [-1, 1]) EO.push([s * 24.5, 481, f * 10.2, 1, 0.06, 0.04, 2.2], [s * 24, 5, f * 24, 1, 0.8, 0.55, 2.4], [s * 27, 300, f * 14.5, 0.6, 0.8, 1, 1.6], [s * 28.5, 150, f * 18.5, 0.6, 0.8, 1, 1.6]);
+    for (const s of [-1, 1])
+      for (const f of [-1, 1])
+        EO.push(
+          [s * 24.5, 481, f * 10.2, 1, 0.06, 0.04, 2.2],
+          [s * 24, 5, f * 24, 1, 0.8, 0.55, 2.4],
+          [s * 27, 300, f * 14.5, 0.6, 0.8, 1, 1.6],
+          [s * 28.5, 150, f * 18.5, 0.6, 0.8, 1, 1.6],
+        );
     Lm.K.opener = {
       w: 76,
       d: 76,
