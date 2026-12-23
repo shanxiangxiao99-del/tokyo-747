@@ -11,6 +11,7 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     vox,
     vEnd = 0,
     vPri = 0,
+    vKey = '',
     vSrc;
   Snd.init = async () => {
     if (ac) {
@@ -103,6 +104,7 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     await Promise.all([
       ...[
         'vox.mp3',
+        'vox2.mp3',
         'impact1.mp3',
         'impact2.mp3',
         'boom1.mp3',
@@ -131,10 +133,16 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
         'siren.wav',
         'scrape.wav',
       ].map((n) => get(n).catch(() => {})),
-      fetch('vox.json')
-        .then((r) => r.json())
-        .then((j) => (vox = j))
-        .catch(() => {}),
+      /* where each word begins, how long it is, in which of the two recordings */
+      ...['vox', 'vox2'].map((n) =>
+        fetch(n + '.json')
+          .then((r) => r.json())
+          .then((j) => {
+            vox ??= {};
+            for (const k in j) vox[k] = [...j[k], n];
+          })
+          .catch(() => {}),
+      ),
     ]);
     for (const n of ['bell', 'clack', 'shaker', 'siren', 'scrape'])
       if (Snd.buf[n]) {
@@ -206,8 +214,9 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     const d = p.distanceTo(cam);
     Snd.play(n, v * Math.min(1.25, 190 / (d + 90)), rate, Math.min(d / 343, 6), clamp(16000 - d * 8, 420, 16000));
   };
-  Snd.say = (k, pri = 1) => {
-    if (!ac || !vox?.[k] || !Snd.buf.vox) return !1;
+  /* one voice at a time: a more important one (pri) interrupts, a less important one is refused */
+  Snd.say = (k, pri = 1, vol = 1) => {
+    if (!ac || !vox?.[k] || !Snd.buf[vox[k][2]]) return !1;
     const t = ac.currentTime;
     if (t < vEnd && pri <= vPri) return !1;
     try {
@@ -215,15 +224,18 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     } catch {}
     const s = ac.createBufferSource(),
       g = ac.createGain();
-    s.buffer = Snd.buf.vox;
-    g.gain.value = 1.15;
+    s.buffer = Snd.buf[vox[k][2]];
+    g.gain.value = 1.15 * vol;
     s.connect(g).connect(mas);
     s.start(t, vox[k][0] - 0.01, vox[k][1] + 0.05);
     vSrc = s;
     vEnd = t + vox[k][1] + 0.12;
     vPri = pri;
+    vKey = k;
     return !0;
   };
+  /* what the aircraft is saying just now */
+  Snd.voice = () => (ac && ac.currentTime < vEnd ? vKey : '');
   /* the ears after a blow: 1 dull and ringing, slowly clearing; 2 only the ringing is left; 0 as usual */
   Snd.daze = (k) => {
     if (!ac) return;
@@ -260,7 +272,8 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     }
   };
   const cpr = () => {
-    /* past the dull filter, but still under the master volume the ringing was worked out with */ const g = ac.createGain();
+    /* past the dull filter, but still under the master volume the ringing was worked out with */ const g =
+      ac.createGain();
     g.connect(ac.destination);
     return g;
   };
@@ -636,7 +649,10 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
         s2 = (p, x) => p.setTargetAtTime(x, t, 0.045);
       /* a hard turn tears at the flow: deeper, louder, rougher */
       s2(eng.a1.f, 60 + 70 * v + 60 * ld * 0.3);
-      s2(eng.a1.g, q * out * Math.min(1.3, e * (0.32 + 0.5 * gu) + (0.3 * ld + 1.6 * be) * Math.min(1, e) * (0.5 + gu)));
+      s2(
+        eng.a1.g,
+        q * out * Math.min(1.3, e * (0.32 + 0.5 * gu) + (0.3 * ld + 1.6 * be) * Math.min(1, e) * (0.5 + gu)),
+      );
       s2(eng.a2.f, 260 + 430 * v + 260 * gu * v + 120 * ld);
       s2(eng.a2.g, q * out * Math.min(0.85, e * (0.14 + 0.13 * gu) * (1 + 1.4 * o.drag + 0.35 * ld + 3 * be)));
       s2(eng.a3.f, 2400 + 1500 * v);
@@ -644,7 +660,8 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
       s2(eng.a4.f, 420 + 420 * v + 500 * be + 60 * Math.sin(t * 2.3));
       s2(eng.a4.g, q * out * Math.min(0.5, v * (0.9 * be + 0.16 * (w.gear || 0) + 0.12 * (w.hole || 0))));
       const pan = clamp((w.be || 0) * 5 + (w.roll || 0) * 0.35, -0.75, 0.75);
-      for (const n of ['a1', 'a2', 'a3', 'a4', 'wind']) if (eng[n].p) eng[n].p.setTargetAtTime(n === 'a1' ? pan * 0.4 : pan, t, 0.12);
+      for (const n of ['a1', 'a2', 'a3', 'a4', 'wind'])
+        if (eng[n].p) eng[n].p.setTargetAtTime(n === 'a1' ? pan * 0.4 : pan, t, 0.12);
     }
     s(eng.roll.g, k * o.roll * (o.inside ? 1.3 : 0.6));
     s(eng.fire.g, k * o.fire * 0.6);
@@ -801,6 +818,10 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     LV.clear();
   };
   Snd.mute = () => {
+    try {
+      vSrc?.stop();
+    } catch {}
+    vEnd = 0;
     for (const k in Snd.loops) Snd.loop(k, 0);
   };
 }

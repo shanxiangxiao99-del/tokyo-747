@@ -1,0 +1,116 @@
+# the first lines (atc.mp3), kept for the towers of Los Angeles and Toronto. Same columns as lines.txt; H L Y as there
+to1|T|Sakura 747, Tokyo Tower, runway 34 right, cleared for take-off. Wind 180 at 6|樱花 747，东京塔台，34 右跑道，可以起飞，风向 180，6 节|H|$, Tokyo Tower, runway three four right, cleared for takeoff. Wind one eight zero at six.
+ab1|T|Sakura 747, airborne. Contact Departure. Have a good flight|樱花 747，已离地，联系离场台，一路顺风||$, airborne. Contact Departure. Have a good flight.
+ld1|T|Sakura 747, Tokyo Tower, runway 16 left, cleared to land. Wind 180 at 6|樱花 747，东京塔台，16 左跑道，可以降落，风向 180，6 节|H|$, Tokyo Tower, runway one six left, cleared to land. Wind one eight zero at six.
+cl|T|Sakura 747,|樱花 747，|p|$,
+ctl|T|cleared to land|可以降落|p|cleared to land.
+ctm|T|cleared to land, you are number one|可以降落，你是第一个|p|cleared to land. You are number one.
+gu|T|Sakura 747, check your gear. The wheels are not down|樱花 747，检查起落架，轮子没有放下来|!|$, check your gear. The wheels are not down.
+ga1|T|Sakura 747, go around. I say again, go around|樱花 747，复飞。重复，复飞|!|$, go around. I say again, go around.
+ga2|T|Sakura 747, you are not lined up. Go around, climb straight ahead|樱花 747，你没有对准跑道，复飞，直线爬升|!|$, you are not lined up. Go around, climb straight ahead.
+wb1|T|Sakura 747, nice landing. Take the next taxiway and contact Ground|樱花 747，落得漂亮。下一个道口脱离，联系地面||$, nice landing. Take the next taxiway, and contact Ground.
+wb2|T|Welcome back, Sakura 747. That was textbook|欢迎回来，樱花 747，教科书一样的降落||Welcome back, $. That was textbook.
+wb3|T|Sakura 747, we felt that one up here. Vacate when able|樱花 747，我们在塔台上都感觉到了，能动就脱离跑道||$, we felt that one up here. Vacate when able.
+wb4|T|Sakura 747, that is not a runway. Stay where you are, vehicles are coming|樱花 747，那里不是跑道，原地别动，车马上到||$, that is not a runway. Stay where you are, vehicles are coming.
+be1|T|Sakura 747, evacuate, evacuate. The fire trucks are with you|樱花 747，马上疏散，消防车到你旁边了|!|$, evacuate, evacuate. The fire trucks are with you.
+be2|T|Sakura 747, we have your position on the water. Boats are on the way. Get everyone out|樱花 747，看到你在水面上的位置，救援船正在赶来，让所有人出来||$, we have your position on the water. Boats are on the way. Get everyone out.
+lo1a|T|Sakura 747, altitude alert. Check your altitude immediately|樱花 747，高度警告，马上检查你的高度||$, altitude alert. Check your altitude immediately.
+lo1b|T|Sakura 747, you are below minimum safe altitude. Climb|樱花 747，你低于最低安全高度，请爬升||$, you are below minimum safe altitude. Climb.
+lo1c|T|Sakura 747, you are very low over the city. Is everything normal?|樱花 747，你在市区上空飞得很低，一切正常吗？||$, Tower. You are very low over the city. Is everything normal?
+lo2a|T|Sakura 747, climb now! You are down among the buildings!|樱花 747，马上爬升！你飞到楼群里了！|!|$, climb now! You are down among the buildings!
+lo2b|T|Sakura 747, climb immediately! I say again, climb immediately!|樱花 747，立即爬升！重复，立即爬升！|!|$, climb immediately! I say again, climb immediately!
+lo2c|T|Sakura 747, there are tall buildings right ahead of you! Climb!|樱花 747，你正前方就是高楼！爬升！|!|$, there are tall buildings right ahead of you! Climb!
+lo3a|T|Sakura 747, this is an order. Climb, and leave the city|樱花 747，这是命令：爬升，离开市区|!|$, this is an order. Climb, and leave the city.
+lo3b|T|Sakura 747, this is not a request. Climb to 2,000 feet and turn toward the bay|樱花 747，这不是请求。爬升到 2000 英尺，转向海湾|!H|$, this is not a request. Climb to two thousand feet, and turn toward the bay.
+lo4a|T|Sakura 747, we can see you from the window. Please do not come any closer|樱花 747，我们从窗户就看得到你，请不要再靠近了||$, we can see you from the window. Please do not come any closer.
+lo4b|T|Sakura 747, the whole city is calling us about you|樱花 747，全城都在打电话投诉你||$, the whole city is calling us about you.
+lo4c|T|Sakura 747, my coffee is on the floor. Climb!|樱花 747，我的咖啡都洒地上了，快爬升！|!|$, my coffee is on the floor. Climb!
+lo4d|T|Sakura 747, the police helicopter has your number. Climb, please|樱花 747，警用直升机已经记下你的机号了，请爬升||$, the police helicopter has your number. Climb, please.
+lo4e|T|Sakura 747, people on the street are waving at you. They are not saying hello|樱花 747，街上的人在朝你挥手，但不是在打招呼||$, people on the street are waving at you. They are not saying hello.
+lok1|T|Sakura 747, thank you. Stay above 1,000|樱花 747，谢谢，保持 1000 英尺以上||$, thank you. Stay above one thousand.
+lok2|T|That is better, Sakura 747|这样好多了，樱花 747||That is better, $.
+bg1|T|Sakura 747, did you just fly under the bridge? In a 747?|樱花 747，你刚才是从桥底下飞过去的？开着 747？||$, did you just fly under the bridge? In a seven four seven?
+bg2|T|Sakura 747, that bridge was not in your flight plan|樱花 747，你的飞行计划里可没有钻桥这一项||$, that bridge was not in your flight plan.
+gp1|T|Sakura 747, that was far too close. Say your intentions|樱花 747，刚才太近了，说明你的意图||$, that was far too close. Say your intentions.
+gp2|T|Sakura 747, you just passed between two buildings! Climb, now!|樱花 747，你刚从两栋楼中间穿过去！马上爬升！|!|$, you just passed between two buildings! Climb, now!
+tt1|T|Sakura 747, this is Tokyo Tower. You are about to hit the other Tokyo Tower!|樱花 747，这里是东京塔台。你快撞上那座真的东京塔了！|!H|$, this is Tokyo Tower. You are about to hit the other Tokyo Tower!
+tt2|T|Sakura 747, keep clear of the tower! Turn away!|樱花 747，离那座塔远一点！快转开！|!|$, keep clear of the tower! Turn away!
+sk1|T|Sakura 747, keep clear of the Skytree. There are people on the deck|樱花 747，离晴空塔远一点，观景台上有人|!H|$, keep clear of the Skytree. There are people on the deck.
+ro1|T|Sakura 747, did you just roll that aircraft?|樱花 747，你刚才是不是翻了一圈？||$, did you just roll that aircraft?
+ro2|T|Sakura 747, a jumbo is not supposed to do that. Please stop|樱花 747，大型客机不是这么开的，请停下来||$, a jumbo is not supposed to do that. Please stop.
+iv1|T|Sakura 747, you appear to be upside down|樱花 747，你好像是倒着飞的||$, you appear to be upside down.
+lp1|T|A loop, in a 747. Now I have seen everything|747 翻筋斗……我算是什么都见过了||A loop, in a seven four seven. Now I have seen everything.
+bo1|T|Sakura 747, since when does a jumbo have afterburners?|樱花 747，客机什么时候也装加力了？||$, since when does a jumbo have afterburners?
+st1|T|Sakura 747, you are losing height fast! Pull up!|樱花 747，你掉得很快！拉起来！|!|$, you are losing height fast! Pull up!
+st2|T|Sakura 747, your speed is very low! Nose down, full power!|樱花 747，你的速度太低了！压机头，加满油门！|!|$, your speed is very low! Nose down, full power!
+pu|T|Pull up! Sakura 747, pull up!|拉起来！樱花 747，拉起来！|!!|Pull up! $, pull up!
+ht1|T|Sakura 747, we saw an impact! Say your condition|樱花 747，我们看到你撞上东西了！报告情况|!|$, we saw an impact! Say your condition.
+ht2|T|Sakura 747, you hit something! Are you all right?|樱花 747，你撞到东西了！没事吧？|!|$, you hit something! Are you all right?
+fiL|T|Sakura 747, we see flames from your left wing!|樱花 747，我们看到你左边机翼在冒火！|!|$, Tower, we see flames from your left wing!
+fiR|T|Sakura 747, we see flames from your right wing!|樱花 747，我们看到你右边机翼在冒火！|!|$, Tower, we see flames from your right wing!
+rm1|T|Sakura 747, roger mayday. All runways are yours|樱花 747，收到求救，所有跑道都给你||$, roger mayday. All runways are yours.
+rm2|T|Sakura 747, mayday received. Everyone else is holding. Take any runway|樱花 747，收到求救。其他飞机都在等待，任何跑道都可以用||$, mayday received. Everyone else is holding. Take any runway.
+fot|T|Copied, the fire is out. Good work|收到，火灭了，干得好||Copied, the fire is out. Good work.
+est|T|Roger, Sakura 747. Tell us if you need anything|收到，樱花 747，需要什么就说||Roger, $. Tell us if you need anything.
+wgt|T|Sakura 747, we see it. Can you still control the aircraft?|樱花 747，我们看到了。飞机还能控制吗？||$, we see it. Can you still control the aircraft?
+tlt|T|Understood. Steer with the engines. Everyone else is clear of you|明白。用左右发动机转向，其他飞机都让开了||Understood. Steer with the engines. Everyone else is clear of you.
+lkt|T|Sakura 747, roger. Straight to the runway, no delay|樱花 747，收到，直接飞向跑道，不用等||$, roger. Straight to the runway, no delay.
+flt|T|Sakura 747, roger, minimum fuel. You are number one for any runway|樱花 747，收到，油量告急，任何跑道你都优先||$, roger, minimum fuel. You are number one for any runway.
+drt|T|Sakura 747, roger. If you cannot make a runway, put it down on the bay. It is clear|樱花 747，收到。如果到不了跑道，就降在海湾里，水面已经清空|H|$, roger. If you can not make a runway, put it down on the bay. It is clear.
+byL|T|The bay is to your left|海湾在你左边|H|The bay is to your left.
+byR|T|The bay is to your right|海湾在你右边|H|The bay is to your right.
+byF|T|The bay is straight ahead|海湾就在正前方|H|The bay is straight ahead.
+byB|T|The bay is behind you|海湾在你后面|H|The bay is behind you.
+sl|T|Sakura 747, when you can, souls on board and fuel remaining|樱花 747，方便的时候报告机上人数和剩余油量||$, when you can, souls on board, and fuel remaining.
+sv1|T|Sakura 747, fire trucks and ambulances are in position|樱花 747，消防车和救护车已经就位||$, fire trucks and ambulances are in position.
+sv2|T|Sakura 747, we are all with you down here. Take your time|樱花 747，我们都在下面陪着你，慢慢来||$, we are all with you down here. Take your time.
+gst|T|Roger. Fly past the tower, we will take a look|收到，从塔台旁边飞过来，我们帮你看看||Roger. Fly past the tower, we will take a look.
+gsl|T|Good news. The runway is yours|好消息，跑道给你||Good news. Runway is yours.
+hyt|T|Roger. Take all the room you need|收到，需要多大空间都给你||Roger. Take all the room you need.
+ltt|T|Roger. Glad to hear it|收到，没事就好||Roger. Glad to hear it.
+ws|T|Sakura 747, wind shear alert! Full power!|樱花 747，风切变警告！加满油门！|!|$, wind shear alert! Full power!
+bst|T|Sakura 747, roger, bird strike. The runway is yours if you need it|樱花 747，收到鸟撞，需要的话跑道随时给你||$, roger, bird strike. The runway is yours if you need it.
+x1|T|Sakura 747, Tokyo Tower, radio check|樱花 747，东京塔台，听到请回答|~H|$, Tokyo Tower, radio check.
+x2|T|Sakura 747, do you read?|樱花 747，听得到吗？|~|$, do you read?
+x3|T|Sakura 747, if you can hear me, answer on any frequency|樱花 747，如果听得到，用任何频率回答|~|$, if you can hear me, answer on any frequency.
+x5|T|Understood|明白|~|Understood.
+x9|T|All stations, the airport is closed. I say again, the airport is closed|各机注意，机场关闭。重复，机场关闭|~|All stations, the airport is closed. I say again, the airport is closed.
+tf|T|traffic,|注意其他飞机，|p|traffic,
+tfh|T|a helicopter, very close|直升机，离你很近|p|a helicopter, very close.
+tfa|T|an airliner, very close|客机，离你很近|p|an airliner, very close.
+b1t|T|Blue Crane 216, cleared to land, 34 left|蓝鹤 216，可以降落，34 左|H|Blue Crane two one six, cleared to land, three four left.
+b3t|T|Helicopter Two, approved. Caution, a heavy 747 is over the city|直升机二号，同意。注意，市区上空有一架 747||Helicopter Two, approved. Caution, a heavy seven four seven is over the city.
+b4t|T|Harbor 33, line up and wait, 34 left|海港 33，进跑道等待，34 左|H|Harbor three three, line up and wait, three four left.
+b6t|T|We are asking ourselves the same thing|我们也想知道||We are asking ourselves the same thing.
+b7t|T|Harbor 9, wind 170 at 7, cleared for take-off|海港 9，风向 170，7 节，可以起飞|H|Harbor niner, wind one seven zero at seven, cleared for takeoff.
+R34R|T|runway 34 right,|34 右跑道，|pH|runway three four right,
+R34L|T|runway 34 left,|34 左跑道，|pH|runway three four left,
+R16L|T|runway 16 left,|16 左跑道，|pH|runway one six left,
+R16R|T|runway 16 right,|16 右跑道，|pH|runway one six right,
+R04|T|runway 04,|04 跑道，|pH|runway zero four,
+R22|T|runway 22,|22 跑道，|pH|runway two two,
+R05|T|runway 05,|05 跑道，|pHY|runway zero five,
+R23|T|runway 23,|23 跑道，|pHY|runway two three,
+K1|T|1 o'clock,|在你 1 点钟方向，|p|one o'clock,
+K2|T|2 o'clock,|在你 2 点钟方向，|p|two o'clock,
+K3|T|3 o'clock,|在你 3 点钟方向，|p|three o'clock,
+K4|T|4 o'clock,|在你 4 点钟方向，|p|four o'clock,
+K5|T|5 o'clock,|在你 5 点钟方向，|p|five o'clock,
+K6|T|6 o'clock,|在你 6 点钟方向，|p|six o'clock,
+K7|T|7 o'clock,|在你 7 点钟方向，|p|seven o'clock,
+K8|T|8 o'clock,|在你 8 点钟方向，|p|eight o'clock,
+K9|T|9 o'clock,|在你 9 点钟方向，|p|nine o'clock,
+K10|T|10 o'clock,|在你 10 点钟方向，|p|ten o'clock,
+K11|T|11 o'clock,|在你 11 点钟方向，|p|eleven o'clock,
+K12|T|12 o'clock,|在你 12 点钟方向，|p|twelve o'clock,
+M1|T|1 mile|2 公里|p|one mile.
+M2|T|2 miles|4 公里|p|two miles.
+M3|T|3 miles|6 公里|p|three miles.
+M4|T|4 miles|7 公里|p|four miles.
+M5|T|5 miles|9 公里|p|five miles.
+M6|T|6 miles|11 公里|p|six miles.
+M8|T|8 miles|15 公里|p|eight miles.
+M10|T|10 miles|19 公里|p|ten miles.
+M12|T|12 miles|22 公里|p|twelve miles.
+M15|T|15 miles|28 公里|p|fifteen miles.
+M20|T|20 miles|37 公里|p|twenty miles.

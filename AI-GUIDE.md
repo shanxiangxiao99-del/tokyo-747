@@ -35,7 +35,8 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 | sim.js | `S` | flight model, 120 steps a second |
 | pit.js, hud.js | `Pit`, `Hud` | cockpit, screen display |
 | snd.js | `Snd` | sound, voice warnings |
-| atc.js (atc.mp3, atc.json) | `Atc` | control tower: what it says and when, captions, cockpit tones |
+| atc.js, lines.js (atc, talk, twh, twl, twy .mp3 + .json) | `Atc` | radio and cockpit talk: what is said and when, captions, cockpit tones (see below) |
+| warn.js (vox, vox2 .mp3 + .json) | `Warn` | every alarm: ground proximity, TCAS, stall, overspeed, fire, configuration, the message list `D.msg` |
 | cars.js, street.js, rescue.js | `Cars`, `Str`, `Rs` | traffic, people and trees, fire engines |
 | roof.js, ground.js, struct.js | `Rf`, `Gd`, `St` | roof details, craters, bridges and cranes |
 | loads.js, trouble.js, rain.js | `Ld`, `Tb`, `Rn` | passengers and load, random failures, rain |
@@ -62,6 +63,13 @@ Metres. x east, y up, z south. Ground at `GY` = 4, sea at 0. The map is 32768 m 
 - One traffic: `Ft.L` is the sky (arrivals, departures, cruising, circling), `Ax.P` the ground and the runways. `Ft.call(p)` sends an arrival for the free slot p, about 10 km out `Ax.take(p, f)` takes it over with type and livery; after take-off or a go-around `Ft.take(p)` takes it back. A runway belongs to one aircraft at a time, and so does the last 11 km before it. In the air they keep 300 m of height between them (`room`).
 - Struck: `Ft.plane` (player), `Ft.smash(b, T, where, speed, part, how hard)` for anything else. The whole model goes, the same in pieces takes its place. Pieces of a type are built when something comes near, one slice per frame. `Ax.out` takes a struck one off the taxiways, `Ax.back` and `Ax.mend` bring it back.
 - `Br.kit(pieces, o)` works out once what touches what, `Br.add(kit, {...})` puts one into the world, `Br.hit`, `Br.tear`, `Br.cut`, `Br.free` hurt it, `Br.step` moves it, `Br.reset` makes all whole again. The head of break.js has the details.
+
+## Talk and alarms (atc.js, warn.js)
+- A new line: add it to `tools/voice/lines.txt` (it explains its columns), then `python3 tools/voice/voice.py say`, `pack`, `check`, `js`. Shared tower lines are spoken by three voices, one an airport, so they must not name a place. Use the key in `watch` in atc.js, usually with `rem(subject, pause, [variants], [answers])` or `duo`.
+- The airport is `Ax.code` ('HND' or nothing, 'LAX', 'YYZ'), read in `Atc.reset`; runways come from `Pl.RW`.
+- Other files report what only they know with `Atc.ev('push' | 'taxi' | 'tower' | 'hold' | 'lineup' | 'ready' | 'clearLanding' | 'handover' | 'welcome' | 'togate' | 'gate' | 'ramp' | 'bird')`. Open doors: `Warn.open.L1 = 1`.
+- One voice at a time. `PR` in warn.js is the order of the real warning computer; the radio waits for alarms and breaks off when one starts.
+- `node tools/voice/test.js` tries every alarm without a browser (each case shows how to provoke it); `node tools/voice/test.js talk` prints what is said on a few flights.
 
 ## Rules that keep it alive
 - **Windows compiles shaders through Direct3D.** Start loops in fragment shaders at the uniform `uZ` (always 0), or the compiler unrolls them and the page hangs or the GPU process restarts. At most 16 textures in one shader.
