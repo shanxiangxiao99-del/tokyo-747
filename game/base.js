@@ -415,7 +415,7 @@ vec3 dynL(vec3 p,vec3 n){vec3 s=vec3(0.);for(int i=uZ;i<4;i++){vec3 d=uL[i].xyz-
 vec3 bounce(){return .16*(uSunC*max(uSun.y,0.)+uAmb);}
 /* light a matte surface */
 vec3 litv(vec3 alb,vec3 p,vec3 n,float ao,float v){vec3 a=mix(uSide*1.5,uAmb,n.y*.5+.5)*ao+bounce()*(.5-.5*n.y)*.8*ao;
-  a+=uSunC*vec3(1.05,.97,.84)*(.03+.035*(1.-abs(n.y)))*ao*smoothstep(.02,.35,uSun.y+.1);vec3 st=vec3(1.,.62,.3)*.05*uNt*uNt*exp(-max(p.y-4.,0.)/11.)*(1.-n.y*.4);
+  a+=uSunC*vec3(1.05,.97,.84)*(.03+.035*(1.-abs(n.y)))*ao*smoothstep(.02,.35,uSun.y+.1);vec3 st=vec3(1.,.62,.3)*.05*uNt*uNt*exp(-max(p.y-4.,0.)/11.)*(1.-n.y*.4);/* and the glow of the whole city on every wall, also high up */st+=vec3(1.,.84,.7)*.017*uNt*uNt*(.5+.5*exp(-max(p.y,0.)/170.))*(.8-.3*n.y)*ao;
   return alb/PI*(uSunC*max(dot(n,uSun),0.)*v+a+bounce()*.25*ao+dynL(p,n))+alb*st;}
 vec3 lit(vec3 alb,vec3 p,vec3 n,float ao){return litv(alb,p,n,ao,sunVis(p,n));}
 /* march a ray through the city height field: distance to the first building, or -1 */

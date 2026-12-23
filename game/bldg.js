@@ -165,10 +165,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         'varying vec3 vH;varying vec3 vB;flat varying vec3 vE;flat varying vec4 vJ;flat varying float vCut;flat varying float vTy;flat varying float vDs;flat varying float vTm;',
       )
       .replace('  /* neon districts */', INW + '  /* neon districts */')
-      .replace(
-        'sv,max(dot(R,uSun),0.));gc*=1.-soot;}',
-        'sv,max(dot(R,uSun),0.));gc*=1.-soot;}\n' + INW,
-      );
+      .replace('sv,max(dot(R,uSun),0.));gc*=1.-soot;}', 'sv,max(dot(R,uSun),0.));gc*=1.-soot;}\n' + INW);
     const b = new THREE.BoxGeometry(1, 1, 1),
       p = b.attributes.position;
     for (let i = 0; i < p.array.length; i++) p.array[i] += 0.5;
@@ -276,7 +273,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (!B.rh) return 0;
     const al = B.w >= B.d;
     let k = 1 - Math.abs(al ? v / B.d : u / B.w) * 2;
-    if (B.hip) k = Math.min(k, ((0.5 - Math.abs(al ? u / B.w : v / B.d)) * Math.max(B.w, B.d) * 2) / Math.min(B.w, B.d));
+    if (B.hip)
+      k = Math.min(k, ((0.5 - Math.abs(al ? u / B.w : v / B.d)) * Math.max(B.w, B.d) * 2) / Math.min(B.w, B.d));
     return B.rh * clamp(k, 0, 1);
   };
   const piece = (B, ty, u, y, v, su, sy, sv, rho, st, c) => {
@@ -417,7 +415,16 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     const nf = Math.max(1, Math.round(B.h / fh)),
       hy = (at?.y ?? y0) - y0,
       ys = [0],
-      cap = nx * nz * nf > (Bd.fine ? 5200 : 1400) ? 4 : nx * nz * nf > (Bd.fine ? 2600 : 600) ? 2 : grp?.length > 8 ? (nf < 4 ? nf : 2) : 1;
+      cap =
+        nx * nz * nf > (Bd.fine ? 5200 : 1400)
+          ? 4
+          : nx * nz * nf > (Bd.fine ? 2600 : 600)
+            ? 2
+            : grp?.length > 8
+              ? nf < 4
+                ? nf
+                : 2
+              : 1;
     let f = 0;
     while (f < nf) {
       const s =
@@ -926,6 +933,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   Bd.free = (n, vx, vy, vz, spin = 1, o = {}) => {
     if (ST[n] !== 1 && ST[n] !== 4) return;
     const ow = OWN[n];
+    Ash.cell(X[n * 3], X[n * 3 + 1], X[n * 3 + 2], vx, vz);
     if (ST[n] === 1 && ow && ow[1] >= 0) {
       const [B, c] = ow;
       B.chk = 1;
@@ -2157,23 +2165,24 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
   };
   Bd.dust = (x, y, z, n, s) => {
-    if (!Fl.has(V3(x, Math.max(y, GY + 3), z)))
-      for (let i = 0; i < Math.min(7, 1 + n * 0.5); i++) {
-        const a = Math.random() * TAU,
-          q = 6 + s * (0.4 + Math.random() * 0.8);
-        Fx.emit({
-          p: V3(x + rn() * 16, y + rn() * 6, z + rn() * 16),
-          v: V3(Math.cos(a) * q, rn() * 4, Math.sin(a) * q),
-          s: 7 + Math.random() * 5,
-          gs: 9,
-          type: 0,
-          life: 8 + Math.random() * 7,
-          a: 0.62,
-          c: [0.5, 0.475, 0.43],
-          drag: 0.75,
-          buoy: 0.4,
-        });
-      }
+    if (!Fl.has(V3(x, Math.max(y, GY + 3), z))) {
+      if (y < GY + 9) Ash.roll(x, z, 7, Math.min(5, 1 + n * 0.5), 6 + s * 0.5);
+      else
+        for (let i = 0; i < Math.min(4, 1 + n * 0.4); i++)
+          Ash.puff(
+            x + rn() * 12,
+            y + rn() * 6,
+            z + rn() * 12,
+            rn() * s,
+            rn() * 3,
+            rn() * s,
+            3 + Math.random() * 3,
+            5,
+            3 + Math.random() * 2.5,
+            0.26,
+            1,
+          );
+    }
     Bd.onDust?.(x, y, z, n, s);
   };
   /* ---------- rubble: a building is nine tenths air, so the heap is about a tenth of its height ---------- */
@@ -2197,7 +2206,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         continue;
       }
       const y = X[o + 1] - Math.min(H[o], H[o + 1], H[o + 2]) - 0.5;
-      if (y < GY + 1 || Bd.pile(X[o], X[o + 2]) > y - 1 || Bd.where(X[o], y, X[o + 2]) || City.hit(X[o], y, X[o + 2])) continue;
+      if (y < GY + 1 || Bd.pile(X[o], X[o + 2]) > y - 1 || Bd.where(X[o], y, X[o + 2]) || City.hit(X[o], y, X[o + 2]))
+        continue;
       hung.delete(n);
       ST[n] = 2;
       AGE[n] = RT[n] = 0;
@@ -2551,7 +2561,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       if (ST[n] !== 2) continue;
       const i = n * 3,
         m = Math.max(H[i], H[i + 1], H[i + 2]),
-        d = Math.min(Math.hypot(X[i] - c.x, X[i + 2] - c.z), Bd.foc ? Math.hypot(X[i] - Bd.foc.x, X[i + 2] - Bd.foc.z) * 0.7 : 1e9),
+        d = Math.min(
+          Math.hypot(X[i] - c.x, X[i + 2] - c.z),
+          Bd.foc ? Math.hypot(X[i] - Bd.foc.x, X[i + 2] - Bd.foc.z) * 0.7 : 1e9,
+        ),
         lo = X[i + 1] - Math.max(GY, Bd.pile(X[i], X[i + 2]));
       if ((lo < m * 1.3 && AGE[n] > 0.6) || (AGE[n] > 7 && lo < 4)) {
         settle(n);
@@ -2727,7 +2740,35 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.hA.needsUpdate = Bd.hB.needsUpdate = Bd.hY.needsUpdate = !0;
     Fx.rebake?.(x0, z0, x1, z1);
   };
-  Bd.I = { PG, PN, pd, where0: (o) => o.set(gx0, gz0, PC2), piece, X, V, Q, W, H, ST, TY, MS, OWN, act, kill, loosen, spill, mid, mCell, layer, wake, heap, crush, shed, around, LIM };
+  Bd.I = {
+    PG,
+    PN,
+    pd,
+    where0: (o) => o.set(gx0, gz0, PC2),
+    piece,
+    X,
+    V,
+    Q,
+    W,
+    H,
+    ST,
+    TY,
+    MS,
+    OWN,
+    act,
+    kill,
+    loosen,
+    spill,
+    mid,
+    mCell,
+    layer,
+    wake,
+    heap,
+    crush,
+    shed,
+    around,
+    LIM,
+  };
   Bd.reset = () => {
     Bd.foc = null;
     Fw.reset();

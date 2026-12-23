@@ -67,7 +67,7 @@ varying vec3 vH;varying vec3 vQ;flat varying vec4 vJ;flat varying float vCut;
 #endif
 float pul(float x,float w,float a){a=max(a,1e-4);float l=x-.5*a,h=x+.5*a;return clamp((floor(h)*w+min(fract(h),w)-floor(l)*w-min(fract(l),w))/a,0.,1.);}
 float bar(float d,float h,float p){return clamp((h+p*.5-abs(d))/p,0.,1.)*min(1.,2.*h/p);}
-vec3 vivid(float a){vec3 k=.5+.5*cos(6.28318*(a+vec3(0.,.33,.67)));k=mix(k,vec3(1.,.12,.08),step(.55,a)*step(a,.72));return mix(k,vec3(1.),step(.78,a)*.85);}
+/* the colours of shop signs: mostly white and warm white, then red, green, blue, amber */vec3 vivid(float a){return a<.34?vec3(1.,.93,.82):a<.5?vec3(1.,.78,.5):a<.66?vec3(1.,.13,.07):a<.77?vec3(.1,.75,.3):a<.88?vec3(.13,.42,1.):a<.96?vec3(1.,.55,.08):vec3(.1,.8,.85);}
 /* the sky as a window mirrors it, clouds and all */
 vec3 skyG(vec3 R,vec3 p){vec3 c=skyL(R);if(R.y<=.01)return c;vec2 q=R.xz/(R.y+.14);float a=T3(vec3(q*.085+p.xz*4e-5,.37)).r,b=T3(vec3(q*.31+p.xz*9e-5,.4)).r,n=smoothstep(.02,.24,a*.8+b*.34-(1.13-uCov*.55));
  return mix(c,uSunC*(.075+.05*pow(max(dot(R,uSun),0.),6.))+uAmb*.26,n*smoothstep(.01,.16,R.y)*.85);}
@@ -342,8 +342,8 @@ void main(){
     if(px<9.){float li=floor(e/3.5);if(li<3.)lane(al,fract(e/3.5)*3.5-1.75,li+r*97.,li<.5?.42:.6,11.,px,dir,as,ae);}
     ae=mix(ae,vec3(1.,.55,.28)*.02*uNt,smoothstep(3.,9.,px));
     a=mix(a,as,ar);em+=ae*ar;
-    vec2 sl=vec2(fract(al/32.)*32.-16.,e-12.);vec3 lc=mix(vec3(1.,.74,.47),vec3(1.,.9,.76),step(.45,h1(floor(s.xy)+r)));float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*lc*uNt*uNt*(1.9*exp(-dot(sl,sl)/58.)+.34*exp(-dot(sl,sl)/300.)+.035)+lc*.9*uNt*uNt*exp(-dot(sl,sl)/max(.3,px*px))*min(1.,.5/px);
-   }else{vec2 w=vec2(fract((rd.x<rd.y?l.y:l.x)/38.)*38.-19.,lr);float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*vec3(1.,.84,.62)*uNt*uNt*((1.5*exp(-dot(w,w)/26.)+.3*exp(-dot(w,w)/140.))*(1.-lo)+.045*lo+.028);}
+    vec2 sl=vec2(fract(al/32.)*32.-16.,e-12.);vec3 lc=mix(vec3(1.,.74,.47),vec3(1.,.9,.76),step(.45,h1(floor(s.xy)+r)));float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*lc*uNt*uNt*(1.15*exp(-dot(sl,sl)/58.)+.3*exp(-dot(sl,sl)/300.)+.03)+lc*.9*uNt*uNt*exp(-dot(sl,sl)/max(.3,px*px))*min(1.,.5/px);
+   }else{vec2 w=vec2(fract((rd.x<rd.y?l.y:l.x)/38.)*38.-19.,lr);float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*vec3(1.,.84,.62)*uNt*uNt*((.95*exp(-dot(w,w)/26.)+.26*exp(-dot(w,w)/140.))*(1.-lo)+.04*lo+.026);}
   }
   if(cl>3.5&&cl<4.5){float g1=FB(p,.33),g2=VN(p,2.7),wd=smoothstep(.5,.66,FB(p+41.,.055)+(g1-.5)*.25);a=mix(vec3(.14,.128,.115),vec3(.235,.22,.205),g1)*(.68+.62*g2)*(.75+.5*mid);a=mix(a,mix(vec3(.07,.1,.035),vec3(.2,.19,.09),g2)*(.7+.6*g1),wd*.85);}
 #ifdef TK_SURFACE
@@ -718,7 +718,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     [139.7735, 35.7085, 260, 0.34],
     [139.7585, 35.666, 240, 0.3],
     [139.73, 35.6627, 220, 0.3],
-  ].map((a) => V4(...LL(a[0], a[1]), a[2], a[3])));
+  ].map((a) => V4(...LL(a[0], a[1]), a[2], a[3] * 0.62)));
   const seeds = new Float32Array(SN * SN * 4);
   for (let j = 0; j < SN; j++)
     for (let i = 0; i < SN; i++) {

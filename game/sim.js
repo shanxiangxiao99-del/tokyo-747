@@ -137,6 +137,8 @@ const S = {
     S.ail = S.ele = S.rud = S.brk = 0;
     S.rev = 0;
     S.shake = 0;
+    S.fx = v < 1 ? 0 : 1.5;
+    S.fxv = S.fa = S.fav = S.flu = 0;
     for (const e of Jet.eng) e.n1 = 0.25 + 0.75 * S.thr;
     S.air = v > 1;
     S.st = S.buf = 0;
@@ -357,7 +359,30 @@ const S = {
     lose(k, p, S.U.clone().multiplyScalar(S.g < 0 ? -1 : 1), S.vel, !0, 1);
   };
   S.bal = bal;
+  const OK = {};
   S.step = (dt) => {
+    /* one number gone wrong anywhere would spread through everything: go back to the last good moment */
+    const sum = S.pos.x + S.pos.y + S.pos.z + S.vel.x + S.vel.y + S.vel.z + S.w.x + S.w.y + S.w.z + S.q.x + S.q.w;
+    if (S.fx !== S.fx || S.fxv !== S.fxv) {
+      S.fx = 1.5;
+      S.fxv = 0;
+      S.nan = (S.nan || 0) + 1;
+    }
+    for (const k of ['ail', 'ele', 'rud', 'buf', 'flu', 'thr', 'g', 'fa', 'fav', 'shake']) if (S[k] !== S[k]) S[k] = 0;
+    if (sum !== sum) {
+      S.nan = (S.nan || 0) + 1;
+      if (OK.p) {
+        S.pos.copy(OK.p);
+        S.vel.copy(OK.v);
+        S.q.copy(OK.q);
+      }
+      S.w.set(0, 0, 0);
+      S.basis();
+    } else {
+      (OK.p ??= V3()).copy(S.pos);
+      (OK.v ??= V3()).copy(S.vel);
+      (OK.q ??= new THREE.Quaternion()).copy(S.q);
+    }
     if (!S.alive) return;
     S.basis();
     qi.copy(S.q).invert();

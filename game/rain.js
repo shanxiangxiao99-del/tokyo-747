@@ -267,21 +267,6 @@ const Rn = { on: 0, fl: 0, a: 0 };
         uNt: G.u.uNt,
       },
     );
-    /* ---- outside: a few drops on the lens, near the edge, the middle stays clear ---- */
-    ln = Rn.ln = Fx.pass(
-      WAT +
-        `uniform sampler2D tB;uniform float uAm,uAsp,uFlh;void main(){vec4 T=textureLod(tB,vUv,0.);vec2 n=(vUv*2.-1.)*vec2(uAsp,1.);float m=smoothstep(.6,1.6,length(n));if(m<.02){gl_FragColor=T;return;}
-    /* too near to be sharp: soft lenses that slide down and out */vec3 acc=vec3(0.);float al=0.;for(int k=0;k<2;k++){float s=k==0?.42:.2;vec2 q=n+vec2(0.,uT*(k==0?.012:.03));vec2 g=q/s+float(k)*9.1,i=floor(g),f=fract(g);vec2 r=h2(i+float(k)*17.);float ph=fract(uT*.045+r.y*5.3),R=(.07+.15*r.x*r.x)*smoothstep(0.,.05,ph)*smoothstep(1.,.7,ph)*step(fract(r.y*11.3),uAm*.8*m);if(R<.02)continue;vec2 d=f-.5-(vec2(fract(r.x*7.7),fract(r.y*3.3))-.5)*.5;float l=length(d*vec2(1.08,.94))/R;if(l<1.){float e=smoothstep(1.,.62,l);vec2 u=vUv-d/R*.13;vec3 c=vec3(0.);for(int j=0;j<4;j++){float a=float(j)*1.571+.4;c+=textureLod(tB,clamp(u+vec2(cos(a),sin(a))*.012,.002,.998),0.).rgb;}acc=c*.25*mix(.75,1.08,e);al=e*.72;}}
-    gl_FragColor=vec4(mix(T.rgb,acc,al),T.a);}`,
-      {
-        tB: { value: null },
-        uT: G.u.uT,
-        uV: { value: 0 },
-        uAm: { value: 0.3 },
-        uAsp: { value: 1.7 },
-        uFlh: { value: 0 },
-      },
-    );
     const U = gl.uniforms;
     for (const P of Pit.pn) {
       const p = P.map((a) => V3(...a)),
@@ -445,10 +430,94 @@ const Rn = { on: 0, fl: 0, a: 0 };
     Snd.play('boom', clamp(900 / (d + 900), 0.1, 0.6), 0.3, t + 0.7, 300);
     return V3(x, y, z);
   };
+  /* drops burst on the skin of the aircraft: a crown of fine spray that the wind tears off at once; behind wings and engines hangs a trail of it */
+  let ha = 0,
+    hb = 0;
+  const hull = (dt, k, c) => {
+    const D = c.distanceTo(S.pos);
+    if (D > 260) return;
+    const near = clamp(1.3 - D / 220, 0.25, 1),
+      V = S.V,
+      put = (x, y, z, ny, s, gs, life, a, up, lag) => {
+        v0.set(x, y, z).applyQuaternion(S.q).add(S.pos);
+        v1.set(rn() * 3, ny * up, rn() * 3).applyQuaternion(S.q);
+        Fx.emit({
+          p: v0,
+          v: { x: S.vel.x * lag + v1.x, y: S.vel.y * lag + v1.y, z: S.vel.z * lag + v1.z },
+          s,
+          gs,
+          type: 0,
+          life,
+          a,
+          c: [0.8, 0.85, 0.9],
+          drag: 3,
+          buoy: -3,
+          du: 2,
+        });
+      };
+    ha += dt * 150 * Math.min(1.6, k) * near;
+    while (ha > 1) {
+      ha--;
+      if (Math.random() < 0.5) {
+        const a = rn() * 2.3,
+          z = -31 + Math.random() * 58;
+        put(
+          Math.sin(a) * 3.35,
+          0.4 + Math.cos(a) * (z < -8 ? 4.5 : 3.4),
+          z,
+          1,
+          0.1 + Math.random() * 0.12,
+          1.5 + V * 0.012,
+          0.1 + Math.random() * 0.14,
+          0.3,
+          4,
+          0.94,
+        );
+      } else {
+        const x = 3.4 + Math.random() * 27,
+          e = Math.random() < 0.5 ? -1 : 1;
+        put(
+          e * x,
+          -1.5 + (x - 3.4) * 0.1 + S.fx * Math.pow((x - 3.2) / 29, 2),
+          -9.5 + x * 0.78 + Math.random() * (12 - x * 0.3),
+          1,
+          0.1 + Math.random() * 0.14,
+          1.6 + V * 0.012,
+          0.1 + Math.random() * 0.14,
+          0.32,
+          4,
+          0.94,
+        );
+      }
+    }
+    if (V > 40) {
+      hb += dt * 70 * near;
+      while (hb > 1) {
+        hb--;
+        const u = Math.random(),
+          e = Math.random() < 0.5 ? -1 : 1,
+          x = u < 0.4 ? 30.5 : u < 0.75 ? (Math.random() < 0.5 ? 11.7 : 21) : 4 + Math.random() * 25;
+        put(
+          e * x,
+          (u >= 0.4 && u < 0.75 ? -3 : -1.2) + S.fx * Math.pow((x - 3.2) / 29, 2),
+          3 + x * 0.42 + Math.random() * 5,
+          0,
+          0.35,
+          5 + V * 0.02,
+          0.35 + Math.random() * 0.45,
+          0.13,
+          0,
+          0.55,
+        );
+      }
+    }
+  };
   /* every frame, before the picture is drawn */
   Rn.step = (dt, rdt) => {
     const k = Rn.on;
     Rn.a += ((k ? 1 : 0) - Rn.a) * Math.min(1, rdt * 2);
+    Dm.U.uWt.value = Rn.a > 0.01 ? Rn.a : 0;
+    Dm.U.uTw.value = (Dm.U.uTw.value + dt * (0.35 + S.V / 45)) % 1000;
     if (!k) {
       G.u.uBolt.value.z = 0;
       return;
@@ -466,6 +535,9 @@ const Rn = { on: 0, fl: 0, a: 0 };
       if (Rn.lc && Rn.lc.distanceTo(c) < 40) v0.copy(c).sub(Rn.lc).divideScalar(Math.max(rdt, 0.004));
       else v0.set(0, 0, 0);
       if (v0.length() > 400) v0.set(0, 0, 0);
+      /* swinging the view round the aircraft is not flying: only the way of the aircraft itself counts */
+      if (S.alive && c.distanceTo(S.pos) < 420) v0.copy(S.vel).multiplyScalar(ts);
+      else if (v0.length() > 60) v0.setLength(60);
       (Rn.cv ??= V3()).lerp(v0, 0.3);
       (Rn.lc ??= V3()).copy(c);
     }
@@ -490,19 +562,29 @@ const Rn = { on: 0, fl: 0, a: 0 };
         sh.x = c.x + Math.cos(a) * d;
         sh.z = c.z + Math.sin(a) * d;
         sh.r = 1300 + Math.random() * 2600;
-        sh.q = [0, 0.05 + Math.random() * 0.07, 0.16 + Math.random() * 0.1, 0.3 + Math.random() * 0.25].slice(0, 2 + ((Math.random() * 3) | 0));
+        sh.q = [0, 0.05 + Math.random() * 0.07, 0.16 + Math.random() * 0.1, 0.3 + Math.random() * 0.25].slice(
+          0,
+          2 + ((Math.random() * 3) | 0),
+        );
         sh.a = 0.35 + Math.random() * 0.8;
         if (d < 9000) {
           const t = Math.min(9, d / 343);
-          Snd.play('boom', clamp(1500 / (d + 1800), 0.06, 0.55), 0.3 + Math.random() * 0.12, t, clamp(1500 - d * 0.12, 130, 1500));
+          Snd.play(
+            'boom',
+            clamp(1500 / (d + 1800), 0.06, 0.55),
+            0.3 + Math.random() * 0.12,
+            t,
+            clamp(1500 - d * 0.12, 130, 1500),
+          );
           Snd.play('rubble', clamp(1200 / (d + 2200), 0.05, 0.45), 0.34, t + 0.3, clamp(900 - d * 0.07, 110, 900));
         }
       }
       sh.f *= Math.exp(-dt * 9);
-      for (let i = sh.q.length - 1; i >= 0; i--) if ((sh.q[i] -= dt) <= 0) {
-        sh.q.splice(i, 1);
-        sh.f = sh.a * (0.6 + Math.random() * 0.5);
-      }
+      for (let i = sh.q.length - 1; i >= 0; i--)
+        if ((sh.q[i] -= dt) <= 0) {
+          sh.q.splice(i, 1);
+          sh.f = sh.a * (0.6 + Math.random() * 0.5);
+        }
     } else sh.f = 0;
     {
       const B = G.u.uBolt.value,
@@ -526,7 +608,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
         }
       }
       const f = Rn.fl * (Rn.k || 1),
-        q = (0.42 * f) / G.expo;
+        q = (0.2 * Math.min(1, f)) / G.expo;
       G.u.uAmb.value.copy(base.a).add(v1.set(0.78 * q, 0.88 * q, 1.12 * q));
       G.u.uSide.value.copy(base.s).add(v1.set(0.4 * q, 0.46 * q, 0.6 * q));
       bolt.visible = Rn.fl > 0.02;
@@ -541,6 +623,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
     if (umb && Str.folk) {
       umb.geometry.instanceCount = Str.folk.geometry.instanceCount;
     }
+    if (S.alive && dt > 0 && !Ar.in) hull(dt, k, c);
     /* wheels throw up what lies on the runway */ if (S.alive && S.gnd && S.V > 22) {
       const n = Math.min(7, S.V * dt * 1.1);
       for (let i = 0; i < n; i++) {
@@ -576,7 +659,9 @@ const Rn = { on: 0, fl: 0, a: 0 };
     }
     const U = gl.uniforms;
     U.tB.value = src.texture;
-    q0.copy(Pit.q || S.q).invert().multiply(Pit.cam.quaternion);
+    q0.copy(Pit.q || S.q)
+      .invert()
+      .multiply(Pit.cam.quaternion);
     const m = new THREE.Matrix4().makeRotationFromQuaternion(q0);
     U.uLr.value.setFromMatrix4(m);
     U.uVw.value.copy(U.uLr.value).transpose();
@@ -621,20 +706,6 @@ const Rn = { on: 0, fl: 0, a: 0 };
     U.uExI.value = G.expo;
     U.uFr.value = clamp((S.pos.y - 2500) / 4000, 0, 0.35);
     Fx.run(wn, G2);
-    const o = src;
-    src = G2;
-    G2 = o;
-    return src;
-  };
-  Rn.lens = (src, cam) => {
-    if (!Rn.on || !ln) return src;
-    swap(src);
-    const U = ln.uniforms;
-    U.tB.value = src.texture;
-    U.uAsp.value = cam.aspect;
-    U.uFlh.value = Rn.fl / G.expo;
-    U.uAm.value = 0.34 + 0.16 * Rn.on;
-    Fx.run(ln, G2);
     const o = src;
     src = G2;
     G2 = o;

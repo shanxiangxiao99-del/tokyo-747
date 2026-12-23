@@ -351,6 +351,7 @@ void main(){vec2 e=1./vec2(textureSize(tR,0));vec4 c=textureLod(tR,vUv,0.),m1=ve
  vec4 o=c;if(uKeep>0.){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,min(z,.99999));vec3 rd=normalize(w-ro);float t=rd.y>.0?clamp((1700.-ro.y)/max(rd.y,.03),400.,30000.):20000.;if(ro.y>B0&&ro.y<B1)t=1500.;float k=uKeep;
   for(int i=uZ;i<4;i++){if(uV[i].y<-900.)continue;vec2 q=sph(ro,rd,uV[i].xyz,uV[i].w*1.3);if(q.y>0.){t=max((q.x+q.y)*.5,10.);k=min(k,uVa[i].x<3.?.45:.78);}}
   if(uFl0.w>0.){vec3 a=(uFl0.xyz-ro)/rd,b=(uFl1.xyz-ro)/rd,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,0.)),t1=min(mx.x,min(mx.y,mx.z));if(t1>t0){t=mix(t0,t1,.45);k=min(k,uFl1.w);}}
+  if(z<1.){float ln=lz(z);k=min(k,mix(.12,1.,smoothstep(90.,420.,ln)));}
   vec4 p=uPV*vec4(ro+rd*t,1.);vec2 u=p.xy/p.w*.5+.5;if(p.w>0.&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.){vec4 h=textureLod(tH,u,0.);vec3 hc=h.rgb/(1.+h.rgb*.05);vec4 H=clamp(vec4(hc,h.a),m1-m2*1.4-.004,m1+m2*1.4+.004);H.rgb/=max(1.-H.rgb*.05,vec3(1e-3));o=mix(c,H,k);}}
  gl_FragColor=min(max(o,vec4(0.)),vec4(6e3,6e3,6e3,1.));}`,
       { ...F, tR: { value: null }, tH: { value: null }, uKeep: { value: 0 } },
@@ -437,8 +438,15 @@ void main(){float z=TZ(vUv).r;vec4 A=TA(vUv);vec3 ro=uCam,w=wpos(vUv,z);float D=
  vec2 ts=vec2(textureSize(tC,0)),g=vUv*ts-.5,f=fract(g);g=floor(g);vec4 k=vec4(0.);float ws=0.;float l0=sk?1e6:min(L,1e6);for(int i=uZ;i<4;i++){vec2 o=vec2(i&1,i>>1),u=(g+o+.5)/ts;float zi=TZ(u).r,li=zi>=FAR?1e6:lz(zi);float q=(o.x>.5?f.x:1.-f.x)*(o.y>.5?f.y:1.-f.y)+.02;q/=.015+min(abs(li-l0)/min(li,l0),4.);k+=TC(u)*q;ws+=q;}k/=ws;
  c=c*k.a+k.rgb;gl_FragColor=vec4(clamp(c,0.,6e3),sk||L>uNear?1.:0.);}`,
       F,
-      { g: !0, d: { STK: G.level > 1 ? 14 : G.level ? 9 : 5, SSR: G.level > 1 ? 40 : G.level ? 26 : 14, TRC: G.level > 1 ? 44 : G.level ? 28 : 10,
-        ...(G.enhanced ? { TK_ATMOSPHERE: 1 } : {}) } },
+      {
+        g: !0,
+        d: {
+          STK: G.level > 1 ? 14 : G.level ? 9 : 5,
+          SSR: G.level > 1 ? 40 : G.level ? 26 : 14,
+          TRC: G.level > 1 ? 44 : G.level ? 28 : 10,
+          ...(G.enhanced ? { TK_ATMOSPHERE: 1 } : {}),
+        },
+      },
     );
   /* ---------- bloom and grade ---------- */
   const dn = pass(
@@ -604,7 +612,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
   if(ty>3.5){float a=exp(-r*r*5.)-.0067;if(l<vS.w-6.)discard;gl_FragColor=vec4(vC.rgb*uFire*vC.a*max(a,0.),0.);return;}
   vec3 q=vec3(vQ*.32+vM.y*7.,vM.y*3.+vM.z*.22);float n=T3(q).r*.55+T3(q*2.7).g*.4+T3(q*6.1).g*.18;float d=smoothstep(0.,.45,(1.-r)*1.15+(n-.66)*1.45)*smoothstep(1.,.62,r+(T3(q*1.7+.4).g-.5)*.62);float a=vC.a*d*clamp((l-vS.w)/12.+.3,0.,1.)*hid;if(a<.003)discard;
   vec3 V=normalize(vP-uCam),rt=normalize(cross(V,vec3(0,1,0))),up=cross(rt,V),N=normalize(rt*vQ.x*.8+up*vQ.y*.8-V*sqrt(max(1.-r*r,0.))+vec3(0.,(n-.6)*1.1,0.));
-  float sv=sunVis(vP,vec3(0.));vec3 c=vC.rgb*(uSunC*sv*(.1+.19*max(dot(N,uSun)*.5+.5,0.)+.25*pow(max(dot(V,uSun),0.),6.)*(1.-a*.6))+(uAmb*(.13+.1*N.y)+uSide*.15)+dynL(vP,N)*.3);
+  float sv=sunVis(vP,vec3(0.));vec3 c=vC.rgb*(uSunC*sv*(.1+.19*max(dot(N,uSun)*.5+.5,0.)+.25*pow(max(dot(V,uSun),0.),6.)*(1.-a*.6))+(uAmb*(.13+.1*N.y)+uSide*.15)+dynL(vP,N)*.3+uNt*uNt*vec3(.021,.0155,.0105));
   if(ty>.5&&ty<1.5){float h=clamp((1.-vM.z*1.35)*(.25+.75*smoothstep(.42,.8,T3(q*3.3-.2).r*.6+n*.45))+(n-.6)*2.1-r*.45,0.,1.3);c+=mix(vec3(1.,.11,.01),vec3(1.,.62,.22),smoothstep(.3,1.,h))*pow(h,2.8)*uFire*1.8;}
   c*=mix(.5,1.35,smoothstep(.45,.9,n))*(.72+.4*smoothstep(-.8,.8,N.y));gl_FragColor=vec4(aerial(c,uCam,vP)*a,a);}`,
       { tr: !0, dw: !1, u: { tZ: F.tZ, tC: F.tC, uHid: (Fx.uHid = { value: 0 }), uNF: F.uNF, uFire: F.uFire } },
@@ -625,7 +633,8 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
   Fx.parts = [];
   /* type 0 smoke 1 fire 2 spark 4 glow; s size, gs growth, life, drag, buoy */
   Fx.emit = (o) => {
-    if (!o.type && !(o.c && o.c[0] > 0.7)) {
+    if (o.du) o = { ...o, a: o.a * (0.8 + 0.35 * G.smkI) };
+    else if (!o.type && !(o.c && o.c[0] > 0.7)) {
       const k = G.smk;
       if (k < 1) {
         if (Math.random() > k * 1.7 + 0.02) return;
@@ -662,6 +671,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
       q: Math.random(),
       g: !!o.bounce,
       st: o.streak || 0.03,
+      du: o.du,
     });
   };
   Fx.stepParts = (dt) => {
@@ -858,20 +868,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       wd = clamp((q - 9) / 38, 0, 1);
     r *= 1 - 0.5 * wd;
     f *= 1 - 0.3 * wd;
-    Fx.flame(
-      x,
-      y,
-      z,
-      a / n,
-      b / n,
-      0,
-      w / n,
-      r,
-      l * (1 + 1.5 * wd),
-      f,
-      sd,
-      (sp / r) * 0.052,
-    );
+    Fx.flame(x, y, z, a / n, b / n, 0, w / n, r, l * (1 + 1.5 * wd), f, sd, (sp / r) * 0.052);
   };
   const fillF = (cam) => {
     FL.length = 0;
@@ -1137,7 +1134,6 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       }
     }
     if (o.win) B = Rn.window(B, cam, o.win);
-    else if (!o.pit && o.lens) B = Rn.lens(B, cam);
     if (o.pit) {
       B = Rn.glass(B, cam);
       R.setRenderTarget(D);

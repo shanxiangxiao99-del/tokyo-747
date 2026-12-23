@@ -690,6 +690,7 @@
     look.x = look.y = 0;
     Bl.clear();
     Po.clear();
+    Ash.clear();
     Fl.stop();
     Bd.reset();
     Cars.reset();
@@ -781,6 +782,7 @@
     mode = 'menu';
     Bl.clear();
     Po.clear();
+    Ash.clear();
     Fl.stop();
     Bd.reset();
     Cars.reset();
@@ -1225,6 +1227,7 @@
     }
     Bl.clear();
     Po.clear();
+    Ash.clear();
     Fl.stop();
     Bd.reset();
     Cars.reset();
@@ -3926,6 +3929,7 @@
       Ld.step(dt, rdt);
       Bl.step(dt);
       Po.step(dt);
+      Ash.step(dt);
       const ph0 = performance.now();
       Fl.tick(dt);
       Bd.step(dt);

@@ -284,7 +284,7 @@ vDm=aDm;vDp=position;vDu=normal.y;
 {float dg=textureLod(tDm,aDm.xy,1.).g;transformed-=normal*dg*dg*.42;}
 #endif
 #endif`;
-  Dm.FH = `varying vec4 vDm;varying vec3 vDp;varying float vDu;uniform sampler2D tDm;float dRim=0.,dScf=0.,dHgt=0.;
+  Dm.FH = `varying vec4 vDm;varying vec3 vDp;varying float vDu;uniform sampler2D tDm;uniform float uWt,uTw,uVw;float dRim=0.,dScf=0.,dHgt=0.;
 float dmh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float dmn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(dmh(i),dmh(i+vec2(1,0)),f.x),mix(dmh(i+vec2(0,1)),dmh(i+vec2(1,1)),f.x),f.y);}
 vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);return normalize(abs(det)*N-sign(det)*(dFdx(h)*r1+dFdy(h)*r2));}
@@ -303,12 +303,16 @@ vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
  if(!gl_FrontFacing&&vDm.x>0.&&vDm.y<.499){/* from inside one looks out of the windows */float s=vDp.z+33.,y=vDp.y;vec2 w=vec2(9.);if(abs(y-.42)<.3&&s>4.7&&s<61.){float c=4.9+floor((s-4.9)/.508+.5)*.508;if(min(min(abs(c-8.6),abs(c-17.8)),min(min(abs(c-28.4),abs(c-41.8)),abs(c-57.2)))>.95)w=vec2(s-c,y-.42);}else if(abs(y-3.62)<.3&&s>8.2&&s<22.6){float c=8.4+floor((s-8.4)/.508+.5)*.508;if(abs(c-14.8)>.9)w=vec2(s-c,y-3.62);}vec2 q=abs(w)/vec2(.128,.188);if(pow(q.x,3.2)+pow(q.y,3.2)<1.)discard;}
  #endif
  if(!gl_FrontFacing&&vDm.x>0.){vec2 g=vDm.zw;float fr=smoothstep(.45,.49,abs(fract(g.x/.508)-.5)),st=smoothstep(.43,.49,abs(fract(g.y/.24)-.5));vec3 pr=mix(vec3(.12,.142,.072),vec3(.175,.2,.105),dmn(g*2.));diffuseColor.rgb=mix(pr,vec3(.06,.07,.038),max(fr,st*.7));}`;
-  Dm.N = `dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
+  Dm.N = `if(uWt>0.){/* water that the wind drives aft in threads, and drops that stand between them */float k=vDp.z,s=vDu>.5?vDp.x:atan(vDp.x,vDp.y)*3.3;float l=s*2.3,i=floor(l),f=fract(l)-.5+.22*sin(k*1.7+i*3.)+.12*sin(k*5.1+i);float r=fract(sin(i*91.7)*437.6),w=fract(k*.22-uTw*(.5+r)*uVw+r*9.),q=smoothstep(.0,.08,w)*smoothstep(1.,.25,w);float th=smoothstep(.13,.02,abs(f))*q*step(.35,r);vec2 g=vec2(s,k)*7.,c=floor(g);float b=fract(sin(dot(c,vec2(12.9,78.2))+floor(uTw*3.+dmn(c)*9.))*43758.5);float dr=smoothstep(.42,.1,length(fract(g)-.5))*step(.72,b);dHgt+=(th*.011+dr*.006)*uWt*smoothstep(90.,14.,length(vViewPosition));}
+dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
   /* the lining behind the skin: torn a little wider, with white insulation at the rim */
   Dm.FL = `if(vDm.x>0.){vec4 dm=texture2D(tDm,vDm.xy);if(dm.r+dm.a>.006){vec2 q=vDm.zw;float n1=dmn(q*4.7+9.),n2=dmn(q*17.),e=dm.r+((n1-.5)*.6+(n2-.5)*.3)*smoothstep(.03,.4,dm.r);if(dm.r>.1&&e>.56)discard;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.74,.62)*(.7+.5*n2),smoothstep(.22,.42,e)*step(.1,dm.r));diffuseColor.rgb*=1.-.9*clamp(dm.a*(.5+.8*n1),0.,1.);}}`;
   Dm.wire = (s, lin) => {
     s.uniforms.tDm = Dm.U.tDm;
+    s.uniforms.uWt = Dm.U.uWt;
+    s.uniforms.uTw = Dm.U.uTw;
+    s.uniforms.uVw = Dm.U.uVw;
     s.vertexShader = Dm.VH + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + Dm.V);
     if (lin) {
       s.uniforms.uLit = Dm.U.uLit;
@@ -321,7 +325,7 @@ vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + Dm.F)
         .replace(
           '#include <metalnessmap_fragment>',
-          '#include <metalnessmap_fragment>\n{float k=max(dRim,dScf);metalnessFactor=mix(metalnessFactor,.82,k);roughnessFactor=mix(roughnessFactor,.4,k);roughnessFactor=clamp(roughnessFactor+jxR,.05,1.);}',
+          '#include <metalnessmap_fragment>\n{float k=max(dRim,dScf);metalnessFactor=mix(metalnessFactor,.82,k);roughnessFactor=mix(roughnessFactor,.4,k);roughnessFactor=clamp(roughnessFactor+jxR,.05,1.);if(uWt>0.){/* a film of water */roughnessFactor=mix(roughnessFactor,.11,uWt*.8);}}',
         )
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + Dm.N)
         .replace(
@@ -341,6 +345,9 @@ vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     Dm.U.tDm.value = tex;
   };
   Dm.U.tDm = { value: null };
+  Dm.U.uWt = { value: 0 };
+  Dm.U.uTw = { value: 0 };
+  Dm.U.uVw = { value: 1 };
   Dm.U.uLit = { value: 0 };
   /* only the squares that changed go to the graphics card */
   Dm.flush = (R) => {
