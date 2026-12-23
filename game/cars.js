@@ -1150,10 +1150,13 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
         id: l.id,
       });
     });
-    for (const p of Rf.cars) {
+    /* the car parks of the mall: the nearest become real, the others stay where they stand (p.ml: one of them, p.tk: it is real now) */
+    const ML = typeof Ml !== 'undefined' ? Ml.round(x, z, Math.min(R, 120), Math.min(q0 > 1 ? 260 : 150, MAXD - Cars.D.length)) : [];
+    for (const p of [...ML, ...Rf.cars.filter((p) => !p.ml)]) {
       if (Math.hypot(p[0] - x, p[1] - z) > R || Cars.D.length >= MAXD) continue;
       let old = 0;
-      for (let i = 0; i < nc - 1; i++) {
+      if (p.ml) Ml.take(p);
+      else for (let i = 0; i < nc - 1; i++) {
         const o = Cars.C[i];
         if (Math.hypot(p[0] - o.x, p[1] - o.z) < o.R) old = 1;
       }
@@ -1686,6 +1689,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
   Cars.reset = () => {
     Cars.D.length = 0;
     Cars.C.length = 0;
+    if (typeof Ml !== 'undefined') Ml.free();
     nc = 0;
     Cars.k = 1;
     if (G.u.uCr) for (const v of CR()) v.set(0, 0, -1, 0);
@@ -1884,8 +1888,8 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
     if (typeof Ml !== 'undefined') Ml.sync();
     if (on)
       for (const p of Rf.cars) {
-        let old = 0;
-        for (let j = 0; j < nc; j++) {
+        let old = p.tk ? 1 : 0;
+        for (let j = 0; j < nc && !p.ml; j++) {
           const o = Cars.C[j];
           if (Math.hypot(p[0] - o.x, p[1] - o.z) < o.R) {
             old = 1;

@@ -1435,7 +1435,26 @@ const Ml = { S: [-3615, 3459, 0], U: 402, V: 288, cars: [] };
             [5, 10],
             [10, yv + 0.8],
           ])
-            wall('stone', 'entrance wall', x + s * 2.6, s > 0 ? Z(j) : Z(j + 1), x + s * 2.6, s > 0 ? Z(j + 1) : Z(j), y0, y1, 0.5, mul(SAND, 1.05), { k: 24 });
+            wall('stone', 'entrance wall', x + s * 2.6, s > 0 ? Z(j) : Z(j + 1), x + s * 2.6, s > 0 ? Z(j + 1) : Z(j), y0, y1, 0.5, mul(SAND, 1.05), {
+              k: 24,
+              d: (m, o) => {
+                /* tall lights between piers, a dark foot, a cornice */
+                const X = o[0] + s * 0.25,
+                  zz = Z(j + 1) - Z(j);
+                m.as(24).bx(X + s * 0.12, (y0 + y1) / 2, Z(j) + 0.6, 0.3, y1 - y0, 1.2, mul(SAND, 1.18));
+                for (const e of [0.34, 0.6, 0.86]) {
+                  if (y0 > 9) continue;
+                  const zc = Z(j) + zz * e,
+                    lo = y0 ? y0 : 1.3;
+                  m.as(K_GL).bx(X + s * 0.03, (lo + y1) / 2, zc, 0.05, y1 - lo, 1.5, [0.05, 0.07, 0.08]);
+                  m.as(3);
+                  for (const w of [-0.75, 0, 0.75]) m.bx(X + s * 0.07, (lo + y1) / 2, zc + w, 0.1, y1 - lo, 0.09, FRM);
+                  m.bx(X + s * 0.07, y1 - 0.06, zc, 0.1, 0.12, 1.5, FRM);
+                }
+                if (!y0) m.as(0).bx(X + s * 0.1, 0.5, (Z(j) + Z(j + 1)) / 2, 0.2, 1, zz, [0.33, 0.3, 0.27]);
+                if (y0 > 9) m.as(15).bx(X + s * 0.2, y1 - 0.2, (Z(j) + Z(j + 1)) / 2, 0.5, 0.4, zz, [0.84, 0.8, 0.7]).bx(X + s * 0.1, y0 + 0.2, (Z(j) + Z(j + 1)) / 2, 0.24, 0.3, zz, [0.84, 0.8, 0.7]);
+              },
+            });
         else for (const [y0, y1] of [[RF, yv + 0.4]]) wall('stone', 'entrance wall', x, Z(j), x, Z(j + 1), y0, y1, 0.4, SAND, { k: 24 });
         slab(s > 0 ? CW : -CW - 3, s > 0 ? CW + 3 : -CW, Z(j), Z(j + 1), yv, 0.4, [0.5, 0.49, 0.46], 'cornice', 0);
         who(s * 9, F1, Z(j) + 4, HP * (j % 2 ? 1 : -1), 2, 8);
@@ -1728,6 +1747,7 @@ void main(){vec2 p=vP.xz,q=vUv2;DUG(p)float px=max(length(fwidth(p))*.7,1e-3);gL
             if (h > mix(0.93, 0.42, ss(20, 230, d))) continue;
             const [X, Z] = W(x + (H2(i, m, r + 3) - 0.5) * 0.3, z + (H2(i, m, r + 5) - 0.5) * 0.5);
             C.push([X, Z, (r ? 0 : Math.PI) + (H2(i, m, u | 0) < 0.3 ? Math.PI : 0) - SA + (H2(i, m, 8) - 0.5) * 0.06, H2(i * 3 + r, m * 5 + (u | 0), 9), -1]);
+            C.at(-1).ml = C.length;
           }
   };
   /* near the camera the traffic code draws them, knows how they are crushed and thrown; from afar one light model */
@@ -1749,6 +1769,36 @@ void main(){vec2 p=vP.xz,q=vUv2;DUG(p)float px=max(length(fwidth(p))*.7,1e-3);gL
     Q.sort((a, b) => a[0] - b[0]);
     next.z = Q.length > NC ? Math.sqrt(Q[NC][0]) : NR;
     for (let i = 0; i < Math.min(NC, Q.length); i++) out.push(Q[i][1]);
+  };
+  /* a crash or a quake close by: some of them become cars that can be crushed and thrown (cars.js) and are no longer drawn here */
+  let parkA = null;
+  Ml.round = (x, z, R, n) => {
+    const [u, v] = L(x, z);
+    if (Math.abs(u) > Ml.U + R || Math.abs(v) > Ml.V + R || n < 1) return [];
+    const Q = [];
+    for (const c of Ml.cars) {
+      const d = (c[0] - x) ** 2 + (c[1] - z) ** 2;
+      if (!c.tk && d < R * R) Q.push([d, c]);
+    }
+    return Q.sort((a, b) => a[0] - b[0])
+      .slice(0, n)
+      .map((q) => q[1]);
+  };
+  Ml.take = (c) => {
+    c.tk = 1;
+    if (!parkA) return;
+    parkA.array[(c.ml - 1) * 4 + 3] = -1;
+    parkA.needsUpdate = !0;
+  };
+  Ml.free = () => {
+    let k = 0;
+    for (const c of Ml.cars)
+      if (c.tk) {
+        c.tk = 0;
+        if (parkA) parkA.array[(c.ml - 1) * 4 + 3] = c[3];
+        k = 1;
+      }
+    if (k && parkA) parkA.needsUpdate = !0;
   };
   const farCars = () => {
     const Q = [],
@@ -1816,7 +1866,7 @@ void main(){vec2 p=vP.xz,q=vUv2;DUG(p)float px=max(length(fwidth(p))*.7,1e-3);gL
     g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-    g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4));
+    g.setAttribute('iA', (parkA = new THREE.InstancedBufferAttribute(A, 4)));
     g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 3));
     g.instanceCount = n;
     g.boundingSphere = new THREE.Sphere(V3(SX, GY, SZ), Math.hypot(Ml.U, Ml.V));
@@ -1824,11 +1874,11 @@ void main(){vec2 p=vP.xz,q=vUv2;DUG(p)float px=max(length(fwidth(p))*.7,1e-3);gL
       g,
       G.mat(
         City.shaders.VCOM +
-          `attribute vec4 iA;attribute vec3 iB,color;uniform vec4 uMl,uCr[12];uniform vec3 uSun;varying vec3 vC;flat varying float vG;void main(){float c=cos(iA.z),s=sin(iA.z);vec3 p=position,n=normal;p.y*=.94+.3*step(.8,fract(iA.w*7.7));p.z*=.88+.2*fract(iA.w*3.3);vP=vec3(iA.x+c*p.x+s*p.z,4.+p.y,iA.y-s*p.x+c*p.z);vN=vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z);vC=color.x>1.5?vec3(.02):iB;vG=color.x<.5?1.:0.;if(color.x>2.5){vG=2.;vC=vec3(.15);vP.y=4.12;if(color.x>3.5)vP.xz-=uSun.xz*min(1./max(uSun.y,.12),4.)*1.1;}gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
- float d=distance(iA.xy,uCam.xz);if(uMl.z>0.&&distance(iA.xy,uMl.xy)<uMl.z&&length(vec2(d,uCam.y-4.))<418.||d>5200.)gl_Position=vec4(2.,2.,2.,1.);for(int i=0;i<12;i++)if(uCr[i].z>0.&&distance(iA.xy,uCr[i].xy)<uCr[i].z)gl_Position=vec4(2.,2.,2.,1.);}`,
+          `attribute vec4 iA;attribute vec3 iB,color;uniform vec4 uMl;uniform vec3 uSun;varying vec3 vC;flat varying float vG;void main(){float c=cos(iA.z),s=sin(iA.z);vec3 p=position,n=normal;p.y*=.94+.3*step(.8,fract(iA.w*7.7));p.z*=.88+.2*fract(iA.w*3.3);vP=vec3(iA.x+c*p.x+s*p.z,4.+p.y,iA.y-s*p.x+c*p.z);vN=vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z);vC=color.x>1.5?vec3(.02):iB;vG=color.x<.5?1.:0.;if(color.x>2.5){vG=2.;vC=vec3(.15);vP.y=4.12;if(color.x>3.5)vP.xz-=uSun.xz*min(1./max(uSun.y,.12),4.)*1.1;}gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
+ float d=distance(iA.xy,uCam.xz);if(uMl.z>0.&&distance(iA.xy,uMl.xy)<uMl.z&&length(vec2(d,uCam.y-4.))<418.||d>5200.)gl_Position=vec4(2.,2.,2.,1.);if(iA.w<0.)gl_Position=vec4(2.,2.,2.,1.);}`,
         City.shaders.VCOM +
           `varying vec3 vC;flat varying float vG;void main(){if(vG>1.5){gl_FragColor=vec4(aerial(litv(vC*.75,vP,vec3(0.,1.,0.),.55,0.),uCam,vP),1.);return;}vec3 n=normalize(vN),V=normalize(vP-uCam),a=mix(vC,vec3(.02,.025,.03),vG);float sv=sunVis(vP,n);a*=1.-.9*burnt(vP);vec3 c=litv(a,vP,n,mix(.6,1.,smoothstep(4.,4.8,vP.y)),sv),R=reflect(V,n);float F=(.05+.6*pow(1.-max(dot(-V,n),0.),4.))*(1.+vG);c+=skyL(vec3(R.x,max(R.y,.02),R.z))*F*.6+uSunC*sv*pow(max(dot(R,uSun),0.),90.)*.9;c+=a*vec3(1.,.84,.62)*uNt*uNt*.28;gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
-        { po: -5, u: { uMl, uCr: G.u.uCr } },
+        { po: -5, u: { uMl } },
       ),
     );
     City.group.add(m);
