@@ -19,6 +19,7 @@ const Bl = { fires: [] };
     G.u.uLc.value.forEach((l) => l.set(0, 0, 0));
     G.u.uImp.value.forEach((l) => l.set(0, -9999, 0, 1));
     ii = 0;
+    Gs.clear();
     G.u.uImpN.value = 0;
     Fx.parts.length = 0;
     Bl.fires.length = 0;
@@ -32,8 +33,10 @@ const Bl = { fires: [] };
   Bl.L = [];
   Bl.V = [];
   Bl.mark = (p, r) => {
-    const q = G.u.uImp.value[ii++ % 10];
+    const q = G.u.uImp.value[ii % 10];
+    G.u.uImT.value[ii++ % 10] = G.t;
     q.set(p.x, p.y, p.z, r);
+    Gs.shock(p, r * 3.4);
     G.u.uImpN.value = Math.min(10, ii);
   };
   Bl.boom = (p, s, o = {}) => {

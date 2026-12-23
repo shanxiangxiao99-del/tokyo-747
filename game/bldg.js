@@ -70,7 +70,7 @@ const Bd = { L: [], busy: 0, fires: [] };
   const vs =
     VCOM +
     `
-attribute vec4 iA,iB,iC,iD,iP,iQ;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;varying vec3 vH;varying vec3 vB;flat varying vec3 vE;flat varying vec4 vJ;flat varying float vCut;flat varying float vTy;
+attribute vec4 iA,iB,iC,iD,iP,iQ;attribute float iT;flat varying float vTm;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;varying vec3 vH;varying vec3 vB;flat varying vec3 vE;flat varying vec4 vJ;flat varying float vCut;flat varying float vTy;
 vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=iC.xyz+z*position,hj=h0;float sd=floor(iB.z*977.);bool slab=ty>1.5&&ty<3.5,wal=ty>3.5&&ty<4.5,thin=ty>4.5;bool fx=z.x<z.z;
  /* shared corners get the same offset, so neighbours fit until they are pulled apart */
@@ -84,7 +84,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
 #endif
  vec3 n=normal,ctr=iC.xyz+z*.5,l=hj-ctr;vB=position;
  bool ext=n.x>.5?h0.x>iA.z*.5-.02:n.x<-.5?h0.x<-iA.z*.5+.02:n.z>.5?h0.z>iA.w*.5-.02:n.z<-.5?h0.z<-iA.w*.5+.02:n.y>.5?h0.y>iB.x-.02:false;if(ty>1.5&&ty<2.5||thin)ext=false;if(ty>2.5&&ty<3.5&&n.y<.5)ext=false;
- vTy=ty;vF=n.x>.5?2.:n.x<-.5?3.:n.z>.5?0.:n.z<-.5?1.:4.;
+ vTm=iT;vTy=ty;vF=n.x>.5?2.:n.x<-.5?3.:n.z>.5?0.:n.z<-.5?1.:4.;
  /* 0 outside, 1 painted rooms, 2 inside of a wall panel, 3 raw edge, 4 floor, 5 ceiling, 6 plaster */
  vCut=ext?0.:ty<1.5?1.:slab?(n.y>.5?4.:n.y<-.5?5.:3.):wal?((fx?abs(n.x):abs(n.z))>.5?2.:3.):6.;
  if(wal){vF=fx?(iC.x+z.x*.5>0.?2.:3.):(iC.z+z.z*.5>0.?0.:1.);}
@@ -128,14 +128,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   if(vJ.y>.5||vJ.x>.3&&vJ.x<1.5){float e=min(vF>3.5?min(bz.x,bz.z):vF>1.5?min(bz.y,bz.z):min(bz.x,bz.y),.5),j=fb(vH.xy*1.9+vH.z*1.7);if(e<.055*j*2.){n=normalize(mix(n,normalize(vec3(vn(vP.xz*4.),vn(vP.xy*4.),vn(vP.zy*4.))-.5),.35));}}
 `;
   /* wall panels: shattered panes are real openings, and the inside shows plaster and daylight */
-  const PCE = `float bk=0.;
-#ifdef PIECE
-   bk=vJ.x;
-#endif
-`;
   const INW = `
 #ifdef PIECE
-  if(vTy>3.5&&vTy<4.5){if(vJ.x>1.5){float w2=st>3.5&&st<5.5?step(abs(fract(q.x)-.5),.47)*step(abs(fract(q.y)-.52),.41)*inb:w;if(w2>.5)discard;}else if(w>.5&&h1(c+sd+61.)<vJ.x*1.15){vec3 q=shat(fm,hf,h1(c+sd+71.)*97.,clamp(vJ.x*.95,.1,1.),max(pxy.x,pxy.y));if(q.x>.5)discard;gc+=(uSide*1.3+uAmb*.35)/PI*vec3(.8,1.,.95)*(q.y*.16+q.z*.3)*(1.-soot);}
+  if(vTy>3.5&&vTy<4.5){if(vJ.x>1.5){float w2=st>3.5&&st<5.5?step(abs(fract(q.x)-.5),.47)*step(abs(fract(q.y)-.52),.41)*inb:w;if(w2>.5)discard;}else if(w>.5&&pg.x>.5)discard;
    if(vCut>1.5&&vCut<2.5){a=vec3(.56,.55,.51)*(.85+.2*fb(vec2(u,v)));aom=.6;em*=0.;gc=mix(skyL(normalize(vec3(V.x,abs(V.y)+.05,V.z)))*.7,vec3(.04),.25);}}
 #endif
 `;
@@ -144,13 +139,12 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       .replace('#include_piece', PC)
       .replace(
         'varying vec3 vH;varying vec3 vQ;flat varying vec4 vJ;flat varying float vCut;',
-        'varying vec3 vH;varying vec3 vB;flat varying vec3 vE;flat varying vec4 vJ;flat varying float vCut;flat varying float vTy;',
+        'varying vec3 vH;varying vec3 vB;flat varying vec3 vE;flat varying vec4 vJ;flat varying float vCut;flat varying float vTy;flat varying float vTm;',
       )
-      .replace('float bk=0.;for(int i=uZ', PCE + 'for(int i=uZ')
       .replace('  /* neon districts */', INW + '  /* neon districts */')
       .replace(
-        'gc=env*F+inn*(1.-F)+mix(vec3(1.,.66,.36),vec3(1.,.88,.7),h1(c+sd+5.))*li;gc*=1.-soot;}',
-        'gc=env*F+inn*(1.-F)+mix(vec3(1.,.66,.36),vec3(1.,.88,.7),h1(c+sd+5.))*li;gc*=1.-soot;}\n' + INW,
+        'sv,max(dot(R,uSun),0.));gc*=1.-soot;}',
+        'sv,max(dot(R,uSun),0.));gc*=1.-soot;}\n' + INW,
       );
     const b = new THREE.BoxGeometry(1, 1, 1),
       p = b.attributes.position;
@@ -158,12 +152,14 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.at = {};
     for (const k of ['iA', 'iB', 'iC', 'iD', 'iP', 'iQ'])
       Bd.at[k] = new THREE.InstancedBufferAttribute(new Float32Array(MAXP * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    Bd.tm = new THREE.InstancedBufferAttribute(new Float32Array(MAXP).fill(-1e4), 1).setUsage(THREE.DynamicDrawUsage);
     const mk = (house) => {
       const g = new THREE.InstancedBufferGeometry();
       g.setAttribute('position', b.attributes.position);
       g.setAttribute('normal', b.attributes.normal);
       g.setIndex(b.index);
       for (const k in Bd.at) g.setAttribute(k, Bd.at[k]);
+      g.setAttribute('iT', Bd.tm);
       g.instanceCount = 0;
       const m = new THREE.Mesh(
         g,
@@ -203,6 +199,11 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     A[o + 1] = b;
     A[o + 2] = c;
     A[o + 3] = d;
+  };
+  /* its windows give now */
+  const crack = (n, t = G.t) => {
+    Bd.tm.array[n] = t;
+    Bd.tF = 1;
   };
   const FR = new Int32Array(MAXP),
     RQ = new Int32Array(MAXP * 4);
@@ -245,6 +246,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       yy = B.y0 + y + sy / 2,
       o = n * 3;
     put('iP', n, x, yy, z, ty === 0 ? 0 : B.brk);
+    crack(n);
     put('iQ', n, 0, 0, 0, 1);
     X[o] = x;
     X[o + 1] = yy;
@@ -842,7 +844,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     W[o] = rn() * 4 * k;
     W[o + 1] = rn() * 3 * k;
     W[o + 2] = rn() * 4 * k;
-    if (TY[n] === 4) Bd.at.iP.array[n * 4 + 3] = 0.8;
+    if (TY[n] === 4 && Bd.at.iP.array[n * 4 + 3] < 0.8) {
+      Bd.at.iP.array[n * 4 + 3] = 0.8;
+      crack(n);
+    }
     Bd.dirty = 1;
   };
   const RTC = ['#3a4046', '#2f4a6a', '#7a3a26', '#4a4a48', '#58616a', '#8a4a30'].map(COL),
@@ -1033,6 +1038,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           const ty = TY[n] === 0 ? 1 : TY[n];
           put('iD', m, h[0] * 2, h[1] * 2, h[2] * 2, ty + 0.001 + (D[o + 3] % 1));
           put('iP', m, 0, 0, 0, A.iP.array[o + 3]);
+          crack(m, Bd.tm.array[n]);
           const i = m * 3;
           H[i] = h[0];
           H[i + 1] = h[1];
@@ -1314,6 +1320,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             k = clamp(1.35 - d / (w.r * 2.1), 0, 1);
           if (P[n * 4 + 3] < k) {
             P[n * 4 + 3] = k * (0.55 + 0.45 * Math.random());
+            crack(n, G.t + Math.max(0, d - w.r) * 0.0072);
             Bd.fresh = 1;
             if ((i === 0 || l === 0 || i === B.nx - 1 || l === B.nz - 1) && q++ < 46) {
               const x = X[n * 3] - w.p.x,
@@ -1942,6 +1949,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         const n = F.L[(Math.random() * F.L.length) | 0];
         if (ST[n] === 4 && X[n * 3 + 1] < F.fy + 9) {
           const P = Bd.at.iP.array;
+          if (P[n * 4 + 3] < 0.5) crack(n);
           P[n * 4 + 3] = Math.max(P[n * 4 + 3], 0.5 + 0.5 * Math.random());
           Bd.fresh = 1;
         }
@@ -2589,6 +2597,12 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       }
       for (const m of Bd.m) m.geometry.instanceCount = used;
       Bd.fin = 1;
+    }
+    if (Bd.tF) {
+      Bd.tF = 0;
+      Bd.tm._updateRange.offset = 0;
+      Bd.tm._updateRange.count = used;
+      Bd.tm.needsUpdate = !0;
     }
     let up2 = act.length || Bd.fin;
     for (const B of Bd.L) for (const F of B.falls) if (!F.done) up2 = 1;
