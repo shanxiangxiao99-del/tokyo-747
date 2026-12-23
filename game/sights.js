@@ -13,6 +13,98 @@ const Vs = {};
     opera: [1530, 2738, Math.PI, 4, 118],
     clock: [1478, -5190, 0.32, 4, 40],
     arch: [-1215, -4850, 0.1, 4, 62],
+    twins: [-130, -2790, 0.5, 4, 104],
+    wheel: [3420, 2150, 0.6, 4, 44],
+  };
+  /* two round glass towers at the water's edge, joined by a bridge in the sky */
+  Vs.before = () => {
+    const [X, Z, A] = Vs.P0.twins,
+      c = Math.cos(A),
+      s = Math.sin(A);
+    for (const e of [-1, 1]) {
+      const x = X + c * 40 * e,
+        z = Z + s * 40 * e,
+        k = 4,
+        t = Math.PI / 2 / k,
+        poly = (r, h, y, st, sd = 0.632 + e * 0.001) => {
+          for (let i = 0; i < k; i++) City.add(x, z, 2 * r * Math.sin(t), 2 * r * Math.cos(t), h, A + (i * Math.PI) / k, sd, st, GY + y);
+        };
+      let y = 0;
+      for (const [r, h] of [
+        [26, 196.8],
+        [24.6, 61.5],
+        [22, 45.1],
+        [18.6, 32.8],
+        [15, 24.6],
+        [11, 16.4],
+        [7, 12.3],
+      ]) {
+        poly(r, h, y, 4);
+        y += h;
+      }
+      City.add(x, z, 5, 5, 9, A, 0.4, 7, GY + y);
+      City.add(x, z, 2.4, 2.4, 24, A, 0.4, 7, GY + y + 9);
+      City.add(x, z, 1, 1, 18, A, 0.4, 7, GY + y + 33);
+      /* the round annex behind */
+      const ax = x - s * 34 + c * 6 * e,
+        az = z + c * 34 + s * 6 * e;
+      for (let i = 0; i < 3; i++) City.add(ax, az, 24 * Math.sin(Math.PI / 6), 24 * Math.cos(Math.PI / 6), 176.3, A + (i * Math.PI) / 3, 0.632, 4);
+    }
+    City.add(X, Z, 34, 7, 8.2, A, 0.21, 4, GY + 168.1);
+    /* halls at their foot */
+    City.add(X, Z - 0, 150, 62, 20.5, A, 0.58, 4);
+    City.add(X + s * 48, Z - c * 48, 110, 30, 12.3, A, 0.58, 3);
+  };
+  /* what is made of steel: struts under the sky bridge, a big wheel by the bay */
+  Vs.steel = () => {
+    const S = City.Solid,
+      LT = Pl.LT,
+      o = new S().grp('twb'),
+      [X, Z, A] = Vs.P0.twins,
+      f = (u, y, v = 0) => V3(X + Math.cos(A) * u - Math.sin(A) * v, GY + y, Z + Math.sin(A) * u + Math.cos(A) * v);
+    for (const v of [-2.4, 2.4])
+      for (const e of [-1, 1]) {
+        o.beam(f(e * 15.4, 131, v * 0.4), f(e * 1.2, 168, v), 0.9, '#b9bec2');
+        LT(...f(e * 40, 398, 0).toArray(), '#ff2a14', 6, 2, 1, 0.3 + e * 0.1);
+      }
+    /* the wheel: two rims, spokes, thirty-six cabins, legs on both sides */
+    o.grp('whl');
+    const [wx, wz, wa] = Vs.P0.wheel,
+      R = 58,
+      H = 66,
+      n = 36,
+      w = (a, r, v) => V3(wx + Math.cos(wa) * Math.cos(a) * r - Math.sin(wa) * v, GY + H + Math.sin(a) * r, wz + Math.sin(wa) * Math.cos(a) * r + Math.cos(wa) * v),
+      W = '#e9ecee';
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU,
+        b = ((i + 1) / n) * TAU,
+        m = (a + b) / 2,
+        cl = ['#d2382f', '#e98a1f', '#f0c92c', '#3fa650', '#2a7fc4', '#7b4fb0'][i % 6];
+      for (const v of [-2.6, 2.6]) {
+        o.beam(w(a, R, v), w(b, R, v), 0.55, W);
+        o.beam(w(a, R - 5, v), w(b, R - 5, v), 0.42, W);
+        o.beam(w(a, R, v), w(b, R - 5, v), 0.22, W);
+        o.beam(w(a, 2.6, v * 1.6), w(a, R - 5, v), i % 3 ? 0.17 : 0.4, W);
+      }
+      o.beam(w(a, R, -2.6), w(a, R, 2.6), 0.32, W);
+      const p = w(a, R + 2.4, 0);
+      o.box(p.x, p.y, p.z, 2.3, 2.5, 2.3, wa, cl);
+      o.box(p.x, p.y + 0.2, p.z, 2.4, 1.2, 2.4, wa, '#26343c');
+      o.beam(w(a, R, 0), w(a, R + 1.3, 0), 0.2, W);
+      const q = w(m, R - 2.4, 0);
+      LT(q.x, q.y, q.z, cl, 7, 1.5);
+      const u = w(a, R * 0.5, 0);
+      if (i % 2) LT(u.x, u.y, u.z, '#cfe6ff', 3, 1.1);
+    }
+    o.beam(w(0, 0, -9), w(0, 0, 9), 3.4, '#c4c9cc');
+    for (const v of [-1, 1])
+      for (const e of [-1, 1]) {
+        const g = w(0, 0, v * 8.4),
+          b = V3(wx + Math.cos(wa) * e * 25 - Math.sin(wa) * v * 15, GY - 0.5, wz + Math.sin(wa) * e * 25 + Math.cos(wa) * v * 15);
+        o.beam(b, g, 2.1, W);
+      }
+    St.reg(o.build('#ffffff', 0, 0.06), (g) => (g === 'whl' ? { towers: [{}] } : {}));
+
   };
   Vs.clear = (x, z, m = 0) => {
     for (const k in Vs.P0) {

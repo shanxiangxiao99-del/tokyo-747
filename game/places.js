@@ -38,6 +38,7 @@ const Pl = { trains: [], lights: [], ships: [] };
   const cb = (...a) => City.add(...a);
   Pl.before = () => {
     /* buildings made of the same facade shader */
+    Vs.before();
     cb(...Pl.TOWER, 46, 46, 19, 0.35, 0.37, 3);
     cb(...Pl.TOWER, 30, 30, 24, 0.35, 0.37, 3);
     const oct = (x, z, w, h, sd, st, y = GY) => {
@@ -507,6 +508,7 @@ const Pl = { trains: [], lights: [], ships: [] };
       St.reg(pl.build(), (g) => ({ kind: 'pier', W: PW[g].W }));
     }
     Vs.gate();
+    Vs.steel();
     Vs.island();
     /* river bridges */
     {
