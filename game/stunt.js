@@ -58,6 +58,7 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0, race:
     Sk.sum += p * Sk.mul;
     Sk.t = 6;
     Sk.n++;
+    Sk.last = k;
     Sk.bst = Math.min(1, Sk.bst + 0.16 + p * 0.0004);
     lab.textContent = TX[k][zh() ? 0 : 1] + (x ? ' ' + x : '') + '  +' + p;
     lab.style.animation = 'none';
@@ -167,6 +168,7 @@ const Sk = { bo: 0, bst: 0.6, n: 0, mul: 1, sum: 0, t: 0, tot: 0, best: 0, race:
           } else und = 0;
         }
         if (near && (near.t += 0.06) > 0.3) {
+          Sk.m = near.m;
           give(
             near.b ? 'gap' : 'near',
             (near.b ? 260 : 90) + ((30 - near.m) * 8 * V) / 120,

@@ -26,6 +26,7 @@
 | 楼怎么碎、怎么倒 | `bldg.js` |
 | 747 外形 / 驾驶舱 | `jet.js` / `pit.js` |
 | 声音 | `snd.js` |
+| 塔台说的话和字幕 | `atc.js` |
 
 ## 让 AI 一起改
 
@@ -41,4 +42,4 @@
 
 ## 素材
 
-声音：FilmCow 音效库；ESC-50 数据集（freesound.org 录音，CC BY-NC，**不能商用**）。3D 库：three.js 0.159（MIT）。
+声音：FilmCow 音效库；ESC-50 数据集（freesound.org 录音，CC BY-NC，**不能商用**）。塔台和驾驶舱语音：用 Kokoro 82M（Apache 2.0）合成。3D 库：three.js 0.159（MIT）。
