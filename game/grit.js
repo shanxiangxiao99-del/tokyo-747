@@ -5,21 +5,16 @@ const Gt = { n: 0 };
 {
   const N = G.level > 1 ? 64000 : G.level ? 28000 : 7000,
     FR = G.level > 1 ? 5200 : G.level ? 2600 : 700 /* thrown per picture at most */,
-    A = new Float32Array(N * 4),
-    B = new Float32Array(N * 4),
-    C = new Float32Array(N * 4),
-    D = new Float32Array(N * 4),
+    /* glass has a store of its own: it is seen through, so it is drawn last */
+    NG = G.level > 1 ? 72000 : G.level ? 26000 : 6000,
+    pool = (n) => ({ n, a: [0, 1, 2, 3].map(() => new Float32Array(n * 4)), at: [], g: null, w: 0, top: 0, from: -1, cnt: 0, bud: FR }),
+    PS = pool(N),
+    PG = pool(NG),
     rn = () => Math.random() - 0.5;
-  let g,
-    at = [],
-    w = 0,
-    top = 0,
-    bud = FR,
-    from = -1,
-    cnt = 0;
   /* number, terminal speed, size, how far apart the sizes are */
   const K = {
-    glass: [0, 17, 0.05, 2.2],
+    glass: [0, 15, 0.02, 4.6],
+    dice: [0.4, 19, 0.007, 1.2],
     stone: [1, 31, 0.055, 3],
     skin: [2, 15, 0.075, 2.6],
     fluff: [3, 3.6, 0.07, 2],
@@ -28,26 +23,12 @@ const Gt = { n: 0 };
     leaf: [6, 3.2, 0.06, 1.4],
     brick: [7, 30, 0.06, 2.6],
   };
-  Gt.init = () => {
-    g = new THREE.InstancedBufferGeometry();
-    g.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute([1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1], 3),
-    );
-    g.setIndex([0, 2, 4, 4, 2, 1, 1, 2, 5, 5, 2, 0, 4, 3, 0, 1, 3, 4, 5, 3, 1, 0, 3, 5]);
-    at = [A, B, C, D].map((a, i) => {
-      const b = new THREE.InstancedBufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage);
-      g.setAttribute('a' + 'ABCD'[i], b);
-      return b;
-    });
-    g.instanceCount = 0;
-    const m = (Gt.m = new THREE.Mesh(
-      g,
-      G.mat(
-        `attribute vec4 aA,aB,aC,aD;uniform float uGp;varying vec3 vP,vN;varying vec2 vK;
+  /* the whole flight of a speck, worked out from how it was thrown */
+  const HEAD = `attribute vec4 aA,aB,aC,aD;uniform float uGp;
 mat3 rot(vec3 a,float t){float c=cos(t),s=sin(t),k=1.-c;return mat3(k*a.x*a.x+c,k*a.x*a.y+s*a.z,k*a.x*a.z-s*a.y,k*a.x*a.y-s*a.z,k*a.y*a.y+c,k*a.y*a.z+s*a.x,k*a.x*a.z+s*a.y,k*a.y*a.z-s*a.x,k*a.z*a.z+c);}
-void main(){
- float sd=aD.w,t=uT-aA.w,tI=aC.z,k=9.81/aC.y,kd=aC.x;vK=vec2(kd,h1(vec2(sd*7.3,2.)));
+`,
+    FLY = `
+ float sd=aD.w,t=uT-aA.w,tI=aC.z,k=9.81/aC.y,kd=aC.x;
  if(t<0.||(aC.w<0.&&t>tI)){gl_Position=vec4(2.,2.,2.,1.);return;}
  float tt=min(t,tI);vec3 vT=vec3(-1.7,-aC.y,-1.1),p=aA.xyz+vT*tt+(aB.xyz-vT)*(1.-exp(-k*tt))/k;
  /* light things sway on their way down */
@@ -56,17 +37,38 @@ void main(){
  if(u>0.){float h=aD.z,b=h/4.905;p.xz+=aD.xy*(1.-exp(-6.*u));p.y=aC.w+(u<b?u*(h-4.905*u):0.);ld=smoothstep(0.,.22,u-b*.6);}
  float s=aB.w,D=distance(p,uCam),q=s*uGp/D;
  if(q<.6){if(h1(vec2(sd,9.))>max(q*1.7,.05)){gl_Position=vec4(2.,2.,2.,1.);return;}s*=min(.6/q,5.);}
+ `;
+  Gt.init = () => {
+    Gt.u = { value: 800 };
+    const g = (PS.g = new THREE.InstancedBufferGeometry());
+    g.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1], 3),
+    );
+    g.setIndex([0, 2, 4, 4, 2, 1, 1, 2, 5, 5, 2, 0, 4, 3, 0, 1, 3, 4, 5, 3, 1, 0, 3, 5]);
+    const feed = (P) => {
+      P.at = P.a.map((a, i) => {
+        const b = new THREE.InstancedBufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage);
+        P.g.setAttribute('a' + 'ABCD'[i], b);
+        return b;
+      });
+      P.g.instanceCount = 0;
+    };
+    feed(PS);
+    const m = (Gt.m = new THREE.Mesh(
+      g,
+      G.mat(
+        `${HEAD}varying vec3 vP,vN;varying vec2 vK;
+void main(){${FLY}vK=vec2(kd,h1(vec2(sd*7.3,2.)));
  vec3 v=position*(.5+.95*h1(vec2(sd*3.1,float(gl_VertexID)))),n;
- bool fl=kd<.5||(kd>1.5&&kd<3.5)||kd>5.5&&kd<6.5;
- if(fl){v.y*=kd<.5?.05:.04;if(kd>1.)v.y+=(v.x*v.x*(h1(vec2(sd,4.))-.4)+v.z*v.z*(h1(vec2(sd,5.))-.5))*.8;n=vec3(0.,1.,0.);}
+ bool fl=(kd>1.5&&kd<3.5)||kd>5.5&&kd<6.5;
+ if(fl){v.y*=.04;v.y+=(v.x*v.x*(h1(vec2(sd,4.))-.4)+v.z*v.z*(h1(vec2(sd,5.))-.5))*.8;n=vec3(0.,1.,0.);}
  else{if(kd>4.5&&kd<5.5)v*=vec3(2.6,.35,.4);else if(kd>3.5&&kd<4.5)v*=vec3(1.7,.5,.6);else v.y*=.72;n=normalize(position+1e-3);}
  vec3 ax=normalize(vec3(h1(vec2(sd,1.)),h1(vec2(sd,2.)),h1(vec2(sd,3.)))-.5+1e-3);
  mat3 M=rot(ax,sd*40.+tt*(5.+22.*h1(vec2(sd,6.)))),L=rot(vec3(0.,1.,0.),sd*40.);
  v=mix(M*v,L*v,ld);vN=mix(M*n,L*n,ld);vP=p+v*s;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
         `varying vec3 vP,vN;varying vec2 vK;
 void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float k=vK.x,r=vK.y;vec3 a,R=reflect(V,n);float sp=0.,pw=30.;
- if(k<.5){float F=.05+.95*pow(1.-max(dot(-V,n),0.),5.);float sv=sunVis(vP,vec3(0.));vec3 c=skyL(vec3(R.x,max(R.y,.02),R.z))*(F+.22)+litv(vec3(.2,.29,.28),vP,n,1.,sv)*.5;
-  c+=uSunC*sv*pow(max(dot(R,uSun),0.),70.)*3.2;gl_FragColor=vec4(aerial(c,uCam,vP),1.);return;}
  if(k<1.5)a=mix(vec3(.3,.285,.26),vec3(.6,.57,.52),r);
  else if(k<2.5){a=r<.42?vec3(.74,.75,.75):r<.74?vec3(.46,.48,.5):r<.92?vec3(.25,.29,.13):vec3(.09);sp=r<.42?.12:.55;}
  else if(k<3.5)a=mix(vec3(.62,.56,.4),vec3(.82,.8,.74),r);
@@ -76,21 +78,47 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
  else a=mix(vec3(.3,.12,.08),vec3(.45,.25,.17),r);
  float sv=sunVis(vP,n);vec3 c=litv(a,vP,n,1.,sv);if(sp>0.)c+=uSunC*sv*pow(max(dot(R,uSun),0.),pw)*sp+skyL(vec3(R.x,max(R.y,.02),R.z))*sp*.35;
  gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
-        { side: THREE.DoubleSide, u: { uGp: (Gt.u = { value: 800 }) } },
+        { side: THREE.DoubleSide, u: { uGp: Gt.u } },
       ),
     ));
     m.frustumCulled = !1;
     m.renderOrder = 3;
     G.scene.add(m);
+    {
+      const [P, I] = Gs.verts(),
+        q = (PG.g = new THREE.InstancedBufferGeometry());
+      q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      q.setIndex(I);
+      feed(PG);
+      const o = (Gt.mg = new THREE.Mesh(
+        q,
+        Gs.mat(
+          `${HEAD}varying vec3 vP,vN;varying vec4 vK;${Gs.vert}
+void main(){${FLY}
+ float dc=step(.2,kd),s1=sd*97.+3.;vec3 v,n;shard(position,s1,s,dc,v,n);
+ vec3 ax=normalize(vec3(h1(vec2(sd,1.)),h1(vec2(sd,2.)),h1(vec2(sd,3.)))-.5+1e-3);
+ mat3 M=rot(ax,sd*40.+tt*(4.+16.*h1(vec2(sd,6.)))),L=rot(vec3(0.,1.,0.),sd*40.);
+ /* some lean on others where they lie */vec3 tl=vec3(h1(vec2(sd,8.))-.5,0.,h1(vec2(sd,9.))-.5)*.5;
+ vN=normalize(mix(M*n,L*n+tl*n.y,ld));vP=p+mix(M*v,L*v,ld);vK=vec4(step(0.,position.z),h1(vec2(sd,7.)),smoothstep(.035,.012,aB.w),dc);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+        ),
+      ));
+      o.frustumCulled = !1;
+      o.renderOrder = 8;
+      G.scene.add(o);
+    }
   };
   /* k what it is, p from where, v speed carried along, n how many, sp how hard it is flung, o: r how wide the place is, s size, up lift */
   Gt.burst = (k, p, v, n, sp, o = {}) => {
-    const q = K[k];
-    if (!g || !q) return;
+    const q = K[k],
+      gl = k === 'glass' || k === 'dice',
+      P = gl ? PG : PS;
+    if (!P.g || !q) return;
     n = Math.round(n * (G.level > 1 ? 1 : G.level ? 0.55 : 0.2));
-    if (n > bud) n = Math.max(bud, Math.min(n, 12));
+    if (n > P.bud) n = Math.max(P.bud, Math.min(n, 12));
     if (n < 1) return;
-    bud -= n;
+    P.bud -= n;
+    const [A, B, C, D] = P.a,
+      N = P.n;
     const r = o.r || 2.5,
       vt0 = q[1],
       wet = (o.y ?? 1) && City.cls(p.x + v.x * 0.6, p.z + v.z * 0.6) === 0,
@@ -99,9 +127,9 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
       uy = o.n ? o.n.y : 0,
       uz = o.n ? o.n.z : 0,
       T = G.t;
-    if (from < 0) from = w;
+    if (P.from < 0) P.from = P.w;
     for (let i = 0; i < n; i++) {
-      const j = w * 4,
+      const j = P.w * 4,
         x = p.x + rn() * r,
         y = Math.max(p.y + rn() * r, fl > 0 ? fl + 0.05 : 0.1),
         z = p.z + rn() * r,
@@ -129,7 +157,7 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
       A[j] = x;
       A[j + 1] = y;
       A[j + 2] = z;
-      A[j + 3] = T;
+      A[j + 3] = T + (o.T || 0);
       B[j] = vx;
       B[j + 1] = vy;
       B[j + 2] = vz;
@@ -142,34 +170,41 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
       D[j + 1] = (-1.1 + (vz + 1.1) * E) * 0.09;
       D[j + 2] = vi * (vt0 < 9 ? 0 : 0.16 + 0.12 * Math.random());
       D[j + 3] = Math.random();
-      w = (w + 1) % N;
-      if (top < N) top++;
-      cnt++;
+      P.w = (P.w + 1) % N;
+      if (P.top < N) P.top++;
+      P.cnt++;
     }
-    Gt.n = top;
+    Gt.n = PS.top + PG.top;
   };
   Gt.step = () => {
-    bud = FR;
-    if (!g) return;
+    if (!PS.g) return;
+    Gs.step();
     Gt.u.value = (Fx.H * G.cam.projectionMatrix.elements[5]) / 2;
-    if (from < 0) return;
-    g.instanceCount = top;
-    const n = Math.min(cnt, N),
-      a = Math.min(n, N - from);
-    for (const b of at) {
-      if (n >= N) b.addUpdateRange(0, N * 4);
-      else {
-        b.addUpdateRange(from * 4, a * 4);
-        if (n > a) b.addUpdateRange(0, (n - a) * 4);
+    for (const P of [PS, PG]) {
+      P.bud = P === PG ? FR * 1.4 : FR;
+      if (P.from < 0) continue;
+      P.g.instanceCount = P.top;
+      const N = P.n,
+        n = Math.min(P.cnt, N),
+        a = Math.min(n, N - P.from);
+      for (const b of P.at) {
+        if (n >= N) b.addUpdateRange(0, N * 4);
+        else {
+          b.addUpdateRange(P.from * 4, a * 4);
+          if (n > a) b.addUpdateRange(0, (n - a) * 4);
+        }
+        b.needsUpdate = !0;
       }
-      b.needsUpdate = !0;
+      P.from = -1;
+      P.cnt = 0;
     }
-    from = -1;
-    cnt = 0;
   };
   Gt.clear = () => {
-    w = top = cnt = Gt.n = 0;
-    from = -1;
-    if (g) g.instanceCount = 0;
+    Gt.n = 0;
+    for (const P of [PS, PG]) {
+      P.w = P.top = P.cnt = 0;
+      P.from = -1;
+      if (P.g) P.g.instanceCount = 0;
+    }
   };
 }

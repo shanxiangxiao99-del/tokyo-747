@@ -80,8 +80,33 @@ vec3 room(vec2 P,vec3 d,float fh,float W,float s,float ty,vec3 A,vec3 sn,vec3 L,
  return a*li+em;}
 `;
 Rm.shat = `
-/* a broken pane. p: metres from its middle, hf: half its size, k: how badly. x: the glass is gone here, y: crack lines, z: bright broken edge */
-vec3 shat(vec2 p,vec2 hf,float s,float k,float px){vec2 c=(h2(vec2(s,3.1))-.5)*hf*1.2,q=p-c;float r=length(q),n=8.+floor(h1(vec2(s,5.3))*7.),an=atan(q.y,q.x);an+=.3*sin(an*2.+s)+.2*sin(an*3.+s*1.7);float e=fract(an/6.2831853+.5)*n,i=floor(e),f=e-i;float ra=h1(vec2(i,s+.7)),rb=h1(vec2(mod(i+1.,n),s+.7));ra=ra*ra*1.5+.16;rb=rb*rb*1.5+.16;/* straight splinters from crack to crack */float dl=6.2831853/n,R=max(hf.x,hf.y)*(.12+1.35*k)*ra*rb*sin(dl)/(ra*sin(f*dl)+rb*sin((1.-f)*dl))*(1.+.2*abs(fract(f*2.+h1(vec2(i,s+4.)))-.5)-.05);
- float g=smoothstep(R+px,R-px,r),w=.0035+px*.8,rad=smoothstep(w*2.,0.,min(f,1.-f)/n*6.2831853*r)*min(1.,.006/w+.25),g2=abs(fract(r/(.17+.1*h1(vec2(s,9.)))+.4*h1(vec2(i,s+2.)))-.5)*.2,ring=smoothstep(w*2.,0.,g2)*step(r,R*2.4)*min(1.,.006/w+.2);
- return vec3(g,max(rad,ring)*(1.-g),smoothstep(.014+px,0.,abs(r-R)));}
+/* A pane that has been hit. p: metres from its middle, hf: half its size, c: where it was struck, s: its number, k: how badly,
+   el: seconds since. Cracks run out from the blow, straight ones tie them together, then the pieces drop, the middle first;
+   what is rooted in the frame stays as spikes. x: gone, y: crack, z: bright broken edge, w: frosted. tl: how far this piece leans */
+float ringR(float j,float i,float n,float s,float g){return .05*pow(g,j+.62*(h1(vec2(j+17.,mod(i,n)+s))-.5));}
+vec4 pane(vec2 p,vec2 hf,vec2 c,float s,float k,float el,float px,out vec2 tl){
+ tl=vec2(0.);float ki=h1(vec2(s,11.3)),mh=max(hf.x,hf.y);bool fine=ki<.3,tmp=ki<.16;/* some panes are toughened and turn to grit, some laminated and only craze */
+ vec2 q=p-c;float r=length(q)+1e-4,g=fine?1.24:1.58,n=fine?30.+floor(h1(vec2(s,5.3))*14.):9.+floor(h1(vec2(s,5.3))*8.),a0=atan(q.y,q.x),an=a0+.16*sin(a0*2.+s)+.08*sin(a0*3.+s*1.7)+(.028*sin(r*2.6+s)+.006*sin(r*9.+s*3.))*(fine?.5:1.),st=1.+.32*cos(a0*2.+s)+.24*cos(a0*3.+s*1.7);
+ float e=fract(an/6.2831853+.5)*n,i=floor(e),f=e-i,dl=6.2831853/n,rw=r/st,hi=h1(vec2(i,s+.7));
+ if(!tmp)k*=fine?.32:1.;
+ /* a crack forks on its way out */float rs=.22+.6*h1(vec2(i,s+2.9)),sp=step(rs,r),m=.32+.36*h1(vec2(i,s+7.1)),i2=sp*step(m,f),ds=sp>.5?abs(f-m)*dl*rw:9.,dr=min(min(f,1.-f)*dl*rw,ds);
+ float j=max(floor(log(r/.05)/log(g)),0.),sa=sin(dl),s0=sin(f*dl),s1=sin((1.-f)*dl);
+#define CH(J) (ringR(J,i,n,s,g)*ringR(J,i+1.,n,s,g)*sa/(ringR(J,i,n,s,g)*s0+ringR(J,i+1.,n,s,g)*s1))
+ float b0=j<.5?0.:CH(j),b1=CH(j+1.);if(r<b0){j-=1.;b1=b0;b0=j<.5?0.:CH(j);}else if(r>b1){j+=1.;b0=b1;b1=CH(j+1.);}
+ float t=(r-b0)/max(b1-b0,1e-3),dg=h1(vec2(i+i2*.5,j+s+3.))<.5?t-f:t+f-1.,up=dg>0.?1.:0.;if(fine)up=0.;
+ float dd=fine?9.:abs(dg)*min(b1-b0,dl*r*.9)*.75,dc=min(r-b0,b1-r);vec2 id=vec2(i*3.+i2+s*.37,j*2.+up+s*1.3);float hc=h1(id);
+ float front=max(el,0.)*(fine?26.:19.)*(.55+.9*hi),rc=.05*pow(g,j+.3+.45*up);
+ float on=smoothstep(front,front*.8,r);tl=(h2(id+4.)-.5)*(fine?.05:.035)*on;
+ /* what falls and when */
+ vec2 am=c+q/r*rc;float fr=min(hf.x-abs(p.x),hf.y-abs(p.y)),R=mh*k*(.3+1.7*hi*hi+.25*(hc-.5))*(q.y>0.?1.15:.8);
+ float tf=.05+rc/19.+.1+rc/mh*.55+hc*hc*.9;if(tmp){R=step(.3,k)*9.;tf=.16+rc*.35+hc*.35;}
+ bool far=rc<R*1.4&&hc<.34;if(far&&rc>=R)tf=1.2+hc*22.;
+ bool go=rc<R||far;if(tmp&&fr<.02+.05*h1(id+9.))go=false;
+ float gone=go?step(tf,el):0.;
+ /* a piece about to let go leans out first */if(go)tl+=(h2(id+8.)-.5)*.5*smoothstep(tf-.13,tf,el);
+ float w=.0012+px*.62,wk=min(1.,.0035/w+.1),vis=h1(vec2(i+i2*.5,j+s+5.))<.62?1.:.35;
+ float ln=max(smoothstep(w*2.,w*.3,dr),max(smoothstep(w*2.,w*.3,dc)*vis,smoothstep(w*2.,w*.3,dd)*(h1(id+2.)<.5?1.:.25)*step(.12,rc)))*wk*on*(.25+.6*hc+.9*smoothstep(.35,.8,vn(p*7.+s)));
+ float ed=smoothstep(R*2.+.2,R*1.2,rc)*step(rc*.03+.4,el)*step(.02,R)*smoothstep(.006+px,.001,min(dr,min(dc,dd)))*min(1.,.006/(px+.003))*(.3+1.1*vn(p*11.+s*2.));
+ float fz=(fine?.55:.12*smoothstep(.35,.0,r))*on*(.6+.8*hc)+.5*smoothstep(.03+px,.0,r-.03)*on;
+ return vec4(gone,ln*(1.-gone),ed*(1.-gone),fz*(1.-gone));}
 `;

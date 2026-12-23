@@ -365,20 +365,12 @@ const Sh = { k: {}, L: [] };
       { sh: 1, vt: 38, r: 0.35 },
     );
     add('bag', merge([0, 0, 0, 0.42, 0.62, 0.26, w]), solid, 360, { sh: 1, vt: 36, r: 0.25 });
-    add(
-      'glass',
-      new THREE.TetrahedronGeometry(0.5).scale(1, 0.12, 0.8),
-      new THREE.MeshStandardMaterial({ color: '#bcd4d6', roughness: 0.05, metalness: 0.6, side: THREE.DoubleSide }),
-      G.level ? 2800 : 700,
-      { vt: 16, r: 0.02 },
-    );
-    Sh.k.glass.m.geometry.setAttribute(
-      'color',
-      new THREE.Float32BufferAttribute(
-        new Float32Array(Sh.k.glass.m.geometry.attributes.position.count * 3).fill(1),
-        3,
-      ),
-    );
+    {
+      const [g, m] = Gs.body();
+      add('glass', g, m, G.level ? 2800 : 700, { vt: 15, r: 0.02, flat: 1 });
+      Sh.k.glass.m.renderOrder = 8;
+      Sh.k.glass.m.receiveShadow = !1;
+    }
     for (let i = 0; i < 3; i++) add('c' + i, rock(40 + i * 9, i), con, G.level ? 1500 : 400, { sh: 1, vt: 60, r: 0.4 });
     add(
       'bar',
@@ -797,7 +789,7 @@ const Sh = { k: {}, L: [] };
       );
     }
   };
-  const FINE = { glass: ['glass', 9], insul: ['fluff', 12], liner: ['fluff', 5], beam: ['dark', 5], rib: ['skin', 4], cable: ['dark', 6], bar: ['stone', 8], seat: ['fluff', 5], duct: ['skin', 6] };
+  const FINE = { glass: ['glass', 12], insul: ['fluff', 12], liner: ['fluff', 5], beam: ['dark', 5], rib: ['skin', 4], cable: ['dark', 6], bar: ['stone', 8], seat: ['fluff', 5], duct: ['skin', 6] };
   Sh.bits = (k, p, v, n, spread, o = {}) => {
     const fi = FINE[k];
     if (fi) Gt.burst(fi[0], p, v, n * fi[1], spread * 1.15, { r: o.r || 2.5 });
