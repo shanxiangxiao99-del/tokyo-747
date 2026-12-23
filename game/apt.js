@@ -5866,15 +5866,20 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       A.ms.fine = Math.round(performance.now() - t0);
     };
     A.free = () => {
-      for (const q of BR) Br.drop(q);
+      /* out of sight at once, out of memory a few at a time */
+      for (const q of BR) {
+        q.vis = 0;
+        TRASH.push(() => Br.drop(q));
+      }
       BR.length = BAYQ.length = 0;
-      for (const q of PARTS) St.drop(q.m);
-      for (const m of WAYM) St.drop(m);
+      St.drop(...PARTS.map((q) => q.m), ...WAYM);
+      const own = new Set([palmG, crewG, dishG, ...Object.values(GEO).flat()]);
       for (const m of MESH) {
         City.group.remove(m);
-        if (![palmG, crewG, dishG].includes(m.geometry) && !Object.values(GEO).some((g) => g.includes(m.geometry)))
-          m.geometry.dispose();
-        m.dispose?.();
+        TRASH.push(() => {
+          if (!own.has(m.geometry)) m.geometry.dispose();
+          m.dispose?.();
+        });
       }
       PARTS.length = WAYM.length = MESH.length = ROOFM.length = 0;
       G2.clear();
@@ -6025,6 +6030,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     return A;
   };
   let job = null;
+  const TRASH = [];
   /* makes number i the active one: Pl.RW are his runways from now on */
   Ax.use = (i) => {
     if (i === Ax.i || !Ax.all[i]) return;
@@ -6085,6 +6091,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       if (d < m) ((m = d), (b = i));
     });
     Ax.use(b);
+    for (let i = 0; i < 8 && TRASH.length; i++) TRASH.pop()();
     const A = Ax.cur,
       d = Math.hypot(x - A.o[0], z - A.o[1]);
     if (!A.on && !job && d < NEAR) job = A.fine();
