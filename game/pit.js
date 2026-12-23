@@ -123,17 +123,17 @@ const Pit = {};
         bevelEnabled: !0,
         bevelSize: 0.012,
         bevelThickness: 0.016,
-        bevelSegments: 4,
-        curveSegments: 10,
+        bevelSegments: 5,
+        curveSegments: 14,
       });
       const B4 = new THREE.Matrix4().makeBasis(ux, uy, n).setPosition(p[0]);
-      Kt.put(g, mt, B4);
+      Kt.put(Kt.soft(g), mt, B4);
       /* the rubber lip the glass sits in, and the screws that hold the frame */
-      const H = h.getPoints(10),
+      const H = h.getPoints(14),
         q3 = [];
       for (const a of H) if (!q3.length || q3.at(-1).distanceTo(V3(a.x, a.y, 0.05)) > 0.012) q3.push(V3(a.x, a.y, 0.05));
       if (q3[0].distanceTo(q3.at(-1)) < 0.02) q3.pop();
-      const lip = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q3, !0, 'catmullrom', 0.3), 150, 0.0085, 8, !0);
+      const lip = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q3, !0, 'catmullrom', 0.3), 110, 0.0085, 6, !0);
       Kt.put(lip, RU, B4);
       const cn = q3.reduce((a, b) => a.add(b), V3()).divideScalar(q3.length);
       let run = 0.05;

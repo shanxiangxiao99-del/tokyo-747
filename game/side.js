@@ -38,6 +38,62 @@
     }
     Kt.plate(M, -w / 2, -h / 2, w / 2, h / 2, 0, o.d ?? 0.004, { ...I.br, c: [1, 1, 1], e: 0 }, kp.uv(0, 0, Math.min(480, w * 1000), Math.min(360, h * 1000)), 0.0012, 0.05, Kt.ink('#5b5146', 0.62, 0, 0.5));
   };
+  /* the lining below the windows is out of reach of shoes: clean paint, a few marks from sleeves and bags */
+  let wp;
+  const wall = (M, w, h) => {
+    if (!wp) {
+      wp = new Pic(580, 300, 1);
+      const m = Object.create(Mo.prototype);
+      Object.assign(m, { p: wp, w: 580, h: 300, ink: I.br });
+      Kt.clip(wp, () => wp.flood('#6b6054', 0.7, 0.3));
+      m.wear(0.8);
+      m.dr((g) => {
+        const r = Kt.rnd,
+          q = g.createLinearGradient(0, 0, 0, 300);
+        q.addColorStop(0, 'rgba(255,240,214,.05)');
+        q.addColorStop(0.6, 'rgba(0,0,0,0)');
+        q.addColorStop(1, 'rgba(10,8,6,.3)');
+        g.fillStyle = q;
+        g.fillRect(0, 0, 580, 300);
+        for (let i = 0; i < 26; i++) {
+          const x = r() * 580,
+            y = 120 + r() * 170,
+            l = 4 + r() * 22;
+          g.strokeStyle = r() < 0.5 ? `rgba(22,18,14,${0.05 + r() * 0.1})` : `rgba(210,200,182,${0.04 + r() * 0.08})`;
+          g.lineWidth = 0.3 + r() * 0.8;
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(x + l, y + (r() - 0.5) * l * 0.4);
+          g.stroke();
+        }
+      });
+      for (let x = 10; x < 580; x += 112) for (const y of [9, 291]) m.screw(x, y, 7);
+    }
+    Kt.plate(M, -w / 2, -h / 2, w / 2, h / 2, 0, 0.005, { ...I.br, c: [1, 1, 1], e: 0 }, wp.uv(0, 0, Math.min(580, w * 1000), Math.min(300, h * 1000)), 0.0014, 0.04, Kt.ink('#6b6054', 0.62, 0, 0.5));
+  };
+  /* a pocket with charts and the aircraft's papers */
+  const pocket = (M) => {
+    const k = Kt.ink('#3b342c', 0.55, 0, 0.6),
+      W = 0.225,
+      H = 0.125;
+    Kt.plate(M, -W / 2, -H / 2, W / 2, H / 2, 0.003, 0.004, k, null, 0.0015, 0.04);
+    const F = M.clone().multiply(at(0, -H / 2, 0.006, 0.17));
+    Kt.plate(F, -W / 2, 0, W / 2, H * 0.8, 0.012, 0.0035, k, null, 0.0014, 0.04);
+    for (const x of [-1, 1]) box(0.004, H * 0.8, 0.028, 0.001, k, M.clone().multiply(at(x * (W / 2 - 0.002), -H * 0.1, 0.02)), 1);
+    box(W, 0.004, 0.02, 0.001, k, M.clone().multiply(at(0, -H / 2 + 0.002, 0.014)), 1);
+    /* rubbed edge */
+    box(W * 0.99, 0.0022, 0.0042, 0.0009, Kt.ink('#6d6252', 0.45, 0.2), F.clone().multiply(at(0, H * 0.8, 0.0138)), 1);
+    [
+      ['#dcd6c4', 0.17, 0.148, -0.018, 0.0045, 0.02],
+      ['#2d4a6e', 0.155, 0.137, 0.016, 0.0095, -0.03],
+      ['#e8e3d3', 0.148, 0.121, -0.028, 0.0135, 0.045],
+      ['#7c2a20', 0.12, 0.112, 0.04, 0.017, -0.015],
+    ].forEach(([c, w, h, x, z, a], i) => {
+      const P = M.clone().multiply(at(x, -H / 2 + 0.006 + h / 2, 0.006 + z, 0.13, 0, a));
+      box(w, h, i % 2 ? 0.0035 : 0.0022, 0.001, Kt.ink(c, 0.62), P, 1);
+      if (i === 0 || i === 2) for (let j = 0; j < 5; j++) Kt.quad(P, -w * 0.42, h * 0.5 - 0.009 - j * 0.0052, w * (j === 0 ? 0.05 : 0.3 - ((j * 7) % 3) * 0.12), h * 0.5 - 0.0074 - j * 0.0052, 0.00122, Kt.ink(j === 0 ? '#23211e' : '#8d8878', 0.8));
+    });
+  };
   Pd.side = () => {
     let ox, mat, jk, tl, cr;
     for (const s of [-1, 1]) {
@@ -183,7 +239,8 @@
           w = l * (1 - t0) - 0.03,
           m = a.clone().addScaledVector(x, l * (t0 + (1 - t0) / 2)).addScaledVector(dn, 0.225);
         const M = new THREE.Matrix4().makeBasis(rt, up, n).setPosition(m.addScaledVector(n, 0.002));
-        kick(M, w, 0.27, { d: 0.005 });
+        wall(M, w, 0.27);
+        if (t0 > 0.2) pocket(M.clone().multiply(at(s * 0.108, -0.066, 0.005)));
       }
       /* doors and drawers of the console, towards the seat */
       for (const [z, w] of [[-0.6, 0.5], [-0.06, 0.52], [0.5, 0.56]]) {
@@ -262,7 +319,7 @@
           return q;
         };
         Kt.put(new THREE.ExtrudeGeometry(sh(w + 0.012, h + 0.012, 0.045), { depth: 0.001, bevelEnabled: !1, curveSegments: 6 }), SM, M);
-        Kt.put(new THREE.ExtrudeGeometry(sh(w, h, 0.04), { depth: 0.004, bevelEnabled: !0, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 6 }), LN, M);
+        Kt.put(Kt.soft(new THREE.ExtrudeGeometry(sh(w, h, 0.04), { depth: 0.004, bevelEnabled: !0, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 8 })), LN, M);
         for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) Kt.turn(M.clone().multiply(at(u * (w / 2 - 0.028), v * (h / 2 - 0.028), 0.0068)), [[0.0048, 0], [0.0046, 0.0009], [0, 0.0013]], 12, Kt.ink('#7e7568', 0.45, 0.4));
         /* lamp and outlet */
         const L = M.clone().multiply(at(k ? -0.17 : -0.04, k ? 0.02 : -0.02, 0.0065));

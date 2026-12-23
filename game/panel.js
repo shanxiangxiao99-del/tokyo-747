@@ -738,8 +738,8 @@ const Pd = { S: [] };
         [0.86, -0.226, -0.718],
         [0.985, -0.248, -0.708],
         [1.09, -0.298, -0.688],
-        [1.2, -0.365, -0.652],
-        [1.322, -0.452, -0.592],
+        [1.2, -0.37, -0.65],
+        [1.284, -0.49, -0.556],
       ],
       E = [
         [0, -0.236, -1.45],
@@ -747,8 +747,8 @@ const Pd = { S: [] };
         [0.86, -0.234, -1.19],
         [1.05, -0.234, -1.12],
         [1.186, -0.238, -0.95],
-        [1.266, -0.27, -0.765],
-        [1.336, -0.442, -0.602],
+        [1.268, -0.27, -0.765],
+        [1.356, -0.472, -0.586],
       ],
       U = [0, 0.4, 0.62, 0.72, 0.81, 0.9, 1],
       pick = (A, t) => {
@@ -758,40 +758,39 @@ const Pd = { S: [] };
           s = i === 0 ? k : k * k * (3 - 2 * k) * 0.3 + k * 0.7;
         return [0, 1, 2].map((j) => mix(A[i][j], A[i + 1][j], s));
       };
+    /* the outer end closes in a round nose instead of a blade */
+    const nose = (t) => Math.sqrt(Math.max(0.002, 1 - clamp((t - 0.945) / 0.055, 0, 1) ** 2)),
+      warp = (u) => (u < 0.56 ? (u / 0.56) * 0.82 : u < 0.8 ? 0.82 + ((u - 0.56) / 0.24) * 0.125 : 0.945 + 0.055 * Math.sin(((u - 0.8) / 0.2) * Math.PI * 0.5));
     for (const s of [-1, 1]) {
-      const f = (u, v) => {
-        const t = s > 0 ? u : 1 - u,
-          l = pick(L, t),
+      const f = (t, v) => {
+        const c1 = nose(t),
           e = pick(E, t),
-          r = 0.0235 * (1 - 0.55 * ss(0.86, 1, t)),
+          l = pick(L, t).map((a, i) => mix(e[i], a, c1)),
+          r = 0.0235 * (1 + 0.25 * ss(0.8, 0.95, t)) * c1,
           dx = l[0] - e[0],
           dz = l[2] - e[2],
           q = Math.hypot(dx, dz) || 1;
-        let a, y, w;
+        let a, y;
         /* v: 0 at the window, .45 where the roll begins, .75 where it ends, 1 under the panel edge */
         if (v < 0.45) {
           const k = v / 0.45,
-            h = Math.sin(k * Math.PI) * 0.006;
+            h = Math.sin(k * Math.PI) * 0.006 * c1;
           a = mix(0, q - r, k);
           y = mix(e[1], l[1], k ** 1.6) + h;
-          w = 0;
         } else if (v < 0.78) {
           const k = ((v - 0.45) / 0.33) * 3.0;
           a = q - r + Math.sin(k) * r;
           y = l[1] - r + Math.cos(k) * r;
-          w = 0;
         } else {
           const k = (v - 0.78) / 0.22,
             c = Math.sin(3.0),
             z = Math.cos(3.0);
-          a = q - r + c * r - k * mix(0.185, 0.03, ss(0.8, 1, t));
-          y = l[1] - r + z * r - k * mix(0.105, 0.03, ss(0.55, 1, t));
-          w = k;
+          a = q - r + c * r - k * mix(0.185, 0.05, ss(0.8, 1, t)) * c1;
+          y = l[1] - r + z * r - k * mix(0.105, 0.03, ss(0.55, 1, t)) * c1;
         }
-        void w;
         return [X + s * (e[0] + (dx / q) * a), y, e[2] + (dz / q) * a];
       };
-      Kt.sheet((u, v) => f(u, 1 - v), 54, 34, I.lt);
+      Kt.sheet((u, v) => f(warp(s > 0 ? u : 1 - u), 1 - v), 60, 34, I.lt);
       /* a rubber edging where it meets the wall */
       {
         const q = [];
@@ -800,22 +799,20 @@ const Pd = { S: [] };
             e = pick(E, t);
           q.push([X + s * (e[0] + 0.004), e[1] + 0.001, e[2]]);
         }
-        const l = pick(L, 1);
-        q.push([X + s * (l[0] + 0.002), l[1] - 0.012, l[2] + 0.002]);
         Kt.put(Dk.tube(q, 0.0068, 60, 9), I.lt);
       }
       /* the seam in the vinyl a finger's width from the edge, and the slots that blow warm air at the glass */
       const st = Kt.ink('#2b2723', 0.8);
       for (let i = 0; i < 74; i++) {
-        const t = 0.03 + (i / 74) * 0.9,
-          a = f(s > 0 ? t : 1 - t, 0.415),
-          b = f(s > 0 ? t + 0.004 : 1 - t - 0.004, 0.415);
+        const t = 0.03 + (i / 74) * 0.89,
+          a = f(t, 0.415),
+          b = f(t + 0.004, 0.415);
         const d = V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
         Kt.put(new THREE.BoxGeometry(d.length() * 1.1, 0.0007, 0.0012), st, at(a[0], a[1] + 0.0007, a[2], 0, -Math.atan2(d.z, d.x), Math.atan2(d.y, Math.hypot(d.x, d.z)) * Math.sign(d.x || 1)));
       }
       for (let i = 0; i < 46; i++) {
         const t = 0.02 + (i / 46) * 0.7,
-          a = f(s > 0 ? t : 1 - t, 0.045);
+          a = f(t, 0.045);
         Kt.put(new THREE.BoxGeometry(0.0042, 0.0016, 0.032), I.gap, at(a[0], a[1] + 0.0008, a[2], 0, s * -0.28));
       }
     }
@@ -855,6 +852,17 @@ const Pd = { S: [] };
         g.fillRect(0, 0, w, h);
         word(g, 'CAUTION', w / 2, h / 2, 5.4, { c: '#ffb02e', w: 17, k: 0.92 });
       }, { z: 3.4, s: 5, key: 'cau' });
+      /* let into the padding further out: map light, talk button, stop watch, and the answers to a message from the ground */
+      const N = at(X + s * 0.6595, -0.2455, -0.7158, -0.16, s * -0.02),
+        e = (x) => (s < 0 ? x : 164 - x);
+      Kt.put(Dk.rb(0.17, 0.037, 0.05, 0.0065, 4), I.lt, N.clone().multiply(at(0, 0, -0.0262)));
+      const p = new Mo(N.clone().multiply(at(0, 0, -0.0012)), -82, -15.5, 164, 31, { ink: I.bm, d: 1.5, s: 4, wear: 0.6 });
+      p.screw(4, 4, 4.4).screw(160, 4, 4.4).screw(4, 27, 4.4).screw(160, 27, 4.4);
+      p.t('MAP LT', e(19), 4.6, 2.7).t('CLOCK', e(45), 4.6, 2.7).t('MIC', e(67), 4.6, 2.7).t('ATC', e(119), 4.6, 2.7);
+      p.line([[e(90), 9.4], [e(90), 4.6], [e(111), 4.6]], 0.45).line([[e(127), 4.6], [e(148), 4.6], [e(148), 9.4]], 0.45);
+      p.rd(e(19), 18, 14, { h: 10, n: 18, a: s * 30 });
+      for (const x of [45, 67]) Pd.gsB = p.sq(e(x), 18, 14.5, 14.5, [], { rim: 1.1, sh: 2, d: 3, like: Pd.gsB });
+      ['ACPT', 'CANC', 'RJCT'].forEach((t, i) => (Pd['gs' + t] = p.sq(e(94) + (i * 25 - (s < 0 ? 0 : 50)), 18, 21, 14.5, [[t, 0, 3.2]], { rim: 1.1, sh: 2, d: 3, like: Pd['gs' + t] })));
     }
   };
   /* the corner beside each pilot: a slanting panel under the end of the glareshield with his air, heaters and lamps */
@@ -868,7 +876,7 @@ const Pd = { S: [] };
             return [0, 1, 2].map((j) => mix(mix(a[j], b[j], u), mix(d[j], c[j], u), v));
           }, 10, 8, k);
       /* a b below, d c above; from the main panel outwards */
-      Q(W(0.924, -0.63, -0.882), W(1.36, -0.6, -0.585), W(1.36, -0.4, -0.61), W(0.924, -0.34, -0.945), BR);
+      Q(W(0.924, -0.63, -0.882), W(1.36, -0.6, -0.585), W(1.352, -0.466, -0.615), W(0.924, -0.34, -0.945), BR);
       Q(W(0.924, -1.36, -0.882), W(1.03, -1.36, -0.8), W(1.03, -0.6, -0.8), W(0.924, -0.6, -0.882), BR);
       const F = at(X + s * 1.148, -0.515, -0.738, 0, s * -0.595, 0).multiply(at(0, 0, 0, -0.13));
       const m = new Mo(F, -128, -62, 256, 118, { s: 2.4, d: 3, like: Pd.axL });
