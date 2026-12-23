@@ -927,6 +927,9 @@ const Ft = { L: [], H: [], T: [], n: 0 };
     m.x = SPIN + TURN;
     m.mv = () => ((X = x), (Y = y), (Z = 0));
     m.rev(x, y, [z - 0.62, 0.004, z - 0.56, 0.1, z - 0.4, 0.2, z - 0.16, 0.285, z + 0.02, 0.31], 16, { par: 1 });
+    m.x = BLADE + TURN;
+    m.col(0.05);
+    for (let b = 0; b < 6; b++) propB(m, T, e, b);
     m.mv = null;
   };
   /* arm between engine and wing */
@@ -3179,12 +3182,14 @@ ${PV}void main(){float g=floor(aI.y/32.+.01);vec3 p=position,n=aN.xyz;
         `${VC}attribute vec4 iP,iQ,iS;uniform vec3 uSunQ;flat varying vec3 vO,vS;flat varying vec4 vI;flat varying vec4 vQ;${rq}void main(){vI=iS;vQ=iQ;vO=iP.xyz;vec3 s=uSunQ;float t=(iP.y-iS.w)/max(s.y,.12);vec2 c=iP.xz-s.xz*t;float R=iP.w*(1.+.6/max(s.y,.3));vP=vec3(c.x+position.x*R,iS.w+.09,c.y+position.z*R);vN=vec3(0.,1.,0.);vec4 q=vec4(-iQ.xyz,iQ.w);vS=rq(s,q);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
         `${VC}flat varying vec3 vO,vS;flat varying vec4 vI;flat varying vec4 vQ;uniform vec4 uPl[63];${rq}
 float strip(vec4 u,vec4 v,vec3 p,float b){float x=abs(p.x),f=clamp((x-u.x)/(v.x-u.x),0.,1.),z=mix(u.z,v.z,f),w=mix(u.w,v.w,f);return smoothstep(-b,b,min(p.z-z,z+w-p.z))*step(u.x,x)*step(x,v.x);}
+/* the ray from the ground towards the sun against one slanted panel, left and right */
+float pane(vec4 u,vec4 v,vec3 p,vec3 d,float b){float m=(v.y-u.y)/max(v.x-u.x,.01),r=0.;for(int k=uZ;k<2;k++){float e=k==0?1.:-1.,q=d.y-m*e*d.x;if(abs(q)<.02)continue;vec3 h=p+d*((u.y+m*(e*p.x-u.x)-p.y)/q);if(h.x*e>0.)r=max(r,strip(u,v,h,b));}return r;}
 void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=vS;vec4 B=uPl[o+8];float H=vO.y-vI.w,b=.05+.0047*H/max(uSun.y,.1),s=0.;
  /* hull: how close does the ray pass the axis */
  {float l=length(d.xy),g=-dot(p.xy,d.xy)/max(l*l,1e-3),e=abs(p.x*d.y-p.y*d.x)/max(l,.01),z=p.z+d.z*g,R=B.y*.5*smoothstep(B.x,B.x*.45,abs(z))+.0;R*=mix(.9,1.,smoothstep(-1.,1.,z));s=smoothstep(R+b,R-b,e)*step(.01,R);}
  float yy=d.y;if(abs(yy)>.02){
-  for(int j=uZ;j<4;j++){vec4 u=uPl[o+j],v=uPl[o+j+1];if(u.w<=0.)break;float y=.5*(u.y+v.y);vec3 h=p+d*(y-p.y)/yy;s=max(s,strip(u,v,h,b));}
-  vec4 u=uPl[o+5],v=uPl[o+6];if(u.w>0.){vec3 h=p+d*(u.y-p.y)/yy;s=max(s,strip(u,v,h,b));}
+  for(int j=uZ;j<4;j++){vec4 u=uPl[o+j],v=uPl[o+j+1];if(u.w<=0.)break;s=max(s,pane(u,v,p,d,b));}
+  vec4 u=uPl[o+5],v=uPl[o+6];if(u.w>0.)s=max(s,pane(u,v,p,d,b));
   if(B.w>0.){vec3 h=p+d*(B.z*.95-p.y)/yy;s=max(s,.22*smoothstep(B.w+b,B.w-b,length(h.xz)));}}
  /* what stands close to the ground takes the sky away beneath it */float oc=0.;if(H<9.){float R=B.y*.5;oc=smoothstep(R+2.6,R-1.,abs(p.x))*smoothstep(B.x+1.,B.x-5.,abs(p.z));for(int j=uZ;j<4;j++){vec4 u=uPl[o+j],v=uPl[o+j+1];if(u.w<=0.)break;oc=max(oc,.75*strip(u,v,p,2.4));}oc*=.5*smoothstep(9.,3.,H);}
  float D=length(vP-uCam);s*=.72*sunVis(vP,vec3(0.,1.,0.))*(1.-smoothstep(2500.,4000.,D))*vI.z;s=1.-(1.-s)*(1.-oc*smoothstep(3000.,2200.,D));if(s<.01)discard;gl_FragColor=vec4(vec3(0.),s*airT(uCam,vP).g);}`,
@@ -3867,6 +3872,18 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
         q = Ft.wingP(T.W1, 0.12 + Math.random() * 0.14, 0.4, 0, s);
       Br.tear(o, V3(...q).applyQuaternion(b.q).add(V3(b.x, b.y, b.z)), 1.2);
     }
+    if (b.ax && b.y < GY + 9 && air && e > 0.5) {
+      /* standing, it cannot give way: the hull breaks before and behind the wing, legs fold, it comes down on its belly */
+      const w = T.wing[0],
+        l = P.clone().sub(V3(b.x, b.y, b.z)).applyQuaternion(b.q.clone().conjugate()).z,
+        /* right through on the side that was struck, the other end only gives */
+        fore = l < w[2] + w[3] * 0.5,
+        k = 0.5 + e * 0.2,
+        j = T.D * 0.4;
+      Br.cut(o, w[2] - 1.2 - Math.random() * 2, fore && e > 0.9 ? 1 : k, j);
+      Br.cut(o, w[2] + w[3] + 1.5 + Math.random() * 3, !fore && e > 0.9 ? 1 : k, j);
+      for (let i = 0; i < K.n; i++) if (K.nm[i] === 'gear' && Math.random() < 0.45 + e * 0.3) Br.cutOff(o, i);
+    }
     /* and it is thrown round: the blow acts far from its middle */
     let main = null;
     for (const c of Br.C) if (c.o === o && !c.dead && (!main || c.n > main.n)) main = c;
@@ -4020,7 +4037,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       dy = p.y - S.pos.y,
       dz = p.z - S.pos.z,
       d = dx * dx + dy * dy + dz * dz;
-    if (d < 9e5) Ft.kit(p.T); /* get its pieces ready */
+    if (d < 9e5 && !p.T.kit) need = p.T; /* get its pieces ready */
     if (d > 7000 || (Ft.re && Ft.re.b !== p) || !meet(p.T, p.x, p.y, p.z, p.vx, p.vy, p.vz, p.q, dt)) return;
     struck(p, p.T, dt);
   };
@@ -4034,7 +4051,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     for (const h of Ft.H) {
       if (!h.on || h.fall || h.o) continue;
       const d = (h.x - S.pos.x) ** 2 + (h.y - S.pos.y) ** 2 + (h.z - S.pos.z) ** 2;
-      if (d < 4e5) Ft.kit(h.T);
+      if (d < 4e5 && !h.T.kit) need = h.T;
       if (d > 3600 || (Ft.re && Ft.re.b !== h)) continue;
       if (meet(h.T, h.x, h.y, h.z, h.vx, h.vy, h.vz, h.q, dt)) {
         struck(h, h.T, dt);
@@ -4120,7 +4137,9 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
   const cR = [1, 0.05, 0.03],
     cG = [0.05, 1, 0.25],
     cW = [1, 0.95, 0.85];
-  let t0 = 1;
+  /* the type whose pieces are wanted soonest */
+  let need = null,
+    t0 = 1;
   Ft.step = (dt, lit = () => {}) => {
     const c = G.cam.position,
       nt = G.u.uNt.value;
@@ -4188,7 +4207,6 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       const d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
       if (d > 9000) continue;
       Ft.show(p.T, d < 60 + p.T.L * 6, p.x, p.y, p.z, p.q, p.lv, p.sd, 0, 1, p.sd);
-      if (p.T.props && d < 700) discs(p.T, p.x, p.y, p.z, p.q, 0);
       if (d < 3000) shadow(p.T, p.x, p.y, p.z, p.q, GY);
     }
     for (const h of Ft.H) {
@@ -4222,7 +4240,10 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     Ft.flush();
     if (burn.length || mist.length) fires(dt);
     /* the pieces of what may be hit next, one type at a time */
-    if (jobs.size && dt > 0) Ft.kit(jobs.keys().next().value);
+    if (need && dt > 0) {
+      Ft.kit(need);
+      need = null;
+    } else if (jobs.size && dt > 0) Ft.kit(jobs.keys().next().value);
     else if (dt > 0 && (t0 -= dt) < 0) {
       t0 = 2;
       for (const T of ALL) if (!T.kit) {

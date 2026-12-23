@@ -2836,6 +2836,26 @@ const Br = { L: [], C: [], n: 0, ev: null };
     if (b.chg && b.n > 1 && !split(b)) props(b);
     return t;
   };
+  /* the joints across the plane z = at (in its own axes) go, k: how many of them, rag: how far the tear wanders (m).
+     The parts lie as they lay */
+  Br.cut = (o, at, k = 1, rag = 0) => {
+    const { nb, ba, bb, c } = o.K,
+      p = Math.random() * 6.3,
+      side = (i) => c[i * 3 + 2] - at - rag * (Math.sin(c[i * 3] * 1.1 + p) + Math.sin(c[i * 3 + 1] * 1.5 + p * 2)) * 0.5;
+    for (let e = 0; e < nb; e++) {
+      if (o.bh[e] <= 0 || side(ba[e]) * side(bb[e]) > 0) continue;
+      o.bh[e] = Math.random() < k ? 0 : o.bh[e] * 0.35;
+      o.hu[ba[e]] = o.hu[bb[e]] = 1;
+    }
+    for (const q of Br.C) if (q.o === o) q.chg = 1;
+    if (!o.air) o.chk = Math.max(o.chk, 1);
+  };
+  /* piece i hangs on nothing any more */
+  Br.cutOff = (o, i) => {
+    for (let q = o.K.as[i]; q < o.K.as[i + 1]; q++) o.bh[o.K.al[q]] = 0;
+    for (const q of Br.C) if (q.o === o) q.chg = 1;
+    if (!o.air) o.chk = Math.max(o.chk, 1);
+  };
   /* ================= does it still stand? ================= */
   const check = (o) => {
     const K = o.K,

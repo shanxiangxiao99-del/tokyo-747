@@ -3589,7 +3589,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       /* not further from its axis than the skin */ at = V3(p.x, clamp(p.y, GY + 1.5, q.y + k), p.z);
     if (v === V00) at.set(q.x + ((p.x - q.x) / l) * k + Math.sin(q.h) * (Math.random() - 0.5) * q.T.L * 0.7, q.y, q.z + ((p.z - q.z) / l) * k - Math.cos(q.h) * (Math.random() - 0.5) * q.T.L * 0.7);
     const w = v === V00 ? V3((q.x - p.x) / l, 0.45, (q.z - p.z) / l).multiplyScalar(48) : V3(v.x, v.y, v.z);
-    Ft.smash(q, q.T, at, w, 'hull', clamp((w.length() / 75) * (big ? 1.5 : 1), 0.6, 2.4));
+    Ft.smash(q, q.T, at, w, 'hull', v === V00 ? 1.1 : clamp((w.length() / 75) * (big ? 1.5 : 1), 0.6, 2.4));
     Bl.boom?.(at, big ? 12 : 8, { v: w.multiplyScalar(0.2) });
   };
   const v5 = V3();
