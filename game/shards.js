@@ -733,6 +733,7 @@ const Sh = { k: {}, L: [] };
     b.fl = -99;
     b.f = o.fire || 0;
     b.gy = 0;
+    b.el = 0;
     b.own = o.park || 0;
     if (o.park) {
       b.a = o.ax || 0;
@@ -862,7 +863,43 @@ const Sh = { k: {}, L: [] };
     a[o + 15] = 1;
   };
   Sh.hot = [];
+  /* what a thing at rest lies on, and the buildings that lost something in this picture */
+  const held = (b) => !!(Bd.where(b.x, b.gy - 0.2, b.z) || City.hit(b.x, b.gy - 0.2, b.z)) || Bd.pile(b.x, b.z) > b.gy - 1.2;
+  let wk = null;
+  const near = (b) => {
+    for (const B of wk) if (Math.abs(b.x - B.x) < B.wr && Math.abs(b.z - B.z) < B.wr) return !0;
+    return !1;
+  };
+  /* everything lying in the part that is about to come down goes with it when it starts to move */
+  Sh.ride = (T, y0, rid) => {
+    const r = Math.hypot(T.w, T.d) / 2 + 1;
+    for (const k in Sh.k)
+      for (const b of Sh.k[k].L)
+        if (b.z0 === 2 && b.el && b.gy > y0 - 1 && Math.abs(b.x - T.x) < r && Math.abs(b.z - T.z) < r) {
+          b.z0 = 5;
+          b.own = rid;
+          rid.push(k, b);
+        }
+  };
+  Sh.drop = (rid, v) => {
+    for (let i = 0; i < rid.length; i += 2) {
+      const b = rid[i + 1];
+      if (b.own !== rid || b.z0 !== 5) continue;
+      b.z0 = b.el = b.own = 0;
+      b.t = 0;
+      b.fl = -99;
+      b.vx = v.x * 0.6 + rn() * 2.4;
+      b.vy = v.y * 0.8 - Math.random();
+      b.vz = v.z * 0.6 + rn() * 2.4;
+      b.wa = rn() * 5;
+      b.wb = rn() * 5;
+      b.wc = rn() * 5;
+      Sh.k[rid[i]].d = !0;
+    }
+    rid.length = 0;
+  };
   Sh.step = (dt0) => {
+    wk = Bd.wk?.size ? Bd.wk : null;
     let lv = 0;
     Sh.hot.length = 0;
     fr++;
@@ -889,6 +926,17 @@ const Sh = { k: {}, L: [] };
       for (let i = 0; i < L.length; i++) {
         const b = L[i];
         if (b.z0 > 1) {
+          /* lies on a floor or a roof: is that still there? */
+          if (b.el && b.z0 === 2 && ((i + fr) & (wk && near(b) ? 3 : 63)) === 0 && !held(b)) {
+            b.z0 = b.el = 0;
+            b.t = 0;
+            b.fl = -99;
+            b.vx = rn() * 1.6;
+            b.vy = -0.4;
+            b.vz = rn() * 1.6;
+            b.wa = rn() * 5;
+            b.wc = rn() * 5;
+          }
           if (b.f > 0 && b.s > 0) {
             b.f -= dt0 * 0.12;
             if (Sh.hot.length < 60) Sh.hot.push(b);
@@ -930,7 +978,8 @@ const Sh = { k: {}, L: [] };
         b.a += b.wa * dt;
         b.b += b.wb * dt;
         b.c += b.wc * dt;
-        let g = GY;
+        let g = GY,
+          rf = -99;
         if (b.y < GY + 70 || bl) {
           if (W && b.y < W.h) {
             const u = (b.x - W.x) * W.nx + (b.z - W.z) * W.nz;
@@ -951,7 +1000,7 @@ const Sh = { k: {}, L: [] };
               Sh.onHit?.(b, h, sp);
               const top = h.b[4] - b.y;
               if (top < 1.6 && b.vy <= 0) {
-                g = h.b[4];
+                g = rf = h.b[4];
               } else {
                 b.x = ox;
                 b.z = oz;
@@ -996,7 +1045,11 @@ const Sh = { k: {}, L: [] };
                 b.a += (Math.round(b.a / Math.PI) * Math.PI - b.a) * 0.4;
                 b.c += (Math.round(b.c / Math.PI) * Math.PI - b.c) * 0.4;
               }
-              if (Math.abs(b.vx) + Math.abs(b.vz) + Math.abs(b.vy) < 0.6 || b.t > 9) b.z0 = 2;
+              if (Math.abs(b.vx) + Math.abs(b.vz) + Math.abs(b.vy) < 0.6 || b.t > 9) {
+                b.z0 = 2;
+                b.gy = g;
+                b.el = g > GY + 2.4 && (g === b.fl || g === rf) ? 1 : 0;
+              }
             }
           }
         }
@@ -1016,6 +1069,7 @@ const Sh = { k: {}, L: [] };
       K.d = !1;
     }
     Sh.live = lv;
+    if (wk) for (const B of wk) if (--B.wt < 0) wk.delete(B);
   };
   const V1 = V3();
   Fx.flSrc.push(() => {

@@ -92,7 +92,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
  vL=(wal?fx:abs(n.x)>.5)?vec4(hj.z,hj.y,iA.w,iB.x):(wal||abs(n.z)>.5)?vec4(hj.x,hj.y,iA.z,iB.x):vec4(hj.xz,iA.zw);
  vec3 wl=vec3(c*l.x-s*l.z,l.y,s*l.x+c*l.z),wn=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);vP=iP.xyz+rq(wl,iQ);vN=rq(wn,iQ);
  vec4 qi=vec4(-iQ.xyz,iQ.w);vec3 e=rq(uCam-iP.xyz,qi);vE=ctr+vec3(c*e.x+s*e.z,e.y,-s*e.x+c*e.z);vJ=vec4(iP.w,ty>.5&&ty<1.5?1.:0.,fract(iD.w+.001),iC.w);
- gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(z.x<=0.)gl_Position=vec4(2.,2.,2.,1.);}`;
+ gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(z.x<=0.||iP.y>seeY(iP.xz,6.,60.))gl_Position=vec4(2.,2.,2.,1.);}`;
   /* cut faces look into the rooms: slab edges with bars, plaster walls, furniture, ceiling lights */
   const PC = `
  soot=max(soot,vJ.z*smoothstep(.2,.75,fb(vP.xz*.35+vP.y*.3)+vJ.z*.35));
@@ -1142,6 +1142,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     B.left--;
     B.chk = 1;
     Bd.dirty = 1;
+    wake(B);
     heap(t1.x, t1.z, 1, v, 15);
     void i;
     void l;
@@ -1180,7 +1181,11 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     wake(B);
   };
   /* loose pieces lying on its floors start to fall again */
+  Bd.wk = new Set();
   const wake = (B) => {
+    B.wr = Math.hypot(B.w, B.d) / 2 + 1;
+    Bd.wk.add(B);
+    B.wt = 5;
     if (!B.rs) return;
     for (const n of B.rs)
       if (ST[n] === 3) {
@@ -1572,7 +1577,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   };
   /* a set of cells moves as one rigid piece from now on */
   const group = (B, cells, ln, sib) => {
-    const L = [];
+    const L = [],
+      rid = [],
+      was = new Set();
     let m = 0,
       x = 0,
       y = 0,
@@ -1592,9 +1599,17 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       else if (T.cs[c] === 2) {
         const E = T.el.get(c);
         for (const n of E.e) if (ST[n] === 1) take(n);
-        spill(E, T, rn() * 2, 0, rn() * 2, 1.5);
+        for (let i = 0; i < E.it.length; i += 2) {
+          const b = E.it[i + 1];
+          if (b.own !== T || b.z0 !== 3) continue;
+          b.z0 = 5;
+          b.own = rid;
+          rid.push(E.it[i], b);
+        }
+        E.it.length = 0;
         T.el.delete(c);
       }
+      was.add(T);
       T.cs[c] = 0;
       T.id[c] = -1;
       T.left--;
@@ -1617,9 +1632,14 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           }
       }
     }
+    for (const T of was) Sh.ride(T, lo, rid);
     wake(B);
-    if (!L.length) return;
+    if (!L.length) {
+      Sh.drop(rid, t0.set(0, -0.5, 0));
+      return;
+    }
     const F = {
+      rid,
       B,
       L,
       m,
@@ -1663,6 +1683,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       F.lean = d.normalize();
       F.arm = clamp(l / (Math.min(B.w, B.d) * 0.5), 0.14, 0.8);
     }
+    if (!(F.hold > 0)) Sh.drop(rid, F.v);
     B.falls.push(F);
     B.fell = 1;
     Bd.dirty = 1;
@@ -1917,6 +1938,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       }
       F.t = 0.02;
       F.hold = 0;
+      Sh.drop(F.rid, F.v);
       F.w.set(F.lean.z, 0, -F.lean.x).normalize().multiplyScalar(0.02);
       Snd.at('rubble', F.p, G.cam.position, 1.3, 0.6);
       Snd.at('tear', F.p, G.cam.position, 1.1, 0.5);
@@ -2069,6 +2091,32 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   };
   /* ---------- rubble: a building is nine tenths air, so the heap is about a tenth of its height ---------- */
 
+  /* pieces lying high up, looked at again and again: whatever loses its hold falls */
+  const hung = new Set();
+  let hq = null;
+  const hang = () => {
+    if (!hung.size) return;
+    hq ??= hung.values();
+    for (let i = Math.ceil(hung.size / 28); i > 0; i--) {
+      const q = hq.next();
+      if (q.done) {
+        hq = null;
+        return;
+      }
+      const n = q.value,
+        o = n * 3;
+      if (ST[n] !== 3) {
+        hung.delete(n);
+        continue;
+      }
+      const y = X[o + 1] - Math.min(H[o], H[o + 1], H[o + 2]) - 0.5;
+      if (y < GY + 1 || Bd.pile(X[o], X[o + 2]) > y - 1 || Bd.where(X[o], y, X[o + 2]) || City.hit(X[o], y, X[o + 2])) continue;
+      hung.delete(n);
+      ST[n] = 2;
+      AGE[n] = RT[n] = 0;
+      act.push(n);
+    }
+  };
   const settle = (n) => {
     ST[n] = 3;
     RQ[rb2] = n;
@@ -2077,9 +2125,13 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       F = Bd.where(X[o], X[o + 1], X[o + 2]);
     if (F && F.B.y0 + F.B.ys[1] < X[o + 1]) {
       (F.B.rs ??= []).push(n);
+      hung.add(n);
       return;
     }
-    if (X[o + 1] > Bd.pile(X[o], X[o + 2]) + 9) return;
+    if (X[o + 1] > Bd.pile(X[o], X[o + 2]) + 6) {
+      hung.add(n);
+      return;
+    }
     heap(X[o], X[o + 2], 2, H[o] * H[o + 1] * H[o + 2] * 8 * (TY[n] < 2 ? 0.17 : 0.62), 15);
   };
   const gx = V3();
@@ -2466,6 +2518,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       }
     }
     trim();
+    hang();
     Bd.busy = act.length;
     for (let i = 0; i < (fdt > 0.024 ? 5 : 12) && opq.length; i++) {
       const c = opq.pop(),
@@ -2577,6 +2630,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Fx.rebake?.(x0, z0, x1, z1);
   };
   Bd.reset = () => {
+    hung.clear();
+    hq = null;
+    Bd.wk.clear();
     Bd.waves.length = 0;
     opq.length = 0;
     crk.length = 0;

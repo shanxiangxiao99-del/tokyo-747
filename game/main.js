@@ -114,7 +114,7 @@
       },
       pause: '已暂停',
       pauseP: '飞机停在半空等你。',
-      hint: '拖动转着看，滚轮远近，点哪里看哪里，右键拖动平移，H 藏界面',
+      hint: '按住鼠标拖动：转着看　滚轮：远近　点一下：看那里　H：藏界面',
       noang: '这里没有合适的位置',
       end: ['信号中断'],
       ang: ['机长', '客舱', '全景', '近看', '俯瞰', '前', '后', '左', '右', '街上', '楼里', '转圈'],
@@ -129,6 +129,11 @@
       ice: '已暂停，声音也停了。按 P 或空格继续',
       resume: '继续',
       again: '再来一次',
+      escT: '先停一下',
+      escP: '游戏已经暂停。要退出这一局吗？',
+      escGo: '继续玩',
+      escRe: '重新开始',
+      escQ: '退出，回主菜单',
       replay: '慢动作重看',
       slow: '慢动作',
       auto: '自动',
@@ -288,7 +293,7 @@
       },
       pause: 'Paused',
       pauseP: 'The jet is hanging in mid-air for you.',
-      hint: 'Drag to turn · wheel nearer or farther · click what you want to see · right drag to slide · H hide',
+      hint: 'Drag: look round · Wheel: nearer or farther · Click: look at that · H: hide',
       noang: 'No good spot for that here',
       end: ['Signal lost'],
       ang: ['Captain', 'Cabin', 'Wide', 'Close', 'Above', 'Front', 'Back', 'Left', 'Right', 'Street', 'Inside', 'Spin'],
@@ -303,6 +308,11 @@
       ice: 'Paused, sound off. P or space goes on',
       resume: 'Resume',
       again: 'Fly again',
+      escT: 'Hold on',
+      escP: 'The game is paused. Leave this flight?',
+      escGo: 'Keep playing',
+      escRe: 'Start again',
+      escQ: 'Leave to the main menu',
       replay: 'Watch again',
       slow: 'Slow motion',
       auto: 'auto',
@@ -433,7 +443,7 @@
       const retry = new URL(location.href);
       if (k === 2 || k === 3) {
         const lower = Math.max(0, G.level - 1);
-        G.save('tk-q', lower);
+        G.save('tk-q2', lower);
         retry.searchParams.set('q', lower);
       }
       Snd.mute();
@@ -1848,6 +1858,7 @@
       sh = Bl.shake || 0;
     S.basis();
     c.up.set(0, 1, 0);
+    if (!(Dir.on && !Dir.tr) && G.u.uSee.value.w) G.u.uSee.value.w = 0;
     if (Dir.on && !G.fix) {
       if (dirOK()) {
         dirCam(dt);
@@ -2023,7 +2034,7 @@
     }
   };
   /* ================= the director: once it has crashed, in a replay, or while paused, the camera can go anywhere ================= */
-  const Dir = { on: !1, tr: !1, p: V3(), v: V3(), y: 0, x: 0, fov: 55, i: 0, n: 0, f: V3(), w: 0, rm: null },
+  const Dir = { on: !1, tr: !1, p: V3(), v: V3(), y: 0, x: 0, fov: 55, i: 0, n: 0, f: V3(), w: 0, rm: null, lx: 0, ly: 0 },
     dirOK = () => still() || S.wreck || !!rep,
     d1 = V3(),
     d2 = V3(),
@@ -2089,7 +2100,7 @@
     oC.copy(c.position).sub(O.T);
     O.r = O.R = Math.max(3, oC.length());
     O.a = O.A = Math.atan2(oC.z, oC.x);
-    O.e = O.E = Math.asin(clamp(oC.y / O.R, -1, 1));
+    O.e = O.E = Math.max(0.03, Math.asin(clamp(oC.y / O.R, -1, 1)));
     O.M = O.need = 0;
     O.va = O.sp = 0;
     O.k = 9;
@@ -2125,27 +2136,17 @@
     return null;
   };
   /* the wheel: nearer to what the pointer is on, or away. Right at a wall it goes on through, into the room */
-  const dirIn = (dy, mx, my) => {
+  const dirIn = (dy) => {
     dirFree();
     const O = Orb,
       s = clamp(Math.exp(dy * 0.0016), 0.62, 1.6);
     O.k = 10;
     O.sp = 0;
-    if (s < 1) {
-      const h = under(mx, my);
-      if (O.r < 7 && (!h || h.t < 9)) {
-        O.o.addScaledVector(d1, 2.6);
-        return;
-      }
-      if ((h && h.b === 'w') || (h && h.b && O.f === h.b)) {
-        O.r = Math.max(3, O.r * s);
-        return;
-      }
-      if (h && h.t < O.r * 4 + 60) {
-        /* what the pointer is on stays under the pointer */ orbBase(oB);
-        oC.copy(oB).add(O.o);
-        O.o.addScaledVector(d2.copy(h.p).sub(oC), 1 - s);
-      }
+    if (s < 1 && O.r < 4.2) {
+      /* right at a wall it goes on through, into the room */
+      cam.getWorldDirection(d1);
+      O.o.addScaledVector(d1, 2.4);
+      return;
     }
     O.r = clamp(O.r * s, 3, 1800);
   };
@@ -2238,6 +2239,7 @@
         return;
       }
       Dir.p.copy(o);
+      Dir.lx = Dir.ly = 0;
       Dir.on = Dir.tr = !0;
       Dir.i = w;
       Dir.w = w === 1 ? 1 : 0;
@@ -2275,28 +2277,6 @@
     const A = $('ang').children;
     for (let k = 0; k < A.length; k++) A[k].setAttribute('aria-pressed', k === i);
   };
-  /* how steeply it has to look down to see over whatever stands between */
-  const climb = () => {
-    const O = Orb;
-    if (O.R < 16) return 0;
-    let m = -9;
-    const n = Math.min(44, Math.ceil(O.R / 5));
-    for (const da of [-0.09, 0, 0.09]) {
-      const c = Math.cos(O.a + da),
-        s = Math.sin(O.a + da);
-      let lead = !0;
-      for (let i = 1; i <= n; i++) {
-        const d = (O.r * Math.cos(O.e) * i) / n;
-        if (d < 9) continue;
-        const h = City.top(O.T.x + c * d, O.T.z + s * d) + 2.5 - O.T.y,
-          q = Math.atan2(h, d);
-        if (lead && d < 44 && h > 1 && Math.tan(O.e) * d < h) continue;
-        lead = !1;
-        if (q > m) m = q;
-      }
-    }
-    return clamp(m - O.e, 0, Math.max(0, 1 - O.e));
-  };
   const dirCam = (dt) => {
     const c = cam,
       q = Dir;
@@ -2313,6 +2293,16 @@
       }
       c.up.set(0, 1, 0);
       c.lookAt(q.f);
+      if (!look.on && G.now - (look.tt || 0) > 2200) {
+        q.lx *= Math.exp(-dt * 2.2);
+        q.ly *= Math.exp(-dt * 2.2);
+      }
+      if (q.lx || q.ly) {
+        dE.setFromQuaternion(c.quaternion, 'YXZ');
+        dE.y += q.lx;
+        dE.x = clamp(dE.x + q.ly, -1.5, 1.5);
+        c.quaternion.setFromEuler(dE);
+      }
       const fv = q.i === 1 ? 72 : clamp((2 * Math.atan(46 / D2)) / DEG, 16, 70);
       q.fov = cut ? fv : mix(q.fov, fv, 1 - Math.exp(-dt * 2.5));
     } else {
@@ -2320,37 +2310,25 @@
         x = (K.d ? 1 : 0) - (K.a ? 1 : 0),
         z = (K.w ? 1 : 0) - (K.s ? 1 : 0),
         y = (K.e ? 1 : 0) - (K.q ? 1 : 0);
-      if (x || y || z) {
-        /* the keys slide the point it looks at */ const v = clamp(O.R * 0.75, 7, 260) * dt,
-          f = O.A,
-          cx = -Math.cos(f),
-          cz = -Math.sin(f);
-        O.o.x += (cx * z - cz * x) * v;
-        O.o.z += (cz * z + cx * x) * v;
-        O.o.y += y * v * 0.7;
-        O.k = 9;
-      }
+      if (x) O.a -= x * dt * 1.5;
+      if (y) O.e = clamp(O.e + y * dt * 0.9, 0.03, 1.5);
+      if (z) O.r = clamp(O.r * Math.exp(-z * dt * 1.3), 3, 1800);
+      if (x || y || z) O.k = 9;
       if (O.sp) O.a += dt * 0.24;
-      if (!look.on && O.va) {
-        O.a += O.va * dt;
-        O.va *= Math.exp(-dt * 4.5);
-        if (Math.abs(O.va) < 0.01) O.va = 0;
-      }
+      /* the wreck itself comes to the middle of the picture */ if (O.f === 'w' && !mfly.on) O.o.multiplyScalar(Math.exp(-dt * 1.6));
       orbBase(oB).add(O.o);
       const g0 = Math.max(City.ground(oB.x, oB.z), 0) + 0.4;
       if (oB.y < g0) {
         O.o.y += g0 - oB.y;
         oB.y = g0;
       }
-      const kt = 1 - Math.exp(-dt * (look.on ? 20 : O.k)),
-        kd = 1 - Math.exp(-dt * (look.on ? 18 : O.k));
+      const kt = 1 - Math.exp(-dt * O.k),
+        kd = 1 - Math.exp(-dt * (look.on ? 34 : O.k));
       O.T.lerp(oB, kt);
       O.A += (O.a - O.A) * kd;
       O.E += (O.e - O.E) * kd;
       O.R *= Math.pow(O.r / O.R, 1 - Math.exp(-dt * O.k));
-      if ((O.n = (O.n + 1) % 3) === 0) O.need = climb();
-      O.M += (O.need - O.M) * (1 - Math.exp(-dt * 5));
-      const e = clamp(O.E + O.M, -1.5, 1.53);
+      const e = clamp(O.E, -1.5, 1.53);
       q.p.set(
         O.T.x + Math.cos(O.A) * Math.cos(e) * O.R,
         O.T.y + Math.sin(e) * O.R,
@@ -2368,6 +2346,11 @@
         );
       }
       c.lookAt(O.T);
+      /* what stands in between makes room by itself, so the camera never has to jump */
+      {
+        const u = G.u.uSee.value;
+        u.set(O.T.x, O.T.y, O.T.z, Math.min(1, u.w + (cut ? 1 : dt * 3.2)));
+      }
       q.fov = mix(q.fov, 50, 1 - Math.exp(-dt * 3));
       if (O.b > 0) {
         O.b = Math.max(0, O.b - dt * 3);
@@ -2375,7 +2358,7 @@
         c.quaternion.slerp(O.q, w);
       }
     }
-    /* a camera inside a building: make the rooms around it real */ if ((q.k = (q.k || 0) + 1) % 8 === 0 || cut) {
+    /* a camera inside a building: make the rooms around it real */ if ((q.tr || Orb.R < 34) && ((q.k = (q.k || 0) + 1) % 8 === 0 || cut)) {
       const h = City.hit(q.p.x, q.p.y, q.p.z),
         w = Bd.L.length ? Bd.where(q.p.x, q.p.y, q.p.z) : null;
       q.w = h || w ? 1 : 0;
@@ -2532,6 +2515,7 @@
       const o = place(i);
       if (!o) continue;
       Dir.p.copy(o);
+      Dir.lx = Dir.ly = 0;
       Dir.on = Dir.tr = !0;
       Dir.i = i;
       Dir.w = i === 1 ? 1 : 0;
@@ -2658,10 +2642,54 @@
   const K = {};
   const NP = { Numpad8: 'n8', Numpad5: 'n5', Numpad4: 'n4', Numpad6: 'n6', Numpad2: 'n5' },
     keyOf = (e) => NP[e.code] || (/^Numpad/.test(e.code) ? '' : e.key.length === 1 ? e.key.toLowerCase() : e.key);
+  /* Esc never throws anyone out: everything stops, and it asks first */
+  let escOn = !1,
+    escFr = !1;
+  const escAsk = (v) => {
+    if (v === escOn) return;
+    escOn = v;
+    $('esc').hidden = !v;
+    if (v) {
+      escFr = !still();
+      if (escFr) freeze(!0);
+      for (const q in K) K[q] = !1;
+      $('escGo').focus({ preventScroll: !0 });
+    } else {
+      document.activeElement?.blur();
+      if (escFr && froze) freeze(!1);
+      escFr = !1;
+    }
+  };
+  $('escGo').onclick = () => escAsk(!1);
+  $('escRe').onclick = () => {
+    escFr = !1;
+    escAsk(!1);
+    begin(game);
+  };
+  $('escQ').onclick = () => {
+    escFr = !1;
+    escAsk(!1);
+    Snd.mute();
+    toMenu();
+  };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = keyOf(e);
     if (!k) return;
+    if (escOn) {
+      const b = [$('escGo'), $('escRe'), $('escQ')],
+        i = b.indexOf(document.activeElement);
+      if (k === 'Escape' && !e.repeat) escAsk(!1);
+      else if (k.startsWith('Arrow')) b[(i + (k === 'ArrowLeft' || k === 'ArrowUp' ? 2 : 1) + 3) % 3].focus();
+      else if (k === 'Enter' || k === 'Tab' || k === ' ') return;
+      e.preventDefault();
+      return;
+    }
+    if (k === 'Escape' && mode !== 'menu' && mode !== 'load') {
+      e.preventDefault();
+      if (!e.repeat) escAsk(!0);
+      return;
+    }
     if (mode === 'fly' && (k.startsWith('Arrow') || k === ' ' || k === 'Tab' || (k[0] === 'n' && k.length === 2)))
       e.preventDefault();
     if (game === 'test' && !froze && (mode === 'fly' || mode === 'over') && (k !== 'c' || !Dir.on || !Dir.tr)) {
@@ -2718,16 +2746,11 @@
       volKey(k === '-' || k === '_' ? -0.05 : 0.05);
       return;
     }
-    if (k === 'Escape' && !e.repeat && mode !== 'menu' && mode !== 'load' && (game === 'test' || still() || cardUp || S.wreck || rep)) {
-      e.preventDefault();
-      toMenu();
-      return;
-    }
     if (
       mode !== 'menu' &&
       mode !== 'load' &&
       !e.repeat &&
-      (k === 'p' || k === 'Escape' || (k === ' ' && (still() || S.wreck || rep || !S.gnd)))
+      (k === 'p' || (k === ' ' && (still() || S.wreck || rep || !S.gnd)))
     ) {
       e.preventDefault();
       stopGo();
@@ -2990,15 +3013,20 @@
           dy = e.clientY - py;
         look.mv += Math.abs(dx) + Math.abs(dy);
         if (look.mv < 5) return;
+        look.tt = G.now = performance.now();
+        if (Dir.on && Dir.tr) {
+          /* standing in the street or in a room: look about */
+          Dir.lx -= dx * 0.0032;
+          Dir.ly = clamp(Dir.ly - dy * 0.0028, -1.4, 1.4);
+          px = e.clientX;
+          py = e.clientY;
+          return;
+        }
         dirFree();
         const O = Orb,
-          q = 4.4 / innerHeight,
-          n = performance.now(),
-          el = Math.max(4, n - (look.tm || n - 16));
-        look.tm = n;
+          q = 3.4 / innerHeight;
         O.a += dx * q;
-        O.e = clamp(O.e + dy * q * 0.85, -0.35, 1.5);
-        O.va = mix(O.va, clamp(((dx * q) / el) * 1000, -3, 3), 0.4);
+        O.e = clamp(O.e + dy * q * 0.7, 0.03, 1.5);
         O.sp = 0;
         px = e.clientX;
         py = e.clientY;
@@ -3029,7 +3057,10 @@
     const u = (e) => {
       if (look.on && e?.type === 'pointerup' && orbK() && look.mv < 5 && performance.now() - look.t0 < 500)
         dirPick(e.clientX, e.clientY);
-      if (look.on && performance.now() - (look.tm || 0) > 70) Orb.va = 0;
+      if (look.on) {
+        Orb.a = Orb.A;
+        Orb.e = Orb.E;
+      }
       look.on = !1;
       mfly.on = !1;
       look.t = G.t;
@@ -3084,7 +3115,7 @@
   };
   $('oQ').onclick = () => {
     const l = (G.level + 1) % 3;
-    G.save('tk-q', l);
+    G.save('tk-q2', l);
     const u = new URL(location.href);
     u.searchParams.set('q', l);
     reloadGraphics(u);
@@ -3820,7 +3851,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 22  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 23  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
@@ -3872,6 +3903,7 @@
   });
   const frame = (now) => {
     if (gone) return;
+    G.now = now;
     if (pfOn && last) pfStep(now - last);
     requestAnimationFrame(frame);
     if (okT < 25 && (okT += 0.016) >= 25) G.save('tk-lost', 0);
@@ -3889,12 +3921,12 @@
     fT += rdt;
     if (fT > 3.5 && document.hasFocus()) {
       fT = 0;
-      if (fps < 42 && scl > 0.5) {
-        scl = Math.max(0.5, scl * 0.84);
+      if (fps < 32 && scl > 0.72) {
+        scl = Math.max(0.72, scl * 0.88);
         size();
         cut = !0;
         fps = 55;
-      } else if (fps > 110 && scl < 1) {
+      } else if (fps > 80 && scl < 1) {
         scl = Math.min(1, scl * 1.12);
         size();
         cut = !0;

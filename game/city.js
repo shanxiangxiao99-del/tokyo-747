@@ -30,17 +30,21 @@ void lane(float s,float l,float id,float dens,float sp,float px,vec2 dir,inout v
     `invariant gl_Position;
 attribute vec4 iA,iB;attribute float iY;attribute vec2 aK;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;
 /* aK.x: 1 on the ridge line, aK.y: which part (0 wall, 1 roof slope, 2 gable end, 3 yard) */
-void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;vec3 p=position,l,n=normal;vS=vec3(iB.z,iB.w,iB.y);float sd=iB.z*977.;
+void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
+#ifndef HP
+ cy=seeY(iA.xy,length(z)*.5,12.);if(iY>=cy-.5){gl_Position=vec4(2.,2.,2.,1.);return;}
+#endif
+ float hB=min(iB.x,cy-iY);vec3 p=position,l,n=normal;vS=vec3(iB.z,iB.w,iB.y);float sd=iB.z*977.;
  float r3=h1(vec2(sd,3.)),r5=h1(vec2(sd,5.));bool al=z.x>=z.y;float rh=0.,hip=0.;
  if(iB.w<.5&&r3<.74){rh=min(z.x,z.y)*(.2+.13*r5);hip=r5<.45?min(z.x,z.y)*.5/max(z.x,z.y):0.;}
  vF=aK.y<.5?(n.x>.5?2.:n.x<-.5?3.:n.z>.5?0.:1.):aK.y<1.5?4.:aK.y<2.5?5.:6.;
  if(aK.y>2.5){if(iY>4.5){gl_Position=vec4(2.,2.,2.,1.);return;}l=vec3(p.x*(z.x+2.8),4.22,p.z*(z.y+2.8));vS.z=99.;}
  else{vec2 q=p.xz;if(aK.y>.5){/* the roof is modelled with its ridge along local x; swap when the house is deeper than wide */
    if(aK.x>.5)q.x*=1.-2.*hip;vec2 o=q*(rh>0.?1.+vec2(.7)/z:vec2(1.));if(!al&&rh>0.){o=vec2(-o.y,o.x);n=vec3(-n.z,n.y,n.x);}q=o;}
-  l=vec3(q.x*z.x,iY+p.y*iB.x+(aK.x>.5?rh:0.)-(aK.y>.5&&aK.x<.5&&rh>0.?.15:0.),q.y*z.y);
+  l=vec3(q.x*z.x,min(iY+p.y*iB.x+(aK.x>.5?rh:0.)-(aK.y>.5&&aK.x<.5&&rh>0.?.15:0.),cy),q.y*z.y);
   if(aK.y>.5){float h=(al?z.y:z.x)*.5;vec2 t=rh>0.?normalize(vec2(rh,h)):vec2(0.,1.);if(aK.y<1.5){vec2 dir=al?vec2(0.,sign(normal.z)):vec2(-sign(normal.z),0.);n=rh>0.?vec3(dir.x*t.x,t.y,dir.y*t.x):vec3(0.,1.,0.);}
    else{if(rh<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec2 dir=al?vec2(sign(normal.x),0.):vec2(0.,sign(normal.x));vec2 k=hip>0.?t:vec2(1.,0.);n=vec3(dir.x*k.x,k.y,dir.y*k.x);}}}
- vR=l.xz;vL=abs(normal.x)>.5?vec4(p.z*z.y,p.y*iB.x,z.y,iB.x):vec4(p.x*z.x,p.y*iB.x,z.x,iB.x);if(aK.y>.5)vL=vec4(l.xz,z);
+ vR=l.xz;vL=abs(normal.x)>.5?vec4(p.z*z.y,p.y*hB,z.y,iB.x):vec4(p.x*z.x,p.y*hB,z.x,iB.x);if(aK.y>.5)vL=vec4(l.xz,z);
  vP=vec3(iA.x+c*l.x-s*l.z,l.y,iA.y+s*l.x+c*l.z);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);
 #ifdef HP
  vec2 u=(vP.xz+16884.)/32768.;gl_Position=vec4(u*2.-1.,1.-2.*(vP.y+20.)/720.,1.);
@@ -343,7 +347,11 @@ void main(){vec3 c=vec3(1.);
 #else
  p=modelMatrix*vec4(position,1.);n=mat3(modelMatrix)*normal;
 #endif
- vP=p.xyz;vN=normalize(n);gl_Position=projectionMatrix*viewMatrix*p;}`;
+ vP=p.xyz;vN=normalize(n);gl_Position=projectionMatrix*viewMatrix*p;
+#ifdef USE_INSTANCING
+ {vec3 o0=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;if(o0.y>9.&&o0.y-2.>seeY(o0.xz,42.,12.))gl_Position=vec4(2.,2.,2.,1.);}
+#endif
+}`;
   const sfs =
     VCOM +
     `

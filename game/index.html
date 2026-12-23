@@ -68,6 +68,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #card h2{font-size:clamp(38px,4.6vw,56px)}#card>div>p{margin:10px 0 4px;font-size:17px}
 #rows{margin:14px 0 20px}#rows div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid #ffffff2e}
 .btns{display:flex;gap:8px}.btns button{flex:1;min-height:48px;border-radius:9px;background:#24394a;font-weight:700}.btns #again{background:var(--red)}
+#esc{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#060d13a8}#esc[hidden]{display:none}#esc>div{width:min(380px,90vw);display:grid;gap:9px;padding:26px 26px 24px;border-radius:14px;background:#0d1922f2;box-shadow:0 18px 60px #000a}#esc h2{font-size:32px;line-height:1.1}#esc p{margin:0 0 10px;font-size:16px;color:#c6d0d6}#esc button{min-height:50px;border-radius:9px;background:#24394a;font-size:17px;font-weight:700}#esc button:hover{background:#34506a}#esc #escGo{background:var(--red)}#esc #escGo:hover{background:#ff4561}
 #hurt{position:fixed;inset:0;pointer-events:none;overflow:hidden}#hurt div{position:absolute;left:0;top:0;padding:2px 8px;border-radius:3px;background:#0b1720c9;font-size:12px;white-space:nowrap;border-left:3px solid #d8c04a}#hurt .h1{border-color:#e0812c}#hurt .h2{border-color:#d3141f}
 #perf{position:fixed;left:16px;top:16px;z-index:4;padding:10px 12px;border-radius:4px;background:#08121bd0;font-size:12px}#perf pre{margin:0 0 8px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;max-width:300px;user-select:text}#perf button{min-height:32px;padding:2px 12px;border-radius:4px;background:var(--red);font-weight:700}
 #bar3{position:fixed;right:20px;top:16px;z-index:3;display:flex;gap:6px}#bar3>*{height:40px;border-radius:8px;background:#0a1218b8;font-size:15px}#slow,#hold{padding:0 15px;min-width:92px}#slow{min-width:118px}#slow:hover,#hold:hover{background:#24394a}#slow.on,#hold.on{background:var(--red);font-weight:700}#vol{padding:0 13px}#vol span{display:none}#vol::before{content:"";width:17px;height:16px;flex:none;background:#f3f6f7;clip-path:polygon(0 32%,28% 32%,58% 4%,58% 96%,28% 68%,0 68%,0 32%,70% 30%,78% 22%,96% 50%,78% 78%,70% 70%,82% 50%)}#vol input{width:96px}.vol{display:flex;align-items:center;gap:10px;font-size:14px}.vol input{width:112px;height:26px;accent-color:var(--red);cursor:pointer}.vol b{min-width:3em;text-align:right;font-weight:600}.vol.m{margin:14px 0 4px;font-size:16px}.vol.m input{flex:1}#ice{position:fixed;right:22px;top:64px;z-index:3;margin:0;font-size:15px;text-shadow:0 1px 5px #000d}
@@ -91,7 +92,7 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 </div>
 <div id="menu" hidden><div>
   <h1 data-k="title">东京 747</h1><p class="sub" data-k="sub"></p>
-  <div id="new"><b>版本 22</b> <span>12 月 22 日 下午 6:48 更新</span><ul><li><b>机长视角重播</b>：撞完点“机长”，坐在驾驶舱里再经历一次最后几秒。报警、心跳、双手抬起来、玻璃裂开爆掉、屏幕飞出来，然后信号中断</li><li><b>驾驶舱照着真的 747-400 重做</b>：面板、油门、驾驶盘、座椅、副驾驶，咖啡和文件会被甩飞</li><li><b>塔台会和你说话</b>：低飞、着火、断翼、没油，他都会回应，机长也会回话，有字幕。按 N 开关</li><li><b>更多真实警告音</b>：失速、风切变、地形、交通、坡度、火警铃</li><li>混凝土碎块换成真的断面，带钢筋</li></ul></div>
+  <div id="new"><b>版本 23</b> <span>12 月 22 日 下午 10:10 更新</span><ul><li><b>飞机每个小地方都能坏</b>：碰到哪里就破哪里，破洞、凹陷、刮痕，看得见里面的骨架和线路</li><li><b>机身的光以前是反的，修好了</b>：现在是正常的白色 747；整个城市也不再灰蒙蒙</li><li><b>按 E 离开机长座位，走进客舱</b>：机身破了会失压、起雾、掉氧气面罩，东西往洞口飞</li><li><b>楼塌了，家具不会再挂在空中</b></li><li><b>重播镜头重做</b>：按住拖就平顺地转，挡在前面的楼会自己让开</li><li><b>Esc 先弹菜单</b>，不会直接退出；画质默认最高</li></ul></div>
   <button class="go" id="m_tour"><b data-k="tour"></b><span data-k="tour2"></span></button>
   <button class="go" id="m_free"><b data-k="free"></b><span data-k="free2"></span></button>
   <button class="go" id="m_land"><b data-k="land"></b><span data-k="land2"></span></button>
@@ -104,6 +105,7 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 </div></div>
 <div id="mist" hidden></div><div id="wfd" hidden></div><div id="wst" hidden></div>
 <div id="eyeb" hidden><b></b><span></span></div>
+<div id="esc" hidden><div role="dialog" aria-labelledby="escH"><h2 id="escH" data-k="escT"></h2><p data-k="escP"></p><button id="escGo" data-k="escGo"></button><button id="escRe" data-k="escRe"></button><button id="escQ" data-k="escQ"></button></div></div>
 <div id="card" hidden><div role="dialog" aria-labelledby="cT"><h2 id="cT"></h2><p id="cP"></p><div id="ang" hidden></div><div id="tip" hidden></div><div id="rows"></div><div class="btns"><button id="replay" data-k="replay" hidden></button><button id="again"></button><button id="home"></button></div></div></div>
 <script src="three.min.js"></script>
 <script src="base.js"></script>

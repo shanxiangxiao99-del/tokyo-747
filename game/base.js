@@ -7,21 +7,14 @@ const G = { q: {}, u: {}, t: 0 };
     { n: 'high', hm: 4096, lod: 7000, rad: 16500, cloud: 0.4, cs: 44, trees: 3200, msaa: 4, dpr: 1.25, bl: 6 },
     { n: 'ultra', hm: 8192, lod: 11000, rad: 16500, cloud: 0.5, cs: 64, trees: 5500, msaa: 4, dpr: 2, bl: 7 },
   ];
-  // On a fresh browser strong desktop cards start at Ultra, everything else at High. Explicit presets and saved choices win.
-  let lv = 1;
+  // Every browser starts at the very best picture. Explicit presets and saved choices win.
+  let lv = 2;
   try {
-    const kept = localStorage.getItem('tk-q');
+    const kept = localStorage.getItem('tk-q2');
     if (kept !== null) lv = +kept;
-    else {
-      const g = document.createElement('canvas').getContext('webgl2'),
-        x = g?.getExtension('WEBGL_debug_renderer_info'),
-        n = g ? String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : '';
-      g?.getExtension('WEBGL_lose_context')?.loseContext();
-      if (/RTX (30[789]0|40|50)|RX (6[89]|7[89]|90)\d\d|M\d+ (Max|Ultra)/.test(n)) lv = 2;
-    }
   } catch {}
   if (qs.has('q')) lv = +qs.get('q');
-  G.level = LV[lv] ? lv : 1;
+  G.level = LV[lv] ? lv : 2;
   G.q = LV[G.level];
   G.enhanced = G.level > 0 && qs.get('look') !== 'original';
   /* how much smoke and dust: 0 almost none, 1 little, 2 as in real life */
@@ -326,6 +319,7 @@ Object.assign(G.u, {
   uLc: { value: Array.from({ length: 4 }, () => V3()) },
   uImp: { value: Array.from({ length: 10 }, () => V4(0, -9999, 0, 1)) },
   uSpare: { value: 0 },
+  uSee: { value: V4() },
   uRf: { value: V3() },
   tGd: { value: null },
   uGd: { value: V4() },
@@ -421,7 +415,12 @@ const VG =
   G.glsl.slice(G.glsl.indexOf('float h1('), G.glsl.indexOf('float gL=-9.')) +
   `float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 `;
-const VH = 'uniform vec3 uCam;uniform float uT,uNt,uHaze;\n' + VG;
+/* the free camera looks at uSee.xyz: whatever stands in between is cut off below the line of sight. Returns the greatest height allowed at p; r: half the width of the thing */
+const VH =
+  'uniform vec3 uCam;uniform float uT,uNt,uHaze;uniform vec4 uSee;\n' +
+  VG +
+  `float seeY(vec2 p,float r,float m){if(uSee.w<.001)return 1e5;vec2 d=uSee.xz-uCam.xz;float L=max(length(d),1.);d/=L;vec2 q=p-uCam.xz;float t=dot(q,d),s=abs(q.x*d.y-q.y*d.x),E=L-m,u=clamp((t+r)/L,0.,1.),rc=mix(3.,34.,u),y=mix(uCam.y,uSee.y,u)-rc*.55,k=max(smoothstep(rc+r,rc+r+30.,s),max(smoothstep(E-r-14.,E-r+10.,t),smoothstep(-r,-r-20.,t)));return max(y,7.)+(k+1.-uSee.w)*700.;}
+`;
 const MATS = [];
 G.mat = (vs, fs, o = {}) => {
   const m = new THREE.ShaderMaterial({

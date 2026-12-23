@@ -10,7 +10,7 @@ const Tb = { on: G.load('tk-trb2', '0') === '1', cur: null, t: 0 };
     last = '',
     hold = 0;
   /* a surge: the flow reverses, flame out of both ends, a bang you feel in the seat */
-  const bang = (e) => {
+  const bang = (Tb.bang = (e) => {
     v0.set(e.x, e.y, e.z - 3.4)
       .applyQuaternion(S.q)
       .add(S.pos);
@@ -22,22 +22,6 @@ const Tb = { on: G.load('tk-trb2', '0') === '1', cur: null, t: 0 };
           : V3(e.x, e.y, e.z + 3.6)
               .applyQuaternion(S.q)
               .add(S.pos);
-      for (let i = 0; i < 9; i++)
-        Fx.emit({
-          p,
-          v: S.vel
-            .clone()
-            .multiplyScalar(0.92)
-            .addScaledVector(f, s * (10 + Math.random() * 26))
-            .add(V3(rn() * 8, rn() * 8, rn() * 8)),
-          s: 0.7 + Math.random(),
-          gs: 9,
-          type: 1,
-          life: 0.16 + Math.random() * 0.22,
-          a: 1,
-          c: [1, 0.6, 0.2],
-          drag: 2,
-        });
       for (let i = 0; i < 12; i++)
         Fx.emit({
           p,
@@ -53,14 +37,36 @@ const Tb = { on: G.load('tk-trb2', '0') === '1', cur: null, t: 0 };
           drag: 0.6,
         });
     }
-    Bl.flash = Math.max(Bl.flash || 0, 0.04);
+    Tb.fl = { e, t: 0, s: Math.random() * 9, l: 7 + Math.random() * 6 };
+    Bl.flash = Math.max(Bl.flash || 0, 0.025);
     Snd.at('boom', v0, G.cam.position, 0.9, 1.5 + Math.random() * 0.3);
     Snd.play('thud', 0.5, 1.1);
     Bl.shake = Math.max(Bl.shake || 0, 0.55);
     S.w.y += Math.sign(e.x) * -0.022;
     S.fxv += rn() * 2;
     e.n1 *= 0.55;
-  };
+  });
+  /* a tongue of flame out of the tailpipe and a short one out of the intake, gone in a third of a second */
+  Fx.flSrc.push(() => {
+    const f = Tb.fl;
+    if (!f || !S.alive) return;
+    const k = f.t / 0.34;
+    if (k >= 1) {
+      Tb.fl = null;
+      return;
+    }
+    const e = f.e,
+      u = Math.sin(Math.min(1, k * 2.4) * 1.57) * (1 - Math.max(0, k - 0.45) * 1.6);
+    if (u < 0.03) return;
+    v0.set(e.x, e.y, e.z + 3.1)
+      .applyQuaternion(S.q)
+      .add(S.pos);
+    Fx.flame(v0.x, v0.y, v0.z, S.q.x, S.q.y, S.q.z, S.q.w, 0.62 + 0.3 * u, f.l * u, 0.75 * u + 0.2, f.s, 3.4);
+    v0.set(e.x, e.y, e.z - 3.2)
+      .applyQuaternion(S.q)
+      .add(S.pos);
+    Fx.flame(v0.x, v0.y, v0.z, S.q.x, S.q.y, S.q.z, S.q.w, 0.95 * u + 0.1, 3.2 * u, 0.5 * u, f.s + 0.5, 3);
+  });
   const T = {
     surge: {
       go() {
@@ -273,6 +279,7 @@ const Tb = { on: G.load('tk-trb2', '0') === '1', cur: null, t: 0 };
     return 1;
   };
   Tb.step = (dt, K, on) => {
+    if (Tb.fl) Tb.fl.t += dt;
     if (!on || !S.alive) {
       return;
     }
