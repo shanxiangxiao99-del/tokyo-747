@@ -139,8 +139,8 @@ const Du = { L: [], n: 0 };
       o.setIndex(g.i);
       return o;
     };
-  const S = G.level > 1 ? 14 : 9,
-    GEO = {
+  let S = G.level > 1 ? 14 : 9;
+  const GEO = {
       /* origin between the hips, y up to the shoulders */
       torso: () => {
         const g = turn(
@@ -205,6 +205,14 @@ const Du = { L: [], n: 0 };
         return fin(g);
       },
     };
+  /* the same limbs for others, s sides round */
+  Du.geo = (k, s) => {
+    const o = S;
+    S = s;
+    const g = GEO[k]();
+    S = o;
+    return g;
+  };
   Du.make = () => {
     if (Du.M) return;
     const mt = Jet.lib.patch(new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.42, metalness: 0.06, side: THREE.DoubleSide }));
