@@ -213,7 +213,11 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
             .replace(
               '#include <lights_fragment_maps>',
               `#include <lights_fragment_maps>
-{float wk=.1+winl(vRl,normalize(uVR*normal))*3.1;irradiance*=wk;iblIrradiance*=wk;radiance*=clamp(wk,.06,1.);}`,
+{float wk=.1+winl(vRl,normalize(uVR*normal))*3.1;
+#ifdef KIT
+wk*=1.-.9*vX.w;
+#endif
+irradiance*=wk;iblIrradiance*=wk;radiance*=clamp(wk,.06,1.);}`,
             )
             .replace(
               '#include <opaque_fragment>',
@@ -570,10 +574,10 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
   };
   /* ---------- making it ---------- */
   Dk.make = (K) => {
-    const { m, R, leather, panel, canvas } = K,
-      cl = Dk.dress(new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.92, bumpMap: leather, bumpScale: 0.06 })),
+    const { R } = K,
+      cl = Dk.dress(new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.92 })),
       sk = Dk.dress(new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.46 })),
-      pl = Dk.dress(new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.6, bumpMap: leather, bumpScale: 0.1 })),
+      pl = Dk.dress(new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.6 })),
       mt = Dk.dress(new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.32, metalness: 0.85 }));
     const M = (Dk.M = { cl, sk, pl, mt, R });
     /* windows as lamps */
@@ -594,7 +598,8 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
       U.uWc.value.push(V3(0, -90, 0));
       U.uWn.value.push(V4(0, 1, 0, 0));
     }
-    furnish(K, M, panel, canvas, m);
+    furnish();
+    Kt.build(R);
     if (typeof Hm !== 'undefined' && Hm.D.crew && Dk.map) {
       const cloth = new THREE.MeshStandardMaterial({ map: Dk.map, roughness: 0.92, side: THREE.DoubleSide }),
         vinyl = new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.42 }),
@@ -617,11 +622,15 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
     });
   };
   /* ---------- side consoles, wall panels, ceiling, back wall ---------- */
-  const furnish = (K, M, panel, canvas, m) => {
-    const { R } = K,
-      b = new Gb(),
-      c = new Gb(),
-      e = new Gb();
+  const furnish = () => {
+    const IN = new Map(),
+      of = (c, r, k, g) => {
+        const q = c + r;
+        if (!IN.has(q)) IN.set(q, Kt.ink(c, r, k, g));
+        return IN.get(q);
+      },
+      b = { add: (g, c, m) => Kt.put(g, of(c, 0.62, 0, 0.45), m) },
+      c = { add: (g, c2, m) => Kt.put(g, of(c2, 0.34, 0.8, 0), m) };
     for (const s of [-1, 1]) {
       const W = (x) => X + s * x,
         A = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy, sz) => at(W(x), y, z, rx, s * ry, s * rz, sx, sy, sz);
@@ -715,65 +724,12 @@ if(vCk>.02){vec3 fN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));no
     c.add(cyl(0.03, 0.03, 0.03, 20), '#a9adb0', at(X + 0.2, -0.42, 1.26, Math.PI / 2));
     c.add(rb(0.11, 0.02, 0.018, 0.007, 3), '#c4c8cb', at(X + 0.16, -0.42, 1.235));
     c.add(cyl(0.011, 0.011, 0.02, 14), '#0b0c0d', at(X, 0.06, 1.262, Math.PI / 2));
-    b.mesh(M.pl, R);
-    c.mesh(M.mt, R);
-    void e;
-    /* breaker panels: hundreds of little black collars */
-    {
-      const t = panel(1024, 1024, '#554b3d', (P) => {
-        const g = P.g;
-        for (let j = 0; j < 6; j++) {
-          P.mod(8, 8 + j * 169, 1008, 163);
-          for (let r = 0; r < 4; r++)
-            for (let i = 0; i < 27; i++) {
-              if ((i * 7 + r * 3 + j) % 11 === 0) continue;
-              const x = 40 + i * 36.2,
-                y = 34 + j * 169 + r * 36;
-              g.fillStyle = '#0c0c0c';
-              g.beginPath();
-              g.arc(x, y + 2, 10, 0, TAU);
-              g.fill();
-              g.fillStyle = '#2d2e30';
-              g.beginPath();
-              g.arc(x, y, 8.4, 0, TAU);
-              g.fill();
-              g.fillStyle = '#d9d6cc';
-              g.font = '700 7px Arial';
-              g.textAlign = 'center';
-              g.fillText([5, 3, 10, 15, 7][(i + r) % 5], x, y + 2.6);
-              g.fillStyle = '#d9d6cc90';
-              g.fillRect(x - 11, y + 13, 22, 1.6);
-            }
-        }
-      });
-      const mm = m('#fff', 0.7, 0, { map: t, side: THREE.FrontSide });
-      for (const s of [-1, 1]) {
-        const o = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.9), mm);
-        o.position.set(X + s * 0.76, 0.02, 1.318);
-        o.rotation.y = Math.PI;
-        R.add(o);
-      }
-    }
-    /* carpet */
-    {
-      const q = canvas(256, 256),
-        g = q.getContext('2d');
-      g.fillStyle = '#1f2226';
-      g.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 9000; i++) {
-        const v = 22 + Math.random() * 34;
-        g.fillStyle = `rgb(${v | 0},${(v * 1.02) | 0},${(v * 1.1) | 0})`;
-        g.fillRect(Math.random() * 256, Math.random() * 256, 1.6, 1.6);
-      }
-      const t = new THREE.CanvasTexture(q);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(5, 5);
-      const o = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3), m('#fff', 0.98, 0, { map: t }));
-      o.rotation.x = -Math.PI / 2;
-      o.position.set(X, -1.345, -0.1);
-      o.receiveShadow = !0;
-      R.add(o);
+    /* breaker panels beside the door */
+    for (const s of [-1, 1]) {
+      const M = at(X + s * 0.76, 0.02, 1.318, 0, Math.PI, 0),
+        u = (y) => Pd.cbp.uv(0, y, 320, 200);
+      Kt.quad(M, -0.36, -0.45, 0.36, 0, 0, { ...Kt.I.br, c: [1, 1, 1] }, u(0), 0.12);
+      Kt.quad(M, -0.36, 0, 0.36, 0.45, 0, { ...Kt.I.br, c: [1, 1, 1] }, u(56), 0.12);
     }
   };
   /* ---------- every frame ---------- */
