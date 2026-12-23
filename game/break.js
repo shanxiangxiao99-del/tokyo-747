@@ -223,7 +223,8 @@ const Br = { L: [], C: [], n: 0, ev: null };
         C = m.c,
         L = p.length,
         kd = KD[m.kind] || KD.stone,
-        aux = m.x || null;
+        aux = m.x || null,
+        kv = m.k || null /* a piece may show several materials: numbers per corner */;
       ts[i] = t;
       us[i] = nu;
       pos.set(p, t * 9);
@@ -255,10 +256,12 @@ const Br = { L: [], C: [], n: 0, ev: null };
         nk[v] = N[j] * 127;
         nk[v + 1] = N[j + 1] * 127;
         nk[v + 2] = N[j + 2] * 127;
-        nk[v + 3] = kd[0];
-        cl[v] = Math.sqrt(C[j]) * 255;
-        cl[v + 1] = Math.sqrt(C[j + 1]) * 255;
-        cl[v + 2] = Math.sqrt(C[j + 2]) * 255;
+        const kn = kv ? kv[j / 3] : kd[0];
+        nk[v + 3] = kn;
+        /* paint finds its own colour: there the corner carries where on the surface it is */
+        cl[v] = (kn === 9 ? C[j] : Math.sqrt(C[j])) * 255;
+        cl[v + 1] = (kn === 9 ? C[j + 1] : Math.sqrt(C[j + 1])) * 255;
+        cl[v + 2] = (kn === 9 ? C[j + 2] : Math.sqrt(C[j + 2])) * 255;
         cl[v + 3] = 255;
         ix[w] = i;
         ix[w + 1] = aux ? aux[j / 3] : 0;
@@ -3049,13 +3052,13 @@ float sunB(vec3 p,vec3 n){if(uSunC.g<1e-6)return 0.;float s=1.;vec3 q=p;
  return s*cloudSh(p);}
 `;
   /* one look for everything that breaks; paint(...) dresses the outside of aircraft */
-  Br.frag = (paint = '') => `${VCOM}${VO}${SUN}uniform vec4 uFl;
+  Br.frag = (paint = '') => `${VCOM}${VO}${SUN}uniform vec4 uFl;vec3 gx,gy;
 ${paint}
-void main(){vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.),q=vL;float D=length(V);V/=D;
+void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.),q=vL;float D=length(V);V/=D;
 #ifdef TWO
  if(!gl_FrontFacing)n=-n;
 #endif
- float k=vK.x,px=max(length(dFdx(vL))+length(dFdy(vL)),1e-4)*.6,ro=.9,mt=0.,gl=0.,f1=smoothstep(1.6,.3,px),f2=smoothstep(.28,.05,px),f3=smoothstep(.05,.012,px),up=vM.y;
+ float k=vK.x,px=max(length(gx)+length(gy),1e-4)*.6,ro=.9,mt=0.,gl=0.,f1=smoothstep(1.6,.3,px),f2=smoothstep(.28,.05,px),f3=smoothstep(.05,.012,px),up=vM.y;
  vec4 t0=T3(q*.023),t1=T3(q*.13+.31),t2=f2>0.?T3(q*.7+.63):vec4(.5),t3=f3>0.?T3(q*3.1+.17):vec4(.5);float hv=vK.y-.5;
  if(k<.5||k>11.5&&k<12.5){ /* stone, earth */
   a*=1.+.12*hv+.55*(t0.b-.5)+.6*(t1.b-.5)*f1+.42*(t2.g-.55)*f2+.4*(t3.g-.55)*f3;float s=T3(vec3(q.x*.31,q.y*.02,q.z*.31)).b;a*=1.-.42*smoothstep(.5,.72,s)*(1.-abs(up))*f1;a=mix(a,a*vec3(1.06,1.,.9),t1.r);
@@ -3080,7 +3083,11 @@ void main(){vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.),q=vL;float D=length(
  else if(k<13.5){a*=1.+.3*(t2.g-.55)*f2+.4*(t3.g-.5)*f3;ro=1.;}
  else{a*=1.+.4*(t2.g-.55)*f2;mt=.6;gl=.6;ro=.38;}
  float so=burnt(vP);a*=1.-.92*so;mt*=1.-so;gl*=1.-so;if(uWet>0.){a*=1.-.3*uWet*(1.-mt);gl=mix(gl,1.,uWet*.5);ro=mix(ro,.22,uWet*.45*max(up,.3));}
- float ao=vA,sv=sunB(vP,n);vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
+ float ao=vA,sv=sunB(vP,n);
+#ifdef PAINT
+ sv*=sf;
+#endif
+vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
  if(gl>.01){vec3 R=reflect(V,n);float nv=max(dot(-V,n),0.);vec3 F0=mix(vec3(.04),a,mt),F=F0+(max(vec3(1.-ro*.7),F0)-F0)*pow(1.-nv,5.);R=normalize(mix(R,n,ro*ro*.55));
   vec3 sk=skyL(vec3(R.x,max(R.y,.012),R.z)),e=mix(bounce()*1.1+uAmb*.06,sk,smoothstep(-.03-.6*ro,.03+.6*ro,R.y))*mix(ao,1.,.25);c=c*(1.-F*gl*(1.-mt))+e*F*gl;
   float s=max(dot(reflect(V,n),uSun),0.),pw=min(2./(ro*ro*ro*ro+1e-4),2600.);c+=uSunC*sv*F*gl*pow(s,pw)*(pw+2.)*.13;}
@@ -3105,7 +3112,7 @@ void main(){vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.),q=vL;float D=length(
       });
     return {
       m: G.mat(
-        `${VCOM}${VO}${PV}void main(){vec3 p,n;float w;if(!piece(p,n,w)){gl_Position=vec4(2.,2.,2.,1.);return;}vP=p;vN=n;vL=position;vM=aN.xyz;vC=aC.rgb*aC.rgb;vA=aC.a;vK=vec4(floor(aN.w*127.+.5),h1(vec2(aI.x,3.)),aI.y,w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+        `${VCOM}${VO}${PV}${p ? p.vd : ''}void main(){vec3 p,n;float w;if(!piece(p,n,w)){gl_Position=vec4(2.,2.,2.,1.);return;}${p ? p.vx : ''}vP=p;vN=n;vL=position;vM=aN.xyz;vC=aN.w*127.>8.5&&aN.w*127.<9.5?aC.rgb:aC.rgb*aC.rgb;vA=aC.a;vK=vec4(floor(aN.w*127.+.5),h1(vec2(aI.x,3.)),aI.y,w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         Br.frag(p ? p.glsl : ''),
         { u, d: p ? { OWN: 1, PAINT: 1 } : { OWN: 1 } },
       ),
