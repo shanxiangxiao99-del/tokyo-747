@@ -239,6 +239,12 @@ const Warn = {
   Warn.step = () => {
     const D = G.D;
     if (!(G.t - (Warn.t ?? -99) >= 0.045)) return; /* also: the game is paused */
+    /* pushed back and rolling out by itself (ride.js): nothing to warn of */
+    if (typeof Rd !== 'undefined' && Rd.on) {
+      Warn.t = G.t;
+      D.msg = [];
+      return;
+    }
     const dt = Math.min(0.2, G.t - Warn.t);
     Warn.t = G.t;
     W.t ??= 0;

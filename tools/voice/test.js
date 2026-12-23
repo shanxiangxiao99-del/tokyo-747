@@ -401,6 +401,20 @@ const flights = async () => {
       }
     },
   );
+  /* from the gate, as ride.js does it */
+  g.Rd = { on: 1, k: 'board', s: 0, w: { out: { L: 1500 }, h: { r: 0 } } };
+  await fly(
+    'from the gate, Toronto',
+    'YYZ',
+    'tour',
+    { x: 3000, z: 6500, y: -4, v: 0, S: { gnd: !0, thr: 0 } },
+    150,
+    (t) => {
+      Rd.k = t < 8 ? 'board' : t < 45 ? 'push' : t < 52 ? 'wait' : t < 100 ? 'out' : t < 108 ? 'hold' : 'line';
+      Rd.s = clamp((t - 52) * 31, 0, 1500);
+      if (t > 120 && Rd.on) ((Rd.on = 0), (S.pos.x = 4950), (S.pos.z = 6040));
+    },
+  );
   await fly(
     'take-off, Toronto',
     'YYZ',

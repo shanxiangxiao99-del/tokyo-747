@@ -1071,7 +1071,9 @@ Atc.T = {
     /* ===== the first words, and the tour ===== */
     if (!F.hi) {
       const k = c.game;
-      if (k === 'tour' && F.t > 0.7) {
+      if (k === 'tour' && F.t > 0.7 && rollOut()) {
+        /* still between the stand and the runway */
+      } else if (k === 'tour' && F.t > 0.7) {
         F.hi = 1;
         talk([any([loc('to1'), loc('to2')]), hnd() ? 'to1r' : 'to1' + AP.s + 'r'], { pri: 5, wait: 12 });
         F.tkl = now + 24;
@@ -1525,7 +1527,7 @@ Atc.T = {
     }
     /* ===== the frequency is never quite empty, and the crew talks too ===== */
     if (F.em || cur || q.length || F.st || Snd.busy?.() || L) return;
-    if (now > F.sm && now - F.re > 9) {
+    if (now > F.sm && now - F.re > 9 && (c.game !== 'tour' || F.ab)) {
       F.sm = now + rnd(34, 58);
       const cockpit = Math.random() < 0.5,
         wild = F.tn > 3,
@@ -1539,7 +1541,7 @@ Atc.T = {
               'j7',
               ...(F.t < 150 ? ['i3'] : []),
               ...(wild ? ['j33', 'j2', 'j3', 'j5', 'i10', 'j40'] : []),
-              ...(ra < 200 ? ['i7'] : []),
+              ...(ra < 200 && vs < 2 ? ['i7'] : []),
             ]
           : [
               's1',
@@ -1601,6 +1603,28 @@ Atc.T = {
       talk(t, { pri: 1, wait: 3, v: 0.5, delay: 0 });
     }
   };
+  /* from the stand to the runway (ride.js drives): every stage has its call. True as long as he is not on the runway */
+  const rollOut = () => {
+    if (typeof Rd === 'undefined' || !Rd.on) {
+      /* skipped: nobody finishes a sentence about the push back */
+      if (F.gk) Atc.cut();
+      F.gk = 0;
+      return !1;
+    }
+    const k = Rd.k === 'out' && Rd.w && Rd.w.out.L - Rd.s < 420 ? 'near' : Rd.k;
+    if (k !== F.gk) {
+      F.gk = k;
+      const e = {
+        board: 'push',
+        wait: 'taxi',
+        near: 'tower',
+        hold: Ax.busy?.(Rd.w?.h.r) ? 'hold' : '',
+        line: 'lineup',
+      }[k];
+      if (e) Atc.ev(e, { wait: 7, delay: k === 'board' ? 1 : 0.3, if: () => Rd.on });
+    }
+    return !0;
+  };
   /* conversations of others: when each was heard; in these the controller speaks first */
   const chat = {},
     TF = new Set(['c3', 'c10', 'c18', 'c19', 'c20']);
@@ -1629,7 +1653,7 @@ Atc.T = {
         left = rw.r.L / 2 - s * rw.s;
       if (left < V * 7 && left > 60 && cd('re', 60)) talk(['re1'], { pri: 7, wait: 1.5, delay: 0 });
     }
-    if (!apt || F.em) return;
+    if (!apt || F.em || F.gk) return;
     if (!rw && cls === 3 && V > 19 && V < 60 && now - (F.dnT || -99) > 6)
       rem('gq', 45, ['gq1', 'gq2'], 'gqr', { pri: 4 });
     F.gg = !rw && cls > 0 && cls !== 3 && V > 3 ? (F.gg || 0) + dt1 : 0;
