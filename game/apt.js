@@ -93,8 +93,10 @@ const Ax = { all: [], i: -1, cur: null, ao: V4(1e6, 1e6, 1, 0), az: [V4(), V4(),
   const gfs = () =>
     City.shaders.VCOM +
     Surfaces.glsl +
-    `uniform sampler2D tGd,tAt;uniform highp sampler2D tAx,tAc;uniform vec4 uAo,uAc,uR[${NRW}],uRd[${NRW}];uniform int uRn;uniform float uPix;
+    `uniform sampler2D tGd,tAt;uniform highp sampler2D tAx,tAc;uniform vec4 uAo,uAc,uR[${NRW}],uRd[${NRW}];uniform int uRn;uniform float uPix,uSno;
 vec2 Jx,Jy;
+/* how much snow lies here: thin patches on the grass, a bank thrown up along the pavement. e metres from it */
+float snow(float s0,float mid,float n1,float e){return uSno*max(smoothstep(.5,.59,s0*.62+n1*.38),smoothstep(1.,4.,e+(n1-.5)*3.)*smoothstep(13.,7.,e+(n1-.5)*6.)*smoothstep(.3,.42,mid*.6+n1*.4));}
 /* width of a pixel measured along n */
 float fw(vec2 n){return max(length(vec2(dot(Jx,n),dot(Jy,n))),1e-3);}
 float sq(float x){return x*x;}
@@ -113,7 +115,7 @@ void main(){
  vec2 vd=normalize(V.xz+1e-5);float fp=D*uPix,gr=max(-V.y,.012);vec2 Wx=vec2(-vd.y,vd.x)*fp,Wy=vd*fp/gr;float px=fp/sqrt(gr);gL=log2(px);
  vec2 ax=uAo.zw,ay=vec2(-ax.y,ax.x),o=p-uAo.xy,q=vec2(dot(o,ax),dot(o,ay));Jx=vec2(dot(Wx,ax),dot(Wx,ay));Jy=vec2(dot(Wy,ax),dot(Wy,ay));
  float wa=fw(vec2(1.,0.)),wb=fw(vec2(0.,1.)),near=1.-smoothstep(.05,.5,px);
- float dU=1e3,wU=px,asf=0.,cl=0.,cr=0.,cb=0.,wl=0.,rl=0.,rk=0.,dk=1.,wear=0.,occ=1.,shd=1.,grass=0.;vec2 sc=q,sw=vec2(wa,wb);vec3 ro=vec3(0.),nl=vec3(0.);vec4 tx=vec4(0.);float txr=0.;
+ float dU=1e3,wU=px,asf=0.,cl=0.,cr=0.,cb=0.,wl=0.,rl=0.,rk=0.,dk=1.,wear=0.,occ=1.,shd=1.,grass=0.;vec2 sc=q,sw=vec2(wa,wb);vec3 ro=vec3(0.),nl=vec3(0.);vec4 tx=vec4(0.),fl=vec4(0.);float txr=0.;
  float mid=FB(p,.03),big=FB(p,.004),n1=FB(p,.31),n2=VN(p,2.1);
  vec2 so=vec2(dot(uSun.xz,ax),dot(uSun.xz,ay))/max(uSun.y,.17);
  vec2 ce=(q-uAc.xy)/${CL}.;int c0=0,cn=0;if(ce.x>0.&&ce.y>0.&&ce.x<uAc.z&&ce.y<uAc.w){vec2 cd=texelFetch(tAc,ivec2(ce),0).rg;c0=int(cd.x);cn=int(cd.y);}
@@ -162,6 +164,7 @@ void main(){
     ro=mix(ro,c,in1);rk+=(1.-rk)*in1;}}
   else if(kd<8.5){float m=C.x<.5?ds(t,1.2,.6,wt):ds(s+t,3.,.35,max(ws,wt));m*=in1;if(C.x<1.5)wl=max(wl,m);else rl=max(rl,m);}
   else if(kd<9.5){float d2=dot(r,r)/(B.y*B.y);if(d2<1.){d2=1.-d2;nl+=C.xyz*d2*d2*d2;}}
+  else if(kd<10.5&&C.x>4.5){/* what the de-icers spilt: 5 orange, 6 green, 7 old snow */float d2=length(r)/(B.y*.58)+(n1-.5)*1.1+(n2-.5)*.45,g=smoothstep(1.,.35,d2)*(C.x>6.5?.95:.78*smoothstep(.25,.6,FB(p+17.,.4)));vec3 c=C.x<5.5?vec3(.42,.125,.018):C.x<6.5?vec3(.11,.3,.07):vec3(.56,.58,.61)*(.8+.3*n1);fl=vec4(mix(fl.rgb,c,g/max(g+fl.a*(1.-g),1e-3)),fl.a+(1.-fl.a)*g);}
   else if(kd<10.5){if(C.y>.5)in1=clamp(.5-(length(r)-B.y)/px,0.,1.);if(in1>0.){vec3 c;
     if(C.x<.5)c=vec3(.078,.079,.082)*(.8+.42*n1);else if(C.x<1.5)c=vec3(.36,.352,.33)*(.86+.3*n1);
     else if(C.x<2.5){vec2 g=s*vec2(1.,0.)+t*vec2(0.,1.);c=vec3(.25,.243,.228)*(.8+.4*n1);c*=1.-.3*max(bx(fract(g.x/3.)*3.-1.5,.02,ws),bx(fract(g.y/3.)*3.-1.5,.02,wt));}
@@ -213,6 +216,7 @@ void main(){
 #ifdef TK_SURFACE
   a*=.35+.65*sm(tTurf,mp,ga,gb,8.,px).r;a*=.45+.55*sm(tTurf,mp*mat2(.8,.6,-.6,.8),ga,gb,2.7,px*1.4).r;
 #endif
+  if(uSno>0.){float sn=snow(FB(p+vec2(40.,7.),.012),mid,n1,e);a=mix(a,vec3(.6,.625,.665)*(.78+.3*n1+.12*n2),sn);}
   grass=tf;}
  {/* asphalt shoulder, with sealed cracks */vec3 c=vec3(.073,.073,.075)*(.78+.45*n1);c*=1.-.5*smoothstep(.009,.003,abs(FB(p+9.,.075)+(n2-.5)*.05-.5))*(1.-smoothstep(.1,.5,px));
 #ifdef TK_SURFACE
@@ -231,7 +235,7 @@ void main(){
 #ifdef TK_SURFACE
  ro*=.5+.5*tar.r;mi=mix(mi,tar,rk);
 #endif
- a=mix(a,ro,rk);cl*=1.-rk*step(dR,1e6);cb*=1.-rk;
+ a=mix(a,ro,rk);a=mix(a,fl.rgb,fl.a);cl*=1.-rk*step(dR,1e6);cb*=1.-rk;
 #ifdef TK_SURFACE
  rc*=mix(1.,.42+.58*mix(tar.r,slab.r,step(.17,rc.g)),1.-clamp(gloss,0.,.7));mi=mix(mi,mix(tar,slab,step(.17,rc.g)),ra);
 #endif
@@ -284,14 +288,15 @@ void main(){
         g,
         G.mat(
           V +
-            `attribute vec2 aS;uniform float uPix;uniform sampler2D tN2,tGd;uniform highp sampler2D tAx,tAc;uniform vec4 uAo,uAc,uR[${NRW}],uRd[${NRW}],uGd;uniform int uRn;uniform int uZ;varying vec3 vC;
+            `attribute vec2 aS;uniform float uPix;uniform sampler2D tN2,tGd;uniform highp sampler2D tAx,tAc;uniform vec4 uAo,uAc,uR[${NRW}],uRd[${NRW}],uGd;uniform int uRn;uniform int uZ;uniform float uSno;varying vec3 vC;
 void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),float(id/${n}))-${n / 2}.,j=h2(c+.37);vec2 p=(c+j)*1.5;float d=distance(p,uCam.xz),k=1.-smoothstep(36.,55.,d);
  vec2 o=p-uAo.xy,q=vec2(dot(o,uAo.zw),dot(o,vec2(-uAo.w,uAo.z)));float e=99.;
  for(int i=uZ;i<uRn;i++){vec2 r=p-uR[i].xy;float s=abs(dot(r,uR[i].zw)),t=abs(dot(r,vec2(-uR[i].w,uR[i].z)));e=min(e,max(t-uRd[i].y-10.5,s-uRd[i].x-92.));}
  vec2 ce=(q-uAc.xy)/${CL}.;if(k>0.&&ce.x>0.&&ce.y>0.&&ce.x<uAc.z&&ce.y<uAc.w){vec2 cd=texelFetch(tAc,ivec2(ce),0).rg;int c0=int(cd.x),cn=int(cd.y);
   for(int w=uZ;w<cn;w++){int i=(c0+w)*3;ivec2 u=ivec2(i%1536,i/1536);vec4 A=texelFetch(tAx,u,0),B=texelFetch(tAx,u+ivec2(1,0),0),C=texelFetch(tAx,u+ivec2(2,0),0);float kd=B.z,s,t;vec2 r=q-A.xy;
    if(kd>49.){kd-=50.;float l=length(r),R=abs(B.w);vec2 h=r/max(l,.01);s=abs(R*atan(A.z*h.y-A.w*h.x,dot(A.zw,h)))-B.x*.5;t=abs(l-R)-B.y;}else{s=dot(r,A.zw);s=max(-s,s-B.x);t=abs(dot(r,vec2(-A.w,A.z)))-B.y;}
-   float sd=s>0.&&t>0.?length(vec2(s,t)):max(s,t);if(kd<1.5)e=min(e,sd-12.);else if(kd>2.5&&kd<3.5||kd>6.5&&kd<7.5||kd>9.5&&kd<10.5&&abs(C.x-3.)>.5){if(kd>9.&&C.y>.5)sd=length(r)-B.y;e=min(e,sd);}}}else e=-1.;
+   float sd=s>0.&&t>0.?length(vec2(s,t)):max(s,t);if(kd<1.5)e=min(e,sd-12.);else if(kd>2.5&&kd<3.5||kd>6.5&&kd<7.5||kd>9.5&&kd<10.5&&abs(C.x-3.)>.5&&C.x<4.5){if(kd>9.&&C.y>.5)sd=length(r)-B.y;e=min(e,sd);}}}else e=-1.;
+ if(uSno>0.){float n1=textureLod(tN2,p*.31*.015625,0.).b,md=textureLod(tN2,p*.03*.015625,0.).b,s0=textureLod(tN2,(p+vec2(40.,7.))*.012*.015625,0.).b;k*=1.-.85*max(smoothstep(.5,.59,s0*.62+n1*.38),smoothstep(1.,4.,e+(n1-.5)*3.)*smoothstep(13.,7.,e+(n1-.5)*6.)*smoothstep(.3,.42,md*.6+n1*.4));}
  k*=smoothstep(.1,1.4,e+j.x*.6);if(uGd.w>.5){vec2 gq=(p-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.&&max(textureLod(tGd,gq,0.).r,textureLod(tGd,gq,0.).g)>.004)k=0.;}
  if(k<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
  float mid=textureLod(tN2,p*.03*.015625,0.).b,dry=textureLod(tN2,(p+vec2(310.,90.))*.0075*.015625,0.).b*.7+textureLod(tN2,p*.05*.015625,0.).b*.3,n1=textureLod(tN2,p*.31*.015625,0.).b;
@@ -304,7 +309,7 @@ void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),f
           {
             side: THREE.DoubleSide,
             u: Object.fromEntries(
-              ['uPix', 'tAx', 'tAc', 'uAo', 'uAc', 'uR', 'uRd', 'uRn'].map((k) => [k, { value: null }]),
+              ['uPix', 'tAx', 'tAc', 'uAo', 'uAc', 'uR', 'uRd', 'uRn', 'uSno'].map((k) => [k, { value: null }]),
             ),
           },
         ),
@@ -314,7 +319,7 @@ void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),f
     Ax.tuft = o2;
     /* it stands on the ground of whichever airport is active */
     Ax.swap = (A) => {
-      for (const k of ['uPix', 'tAx', 'tAc', 'uAo', 'uAc', 'uR', 'uRd', 'uRn'])
+      for (const k of ['uPix', 'tAx', 'tAc', 'uAo', 'uAc', 'uR', 'uRd', 'uRn', 'uSno'])
         o2.material.uniforms[k].value = A.gm.material.uniforms[k].value;
     };
   };
@@ -396,6 +401,109 @@ void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),f
       V +
         `varying vec3 vC;varying float vH;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 a=vC;if(vH<.96)a*=.75+.45*vn(vec2(vP.y*2.6,vP.x+vP.z));a*=1.-.9*burnt(vP);float sv=sunVis(vP,vec3(0.));
  vec3 c=litv(a,vP,n,mix(1.,.55,smoothstep(.95,.8,vH)*smoothstep(.0,.1,vH)*0.),sv);c+=a*uSunC*sv*max(dot(-n,uSun),0.)*.16*step(.96,vH);c+=a*vec3(1.,.8,.5)*uNt*uNt*(.06+.4*exp(-max(vP.y-4.,0.)/7.));gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
+      { side: THREE.DoubleSide, vc: !0 },
+    ));
+  };
+  /* a maple: a stem that forks, and its crown of single leaves with five points, thin enough to see the sky through */
+  let mapleG = null,
+    mapleM = null;
+  const mapleGeo = () => {
+    if (mapleG) return mapleG;
+    const P = [],
+      N = [],
+      C = [],
+      S = [],
+      R = RNG(31),
+      bark = COL('#5a4c40').toArray(),
+      tri = (a, b, c, n, k, w) => {
+        for (const q of [a, b, c]) {
+          P.push(...q);
+          N.push(...n);
+          C.push(...k);
+          S.push(w);
+        }
+      },
+      limb = (a, b, r0, r1, n = 5) => {
+        const d = V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(),
+          u = V3(0.3, 0.1, 1).cross(d).normalize(),
+          v = d.clone().cross(u);
+        for (let i = 0; i < n; i++) {
+          const f = (t) => [
+              u.x * Math.cos(t) + v.x * Math.sin(t),
+              u.y * Math.cos(t) + v.y * Math.sin(t),
+              u.z * Math.cos(t) + v.z * Math.sin(t),
+            ],
+            t0 = (i * TAU) / n,
+            t1 = ((i + 1) * TAU) / n,
+            p = f(t0),
+            q = f(t1),
+            at = (o, r, e) => [o[0] + e[0] * r, o[1] + e[1] * r, o[2] + e[2] * r],
+            m = f((t0 + t1) / 2);
+          tri(at(a, r0, p), at(b, r1, p), at(b, r1, q), m, bark, 0);
+          tri(at(a, r0, p), at(b, r1, q), at(a, r0, q), m, bark, 0);
+        }
+      };
+    limb([0, 0, 0], [0.05, 2.6, 0], 0.24, 0.17, 7);
+    limb([0.05, 2.6, 0], [0.1, 6.4, 0.1], 0.17, 0.05);
+    const tips = [[0.1, 6.6, 0.1]];
+    for (let i = 0; i < 9; i++) {
+      const t = i * 2.4 + R() * 0.5,
+        y = 2.3 + i * 0.36,
+        l = 2.5 - i * 0.13,
+        e = [Math.cos(t) * l, y + 1.5 + R(), Math.sin(t) * l];
+      limb([0.05, y, 0], e, 0.09, 0.025, 4);
+      tips.push(e, [e[0] * 0.6, e[1] - 0.2, e[2] * 0.6]);
+    }
+    /* leaves in tufts round the ends of the twigs; each stands for a handful */
+    for (let i = 0; i < 330; i++) {
+      const o = tips[(R() * tips.length) | 0],
+        a = R() * TAU,
+        e = Math.acos(2 * R() - 1),
+        r = 1.25 * Math.cbrt(R()),
+        c = [o[0] + Math.cos(a) * Math.sin(e) * r, o[1] + Math.cos(e) * r * 0.8, o[2] + Math.sin(a) * Math.sin(e) * r],
+        g = 0.26 + R() * 0.2,
+        n = V3(R() - 0.5, 0.35 + R() * 0.6, R() - 0.5).normalize(),
+        u = V3(R() - 0.5, R() - 0.5, R() - 0.5)
+          .cross(n)
+          .normalize(),
+        v = n.clone().cross(u),
+        out = V3(c[0], (c[1] - 4.4) * 1.1, c[2])
+          .normalize()
+          .lerp(n, 0.45)
+          .normalize()
+          .toArray(),
+        /* deeper in the crown it is darker */
+        dk = mix(0.5, 1.12, ss(0.8, 3.2, Math.hypot(c[0], (c[1] - 4.4) * 0.9, c[2]))) * (0.8 + 0.4 * R()),
+        k = [dk, dk, dk],
+        at = (x, y) => [c[0] + (u.x * x + v.x * y) * g, c[1] + (u.y * x + v.y * y) * g, c[2] + (u.z * x + v.z * y) * g],
+        w = 1 + R();
+      for (const [x, y] of [
+        [0, 1.5],
+        [1.35, 0.7],
+        [-1.35, 0.7],
+        [0.95, -0.75],
+        [-0.95, -0.75],
+      ]) {
+        const l = Math.hypot(x, y);
+        tri(at((-y / l) * 0.42, (x / l) * 0.42), at(x, y), at((y / l) * 0.42, (-x / l) * 0.42), out, k, w);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setAttribute('aW', new THREE.Float32BufferAttribute(S, 1));
+    return (mapleG = g);
+  };
+  const mapleMat = () => {
+    const V = City.shaders.VCOM;
+    return (mapleM ??= G.mat(
+      V +
+        `attribute float aW;varying vec3 vC;varying float vL;void main(){vL=min(aW,1.);vC=color*mix(vec3(1.),instanceColor,vL);vec3 q=position,o=instanceMatrix[3].xyz;float k=smoothstep(2.,7.,q.y),t=uT*1.3+o.x*.05+o.z*.03;
+ q.x+=k*.1*sin(t)+vL*.045*sin(uT*4.+aW*40.+o.x);q.z+=k*.08*sin(t*.8+2.);q.y+=vL*.04*sin(uT*5.3+aW*70.);vec4 p=instanceMatrix*vec4(q,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`,
+      V +
+        `varying vec3 vC;varying float vL;void main(){vec3 n=normalize(vN),a=vC*(1.-.9*burnt(vP));float sv=sunVis(vP,vec3(0.));vec3 c=litv(a,vP,n,.85,sv);
+ /* the sun shines through the leaves */c+=vL*a*uSunC*sv*(.12+.2*max(dot(normalize(vP-uCam),uSun),0.));c+=a*vec3(1.,.8,.5)*uNt*uNt*(.05+.25*exp(-max(vP.y-4.,0.)/7.));gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
       { side: THREE.DoubleSide, vc: !0 },
     ));
   };
@@ -1274,6 +1382,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     wing: (x, z) => 3.4 - 3.2 * z,
     saw: (x) => (x + 1 - Math.floor(x + 1)) * 2.6,
     fan: (x, z) => 1.2 + 1.7 * z * z,
+    /* one long arch from the kerb to the back, lower there */
+    arc: (x, z) => 9.3 - 0.85 * z - 8.15 * z * z,
   };
   /* one bay of a hall. o: w length, d depth, H height of the wall, f level of the main floor, roof, wall / frame / tint / seat colours,
      kind 'hall' (check-in), 'pier' (gates on both sides), 'walk' (a narrow bridge of glass) */
@@ -1414,12 +1524,18 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     const over = o.over ?? 1.6,
       nr = Math.max(4, Math.round((d + 2 * over) / 5)),
       rz = (j) => -hd - over + ((d + 2 * over) * j) / nr;
-    for (const x of [-hw / 2, hw / 2]) {
+    for (const x of o.arch ? [-hw / 2, 0, hw / 2] : [-hw / 2, hw / 2]) {
       for (let j = 0; j < nr; j++) {
         const z0 = clamp(rz(j), -hd, hd),
           z1 = clamp(rz(j + 1), -hd, hd),
           y0 = rf(x, z0) - 0.45,
           y1 = rf(x, z1) - 0.45;
+        if (o.arch) {
+          /* a deep arch in lengths: web and lower flange */
+          B.bar('white', [x, y0 - 0.55, z0], [x, y1 - 0.55, z1], 0.2, 1.4, frame);
+          B.bar('white', [x, y0 - 1.28, z0], [x, y1 - 1.28, z1], 0.62, 0.1, frame);
+          continue;
+        }
         B.bar('white', [x, y0, z0], [x, y1, z1], 0.24, 0.24, frame);
         B.bar('white', [x, y0 - 1.15, z0], [x, y1 - 1.15, z1], 0.2, 0.2, frame);
         B.bar(
@@ -1432,7 +1548,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         );
       }
       /* struts that open like a branch above every column */
-      for (const z of cz)
+      for (const z of x ? cz : [])
         for (const e of [-1, 1])
           B.bar('white', [x, rf(x, z) - 4.2, z], [x + e * 4.6, rf(x + e * 4.6, z) - 0.4, z], 0.16, 0.16, frame);
     }
@@ -1453,7 +1569,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           z0 = rz(j),
           z1 = rz(j + 1),
           Y = (x, z) => rf(clamp(x, -hw + 0.001, hw - 0.001), clamp(z, -hd * 1.1, hd * 1.1)),
-          up = i === 2 && j % 2 === 0 && o.sky !== 0,
+          up = i === 2 && (o.sky === 2 || j % 2 === 0) && o.sky !== 0,
           m = { p: [], n: [], c: [], kind: up ? 'glass' : 'skin', fix: 0 },
           put = (a, b, c, n, q) => {
             for (const v of [a, b, c]) {
@@ -1644,6 +1760,21 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   /* name -> how it is built; several airports may share one */
   Ax.bay = (name, o) =>
     (BAYS[name] ??= { o: { w: 30, d: 48, H: 17, f: 5.6, kind: 'hall', roof: 'flat', ...o }, K: null, n: 0 });
+  /* a bay bent round a centre r metres in front of its middle: a row of them makes a crescent or a ring without gaps */
+  const bent = (m, r) => {
+    for (let i = 0; i < m.p.length; i += 3) {
+      const t = m.p[i] / r,
+        q = r + m.p[i + 2],
+        c = Math.cos(t),
+        s = Math.sin(t),
+        n0 = m.n[i],
+        n2 = m.n[i + 2];
+      m.p[i] = q * s;
+      m.p[i + 2] = q * c - r;
+      m.n[i] = n0 * c + n2 * s;
+      m.n[i + 2] = n2 * c - n0 * s;
+    }
+  };
   /* in slices */
   const bayKit = function* (b) {
     if (b.K) return b.K;
@@ -1671,6 +1802,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
             !(y1 <= q.f + 0.2 && m.n[i * 3 + 1] < -0.5);
         ao[i] = m.kind === 'glass' || !ins ? 1 : 0.5;
       }
+      if (q.bend) bent(m, q.bend);
       P.push({
         ao,
         p: Float32Array.from(m.p),
@@ -1706,10 +1838,21 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         0.6 + Math.abs(y1 - y0) * 0.7,
         o.skin ?? '#d9dddd',
       );
+      /* the long window in the roof */
+      if (o.sky === 2)
+        F.bar(
+          '',
+          [-o.w / 10, (y0 + y1) / 2 - 0.12, (zm * o.d) / 2],
+          [o.w / 10, (y0 + y1) / 2 - 0.12, (zm * o.d) / 2],
+          (o.d / n) * 1.12,
+          0.62 + Math.abs(y1 - y0) * 0.7,
+          '#4f6e79',
+        );
     }
     void top;
     const far = { p: [], n: [], c: [], a: [] };
     for (const m of F.L) {
+      if (o.bend) bent(m, o.bend);
       for (let i = 0; i < m.p.length / 3; i++) far.a.push(m === F.L[1] ? 0.5 : 1);
       far.p.push(...m.p);
       far.n.push(...m.n);
@@ -2561,6 +2704,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
             uR: { value: pad(RW.map((r) => V4(r.cx, r.cz, r.ux, r.uz))) },
             uRd: { value: pad(RW.map((r, i) => V4(r.L / 2, r.W / 2, r.con, i * 7 + 1))) },
             uRn: { value: RW.length },
+            uSno: { value: A.plan.snow ?? 0 },
 
             uPix: City.pix,
           },
@@ -2574,6 +2718,34 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     /* ================= palms, columns of light, signs, the fence ================= */
     const PALM = (A.PALM = []),
       palm = (a, b, s = 1) => PALM.push([a, b, s]);
+    /* maples: a, b, size, colour of the leaves */
+    const MAPLE = (A.MAPLE = []),
+      maple = (a, b, s = 1, c = '#a8331c') => MAPLE.push([a, b, s, c]);
+    const maples = () => {
+      if (!MAPLE.length) return;
+      A.mapleM = new THREE.InstancedMesh(mapleGeo(), mapleMat(), MAPLE.length);
+      const M = new THREE.Matrix4(),
+        q = new THREE.Quaternion(),
+        v = V3(),
+        s = V3();
+      MAPLE.forEach(([a, b, k, c], i) => {
+        const p = W(a, b),
+          h = k * (0.8 + 0.4 * hashI(i, 5)),
+          w = k * (0.85 + 0.3 * hashI(i, 6));
+        A.mapleM.setMatrixAt(
+          i,
+          M.compose(v.set(p[0], GY, p[1]), q.setFromAxisAngle(jUp, hashI(i, 2) * TAU), s.set(w, h, w)),
+        );
+        A.mapleM.setColorAt(
+          i,
+          COL(c)
+            .clone()
+            .multiplyScalar(0.8 + 0.4 * hashI(i, 4)),
+        );
+      });
+      A.mapleM.frustumCulled = !1;
+      put(A.mapleM);
+    };
     const palms = () => {
       if (!PALM.length) return;
       A.palm = new THREE.InstancedMesh(palmGeo(), palmMat(), PALM.length);
@@ -3269,7 +3441,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       const la = a1 - a0,
         n = 4,
         c = ['#b9b2a3', '#aeb0ad', '#c2b8a6', '#a9aaa6'][i % 4],
-        k0 = (A.PARK ??= []).push([a0, a1, cb, lb, 'p' + i]);
+        k0 = DRY || (A.PARK ??= []).push([a0, a1, cb, lb, 'p' + i]);
       void k0;
       grp('p' + i);
       for (let l = 1; l <= 5; l++) {
@@ -3557,6 +3729,13 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
             [0, 0, 1, 0],
             [0, 1, 1, 1],
             [0, 0.5, 0.8, 0.5],
+          ],
+          R: [
+            [0, 0, 0, 1],
+            [0, 1, 1, 1],
+            [0, 0.5, 1, 0.5],
+            [1, 0.5, 1, 1],
+            [0.45, 0.5, 1, 0],
           ],
           Y: [
             [0, 1, 0.5, 0.45],
@@ -3935,7 +4114,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       }
       /* cars on top of the car parks, and whatever the plan has put somewhere */
       const col = () => PAINT[(R() * PAINT.length) | 0];
-      for (const [a0, a1, cb, lb] of A.PARK || [])
+      for (const [a0, a1, cb, lb, , y = 16.5] of A.PARK || [])
         for (let r = 0; r < 6; r++)
           for (let a = a0 + 6; a < a1 - 5; a += 2.75) {
             if (
@@ -3943,14 +4122,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
               Math.abs(((a - a0) / (a1 - a0)) * 5 - Math.round(((a - a0) / (a1 - a0)) * 5 - 0.5) - 0.5) < 0.02
             )
               continue;
-            place(
-              'car',
-              a,
-              cb + [-46.4, -30.6, -25, 25, 30.6, 46.4][r] * (lb / 100),
-              P2 * (r % 2 ? 1 : -1),
-              col(),
-              16.5,
-            );
+            place('car', a, cb + [-46.4, -30.6, -25, 25, 30.6, 46.4][r] * (lb / 100), P2 * (r % 2 ? 1 : -1), col(), y);
           }
       for (const q of FOLK) CREW.push(q);
       for (const q of PUTS) place(q[0], q[1], q[2], q[3], q[4] ?? (q[0] === 'car' ? col() : lv()), q[5] || 0);
@@ -5160,20 +5332,24 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     /* palms and pylons */
     const FELL = [];
     const fell = (x, z, r, vx, vz) => {
-      if (A.palm)
-        PALM.forEach((q, i) => {
-          if (q.dn) return;
-          const p = (q.p ??= W(q[0], q[1])),
-            dx = p[0] - x,
-            dz = p[1] - z;
-          if (dx * dx + dz * dz > r * r) return;
-          q.dn = 1;
-          q.m = new THREE.Matrix4();
-          A.palm.getMatrixAt(i, q.m);
-          const l = Math.hypot(vx, vz);
-          FELL.push({ q, i, t: 0, a: l > 1 ? Math.atan2(vz, vx) : Math.atan2(dz, dx), v: 0.5 + l * 0.02, k: 0 });
-          Sh.bits?.('soil', V3(p[0], GY + 0.5, p[1]), V3(vx * 0.2, 4, vz * 0.2), 6, 5, { r: 1 });
-        });
+      for (const [T, m] of [
+        [PALM, A.palm],
+        [MAPLE, A.mapleM],
+      ])
+        if (m)
+          T.forEach((q, i) => {
+            if (q.dn) return;
+            const p = (q.p ??= W(q[0], q[1])),
+              dx = p[0] - x,
+              dz = p[1] - z;
+            if (dx * dx + dz * dz > r * r) return;
+            q.dn = 1;
+            q.m = new THREE.Matrix4();
+            m.getMatrixAt(i, q.m);
+            const l = Math.hypot(vx, vz);
+            FELL.push({ q, i, m, t: 0, a: l > 1 ? Math.atan2(vz, vx) : Math.atan2(dz, dx), v: 0.5 + l * 0.02, k: 0 });
+            Sh.bits?.('soil', V3(p[0], GY + 0.5, p[1]), V3(vx * 0.2, 4, vz * 0.2), 6, 5, { r: 1 });
+          });
       A.PYL?.forEach((q, i) => {
         if (q.dn || Math.hypot(q[0] - x, q[1] - z) > r + 1.5) return;
         q.dn = 1;
@@ -5197,8 +5373,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         jM.makeRotationAxis(jV, -f.k);
         const e = f.q.m.elements;
         jN.copy(f.q.m).setPosition(0, 0, 0).premultiply(jM).setPosition(e[12], e[13], e[14]);
-        A.palm.setMatrixAt(f.i, jN);
-        A.palm.instanceMatrix.needsUpdate = !0;
+        f.m.setMatrixAt(f.i, jN);
+        f.m.instanceMatrix.needsUpdate = !0;
         if (f.k >= 1.5) FELL.splice(k, 1);
       }
     };
@@ -5235,6 +5411,18 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         }
         if (A.dish?.visible && lost('radar', 21)) A.dish.visible = !1;
       }
+      /* letters on the front of a terminal fall with the pieces they hang on */
+      for (const w of WORDS) {
+        if (w.gone) continue;
+        const l = (w.on ??= hung(w));
+        if (!l.length) continue;
+        let n = 0;
+        for (const [q, i] of l) if (q.st[i]) n++;
+        if (n > l.length * 0.45) {
+          w.gone = 1;
+          words(w, 0);
+        }
+      }
       if (!Bd.L.length) return;
       for (const r of ROOFM)
         if (!r.gone && City.top(r.p.x, r.p.z) < r.p.y - 1.4) {
@@ -5246,6 +5434,25 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           w.gone = 1;
           words(w, 0);
         }
+    };
+    /* the pieces of the bays behind a word: [bay, number] */
+    const hung = (w) => {
+      const l = [],
+        y = w.y - GY + 1.5;
+      for (const q of BR) {
+        if (Math.hypot(q.x - w.x, q.z - w.z) > 45) continue;
+        const { c, n } = q.K,
+          t = 2 * Math.atan2(q.qy, q.qw),
+          cs = Math.cos(t),
+          sn = Math.sin(t),
+          dx = w.x - q.x,
+          dz = w.z - q.z,
+          X = cs * dx - sn * dz,
+          Z = sn * dx + cs * dz;
+        for (let i = 0; i < n; i++)
+          if (Math.hypot(c[i * 3] - X, c[i * 3 + 2] - Z) < 5.5 && Math.abs(c[i * 3 + 1] - y) < 4) l.push([q, i]);
+      }
+      return l;
     };
     /* has structure g lost a member higher than h metres */
     const lost = (g, h) => {
@@ -5348,6 +5555,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       FELL.length = 0;
       for (const [l, m] of [
         [PALM, A.palm],
+        [MAPLE, A.mapleM],
         [A.PYL, A.pyl],
       ])
         l?.forEach((q, i) => {
@@ -5769,7 +5977,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         f.m.visible = l < 2 || (l < 3 && f.len > 4 && k !== 'dolly');
       }
       if (A.crewM) A.crewM.visible = l < 2;
-      for (const m of [A.palm, A.signM]) if (m) m.visible = l < 3;
+      for (const m of [A.palm, A.mapleM, A.signM]) if (m) m.visible = l < 3;
     };
     /* ================= life of an airport ================= */
     /* while the game loads: everything that is there for good */
@@ -5815,8 +6023,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       signs();
       yield;
       palms();
+      maples();
       yield;
       o = null;
+      A.PARK = [];
       part();
       for (const _ of P.build(KT)) yield _;
       part();
@@ -5873,7 +6083,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       }
       BR.length = BAYQ.length = 0;
       St.drop(...PARTS.map((q) => q.m), ...WAYM);
-      const own = new Set([palmG, crewG, dishG, ...Object.values(GEO).flat()]);
+      const own = new Set([palmG, mapleG, crewG, dishG, ...Object.values(GEO).flat()]);
       for (const m of MESH) {
         City.group.remove(m);
         TRASH.push(() => {
@@ -5886,7 +6096,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       for (const k in FLEET) delete FLEET[k];
       UP.length = FLY.length = RUN.length = FELL.length = LATE.length = CREW.length = WAYS.length = 0;
       A.planes.length = 0;
-      A.crewM = A.palm = A.signM = A.pane = A.dish = A.way = null;
+      A.crewM = A.palm = A.mapleM = A.signM = A.pane = A.dish = A.way = null;
       TUGS.fill(null);
       TR.length = 0;
       if (far) far.visible = !0;
@@ -5933,6 +6143,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       txt,
       sign,
       palm,
+      maple,
       pylon,
       add,
       oct,
@@ -5969,6 +6180,9 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       thingMat: () => smat(1),
       model,
       hold,
+      /* has group g lost a piece above h metres */
+      dry: () => DRY,
+      lost: (g, h = -9) => A.on > 1 && lost(g, h),
       man: (a, b, t, w) => FOLK.push([a, b, t, w, hashI(a * 7, b * 7)]),
     });
     P.draw(KT);
@@ -6145,6 +6359,13 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     m.setMatrixAt(0, new THREE.Matrix4().makeScale(0.001, 0.001, 0.001).setPosition(0, -900, 0));
     m.setColorAt(0, COL('#fff'));
     m.frustumCulled = !1;
+    if (Ax.all.some((q) => q.MAPLE.length)) {
+      const t = new THREE.InstancedMesh(mapleGeo(), mapleMat(), 1);
+      t.setMatrixAt(0, new THREE.Matrix4().makeScale(0.001, 0.001, 0.001).setPosition(0, -900, 0));
+      t.setColorAt(0, COL('#fff'));
+      t.frustumCulled = !1;
+      m.add(t);
+    }
     City.group.add(m);
   };
   Ax.fly = (dt, live = !0) => {
