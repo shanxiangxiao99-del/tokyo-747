@@ -2,7 +2,7 @@
    pieces: { p, n, c, kind, fix }: triangles in local metres (y up, front towards -z), normals, linear colours.
    Every piece is closed, neighbours share their break faces exactly. Nothing is built or fetched at load time:
    await Lm.load('liberty') (or Lm.ready() for everything) before the first build() of a landmark that has a data file. */
-const Lm = { K: {}, D: {} };
+const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as many pieces again */
 {
   const hex = (h) => {
       const q = COL(h);
@@ -565,7 +565,7 @@ const Lm = { K: {}, D: {} };
       U[i * 3 + 1] = g.y * sc[1];
       U[i * 3 + 2] = g.z * sc[2];
     });
-    const S = sow(U, n, rnd),
+    const S = sow(U, Math.max(1, Math.round(n * Lm.fine)), rnd),
       ns = S.length / 3,
       M = Array.from({ length: ns }, () => []),
       q = [0, 0, 0],
@@ -3279,6 +3279,527 @@ const Lm = { K: {}, D: {} };
         ...HANDS.filter((h) => !h.minute).map((h) => [h.pivot[0] + h.axis[0] * 1.6, DY, h.pivot[2] + h.axis[2] * 1.6, 1, 0.9, 0.66, 5]),
         [0, 64.5, 0, 0.75, 1, 0.72, 2.2],
       ],
+      build() {
+        return { pieces: make(false), far: make(true), trees: [] };
+      },
+    };
+  }
+
+  /* ================= 4. Amphitheatre: an oval ring of arches, half in ruins ================= */
+  {
+    const AX = 75,
+      AZ = 63,
+      NB = 64, /* bays round the oval */
+      TR = [0.56, 0.47, 0.35],
+      BRK = [0.35, 0.245, 0.16]; /* brick core */
+    /* a parallel oval: t in bays (0 = +x, a quarter = +z), k metres outside the outer wall */
+    const ov = (t, k) => {
+      const a = (t / NB) * TAU,
+        c = Math.cos(a),
+        s = Math.sin(a),
+        n = [c / AX, s / AZ],
+        l = Math.hypot(n[0], n[1]);
+      return [AX * c + (n[0] / l) * k, AZ * s + (n[1] / l) * k];
+    };
+    const trav = (u, v, s = 0) => {
+      const k = 0.84 + 0.3 * hashI(Math.round(u * 40), Math.round(v * 6), s) + 0.08 * vn3(u * 1.3, v * 0.3, s, 3),
+        g = clamp(vn3(u * 3.1, v * 0.16, s + 2, 5) * 1.6 - 0.3, 0, 1),
+        c = [TR, [0.6, 0.52, 0.41], [0.5, 0.38, 0.26], [0.53, 0.46, 0.36]][(hashI(Math.round(u * 31), Math.round(v * 9), s + 4) * 4) | 0];
+      return lerp3(mul(c, k), [0.17, 0.14, 0.1], g * 0.55);
+    };
+    /* storeys of the outer wall: foot, spring of the arch, tip, cornice */
+    const ST = [
+      { y0: 0, y1: 10.4, vs: 5.3, r: 2.15 },
+      { y0: 10.4, y1: 21.2, vs: 15.6, r: 2.15 },
+      { y0: 21.2, y1: 31.8, vs: 26.2, r: 2.15 },
+      { y0: 31.8, y1: 44.0 },
+    ];
+    /* how many storeys still stand in a bay of the outer wall; the ruined side has none. Bays 32..48 are the front-left quarter */
+    const tall = (i) => {
+      const b = ((i % NB) + NB) % NB;
+      if (b >= 21 && b <= 50) return 4;
+      if (b === 20 || b === 51) return 3.45;
+      if (b === 19 || b === 52) return 3;
+      if (b === 18 || b === 53) return 2.4;
+      if (b === 54) return 2;
+      if (b === 55) return 1.3;
+      return 0;
+    };
+    /* the second wall stands all round, broken where the outer one is gone */
+    const tall2 = (i) => {
+      const b = ((i % NB) + NB) % NB;
+      if (tall(i) >= 3) return 3;
+      /* a few groups of piers of the third storey are left */
+      const g = vn3(b * 0.31, 3.1, 0.7, 2);
+      return g > 0.12 ? 2.2 + 0.55 * hashI(b, 5, 2) : 2;
+    };
+    const make = (lite) => {
+      const R = [],
+        far = [],
+        S = lite ? 2 : 1; /* the far version takes two bays as one */
+      const wallOf = (k0, th) => (T) => new Wall(T, (u, v, d) => {
+        const p = ov(u, k0 + d);
+        return [p[0], v, p[1]];
+      }, th);
+      /* bay width in units of u is 1; m metres on the oval near u */
+      const met = (u) => {
+        const a = ov(u - 0.05, 0),
+          b = ov(u + 0.05, 0);
+        return Math.hypot(a[0] - b[0], a[1] - b[1]) * 10;
+      };
+      /* one arched bay from the foot to the cornice; u runs clockwise seen from above, so left and right are swapped for who stands outside */
+      const bay = (W, i, st, o) => {
+        const w = met(i + 0.5),
+          r = Math.min(st.r, w * 0.36) / w,
+          c = i + 0.5,
+          n = lite ? 2 : o.n || 4,
+          col = (u, v) => trav(u * 5, v, o.seed),
+          P = (L, e, cc, j) => {
+            /* outline given left to right for growing u, which is right to left from outside */
+            const Q = L.slice().reverse(),
+              E = e && [...e.slice(0, e.length - 1).reverse(), e[e.length - 1]],
+              pts = Q.map((q) => W.F(q[0], q[1], q[2] || 0)),
+              w_ = Q.map((q) => W.F(q[0], q[1], -W.th)),
+              k = cc || col((L[0][0] + L[1][0]) / 2, (L[0][1] + L[2][1]) / 2);
+            if (lite || o.flat || j === 0) W.T.add(pts, k, { w: w_, e: E });
+            else W.T.rock(pts, k, { w: w_, e: E, j: 0.045, dk: 0.5 });
+          };
+        const top = o.top ?? st.y1 - 1.0,
+          rows = lite ? 1 : o.rows || 4;
+        if (lite) {
+          for (const back of o.both ? [0, 1] : [0]) {
+            const D = back ? -W.th : 0,
+              put = (L, k) => {
+                const Q = back ? L : L.slice().reverse();
+                W.T.add(Q.map((q) => W.F(q[0], q[1], D)), k, { inn: (p) => p });
+              },
+              c1 = mul(col(i, st.y0), back ? 0.6 : 1);
+            put([[i, st.y0], [c - r, st.y0], [c - r, st.vs], [i, st.vs]], c1);
+            put([[c + r, st.y0], [i + 1, st.y0], [i + 1, st.vs], [c + r, st.vs]], c1);
+            const a = 0.72;
+            put([[i, top], [i, st.vs], [c - r, st.vs], [c - r * a, st.vs + st.r * a], [c, st.vs + st.r], [c, top]], c1);
+            put([[i + 1, top], [c, top], [c, st.vs + st.r], [c + r * a, st.vs + st.r * a], [c + r, st.vs], [i + 1, st.vs]], c1);
+          }
+          return;
+        }
+        for (let q = 0; q < rows; q++) {
+          const a = mix(st.y0, st.vs, q / rows),
+            b = mix(st.y0, st.vs, (q + 1) / rows);
+          P([[i, a], [c - r, a], [c - r, b], [i, b]], [0, 1, 0, 0]);
+          P([[c + r, a], [i + 1, a], [i + 1, b], [c + r, b]], [0, 0, 0, 1]);
+        }
+        /* wedge stones of the arch, spandrels up to the cornice */
+        const H = st.r,
+          K = n * 2,
+          at = (f, k) => {
+            const a = Math.PI * (1 - f);
+            return [c + r * (1 + k) * Math.cos(a), st.vs + H * (1 + k) * Math.sin(a)];
+          },
+          k = 0.26;
+        for (let q = 0; q < K; q++) {
+          const f = q / K,
+            g = (q + 1) / K,
+            A = at(f, 0),
+            B = at(g, 0),
+            C = at(g, k),
+            D = at(f, k);
+          P([A, B, C, D], [1, 0, 0, 0], mul(col(q * 3 + i, st.vs + q), q === n || q === n - 1 ? 1.16 : 1.06));
+          const C2 = C[1] > top ? [C[0], top] : C,
+            D2 = D[1] > top ? [D[0], top] : D;
+          /* spandrel: from the arch out to the edge of the bay and up */
+          if (f < 0.5 - 1e-6 && g <= 0.5 + 1e-6) P([[i, D2[1]], D2, C2, [i, C2[1]]], null, null, 0);
+          if (f >= 0.5 - 1e-6) P([C2, [i + 1, C2[1]], [i + 1, D2[1]], D2], null, null, 0);
+        }
+        const yt = at(0.5, k)[1];
+        if (top > yt + 0.05) {
+          P([[i, yt], [c, yt], [c, top], [i, top]], null);
+          P([[c, yt], [i + 1, yt], [i + 1, top], [c, top]], null);
+        }
+      };
+      const cornice = (W, i, n, y, L, seed, m = 1) => {
+        for (let q = 0; q < L.length - 1; q++)
+          for (let j = 0; j < m; j++) {
+            const a = i + (n * j) / m,
+              b = i + (n * (j + 1)) / m,
+              e = L[q + 1][1] - L[q][1],
+              P = [[b, y + L[q][0], L[q][1]], [a, y + L[q][0], L[q][1]], [a, y + L[q + 1][0], L[q + 1][1]], [b, y + L[q + 1][0], L[q + 1][1]]];
+            W.poly(P, mul(trav(a * 5, y + q, seed), e > 0.03 ? 0.68 : e < -0.03 ? 1.12 : 1));
+          }
+      };
+      const ENT = [[-1.0, 0], [-0.98, 0.1], [-0.55, 0.14], [-0.5, 0.5], [-0.2, 0.62], [-0.02, 0.62], [0, 0.0]],
+        ENTL = [[-1.0, 0], [-0.55, 0.14], [-0.5, 0.6], [0, 0.6]];
+      /* ---- outer wall ---- */
+      const bld = (k0, th, H, sts, o) => {
+        for (let q = 0; q < sts.length; q++) {
+          const st = sts[q],
+            T = new Tiles(null, o.ci || [0.36, 0.27, 0.18]),
+            W = wallOf(k0, th)(T);
+          let nb = 0;
+          for (let i = 0; i < NB; i += S) {
+            const h = Math.min(H(i), lite ? H(i + 1) : 9) - q;
+            if (h <= 0.08) continue;
+            if (lite && o.flat && tall(i) >= 3 && q < 2) continue; /* hidden behind the outer wall */
+            nb += Math.min(1, h);
+            const ii = i;
+            if (lite) {
+              /* two bays drawn as one wide wall with two dark arches */
+              const y1 = q === 3 ? st.y1 : st.y1,
+                yy = h >= 1 ? y1 : mix(st.y0, y1, h);
+              for (let b = i; b < i + 2; b++) {
+                if (st.vs && yy > st.vs + 2.5) bay(W, b, st, { ...o, top: yy, seed: q, both: q === 2 || o.flat });
+                else if (q === 3 && b === i) {
+                  const c4 = trav(b * 5, st.y0, q);
+                  W.poly([[b + 2, st.y0, 0], [b, st.y0, 0], [b, yy, 0], [b + 2, yy, 0]], c4);
+                  W.poly([[b, st.y0, -2.3], [b + 2, st.y0, -2.3], [b + 2, yy, -2.3], [b, yy, -2.3]], mul(c4, 0.6));
+                  W.poly([[b + 2, yy, 0], [b, yy, 0], [b, yy, -2.3], [b + 2, yy, -2.3]], c4);
+                }
+                /* the dark of the passages behind the arches */
+                if (q < 2 && !o.flat) W.poly([[b + 1, st.y0, -5], [b, st.y0, -5], [b, yy, -5], [b + 1, yy, -5]], [0.09, 0.07, 0.05]);
+              }
+              if (h >= 1 && !o.flat) cornice(W, i, 2, y1, ENTL, q);
+              continue;
+            }
+            const w = met(i + 0.5);
+            if (q === 3) {
+              /* attic: flat, small windows in every other bay, stones in rows */
+              const yy = h >= 1 ? st.y1 - 1.3 : mix(st.y0, st.y1 - 1.3, h),
+                n = Math.max(1, Math.round((yy - st.y0) / 1.8)),
+                Y = Array.from({ length: n + 1 }, (_, j) => mix(st.y0, yy, j / n)),
+                win = i % 2 === 0 && n > 4;
+              for (let j = 0; j < n; j++) {
+                const X = [i, i + 0.38, i + 0.62, i + 1];
+                for (let x = 0; x < 3; x++) {
+                  if (win && x === 1 && j === 3) continue;
+                  const L = [[X[x + 1], Y[j]], [X[x], Y[j]], [X[x], Y[j + 1]], [X[x + 1], Y[j + 1]]],
+                    e = win ? [x === 1 && j === 4 ? 1 : 0, x === 2 && j === 3 ? 1 : 0, x === 1 && j === 2 ? 1 : 0, x === 0 && j === 3 ? 1 : 0] : null;
+                  T.rock(L.map((p) => W.F(p[0], p[1], 0)), trav(X[x] * 5, Y[j], 3), { w: L.map((p) => W.F(p[0], p[1], -th)), e, j: 0.045, dk: 0.5 });
+                }
+              }
+              if (h >= 1) {
+                /* brackets for the masts, then the crowning cornice */
+                for (const f of [0.2, 0.5, 0.8]) {
+                  const a = f - 0.06,
+                    b = f + 0.06,
+                    y = st.y0 + 7.2;
+                  T.block([[i + b, y, 0.62], [i + a, y, 0.62], [i + a, y + 0.8, 0.7], [i + b, y + 0.8, 0.7]].map((p) => W.F(...p)), [[i + b, y - 0.5, 0], [i + a, y - 0.5, 0], [i + a, y + 0.8, 0], [i + b, y + 0.8, 0]].map((p) => W.F(...p)), mul(TR, 1.05));
+                }
+                cornice(W, i, 1, st.y1 - 0.3, ENT.map(([a, b]) => [a, b * 1.25]), q);
+                const L = [[i + 1, st.y1 - 0.3], [i, st.y1 - 0.3], [i, st.y1], [i + 1, st.y1]];
+                W.poly(L.map((p) => [p[0], p[1], 0]), trav(i * 5, 44, 1));
+              }
+              continue;
+            }
+            const yy = h >= 1 ? st.y1 - 1.0 : mix(st.y0, st.y1 - 1, h);
+            if (yy > st.vs + st.r + 1.2) {
+              bay(W, ii, st, { ...o, top: yy, seed: q });
+              if (h >= 1 && !o.flat) cornice(W, i, 1, st.y1, ENT, q);
+              else if (h >= 1) W.poly([[i + 1, yy, 0], [i, yy, 0], [i, st.y1, 0], [i + 1, st.y1, 0]], trav(i * 5, yy, q));
+            } else {
+              /* a stump of the pier */
+              const r = Math.min(st.r, w * 0.36) / w;
+              const n = Math.max(1, Math.round((yy - st.y0) / 1.3));
+              for (let j = 0; j < n; j++)
+                for (const [a, b, e] of [[i, i + 0.5 - r, [0, 0, 0, 1]], [i + 0.5 + r, i + 1, [0, 1, 0, 0]]]) {
+                  const p = mix(st.y0, yy, j / n),
+                    s = mix(st.y0, yy, (j + 1) / n) + (j === n - 1 ? 0.6 * (hashI(i, q, 4) - 0.5) : 0),
+                    L = [[b, p], [a, p], [a, s], [b, s]];
+                  T.rock(L.map((x) => W.F(x[0], x[1], 0)), trav(a * 5, p, q), { w: L.map((x) => W.F(x[0], x[1], -th)), e, j: 0.045, dk: 0.5 });
+                }
+            }
+          }
+          if (!T.L.length) continue;
+          if (!lite && !o.flat)
+            for (let i = 0; i < NB; i++) {
+              /* half columns before the piers, with base and capital; flat ones on the attic */
+              const l = Math.min(tall(i), tall(i - 1));
+              if (l < q + 0.99) continue;
+              const o0 = ov(i, 0),
+                e0 = ov(i, 1),
+                d = [e0[0] - o0[0], 0, e0[1] - o0[1]],
+                s = [d[2], 0, -d[0]],
+                yb = st.y0 + 0.01,
+                yt = q === 3 ? st.y1 - 1.62 : st.y1 - 1.0,
+                cc = mul(trav(i * 5, st.y0, 9), 1.04),
+                r = 0.6 - 0.04 * q,
+                u = T.id++,
+                K = q === 3 ? 5 : 6,
+                pt = (j, k, y) => {
+                  if (q === 3) {
+                    const x = [-0.62, -0.62, 0, 0.62, 0.62, 0][j] * k,
+                      z = [-0.05, 0.3, 0.3, 0.3, -0.05, -0.05][j] * k;
+                    return [[o0[0] + s[0] * x + d[0] * z, y, o0[1] + s[2] * x + d[2] * z], unit(j === 0 ? mul(s, -1) : j === 4 ? s : d)];
+                  }
+                  const a = ((j / 6) * 1.2 - 0.1) * Math.PI,
+                    x = -Math.cos(a),
+                    z = Math.sin(a);
+                  return [[o0[0] + (s[0] * x + d[0] * z) * r * k, y, o0[1] + (s[2] * x + d[2] * z) * r * k], [s[0] * x + d[0] * z, 0, s[2] * x + d[2] * z]];
+                };
+              const Y = [[yb, 1.32], [yb + 0.35, 1.32], [yb + 0.55, 1], [mix(yb, yt, 0.55), 0.97], [yt - 0.75, 0.87], [yt - 0.32, 1.42], [yt, 1.45]];
+              for (let k = 0; k < Y.length - 1; k++) {
+                const [y0, k0_] = Y[k],
+                  [y1, k1_] = Y[k + 1],
+                  sl = (k0_ - k1_) / Math.max(0.05, y1 - y0);
+                for (let j = 0; j < K; j++) {
+                  const A = pt(j, k0_, y0),
+                    B = pt(j + 1, k0_, y0),
+                    C = pt(j + 1, k1_, y1),
+                    D = pt(j, k1_, y1),
+                    t = (n) => unit([n[0], clamp(sl, -2, 2), n[2]]);
+                  T.add([A[0], B[0], C[0], D[0]], mul(cc, 0.94 + 0.1 * hashI(i, k, q)), { u, d: 1, N: [t(A[1]), t(B[1]), t(C[1]), t(D[1])] });
+                }
+              }
+              const top = [];
+              for (let j = 0; j <= (q === 3 ? 4 : 6); j++) top.push(pt(j, 1.45, yt)[0]);
+              T.add(top, cc, { u, d: 1, n: [0, 1, 0] });
+              /* back, so that it is whole when it comes away */
+              T.add([pt(K === 5 ? 4 : 6, 1.1, yb)[0], pt(0, 1.1, yb)[0], pt(0, 1.1, yt)[0], pt(K === 5 ? 4 : 6, 1.1, yt)[0]], mul(cc, 0.8), { u, d: 1 });
+            }
+          if (lite) far.push(plain(T));
+          else R.push(...frac(T, Math.round(o.pc[q] * nb) + 1, { seed: 7 + q * 3 + k0, warp: 1.6, wf: 0.3, rough: 0.35, cut: 0.3, brk: BRK, name: o.name }));
+        }
+      };
+      bld(0, 2.3, tall, ST, { pc: [2.3, 2.3, 2.3, 2.7], n: 4, name: 'outer wall', rows: 4 });
+      const S2 = ST.slice(0, 3).map((s, i) => ({ ...s, y1: s.y1 - (i === 2 ? 1.2 : 0), r: 1.9 }));
+      bld(-6.6, 1.7, tall2, S2, { pc: [1.1, 1.1, 1.0], n: 3, name: 'second wall', rows: 3, flat: true, ci: [0.33, 0.235, 0.155] });
+      /* ---- floors between the two walls: vaulted slabs ---- */
+      for (let q = 0; q < 3; q++) {
+        const y = ST[q].y1 - 0.15;
+        for (let i = 0; i < NB; i += lite ? 4 : 2) {
+          const n = lite ? 4 : 2,
+            ok = Array.from({ length: n }, (_, k) => tall(i + k) >= q + 1 && tall2(i + k) >= Math.min(q + 1, 2.6)).every(Boolean);
+          if (!ok) continue;
+          const m = new Mesh('stone'),
+            P = (u, k, v) => {
+              const p = ov(u, k);
+              return [p[0], v, p[1]];
+            },
+            c = [0.4, 0.31, 0.22],
+            pr = lite ? [[-2.3, y], [-6.6, y], [-6.6, y - 0.8], [-2.3, y - 0.8]] : [[-2.3, y], [-6.6, y], [-6.6, y - 2.1], [-6.0, y - 1.35], [-5.1, y - 0.95], [-3.8, y - 0.95], [-2.9, y - 1.35], [-2.3, y - 2.1]],
+            K = pr.length,
+            N = lite ? 2 : 2;
+          for (let k = 0; k < N; k++) {
+            const a = i + (n * k) / N,
+              b = i + (n * (k + 1)) / N;
+            for (let j = 0; j < K; j++) {
+              const e = (j + 1) % K;
+              m.quad(P(a, ...pr[j]), P(a, ...pr[e]), P(b, ...pr[e]), P(b, ...pr[j]), j === 0 ? mul(c, 1.15) : c);
+            }
+          }
+          const E = (u) => pr.map((p) => P(u, ...p));
+          if (lite) {
+            m.poly(E(i).reverse(), c).poly(E(i + n), c);
+            far.push(m.end());
+          } else {
+            /* the section is hollow below: close the ends in strips */
+            const cap = (u, f) => {
+              for (let j = 2; j < K - 1; j++) {
+                const a = P(u, pr[j][0], y),
+                  b = P(u, pr[j + 1][0], y),
+                  s = P(u, ...pr[j]),
+                  t = P(u, ...pr[j + 1]);
+                if (f) m.quad(a, b, t, s, BRK);
+                else m.quad(s, t, b, a, BRK);
+              }
+            };
+            cap(i, true);
+            cap(i + n, false);
+            R.push(Object.assign(m.end(), { name: 'vault' }));
+          }
+        }
+      }
+      /* ---- radial walls and the seating they carry ---- */
+      const seatY = (k) => mix(23.6, 3.7, clamp((-8.6 - k) / 33.6, 0, 1)),
+        ruin = (i, f) => {
+          /* how far up the slope the seats are whole: 0 podium, 1 top */
+          const b = (((i % NB) + NB) % NB) * (TAU / NB);
+          return f < 0.42 + 0.3 * vn3(Math.cos(b) * 2.1, Math.sin(b) * 2.1, 1.3, 7) + (tall(i) >= 3 ? 0.34 : 0);
+        };
+      const P3 = (u, k, y) => {
+        const p = ov(u, k);
+        return [p[0], y, p[1]];
+      };
+      for (let i = 0; i < NB; i += lite ? 8 : 2) {
+        const c = mul(trav(i * 5, 3, 6), 0.8);
+        /* wedge of masonry from the second wall down to the podium, with a passage through it */
+        const ks = [-8.3, -16, -24.5, -33.5, -42.2];
+        for (let q = 0; q < ks.length - 1; q++) {
+          const m = new Mesh('stone'),
+            a = ks[q],
+            b = ks[q + 1],
+            y0 = 0,
+            ya = Math.max(1, seatY(a) - 0.55 - (hashI(i, q, 5) < 0.3 && !ruin(i, 1 - (q + 0.5) / 4) ? 1.5 + 2 * hashI(i, q, 6) : 0)),
+            yb = Math.max(1, seatY(b) - 0.55 - (hashI(i, q + 1, 5) < 0.3 && !ruin(i, 1 - (q + 1.5) / 4) ? 1.5 + 2 * hashI(i, q + 1, 6) : 0)),
+            w = 0.12,
+            A = (u, k, y) => P3(i + u, k, y),
+            cc = mul(q % 2 ? BRK : c, 0.85 + 0.3 * hashI(i, q, 8));
+          if (lite) {
+            if (q % 2) continue;
+            const b2 = ks[Math.min(q + 2, 4)],
+              yb2 = seatY(b2) - 0.55;
+            m.quad(A(-w, a, 0), A(-w, b2, 0), A(-w, b2, yb2), A(-w, a, ya), cc).quad(A(w, b2, 0), A(w, a, 0), A(w, a, ya), A(w, b2, yb2), cc);
+            far.push(m.end());
+            continue;
+          }
+          m.quad(A(-w, a, y0), A(-w, b, y0), A(-w, b, yb), A(-w, a, ya), cc);
+          m.quad(A(w, b, y0), A(w, a, y0), A(w, a, ya), A(w, b, yb), cc);
+          m.quad(A(-w, a, ya), A(-w, b, yb), A(w, b, yb), A(w, a, ya), mul(cc, 1.15));
+          m.quad(A(w, a, y0), A(-w, a, y0), A(-w, a, ya), A(w, a, ya), mul(cc, 0.9));
+          m.quad(A(-w, b, y0), A(w, b, y0), A(w, b, yb), A(-w, b, yb), mul(cc, 0.9));
+          m.quad(A(-w, a, y0), A(w, a, y0), A(w, b, y0), A(-w, b, y0), cc);
+          R.push(Object.assign(m.end(), { name: 'radial wall', fix: q > 2 }));
+        }
+      }
+      /* seats: stepped slabs, two bays wide, four strips up the slope; what is ruined shows the brick slope below */
+      const strips = [[-8.4, -15.8], [-16.8, -25.2], [-26.4, -34], [-34, -42.2]];
+      for (let i = 0; i < NB; i += lite ? 4 : 2) {
+        const n = lite ? 4 : 2;
+        strips.forEach(([a, b], q) => {
+          const whole = ruin(i, 1 - (q + 0.5) / 4),
+            steps = lite ? 1 : whole ? Math.round((a - b) / 0.95) : 4,
+            m = new Mesh('stone'),
+            th = 0.75;
+          if (!whole && hashI(i, q, 11) < 0.34) return;
+          const N = lite ? 1 : whole ? 2 : 3,
+            L = [],
+            /* the bare slope is uneven */ bump = (u, k) => (lite || whole ? 0 : 0.45 * vn3(u * 1.7, k * 0.35, 2, 6) - 0.1);
+          for (let s = 0; s < steps; s++) {
+            const k0 = mix(a, b, s / steps),
+              k1 = mix(a, b, (s + 1) / steps);
+            if (lite || !whole) L.push([k0, seatY(k0) - (whole ? 0 : 0.35)], ...(s === steps - 1 ? [[k1, seatY(k1) - (whole ? 0 : 0.35)]] : []));
+            else L.push([k0, seatY(k0)], [k1, seatY(k0)]);
+          }
+          const cs = whole ? [0.6, 0.555, 0.47] : [0.36, 0.25, 0.165],
+            low = (k) => seatY(k) - th - 0.35;
+          for (let j = 0; j < N; j++) {
+            const u = i + (n * j) / N,
+              v = i + (n * (j + 1)) / N;
+            for (let s = 0; s < L.length - 1; s++) {
+              const [k0, y0] = L[s],
+                [k1, y1] = L[s + 1],
+                rise = Math.abs(k0 - k1) < 0.05,
+                c = mul(cs, (rise ? 0.72 : 1) * (0.85 + 0.25 * hashI(s, i * 3 + j, q)));
+              m.quad(P3(u, k0, y0 + bump(u, k0)), P3(u, k1, y1 + bump(u, k1)), P3(v, k1, y1 + bump(v, k1)), P3(v, k0, y0 + bump(v, k0)), c);
+            }
+            if (!lite) {
+              const e = L[L.length - 1];
+              m.quad(P3(v, a, low(a)), P3(v, b, low(b)), P3(u, b, low(b)), P3(u, a, low(a)), BRK);
+              m.quad(P3(u, b, low(b)), P3(v, b, low(b)), P3(v, b, e[1] + bump(v, b)), P3(u, b, e[1] + bump(u, b)), mul(cs, 0.8));
+              m.quad(P3(v, a, low(a)), P3(u, a, low(a)), P3(u, a, L[0][1] + bump(u, a)), P3(v, a, L[0][1] + bump(v, a)), mul(cs, 0.8));
+            }
+          }
+          if (lite) {
+            far.push(m.end());
+            return;
+          }
+          for (const [u, f] of [[i, 1], [i + n, 0]])
+            for (let s = 0; s < L.length - 1; s++) {
+              const [k0, y0] = L[s],
+                [k1, y1] = L[s + 1];
+              if (Math.abs(k0 - k1) < 0.05) continue;
+              const Q = [P3(u, k0, low(k0)), P3(u, k1, low(k1)), P3(u, k1, y1 + bump(u, k1)), P3(u, k0, y0 + bump(u, k0))];
+              m.poly(f ? Q : Q.reverse(), mul(BRK, 1.05));
+            }
+          R.push(Object.assign(m.end(), { name: whole ? 'seats' : 'slope' }));
+        });
+      }
+      /* ---- podium and arena: half of the floor is laid, below the rest run the walls of the cellars ---- */
+      const pk = -42.4;
+      for (let i = 0; i < NB; i += 4) {
+        const m = new Mesh('stone', true),
+          c = [0.52, 0.46, 0.37],
+          N = lite ? 1 : 2;
+        for (let j = 0; j < N; j++) {
+          const u = i + (4 * j) / N,
+            v = i + (4 * (j + 1)) / N,
+            L = [[pk + 1.2, 0], [pk + 1.2, 3.7], [pk - 0.2, 3.9], [pk - 0.2, 3.5], [pk, 3.4], [pk, 0]];
+          for (let s = 0; s < L.length; s++) {
+            const e = (s + 1) % L.length;
+            m.quad(P3(u, ...L[s]), P3(u, ...L[e]), P3(v, ...L[e]), P3(v, ...L[s]), mul(c, 0.85 + 0.2 * hashI(s, i + j, 2)));
+          }
+          if (j === 0) m.poly(L.map((q) => P3(u, ...q)).reverse(), c);
+          if (j === N - 1) m.poly(L.map((q) => P3(v, ...q)), c);
+        }
+        (lite ? far : R).push(Object.assign(m.end(), { name: 'podium' }));
+      }
+      const inside = (x, z, g = 0.6) => (x / (AX + pk - g)) ** 2 + (z / (AZ + pk - g)) ** 2 < 1,
+        ex = (z) => (AX + pk - 0.6) * Math.sqrt(Math.max(0, 1 - (z / (AZ + pk - 0.6)) ** 2));
+      {
+        /* ground */
+        const m = new Mesh('earth', true),
+          K = lite ? 24 : 48;
+        for (let k = 0; k < K; k++) m.tri([0, 0.05, 0], P3(((k + 1) / K) * NB, pk, 0.05), P3((k / K) * NB, pk, 0.05), [0.3, 0.24, 0.16]);
+        (lite ? far : R).push(Object.assign(m.end(), { name: 'arena ground' }));
+        const y = 2.3;
+        /* laid floor: sand on planks, over the half with x > 4 */
+        for (let j = -5; j < 5; j++) {
+          const z0 = j * 4,
+            z1 = z0 + 4,
+            e = Math.min(ex(z0), ex(z1)) - 0.2;
+          if (!(e > 6)) continue;
+          for (let a = 4; a < e - 0.5; a += lite ? 99 : 8) {
+            const b = lite ? e : Math.min(a + 8, e),
+              g = new Mesh('wood');
+            if (b - a < 1) continue;
+            g.bx((a + b) / 2, y - 0.14, (z0 + z1) / 2, b - a, 0.28, 4, [0.27, 0.18, 0.1], mul([0.62, 0.5, 0.33], 0.92 + 0.16 * hashI(a | 0, j, 3)));
+            if (!lite) g.bx((a + b) / 2, y - 0.5, (z0 + z1) / 2, b - a, 0.42, 0.3, [0.2, 0.13, 0.07]);
+            (lite ? far : R).push(Object.assign(g.end(), { name: 'floor' }));
+          }
+        }
+        /* cellar walls */
+        for (let j = -6; j <= 6; j += lite ? 2 : 1) {
+          const z = j * 3,
+            e = ex(z) - 0.8;
+          if (!(e > 3)) continue;
+          for (let a = -e; a < e - 0.5; a += lite ? 99 : 13) {
+            const b = lite ? Math.min(3.5, e) : Math.min(a + 13, e),
+              h = a > 1 ? 1.62 : lite ? 1.8 : 1.2 + 0.85 * hashI((a * 3) | 0, j, 6),
+              g = new Mesh('stone', true);
+            if (b - a < 1) continue;
+            if (lite) g.bx((a + b) / 2, h / 2, z, b - a, h, 0.7, [0.4, 0.29, 0.2]);
+            else {
+              const n = 7;
+              for (let q = 0; q < n; q++) {
+                const x0 = mix(a, b, q / n),
+                  x1 = mix(a, b, (q + 1) / n),
+                  hh = a > 1 ? h : h * (0.75 + 0.3 * hashI(q, (a * 7) | 0, j + 9));
+                g.bx((x0 + x1) / 2, hh / 2, z, x1 - x0 + 0.01, hh, 0.7, mul(q % 2 ? BRK : [0.42, 0.34, 0.25], 0.9 + 0.2 * hashI(q, j, 4)));
+              }
+            }
+            (lite ? far : R).push(Object.assign(g.end(), { name: 'cellar wall' }));
+          }
+        }
+      }
+      /* fallen blocks at the foot of the ruined side */
+      if (!lite) {
+        const r = RNG(4);
+        for (let k = 0; k < 18; k++) {
+          const u = 55 + r() * 27,
+            p = ov(u, -4 + r() * 9),
+            s = 0.5 + r() * 0.8,
+            a = r() * 3,
+            m = new Mesh('stone', true),
+            q = [Math.cos(a) * s, 0.14 * s * (r() - 0.5), Math.sin(a) * s],
+            y = [0, s * 0.55, 0];
+          m.box([p[0], s * 0.45, p[1]], q, y, [-Math.sin(a) * s * 0.7, 0, Math.cos(a) * s * 0.7], mul(trav(u, 1, 2), 0.95));
+          R.push(Object.assign(m.end(), { name: 'block' }));
+        }
+      }
+      return lite ? join(far) : R;
+    };
+    void 0;
+    const LI = [];
+    for (let i = 0; i < NB; i += 4) {
+      const p = ov(i + 0.5, -4.4);
+      LI.push([p[0], 3.4, p[1], 1, 0.66, 0.34, 1.1]);
+      if (tall(i) >= 2) LI.push([p[0], 14, p[1], 1, 0.66, 0.34, 0.9]);
+    }
+    Lm.K.colos = {
+      w: 2 * AX + 3,
+      d: 2 * AZ + 3,
+      h: 44,
+      base: 'ground',
+      flood: true,
+      emit: LI,
       build() {
         return { pieces: make(false), far: make(true), trees: [] };
       },
