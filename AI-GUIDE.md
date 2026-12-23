@@ -14,7 +14,8 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 | signs.js | `Sg` | words on shop signs (one canvas atlas) |
 | city.js | `City` | city generator, facade and ground shaders, height map, `City.hit`, `City.top` |
 | live.js | `Lv` | boats, helicopters, airliners, wakes |
-| places.js | `Pl` | airport, runways `Pl.RW`, landmarks, point lights |
+| places.js | `Pl` | runways `Pl.RW`, landmarks, point lights |
+| lax.js | `Ax` | the airport: land, ground shader, terminals, tower, life on the aprons, traffic, taxi routes (see below) |
 | fx.js, env.js | `Fx` | HDR pipeline: scene, clouds, water, particles, bloom, grading |
 | jet.js, wreck.js | `Jet`, `Wr` | the 747 model, and how it bends, tears and burns |
 | shards.js, office.js | `Sh`, `Of` | loose debris, furniture |
@@ -32,6 +33,12 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 
 ## Coordinates
 Metres. x east, y up, z south. Ground at `GY` = 4, sea at 0. The map is 32768 m wide, its corner at `HX` = -16884. Aircraft: x right, y up, nose toward -z.
+
+## The airport (lax.js)
+Axes of its own: a metres along 34, b to the right of it, a = 0 abeam the beginning of 34L, b = 0 between the long runways. `Ax.W(a, b)` gives [x, z], `Ax.L(x, z)` gives [a, b]. Everything paved or painted is a line of twelve numbers (`seg`, `arc`, `lane`), sorted into 32 m cells that one ground shader reads: add a taxiway or a word there, no mesh. Halls, piers, hotels and sheds go through `City.add`; steel and concrete parts through `box`/`bar` with a surface number (`smat`), one draw for all, broken by struct.js by group name.
+- `Ax.jet(kind)` returns the shape of every other aircraft. Put better models there.
+- `Ax.stand[0]` is the player's gate, `Ax.taxi.push/out/in` the ways to and from it, `Ax.at(way, s)` a point on them, `Ax.hold`, `Ax.exits`, `Ax.names` the rest; `Ax.tower` the controller's eye, `Ax.busy(i)` whether runway i is taken, `Ax.tug(x, z, h)` moves his tractor.
+- `Ax.word` is the word beside the avenue.
 
 ## Rules that keep it alive
 - **Windows compiles shaders through Direct3D.** Start loops in fragment shaders at the uniform `uZ` (always 0), or the compiler unrolls them and the page hangs or the GPU process restarts. At most 16 textures in one shader.
@@ -51,7 +58,7 @@ Realism first, readable at a glance, no Lego look. Fine debris rather than big b
 4. Cars and helicopters need better models, also from 100 m away
 5. White warehouses: replace with petrol stations, schools, parks, a big mall
 6. Smaller display in flight; Esc should lead to the main menu
-7. LAX-like airport with radio talk and taxiing; better 747 model with wiring and torn metal
+7. Radio talk and taxiing at the new airport (routes are in `Ax.taxi`); better 747 model with wiring and torn metal
 8. Extreme weather: snow, typhoon, tsunami, earthquake
 
 ## Before you hand over a change
