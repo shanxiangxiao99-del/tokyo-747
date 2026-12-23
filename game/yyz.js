@@ -429,8 +429,8 @@
       tw(
         'H4',
         [
-          [-1330, -1390],
-          [-1330, -1296],
+          [-1720, -1390],
+          [-1720, -1296],
           [F, -1296],
         ],
         { dir: 1, R: 46 },
@@ -444,10 +444,14 @@
         'F',
         [
           [F, -1390],
-          [F, C],
+          [F, 840],
         ],
         { dir: 1 },
       );
+      tw('F', [
+        [F, 840],
+        [F, C],
+      ]);
       tw('E', [
         [E, -1390],
         [E, C],
@@ -581,7 +585,7 @@
       ])
         ret(n, 0, s, f, -222);
       for (const [n, s, f] of [
-        ['C3', 1500, 1],
+        ['C3', 1455, 1],
         ['C2', 1980, 1],
         ['C1', 1500, -1],
       ])
@@ -701,6 +705,8 @@
           p = on(H1, 161, t);
         stand('F' + (71 + i), ...p, -Math.cos(t), -Math.sin(t), 1, {
           lane: i < 2 ? 'L' : 'M',
+          /* a push back from here would block the way of everybody bound for the south side */
+          nohome: i > 1,
           pier: 'F',
           gap: 14,
         });
