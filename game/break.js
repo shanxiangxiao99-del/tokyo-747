@@ -3178,10 +3178,10 @@ void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(
  else if(k<11.5){a*=.8+.4*step(.5,fract((q.x+q.y+q.z)*7.))*f3;mt=.3;gl=.4;ro=.5;}
  else if(k<13.5){a*=1.+.3*(t2.g-.55)*f2+.4*(t3.g-.5)*f3;ro=1.;}
  else{a*=1.+.4*(t2.g-.55)*f2;mt=.6;gl=.6;ro=.38;}
- if(k>19.5){mt=0.;gl=.3;ro=.5;if(k<20.5){em+=vC*(uNt*uNt*5.+.35);}else{vec2 g=abs(vM.y)>.6?q.xz:abs(vM.x)>.6?q.zy:q.xy;float ln=step(.3,fract(g.y*7.))*step(.28,h1(floor(g*vec2(4.,7.))));a=vC*.3;em+=vC*(.18+.5*ln*step(.5,abs(vM.x)+abs(vM.z)))*(.35+uNt*1.1);}}
+ if(k>19.5){mt=0.;gl=.3;ro=.5;if(k<20.5){em+=vC*(uNt*uNt*.9+.3);}else if(k>21.5){a=vC*(1.+.1*(t1.b-.5)*f1+.08*(t2.g-.55)*f2);gl=.35;ro=.45;}else{vec2 g=abs(vM.y)>.6?q.xz:abs(vM.x)>.6?q.zy:q.xy;float ln=step(.3,fract(g.y*7.))*step(.28,h1(floor(g*vec2(4.,7.))));a=vC*.3;em+=vC*(.18+.5*ln*step(.5,abs(vM.x)+abs(vM.z)))*(.35+uNt*.3);}}
  float so=burnt(vP);a*=1.-.92*so;mt*=1.-so;gl*=1.-so;em*=1.-so;if(uWet>0.){a*=1.-.3*uWet*(1.-mt);gl=mix(gl,1.,uWet*.5);ro=mix(ro,.22,uWet*.45*max(up,.3));}
  float ao=vA,sv=sunB(vP,n),ins=0.;
- /* the inside of a hall: no sun, but lamps */if(uRb.w>.5){ins=1.-smoothstep(.55,.7,vA);sv*=1.-ins;em+=a*uFl.rgb*ins*(uNt*uNt*.55+.03);}
+ /* the inside of a hall: no sun, but lamps */if(uRb.w>.5){ins=1.-smoothstep(.55,.7,vA);sv*=1.-ins;em+=a*ins*(uFl.rgb*(uNt*uNt*.085+.02)+uAmb*.12+uSunC*.012);}
 #ifdef PAINT
  sv*=sf;
 #endif

@@ -947,46 +947,69 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     };
     return B;
   };
-  /* a crash-test dummy in a few boxes: yellow, joints dark, the marks on its head. st 0 stands, 1 sits */
+  /* a crash-test dummy: round yellow limbs, dark joints, the quartered marks on its head. st 0 stands, 1 sits. Seven pieces: he comes
+     apart at the joints */
   const doll = (B, x, y, z, t, st, i = 0) => {
     const c = Math.cos(t),
       s = Math.sin(t),
-      yel = ['#d9a413', '#e0b02a', '#cf9a1c'][i % 3],
-      at = (u, v) => [x + c * u - s * v, z + s * u + c * v],
-      b = (u, h, v, w, hh, d, col) => {
-        const p = at(u, v),
-          q = Math.abs(c) > 0.7;
-        B.box('rubber', p[0], y + h, p[1], q ? w : d, hh, q ? d : w, col);
-      },
-      hip = st ? 0.46 : 0.88;
-    /* hips and trunk, head, legs: three pieces, so that he comes apart at the joints */
-    B.one('rubber', () => {
-      b(0, hip, 0, 0.2, 0.2, 0.34, '#1b1b1c');
-      b(0, hip + 0.2, 0, 0.23, 0.38, 0.38, yel);
-      b(0.01, hip + 0.33, 0, 0.225, 0.1, 0.16, '#1b1b1c');
-      for (const e of [-1, 1]) {
-        b(st ? 0.12 : 0, hip + (st ? 0.16 : 0.02), e * 0.24, st ? 0.34 : 0.1, st ? 0.1 : 0.54, 0.09, yel);
-        b(0, hip + 0.5, e * 0.23, 0.13, 0.1, 0.11, '#1b1b1c');
-      }
-    });
-    B.one('rubber', () => {
-      b(0, hip + 0.58, 0, 0.09, 0.09, 0.1, '#1b1b1c');
-      b(0.01, hip + 0.66, 0, 0.2, 0.23, 0.17, yel);
-      b(0.015, hip + 0.76, 0.045, 0.2, 0.05, 0.05, '#1b1b1c');
-      b(0.015, hip + 0.71, -0.045, 0.2, 0.05, 0.05, '#1b1b1c');
-    });
-    B.one('rubber', () => {
-      for (const e of [-1, 1])
-        if (st) {
-          b(0.24, hip, e * 0.1, 0.44, 0.14, 0.14, yel);
-          b(0.46, 0.05, e * 0.1, 0.11, 0.42, 0.11, yel);
-          b(0.5, 0, e * 0.1, 0.24, 0.07, 0.1, '#1b1b1c');
-        } else {
-          b(0, 0.06, e * 0.1, 0.13, 0.84, 0.13, yel);
-          b(0, 0.44, e * 0.1, 0.14, 0.09, 0.14, '#1b1b1c');
-          b(0.05, 0, e * 0.1, 0.25, 0.07, 0.1, '#1b1b1c');
+      yel = rgb(['#e0a315', '#e6b32c', '#d69c1a'][i % 3]),
+      blk = rgb('#17181a'),
+      at = (p) => [x + c * p[0] - s * p[2], y + p[1], z + s * p[0] + c * p[2]],
+      hip = st ? 0.5 : 0.92;
+    /* rings along a limb: [x, y, z, radius]; col: one colour for each stretch between two rings */
+    const tube = (m, L, col, n = 6) => {
+      const R = L.map((p, k) => {
+        const a = L[Math.max(0, k - 1)],
+          b = L[Math.min(L.length - 1, k + 1)],
+          d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+          l = Math.hypot(...d) || 1,
+          u = d.map((v) => v / l),
+          e = Math.abs(u[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1],
+          f0 = [u[1] * e[2] - u[2] * e[1], u[2] * e[0] - u[0] * e[2], u[0] * e[1] - u[1] * e[0]],
+          fl = Math.hypot(...f0),
+          f = f0.map((v) => v / fl),
+          g = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]];
+        return Array.from({ length: n }, (_, j) => {
+          const w = ((j + (p[4] ? 0.5 : 0)) * TAU) / n,
+            q = f.map((v, h) => v * Math.cos(w) * (p[5] ?? 1) + g[h] * Math.sin(w));
+          return [at([p[0] + q[0] * p[3], p[1] + q[1] * p[3], p[2] + q[2] * p[3]]), [c * q[0] - s * q[2], q[1], s * q[0] + c * q[2]]];
+        });
+      });
+      const tri = (a, b, d, q) => {
+        for (const v of [a, b, d]) {
+          m.p.push(...v[0]);
+          m.n.push(...v[1]);
+          m.c.push(...q);
         }
-    });
+      };
+      for (let k = 0; k < L.length - 1; k++)
+        for (let j = 0; j < n; j++) {
+          const h = (j + 1) % n,
+            q = typeof col === 'function' ? col(k, j) : (col[k] ?? col[0]);
+          tri(R[k][j], R[k][h], R[k + 1][h], q);
+          tri(R[k][j], R[k + 1][h], R[k + 1][j], q);
+        }
+    };
+    const one = (f) => {
+      const m = { p: [], n: [], c: [], kind: 'rubber', fix: 0 };
+      f(m);
+      B.L.push(m);
+    };
+    one((m) => tube(m, [[0, hip - 0.07, 0, 0.12, 0, 0.8], [0, hip + 0.1, 0, 0.165, 0, 0.7], [0, hip + 0.18, 0, 0.13, 0, 0.7], [0, hip + 0.4, 0, 0.185, 0, 0.68], [0, hip + 0.54, 0, 0.16, 0, 0.62], [0, hip + 0.6, 0, 0.05]], [blk, blk, yel, yel, yel], 8));
+    /* head: four fields, yellow and black by turns, at the temples */
+    one((m) => tube(m, [[0, hip + 0.57, 0, 0.052], [0.01, hip + 0.66, 0, 0.054], [0.02, hip + 0.7, 0, 0.082], [0.025, hip + 0.79, 0, 0.1], [0.02, hip + 0.88, 0, 0.083], [0.015, hip + 0.925, 0, 0.02]], (k, j) => (k < 1 ? blk : (k === 2 || k === 3) && (j + k) % 4 === 1 ? blk : yel), 8));
+    for (const e of [-1, 1]) {
+      one((m) =>
+        st
+          ? tube(m, [[0, hip + 0.5, e * 0.2, 0.05], [0.03, hip + 0.22, e * 0.24, 0.042], [0.05, hip + 0.18, e * 0.24, 0.045], [0.27, hip + 0.16, e * 0.17, 0.034], [0.34, hip + 0.15, e * 0.16, 0.036]], [yel, blk, yel, blk], 6)
+          : tube(m, [[0, hip + 0.5, e * 0.2, 0.05], [0, hip + 0.24, e * 0.25, 0.042], [0.01, hip + 0.19, e * 0.25, 0.045], [0.06, hip - 0.03, e * 0.25, 0.033], [0.08, hip - 0.12, e * 0.25, 0.036]], [yel, blk, yel, blk], 6),
+      );
+      one((m) =>
+        st
+          ? tube(m, [[0.02, hip, e * 0.1, 0.085], [0.38, hip + 0.02, e * 0.11, 0.066], [0.46, hip - 0.03, e * 0.11, 0.064], [0.47, 0.12, e * 0.11, 0.045], [0.48, 0.04, e * 0.11, 0.045], [0.64, 0.03, e * 0.12, 0.035]], [yel, blk, yel, blk, blk], 6)
+          : tube(m, [[0, hip - 0.02, e * 0.09, 0.09], [0, 0.55, e * 0.1, 0.066], [0, 0.47, e * 0.1, 0.064], [0, 0.12, e * 0.1, 0.044], [0.02, 0.04, e * 0.1, 0.045], [0.18, 0.03, e * 0.12, 0.034]], [yel, blk, yel, blk, blk], 6),
+      );
+    }
   };
   /* four seats on a beam, the row runs along x, looks to s * z */
   const seats = (B, x, y, z, s, col, n = 4) => {
@@ -1049,8 +1072,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         B.box('stone', x, 0, z, 0.9, f - 0.5, 0.9, '#b5b1a8', 1);
         const t = rf(x, z) - 1.5,
           m = f + (t - f) * 0.5;
-        B.box('steel', x, f, z, 0.62, m - f, 0.62, frame);
-        B.box('steel', x, m, z, 0.62, t - m, 0.62, frame);
+        B.box('white', x, f, z, 0.62, m - f, 0.62, frame);
+        B.box('white', x, m, z, 0.62, t - m, 0.62, frame);
       }
     /* ---- the floor in plates, what lies on it ---- */
     const fl = kind === 'hall' ? ['#b9b4a8', '#aeaaa0', '#c2bdb1'] : ['#4d5c68', '#46545f', '#55646f'];
@@ -1084,11 +1107,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
             }
             glass.push(m);
             /* rails, every second bay as one */
-            if (i % 2 === 0) B.bar('steel', [x, y, zz(y) - s * 0.08], [x + 2 * dx, y, zz(y) - s * 0.08], 0.12, 0.1, frame);
+            if (i % 2 === 0) B.bar('white', [x, y, zz(y) - s * 0.08], [x + 2 * dx, y, zz(y) - s * 0.08], 0.12, 0.1, frame);
           }
         if (i < nx || o.end) {
-          B.bar('steel', [x, f, zz(f) - s * 0.12], [x, (f + top) / 2, zz((f + top) / 2) - s * 0.12], 0.1, 0.24, frame);
-          B.bar('steel', [x, (f + top) / 2, zz((f + top) / 2) - s * 0.12], [x, top - 0.6, zz(top - 0.6) - s * 0.12], 0.1, 0.24, frame);
+          B.bar('white', [x, f, zz(f) - s * 0.12], [x, (f + top) / 2, zz((f + top) / 2) - s * 0.12], 0.1, 0.24, frame);
+          B.bar('white', [x, (f + top) / 2, zz((f + top) / 2) - s * 0.12], [x, top - 0.6, zz(top - 0.6) - s * 0.12], 0.1, 0.24, frame);
         }
       }
       /* the beam over the glass, a sill below it */
@@ -1105,14 +1128,14 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           z1 = clamp(rz(j + 1), -hd, hd),
           y0 = rf(x, z0) - 0.45,
           y1 = rf(x, z1) - 0.45;
-        B.bar('steel', [x, y0, z0], [x, y1, z1], 0.24, 0.24, frame);
-        B.bar('steel', [x, y0 - 1.15, z0], [x, y1 - 1.15, z1], 0.2, 0.2, frame);
-        B.bar('steel', j & 1 ? [x, y0, z0] : [x, y0 - 1.15, z0], j & 1 ? [x, y1 - 1.15, z1] : [x, y1, z1], 0.12, 0.12, frame);
+        B.bar('white', [x, y0, z0], [x, y1, z1], 0.24, 0.24, frame);
+        B.bar('white', [x, y0 - 1.15, z0], [x, y1 - 1.15, z1], 0.2, 0.2, frame);
+        B.bar('white', j & 1 ? [x, y0, z0] : [x, y0 - 1.15, z0], j & 1 ? [x, y1 - 1.15, z1] : [x, y1, z1], 0.12, 0.12, frame);
       }
       /* struts that open like a branch above every column */
-      for (const z of cz) for (const e of [-1, 1]) B.bar('steel', [x, rf(x, z) - 4.2, z], [x + e * 4.6, rf(x + e * 4.6, z) - 0.4, z], 0.16, 0.16, frame);
+      for (const z of cz) for (const e of [-1, 1]) B.bar('white', [x, rf(x, z) - 4.2, z], [x + e * 4.6, rf(x + e * 4.6, z) - 0.4, z], 0.16, 0.16, frame);
     }
-    for (let j = 1; j < nr; j++) for (let i = 0; i < 2; i++) B.bar('steel', [-hw + i * hw, rf(-hw + i * hw, rz(j)) - 0.26, rz(j)], [i * hw, rf(i * hw, rz(j)) - 0.26, rz(j)], 0.12, 0.2, frame);
+    for (let j = 1; j < nr; j++) for (let i = 0; i < 2; i++) B.bar('white', [-hw + i * hw, rf(-hw + i * hw, rz(j)) - 0.26, rz(j)], [i * hw, rf(i * hw, rz(j)) - 0.26, rz(j)], 0.12, 0.2, frame);
     for (let i = 0; i < 5; i++)
       for (let j = 0; j < nr; j++) {
         const x0 = -hw + (i * w) / 5,
@@ -1178,7 +1201,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           }
           B.box('rubber', ix, f, z, 1.1, 0.5, L / 7, '#26292b');
         }
-        for (const z of [-L / 2 - 1, L / 2 - 1]) B.box('steel', ix, f, z, 0.18, 3.6, 0.18, '#8b9296');
+        for (const z of [-L / 2 - 1, L / 2 - 1]) B.box('white', ix, f, z, 0.18, 3.6, 0.18, '#8b9296');
         B.box('metal', ix, f + 3.35, -1, 3.6, 0.25, L + 0.4, frame);
         B.box('screen', ix, f + 3.6, -L / 2 - 1.1, 3.4, 1.1, 0.14, '#d49a12');
       }
@@ -1225,7 +1248,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           B.box('', -hw + 11.4, f + 1.1, s * (hd - 7.1), 2.8, 0.06, 0.9, '#d9d4c8');
         });
         B.box('screen', -hw + 11.4, f + 2.7, s * (hd - 7.5), 3.4, 0.9, 0.14, '#123d66');
-        for (const e of [-1.6, 1.6]) B.box('steel', -hw + 11.4 + e, f, s * (hd - 7.5), 0.1, 3.6, 0.1, '#8b9296');
+        for (const e of [-1.6, 1.6]) B.box('white', -hw + 11.4 + e, f, s * (hd - 7.5), 0.1, 3.6, 0.1, '#8b9296');
         doll(B, -hw + 11.2, f, s * (hd - 7.9), s * P2, 0, 2);
       }
       for (const s of [-1, 1])
@@ -1257,9 +1280,9 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         for (let k = 0; k < rows; k++) {
           B.one('glass', () => B.box('', e * (hw - 0.2), f + k * rh, z, 0.06, rh, s, tint));
           glass.push(B.L.pop());
-          B.box('steel', e * (hw - 0.3), f + k * rh, z, 0.12, 0.12, s, frame);
+          B.box('white', e * (hw - 0.3), f + k * rh, z, 0.12, 0.12, s, frame);
         }
-        B.box('steel', e * (hw - 0.3), f, z - s / 2, 0.24, H - f, 0.1, frame);
+        B.box('white', e * (hw - 0.3), f, z - s / 2, 0.24, H - f, 0.1, frame);
         B.box('metal', e * (hw - 0.2), H - 0.8, z, 0.5, Math.max(0.9, rf(e * hw * 0.98, z) - H + 0.7), s, skin);
       }
     }
@@ -1334,8 +1357,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     return b.K;
   };
   /* kinds only the airports have: glowing trays and screens; for breaking they are metal and glass */
-  const KIND2 = { glow: 'metal', screen: 'metal' },
-    LIT = { glow: 20, screen: 21 };
+  const KIND2 = { glow: 'metal', screen: 'metal', white: 'steel' },
+    LIT = { glow: 20, screen: 21, white: 22 };
   /* ================= one airport ================= */
   const make = (P) => {
     const A = {
