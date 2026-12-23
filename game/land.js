@@ -7989,4 +7989,462 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
     };
   }
   /*</pearl>*/
+  /*<tb>*/
+
+  /* ================= Bascule bridge between two Gothic towers, 244 m, axis along x, y = 0 the water ================= */
+  {
+    const SN = [0.5, 0.465, 0.395],
+      TRM = [0.62, 0.59, 0.52],
+      SLT = [0.1, 0.115, 0.135],
+      BLU = [0.07, 0.24, 0.43],
+      WHT = [0.74, 0.76, 0.78],
+      GLA = [0.05, 0.07, 0.085],
+      ASP = [0.075, 0.075, 0.08],
+      GO = hex('#dba53a'),
+      BRK = [0.4, 0.33, 0.25],
+      Y0 = 9,
+      CX = 41,
+      A = 7.2,
+      B = 9.6,
+      XE = 117.5;
+    const st = (u, v, s = 0) => {
+      const g = clamp(vn3(u * 1.1 + s * 3, v * 0.13, s, 6) * 1.6 - 0.45, 0, 1);
+      return lerp3(mul(SN, 0.86 + 0.24 * hashI(Math.round(u * 6) + s * 31, Math.round(v * 6), 5)), [0.17, 0.15, 0.12], g * 0.5);
+    };
+    /* the chains: middle line and half depth at x */
+    const chain = (x) => {
+      const t = x < 97 ? (97 - x) / 48 : (x - 97) / 17;
+      return x < 97 ? [12.6 + 28.4 * Math.pow(t, 1.75), 0.35 + 1.45 * Math.sin(Math.PI * Math.min(1, t)) ** 0.8] : [12.6 + 12.4 * Math.pow(t, 1.25), 0.35 + 0.75 * Math.sin(Math.PI * Math.min(1, t))];
+    };
+    const make = (lite) => {
+      const R = [],
+        far = [],
+        out = (m, name, fix) => (lite ? far.push(m.end()) : R.push(named(m, name, fix))),
+        cut = (T, n, o) => (lite ? far.push(plain(T)) : R.push(...frac(T, n, { warp: 1, wf: 0.42, rough: 0.2, cut: 0.35, brk: BRK, ci: mul(BRK, 0.85), fix: false, ...o })));
+      const slate = (P, i) => mul(SLT, 0.8 + 0.45 * hashI(i, (P[0][1] * 3) | 0, 3));
+      /* a storey: four walls with pointed windows. fa, fb: windows on the short and long faces [[x0, x1], ...] */
+      const storey = (cx, a, b, v0, v1, vb, vs, fa, fb, n, seed, o = {}) => {
+        const T = new Tiles(null, mul(BRK, 0.85));
+        four(a, b, cx, 0).forEach((w, k) => {
+          const W = new Wall(T, w.F, 1.1),
+            col = (u, v) => st(u, v, seed + k),
+            road = o.road && k % 2,
+            C = road ? [[-o.road, o.road]] : k % 2 ? fb : fa,
+            b0 = road ? v0 : vb,
+            s0 = road ? o.rs : vs,
+            V = [];
+          const rows = (p, q) => {
+            const m = lite ? 1 : Math.max(1, Math.round((q - p) / 1.5));
+            for (let i = 0; i < m; i++) V.push(mix(p, q, i / m));
+          };
+          if (b0 > v0 + 0.01) rows(v0, b0);
+          rows(b0, s0);
+          V.push(s0);
+          C.forEach(([x0, x1], i) => {
+            const u0 = i ? (C[i - 1][1] + x0) / 2 : -w.l,
+              u1 = i < C.length - 1 ? (x1 + C[i + 1][0]) / 2 : w.l,
+              L = pointed(W, u0, u1, x0, x1, V, b0, s0, v1, col, { n: lite ? 1 : road ? 5 : 3, lite, s: lite ? 0 : road ? 0.5 : 0.24, sd: 0.4, k: road ? 0.62 : 0.85 });
+            if (road) return;
+            if (lite) {
+              T.add(L.map((q) => W.F(q[0], q[1], -0.4)).reverse(), GLA, { inn: (p) => p });
+              return;
+            }
+            R.push(pane(W, L, -0.5, 0.1, GLA, 'glass', 'window'));
+            const m = new Mesh('stone'),
+              xm = (x0 + x1) / 2;
+            if (x1 - x0 > 1.5) rods(m, W, [[xm, vb + 0.24], [xm, vs + (x1 - x0) * 0.45]], -0.38, 0.16, 0.22, TRM);
+            for (const f of [0.35, 0.75]) rods(m, W, [[x0 + 0.24, mix(vb, vs, f)], [x1 - 0.24, mix(vb, vs, f)]], -0.38, 0.13, 0.2, TRM);
+            rods(m, W, [[x0 - 0.2, vb - 0.12], [x1 + 0.2, vb - 0.12]], 0.1, 0.26, 0.24, TRM);
+            R.push(named(m, 'tracery'));
+          });
+        });
+        cut(T, n, { seed, name: 'wall' });
+      };
+      const belt = (cx, a, b, v0, L, n, seed) => {
+        const T = new Tiles(null, mul(BRK, 0.85));
+        four(a, b, cx, 0).forEach((w) => {
+          const W = new Wall(T, w.F, 1),
+            m = lite ? 1 : 5;
+          for (let j = 0; j < L.length - 1; j++) for (let i = 0; i < m; i++) W.mould(mix(-w.l, w.l, i / m), mix(-w.l, w.l, (i + 1) / m), [[v0 + L[j][0], L[j][1]], [v0 + L[j + 1][0], L[j + 1][1]]], mul(TRM, 0.92 + 0.12 * hashI(i, j, seed)));
+        });
+        cut(T, n, { seed, name: 'belt', cut: 0.7 });
+      };
+      const spire = (x, z, y, r, h, name) => {
+        if (lite) {
+          far.push(new Mesh().lathe(x, z, [[r, y], [0.05, y + h]], 6, SLT).end());
+          return;
+        }
+        R.push(...shaft(() => [x, z], (v) => Math.max(0.04, r * Math.max(0, 1 - (v - y) / h) ** 1.05), [y, y + h * 0.42, y + h], 8, (j, v) => mul(SLT, 0.85 + 0.3 * hashI(j, v | 0, 2)), { a0: Math.PI / 8, step: 1.6, amp: 0.2, kind: 'tile', name }));
+        R.push(named(new Mesh('gold').lathe(x, z, [[0.05, y + h - 0.5], [0.22, y + h - 0.2], [0.22, y + h], [0.05, y + h + 0.2], [0.01, y + h + 1.4]], 7, GO), 'finial'));
+      };
+      const frame = [0.17, 0.05, 0.035];
+      for (const s of [-1, 1]) {
+        const cx = s * CX;
+        /* ---- pier: granite courses, pointed cutwaters ---- */
+        {
+          const O2 = [[-10.5, -17], [-10.5, 17], [-7.5, 23], [0, 28], [7.5, 23], [10.5, 17], [10.5, -17], [7.5, -23], [0, -28], [-7.5, -23]],
+            T = new Tiles(null, mul(BRK, 0.7)),
+            at = (i, y, k) => {
+              const n = O2.length,
+                f = ((i % n) + n) % n,
+                p = O2[Math.floor(f)],
+                q = O2[(Math.floor(f) + 1) % n],
+                g = f - Math.floor(f),
+                e = 1 + (k + 0.9 * (1 - (y + 9) / 17.6)) / 14;
+              return [cx + mix(p[0], q[0], g) * e, y, mix(p[1], q[1], g) * (1 + (e - 1) * 0.6)];
+            },
+            rows = lite ? 2 : 10;
+          for (let i = 0; i < O2.length; i++) {
+            const p = O2[i],
+              q = O2[(i + 1) % O2.length],
+              m = lite ? 1 : Math.round(Math.hypot(p[0] - q[0], p[1] - q[1]) / 3.2);
+            for (let r = 0; r < rows; r++) {
+              const y0 = mix(-9, 8.6, r / rows),
+                y1 = mix(-9, 8.6, (r + 1) / rows),
+                E = [0];
+              for (let j = 1; j < m + (r % 2); j++) E.push((j - (r % 2) * 0.5) / m);
+              E.push(1);
+              for (let j = 0; j < E.length - 1; j++) {
+                const L = [[i + E[j], y0], [i + E[j + 1], y0], [i + E[j + 1], y1], [i + E[j], y1]],
+                  P = L.map((v) => at(v[0], v[1], 0)),
+                  w = L.map((v) => at(v[0], v[1], -2.2)),
+                  wet = clamp((1.2 - y0) / 2.5, 0, 1),
+                  c = lerp3(mul(st(i * 9 + E[j] * 7, y0, 3), 0.92), [0.06, 0.07, 0.045], wet * 0.8),
+                  out2 = dot(cross(sub(P[1], P[0]), sub(P[2], P[0])), sub(P[0], w[0])) > 0;
+                if (!out2) {
+                  P.reverse();
+                  w.reverse();
+                }
+                if (lite) T.add(P, c, { w });
+                else T.rock(P, c, { w, j: 0.07, dk: 0.5, up: 0 });
+              }
+            }
+          }
+          cut(T, 32, { seed: 5 + s, name: 'pier', fix: true, warp: 1.6 });
+          /* top slabs around the tower, parapet, heart */
+          const h = new Mesh('earth', true);
+          h.bx(cx, -0.6, 0, 16.4, 16.4, 34, [0.3, 0.27, 0.23]);
+          if (!lite) R.push(named(h, 'heart', true));
+          const top = O2.map((_, i) => at(i, 8.6, 0)),
+            n = top.length;
+          for (let i = 0; i < n; i++) {
+            const p = top[i],
+              q = top[(i + 1) % n],
+              c = [cx, 8.6, clamp((p[2] + q[2]) / 2, -14, 14)],
+              d = [0, -0.9, 0],
+              m = new Mesh('stone'),
+              f = cross(sub(q, p), sub(c, p))[1] > 0,
+              Tt = (a, b, e, k) => (f ? m.tri(a, b, e, k) : m.tri(b, a, e, k));
+            Tt(p, q, c, mul(TRM, 0.8));
+            Tt(add(q, d), add(p, d), add(c, d), SN);
+            for (const [a, b] of [[p, q], [q, c], [c, p]]) {
+              Tt(b, a, add(a, d), SN);
+              Tt(b, add(a, d), add(b, d), SN);
+            }
+            out(m, 'pier top', true);
+            if (Math.abs(p[0] - q[0]) < 0.01) continue;
+            const w = new Mesh('stone');
+            w.bar(add(p, [0, 0.65, 0]), add(q, [0, 0.65, 0]), 0.5, 1.3, SN).bar(add(p, [0, 1.38, 0]), add(q, [0, 1.38, 0]), 0.75, 0.22, TRM);
+            out(w, 'parapet');
+          }
+        }
+        /* ---- tower ---- */
+        const w2 = [[-4.1, -2.0], [-1.05, 1.05], [2.0, 4.1]],
+          w3 = [[-6.2, -4.1], [-2.6, -0.5], [0.5, 2.6], [4.1, 6.2]];
+        storey(cx, A, B, Y0, 21.6, 12.4, 16.6, w2, w3, 24, 11 + s, { road: 5.4, rs: 14.6 });
+        belt(cx, A, B, 21.6, [[0, 0], [0.25, 0.35], [0.6, 0.5], [0.9, 0.5], [1.15, 0.1], [1.2, 0]], 6, 21 + s);
+        storey(cx, A, B, 22.8, 31.4, 24.2, 27.6, w2, w3, 18, 31 + s);
+        belt(cx, A, B, 31.4, [[0, 0], [0.2, 0.3], [0.5, 0.42], [0.7, 0.42], [0.95, 0.05], [1, 0]], 6, 41 + s);
+        storey(cx, A, B, 32.4, 40.4, 33.6, 36.8, w2, w3, 18, 51 + s);
+        belt(cx, A, B, 40.4, [[0, 0], [0.2, 0.3], [0.5, 0.42], [0.7, 0.42], [0.95, 0.05], [1, 0]], 6, 61 + s);
+        storey(cx, A, B, 41.4, 47.6, 42.6, 44.9, w2, w3, 15, 71 + s);
+        belt(cx, A, B, 47.6, [[0, 0], [0.3, 0.4], [0.7, 0.75], [1.1, 0.8], [1.4, 0.75], [1.9, 0.75], [1.95, 0.35]], 8, 81 + s);
+        /* corner turrets */
+        for (const e of [-1, 1])
+          for (const f of [-1, 1]) {
+            const x = cx + e * (A + 0.1),
+              z = f * (B + 0.1),
+              r = (y) => (y < 11 ? 2.15 : y < 22 ? 1.95 : y < 48 ? 1.8 : 1.62);
+            if (lite) far.push(new Mesh().lathe(x, z, [[1.95, 8.6], [1.8, 51.6]], 6, SN).end());
+            else {
+              R.push(...shaft(() => [x, z], (y, j) => r(y) * (j % 2 ? 0.94 : 1.02), [8.6, 13, 17.5, 22, 26.8, 31.8, 36.4, 41, 46, 51.6], 16, (j, y) => mul(st(j * 3 + x, Math.round(y / 0.9), 4), j % 2 ? 1 : 1.05), { a0: Math.PI / 8, step: 1.6, amp: 0.28, brk: BRK, name: 'turret' }));
+              for (const y of [22, 31.8, 41, 48.6]) R.push(named(new Mesh('stone').lathe(x, z, [[1.75, y - 0.4], [2.15, y], [2.2, y + 0.3], [1.7, y + 0.6]], 8, TRM, Math.PI / 8), 'rings'));
+              const m = new Mesh('stone');
+              m.lathe(x, z, [[1.5, 51.2], [2.05, 51.7], [2.05, 52.1], [1.7, 52.2]], 8, TRM, Math.PI / 8);
+              R.push(named(m, 'rings'));
+            }
+            spire(x, z, 52, 1.85, 6.6, 'spirelet');
+          }
+        /* steep roof with a ridge along z, gablets on all four sides */
+        {
+          const T = new Tiles(null, [0.16, 0.11, 0.07]),
+            y0 = 49.4,
+            y1 = 60.4,
+            lv = lite ? 1 : 6,
+            P = (k, u, t, d) => {
+              const a = mix(A + 0.2, 0.6, t) - d,
+                b = mix(B + 0.2, 3.4, t) - d * 0.8,
+                y = mix(y0, y1, t);
+              return k === 0 ? [cx - u * a, y, -b] : k === 1 ? [cx - a, y, u * b] : k === 2 ? [cx + u * a, y, b] : [cx + a, y, -u * b];
+            };
+          for (let k = 0; k < 4; k++)
+            for (let i = 0; i < lv; i++) {
+              const m = lite ? 1 : 5;
+              for (let j = 0; j < m; j++) {
+                const L = [[mix(-1, 1, j / m), i / lv], [mix(-1, 1, (j + 1) / m), i / lv], [mix(-1, 1, (j + 1) / m), (i + 1) / lv], [mix(-1, 1, j / m), (i + 1) / lv]],
+                  Q = L.map((q) => P(k, q[0], q[1], 0));
+                T.add(Q, slate(Q, j + k * 7), { w: L.map((q) => P(k, q[0], q[1], 0.45)) });
+              }
+            }
+          cut(T, 20, { seed: 91 + s, kind: 'tile', name: 'roof', rough: 0.08, brk: [0.24, 0.16, 0.09] });
+          const c = new Mesh('stone');
+          c.bx(cx, y1 + 0.2, 0, 1.6, 0.7, 7.2, TRM);
+          out(c, 'crest');
+          if (!lite) {
+            const g = new Mesh('gold');
+            for (let i = 0; i < 9; i++) g.bx(cx, y1 + 0.95, mix(-3.3, 3.3, i / 8), 0.12, 0.9, 0.3, GO);
+            R.push(named(g, 'cresting'));
+          }
+          for (const z of [-3.2, 3.2]) spire(cx, z, y1 + 0.5, 0.45, 3.0, 'finial');
+          four(A + 0.2, B + 0.2, cx, 0).forEach((w, k) => {
+            const m = new Mesh('stone'),
+              h = 2.3,
+              F = w.F,
+              q = (u, v, d) => F(u, v, d),
+              O3 = [[-h, 49.2], [h, 49.2], [h, 52.6], [0, 57.0], [-h, 52.6]],
+              dp = -4.2,
+              f = O3.map((p) => q(p[0], p[1], 0.15)),
+              b = O3.map((p) => q(p[0] * 1, p[1], dp));
+            m.poly(f, SN).poly(b.slice().reverse(), SN);
+            for (let i = 0; i < 5; i++) {
+              const j = (i + 1) % 5;
+              m.quad(f[j], f[i], b[i], b[j], i === 2 || i === 3 ? SLT : SN);
+            }
+            for (const x of lite ? [0] : [-0.95, 0.95]) m.poly([[-0.6, 50.4], [0.6, 50.4], [0.6, 52.4], [0, 53.6], [-0.6, 52.4]].map((p) => q(x + p[0], p[1], 0.17)), GLA);
+            if (!lite) {
+              for (const e of [-1, 1]) m.bar(q(e * 2.6, 52.2, 0.2), q(0, 57.4, 0.2), 0.32, 0.5, TRM, unit(sub(q(0, 50, 1), q(0, 50, 0))));
+              slab(m, F, -h - 0.2, h + 0.2, 49.0, 49.4, 0, 0.5, TRM);
+            }
+            out(m, 'gablet');
+          });
+        }
+        /* steel frame and floors inside */
+        if (!lite) {
+          for (const e of [-1, 1])
+            for (const f of [-1, 1])
+              for (const [p, q] of [[Y0, 22], [22, 32], [32, 41], [41, 48.5]]) {
+                const m = new Mesh('steel'),
+                  x = cx + e * 5.1,
+                  z = f * 7.5;
+                m.lathe(x, z, [[0.55, p], [0.55, q]], 8, frame, Math.PI / 8);
+                m.bar([x, q - 0.4, z], [cx, q - 0.4, z], 0.4, 0.8, frame).bar([x, q - 0.4, z], [x, q - 0.4, 0], 0.4, 0.8, frame);
+                m.bar([x, p + 0.6, z], [x, q - 0.8, f * 2.2], 0.22, 0.3, frame);
+                R.push(named(m, 'steel frame'));
+              }
+          for (const y of [22, 32, 41, 48.6])
+            for (const e of [-1, 1])
+              for (const f of [-1, 1]) {
+                const m = new Mesh('stone');
+                m.bx(cx + e * 3.05, y + 0.12, f * 4.2, 6.1, 0.24, 8.4, [0.36, 0.33, 0.29]);
+                R.push(named(m, 'floor'));
+              }
+        }
+        /* ---- abutment tower ---- */
+        const ex = s * XE;
+        storey(ex, 3.6, 10.2, Y0, 22.4, 12.6, 16.4, [[-0.95, 0.95]], [[-1, 1]], 14, 101 + s, { road: 5.6, rs: 14.4 });
+        belt(ex, 3.6, 10.2, 22.4, [[0, 0], [0.3, 0.45], [0.8, 0.6], [1.2, 0.55], [1.7, 0.5], [1.75, 0.1]], 8, 111 + s);
+        for (const e of [-1, 1])
+          for (const f of [-1, 1]) {
+            const x = ex + e * 3.5,
+              z = f * 10.1;
+            if (lite) far.push(new Mesh().lathe(x, z, [[1.3, 0], [1.2, 25.4]], 6, SN).end());
+            else {
+              R.push(...shaft(() => [x, z], (y, j) => (y < 11 ? 1.5 : 1.25) * (j % 2 ? 0.94 : 1.02), [8.6, 13.5, 18.5, 23, 25.4], 16, (j, y) => st(j * 3 + x, Math.round(y / 0.9), 4), { a0: Math.PI / 8, step: 1.7, amp: 0.25, brk: BRK, name: 'turret' }));
+              R.push(named(new Mesh('stone').lathe(x, z, [[1.2, 25.1], [1.5, 25.5], [1.5, 25.8], [1.2, 25.9]], 8, TRM, Math.PI / 8), 'rings'));
+            }
+            spire(x, z, 25.7, 1.35, 4.6, 'spirelet');
+          }
+        {
+          const m = new Mesh('tile'),
+            P = (u, y, z) => [ex + u, y, z],
+            a = 3.7,
+            b = 10.2,
+            L = [P(-a, 23.9, -b), P(-a, 23.9, b), P(a, 23.9, b), P(a, 23.9, -b)],
+            U = [P(0, 29.6, -5), P(0, 29.6, 5)];
+          m.quad(L[1], U[1], U[0], L[0], SLT).quad(L[3], U[0], U[1], L[2], SLT).tri(L[0], U[0], L[3], SLT).tri(L[2], U[1], L[1], SLT).quad(L[3], L[2], L[1], L[0], [0.2, 0.14, 0.09]);
+          out(m, 'roof');
+          const g = new Mesh('stone', true);
+          for (const y of lite ? [0] : [-6, 0, 5.8]) g.bx(ex, lite ? -0.2 : y, 0, 9.4 - y * 0.05, lite ? 17.6 : 5.9, 25 - y * 0.08, mul(SN, 0.82 + y * 0.015));
+          out(g, 'abutment', true);
+          const h = new Mesh('stone');
+          h.bx(ex, 8.8, 0, 9.4, 0.42, 18, ASP).bx(ex, 8.92, -8, 9.3, 0.4, 2.2, TRM).bx(ex, 8.92, 8, 9.3, 0.4, 2.2, TRM);
+          out(h, 'road', false);
+        }
+        /* road through the tower */
+        for (let i = 0; i < (lite ? 1 : 3); i++) {
+          const m = new Mesh('stone'),
+            w = lite ? 21 : 7;
+          m.bx(cx + (lite ? 0 : (i - 1) * 7), 8.8, 0, w, 0.42, 18, ASP);
+          for (const f of [-1, 1]) m.bx(cx + (lite ? 0 : (i - 1) * 7), 8.93, f * 7.3, w, 0.4, 2.6, mul(TRM, 0.8));
+          out(m, 'road');
+        }
+        /* ---- side span: deck panels, rails, hangers, chains ---- */
+        const x0 = 51.5,
+          x1 = 113,
+          n = lite ? 1 : 9;
+        for (let i = 0; i < n; i++)
+          for (const f of [-1, 1]) {
+            const a = mix(x0, x1, i / n),
+              b = mix(x0, x1, (i + 1) / n),
+              m = new Mesh('steel'),
+              xm = (s * (a + b)) / 2,
+              w = b - a;
+            m.bx(xm, 8.75, f * 4.5, w, 0.5, 9, ASP);
+            m.bx(xm, 8.98, f * 7.9, w, 0.3, 2.2, mul(TRM, 0.75));
+            m.bx(xm, 8.3, f * 9.1, w, 1.9, 0.35, BLU);
+            if (!lite) {
+              m.bx(xm, 9.08, f * 9.1, w, 0.14, 0.7, WHT).bx(xm, 7.42, f * 9.1, w, 0.14, 0.7, WHT);
+              for (let j = 0; j < 3; j++) m.bx(s * mix(a, b, (j + 0.5) / 3), 8.0, f * 4.5, 0.35, 1.1, 9, mul(BLU, 0.8));
+              m.bx(xm, 9.0, f * 0.12, w * 0.5, 0.015, 0.12, WHT);
+              for (let j = 0; j < 6; j++) m.bx(s * mix(a, b, (j + 0.5) / 6), 8.35, f * 9.3, 0.12, 1.6, 0.1, WHT);
+            }
+            out(m, 'deck');
+            if (lite) {
+              const g = new Mesh();
+              for (let j = 0; j < 10; j++) {
+                const p = mix(49, 114, j / 10),
+                  q = mix(49, 114, (j + 1) / 10),
+                  P = chain(p),
+                  Q = chain(q);
+                g.bar([s * p, P[0], f * 9.3], [s * q, Q[0], f * 9.3], 0.8, 2 * Math.max(0.5, P[1]), lerp3(BLU, WHT, 0.25));
+              }
+              for (let j = 1; j < 6; j++) g.bx(s * (51 + j * 10), (8.5 + chain(51 + j * 10)[0]) / 2, f * 9.3, 0.4, chain(51 + j * 10)[0] - 8.5, 0.4, WHT);
+              far.push(g.end());
+            }
+          }
+        if (!lite)
+          for (const f of [-1, 1]) {
+            const N = 16,
+              X = Array.from({ length: N + 1 }, (_, i) => (i <= 12 ? mix(49, 97, i / 12) : mix(97, 114, (i - 12) / 4)));
+            for (let i = 0; i < N; i++) {
+              const m = new Mesh('steel'),
+                K = 2;
+              for (let j = 0; j < K; j++) {
+                const p = mix(X[i], X[i + 1], j / K),
+                  q = mix(X[i], X[i + 1], (j + 1) / K),
+                  P = chain(p),
+                  Q = chain(q),
+                  v = (x, y, z = 0) => [s * x, y, f * 9.3 + z];
+                m.bar(v(p, P[0] + P[1]), v(q, Q[0] + Q[1]), 0.8, 0.5, BLU).bar(v(p, P[0] - P[1]), v(q, Q[0] - Q[1]), 0.8, 0.5, BLU);
+                for (const z of [-0.42, 0.42]) m.bar(v(p, P[0] + P[1], z), v(q, Q[0] + Q[1], z), 0.1, 0.2, WHT).bar(v(p, P[0] - P[1], z), v(q, Q[0] - Q[1], z), 0.1, 0.2, WHT);
+                m.bar(v(p, P[0] - P[1]), v(q, Q[0] + Q[1]), 0.22, 0.24, WHT).bar(v(p, P[0] + P[1]), v(q, Q[0] - Q[1]), 0.22, 0.24, WHT);
+                m.bar(v(q, Q[0] - Q[1]), v(q, Q[0] + Q[1]), 0.4, 0.3, BLU);
+              }
+              R.push(named(m, 'chain'));
+              if (i && i < N) {
+                const h = new Mesh('steel'),
+                  y = chain(X[i])[0] - chain(X[i])[1];
+                if (y > 10.2 && X[i] > 52 && X[i] < 112) {
+                  h.tube([[s * X[i], 9.1, f * 9.3], [s * X[i], y + 0.1, f * 9.3]], 0.17, 7, WHT);
+                  h.lathe(s * X[i], f * 9.3, [[0.3, 9.1], [0.3, 9.5], [0.17, 9.7]], 7, BLU);
+                  R.push(named(h, 'hanger'));
+                }
+              }
+            }
+            /* railing of the side span */
+            for (let i = 0; i < 9; i++) {
+              const m = new Mesh('steel'),
+                a = mix(x0, x1, i / 9),
+                b = mix(x0, x1, (i + 1) / 9);
+              m.bar([s * a, 10.25, f * 8.7], [s * b, 10.25, f * 8.7], 0.14, 0.12, BLU).bar([s * a, 9.3, f * 8.7], [s * b, 9.3, f * 8.7], 0.1, 0.1, BLU);
+              for (let j = 0; j < 8; j++) m.bx(s * mix(a, b, (j + 0.5) / 8), 9.75, f * 8.7, j % 4 ? 0.08 : 0.2, 1.1, j % 4 ? 0.06 : 0.2, j % 4 ? WHT : BLU);
+              R.push(named(m, 'rail'));
+            }
+          }
+        /* ---- half of the opening span: tapering girders, deck, rails ---- */
+        const hy = (x) => 8.5 - (1.0 + 3.4 * Math.pow(clamp(x / 30.5, 0, 1), 1.8));
+        for (let i = 0; i < (lite ? 1 : 5); i++) {
+          const k = lite ? 1 : 5,
+            a = 0.12 + (30.5 * i) / k,
+            b = (30.5 * (i + 1)) / k - (i === k - 1 ? 0.15 : 0),
+            xm = (s * (a + b)) / 2;
+          for (const f of [-1, 1]) {
+            const m = new Mesh('steel');
+            m.bx(xm, 8.75, f * 3.9, b - a, 0.5, 7.8, ASP);
+            m.bx(xm, 8.98, f * 6.7, b - a, 0.3, 2.2, mul(TRM, 0.75));
+            if (!lite) m.bx(xm, 9.0, f * 0.12, (b - a) * 0.5, 0.015, 0.12, WHT);
+            for (const z of lite ? [7.6] : [2.6, 7.6]) {
+              const Q = [[a, 8.5], [b, 8.5], [b, hy(b)], [a, hy(a)]].map(([x, y]) => [s * x, y]),
+                p = Q.map((q) => [q[0], q[1], f * z + 0.2]),
+                q = Q.map((v) => [v[0], v[1], f * z - 0.2]);
+              if (s > 0) p.reverse();
+              else q.reverse();
+              m.poly(p, BLU).poly(q, BLU);
+              m.bar([s * a, hy(a), f * z], [s * b, hy(b), f * z], 1.0, 0.18, WHT);
+              if (!lite) for (let j = 0; j <= 3; j++) m.bx(s * mix(a, b, (j + 0.2) / 3.4), (8.5 + hy(mix(a, b, j / 3.4))) / 2, f * z, 0.14, 8.5 - hy(mix(a, b, j / 3.4)) - 0.1, 0.7, mul(BLU, 1.15));
+            }
+            out(m, 'bascule');
+            if (!lite) {
+              const r = new Mesh('steel'),
+                z = f * 7.7;
+              r.bar([s * a, 10.25, z], [s * b, 10.25, z], 0.14, 0.12, BLU).bar([s * a, 9.3, z], [s * b, 9.3, z], 0.1, 0.1, BLU);
+              for (let j = 0; j < 8; j++) r.bx(s * mix(a, b, (j + 0.5) / 8), 9.75, z, j % 4 ? 0.08 : 0.2, 1.1, j % 4 ? 0.06 : 0.2, j % 4 ? WHT : BLU);
+              R.push(named(r, 'rail'));
+            }
+          }
+        }
+      }
+      /* ---- the two high walkways ---- */
+      const n = lite ? 1 : 10,
+        W0 = CX - A;
+      for (const f of [-1, 1])
+        for (let i = 0; i < n; i++) {
+          const m = new Mesh('steel'),
+            a = mix(-W0, W0, i / n),
+            b = mix(-W0, W0, (i + 1) / n),
+            z = f * 6,
+            y0 = 41.6,
+            y1 = 46.2;
+          m.bx((a + b) / 2, y0, z, b - a, 0.5, 3.6, mul(BLU, 0.8)).bx((a + b) / 2, y1 + 0.15, z, b - a, 0.3, 4.0, SLT);
+          for (const e of [-1, 1]) {
+            const q = z + e * 1.75;
+            if (lite) {
+              m.bx(0, (y0 + y1) / 2, q, b - a, y1 - y0, 0.2, lerp3(BLU, GLA, 0.4)).bx(0, y1 - 0.3, q, b - a, 0.5, 0.4, WHT).bx(0, y0 + 0.5, q, b - a, 0.5, 0.4, WHT);
+              continue;
+            }
+            m.bx((a + b) / 2, y0 + 0.4, q, b - a, 0.4, 0.4, WHT).bx((a + b) / 2, y1 - 0.2, q, b - a, 0.4, 0.4, WHT);
+            m.bx((a + b) / 2, 43.8, q, b - a, 3.9, 0.06, GLA);
+            for (let j = 0; j < 2; j++) {
+              const p = mix(a, b, j / 2),
+                r = mix(a, b, (j + 1) / 2);
+              m.bar([p, y0 + 0.5, q + e * 0.1], [r, y1 - 0.3, q + e * 0.1], 0.2, 0.24, BLU, [0, 0, 1]).bar([p, y1 - 0.3, q + e * 0.1], [r, y0 + 0.5, q + e * 0.1], 0.2, 0.24, BLU, [0, 0, 1]);
+              m.bx(p + 0.13, 43.9, q + e * 0.08, 0.26, 4, 0.3, WHT);
+            }
+          }
+          out(m, 'walkway');
+        }
+      return lite ? join(far) : R;
+    };
+    const LI = [];
+    for (const s of [-1, 1]) {
+      for (const f of [-1, 1]) {
+        LI.push([s * CX, 13, f * 14, 1, 0.8, 0.52, 3], [s * CX, 34, f * 13, 1, 0.8, 0.52, 2.4], [s * CX, 51, f * 12.5, 1, 0.82, 0.56, 1.8]);
+        for (let i = 0; i < 4; i++) LI.push([s * (56 + i * 17), 12, f * 8, 1, 0.84, 0.6, 0.9]);
+        LI.push([s * 14, 47.6, f * 8.6, 0.5, 0.72, 1, 1.3], [s * 14, 11.6, f * 7.2, 1, 0.84, 0.6, 0.9], [s * XE, 14, f * 13, 1, 0.8, 0.52, 1.5]);
+      }
+      LI.push([s * CX, 17, 0, 1, 0.75, 0.45, 1.6], [s * 27, 5, 0, 1, 0.1, 0.06, 0.8]);
+    }
+    Lm.K.towerbridge = {
+      w: 2 * XE + 10,
+      d: 58,
+      h: 65,
+      base: 'water',
+      flood: true,
+      emit: LI,
+      build() {
+        return { pieces: make(false), far: make(true), trees: [] };
+      },
+    };
+  }
+  /*</tb>*/
 }
