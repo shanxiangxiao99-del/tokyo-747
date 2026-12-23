@@ -78,7 +78,11 @@ vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatri
     UP = V3(0, 1, 0);
   let TOP = null,
     BOT = null;
-  const loc = (o, x, y, z) => v0.set(x - o.x, y - o.y, z - o.z).applyQuaternion(q0.set(-o.qx, -o.qy, -o.qz, o.qw)).multiplyScalar(1 / o.s),
+  const loc = (o, x, y, z) =>
+      v0
+        .set(x - o.x, y - o.y, z - o.z)
+        .applyQuaternion(q0.set(-o.qx, -o.qy, -o.qz, o.qw))
+        .multiplyScalar(1 / o.s),
     wld = (o, x, y, z, v = v0) => {
       v.set(x * o.s, y * o.s, z * o.s).applyQuaternion(q0.set(o.qx, o.qy, o.qz, o.qw));
       v.x += o.x;
@@ -185,7 +189,15 @@ vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatri
       if (sp > 8 && d < r * 1.05 + 0.4) {
         /* in the way of it */
         const f = 0.18 + 0.5 * Math.random();
-        toss(e, g, vx * f + rn() * sp * 0.2, vy * f + (rn() + 0.3) * sp * 0.16, vz * f + rn() * sp * 0.2, clamp(0.1 + sp / 380, 0.1, 0.5), 5 + sp * 0.05);
+        toss(
+          e,
+          g,
+          vx * f + rn() * sp * 0.2,
+          vy * f + (rn() + 0.3) * sp * 0.16,
+          vz * f + rn() * sp * 0.2,
+          clamp(0.1 + sp / 380, 0.1, 0.5),
+          5 + sp * 0.05,
+        );
         continue;
       }
       g.fx = lx;
@@ -254,10 +266,20 @@ vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatri
           g.px = x;
           g.py = y;
           g.pz = z;
-          v1.set(0, 1, 0).applyQuaternion(q0).applyQuaternion(q0.set(-o.qx, -o.qy, -o.qz, o.qw));
+          v1.set(0, 1, 0)
+            .applyQuaternion(q0)
+            .applyQuaternion(q0.set(-o.qx, -o.qy, -o.qz, o.qw));
           if (s > 1 || v1.y < g.lim || vy < -3.5) {
             const k = clamp(Math.hypot(vx, vy, vz) * 0.12, 1, 7);
-            toss(e, g, clamp(vx, -60, 60) + rn() * 3, clamp(vy, -30, 30) + Math.random() * 1.5, clamp(vz, -60, 60) + rn() * 3, 0.05, k);
+            toss(
+              e,
+              g,
+              clamp(vx, -60, 60) + rn() * 3,
+              clamp(vy, -30, 30) + Math.random() * 1.5,
+              clamp(vz, -60, 60) + rn() * 3,
+              0.05,
+              k,
+            );
           }
           continue;
         }
@@ -351,8 +373,8 @@ vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatri
     const [h, ln, nd] = cur,
       cl = Math.cos(ln),
       sl = Math.sin(ln),
-      t = TOP[(g.sd * 97) % 12 | 0],
-      b = BOT[(g.sd * 53) % 8 | 0];
+      t = TOP[((g.sd * 97) % 12) | 0],
+      b = BOT[((g.sd * 53) % 8) | 0];
     bx = x;
     by = y + h;
     bz = z;
@@ -409,7 +431,7 @@ vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatri
   };
   let last = 0;
   Gu.draw = () => {
-    if (!M) return;
+    if (!M || !(G.t > 0)) return;
     for (const k of KIND) N[k] = [0, 0];
     const cp = G.cam.position,
       T = G.t,
@@ -453,89 +475,90 @@ vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatri
       }
       let left = MAX;
       /* the near ones first, then as many of the last ring as there is room for */
-      for (let w = 0; w < (lo < lim ? 2 : 1); w++) for (const e of L) {
-        if (!e.on) continue;
-        const o = e.o;
-        for (const g of e.G) {
-          if (g.st === 9 || left <= 0 || (w ? g.d <= lo || g.d > lim : g.d > lo)) continue;
-          left--;
-          let x, y, z;
-          let a = g.a,
-            nm = CALM[g.k],
-            ph = 0,
-            am = 0;
-          const seat = g.k === 0 || g.k === 3 || g.k === 5,
-            t = T + g.sd * 40;
-          if (g.st === 0) {
-            if (g.k === 2 && g.l) {
-              /* to and fro, turning at the ends */
-              const p = (t * 1.25) / g.l,
-                f = Math.floor(p),
-                u = p - f,
-                w = f & 1 ? 1 - u : u;
-              wld(o, g.x + Math.cos(a) * (w - 0.5) * g.l, g.y, g.z + Math.sin(a) * (w - 0.5) * g.l);
-              if (f & 1) a += Math.PI;
-              a += Math.PI * ss(0.94, 1, u);
-              ph = t * 5.4;
-              am = 25 * P3;
-            } else wld(o, g.x, g.y, g.z);
-          } else if (g.st === 4) {
-            v0.set(g.px, g.py, g.pz);
-            nm = 'brace';
-          } else {
-            wld(o, g.x, g.y, g.z);
-            if (g.st === 1) nm = g.t < g.wt ? nm : seat ? 'sitduck' : 'duck';
-            else if (g.st === 2) {
-              nm = 'run';
-              ph = t * 11;
-              am = 46 * P3 * clamp(g.v / 4, 0, 1);
-            } else nm = 'brace';
+      for (let w = 0; w < (lo < lim ? 2 : 1); w++)
+        for (const e of L) {
+          if (!e.on) continue;
+          const o = e.o;
+          for (const g of e.G) {
+            if (g.st === 9 || left <= 0 || (w ? g.d <= lo || g.d > lim : g.d > lo)) continue;
+            left--;
+            let x, y, z;
+            let a = g.a,
+              nm = CALM[g.k],
+              ph = 0,
+              am = 0;
+            const seat = g.k === 0 || g.k === 3 || g.k === 5,
+              t = T + g.sd * 40;
+            if (g.st === 0) {
+              if (g.k === 2 && g.l) {
+                /* to and fro, turning at the ends */
+                const p = (t * 1.25) / g.l,
+                  f = Math.floor(p),
+                  u = p - f,
+                  w = f & 1 ? 1 - u : u;
+                wld(o, g.x + Math.cos(a) * (w - 0.5) * g.l, g.y, g.z + Math.sin(a) * (w - 0.5) * g.l);
+                if (f & 1) a += Math.PI;
+                a += Math.PI * ss(0.94, 1, u);
+                ph = t * 5.4;
+                am = 25 * P3;
+              } else wld(o, g.x, g.y, g.z);
+            } else if (g.st === 4) {
+              v0.set(g.px, g.py, g.pz);
+              nm = 'brace';
+            } else {
+              wld(o, g.x, g.y, g.z);
+              if (g.st === 1) nm = g.t < g.wt ? nm : seat ? 'sitduck' : 'duck';
+              else if (g.st === 2) {
+                nm = 'run';
+                ph = t * 11;
+                am = 46 * P3 * clamp(g.v / 4, 0, 1);
+              } else nm = 'brace';
+            }
+            x = v0.x;
+            y = v0.y;
+            z = v0.z;
+            const P = POSE[nm],
+              C = (g.c ??= Float32Array.from(P)),
+              k = Math.min(1, dt * (g.st ? 9 : 4));
+            for (let i = 0; i < NP; i++) {
+              C[i] += (P[i] - C[i]) * k;
+              cur[i] = C[i];
+            }
+            /* little movements */
+            if (am) {
+              const s = Math.sin(ph),
+                c = Math.cos(ph),
+                r = am > 0.5 ? 1 : 0;
+              cur[0] += Math.abs(c) * 0.035 * (1 + r) - 0.02;
+              cur[9] += s * am + r * 0.25;
+              cur[12] += -s * am + r * 0.25;
+              cur[11] += Math.max(0, c) * am * 1.5;
+              cur[14] += Math.max(0, -c) * am * 1.5;
+              cur[3] -= s * am * 0.9;
+              cur[6] += s * am * 0.9;
+            } else if (!g.st || g.t < g.wt) {
+              const s = Math.sin(t * 0.7),
+                w = Math.sin(t * 2.3 + g.sd * 9);
+              cur[1] += s * 0.03;
+              cur[2] += Math.sin(t * 0.43 + g.sd * 5) * 0.12;
+              if (g.k === 3) {
+                cur[5] += Math.sin(t * 13) * 0.05;
+                cur[8] += Math.sin(t * 11 + 1) * 0.05;
+              } else if (g.k === 4) {
+                cur[3] += w * 0.22;
+                cur[5] += w * 0.35;
+              } else if (g.k === 5 && Math.sin(t * 0.5) > 0.4) {
+                const u = ss(0.4, 0.8, Math.sin(t * 0.5));
+                cur[6] += u * 0.35;
+                cur[8] += u * 0.95;
+              } else a += s * 0.06;
+            } else {
+              cur[1] += Math.sin(t * 17) * 0.012;
+              cur[0] += Math.sin(t * 15) * 0.004;
+            }
+            figure(g, g.d < NEAR * NEAR && N.torso[0] < 40 ? 0 : 1, x, y, z, way(o, a));
           }
-          x = v0.x;
-          y = v0.y;
-          z = v0.z;
-          const P = POSE[nm],
-            C = (g.c ??= Float32Array.from(P)),
-            k = Math.min(1, dt * (g.st ? 9 : 4));
-          for (let i = 0; i < NP; i++) {
-            C[i] += (P[i] - C[i]) * k;
-            cur[i] = C[i];
-          }
-          /* little movements */
-          if (am) {
-            const s = Math.sin(ph),
-              c = Math.cos(ph),
-              r = am > 0.5 ? 1 : 0;
-            cur[0] += Math.abs(c) * 0.035 * (1 + r) - 0.02;
-            cur[9] += s * am + r * 0.25;
-            cur[12] += -s * am + r * 0.25;
-            cur[11] += Math.max(0, c) * am * 1.5;
-            cur[14] += Math.max(0, -c) * am * 1.5;
-            cur[3] -= s * am * 0.9;
-            cur[6] += s * am * 0.9;
-          } else if (!g.st || g.t < g.wt) {
-            const s = Math.sin(t * 0.7),
-              w = Math.sin(t * 2.3 + g.sd * 9);
-            cur[1] += s * 0.03;
-            cur[2] += Math.sin(t * 0.43 + g.sd * 5) * 0.12;
-            if (g.k === 3) {
-              cur[5] += Math.sin(t * 13) * 0.05;
-              cur[8] += Math.sin(t * 11 + 1) * 0.05;
-            } else if (g.k === 4) {
-              cur[3] += w * 0.22;
-              cur[5] += w * 0.35;
-            } else if (g.k === 5 && Math.sin(t * 0.5) > 0.4) {
-              const u = ss(0.4, 0.8, Math.sin(t * 0.5));
-              cur[6] += u * 0.35;
-              cur[8] += u * 0.95;
-            } else a += s * 0.06;
-          } else {
-            cur[1] += Math.sin(t * 17) * 0.012;
-            cur[0] += Math.sin(t * 15) * 0.004;
-          }
-          figure(g, g.d < NEAR * NEAR && N.torso[0] < 40 ? 0 : 1, x, y, z, way(o, a));
         }
-      }
     }
     for (const k of KIND)
       for (let l = 0; l < 2; l++) {

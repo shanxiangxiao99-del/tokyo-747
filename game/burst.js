@@ -67,6 +67,7 @@ const Bu = { n: 0, live: 0 };
     if (k >= top) top = k + 1;
     ST[k] = 1;
     TT[k] = 0;
+    HS[k] = 0;
     FL[k] = -99;
     if (k < nlo) nlo = k;
     if (k > nhi) nhi = k;
@@ -135,6 +136,7 @@ const Bu = { n: 0, live: 0 };
       const v = (t / 9) * 12;
       let kd = kn[v + 3];
       if (kd === 9) kd = 8;
+      const pnt = kn[v + 3] === 9;
       let sh = pick(kd);
       /* sizes: most are small, a few are large */
       const u = sz * (0.35 + 2.3 * Math.random() ** 2.6);
@@ -144,6 +146,12 @@ const Bu = { n: 0, live: 0 };
         hx,
         hy,
         hz;
+      if (pnt) {
+        /* painted skin keeps its place in its colour bytes, not its colour */
+        R = Math.random() < 0.3 ? 0.3 : 0.72;
+        Gc = R * 1.01;
+        Bc = R * 1.02;
+      }
       if (sh === 0) {
         hx = u;
         hy = Math.min(u * (0.45 + 0.5 * Math.random()), th * 1.1 + 0.04);
@@ -153,10 +161,18 @@ const Bu = { n: 0, live: 0 };
         hy = kd === 7 ? 0.012 : Math.min(0.03 + 0.05 * Math.random(), th + 0.02);
         hz = u * (0.7 + 0.5 * Math.random());
       } else if (sh === 2) {
-        const pipe = kd === 2 ? 0.035 + 0.05 * Math.random() : Math.random() < 0.3 ? 0.07 + 0.06 * Math.random() : 0.022 + 0.02 * Math.random();
+        const pipe =
+          kd === 2
+            ? 0.035 + 0.05 * Math.random()
+            : Math.random() < 0.2
+              ? 0.05 + 0.05 * Math.random()
+              : 0.022 + 0.02 * Math.random();
         hx = hz = pipe;
         hy = clamp(u * 3.2, 0.35, 2.2);
-        if (kd === 0 || kd === 15 || kd === 19) {
+        if ((kd === 0 || kd === 15 || kd === 19) && pipe > 0.05) {
+          kd = 3;
+          R = Gc = Bc = 0.34 + 0.2 * Math.random();
+        } else if (kd === 0 || kd === 15 || kd === 19) {
           /* steel out of the concrete */
           kd = 4;
           R = RUST[0];
@@ -195,7 +211,11 @@ const Bu = { n: 0, live: 0 };
       VZ[k] = bz + uz * fs + rn() * cs;
       WW[k] = (rn() * 26) / (0.4 + Math.max(hx, hy));
       /* plates are slowed by their face */
-      DR[k] = clamp((sh === 0 ? 0.00034 : sh === 1 ? 0.0011 : sh === 2 ? 0.0008 : 0.0028) / Math.max(sh ? hy : hx, 0.02), 0.0006, 0.09);
+      DR[k] = clamp(
+        (sh === 0 ? 0.00034 : sh === 1 ? 0.0011 : sh === 2 ? 0.0008 : 0.0028) / Math.max(sh ? hy : hx, 0.02),
+        0.0006,
+        0.09,
+      );
     }
     return n;
   };
@@ -278,7 +298,11 @@ const Bu = { n: 0, live: 0 };
       kd = K.kd[j];
     if (A < 0.12 || kd === 7 || kd === 12 || kd === 13 || kd === 9 || kd === 10) return;
     const old = OLD[K.name],
-      n = clamp(Math.round(A * (kd < 2 || kd === 15 || kd === 19 ? 1.1 : 0.7) * (0.4 + Math.random())), Math.random() < 0.75 ? 1 : 0, 9),
+      n = clamp(
+        Math.round(A * (kd < 2 || kd === 15 || kd === 19 ? 1.1 : 0.7) * (0.4 + Math.random())),
+        Math.random() < 0.75 ? 1 : 0,
+        9,
+      ),
       sg = K.ba[e] === j ? 1 : -1,
       e3 = e * 3,
       nx = K.bn[e3] * sg,
@@ -376,7 +400,8 @@ const Bu = { n: 0, live: 0 };
   Bu.init = () => {
     if (at) return;
     const VC = 'varying vec3 vP,vN,vC,vL,vM;varying float vA;flat varying vec4 vK;\n',
-      R3D = 'uniform float uGp;\nmat3 rt(vec3 a,float t){float c=cos(t),s=sin(t),k=1.-c;return mat3(k*a.x*a.x+c,k*a.x*a.y+s*a.z,k*a.x*a.z-s*a.y,k*a.x*a.y-s*a.z,k*a.y*a.y+c,k*a.y*a.z+s*a.x,k*a.x*a.z+s*a.y,k*a.y*a.z-s*a.x,k*a.z*a.z+c);}\n',
+      R3D =
+        'uniform float uGp;\nmat3 rt(vec3 a,float t){float c=cos(t),s=sin(t),k=1.-c;return mat3(k*a.x*a.x+c,k*a.x*a.y+s*a.z,k*a.x*a.z-s*a.y,k*a.x*a.y-s*a.z,k*a.y*a.y+c,k*a.y*a.z+s*a.x,k*a.x*a.z+s*a.y,k*a.y*a.z-s*a.x,k*a.z*a.z+c);}\n',
       /* a broken block: two uneven faces with six corners each; plates and boards are the same made flat, bars the same made long */
       CV = `attribute vec4 a0,a1,a2,a3;${R3D}
 vec3 cr(float i,float s,float h,float sd){i=mod(i,6.);float a=h1(vec2(sd*91.,i*1.7+3.)),e=h1(vec2(sd*57.,i*2.3+s*9.));
@@ -393,11 +418,23 @@ void chunk(out vec3 p,out vec3 n,out vec3 l,out float side){float h=floor(a3.w),
  if(a1.w>0.){float t=sd*40.,cs=cos(t),sn=sin(t);mat3 L=h>1.5&&h<2.5?mat3(-sn,0.,cs,cs,0.,sn,0.,1.,0.):mat3(cs,0.,-sn,0.,1.,0.,sn,0.,cs);if(h<.5){/* a block comes to lie on any of its sides */float b=floor(h1(vec2(sd,8.))*5.)*1.25+(h1(vec2(sd,9.))-.5)*.7,cb=cos(b),sb=sin(b);L=L*mat3(1.,0.,0.,0.,cb,sb,0.,-sb,cb);}else if(h<1.5||h>2.5){float b=(h1(vec2(sd,9.))-.5)*.5,cb=cos(b),sb=sin(b);L=L*mat3(1.,0.,0.,0.,cb,sb,0.,-sb,cb);}M[0]=mix(M[0],L[0],a1.w);M[1]=mix(M[1],L[1],a1.w);M[2]=mix(M[2],L[2],a1.w);}
  p=a0.xyz+M*c;n=normalize(M*n+1e-5);}
 `,
-      u0 = () => ({ uGp: Gt.u || { value: 800 }, uRb: { value: V4() }, tSs: { value: null }, uSs: { value: new THREE.Matrix4() }, uSk: { value: 0 }, uFl: { value: V4() } }),
+      u0 = () => ({
+        uGp: Gt.u || { value: 800 },
+        uRb: { value: V4() },
+        tSs: { value: null },
+        uSs: { value: new THREE.Matrix4() },
+        uSk: { value: 0 },
+        uFl: { value: V4() },
+      }),
       P = [],
       I = [];
     for (const s of [1, -1]) {
-      [[0, 1, 2], [2, 3, 4], [4, 5, 0], [0, 2, 4]].forEach((t, q) => {
+      [
+        [0, 1, 2],
+        [2, 3, 4],
+        [4, 5, 0],
+        [0, 2, 4],
+      ].forEach((t, q) => {
         const o = P.length / 3;
         for (const i of t) P.push(i, s, -1 - q);
         s > 0 ? I.push(o, o + 2, o + 1) : I.push(o, o + 1, o + 2);
@@ -420,7 +457,8 @@ void chunk(out vec3 p,out vec3 n,out vec3 l,out float side){float h=floor(a3.w),
     A0[1] = -900;
     const U = u0(),
       DP = '#include <packing>\nvoid main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}',
-      H1 = 'uniform vec3 uCam;float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n';
+      H1 =
+        'uniform vec3 uCam;float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n';
     msh = new THREE.Mesh(
       g,
       G.mat(
@@ -432,7 +470,8 @@ void chunk(out vec3 p,out vec3 n,out vec3 l,out float side){float h=floor(a3.w),
       ),
     );
     msh.customDepthMaterial = new THREE.ShaderMaterial({
-      vertexShader: H1 + CV + 'void main(){vec3 p,n,l;float s;chunk(p,n,l,s);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+      vertexShader:
+        H1 + CV + 'void main(){vec3 p,n,l;float s;chunk(p,n,l,s);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
       fragmentShader: DP,
       uniforms: { uGp: U.uGp, uCam: G.u.uCam },
       side: THREE.DoubleSide,
@@ -472,7 +511,10 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
       ),
     ));
     o.customDepthMaterial = new THREE.ShaderMaterial({
-      vertexShader: 'uniform vec3 uCam;' + RV + 'void main(){vec3 p,n;bar(p,n);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+      vertexShader:
+        'uniform vec3 uCam;' +
+        RV +
+        'void main(){vec3 p,n;bar(p,n);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
       fragmentShader: DP,
       uniforms: { uGp: U.uGp, uCam: G.u.uCam },
       side: THREE.DoubleSide,
@@ -569,6 +611,7 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
             if (sp < 2.5 && h.ny > 0.7) {
               /* it stays on this floor as long as the floor does */
               held.push(k, h.o, h.i);
+              HS[k] = h.i + 1;
               ST[k] = 2;
               VX[k] = VY[k] = VZ[k] = 0;
               continue;
@@ -579,7 +622,8 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
           if (c) {
             if (c.b[4] - y < 1.6 && vy <= 0) FL[k] = c.b[4];
             else {
-              if (sp > 15 && A2[j] > 0.3 && pokes-- > 0) Bd.poke?.(P0.set(x, y, z), P1.set(vx, vy, vz), sp, 0.6 + A2[j]);
+              if (sp > 15 && A2[j] > 0.3 && pokes-- > 0)
+                Bd.poke?.(P0.set(x, y, z), P1.set(vx, vy, vz), sp, 0.6 + A2[j]);
               x = x0;
               y = y0;
               z = z0;
@@ -629,28 +673,38 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
       VY[k] = vy;
       VZ[k] = vz;
     }
-    /* what lies on a floor falls with it */
-    for (let c = 0; c < 12 && held.length; c++) {
+    /* what lies on a floor falls with it: a hundred of them are looked at in turn */
+    for (let c = 0; c < 100 && held.length; c++) {
       near = (near + 3) % held.length;
-      near -= near % 3;
       const k = held[near],
         o = held[near + 1];
-      if (ST[k] === 1 || !o.st[held[near + 2]]) {
-        if (ST[k] === 1) held.splice(near, 3);
+      if (ST[k] === 1 || HS[k] !== held[near + 2] + 1) {
+        /* the slot belongs to another by now */
+        drop3(near);
         continue;
       }
+      if (!o.st[held[near + 2]]) continue;
       if (!ST[k]) act[na++] = k;
       ST[k] = 1;
       TT[k] = 0.1;
       A1[k * 4 + 3] = 0;
       FL[k] = -99;
-      held.splice(near, 3);
+      drop3(near);
     }
-    if (held.length > 3000) held.splice(0, 300);
   };
+  /* piece a chunk lies on, plus one; 0: the ground */
+  const HS = new Uint16Array(MX),
+    drop3 = (i) => {
+      const n = held.length - 3;
+      held[i] = held[n];
+      held[i + 1] = held[n + 1];
+      held[i + 2] = held[n + 2];
+      held.length = n;
+    };
   const held = [];
   Bu.draw = () => {
-    if (!at) return;
+    /* before the first picture everything stays in sight, so that its shader is made */
+    if (!at || !(G.t > 0)) return;
     Bu.n = top;
     Bu.live = na;
     const up = (b, a, z) => {

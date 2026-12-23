@@ -1326,9 +1326,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
   };
   const BQ = [];
   Br.reset = () => {
+    hung.length = 0;
     Br.C.length = 0;
     BQ.length = 0;
     Bu.reset();
+    Gu.reset?.();
     nS = 0;
     hk.fill(-1);
     for (let i = Br.L.length; i--; ) if (Br.L[i].tmp) Br.drop(Br.L[i]);
@@ -1491,7 +1493,6 @@ const Br = { L: [], C: [], n: 0, ev: null },
   };
   const gone = (o, i) => {
     o.st[i] = 4;
-    o.hit = 1;
     o.D[i * 8 + 3] = 2;
     o.dirty = 1;
   };
@@ -1691,6 +1692,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
         if (hits) {
           y += Math.min(deep, Math.max(0.02, deep * 0.35));
           if (top > 5) {
+            /* cars, people and the airport feel it */
+            if (m > 250 && thud-- > 0) G.onThud?.(P0.set(x, y, z), top, m, clamp(r, 0.5, 4));
             /* about half burst, the others stay blocks: a heap needs both */
             const h = h01(i + o.k * 7),
               sh = kd[4] * (h < 0.58 ? 3.4 : 0.3 + h);
@@ -1785,7 +1788,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
         g = hung[hq + 3],
         z = hung[hq + 4];
       if (o.st[i] === 3 && Br.L.includes(o)) {
-        if (Math.max(floor(x, z), City.top(x, z)) > g - 1) continue;
+        if (Math.max(floor(x, z), City.top(x, z)) > g - 1 || Br.at(x, g - 0.4, z) || Br.at(x, g - 1.5, z)) continue;
         const D = o.D,
           j = i * 8;
         loose(o, i, D[j], D[j + 1], D[j + 2], D[j + 4], D[j + 5], D[j + 6], D[j + 7], rn(), -0.5, rn(), 1);
@@ -2608,6 +2611,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
           Br.dust(X, Y + 1, Z, 3 + c.R * 0.3, 2);
           Bl.shake = Math.max(Bl.shake || 0, clamp((c.m * hard * 2.4e-7 * 260) / (P0.distanceTo(G.cam.position) + 60), 0, 0.7));
           Br.ev?.('land', P0, hard, o, kP[0]);
+          if (hard > 9 && c.m > 3e4 && pits-- > 0) {
+            /* it breaks the street, and a bridge that it comes down on */
+            if (typeof Gd !== 'undefined' && Gd.crater && Y < GY + 4) Gd.crater(P0.set(X, GY + 0.5, Z), clamp(c.R * 0.22, 1.2, 5), clamp(hard * 0.022, 0.2, 0.9), P1.set(vx * 0.2, 0, vz * 0.2));
+            if (typeof St !== 'undefined' && St.near) St.near(X, Z, c.R * 0.5, (q) => St.hit(q, V3(X, Y, Z), clamp(c.R * 0.25, 1.2, 4), V3(vx, -hard, vz), 0.6));
+          }
         }
       }
       const f = Math.exp(-dt * (0.5 + Math.min(3, nk * 0.1)));
@@ -2684,6 +2692,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
         o.st[i] = 3;
         rot(K.c[i * 3] * s, K.c[i * 3 + 1] * s, K.c[i * 3 + 2] * s, c.a, c.b, c.c, c.d);
         if (fy + ry < GY + 12) pile(fx + rx, fz + rz, K.vol[i] * s ** 3 * 0.8, K.r[i] * s);
+        /* what found a hold high up comes down when that goes */
+        if (fy + ry > GY + 5) hung.push(o, i, fx + rx, fy + ry - K.r[i] * s * 0.6, fz + rz);
       }
       Br.ev?.('rest', P0.set(c.x, c.y, c.z), 0, o, id[0]);
       c.dead = 1;
@@ -3494,9 +3504,13 @@ const Br = { L: [], C: [], n: 0, ev: null },
     Gu.scare?.(o, c.px, c.py, c.pz, 0.5, 0, 0, 0);
   };
   /* ================= every frame ================= */
+  let thud = 0,
+    pits = 0;
   Br.step = (dt) => {
     if (!(dt > 0)) return;
     fr++;
+    thud = 6;
+    pits = 2;
     const n = Math.min(4, Math.ceil(dt / 0.0205)),
       h = dt / n;
     for (let q = 0; q < n; q++) {
@@ -3594,7 +3608,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
 #endif
  /* lit from its foot at night */if(uFl.w>0.)em+=a*uFl.rgb*uNt*uNt*(.35+.65*exp(-max(vP.y-uFl.w,0.)*.03))*(.6-.4*n.y)*ao*(1.-vK.w);
 #ifdef GLS
- {/* what is behind shows, less so the flatter one looks and the farther it is */float nv=max(dot(-V,n),0.),F=.04+.96*pow(1.-nv,5.),op=mix(.34,1.,smoothstep(260.,820.,D));op=max(op,so);op*=1.-.5*step(.5,vK.w)*step(op,.99);
+ {/* what is behind shows, less so the flatter one looks and the farther it is */float nv=max(dot(-V,n),0.),F=.04+.96*pow(1.-nv,5.),op=mix(.36,1.,smoothstep(70.,640.,D));op=max(op,so);op*=1.-.5*step(.5,vK.w)*step(op,.99);
  vec3 R=reflect(V,n),e=skyL(vec3(R.x,max(R.y,.012),R.z)),b=mix(litv(a,vP,n,ao,sv)+em,c,smoothstep(.6,1.,op));float s=pow(max(dot(R,uSun),0.),900.);vec3 q=mix(b*op*(1.-F)+e*F+uSunC*sv*s*18.*F,b,smoothstep(.85,1.,op));float al=op+(1.-op)*F;vec3 T=airT(uCam,vP);
  gl_FragColor=vec4(q*T+skyL(normalize(vec3(V.x,max(V.y,.003),V.z)))*(1.-T)*al,al);return;}
 #endif

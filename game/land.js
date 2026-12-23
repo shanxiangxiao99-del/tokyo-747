@@ -9289,7 +9289,9 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
       flood: true,
       emit: LI,
       build() {
-        return { pieces: finer(2.1, () => make(false)), far: make(true), trees: [] };
+        const L = finer(2.1, () => make(false));
+        for (const m of L) if ((m.name === 'column' || m.name === 'neck') && m.kind === 'stone') m.kind = 'concrete';
+        return { pieces: L, far: make(true), trees: [] };
       },
     };
   }
@@ -10539,7 +10541,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           sec = L.sec - (y0 > S.slim ? 1 : 0);
         for (let f = 0; f < 2 + (S.lid(z) ? 1 : 0); f++)
           for (let s = 0; s < sec; s++) {
-            const m = new Mesh('stone').as(0),
+            const m = new Mesh('stone').as(19),
               w = new Mesh('wood').as(2),
               K = S.flat ? L.n / sec : 8,
               y = y0 + f * SH,
@@ -10556,7 +10558,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                 0.9 + 0.2 * hashI(s, z, f),
               );
             for (let j = 0; j < K; j++) {
-              m.as(f === 2 ? 0 : fw ? 2 : 13);
+              m.as(f === 2 ? 19 : fw ? 2 : 13);
               Q(P(j, u, y), P(j, 1, y), P(j + 1, 1, y), P(j + 1, u, y), cc);
               m.as(15);
               Q(P(j + 1, u, y - 0.4), P(j + 1, 1, y - 0.4), P(j, 1, y - 0.4), P(j, u, y - 0.4), [0.7, 0.7, 0.68]);
@@ -10571,7 +10573,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                   [mix(u, 1, 0.68), mix(u, 1, 0.93)],
                 ])
                   Q(P(j + b, k0, y - 0.43), P(j + b, k1, y - 0.43), P(j + a, k1, y - 0.43), P(j + a, k0, y - 0.43), [1, 0.96, 0.88]);
-              m.as(0);
+              m.as(19);
               Q(P(j, 1, y - 0.4), P(j + 1, 1, y - 0.4), P(j + 1, 1, y), P(j, 1, y), c0);
               Q(P(j + 1, u, y - 0.4), P(j, u, y - 0.4), P(j, u, y), P(j + 1, u, y), c0);
             }

@@ -529,7 +529,8 @@
     Ft.init();
     Br.init(Ft.paints());
     Br.ev = Ft.land;
-    Vs.place();
+    Gu.init();
+    await Vs.place();
     Sk.init();
     Ar.init();
     Lv.init();
@@ -3696,6 +3697,7 @@
       Tw.step(dt);
       Vs.step(dt);
       Br.step(dt);
+      Gu.step(dt);
       Str.step(dt);
       Cars.step(dt);
       Sh.step(dt);
@@ -3875,6 +3877,7 @@
     Fe.step(still() ? 0 : rdt * ts, rdt, mode === 'fly' && S.alive && !rep && game !== 'test', camI === 1);
     Ar.step(still() ? 0 : rdt * ts, mode !== 'menu' && mode !== 'load' && game !== 'test');
     Du.draw();
+    Gu.draw();
     Br.draw();
     if (S.alive) {
       Jet.root.updateMatrix();
