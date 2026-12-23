@@ -45,14 +45,14 @@ void main(){ivec2 p=ivec2(aT*32.+position.xz+.5);float h=H(p);
 /* broken stone: every cell is one lump with its own tilt and colour */
 void lumps(vec2 p,out vec3 n,out float id,out float e){vec2 c=floor(p),f=p-c;float a=9.,b=9.;vec2 q=vec2(0.);for(int y=-1+uZ;y<=1;y++)for(int x=-1+uZ;x<=1;x++){vec2 o=vec2(x,y),r=vec2(h1(c+o),h1(c+o+19.7)),d=o+r-f;float l=dot(d,d);if(l<a){b=a;a=l;q=c+o;}else if(l<b)b=l;}id=h1(q+3.1);e=sqrt(b)-sqrt(a);n=vec3(h1(q+5.)-.5,.75,h1(q+11.)-.5);}
 void main(){if(vHh<.1)discard;vec3 V=normalize(vP-uCam),g=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(g,V)>0.)g=-g;float D=length(vP-uCam),px=D*.0011;
- vec3 ag=abs(g);vec2 p=ag.y>.55?vP.xz:ag.x>ag.z?vP.zy*vec2(1.,1.15)+31.:vP.xy*vec2(1.,1.15)+57.;vec3 n1,n2,n3;float i1,i2,i3,e1,e2,e3;lumps(p*.62,n1,i1,e1);lumps(p*1.9+7.,n2,i2,e2);lumps(p*6.3+31.,n3,i3,e3);
+ vec3 ag=abs(g);vec2 p=ag.y>.55?vP.xz:ag.x>ag.z?vP.zy*vec2(1.,1.15)+31.:vP.xy*vec2(1.,1.15)+57.;vec3 n1,n2,n3;float i1,i2,i3,e1,e2,e3;p+=vec2(VN(p,.9),VN(p+31.,.9))*.7;lumps(p*.9,n1,i1,e1);lumps(p*2.9+7.,n2,i2,e2);lumps(p*9.7+31.,n3,i3,e3);
  float f2=smoothstep(.5,.12,px),f3=smoothstep(.16,.03,px);
- vec3 n=normalize(g*1.1+n1*.8+n2*.9*f2+n3*.8*f3);
- float id=mix(i1,i2,.5);vec3 a=mix(vec3(.27,.26,.245),vec3(.45,.43,.4),fract(i2*5.3+i1));a=mix(a,vec3(.36,.2,.14),step(.9,i2)*f2);a=mix(a,vec3(.13,.13,.14),step(.93,fract(i2*9.1))*f2);a=mix(a,vec3(.6,.57,.5),step(.88,fract(i3*7.7))*f3*.7);
- a*=.62+.38*smoothstep(0.,.22,e1);a*=mix(1.,.5+.5*smoothstep(0.,.2,e2),f2);a*=mix(1.,.6+.4*smoothstep(0.,.2,e3),f3);a*=.86+.28*fract(i3*3.3+id);
+ vec3 n=normalize(g*1.3+n1*.45+n2*.8*f2+n3*.9*f3);
+ float id=mix(i1,i2,.5);vec3 a=mix(vec3(.36,.345,.32),vec3(.54,.52,.48),fract(i2*5.3+i1));a=mix(a,vec3(.36,.2,.14),step(.9,i2)*f2);a=mix(a,vec3(.13,.13,.14),step(.93,fract(i2*9.1))*f2);a=mix(a,vec3(.6,.57,.5),step(.88,fract(i3*7.7))*f3*.7);
+ a*=.86+.14*smoothstep(0.,.3,e1);a*=mix(1.,.68+.32*smoothstep(0.,.25,e2),f2);a*=mix(1.,.62+.38*smoothstep(0.,.22,e3),f3);a*=.86+.28*fract(i3*3.3+id);
  /* fine dust lies on top */a=mix(a,vec3(.43,.41,.375),.34*smoothstep(.3,.9,n.y)*(.6+.4*VN(vP.xz,.7)));
  if(uWet>0.)a*=1.-.4*uWet;a*=1.-.8*burnt(vP);
- float sv=sunVis(vP,n),ao=skyAO(vP,vec3(0.,1.,0.));vec3 c=litv(a,vP,n,mix(.55,1.,smoothstep(0.,.3,e1))*mix(1.,ao,.6),sv);
+ float sv=sunVis(vP,n),ao=skyAO(vP,vec3(0.,1.,0.));vec3 c=litv(a,vP,n,mix(.8,1.,smoothstep(0.,.3,e1))*mix(1.,ao,.6),sv);
  gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
       { u: Md.u, side: THREE.DoubleSide },
     );

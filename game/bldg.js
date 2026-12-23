@@ -76,7 +76,7 @@ const Bd = { L: [], busy: 0, fires: [] };
   const vs =
     VCOM +
     `
-attribute vec4 iA,iB,iC,iD,iP,iQ;attribute float iT;flat varying float vTm;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;varying vec3 vH;varying vec3 vB;flat varying vec3 vE;flat varying vec4 vJ;flat varying float vCut;flat varying float vTy;
+attribute vec4 iA,iB,iC,iD,iP,iQ;attribute float iT;flat varying float vTm;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;varying vec3 vH;varying vec3 vB;flat varying vec3 vE;flat varying vec4 vJ;flat varying float vCut;flat varying float vTy;flat varying float vDs;
 vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=iC.xyz+z*position,hj=h0;float sd=floor(iB.z*977.);bool slab=ty>1.5&&ty<3.5,wal=ty>3.5&&ty<4.5,thin=ty>4.5;bool fx=z.x<z.z;
  /* shared corners get the same offset, so neighbours fit until they are pulled apart */
@@ -90,7 +90,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
 #endif
  vec3 n=normal,ctr=iC.xyz+z*.5,l=hj-ctr;vB=position;
  bool ext=n.x>.5?h0.x>iA.z*.5-.02:n.x<-.5?h0.x<-iA.z*.5+.02:n.z>.5?h0.z>iA.w*.5-.02:n.z<-.5?h0.z<-iA.w*.5+.02:n.y>.5?h0.y>iB.x-.02:false;if(ty>1.5&&ty<2.5||thin)ext=false;if(ty>2.5&&ty<3.5&&n.y<.5)ext=false;
- vTm=iT;vTy=ty;vF=n.x>.5?2.:n.x<-.5?3.:n.z>.5?0.:n.z<-.5?1.:4.;
+ vTm=iT;vTy=ty;vDs=ty>.5?smoothstep(.0003,.004,1.-abs(iQ.w)):0.;vF=n.x>.5?2.:n.x<-.5?3.:n.z>.5?0.:n.z<-.5?1.:4.;
  /* 0 outside, 1 painted rooms, 2 inside of a wall panel, 3 raw edge, 4 floor, 5 ceiling, 6 plaster */
  vCut=ext?0.:ty<1.5?1.:slab?(n.y>.5?4.:n.y<-.5?5.:3.):wal?((fx?abs(n.x):abs(n.z))>.5?2.:3.):6.;
  if(wal){vF=fx?(iC.x+z.x*.5>0.?2.:3.):(iC.z+z.z*.5>0.?0.:1.);}
@@ -145,7 +145,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       .replace('#include_piece', PC)
       .replace(
         'varying vec3 vH;varying vec3 vQ;flat varying vec4 vJ;flat varying float vCut;',
-        'varying vec3 vH;varying vec3 vB;flat varying vec3 vE;flat varying vec4 vJ;flat varying float vCut;flat varying float vTy;flat varying float vTm;',
+        'varying vec3 vH;varying vec3 vB;flat varying vec3 vE;flat varying vec4 vJ;flat varying float vCut;flat varying float vTy;flat varying float vDs;flat varying float vTm;',
       )
       .replace('  /* neon districts */', INW + '  /* neon districts */')
       .replace(
@@ -2532,6 +2532,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.act = clamp(Bd.act * (fdt > 0.026 ? 0.985 : fdt < 0.019 ? 1.01 : 1), ACT0 * 0.3, ACT0);
     Bd.shm = Math.min(9500, Bd.act * 1.6);
     fc++;
+    if (Bd.foc && S.wreck && fc % 10 === 0) Bd.foc.lerp(Wr.focus(t1), 0.1);
     const cp = G.cam.position,
       n = Math.max(1, Math.ceil(dt / 0.034)),
       h = dt / n;

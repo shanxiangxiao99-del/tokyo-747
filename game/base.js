@@ -7,9 +7,14 @@ const G = { q: {}, u: {}, t: 0 };
     { n: 'high', hm: 4096, lod: 7000, rad: 16500, cloud: 0.4, cs: 44, trees: 3200, msaa: 4, dpr: 1.25, bl: 6 },
     { n: 'ultra', hm: 8192, lod: 11000, rad: 16500, cloud: 0.5, cs: 64, trees: 5500, msaa: 4, dpr: 2, bl: 7 },
   ];
-  // Every browser starts at the very best picture. Explicit presets and saved choices win.
+  // Cards with a lot of memory start at the very best picture, everything else at High: Ultra alone needs more than 8 GB. Explicit presets and saved choices win.
   let lv = 2;
   try {
+    const g = document.createElement('canvas').getContext('webgl2'),
+      x = g?.getExtension('WEBGL_debug_renderer_info'),
+      n = g ? String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : '';
+    g?.getExtension('WEBGL_lose_context')?.loseContext();
+    if (!/RTX (3080|3090|40[789]0|50[789]0|[456]000)|RX (6[89]|7[789]|90)\d\d|M\d+ (Max|Ultra)|SwiftShader|llvmpipe/.test(n) || /(4070|5070|4080|5080) Laptop/.test(n)) lv = 1;
     const kept = localStorage.getItem('tk-q2');
     if (kept !== null) lv = +kept;
   } catch {}

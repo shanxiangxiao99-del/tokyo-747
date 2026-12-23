@@ -58,7 +58,8 @@
         ['R M', '重来 / 静音'],
         ['N', '塔台通话开 / 关'],
         ['- +', '音量'],
-        ['撞完或暂停时', '拖动转着看，滚轮远近，点哪里看哪里，1 到 9 换机位，1 是机长，2 是客舱，K 截图'],
+        ['撞完或暂停时', '像无人机一样飞：W A S D 走，↑ ↓ 升降，← → 转向，按住鼠标转头，滚轮前进，Shift 加速，什么都能穿过去。1 到 9 换机位，K 截图'],
+        ['Z', '一键诊断：截图和数据自动复制，贴给 Claude'],
       ],
       t: {
         thr: '按住 [W]，油门推到底',
@@ -114,7 +115,7 @@
       },
       pause: '已暂停',
       pauseP: '飞机停在半空等你。',
-      hint: '按住鼠标拖动：转着看　滚轮：远近　点一下：看那里　H：藏界面',
+      hint: 'W A S D 飞　↑ ↓ 升降　← → 转向　按住鼠标转头　滚轮前进后退　Shift 加速',
       noang: '这里没有合适的位置',
       end: ['信号中断'],
       ang: ['机长', '客舱', '全景', '近看', '俯瞰', '前', '后', '左', '右', '街上', '楼里', '转圈'],
@@ -238,7 +239,8 @@
         ['R M', 'Restart / mute'],
         ['N', 'Tower radio on / off'],
         ['- +', 'Volume'],
-        ['Crashed or paused', 'W A S D Q E fly the camera, wheel goes in, C next position, K picture'],
+        ['Crashed or paused', 'Fly like a drone: W A S D, up and down arrows climb, left and right turn, drag to look, wheel forward, Shift faster. It goes through everything. 1 to 9 other views, K picture'],
+        ['Z', 'Report: picture and data on the clipboard'],
       ],
       t: {
         thr: 'Hold [W] for full thrust',
@@ -294,7 +296,7 @@
       },
       pause: 'Paused',
       pauseP: 'The jet is hanging in mid-air for you.',
-      hint: 'Drag: look round · Wheel: nearer or farther · Click: look at that · H: hide',
+      hint: 'W A S D fly · ↑ ↓ up and down · ← → turn · drag to look · wheel forward · Shift faster',
       noang: 'No good spot for that here',
       end: ['Signal lost'],
       ang: ['Captain', 'Cabin', 'Wide', 'Close', 'Above', 'Front', 'Back', 'Left', 'Right', 'Street', 'Inside', 'Spin'],
@@ -908,7 +910,7 @@
     game,
     mode: mode + (froze ? ' 停' : '') + (rep ? ' 重播' : ''),
     ts,
-    view: Wk.on ? '客舱' : Eye.on ? '机长重播' : Dir.on ? (Dir.tr ? ['', '楼里', '街上', '楼顶'][Dir.i] || '架子' : '环绕 ' + (ANG[angI] || '自由') + ' 半径' + Math.round(Orb.R)) : S.wreck ? '撞后自动' : '飞行' + camI,
+    view: Wk.on ? '客舱' : Eye.on ? '机长重播' : Dir.on ? (Dr.on && !Dir.tr ? '无人机' : Dir.tr ? ['', '楼里', '街上', '楼顶'][Dir.i] || '架子' : '环绕 ' + (ANG[angI] || '自由') + ' 半径' + Math.round(Orb.R)) : S.wreck ? '撞后自动' : '飞行' + camI,
     snap: S.snap ? ['p', 'v', 'q'].map((k) => k + ' ' + (S.snap[k]?.toArray?.() || [].concat(S.snap[k] || [])).map((v) => Math.round(v * 1e4) / 1e4).join(',')).join(' ') + ' ' + Object.entries(S.snap.k).map(([a, b]) => a + '=' + Math.round(b * 1e3) / 1e3).join(' ') : '',
     crash: S.wreck ? '机体块 ' + Wr.B.filter((b) => b.on).length : '',
     canvas: R.domElement,
@@ -1026,6 +1028,7 @@
   };
   G.onWreck = (why) => {
     Dg.ev('撞 ' + why);
+    Bd.foc = S.impact ? S.impact.pt.clone() : S.pos.clone();
     const inn = Eye.on || (camI === 1 && !rep && game !== 'test');
     Sk.hide();
     crashT = 0;
@@ -2115,13 +2118,74 @@
     oB = V3(),
     oC = V3();
   const orbBase = (o) => (Orb.f === 'w' ? aim(o) : Orb.f ? o.copy(Orb.f.p) : o.set(0, 0, 0));
+  /* the drone: one's own eye in the air. It hangs on nothing, goes through everything and stays where it is left */
+  const Dr = { on: 0, v: V3(), y: 0, p: 0, Y: 0, P: 0, w: 0 };
   const dirFree = () => {
     if (Eye.on) {
       Eye.stop();
       watch();
       camera(0);
     }
-    if (Dir.on && !Dir.tr) return;
+    if (Dir.on && Dr.on && !Dir.tr) return;
+    const c = cam;
+    Dir.fov = Dir.on ? Dir.fov : Math.min(c.fov, 60);
+    Dir.p.copy(c.position);
+    dE.setFromQuaternion(c.quaternion, 'YXZ');
+    Dr.y = Dr.Y = dE.y;
+    Dr.p = Dr.P = clamp(dE.x, -1.5, 1.5);
+    Dr.v.set(0, 0, 0);
+    Dr.w = 0;
+    Dr.on = 1;
+    Dir.on = !0;
+    Dir.tr = !1;
+    Dir.i = 4;
+    angs();
+  };
+  const drone = (dt) => {
+    const c = cam,
+      q = Dir,
+      k = (a, b) => (K[a] ? 1 : 0) - (K[b] ? 1 : 0),
+      f = k('w', 's'),
+      s = k('d', 'a'),
+      u = (K.e || K.ArrowUp || K[' '] ? 1 : 0) - (K.q || K.ArrowDown ? 1 : 0),
+      t = k('ArrowLeft', 'ArrowRight');
+    Dr.y += t * dt * 1.5;
+    const e = 1 - Math.exp(-dt * (look.on ? 38 : 16));
+    Dr.Y += (Dr.y - Dr.Y) * e;
+    Dr.P += (Dr.p - Dr.P) * e;
+    c.quaternion.setFromEuler(dE.set(Dr.P, Dr.Y, 0, 'YXZ'));
+    /* slow near things, fast in the open */
+    const h = Math.max(4, q.p.y - Math.max(City.ground(q.p.x, q.p.z), 0)),
+      o = S.wreck ? Wr.focus(d2) : S.pos,
+      far = Math.min(h * 1.4, q.p.distanceTo(o)),
+      sp = clamp(9 + far * 0.62, 11, 420) * (K.Shift ? 3 : 1);
+    d1.set(s, 0, -f).applyQuaternion(c.quaternion);
+    d1.y += u;
+    if (d1.lengthSq() > 1e-6) d1.normalize().multiplyScalar(sp);
+    else d1.set(0, 0, 0);
+    Dr.v.lerp(d1, 1 - Math.exp(-dt * (d1.lengthSq() > 1 ? 5 : 8)));
+    q.p.addScaledVector(Dr.v, dt);
+    /* the wheel pushes along the line of sight */
+    if (Math.abs(Dr.w) > 0.01) {
+      const m = Dr.w * (1 - Math.exp(-dt * 9));
+      Dr.w -= m;
+      c.getWorldDirection(d1);
+      q.p.addScaledVector(d1, m);
+    }
+    q.p.y = Math.max(q.p.y, Math.max(City.ground(q.p.x, q.p.z), 0) + 0.7);
+    c.position.copy(q.p);
+    c.up.set(0, 1, 0);
+    q.fov = mix(q.fov, 55, 1 - Math.exp(-dt * 3));
+  };
+  const dirOrb = () => {
+    const was = Dr.on;
+    Dr.on = 0;
+    if (Eye.on) {
+      Eye.stop();
+      watch();
+      camera(0);
+    }
+    if (Dir.on && !Dir.tr && !was) return;
     const c = cam,
       O = Orb;
     Dir.p.copy(c.position);
@@ -2173,21 +2237,12 @@
   /* the wheel: nearer to what the pointer is on, or away. Right at a wall it goes on through, into the room */
   const dirIn = (dy) => {
     dirFree();
-    const O = Orb,
-      s = clamp(Math.exp(dy * 0.0016), 0.62, 1.6);
-    O.k = 10;
-    O.sp = 0;
-    if (s < 1 && O.r < 4.2) {
-      /* right at a wall it goes on through, into the room */
-      cam.getWorldDirection(d1);
-      O.o.addScaledVector(d1, 2.4);
-      return;
-    }
-    O.r = clamp(O.r * s, 3, 1800);
+    const o = S.wreck ? Wr.focus(d2) : S.pos;
+    Dr.w = clamp(Dr.w - dy * 0.0016 * clamp(Dir.p.distanceTo(o) * 0.55, 8, 900), -900, 900);
   };
   /* a click: that is what I want to see */
   const dirPick = (mx, my) => {
-    dirFree();
+    dirOrb();
     const h = under(mx, my),
       O = Orb;
     if (!h) return;
@@ -2218,7 +2273,7 @@
   const ANG = ['cap', 'cabin', 'all', 'near', 'top', 'front', 'back', 'left', 'right', 'street', 'room', 'spin'],
     orbTo = (a, e, r) => {
       const O = Orb;
-      dirFree();
+      dirOrb();
       if (a !== null) {
         O.a = O.A + Math.atan2(Math.sin(a - O.A), Math.cos(a - O.A));
       }
@@ -2285,12 +2340,12 @@
       return;
     }
     if (n === 'spin') {
-      dirFree();
+      dirOrb();
       O.sp = O.sp ? 0 : 1;
       angs(O.sp ? i : -1);
       return;
     }
-    dirFree();
+    dirOrb();
     const v = S.wreck && S.impact ? S.impact.vel : S.F,
       h = Math.atan2(v.z, v.x);
     O.f = 'w';
@@ -2341,7 +2396,8 @@
       }
       const fv = q.i === 1 ? 72 : clamp((2 * Math.atan(46 / D2)) / DEG, 16, 70);
       q.fov = cut ? fv : mix(q.fov, fv, 1 - Math.exp(-dt * 2.5));
-    } else {
+    } else if (Dr.on) drone(dt);
+    else {
       const O = Orb,
         x = (K.d ? 1 : 0) - (K.a ? 1 : 0),
         z = (K.w ? 1 : 0) - (K.s ? 1 : 0),
@@ -2394,7 +2450,7 @@
         c.quaternion.slerp(O.q, w);
       }
     }
-    /* a camera inside a building: make the rooms around it real */ if ((q.tr || Orb.R < 34) && ((q.k = (q.k || 0) + 1) % 8 === 0 || cut)) {
+    /* a camera inside a building: make the rooms around it real */ if ((q.tr || (Dr.on ? Dr.v.lengthSq() < 3600 : Orb.R < 34)) && ((q.k = (q.k || 0) + 1) % 8 === 0 || cut)) {
       const h = City.hit(q.p.x, q.p.y, q.p.z),
         w = Bd.L.length ? Bd.where(q.p.x, q.p.y, q.p.z) : null;
       q.w = h || w ? 1 : 0;
@@ -2405,7 +2461,7 @@
       }
       if (!b) q.rm = null;
     }
-    c.near = q.w ? 0.35 : !q.tr && Orb.R < 14 ? 0.4 : 1;
+    c.near = q.w ? 0.3 : !q.tr && !Dr.on && Orb.R < 14 ? 0.4 : Dr.on ? 0.5 : 1;
     c.fov = q.fov;
     c.updateProjectionMatrix();
   };
@@ -2745,7 +2801,7 @@
         if (!e.repeat) walk();
         return;
       }
-      if ('wasdqe'.includes(k) && k.length === 1) {
+      if (('wasdqe'.includes(k) && k.length === 1) || (k.startsWith('Arrow') && !Eye.on && !Wk.on && (game !== 'test' || Dir.on))) {
         e.preventDefault();
         if (Wk.on) {
           K[k] = !0;
@@ -3007,7 +3063,7 @@
     v.addEventListener('contextmenu', (e) => e.preventDefault());
     let px, py;
     v.addEventListener('pointerdown', (e) => {
-      if (e.button === 2) {
+      if (e.button === 2 && !orbK()) {
         mfly.on = !0;
         mfly.x = mfly.y = 0;
         px = e.clientX;
@@ -3023,20 +3079,6 @@
       v.setPointerCapture(e.pointerId);
     });
     v.addEventListener('pointermove', (e) => {
-      if (mfly.on && orbK()) {
-        const O = Orb,
-          w = (O.R * 1.15) / innerHeight,
-          dx = (e.clientX - px) * w,
-          dy = (e.clientY - py) * w;
-        dirFree();
-        px = e.clientX;
-        py = e.clientY;
-        d1.set(-dx, dy, 0).applyQuaternion(cam.quaternion);
-        O.o.add(d1);
-        O.k = 16;
-        angs();
-        return;
-      }
       if (mfly.on) {
         const w = Math.min(innerWidth, innerHeight) * 0.26;
         mfly.x = clamp((e.clientX - px) / w, -1, 1);
@@ -3059,11 +3101,8 @@
           return;
         }
         dirFree();
-        const O = Orb,
-          q = 3.4 / innerHeight;
-        O.a += dx * q;
-        O.e = clamp(O.e + dy * q * 0.7, 0.03, 1.5);
-        O.sp = 0;
+        Dr.y += dx * 0.0032;
+        Dr.p = clamp(Dr.p + dy * 0.0028, -1.55, 1.55);
         px = e.clientX;
         py = e.clientY;
         if (angI >= 0) angs();
@@ -3092,11 +3131,7 @@
     });
     const u = (e) => {
       if (look.on && e?.type === 'pointerup' && orbK() && look.mv < 5 && performance.now() - look.t0 < 500)
-        dirPick(e.clientX, e.clientY);
-      if (look.on) {
-        Orb.a = Orb.A;
-        Orb.e = Orb.E;
-      }
+        void dirPick;
       look.on = !1;
       mfly.on = !1;
       look.t = G.t;

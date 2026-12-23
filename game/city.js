@@ -256,6 +256,9 @@ void main(){
 #endif
  a=mix(a,vec3(.035,.032,.03)*(.6+.7*fb(vP.xz*1.1+vP.y*.8)),soot*.9);
  if(uWet>0.&&n.y>.6){float pu=smoothstep(.5,.62,FB(vP.xz,.09));a*=mix(.62,.4,pu);vec3 R=reflect(V,n);em+=skyL(vec3(R.x,max(R.y,.02),R.z))*(.02+.98*pow(1.-max(dot(-V,n),0.),5.))*mix(.35,.95,pu)*uWet*ao;}
+#ifdef PIECE
+ if(vDs>0.){float dn=vn(vP.xz*2.1+vP.y*1.7)*.6+vn(vP.xz*.5+vP.y*.4)*.5;a=mix(a,vec3(.47,.45,.41),(1.-w)*vDs*(.26+.5*smoothstep(.3,.8,dn)));}
+#endif
  vec3 col=mix(litv(a,vP,n,ao*aom,sv),gc,w)+em;
  gl_FragColor=vec4(aerial(col,uCam,vP),1.);
 }`;
