@@ -32,7 +32,7 @@ void loose(){float t=max(uLt-iA.w,0.),k=9.81/iD.y,tl=iD.z,a=min(t,tl);vec3 vt=ve
           '#include <alphamap_fragment>',
           /* painted side: the very paint of the place it came from (kind 7). z of the tint: 0 hull paint, else grey; w: how burnt */
           `if(vHk.z>6.5){vec3 pc=vTi.z>.5?vec3(.38,.41,.43):texture2D(tLv,vUl.xy+vHk.xy*vec2(.01422,.0488)*vUl.z).rgb;float sc=hdn(vHp*vec3(3.,3.,17.)+vUl.w*40.),b=hdn(vHp*2.3+vUl.w*90.);pc=mix(pc,vec3(.45,.46,.47),smoothstep(.6,.78,sc)*.8);diffuseColor.rgb=mix(pc,vec3(.34,.38,.16),smoothstep(.66,.74,b)*.55);}
-if(vTi.z>1.5)diffuseColor.rgb*=.3+.28*cos(6.283*(vUl.w*5.1+vec3(0.,.3,.62)));
+if(vTi.z>1.5)diffuseColor.rgb*=.17+.13*cos(6.283*(vUl.w*5.1+vec3(0.,.12,.3)))+.2*step(.8,fract(vUl.w*23.));
 {float g=diffuseColor.g-diffuseColor.b;if(g>.04&&diffuseColor.r<diffuseColor.g*1.02&&vHk.z<6.5){float y=dot(diffuseColor.rgb,vec3(.3,.5,.2));float r=fract(vUl.w*13.7);if(r<.55)diffuseColor.rgb=mix(vec3(y*1.75,y*1.8,y*1.86),diffuseColor.rgb,smoothstep(.45,.55,r));}}
 diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
 #include <alphamap_fragment>`,
@@ -178,7 +178,17 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
             ]);
         }
         for (const z of [-0.76, -0.254, 0.254, 0.76])
-          h.mat('green', 0.9).ext([[0, 0], [0, 0.07], [0.035, 0.07]], [-0.48, f(0.48) - 0.01, z], [0.44, f(0.44) - 0.01, z], [0, -1, 0], { open: 1 });
+          h.mat('green', 0.9).ext(
+            [
+              [0, 0],
+              [0, 0.07],
+              [0.035, 0.07],
+            ],
+            [-0.48, f(0.48) - 0.01, z],
+            [0.44, f(0.44) - 0.01, z],
+            [0, -1, 0],
+            { open: 1 },
+          );
       },
     ],
     frm: [
@@ -226,7 +236,21 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
             P.push([x + b * t * t * 2, 0.03 + 0.25 * b * Math.pow(Math.max(0, t), 2), t * l]);
           }
           h.mat('green', s);
-          for (let i = 0; i < 4; i++) h.ext([[-0.035, 0], [-0.018, 0], [-0.012, 0.032], [0.012, 0.032], [0.018, 0], [0.035, 0]], P[i], P[i + 1], [0, 1, 0], { open: 1 });
+          for (let i = 0; i < 4; i++)
+            h.ext(
+              [
+                [-0.035, 0],
+                [-0.018, 0],
+                [-0.012, 0.032],
+                [0.012, 0.032],
+                [0.018, 0],
+                [0.035, 0],
+              ],
+              P[i],
+              P[i + 1],
+              [0, 1, 0],
+              { open: 1 },
+            );
         }
       },
     ],
@@ -877,7 +901,12 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
         for (let i = 0; i < n; i++) {
           const a = (i / n) * TAU,
             b = ((i + 1) / n) * TAU;
-          h.mat('white').face([P(b, 0.25, 0.18, 0.012), P(a, 0.25, 0.18, 0.012), P(a, 0.17, 0.12, -0.03), P(b, 0.17, 0.12, -0.03)]);
+          h.mat('white').face([
+            P(b, 0.25, 0.18, 0.012),
+            P(a, 0.25, 0.18, 0.012),
+            P(a, 0.17, 0.12, -0.03),
+            P(b, 0.17, 0.12, -0.03),
+          ]);
         }
       },
     ],
@@ -887,7 +916,14 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
       0.16,
       1,
       (h) => {
-        const S2 = [[-0.34, -0.14], [0.02, -0.17], [0.27, -0.1], [0.34, 0.04], [0.24, 0.17], [-0.1, 0.2]];
+        const S2 = [
+          [-0.34, -0.14],
+          [0.02, -0.17],
+          [0.27, -0.1],
+          [0.34, 0.04],
+          [0.24, 0.17],
+          [-0.1, 0.2],
+        ];
         h.mat('cream').ext(S2, [0, 0, -0.55], [0.02, 0.04, 0.5], [0, 1, 0], { open: 1 });
         h.mat('grey').plate([0, 0, -0.4], [1, 0, 0], [0, 1, 0], S2, [], 0.012, { thin: 1 });
         h.mat('dark').box(0.31, -0.02, 0, 0.03, 0.05, 0.18, 0);
@@ -1096,7 +1132,7 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
   };
   Lo.make = () => {
     Lo.U.tLv = { value: Jet.M.skin.map };
-    const f = G.level > 1 ? 0.75 : G.level ? 0.5 : 0.25;
+    const f = G.level > 1 ? 0.6 : G.level ? 0.4 : 0.22;
     Lo.grp = new THREE.Group();
     Lo.grp.visible = false;
     let nt = 0;

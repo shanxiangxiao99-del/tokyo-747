@@ -217,8 +217,51 @@ const Fg = { L: [], NP: 26 };
     if (Dq) f('aDm', dq, 4);
     f('aF', F, 1);
     f('aJ', J, 4);
-    o.setIndex(ix);
+    /* the faces in the order of the plates, so that those that are gone can be left out later */
+    const M = S.length,
+      cn2 = new Int32Array(M + 1),
+      so = new Uint32Array(ix.length);
+    for (let t = 0; t < n; t++) cn2[own[t] + 1] += 3;
+    for (let i = 0; i < M; i++) cn2[i + 1] += cn2[i];
+    const at = cn2.slice();
+    for (let t = 0; t < n; t++) {
+      const w = at[own[t]];
+      so[w] = ix[t * 3];
+      so[w + 1] = ix[t * 3 + 1];
+      so[w + 2] = ix[t * 3 + 2];
+      at[own[t]] += 3;
+    }
+    o.setIndex(new THREE.BufferAttribute(so, 1));
+    o.userData.full = so.slice();
+    o.userData.at = cn2;
     return o;
+  };
+  /* leave out what has gone to pieces: one part of the aircraft at a time */
+  const pack = (b) => {
+    const F = b.fg;
+    let n = 0;
+    for (const P of F.all) if (P.gone) n++;
+    if (n === F.pk || (n < F.all.length && n - (F.pk || 0) < 5)) return false;
+    F.pk = n;
+    if (n === F.all.length) {
+      F.g.visible = !1;
+      return true;
+    }
+    for (const m of F.g.children) {
+      const g = m.geometry,
+        { full, at } = g.userData,
+        I = g.index;
+      let w = 0;
+      for (const P of F.all) {
+        if (P.gone) continue;
+        I.array.set(full.subarray(at[P.i], at[P.i + 1]), w);
+        w += at[P.i + 1] - at[P.i];
+      }
+      I.addUpdateRange(0, w);
+      I.needsUpdate = !0;
+      g.setDrawRange(0, w);
+    }
+    return true;
   };
   const seedsOf = (b) => {
     const { Z0, lin, wy } = Jet.lib,
@@ -682,6 +725,7 @@ const Fg = { L: [], NP: 26 };
     U.elements[3] = Math.min(1, 0.3 + P.t * 6);
   };
   let fr = 0,
+    kp = 0,
     sT = 0;
   const R2 = (P) => Math.max(0.12, P.r * P.r * 0.32);
   Fg.step = (dt) => {
@@ -841,9 +885,11 @@ const Fg = { L: [], NP: 26 };
       if (P.ch) for (const C of P.ch) C.b.fg.U[C.i].copy(P.b.fg.U[P.i]);
     }
     Fg.live = live;
-    if (fr % 15 === 0)
-      for (const b of Wr.B)
-        if (b.fg?.on === 1 && b.fg.g.visible && b.fg.all.every((P) => P.gone)) b.fg.g.visible = !1;
+    if (fr % 3 === 0)
+      for (let i = 0; i < 6; i++) {
+        const b = Wr.B[(kp = (kp + 1) % Wr.B.length)];
+        if (b.fg && b.fg.on && b.fg.g.visible && pack(b)) break;
+      }
     /* where a shattered barrel is now, for the camera */
     for (const b of Wr.B) {
       if (!b.shat || b.on || !b.hull || (fr + b.i) % 4) continue;
@@ -864,6 +910,15 @@ const Fg = { L: [], NP: 26 };
       if (b.fg) {
         b.fg.on = 0;
         b.fg.g.visible = !1;
+        if (b.fg.pk) {
+          b.fg.pk = 0;
+          for (const m of b.fg.g.children) {
+            const g = m.geometry;
+            g.index.array.set(g.userData.full);
+            g.index.needsUpdate = !0;
+            g.setDrawRange(0, 1 / 0);
+          }
+        }
         b.shat = 0;
         for (const m of b.meshes || []) m.visible = !0;
         if (b.keep) for (const m of b.keep) m.visible = !1;

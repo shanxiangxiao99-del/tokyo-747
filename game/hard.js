@@ -15,6 +15,7 @@ const Hd = {};
     ['cream', '#d3d2c4', 0.5, 0],
     ['grey', '#a9afb2', 0.45, 0.1],
     ['belly', '#a9afb3', 0.42, 0],
+    ['bellyN', '#b5bbbf', 0.4, 0],
     ['wingP', '#a3a9ad', 0.45, 0.3],
     ['strut', '#c9cdce', 0.36, 0.12],
     ['alu', '#b9bdbf', 0.38, 0.85],

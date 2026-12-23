@@ -1160,8 +1160,8 @@ const Jet = {
     for (const [n, x0, k, len] of [
       ['oL', 16.5, -1, 1],
       ['oR', 16.5, 1, 1],
-      ['iL', 3.1, -1, 1.7],
-      ['iR', 3.1, 1, 1.7],
+      ['iL', 3.76, -1, 1.5],
+      ['iR', 3.76, 1, 1.5],
     ]) {
       const m = new Wr.Mesh2(),
         R = RNG(n.charCodeAt(0) * 7 + k + 9),
@@ -1173,16 +1173,17 @@ const Jet = {
             (u - 0.25) * c * Math.tan(mix(2.5, -1.5, x0 / 32) * DEG);
           return [k * x, wy(x) + h, lin(x, 1) + u * c];
         },
-        N = 26;
+        N = 26,
+        /* at the body the hollow ends at the fairing */ bk = n[0] === 'i' ? 0.06 : 0.35;
       for (let i = 0; i < N; i++) {
         const u0 = i / N,
           u1 = (i + 1) / N;
         /* dark inside */ m.quad(
-          at(x0 - 0.35, u0, 1),
-          at(x0 - 0.35, u1, 1),
-          at(x0 - 0.35, u1, 0),
-          at(x0 - 0.35, u0, 0),
-          dk,
+          at(x0 - bk, u0, 1),
+          at(x0 - bk, u1, 1),
+          at(x0 - bk, u1, 0),
+          at(x0 - bk, u0, 0),
+          bk < 0.1 ? COL(['#5a643c', '#4d5633', '#657046'][i % 3]) : dk,
         );
         for (const up of [1, 0]) {
           /* strips of skin, bent up or down, some short, some long */
@@ -1201,14 +1202,31 @@ const Jet = {
           }
         }
       }
+      /* spars: webs torn into tongues of different length, with their stiffeners and the flanges above and below */
       for (const u of [0.13, 0.36, 0.61]) {
-        const l = len * (0.5 + R() * 1.1),
-          a = at(x0 - 0.3, u, 1),
-          b = at(x0 - 0.3, u, 0),
-          q = at(x0 + l, u, 1),
-          w = at(x0 + l * 0.72, u, 0);
-        m.quad(a, q, w, b, pr);
-        for (const p of [q, w]) m.box((a[0] + p[0]) / 2, (a[1] + p[1]) / 2, p[2], Math.abs(p[0] - a[0]), 0.09, 0.3, al);
+        const n = 7,
+          X = (x, t, d = 0) => {
+            const a = at(x, u, 1),
+              b = at(x, u, 0);
+            return [a[0], mix(b[1], a[1], t), a[2] + d];
+          };
+        for (let q = 0; q < n; q++) {
+          const l = len * (0.12 + R() * R() * 0.95),
+            b = (R() - 0.5) * 0.55 * l,
+            l2 = l * (0.55 + R() * 0.4),
+            c0 = R() < 0.6 ? pr : R() < 0.5 ? al : COL('#6d7549'),
+            A = X(x0 - 0.2, q / n),
+            B = X(x0 - 0.2, (q + 1) / n),
+            C = X(x0 + l * 0.5, (q + 0.96) / n, b * 0.25),
+            D = X(x0 + l * 0.5, (q + 0.04) / n, b * 0.25);
+          m.quad(A, B, C, D, c0);
+          m.quad(D, C, X(x0 + l, (q + 0.7) / n, b), X(x0 + l2, (q + 0.2) / n, b * 0.8), c0);
+        }
+        for (const t of [0.03, 0.97]) {
+          const l = len * (0.35 + R() * 0.8),
+            p = X(x0 + l * 0.4, t);
+          m.box(p[0], p[1], p[2], l, 0.05, 0.16, al, 0);
+        }
       }
       for (let i = 0; i < 22; i++) {
         const u = 0.06 + R() * 0.75,

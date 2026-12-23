@@ -19,6 +19,11 @@ Classic scripts that share globals, loaded in the order given at the end of `ind
 | places.js | `Pl` | runways `Pl.RW`, landmarks, point lights |
 | lax.js | `Ax` | the airport: land, ground shader, terminals, tower, life on the aprons, traffic, taxi routes (see below) |
 | fx.js, env.js | `Fx` | HDR pipeline: scene, clouds, water, particles, bloom, grading |
+| hard.js | `Hd` | builder for metal parts (struts, pipes, looms, plates), their one material `Hd.mat()`, and `Hd.Rig`: many rigid parts in one draw |
+| gear.js | `Gr` | landing gear, doors, bays, belly fairing. `Gr.seq(gear)` is the order of retraction, `Gr.pose` moves it, `Gr.cut` the openings in the skin |
+| skin.js | `Jx` | joints, rivets and hatches in the paint (`Jx.F`), probes and aerials, slotted flaps, spoiler wells, engine fan and core |
+| guts.js | `Gu` | structure, wiring, ducts and freight inside hull and wings, torn edges, hanging wires |
+| loose.js | `Lo` | mixed small wreckage flown by the graphics card: `Lo.mix(set, p, v, n, spread)`, `Lo.crumble(plate)` |
 | jet.js, wreck.js | `Jet`, `Wr` | the 747 model, and how it bends, tears and burns |
 | shards.js, office.js | `Sh`, `Of` | loose debris, furniture |
 | bldg.js | `Bd` | buildings that break: cells, slabs, walls, collapse |
@@ -66,7 +71,7 @@ Realism first, readable at a glance, no Lego look. Fine debris rather than big b
 4. Cars and helicopters need better models, also from 100 m away
 5. White warehouses: replace with petrol stations, schools, parks, a big mall
 6. Smaller display in flight; Esc should lead to the main menu
-7. Radio talk and taxiing at the new airport (routes are in `Ax.taxi`); better 747 model with wiring and torn metal
+7. Radio talk and taxiing at the new airport (routes are in `Ax.taxi`)
 8. Extreme weather: snow, typhoon, tsunami, earthquake
 
 ## Before you hand over a change

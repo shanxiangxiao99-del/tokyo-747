@@ -75,6 +75,8 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
       at = (s, t, r) => {
         const p = sec(clamp(s, 0.05, 70.2), t);
         const y = (Jet.lib.cub(Jet.lib.TM, clamp(s, 0, 70)) + Jet.lib.cub(Jet.lib.TB, clamp(s, 0, 70))) / 2;
+        /* less room behind the lining of the upper deck */
+        if (s < 24.5 && p[1] > 2.3) r = 1 - (1 - r) * 0.2;
         return [p[0] * r, y + (p[1] - y) * r, s + Z0];
       },
       full = k > 1 && k < 18,
@@ -89,7 +91,8 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
       };
     /* hoops between the existing ones: web, inner flange, bent towards the rear */
     const N = 28;
-    for (let s = Math.ceil((a - 0.51) / 1.02) * 1.02 + 0.51; s < b; s += 1.02) {
+    /* they stand between the windows */
+    for (let s = Math.ceil((a - 5.154) / 0.508) * 0.508 + 5.154; s < b; s += 0.508) {
       if (s < 1.5) continue;
       for (let i = 0; i < N; i++) {
         const t = (i / N) * TAU,
@@ -147,7 +150,7 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
           const h = TAU / 36,
             c0 = BL[(R() * 4) | 0],
             q = (u, v, r) => at(s + 0.05 + u * 0.42, t + (v * 2 - 1) * h * 0.92, r),
-            C = q(0.5, 0.5, 0.945 - R() * 0.012);
+            C = q(0.5, 0.5, 0.962 - R() * 0.008);
           const E = [
             q(0, 0, 0.972),
             q(0.5, 0, 0.965),
@@ -186,17 +189,19 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
         m.box(p[0], p[1], p[2], R0 * 2.6, R0 * 2.6, 0.02, c('#f1efe6'));
       }
     };
-    loom(0.3, 0.93, 7, 0.045);
-    loom(-0.36, 0.935, 5, 0.035);
-    loom(1.02, 0.94, 4, 0.03);
-    loom(-1.02, 0.94, 5, 0.035);
+    /* over the upper deck there is hardly any room behind the ceiling */
+    const lowc = a < 23.5;
+    loom(0.3, lowc ? 0.966 : 0.93, lowc ? 4 : 7, lowc ? 0.02 : 0.045);
+    loom(-0.36, lowc ? 0.966 : 0.935, 5, lowc ? 0.02 : 0.035);
+    loom(1.02, 0.965, 4, 0.02);
+    loom(-1.02, 0.965, 5, 0.02);
     loom(1.86, 0.93, 7, 0.045);
     loom(-1.9, 0.935, 5, 0.035);
     /* air: a big soft duct in the crown, two smaller ones beside it, risers behind the wall */
     const duct = (P, r, col) => {
       tube(m, P, r, 9, col);
     };
-    if (a > 7.5) {
+    if (a > 23) {
       const cr = a > 22 && a < 60 ? 0.86 : 0.9;
       if (a > 21) duct(run(0.0, cr), 0.17, DU);
       duct(run(0.17, 0.915), 0.075, FO);
@@ -204,8 +209,8 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
       for (let s = Math.ceil(a / 1.53) * 1.53 + 0.26; s < b; s += 1.53)
         for (const e of [-1, 1]) {
           const P = [];
-          for (let i = 0; i <= 5; i++) P.push(at(s, e * mix(0.55, 1.95, i / 5), 0.957));
-          tube(m, P, 0.045, 5, FO);
+          for (let i = 0; i <= 5; i++) P.push(at(s, e * mix(0.55, 1.95, i / 5), 0.966));
+          tube(m, P, 0.03, 5, FO);
         }
     }
     /* pipes and steering cables under the floor */
@@ -267,11 +272,11 @@ const Gu = { U: { uGt: { value: 0 } }, L: [] };
     if (a > 8 && b < 60)
       for (const x of [-2.6, -2.12, -0.84, -0.36, 0.36, 0.84, 2.12, 2.6])
         m.quad(
-          [x - 0.03, F1 + 0.012, a + Z0],
-          [x - 0.03, F1 + 0.012, b + Z0],
-          [x + 0.03, F1 + 0.012, b + Z0],
-          [x + 0.03, F1 + 0.012, a + Z0],
-          AL,
+          [x - 0.014, F1 + 0.008, a + Z0],
+          [x - 0.014, F1 + 0.008, b + Z0],
+          [x + 0.014, F1 + 0.008, b + Z0],
+          [x + 0.014, F1 + 0.008, a + Z0],
+          AD,
         );
     /* hold: rollers, lining, containers in pairs, loose bags in the last one */
     const hold = (s) => s > 9.6 && s < 53 && !well(s) && !well(s - 0.7) && !well(s + 0.7);

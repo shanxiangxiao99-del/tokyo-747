@@ -64,7 +64,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
   if(gq.x>.42&&gq.z<-1.08&&gq.y<-2.44+.12*step(3.3,gq.x)&&gq.x<3.75)discard;
 #ifdef WNG
   if(gq.y<-1.2&&pow(gq.x/3.6,3.6)+pow(abs(gq.y+.25)/4.1,3.6)<1.)discard;float e=gq.x/3.25,k=(gq.y+.25)/3.65;if(e*e+k*k<.97||(gq.x<3.62&&gq.y<-1.75&&gq.z<-1.08))discard;
-  vec2 w=gq.xz-vec2(5.5,-.1);float al=dot(w,vec2(-.866,-.5)),pe=dot(w,vec2(-.5,.866));if(gq.y<-1.75+(gq.x-5.5)*.1&&al>-.6&&al<3.&&abs(pe)<.47)discard;
+  vec2 w=gq.xz-vec2(5.5,-.1);float al=dot(w,vec2(-.866,-.5)),pe=dot(w,vec2(-.5,.866));if(gq.y<-1.75+(gq.x-5.5)*.1&&al>-.6&&al<2.32&&abs(pe)<.46)discard;
 #endif
  }}}
 `;
@@ -1002,8 +1002,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       );
     }
     /* the door that is fixed to the leg: closes the slot in the wing */
-    h.b = B.leg;
-    strutDoor(h, x, z, ax, out, lo);
+    void out;
   };
   /* skin of the wing seen from the folded leg: distance outboard of the strut for each place along it */
   const strutDoor = (h, x, z, ax, out, lo) => {
@@ -1078,7 +1077,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       [A, co, s],
       [B, ci, -s],
     ]) {
-      h.mat(c).k = c === 'belly' || c === 'wingP' ? 6 : 1;
+      h.mat(c).k = c === 'belly' || c === 'bellyN' || c === 'wingP' ? 6 : 1;
       const id = G2.map((r, i) =>
         r.map((p, j) => h.v(p, no(G2, i, j, k), len(sub(p, G2[i][0])), len(sub(p, G2[0][j])))),
       );
@@ -1804,22 +1803,22 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
           y = ys[i],
           w = ys[i + 1];
         h.mat('green', 0.95).sheet(
-          [hull(a, y, 0.07), y, a],
-          [hull(a, w, 0.07), w, a],
-          [hull(b, w, 0.07), w, b],
-          [hull(b, y, 0.07), y, b],
+          [hull(a, y, 0.1), y, a],
+          [hull(a, w, 0.1), w, a],
+          [hull(b, w, 0.1), w, b],
+          [hull(b, y, 0.1), y, b],
         );
       }
     for (let z = -0.98; z <= z1; z += 0.508)
       for (let i = 0; i < 7; i++)
         h.mat('green', 0.8).ext(
           Z7,
-          [hull(z, ys[i], 0.075), ys[i], z],
-          [hull(z, ys[i + 1], 0.075), ys[i + 1], z],
+          [hull(z, ys[i], 0.105), ys[i], z],
+          [hull(z, ys[i + 1], 0.105), ys[i + 1], z],
           [-1, 0.15, 0],
           {},
         );
-    for (const y of [-1.2, -1.6, -2.05, -2.5, -3, -3.5])
+    for (const y of [-1.2, -1.6, -2.05, -2.5, -3])
       h.mat('greenD').ext(
         [
           [-0.02, 0],
@@ -1827,8 +1826,8 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
           [0.02, 0.028],
           [-0.02, 0.028],
         ],
-        [hull(-0.98, y, 0.07), y, -0.98],
-        [hull(z1, y, 0.07), y, z1],
+        [hull(-0.98, y, 0.1), y, -0.98],
+        [hull(z1, y, 0.1), y, z1],
         [-1, 0, 0],
         {},
       );
@@ -2615,8 +2614,8 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       [
         'fusF',
         [
-          [0.012, 0.732, -28.88, -26.03, 1, 1.52, 0, { n: 8, m: 4, word: [10, 0.26] }],
-          [0.012, 0.732, -26.01, -24.52, 1, 1.5, 1, { n: 6, m: 4, arms: [0.2, 0.8] }],
+          [0.012, 0.732, -28.88, -26.03, 1, 1.52, 0, { n: 8, m: 4, word: [10, 0.26], paint: 'bellyN' }],
+          [0.012, 0.732, -26.01, -24.52, 1, 1.5, 1, { n: 6, m: 4, arms: [0.2, 0.8], paint: 'bellyN' }],
         ],
       ],
       [
@@ -2643,6 +2642,17 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
         for (const h of hs[lo])
           ((nt += lo ? 0 : h.tris), (put(P[w], h.geo(true), c, r, lo ? 'doorF' : 'door').userData.lite = lo));
     }
+    /* the doors on the wing legs move with them, but they are still seen when the legs are in: they close the slots in the wings */
+    for (const s of [1, -1])
+      for (const lo of [0, 1]) {
+        const h = new Hd.Hard(s),
+          c = Math.cos(A30),
+          q = Math.sin(A30);
+        h.b = LEG[s > 0 ? 4 : 3].B.leg;
+        strutDoor(h, 5.5, -0.1, [q, 0, -c], [c, 0, q], lo);
+        nt += lo ? 0 : h.tris;
+        put(P[s > 0 ? 'wiR' : 'wiL'], h.geo(true), [s * 4.6, -3, -0.4], 3.4, lo ? 'doorF' : 'door').userData.lite = lo;
+      }
     /* bays */
     const st = (p, h) => {
       nt += h.tris;
@@ -2791,7 +2801,10 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       turn(MT, d.a, d.d, d.an * a);
       rig.set(d.b, MT);
     }
-    if (up) return;
+    if (up) {
+      for (let i = 3; i < 5; i++) rig.set(LEG[i].B.leg, turn(ML, LEG[i].tv, LEG[i].nv, LEG[i].a));
+      return;
+    }
     for (let i = 0; i < 5; i++) {
       const L = LEG[i],
         B = L.B,
