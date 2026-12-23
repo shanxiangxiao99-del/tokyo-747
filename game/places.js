@@ -1132,33 +1132,8 @@ const Pl = { trains: [], lights: [], ships: [] };
     mountains();
     lights();
   };
-  /* ================= the airport: its runways, first the two long ones ================= */
-  const RW = [
-    ['34R', '16L', [3182, 10019], [1027.54, 6297.67], 60],
-    ['34L', '16R', [1419, 10362], [-735.46, 6640.67], 60],
-    ['04', '22', [-790, 8984], [644, 6938], 60],
-    ['05', '23', [3030, 11759], [4720, 9918], 60],
-  ];
-  Pl.RW = RW.map((r) => {
-    const a = r[2],
-      b = r[3],
-      dx = b[0] - a[0],
-      dz = b[1] - a[1],
-      L = Math.hypot(dx, dz);
-    return {
-      n: r[0],
-      m: r[1],
-      a,
-      b,
-      L,
-      W: r[4],
-      ux: dx / L,
-      uz: dz / L,
-      cx: (a[0] + b[0]) / 2,
-      cz: (a[1] + b[1]) / 2,
-      h: (Math.atan2(dx, -dz) / DEG + 360) % 360,
-    };
-  });
+  /* the runways of the airport that is active: apt.js puts them here */
+  Pl.RW = [];
   Pl.onRunway = (x, z) => {
     for (const r of Pl.RW) {
       const dx = x - r.cx,
@@ -1169,7 +1144,7 @@ const Pl = { trains: [], lights: [], ships: [] };
     }
     return null;
   };
-  /* the field itself is in lax.js */
+  /* the fields themselves are in apt.js, hnd.js, lax.js, yyz.js */
   const airport = () => Ax.build(LT);
   /* facade boxes go through the building shader, so they are added before City.build */
   Pl.terminals = () => Ax.before();

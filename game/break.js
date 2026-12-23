@@ -280,7 +280,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
         cl[v] = (kn === 9 ? C[j] : Math.sqrt(C[j])) * 255;
         cl[v + 1] = (kn === 9 ? C[j + 1] : Math.sqrt(C[j + 1])) * 255;
         cl[v + 2] = (kn === 9 ? C[j + 2] : Math.sqrt(C[j + 2])) * 255;
-        cl[v + 3] = 255;
+        cl[v + 3] = m.ao ? m.ao[j / 3] * 255 : 255;
         ix[w] = i;
         ix[w + 1] = aux ? aux[j / 3] : 0;
         const x = p[j],
@@ -752,6 +752,11 @@ const Br = { L: [], C: [], n: 0, ev: null };
     gm.setAttribute('aN', new THREE.BufferAttribute(nk, 4, true));
     gm.setAttribute('aC', new THREE.BufferAttribute(cl, 4, true));
     gm.setAttribute('aI', new THREE.BufferAttribute(ix, 2));
+    /* pieces from number o.clear on are panes one looks through: drawn last */
+    if (o.clear !== undefined) {
+      gm.addGroup(0, ts[o.clear] * 3, 0);
+      gm.addGroup(ts[o.clear] * 3, (T - ts[o.clear]) * 3, 1);
+    }
     K.mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
     K.rad = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2;
     gm.boundingSphere = new THREE.Sphere(V3(...K.mid), K.rad);
@@ -779,7 +784,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
         cl[i * 4 + j] = Math.sqrt(m.c[i * 3 + j]) * 255;
       }
       nk[i * 4 + 3] = k;
-      cl[i * 4 + 3] = 255;
+      cl[i * 4 + 3] = m.a ? m.a[i] * 255 : 255;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(m.p, 3));
@@ -1187,7 +1192,11 @@ const Br = { L: [], C: [], n: 0, ev: null };
     if (o.me) {
       G.scene.remove(o.me);
       if (o.fm) G.scene.remove(o.fm);
-      for (const m of [o.me.material, o.me.customDepthMaterial, o.fm?.material]) m?.dispose();
+      for (const m of [].concat(o.me.material, o.me.customDepthMaterial, o.fm?.material || [])) {
+        m.dispose();
+        const k = MATS.indexOf(m);
+        if (k >= 0) MATS.splice(k, 1);
+      }
     }
     o.tex.dispose();
   };
@@ -3169,8 +3178,10 @@ void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(
  else if(k<11.5){a*=.8+.4*step(.5,fract((q.x+q.y+q.z)*7.))*f3;mt=.3;gl=.4;ro=.5;}
  else if(k<13.5){a*=1.+.3*(t2.g-.55)*f2+.4*(t3.g-.5)*f3;ro=1.;}
  else{a*=1.+.4*(t2.g-.55)*f2;mt=.6;gl=.6;ro=.38;}
- float so=burnt(vP);a*=1.-.92*so;mt*=1.-so;gl*=1.-so;if(uWet>0.){a*=1.-.3*uWet*(1.-mt);gl=mix(gl,1.,uWet*.5);ro=mix(ro,.22,uWet*.45*max(up,.3));}
- float ao=vA,sv=sunB(vP,n);
+ if(k>19.5){mt=0.;gl=.3;ro=.5;if(k<20.5){em+=vC*(uNt*uNt*5.+.35);}else{vec2 g=abs(vM.y)>.6?q.xz:abs(vM.x)>.6?q.zy:q.xy;float ln=step(.3,fract(g.y*7.))*step(.28,h1(floor(g*vec2(4.,7.))));a=vC*.3;em+=vC*(.18+.5*ln*step(.5,abs(vM.x)+abs(vM.z)))*(.35+uNt*1.1);}}
+ float so=burnt(vP);a*=1.-.92*so;mt*=1.-so;gl*=1.-so;em*=1.-so;if(uWet>0.){a*=1.-.3*uWet*(1.-mt);gl=mix(gl,1.,uWet*.5);ro=mix(ro,.22,uWet*.45*max(up,.3));}
+ float ao=vA,sv=sunB(vP,n),ins=0.;
+ /* the inside of a hall: no sun, but lamps */if(uRb.w>.5){ins=1.-smoothstep(.55,.7,vA);sv*=1.-ins;em+=a*uFl.rgb*ins*(uNt*uNt*.55+.03);}
 #ifdef PAINT
  sv*=sf;
 #endif
@@ -3182,7 +3193,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
 #ifdef PAINT
  em+=apron(a,n);
 #endif
- /* lit from its foot at night */if(uFl.w>0.)em+=a*uFl.rgb*uNt*uNt*(.35+.65*exp(-max(vP.y-uFl.w,0.)*.03))*(.6-.4*n.y)*ao*(1.-vK.w);
+ /* lit from its foot at night */if(uFl.w>0.)em+=a*uFl.rgb*uNt*uNt*(.35+.65*exp(-max(vP.y-uFl.w,0.)*.03))*(.6-.4*n.y)*ao*(1.-vK.w)*(uRb.w>.5?.12*(1.-ins):1.);
  gl_FragColor=vec4(aerial(c+em,uCam,vP),1.);}`;
   const DP = '#include <packing>\nvoid main(){gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}';
   /* paint: { d: defines, glsl, u } from whoever paints this kind of thing */
@@ -3194,7 +3205,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
         tB: { value: o.tex },
         uO: { value: V4() },
         uQ: { value: V4() },
-        uRb: { value: V4(0, 0, R, 0) },
+        uRb: { value: V4(0, 0, R, o.K.o.clear !== undefined ? 1 : 0) },
         tSs: { value: null },
         uSs: { value: new THREE.Matrix4() },
         uSk: { value: 0 },
@@ -3208,7 +3219,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
         { u, d: p ? { OWN: 1, PAINT: 1, ...p.d } : { OWN: 1 } },
       ),
       d: new THREE.ShaderMaterial({
-        vertexShader: `${PV}void main(){vec3 p,n;float w;if(!piece(p,n,w)){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+        vertexShader: `${PV}void main(){vec3 p,n;float w;if(!piece(p,n,w)${o.K.o.clear !== undefined ? '||floor(aN.w*127.+.5)==7.' : ''}){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         fragmentShader: DP,
         uniforms: { tB: u.tB, uO: u.uO, uQ: u.uQ },
         side: THREE.DoubleSide,
@@ -3217,9 +3228,18 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
     };
   };
   let dress = null;
+  /* clear panes: the sky in them, and what lies behind */
+  const pane = (l) =>
+    G.mat(
+      l.m.vertexShader.slice(l.m.vertexShader.indexOf(VCOM)),
+      `${VCOM}${VO}${SUN}void main(){vec3 n=normalize(vN),V=vP-uCam;V=normalize(V);if(dot(n,V)>0.)n=-n;vec3 R=reflect(V,normalize(n+(vec3(vK.y,fract(vK.y*7.),fract(vK.y*13.))-.5)*.012));float nv=max(dot(-V,n),0.),F=.07+.93*pow(1.-nv,5.);
+ vec3 r=skyL(vec3(R.x,max(R.y,.012),R.z));r=mix(bounce()*1.1,r,smoothstep(-.05,.02,R.y))*F+uSunC*pow(max(dot(R,uSun),0.),1400.)*3.*F;float so=burnt(vP),al=clamp(.2+.75*F+.4*so,0.,1.);vec3 c=(r*(1.-so)+vC*(uAmb*.05+uSunC*.006))/al;gl_FragColor=vec4(aerial(c,uCam,vP),al);}`,
+      { u: l.u, tr: !0, dw: !1 },
+    );
   const dress0 = (o, a) => {
     const l = looks(o, a),
       m = (o.me = new THREE.Mesh(o.K.geo, l.m));
+    if (o.K.o.clear !== undefined) m.material = [l.m, pane(l)];
     m.customDepthMaterial = l.d;
     m.castShadow = true;
     m.matrixAutoUpdate = false;

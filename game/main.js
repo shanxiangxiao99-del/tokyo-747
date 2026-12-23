@@ -598,6 +598,8 @@
     fireT = 0,
     cardUp = !1;
   const rw = (n) => {
+    /* the airport with that runway becomes the active one */
+    Ax.rw(n);
     for (const r of Pl.RW) {
       if (r.n === n) return { r, n, p: r.a, ux: r.ux, uz: r.uz, h: r.h };
       if (r.m === n) return { r, n, p: r.b, ux: -r.ux, uz: -r.uz, h: (r.h + 180) % 360 };
@@ -673,6 +675,7 @@
     Ct.end();
     Atc.reset(g);
     if (g === 'test') {
+      Ax.rw('34R');
       Ct.begin();
       step = 'test';
     } else if (g === 'tour') {

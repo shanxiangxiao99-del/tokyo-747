@@ -1626,5 +1626,21 @@ const St = { S: [], B: [], D: [] };
     Pl.rerail?.();
     St.reprox?.();
   };
+  /* everything that was registered of this mesh goes: its airport is far away */
+  St.drop = (o) => {
+    const go = (s) => s.o === o || s.W?.o === o;
+    for (const s of St.S) if (s.o === o) s.off = 1;
+    St.S = St.S.filter((s) => !go(s));
+    St.D = St.D.filter((W) => W.o !== o);
+    St.B = St.B.filter((b) => !go(b.s));
+    for (const s of [...HOT]) if (go(s)) HOT.delete(s);
+    if (St.Q) St.Q = St.Q.filter((q) => typeof q[0] !== 'function' && !(q[0]?.o === o) && !(q[1]?.o === o));
+    if (St.fs) St.fs = St.fs.filter((s) => !go(s));
+    for (const [k, l] of grid) {
+      const n = l.filter((s) => !go(s));
+      if (n.length !== l.length) n.length ? grid.set(k, n) : grid.delete(k);
+    }
+    RS.delete(o);
+  };
   St.members = members;
 }
