@@ -356,7 +356,7 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
   /* ---------- stands: a, b where the nose wheel stops, (da, db) the way the nose points ---------- */
   const STD = (Ax.stands = []);
   const stand = (n, a, b, da, db, w, from, o = {}) => {
-    const L = w ? 72 : 44,
+    const L = w ? 65 : 34,
       hw = w ? 36 : 21,
       i = STD.length;
     seg('st', a - da * (L + 6), b - db * (L + 6), a + da * 7, b + db * 7, hw, [w, i * 0.37, L]);
@@ -371,14 +371,14 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
       for (const f of [-1, 1]) {
         const b = s * (251 + i * 43),
           al = ALLEY.filter((q) => q[0] === s).reduce((p, q) => (Math.sign(q[1] - a) === f && Math.abs(q[1] - a) < Math.abs(p - a) ? q[1] : p), a + f * 999),
-          nose = a + f * 23;
+          nose = a + f * 29;
         stand('' + k++, nose, b, -f, 0, 0, { p: [[al, b + s * 40], [al, b], [nose, b]], R: 34 }, { pier: n, al });
       }
     /* round the head of the pier */
     for (const g of [-72, -24, 24, 72]) {
       const c = Math.cos(g * DEG),
         q = Math.sin(g * DEG),
-        r = 49,
+        r = 53,
         t = s > 0 ? TD : TC,
         P = [a + q * r, s * (430 + c * r)],
         far = Math.abs(g) > 50 ? 62 : (Math.abs(t) - Math.abs(P[1])) / c;
@@ -391,14 +391,14 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
   }
   for (let k = -5; k <= 5; k++) {
     const b = k * 74;
-    stand('B' + (30 + (k + 5) * 2), BI[1] + 7, b, -1, 0, 1, { p: [[1762, b + 60], [1762, b], [BI[1] + 7, b]], R: 45 }, { pier: 'B' });
-    stand('M' + (10 + (k + 5) * 2), MS[0] - 7, b, 1, 0, 1, { p: [[1842, b + 60], [1842, b], [MS[0] - 7, b]], R: 45 }, { pier: 'M' });
-    stand('M' + (11 + (k + 5) * 2), MS[1] + 7, b, -1, 0, 1, { p: [[2130, b + 60], [2130, b], [MS[1] + 7, b]], R: 40 }, { pier: 'M' });
+    stand('B' + (30 + (k + 5) * 2), BI[1] + 15, b, -1, 0, 1, { p: [[1762, b + 60], [1762, b], [BI[1] + 15, b]], R: 45 }, { pier: 'B' });
+    stand('M' + (10 + (k + 5) * 2), MS[0] - 15, b, 1, 0, 1, { p: [[1842, b + 60], [1842, b], [MS[0] - 15, b]], R: 45 }, { pier: 'M' });
+    stand('M' + (11 + (k + 5) * 2), MS[1] + 15, b, -1, 0, 1, { p: [[2130, b + 60], [2130, b], [MS[1] + 15, b]], R: 40 }, { pier: 'M' });
     if (Math.abs(k) > 3)
-      stand('B' + (31 + (k + 5) * 2), BI[0] - 7, b, 1, 0, 1, { p: [[1420, b - Math.sign(b) * 60], [1420, b], [BI[0] - 7, b]], R: 45 }, { pier: 'B' });
+      stand('B' + (31 + (k + 5) * 2), BI[0] - 15, b, 1, 0, 1, { p: [[1420, b - Math.sign(b) * 60], [1420, b], [BI[0] - 15, b]], R: 45 }, { pier: 'B' });
   }
   for (let i = 0; i < 20; i++)
-    stand('' + (300 + i), 300 + i * 82, TA - 126, 0, -1, 1, { p: [[300 + i * 82 + 60, TA], [300 + i * 82, TA], [300 + i * 82, TA - 126]], R: 50 }, { pier: 'K' });
+    stand('' + (300 + i), 300 + i * 82, TA - 118, 0, -1, 1, { p: [[300 + i * 82 + 60, TA], [300 + i * 82, TA], [300 + i * 82, TA - 118]], R: 50 }, { pier: 'K' });
   /* the player's: a wide stand of the international concourse, kept free */
   const MY = STD.find((s) => s.n === 'B46');
   MY.mine = 1;
@@ -965,8 +965,589 @@ void main(){vec3 n=normalize(vN);float px=max(length(fwidth(vU))*.7,1e-3);gL=log
     City.group.add(m);
     Ax.gm = m;
   };
+  /* ================= which stands are taken ================= */
+  const take = () => {
+    const R = RNG(2024),
+      want = { B: 0.8, M: 0.62, K: 0.45 };
+    const my = STD.find((s) => s.mine);
+    for (const s of STD) {
+      if (s.mine) continue;
+      const near = s.pier === 'B' && Math.abs(s.b - my.b) < 80 && Math.abs(s.a - my.a) < 5;
+      s.used = near || R() < (want[s.pier] ?? 0.42) ? 1 : 0;
+      s.liv = (R() * 12) | 0;
+    }
+    Ax.nused = STD.filter((s) => s.used).length;
+  };
+  /* ================= houses of the facade shader: they break like the city's ================= */
+  /* the hash that picks a facade's colours, done in single precision like the card does; small seeds keep it exact */
+  const fr = Math.fround,
+    hh = (x, y) => {
+      const a = fr(fr(x * fr(0.1031)) % 1),
+        b = fr(fr(y * fr(0.1031)) % 1),
+        d = fr(fr(a * fr(b + 33.33)) + fr(b * fr(a + 33.33)) + fr(a * fr(a + 33.33)));
+      return fr(fr(fr(a + d) + fr(b + d)) * fr(a + d)) % 1;
+    },
+    took = new Set();
+  /* a seed not used yet whose colours fall in the wanted ranges: r1 wall and roof, r2 glass, r3, r4 details */
+  const seed = (...R) => {
+    for (let i = 3; i < 620; i++) {
+      if (took.has(i)) continue;
+      const s = fr(i * 1.1e-4),
+        v = fr(s * 977);
+      if (R.every((q, k) => !q || ((h) => h >= q[0] && h < q[1])(hh(v, k + 1)))) {
+        took.add(i);
+        return s;
+      }
+    }
+    return 0.02;
+  };
+  /* la along a, lb along b; y above the ground. rot turns it by quarters, so that the long side is the one with doors */
+  const add = (a, b, la, lb, h, sd, st, y = 0, rot = 0) => {
+    const p = W(a, b);
+    rot ? City.add(p[0], p[1], lb, la, h, ANG + P2, sd, st, GY + y) : City.add(p[0], p[1], la, lb, h, ANG, sd, st, GY + y);
+  };
+  /* eight sides, inner radius r */
+  const oct = (a, b, r, h, sd, st, y) => {
+    const p = W(a, b);
+    for (let k = 0; k < 4; k++) City.add(p[0], p[1], r * 2, r * 0.828, h + k * 0.05, ANG + (k * Math.PI) / 4, sd, st, GY + y);
+  };
+  const HOTEL = (Ax.HOTEL = []),
+    SHED = (Ax.SHED = []);
+  Ax.before = () => {
+    const R = RNG(4127),
+      GLASS = () => seed([0.46, 0.63], [0.53, 0.71], 0, [0.35, 1]),
+      BLUE = () => seed([0.46, 0.63], [0.02, 0.33], 0, [0.35, 1]),
+      GREEN = () => seed([0.46, 0.63], [0.35, 0.51], 0, [0.35, 1]),
+      WHITE = () => seed([0.02, 0.3], 0, 0, [0.32, 1]),
+      RIB = () => seed([0.45, 0.59], [0.5, 1], 0, [0.32, 1]),
+      plant = (a, b, la, lb, y, sd, n) => {
+        for (let i = 0; i < n; i++)
+          add(a + (R() - 0.5) * la * 0.8, b + (R() - 0.5) * lb * 0.55, 5 + R() * 9, 4 + R() * 5, 2 + R() * 2.4, sd, 7, y);
+      };
+    /* ---- halls along the horseshoe, piers and heads: [name, facade of the hall, of the pier, storeys] ---- */
+    const F = {
+      1: [GLASS(), 4, WHITE(), 3, 3],
+      2: [RIB(), 5, GLASS(), 4, 3],
+      3: [BLUE(), 4, GLASS(), 4, 4],
+      4: [WHITE(), 3, GREEN(), 4, 3],
+      5: [GREEN(), 4, WHITE(), 3, 4],
+      6: [RIB(), 5, BLUE(), 4, 3],
+      7: [GLASS(), 4, RIB(), 5, 3],
+    };
+    for (const [n, s, a] of PIER) {
+      const [s1, t1, s2, t2, fl] = F[n],
+        H = fl * 4.1,
+        len = 222;
+      for (const f of [-1, 1]) {
+        const x = a + (f * len) / 4;
+        add(x, s * 192, len / 2, 40, 5.6, s1, 6);
+        add(x, s * 191, len / 2, 46, H, s1, t1, 5.6);
+        add(x, s * 188, len / 2 + 0.6, 54, 1.1, s1, 7, 5.6 + H);
+        plant(x, s * 194, len / 2, 40, 6.7 + H, s1, 4);
+      }
+      add(a, s * 176, 26, 14, 5, s1, 4, 6.7 + H);
+      for (const k of [0, 1]) {
+        const b = s * (214 + 45 + k * 90);
+        add(a, b, 30, 90, 5, s2, 6, 0, 1);
+        add(a, b, 35, 90, 8.2, s2, t2, 5, 1);
+        add(a, b, 38, 90.5, 0.8, s2, 7, 13.2, 1);
+        add(a, b, 7, 74, 2, s1, 4, 14, 1);
+        plant(a + (k ? 11 : -11), b, 8, 80, 14, s2, 3);
+      }
+      oct(a, s * 430, 37, 5, s2, 6, 0);
+      oct(a, s * 430, 41, 9.2, s2, t2, 5);
+      oct(a, s * 430, 44, 0.9, s2, 7, 14.2);
+      oct(a, s * 430, 15, 4.2, s1, 4, 15.1);
+    }
+    /* ---- the international terminal closes the horseshoe: a high hall, and a long concourse behind it ---- */
+    const b1 = GLASS(),
+      b2 = BLUE();
+    for (const k of [-1, 0, 1]) {
+      add(1532, k * 78, 114, 78, 5.6, b1, 6);
+      add(1532, k * 78, 114, 78, 16.4, b1, 4, 5.6);
+    }
+    for (let k = 0; k < 6; k++) {
+      const b = -430 + 143.33 * (k + 0.5);
+      add((BI[0] + BI[1]) / 2, b, 46, 143.33, 5.6, b2, 6, 0, 1);
+      add((BI[0] + BI[1]) / 2, b, 50, 143.33, 12.3, b1, 4, 5.6, 1);
+      const m = -430 + 143.33 * (k + 0.5);
+      add((MS[0] + MS[1]) / 2, m, 38, 143.33, 5.6, b2, 6, 0, 1);
+      add((MS[0] + MS[1]) / 2, m, 42, 143.33, 12.3, b2, 4, 5.6, 1);
+      add((MS[0] + MS[1]) / 2, m, 47, 143.6, 1, b2, 7, 17.9, 1);
+      add((MS[0] + MS[1]) / 2, m, 14, 128, 3.4, b1, 4, 18.9, 1);
+    }
+    /* ---- hotels along the avenue, some with a lower wing ---- */
+    [
+      [-935, 1, 74, 24, 13, 3],
+      [-800, 1, 30, 40, 16, 2],
+      [-655, 1, 84, 22, 11, 3],
+      [-530, 1, 36, 36, 15, 4],
+      [-300, 1, 78, 24, 12, 5],
+      [-150, 1, 46, 30, 17, 4],
+      [-10, 1, 60, 24, 9, 2],
+      [-920, -1, 40, 40, 17, 4],
+      [-770, -1, 88, 22, 12, 2],
+      [-600, -1, 60, 26, 14, 3],
+      [-310, -1, 40, 34, 18, 5],
+      [-170, -1, 90, 24, 10, 3],
+      [-20, -1, 52, 28, 13, 4],
+    ].forEach(([a, s, la, lb, fl, st], i) => {
+      const sd = st === 4 ? [GLASS, BLUE, GREEN][i % 3]() : st === 5 ? RIB() : seed([0, i % 2 ? 0.28 : 0.6], 0, 0, [0.32, 1]),
+        fh = st === 2 ? 3.7 : st === 3 ? 3.8 : 4.1,
+        h = fl * fh;
+      add(a, s * 66, la + 16, lb + 18, 8.2, sd, st === 4 ? 4 : 3, 0);
+      add(a, s * 66, la, lb, h, sd, st, 8.2);
+      add(a, s * 66, la * 0.5, lb * 0.5, 4, sd, 7, 8.2 + h);
+      HOTEL.push({ a, b: s * 66, la, lb, h: 8.2 + h, s, i });
+    });
+    /* ---- cargo: long sheds with doors on both sides, an office at the end ---- */
+    for (let i = 0; i < 5; i++) {
+      const a = 300 + i * 335,
+        sd = seed([[0, 0.3], [0.42, 0.58], [0.1, 0.38], [0.65, 1], [0.44, 0.6]][i], 0, 0, [0.2, 1]);
+      for (let k = 0; k < 3; k++) add(a + 4 + k * 100, TA - 164, 99.5, 58, 13 + (i % 2) * 2, sd, 6);
+      add(a + 262, TA - 170, 24, 40, 18.5, WHITE(), 3);
+      SHED.push([a - 46, a + 254, TA - 135, TA - 193, 13 + (i % 2) * 2]);
+    }
+    /* ---- the fire station: bays with a tower for the hoses ---- */
+    {
+      const sd = seed([0.02, 0.27], 0, 0, [0.32, 1]);
+      add(2100, TA - 96, 112, 30, 3.8 * 2, sd, 3, 0.1);
+      add(2036, TA - 98, 16, 24, 11.4, sd, 3);
+      add(2160, TA - 98, 7, 7, 19, sd, 3);
+    }
+    /* ---- power plant, offices and stores on the way to the hangars, a hall for the hire cars ---- */
+    add(300, 236, 60, 34, 11.1, seed([0.42, 0.56], 0, 0, [0.35, 1]), 2);
+    add(250, -300, 54, 60, 9, seed([0, 0.3], 0, 0, [0.2, 1]), 6);
+    add(-735, 330, 120, 30, 11.4, WHITE(), 3);
+    add(-160, -362, 140, 34, 8.2, GREEN(), 4);
+    for (let i = 0; i < 4; i++) add(2470 + (i % 2) * 70, 60 + i * 60, 48, 30, 9 + (i % 3) * 4, seed([0, 0.6], 0, 0, [0.3, 1]), i % 2 ? 6 : 2);
+    add(2350, 470, 60, 26, 11.4, WHITE(), 3);
+  };
+  /* ================= everything of steel, sheet and concrete: boxes with a surface each. They break with struct.js ================= */
+  /* surfaces: 0 paint, 1 ribbed sheet, 2 concrete, 3 glass with frames, 4 lamp, 5 rubber and grille, 6 roof skin, 7 wall with a row of windows,
+     8 screen, 9 roller door, 10 black and yellow, 11 lit letter */
+  const smat = () => {
+    const vs =
+        City.shaders.VCOM +
+        `attribute float aM;varying vec3 vC,vL,vH;flat varying float vM;flat varying vec3 vF;
+void main(){vC=instanceColor;vec3 a=instanceMatrix[0].xyz,b=instanceMatrix[1].xyz,c=instanceMatrix[2].xyz;vec3 s=vec3(length(a),length(b),length(c));vH=s*.5;vL=position*s;vM=aM;vF=normal;
+ vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(a/max(dot(a,a),1e-6)*normal.x+b/max(dot(b,b),1e-6)*normal.y+c/max(dot(c,c),1e-6)*normal.z);gl_Position=projectionMatrix*viewMatrix*p;}`,
+      fs =
+        City.shaders.VCOM +
+        `varying vec3 vC,vL,vH;flat varying float vM;flat varying vec3 vF;uniform float uPix;uniform vec4 uAo;
+float bx(float d,float h,float w){return clamp((h+w*.5-abs(d))/w,0.,1.)*min(1.,2.*h/w);}
+float pul(float x,float w,float a){a=max(a,1e-4);float l=x-.5*a,h=x+.5*a;return clamp((floor(h)*w+min(fract(h),w)-floor(l)*w-min(fract(l),w))/a,0.,1.);}
+void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/=D;float px=max(D*uPix/max(abs(dot(V,n)),.18),1e-3),m=floor(vM+.5),gl=.03;gL=log2(px);
+ /* u along the face, v up it */
+ vec3 f=abs(vF);vec2 q=f.y>.5?vL.xz:f.x>.5?vL.zy:vL.xy,h=f.y>.5?vH.xz:f.x>.5?vH.zy:vH.xy;vec2 e=h-abs(q);float side=1.-step(.5,abs(n.y)),n1=FB(vP.xz*.9+vP.y*.7,.6),w=0.;
+ float ao=skyAO(vP,n);ao*=mix(1.,.55+.45*smoothstep(0.,1.6,vP.y-4.),side);
+ if(m<.5){a*=1.-.22*bx(fract(q.x/2.4)*2.4-1.2,.014,px)*step(2.5,h.x);a*=.93+.12*n1;gl=.06;}
+ else if(m<1.5){float r=pul(q.x/.32,.5,px/.32);a*=.8+.3*r;a*=.86+.26*n1;a*=1.-.25*bx(fract(q.y/3.)*3.-1.5,.02,px);}
+ else if(m<2.5){a*=.74+.44*n1;a*=1.-.2*max(bx(fract(q.x/3.6)*3.6-1.8,.015,px)*step(2.,h.x),bx(fract(q.y/2.4)*2.4-1.2,.015,px)*step(1.3,h.y));a*=1.-.28*side*smoothstep(.5,.85,VN(vec2(q.x*1.3+vL.z,vL.y*.09),1.))*smoothstep(-.4,1.,q.y/h.y);}
+ else if(m<3.5||m>6.5&&m<7.5){float s=1.5,t=m<3.5?h.y*2./max(1.,floor(h.y*2./2.2+.5)):h.y*2.;float fr=max(bx(fract(q.x/s+.5)*s-s*.5,.045,px),m<3.5?bx(fract((q.y+h.y)/t+.5)*t-t*.5,.05,px):0.);
+  if(m>6.5){a*=.84+.24*pul(q.x/.4,.5,px/.4);w=side*bx(q.y-.25*h.y,.32*h.y,px)*pul(q.x/s-.2,.6,px/s)*step(.7,h.x);}else w=(1.-fr)*step(.02,min(e.x,e.y)+.02);
+  float id=h1(floor(vec2(q.x/s+.5,q.y/t))+floor(vP.xz*.02));vec3 R=reflect(V,normalize(n+(vec3(id,h1(vec2(id,2.)),h1(vec2(id,5.)))-.5)*.012));float F=.09+.91*pow(1.-max(dot(-V,n),0.),5.);
+  vec3 g=mix(vec3(.02,.024,.026)*(uSide+uAmb),skyL(vec3(R.x,max(R.y,.01),R.z)),F*(R.y<0.?.35:1.))+vec3(1.,.86,.66)*uNt*uNt*(.1+.14*id)*(m>6.5?1.:.8);em+=g*w;}
+ else if(m<4.5){em+=a*(uNt*uNt*7.+.05)*step(.0,1.);a*=.8;}
+ else if(m<5.5){a*=.7+.4*n1;a*=.75+.35*pul(q.y/.12,.6,px/.12);}
+ else if(m<6.5){a*=.82+.3*n1;a*=1.-.16*max(bx(fract(q.x/2.)*2.-1.,.02,px),bx(fract(q.y/9.)*9.-4.5,.03,px));gl=.05;}
+ else if(m<8.5){vec2 g=(q/h)*.5+.5,c=floor(g*vec2(9.,6.));float t=step(.34,h1(c+floor(vP.xz)));vec3 k=h1(floor(vP.xz*2.)+c.yy)<.6?vec3(.1,.75,.4):vec3(.9,.6,.15);em+=(vec3(.012,.03,.045)+k*.12*t*step(.2,fract(g.y*6.))*step(.12,fract(g.x*9.)))*(.25+uNt*1.1);a=vec3(.02);}
+ else if(m<9.5){a*=.72+.4*pul(q.y/.28,.6,px/.28);a*=.9+.18*n1;}
+ else if(m<10.5){a=mix(vec3(.55,.4,.03),vec3(.03),pul((q.x+q.y)/1.2,.5,px*1.5/1.2));}
+ else{em+=a*(uNt*uNt*.75+.0);a*=.95+.08*n1;gl=.05;}
+ float bk=burnt(vP);a*=1.-.94*bk;if(uWet>0.)a*=1.-.35*uWet*max(n.y,0.);float sv=sunVis(vP,n);vec3 c=litv(a,vP,n,mix(1.,ao,.7),sv);
+ if(w<.5&&m!=2.){vec3 R=reflect(V,n);float F=gl*(.3+3.*pow(1.-max(dot(-V,n),0.),5.));c=mix(c,skyL(vec3(R.x,max(R.y,.01),R.z)),clamp(F,0.,.5));c+=uSunC*sv*gl*1.6*pow(max(dot(R,uSun),0.),60.);}
+ c=mix(c,vec3(0.),w)+em*(1.-.95*bk);
+ /* the floodlights of the aprons fall on everything that stands there */
+ if(uNt>.2&&m!=4.){vec2 o=vP.xz-uAo.xy,z=vec2(dot(o,uAo.zw),dot(o,vec2(-uAo.w,uAo.z)));float r=smoothstep(620.,480.,abs(z.y))*smoothstep(120.,300.,z.x)*smoothstep(2600.,2300.,z.x);r=max(r,smoothstep(120.,60.,abs(z.y+1110.))*smoothstep(200.,300.,z.x)*smoothstep(2250.,2100.,z.x)*.8);c+=a*vec3(1.,.9,.74)*uNt*uNt*r*(.18+.3*max(n.y,0.)+.2*side)*exp(-max(vP.y-22.,0.)/9.)*(1.-w);}
+ gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`;
+    return G.mat(vs, fs, { u: { uPix: City.pix, uAo: { value: V4(OX, OZ, ux, uz) } } });
+  };
+  let o, MT;
+  const box = (a, b, la, lb, h, c, y = 0, m = 0, r = 0) => {
+      const p = W(a, b);
+      o.box(p[0], GY + y + h / 2, p[1], la, h, lb, ANG + r, c);
+      MT.push(m);
+    },
+    bar = (a0, b0, y0, a1, b1, y1, t, c, m = 0, t2) => {
+      const p = W(a0, b0),
+        q = W(a1, b1);
+      o.beam(V3(p[0], GY + y0, p[1]), V3(q[0], GY + y1, q[1]), t, c, t2);
+      MT.push(m);
+    },
+    /* only its height counts, for shade and reflections; its parts are hit one by one */
+    soft = (a, b, la, lb, h, y = 0, r = 0) => {
+      const p = W(a, b);
+      City.soft(p[0], p[1], la, lb, h, ANG + r, GY + y);
+    };
+  const WHT = '#dfe3e3',
+    CON = '#a8a39a',
+    STL = '#8d9599',
+    DRK = '#2a2f33';
+  /* ---------- a boarding bridge: from the wall w metres ahead of the nose wheel to the door; k 0 the front door, 1 the second */
+  const bridge = (s, w, k) => {
+    const fa = s.da,
+      fb = s.db,
+      la = s.db,
+      lb = -s.da,
+      P = (x, y) => [s.a + fa * x + la * y, s.b + fb * x + lb * y],
+      an = Math.atan2(fb, fa),
+      yr = s.w ? 22 + k * 7 : 13.5,
+      f0 = 5.1,
+      f1 = s.w ? 5 : 3.5,
+      R = P(w - 3.4, yr),
+      dx = s.w ? -12.2 * k - 0.4 : 0,
+      E = s.used || s.mine ? P(dx, s.w ? 5.6 : 4.4) : P(3.6, s.w ? 13 + k * 4 : 8.5),
+      l = Math.hypot(E[0] - R[0], E[1] - R[1]),
+      ua = (E[0] - R[0]) / l,
+      ub = (E[1] - R[1]) / l,
+      at = (t) => [R[0] + ua * t, R[1] + ub * t],
+      yy = (t) => mix(f0, f1, t / l),
+      T1 = Math.atan2(ub, ua);
+    const X = P(w - 0.6, yr);
+    box(X[0], X[1], 5.4, 3, 3.1, '#d5dadb', f0 - 0.2, 7, an);
+    for (const r of [0, 0.785]) box(R[0], R[1], 3.7, 3.7, 3.5, '#c4cacc', f0 - 0.35, r ? 0 : 1, T1 + r);
+    box(R[0], R[1], 1.1, 1.1, f0 - 0.3, STL, 0, 0, T1);
+    const m = l * 0.56,
+      c = (t0, t1, wd, ht, q, y) => {
+        const A = at(t0),
+          B = at(t1);
+        bar(A[0], A[1], yy(t0) + y, B[0], B[1], yy(t1) + y, wd, q, 7, ht);
+      };
+    c(1.6, m + 1, 2.7, 2.75, '#dde2e3', 1.45);
+    c(m, l - 1.2, 3.1, 3.1, '#d3d9da', 1.5);
+    /* cab with its bellows */
+    const Ca = at(l - 0.4),
+      Cb = E;
+    box(Ca[0], Ca[1], 3.9, 3.9, 3.5, '#c9cfd1', f1 - 0.2, 0, an);
+    const by = P(dx, s.w ? 3.5 : 2.5);
+    if (s.used || s.mine) box((Cb[0] + by[0]) / 2 - la * 0.2, (Cb[1] + by[1]) / 2 - lb * 0.2, 3.5, 2, 3, DRK, f1, 5, an);
+    /* the lift under the outer tunnel: two posts, an axle, twin wheels */
+    const g = at(l - 5.4);
+    for (const v of [-1, 1]) {
+      box(g[0] - ub * v * 1.75, g[1] + ua * v * 1.75, 0.34, 0.34, yy(l - 5.4) + 0.4, '#c9a227', 0.5, 0, T1);
+      box(g[0] - ub * v * 1.1, g[1] + ua * v * 1.1, 1.1, 0.5, 1.1, '#17191b', 0, 5, T1);
+    }
+    box(g[0], g[1], 0.6, 3.9, 0.5, STL, 0.7, 0, T1);
+    /* stairs down to the apron, and the air unit slung below */
+    const t = at(l - 2.6),
+      b = at(l - 9);
+    bar(t[0] - ub * 2.3, t[1] + ua * 2.3, yy(l - 2.6), b[0] - ub * 2.3, b[1] + ua * 2.3, 0.2, 1, STL, 5, 0.22);
+    const u = at(m * 0.6);
+    box(u[0], u[1], 2.6, 1.7, 1.2, '#b9c0c3', yy(m * 0.6) - 1.4, 5, T1);
+  };
+  const MASTS = (Ax.MASTS = []);
+  const steel = (LT) => {
+    o = new City.Solid();
+    MT = [];
+    const R = RNG(909),
+      grp = (k) => o.grp(k),
+      lt = (a, b, y, c, i, z, k = 0, ph = 0) => {
+        const p = W(a, b);
+        LT(p[0], GY + y, p[1], c, i, z, k, ph);
+      };
+    /* ---- boarding bridges ---- */
+    for (const s of STD) {
+      if (s.pier === 'K') continue;
+      grp('j' + s.n);
+      const w = s.pier === 'B' || s.pier === 'M' ? 14 : s.head ? 12 : 12;
+      bridge(s, w, 0);
+      if (s.w) {
+        grp('J' + s.n);
+        bridge(s, w, 1);
+      }
+      /* the stand's number on the wall, and its guidance display */
+      box(s.a + s.da * (w - 0.5), s.b + s.db * (w - 0.5), 0.3, 1.5, 1.9, DRK, 6.4, 8, Math.atan2(s.db, s.da));
+    }
+    /* ---- roofs of the international terminal: long waves of white sheet, higher towards the road ---- */
+    for (let k = 0; k < 7; k++) {
+      const b = (k - 3) * 34.5,
+        n = 14,
+        H = [30, 34, 38, 41, 38, 34, 30][k];
+      grp('w' + k);
+      let q = null;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n,
+          a = mix(1452, 1604, t),
+          y = 23.5 + (H - 23.5) * Math.pow(Math.sin(Math.min(1, (1 - t) * 1.18 + 0.02) * Math.PI * 0.86), 1.25);
+        if (q) {
+          bar(q[0], b, q[1], a, b, y, 33, i % 2 ? '#e9ecec' : '#e2e6e7', 6, 0.7);
+          if (i % 3 === 1) for (const v of [-15.6, 15.6]) bar(q[0], b + v, q[1] - 0.9, a, b + v, y - 0.9, 0.7, '#c4cacc', 0, 1.3);
+        }
+        q = [a, y];
+      }
+      for (const a of [1468, 1500, 1532, 1564, 1592]) for (const v of [-15.6, 15.6]) if (a < 1476 || a > 1590) box(a, b + v, 0.9, 0.9, a < 1476 ? 25 : 25, '#cfd4d5', 0, 0);
+    }
+    /* the concourse behind it: ribs and a rounded skin */
+    for (let k = 0; k < 24; k++) {
+      const b = -430 + 860 * ((k + 0.5) / 24),
+        n = 8;
+      grp('v' + k);
+      let q = null;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n,
+          a = mix(BI[0] - 6, BI[1] + 7, t),
+          y = 18.4 + 6.4 * Math.pow(Math.sin(Math.PI * (0.06 + 0.86 * t)), 0.8);
+        if (q) bar(q[0], b, q[1], a, b, y, 35.2, k % 4 === 1 ? '#c9d2d6' : '#e6e9ea', 6, 0.55);
+        q = [a, y];
+      }
+      for (const v of [BI[0] - 2, BI[1] + 2]) box(v, b, 0.7, 0.7, 19.5, '#cfd4d5', 0, 0);
+    }
+    /* ---- car parks inside the horseshoe: open decks, parapets, ramps' towers ---- */
+    const PARK = (Ax.PARK = [
+      [456, 612],
+      [636, 792],
+      [1112, 1252],
+      [1276, 1412],
+    ]);
+    PARK.forEach(([a0, a1], i) => {
+      for (const s of [-1, 1]) {
+        const la = a1 - a0,
+          n = 4,
+          c = ['#b9b2a3', '#aeb0ad', '#c2b8a6', '#a9aaa6'][(i + (s > 0 ? 1 : 0)) % 4],
+          cb = s * 76,
+          lb = 100;
+        grp('p' + i + s);
+        for (let l = 1; l <= 5; l++) {
+          const y = l * 3.3;
+          for (let u = 0; u < n; u++) for (const v of [-0.25, 0.25]) box(a0 + (la * (u + 0.5)) / n, cb + v * lb, la / n, lb / 2, 0.45, c, y - 0.45, 2);
+          for (const v of [-1, 1]) {
+            for (let u = 0; u < n; u++) box(a0 + (la * (u + 0.5)) / n, cb + (v * lb) / 2, la / n, 0.3, 1.45, c, y - 0.45, 2);
+            for (let u = 0; u < 3; u++) box(v < 0 ? a0 : a1, cb + (u - 1) * (lb / 3), 0.3, lb / 3, 1.45, c, y - 0.45, 2);
+          }
+        }
+        for (let u = 0; u <= 12; u++) for (const v of [-0.49, -0.17, 0.17, 0.49]) box(a0 + 0.6 + ((la - 1.2) * u) / 12, cb + v * lb, 0.8, 0.8, 16.4, c, 0, 2);
+        for (const [u, v] of [
+          [0.02, -0.52],
+          [0.98, 0.52],
+        ]) {
+          box(a0 + la * u, cb + v * lb, 7, 6, 21, '#d8d4c9', 0, 2);
+          box(a0 + la * u, cb + v * lb + Math.sign(v) * 3.05, 4, 0.2, 18, '#7f98a4', 1.5, 3);
+        }
+        for (let u = 0; u < 5; u++) {
+          const a = a0 + la * (0.1 + 0.2 * u);
+          box(a, cb, 0.3, 0.3, 7, STL, 16.5);
+          box(a, cb, 0.5, 2.4, 0.2, '#fff0d8', 23.4, 4);
+          lt(a, cb, 23.3, '#ffe6c0', 9, 1.2);
+        }
+        soft(a0 + la / 2, cb, la, lb, 17.6);
+      }
+    });
+    /* ---- the upper road's columns, canopies and fins stand in deck() ---- */
+    /* ---- the restaurant on crossed arches ---- */
+    {
+      const ca = 912,
+        cb = 0,
+        n = 22;
+      grp('arch');
+      for (let k = 0; k < 3; k++) {
+        const t = (k * Math.PI) / 3 + 0.26,
+          S = 50,
+          H = 41 - k * 1.7;
+        let q = null;
+        for (let i = 0; i <= n; i++) {
+          const x = (i / n) * 2 - 1,
+            y = H * (1 - Math.pow(Math.abs(x), 2.35)),
+            r = S * x,
+            P = [ca + Math.cos(t) * r, cb + Math.sin(t) * r, y];
+          if (q) bar(q[0], q[1], q[2], P[0], P[1], P[2], mix(2.1, 3.4, Math.abs(x)), '#eef0ee', 0, mix(1.7, 2.6, Math.abs(x)));
+          q = P;
+        }
+      }
+      box(ca, cb, 7, 7, 17, '#e2e2dc', 0, 2);
+      box(ca, cb, 7, 7, 17, '#e2e2dc', 0, 2, P2 / 2);
+      const ring = (r, y, h, c, m, w, k = 24) => {
+        for (let i = 0; i < k; i++) {
+          const t = (i * TAU) / k,
+            l = 2 * r * Math.tan(Math.PI / k) * 1.02;
+          box(ca + Math.cos(t) * (r - w / 2), cb + Math.sin(t) * (r - w / 2), w, l, h, c, y, m, t);
+        }
+      };
+      ring(8, 13.5, 1.2, '#d6d8d4', 0, 6);
+      ring(14, 14.7, 1.2, '#dfe1dd', 0, 9);
+      ring(18.5, 15.9, 0.9, '#eceeea', 0, 14);
+      ring(18, 16.8, 3.6, '#9fb7c2', 3, 0.3);
+      ring(19.2, 20.4, 1.1, '#eceeea', 0, 14);
+      ring(12, 21.5, 1.2, '#dfe1dd', 6, 12);
+      /* a pierced screen wall round the garden */
+      for (let i = 0; i < 48; i++) {
+        const t = (i * TAU) / 48;
+        if (i % 12 < 2) continue;
+        box(ca + Math.cos(t) * 40, cb + Math.sin(t) * 40, 0.5, 4.6, 3.4, '#ddd8cc', 0, 7, t);
+      }
+      soft(ca, cb, 38, 38, 22.5, 0);
+      for (let i = 0; i < 6; i++) {
+        const t = (i * Math.PI) / 3 + 0.26;
+        lt(ca + Math.cos(t) * 44, cb + Math.sin(t) * 44, 1, ['#7a5cff', '#3f8cff', '#ff5cc8'][i % 3], 26, 1.6);
+      }
+      lt(ca, cb, 42.5, '#ff2a14', 4, 1.7, 1);
+    }
+    /* ---- the control tower: a slim shaft between four white blades that open like a flower under the cab ---- */
+    {
+      const ta = 1048,
+        tb = 0,
+        /* half width of the blades at height t 0..1 */ bl = (t) => mix(9.5, 5.6, Math.sin(Math.min(1, t * 1.25) * P2)) + 6.6 * Math.pow(Math.max(0, (t - 0.72) / 0.28), 2);
+      grp('tower');
+      for (let i = 0; i < 9; i++)
+        for (const r of [0, P2 / 2]) box(ta, tb, 8.4 - r * 0.3, 8.4 - r * 0.3, 8.35, i % 2 ? '#cfccc2' : '#d6d3c9', i * 8.35, 2, r);
+      for (let k = 0; k < 4; k++) {
+        const t = k * P2 + P2 / 2,
+          c = Math.cos(t),
+          s = Math.sin(t);
+        let q = null;
+        for (let i = 0; i <= 14; i++) {
+          const v = i / 14,
+            r = bl(v),
+            P = [ta + c * r, tb + s * r, v * 77];
+          if (q) bar(q[0], q[1], q[2], P[0], P[1], P[2], 0.9, '#eff1f0', 0, 3.2);
+          q = P;
+          if (i % 2 === 0 && i && i < 13) bar(ta + c * 3.8, tb + s * 3.8, v * 77, P[0], P[1], v * 77, 0.5, '#d9dcdb', 0, 0.8);
+        }
+        /* glass strips of the lifts between the blades */
+        const u = k * P2;
+        for (let i = 0; i < 6; i++) box(ta + Math.cos(u) * 4.3, tb + Math.sin(u) * 4.3, 0.4, 3.4, 12, '#6f8a98', 1 + i * 12.2, 3, u);
+      }
+      const ring = (r, y, h, c, m, w, tilt = 0) => {
+        for (let i = 0; i < 12; i++) {
+          const t = (i * TAU) / 12,
+            l = 2 * (r + Math.max(0, tilt)) * Math.tan(Math.PI / 12) * 1.01,
+            cs = Math.cos(t),
+            sn = Math.sin(t);
+          if (tilt) bar(ta + cs * r, tb + sn * r, y, ta + cs * (r + tilt), tb + sn * (r + tilt), y + h, l, c, m, w);
+          else box(ta + cs * (r - w / 2), tb + sn * (r - w / 2), w, l, h, c, y, m, t);
+        }
+      };
+      /* rooms under the cab, the gallery, the cab itself: floor at 82 m */
+      ring(7.4, 72.5, 0.7, '#e6e8e6', 0, 6);
+      ring(7.2, 73.2, 3.4, '#7f98a4', 3, 0.3);
+      ring(8.8, 76.6, 0.8, '#e6e8e6', 0, 8);
+      ring(8.4, 77.4, 3.5, '#7f98a4', 3, 0.3);
+      ring(11.4, 80.9, 0.6, '#eceeec', 0, 11);
+      for (let i = 0; i < 24; i++) {
+        const t = (i * TAU) / 24;
+        box(ta + Math.cos(t) * 11.1, tb + Math.sin(t) * 11.1, 0.08, 0.08, 1.1, '#d8dcdc', 81.5);
+        bar(ta + Math.cos(t) * 11.1, tb + Math.sin(t) * 11.1, 82.6, ta + Math.cos(t + TAU / 24) * 11.1, tb + Math.sin(t + TAU / 24) * 11.1, 82.6, 0.09, '#d8dcdc');
+      }
+      ring(8.1, 81.5, 1.25, '#dfe2e1', 0, 0.35);
+      /* the frames between the leaning panes, the roof, what stands on it */
+      for (let i = 0; i < 12; i++) {
+        const t = ((i + 0.5) * TAU) / 12,
+          c = Math.cos(t),
+          s = Math.sin(t);
+        bar(ta + c * 8.3, tb + s * 8.3, 82.7, ta + c * 9.5, tb + s * 9.5, 86.6, 0.16, '#30373b', 0, 0.22);
+      }
+      ring(10.4, 86.6, 0.5, '#eceeec', 0, 10.4);
+      ring(9.6, 87.1, 0.7, '#dfe2e1', 0, 9.6);
+      ring(5, 87.8, 1.6, '#cfd3d2', 1, 5);
+      box(ta, tb, 0.35, 0.35, 11, '#d8dcdc', 89.4);
+      box(ta + 3, tb - 2, 0.15, 0.15, 6, '#d8dcdc', 87.8);
+      box(ta - 3, tb + 2.4, 0.15, 0.15, 5, '#d8dcdc', 87.8);
+      for (let i = 0; i < 3; i++) box(ta, tb, 2.8 - i * 0.7, 2.8 - i * 0.7, 0.9, '#f2f4f3', 89.4 + i * 0.85, 0, i * 0.5);
+      /* desks with screens all round, chairs, a stair head in the middle */
+      for (let i = 0; i < 12; i++) {
+        if (i % 6 === 5) continue;
+        const t = (i * TAU) / 12,
+          c = Math.cos(t),
+          s = Math.sin(t);
+        box(ta + c * 7, tb + s * 7, 1.1, 3.2, 0.82, '#4a5157', 81.5, 0, t);
+        for (const v of [-0.85, 0.05, 0.95]) bar(ta + c * 7.25 - s * v, tb + s * 7.25 + c * v, 82.34, ta + c * 7.42 - s * v, tb + s * 7.42 + c * v, 82.86, 0.8, '#0c1013', 8, 0.05);
+        if (i % 2 === 0) {
+          box(ta + c * 5.7, tb + s * 5.7, 0.55, 0.55, 0.12, '#1c2023', 82, 0, t);
+          bar(ta + c * 5.45, tb + s * 5.45, 82.1, ta + c * 5.36, tb + s * 5.36, 82.75, 0.5, '#1c2023', 0, 0.08);
+          box(ta + c * 5.7, tb + s * 5.7, 0.09, 0.09, 0.5, '#6b7276', 81.5);
+        }
+      }
+      box(ta, tb, 2.6, 2.6, 1.15, '#8f979a', 81.5, 0);
+      box(ta, tb, 13.5, 13.5, 0.06, '#3a4046', 81.5, 5);
+      soft(ta, tb, 17, 17, 87, 0);
+      soft(ta, tb, 24, 24, 88, 70);
+      const [x, z] = W(ta + 3.6, tb + 3.2);
+      Ax.tower = { x, y: GY + 83.35, z, a: ta, b: tb };
+      lt(ta, tb, 101, '#ff2a14', 6, 2, 1);
+      for (let i = 0; i < 4; i++) lt(ta + Math.cos(i * P2) * 10.6, tb + Math.sin(i * P2) * 10.6, 80.6, '#fff0d8', 7, 1);
+    }
+    /* ---- letters ten metres high beside the avenue ---- */
+    {
+      const la = 150,
+        H = 10,
+        T = 2,
+        D = 2.4,
+        c = '#f4f5f3';
+      const bL = (b) => {
+          box(la, b - 2.4, D, T, H, c, 1, 11);
+          box(la, b + 0.6, D, 6, T, c, 1, 11);
+        },
+        bA = (b) => {
+          for (const s of [-1, 1]) bar(la, b + s * 3.6, 1, la, b + s * 0.7, 1 + H, D, c, 11, T * 0.95);
+          box(la, b, D, 4, 1.5, c, 4, 11);
+        },
+        bX = (b) => {
+          for (const s of [-1, 1]) bar(la, b - s * 3.4, 1, la, b + s * 3.4, 1 + H, D, c, 11, T);
+        };
+      grp('word');
+      box(la, 46, 5, 34, 1, '#b7b2a6', 0, 2);
+      [bL, bA, bX].forEach((f, i) => f(36 + i * 10));
+      for (let i = 0; i < 6; i++) lt(la - 5, 33 + i * 5, 0.6, '#fff4e0', 10, 0.8);
+    }
+    Ax.more?.({ box, bar, soft, grp, lt, R, LT });
+    grp(null);
+    /* one draw for all of it */
+    const m = o.build('#000', 0, 0),
+      geo = m.geometry;
+    geo.setAttribute('aM', new THREE.InstancedBufferAttribute(Float32Array.from(MT), 1));
+    m.material.dispose?.();
+    MATS.splice(MATS.indexOf(m.material), 1);
+    m.material = smat();
+    Ax.sm = m;
+    St.reg(m, (g) => ({ kind: g[0] === 'h' ? 'shed' : g[0] === 'c' ? 'box' : 'steel' }));
+    Ax.stat.boxes = MT.length;
+  };
+  /* panes of the cab: clear, with a little sky in them */
+  const panes = () => {
+    const P = [],
+      N = [],
+      I = [],
+      r0 = 8.25,
+      r1 = 9.45,
+      { a, b } = Ax.tower;
+    for (let i = 0; i < 12; i++) {
+      const o2 = P.length / 3,
+        t0 = ((i - 0.5) * TAU) / 12,
+        t1 = ((i + 0.5) * TAU) / 12,
+        tm = (i * TAU) / 12;
+      for (const [t, r, y] of [
+        [t0, r0, 82.75],
+        [t1, r0, 82.75],
+        [t1, r1, 86.6],
+        [t0, r1, 86.6],
+      ]) {
+        const p = W(a + (Math.cos(t) * r) / Math.cos(Math.PI / 12), b + (Math.sin(t) * r) / Math.cos(Math.PI / 12));
+        P.push(p[0], GY + y, p[1]);
+        const n = [ux * Math.cos(tm) + rx * Math.sin(tm), uz * Math.cos(tm) + rz * Math.sin(tm)];
+        N.push(n[0] * 0.955, -0.296, n[1] * 0.955);
+      }
+      I.push(o2, o2 + 1, o2 + 2, o2, o2 + 2, o2 + 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setIndex(I);
+    const V = City.shaders.VCOM,
+      m = new THREE.Mesh(
+        g,
+        G.mat(
+          V + 'void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',
+          V +
+            'void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 R=reflect(V,n);float F=.05+.95*pow(1.-max(dot(-V,n),0.),5.);vec3 c=skyL(vec3(R.x,max(R.y,.01),R.z))*F+uSunC*pow(max(dot(R,uSun),0.),400.)*4.;gl_FragColor=vec4(aerial(c,uCam,vP)*1.,.16+.6*F);}',
+          { tr: !0, dw: !1, side: THREE.DoubleSide },
+        ),
+      );
+    m.renderOrder = 6;
+    m.frustumCulled = !1;
+    City.group.add(m);
+    Ax.pane = m;
+  };
   /* ================= everything, once the city stands: LT adds a point of light ================= */
-  Ax.before = () => {};
   Pl.stands = [];
   Ax.build = (LT) => {
     const t = [performance.now()],
@@ -975,9 +1556,13 @@ void main(){vec3 n=normalize(vN);float px=max(length(fwidth(vU))*.7,1e-3);gL=log
         (Ax.ms ??= {})[k] = Math.round(t.at(-1) - t.at(-2));
       };
     numbers();
+    take();
     shore();
     tick('shore');
     field();
     tick('field');
+    steel(LT);
+    tick('steel');
+    panes();
   };
 }
