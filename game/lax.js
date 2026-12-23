@@ -438,9 +438,10 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
   disc(912, 0, 24, 2);
   disc(1048, 0, 30, 3);
   disc(1048, 0, 19, 2);
-  disc(262, 0, 82, 3);
-  disc(262, 0, 34, 2);
-  disc(262, 0, 30, 3);
+  disc(262, 0, 84, 3);
+  disc(262, 0, 63, 0);
+  disc(262, 0, 33, 2);
+  disc(262, 0, 31, 3);
   rd(ROAD.in, [90, 90, 90, 90, 90, 90, 60], 10, [1, 2, 2]);
   rd(ROAD.cargo, [80, 80, 60, 60], 4.5, [0]);
   /* lots along the avenue: hire cars, long stays */
@@ -500,7 +501,7 @@ const Ax = { stand: [], hold: {}, exits: [], taxi: {}, names: {}, word: 'LAX' };
     const put = (a, b, y, h, da, db, r = 96, k = 1) => {
       FLOOD.push([a, b, y, h, da, db]);
       const l = Math.hypot(da, db) || 1;
-      seg('lp', a + (da / l) * 26, b + (db / l) * 26, a + (da / l) * 26 + 1, b + (db / l) * 26, r, [0.52 * k, 0.475 * k, 0.4 * k]);
+      seg('lp', a + (da / l) * 26, b + (db / l) * 26, a + (da / l) * 26 + 1, b + (db / l) * 26, r, [0.42 * k, 0.385 * k, 0.325 * k]);
     };
     for (const [, s, a] of PIER) {
       for (const f of [-1, 1]) {
@@ -1115,7 +1116,7 @@ void main(){vec3 n=normalize(vN);float px=max(length(fwidth(vU))*.7,1e-3);gL=log
  vec4 p=instanceMatrix*vec4(q,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`,
         V +
           `varying vec3 vC;varying float vH;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 a=vC;if(vH<.96)a*=.75+.45*vn(vec2(vP.y*2.6,vP.x+vP.z));a*=1.-.9*burnt(vP);float sv=sunVis(vP,vec3(0.));
- vec3 c=litv(a,vP,n,mix(1.,.55,smoothstep(.95,.8,vH)*smoothstep(.0,.1,vH)*0.),sv);c+=a*uSunC*sv*max(dot(-n,uSun),0.)*.16*step(.96,vH);c+=a*vec3(1.,.8,.5)*uNt*uNt*(.1+.7*exp(-max(vP.y-4.,0.)/7.));gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
+ vec3 c=litv(a,vP,n,mix(1.,.55,smoothstep(.95,.8,vH)*smoothstep(.0,.1,vH)*0.),sv);c+=a*uSunC*sv*max(dot(-n,uSun),0.)*.16*step(.96,vH);c+=a*vec3(1.,.8,.5)*uNt*uNt*(.06+.4*exp(-max(vP.y-4.,0.)/7.));gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
         { side: THREE.DoubleSide, vc: !0 },
       ),
       n,
@@ -1140,10 +1141,12 @@ void main(){vec3 n=normalize(vN);float px=max(length(fwidth(vU))*.7,1e-3);gL=log
   /* glass columns lit from within: a ring where the avenue meets the horseshoe, a row climbing towards it */
   const pylons = (LT) => {
     const L = [];
-    for (let i = 0; i < 15; i++) {
-      const t = ((i + 0.5) * TAU) / 15;
-      if (Math.abs(Math.sin(t)) < 0.42 && Math.cos(t) < 0) continue;
-      L.push([262 + Math.cos(t) * 47, Math.sin(t) * 74, 30, i / 15]);
+    for (let i = 0; i < 24; i++) {
+      const t = ((i + 0.5) * TAU) / 24,
+        d = Math.abs(((t / DEG + 180) % 360) - 180);
+      /* gaps where the avenue comes in and the two arms leave */
+      if (d > 150 || (d > 22 && d < 62)) continue;
+      L.push([262 + Math.cos(t) * 73, Math.sin(t) * 73, 30, i / 24]);
     }
     for (let i = 0; i < 11; i++) L.push([-1060 + i * 116 + (Math.abs(-1060 + i * 116 + 420) < 30 ? 40 : 0), 1.6, 8 + i * 1.9, i / 11]);
     const g = new THREE.CylinderGeometry(1, 1, 1, 20, 1, !1);
@@ -1565,7 +1568,7 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);float px=max(length(fwidth
   };
   /* ================= everything of steel, sheet and concrete: boxes with a surface each. They break with struct.js ================= */
   /* surfaces: 0 paint, 1 ribbed sheet, 2 concrete, 3 glass with frames, 4 lamp, 5 rubber and grille, 6 roof skin, 7 wall with a row of windows,
-     8 screen, 9 roller door, 10 black and yellow, 11 lit letter */
+     8 screen, 9 roller door, 10 black and yellow, 11 lit letter, 12 car park */
   const smat = (model) => {
     const vs = model
       ? City.shaders.VCOM +
@@ -1603,7 +1606,8 @@ void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/
  else if(m<8.5){vec2 g=(q/h)*.5+.5,c=floor(g*vec2(9.,6.));float t=step(.34,h1(c+floor(vP.xz)));vec3 k=h1(floor(vP.xz*2.)+c.yy)<.6?vec3(.1,.75,.4):vec3(.9,.6,.15);em+=(vec3(.012,.03,.045)+k*.12*t*step(.2,fract(g.y*6.))*step(.12,fract(g.x*9.)))*(.25+uNt*1.1);a=vec3(.02);}
  else if(m<9.5){a*=.72+.4*pul(q.y/.28,.6,px/.28);a*=.9+.18*n1;}
  else if(m<10.5){a=mix(vec3(.55,.4,.03),vec3(.03),pul((q.x+q.y)/1.2,.5,px*1.5/1.2));}
- else{em+=a*(uNt*uNt*.75+.0);a*=.95+.08*n1;gl=.05;}
+ else if(m<11.5){em+=a*(uNt*uNt*.75+.0);a*=.95+.08*n1;gl=.05;}
+ else{/* deck of a car park: bays, arrows' lanes, tyre marks */a*=.66+.4*n1;if(n.y>.5){float v=q.y+h.y,f=min(v,2.*h.y-v);float r=v<5.6?v:abs(v-22.2)<5.6?abs(v-22.2):abs(v-46.)<4.6?abs(v-46.):9.;a=mix(a,vec3(.62),bx(fract(q.x/2.75)*2.75-1.37,.05,px)*step(r,5.6)*.8);a*=1.-.25*step(5.6,r)*smoothstep(.4,.8,FB(vP.xz*vec2(1.),.2));a*=1.-.25*smoothstep(.6,.85,FB(vP.xz+7.,.7));}}
  float bk=burnt(vP);a*=1.-.94*bk;if(uWet>0.)a*=1.-.35*uWet*max(n.y,0.);float sv=sunVis(vP,n);vec3 c=litv(a,vP,n,mix(1.,ao,.7),sv);
  if(w<.5&&m!=2.){vec3 R=reflect(V,n);float F=gl*(.3+3.*pow(1.-max(dot(-V,n),0.),5.));c=mix(c,skyL(vec3(R.x,max(R.y,.01),R.z)),clamp(F,0.,.5));c+=uSunC*sv*gl*1.6*pow(max(dot(R,uSun),0.),60.);}
  c=mix(c,vec3(0.),w)+em*(1.-.95*bk);
@@ -1695,7 +1699,9 @@ void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/
       y = [],
       q = w.ab,
       L = w.L,
-      up = (v) => GY + 0.25 + 6.05 * ss(6, 176, v) * ss(L - 6, L - 176, v);
+      /* an even slope, eased at the top */
+      ease = (t) => (t < 0 ? 0 : t < 0.75 ? t / 0.875 : t < 1 ? 1 - ((1 - t) * (1 - t)) / 0.4375 : 1),
+      up = (v) => GY + 0.1 + 6.2 * ease(Math.min(v, L - v) / 165);
     for (let i = 0; i < q.length; i++) {
       const n = i ? Math.max(1, Math.ceil((q[i][2] - q[i - 1][2]) / 12)) : 1;
       for (let k = i ? 1 : 0; k <= (i ? n : 0); k++) {
@@ -1719,12 +1725,12 @@ void main(){vec3 n=normalize(vN),a=vC,V=vP-uCam,em=vec3(0.);float D=length(V);V/
             Surfaces.glsl +
             City.shaders.GCAR +
             `varying vec4 vRd;varying float vS2;
-void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=vRd.x,W=vRd.y,px=max(length(fwidth(vP.xz))*.7,1e-3);gL=log2(px);if(!gl_FrontFacing)n=-n;
+void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=vRd.x,W=vRd.y,px=max(length(fwidth(vP.xz))*.7,1e-3);gL=log2(px);
  /* driven one way round, the halls always on the right: v from the inner parapet, five lanes, then the pavement */
- if(n.y>.6){a=vec3(.092,.093,.096)*(.8+.4*FB(vP.xz,.3));float v=W+t,mk=0.;for(int k=uZ;k<5;k++)mk=max(mk,bx(v-1.-3.6*float(k),.075,px)*(k==0?1.:bx(fract(s/12.)*12.-2.,2.,px)));a=mix(a,vec3(.6),mk*.8);
+ if(n.y>.6){a=vec3(.07,.071,.074)*(.75+.5*FB(vP.xz,.3));float v=W+t,mk=0.;for(int k=uZ;k<5;k++)mk=max(mk,bx(v-1.-3.6*float(k),.075,px)*(k==0?1.:bx(fract(s/12.)*12.-2.,2.,px)));a=mix(a,vec3(.66),mk*.9);
   float side=clamp((v-19.2)/px+.5,0.,1.);vec3 pv=vec3(.37,.36,.335)*(.82+.32*FB(vP.xz,.7));pv*=1.-.25*max(bx(fract(s/1.5)*1.5-.75,.02,px),bx(fract(v/1.5)*1.5-.75,.02,px));pv=mix(pv,vec3(.52,.4,.04),bx(v-19.55,.3,px)*.8);a=mix(a,pv,side);
   vec2 dir=normalize(vRd.zw);if(px<9.&&v>1.&&v<19.){float li=floor((v-1.)/3.6);lane(s,fract((v-1.)/3.6)*3.6-1.8,li+7.,li>3.5?.8:.34,li>3.5?.0:7.,px,dir,a,em);}
-  em+=a*vec3(1.,.84,.62)*uNt*uNt*(.5+1.4*exp(-pow(fract(s/24.)*24.-12.,2.)/50.)*smoothstep(8.,22.,v));
+  em+=a*vec3(1.,.84,.62)*uNt*uNt*(.16+.5*exp(-pow(fract(s/24.)*24.-12.,2.)/50.)*smoothstep(6.,22.,v));
  }else{a*=.8+.35*FB(vec2(s,vP.y*2.),.4);a*=1.-.3*bx(fract(s/12.)*12.-6.,.03,px);if(n.y<-.6)em+=vec3(1.,.86,.62)*uNt*uNt*(.05+1.4*bx(abs(t)-6.,.14,px)*bx(fract(s/6.)*6.-3.,1.1,px));}
  a*=1.-.94*burnt(vP);if(uWet>0.)a*=1.-.4*uWet*max(n.y,0.);
  gl_FragColor=vec4(aerial(lit(a,vP,n,mix(1.,skyAO(vP,n),.6))+em,uCam,vP),1.);}`,
@@ -1801,19 +1807,25 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
           for (const y of [0, 1]) box(x, b + (s * wd) / 2, dp / n, 0.45, ht / 2, y ? '#d3d8d9' : ['#9aa6ad', '#8fa3ad'][h], (y * ht) / 2, 1);
       }
       for (let j = 0; j < m; j++) {
-        const v = b - wd / 2 + (wd * (j + 0.5)) / m,
-          u = ((j + 0.5) / m) * 2 - 1;
-        for (const y of [0, 1]) box(a0 + dp, v, 0.45, wd / m, y ? roof(u) - ht / 2 : ht / 2, y ? '#d3d8d9' : '#9aa6ad', (y * ht) / 2, 1);
+        const v0 = b - wd / 2 + (wd * j) / m,
+          v1 = v0 + wd / m,
+          v = (v0 + v1) / 2,
+          r0 = roof((j / m) * 2 - 1),
+          r1 = roof(((j + 1) / m) * 2 - 1),
+          lo2 = Math.min(r0, r1);
+        for (const y of [0, 1]) box(a0 + dp, v, 0.45, wd / m, y ? (r0 + r1) / 2 - ht / 2 : ht / 2, y ? '#d3d8d9' : '#9aa6ad', (y * ht) / 2, 1);
         /* doors in leaves of eighteen metres, three of them pushed aside */
         const open = h ? j > 2 && j < 6 : j > 3 && j < 7,
           d = open ? (j < 5 ? (h ? 2 : 3) : h ? 6 : 7) : j;
         box(a0 - 0.8 - (open ? 0.9 + (j % 2) : 0) * 0.9, b - wd / 2 + (wd * (d + 0.5)) / m, 0.5, wd / m, ht - 4, j % 2 ? '#dde1e1' : '#d2d8d9', 0, 9);
-        box(a0, v, 1.4, wd / m, roof(u) - ht + 4.4, '#eceeed', ht - 4, 0);
-        for (let i = 0; i < 8; i++) box(a0 + (dp * (i + 0.5)) / 8, v, dp / 8, wd / m + 0.4, 0.4, j % 3 === 1 && i % 2 ? '#a9c0c9' : '#c5cbcd', roof(u) - 0.2, j % 3 === 1 && i % 2 ? 3 : 6);
-        for (let i = 0; i <= 4; i++) box(a0 + 2 + ((dp - 4) * i) / 4, v, 1, wd / m, 1.6, '#7b8589', roof(u) - 2.4, 0);
+        /* the front above them, cut to the curve */
+        box(a0, v, 1.2, wd / m, lo2 - ht + 4, '#eceeed', ht - 4, 0);
+        bar(a0, v0, r0 - 0.9, a0, v1, r1 - 0.9, 1.2, '#eceeed', 0, 2.4);
+        for (let i = 0; i < 8; i++) bar(a0 + (dp * (i + 0.5)) / 8, v0, r0, a0 + (dp * (i + 0.5)) / 8, v1, r1, dp / 8, j % 3 === 1 && i % 2 ? '#a9c0c9' : '#c5cbcd', j % 3 === 1 && i % 2 ? 3 : 6, 0.4);
+        for (let i = 0; i <= 4; i++) bar(a0 + 2 + ((dp - 4) * i) / 4, v0, r0 - 1.1, a0 + 2 + ((dp - 4) * i) / 4, v1, r1 - 1.1, 0.9, '#7b8589', 0, 1.7);
       }
-      for (let i = 0; i <= 4; i++) for (const s of [-1, 1]) box(a0 + 2 + ((dp - 4) * i) / 4, b + s * (wd / 2 - 1), 1, 1, ht, '#7b8589', 0);
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) box(a0 + 20 + i * 38, b - 55 + j * 36, 2, 2, 0.3, '#fff2dc', ht - 1, 4);
+      for (let i = 0; i <= 4; i++) for (const s of [-1, 1]) box(a0 + 2 + ((dp - 4) * i) / 4, b + s * (wd / 2 - 1), 1, 1, ht - 0.6, '#7b8589', 0);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) box(a0 + 2 + ((dp - 4) * (i + 1)) / 4, b - 55 + j * 36, 2, 2, 0.3, '#fff2dc', roof((-55 + j * 36) / (wd / 2)) - 2.2, 4);
       for (let i = 0; i < 14; i++) box(a0 + 14 + ((i * 37) % 95), b + (i % 2 ? 1 : -1) * (60 + (i % 5) * 3), 3 + (i % 3) * 2, 2.4, 1.6 + (i % 4) * 0.5, ['#c9a227', '#3f6d9a', '#c9cdce', '#9a4636'][i % 4], 0);
       box(a0 - 1.4, b, 0.3, 62, 6, ['#16305c', '#7d1428'][h], ht - 2.8, 0);
       soft(a0 + dp / 2, b, dp, wd, ht + 5);
@@ -2028,7 +2040,8 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
         grp('J' + s.n);
         bridge(s, w, 1);
       }
-      /* the stand's number on the wall, and its guidance display */
+      /* the display that guides the captain in */
+      grp('y' + s.n);
       box(s.a + s.da * (w - 0.5), s.b + s.db * (w - 0.5), 0.3, 1.5, 1.9, DRK, 6.4, 8, Math.atan2(s.db, s.da));
     }
     /* ---- roofs of the international terminal: long waves of white sheet, higher towards the road ---- */
@@ -2037,33 +2050,38 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
         n = 14,
         H = [30, 34, 38, 41, 38, 34, 30][k];
       grp('w' + k);
+      const wave = (t) => 23.5 + (H - 23.5) * Math.pow(Math.sin(Math.min(1, (1 - t) * 1.18 + 0.02) * Math.PI * 0.86), 1.25);
       let q = null;
       for (let i = 0; i <= n; i++) {
         const t = i / n,
           a = mix(1452, 1604, t),
-          y = 23.5 + (H - 23.5) * Math.pow(Math.sin(Math.min(1, (1 - t) * 1.18 + 0.02) * Math.PI * 0.86), 1.25);
+          y = wave(t);
         if (q) {
           bar(q[0], b, q[1], a, b, y, 33, i % 2 ? '#e9ecec' : '#e2e6e7', 6, 0.7);
-          if (i % 3 === 1) for (const v of [-15.6, 15.6]) bar(q[0], b + v, q[1] - 0.9, a, b + v, y - 0.9, 0.7, '#c4cacc', 0, 1.3);
+          for (const v of [-15.6, 15.6]) bar(q[0], b + v, q[1] - 0.9, a, b + v, y - 0.9, 0.7, '#c4cacc', 0, 1.3);
         }
         q = [a, y];
       }
-      for (const a of [1468, 1500, 1532, 1564, 1592]) for (const v of [-15.6, 15.6]) if (a < 1476 || a > 1590) box(a, b + v, 0.9, 0.9, a < 1476 ? 25 : 25, '#cfd4d5', 0, 0);
+      for (const a of [1468, 1592]) for (const v of [-15.6, 15.6]) box(a, b + v, 0.9, 0.9, wave((a - 1452) / 152) - 0.4, '#cfd4d5', 0, 0);
     }
     /* the concourse behind it: ribs and a rounded skin */
     for (let k = 0; k < 24; k++) {
       const b = -430 + 860 * ((k + 0.5) / 24),
         n = 8;
       grp('v' + k);
+      const arch = (t) => 18.4 + 6.4 * Math.pow(Math.sin(Math.PI * (0.06 + 0.86 * t)), 0.8);
       let q = null;
       for (let i = 0; i <= n; i++) {
         const t = i / n,
           a = mix(BI[0] - 6, BI[1] + 7, t),
-          y = 18.4 + 6.4 * Math.pow(Math.sin(Math.PI * (0.06 + 0.86 * t)), 0.8);
-        if (q) bar(q[0], b, q[1], a, b, y, 35.2, k % 4 === 1 ? '#c9d2d6' : '#e6e9ea', 6, 0.55);
+          y = arch(t);
+        if (q) {
+          bar(q[0], b, q[1], a, b, y, 35.2, k % 4 === 1 ? '#c9d2d6' : '#e6e9ea', 6, 0.55);
+          bar(q[0], b, q[1] - 0.6, a, b, y - 0.6, 0.6, '#c4cacc', 0, 0.9);
+        }
         q = [a, y];
       }
-      for (const v of [BI[0] - 2, BI[1] + 2]) box(v, b, 0.7, 0.7, 19.5, '#cfd4d5', 0, 0);
+      for (const v of [BI[0] - 2, BI[1] + 2]) box(v, b, 0.7, 0.7, arch((v - BI[0] + 6) / (BI[1] - BI[0] + 13)) - 0.2, '#cfd4d5', 0, 0);
     }
     /* ---- car parks inside the horseshoe: open decks, parapets, ramps' towers ---- */
     const PARK = (Ax.PARK = [
@@ -2082,7 +2100,7 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
         grp('p' + i + s);
         for (let l = 1; l <= 5; l++) {
           const y = l * 3.3;
-          for (let u = 0; u < n; u++) for (const v of [-0.25, 0.25]) box(a0 + (la * (u + 0.5)) / n, cb + v * lb, la / n, lb / 2, 0.45, c, y - 0.45, 2);
+          for (let u = 0; u < n; u++) for (const v of [-0.25, 0.25]) box(a0 + (la * (u + 0.5)) / n, cb + v * lb, la / n, lb / 2, 0.45, c, y - 0.45, l === 5 ? 12 : 2);
           for (const v of [-1, 1]) {
             for (let u = 0; u < n; u++) box(a0 + (la * (u + 0.5)) / n, cb + (v * lb) / 2, la / n, 0.3, 1.45, c, y - 0.45, 2);
             for (let u = 0; u < 3; u++) box(v < 0 ? a0 : a1, cb + (u - 1) * (lb / 3), 0.3, lb / 3, 1.45, c, y - 0.45, 2);
@@ -2311,7 +2329,7 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
         G.mat(
           V + 'void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',
           V +
-            'void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 R=reflect(V,n);float F=.05+.95*pow(1.-max(dot(-V,n),0.),5.);vec3 c=skyL(vec3(R.x,max(R.y,.01),R.z))*F+uSunC*pow(max(dot(R,uSun),0.),400.)*4.;gl_FragColor=vec4(aerial(c,uCam,vP)*1.,.16+.6*F);}',
+            'void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 R=reflect(V,n);float F=.05+.95*pow(1.-max(dot(-V,n),0.),5.);vec3 c=skyL(vec3(R.x,max(R.y,.01),R.z))*F+uSunC*pow(max(dot(R,uSun),0.),900.)*(dot(vN,uCam-vP)>0.?2.:0.);gl_FragColor=vec4(aerial(c,uCam,vP)*1.,.16+.6*F);}',
           { tr: !0, dw: !1, side: THREE.DoubleSide },
         ),
       );
