@@ -801,7 +801,11 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
       b = 0;
       w = 0;
     }
-    const n = Math.hypot(a, b, w);
+    const n = Math.hypot(a, b, w),
+      /* on something that falls or flies the wind pulls the flame out thin and long */
+      wd = clamp((q - 9) / 38, 0, 1);
+    r *= 1 - 0.5 * wd;
+    f *= 1 - 0.3 * wd;
     Fx.flame(
       x,
       y,
@@ -811,7 +815,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
       0,
       w / n,
       r,
-      l * (1 + Math.min(1.6, Math.max(0, sp - 8) * 0.04)),
+      l * (1 + 1.5 * wd),
       f,
       sd,
       (sp / r) * 0.052,

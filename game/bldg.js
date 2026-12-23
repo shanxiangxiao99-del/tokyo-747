@@ -119,7 +119,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   if(dot(n,V)>0.)n=-n;ao=max(ao,.6);float n1=fb(vH.xz*1.3+vH.y*.7),n2=vn(vec2(vH.x+vH.z,vH.y)*5.);vec3 co=mix(vec3(.3,.29,.27),vec3(.47,.45,.42),n1)*(.8+.35*n2);float px=max(length(dpx)+length(dpy),1e-3);
   if(vCut<3.5){a=co;vec2 rb=vec2(fract((vH.x+vH.z)*3.3)-.5,fract(vH.y*6.6)-.5);a=mix(a,vec3(.2,.09,.045),smoothstep(.16,.1,length(rb))*smoothstep(.12,.03,px)*step(.35,n2)*.9);}
   else if(vCut<4.5){vec2 rc=floor((vH.xz+260.)/vec2(10.5));float rh=h1(rc+floor(vH.y/vJ.w)*3.1);a=rh<.4?vec3(.25,.275,.32):rh<.7?vec3(.4,.32,.24):vec3(.42,.42,.4);a*=.8+.4*vn(vH.xz*4.);vec2 g=abs(fract(vH.xz/.5)-.5);a*=1.-.22*smoothstep(.46,.49,max(g.x,g.y))*smoothstep(.08,.02,px);float e=min(min(vB.x,1.-vB.x),min(vB.z,1.-vB.z));a=mix(co,a,smoothstep(.0,.05,e-.05*n2));}
-  else if(vCut<5.5){a=co*.8;vec2 g=abs(fract(vH.xz/1.2)-.5);a=mix(a,vec3(.5,.5,.48),step(.35,h1(floor(vH.xz/1.2)+floor(vH.y)))*smoothstep(.49,.47,max(g.x,g.y)));a*=.75;}
+  else if(vCut<5.5){ /* underneath: ribbed steel deck with ducts and pipes, tiles only where they still hang */
+   float rk=h1(floor((vH.xz+260.)/10.5)+floor(vH.y/vJ.w)*1.7),rb=fract(vH.x*3.4);a=rk<.55?vec3(.3,.315,.33)*(.55+.6*smoothstep(.1,.3,rb)*smoothstep(.9,.7,rb)):co*.8;a=mix(a,vec3(.24,.13,.08),smoothstep(.55,.75,n1)*.5);
+   float pp=abs(fract(vH.z/2.7+.2)-.5)*2.7;a=mix(a,rk<.3?vec3(.45,.1,.06):rk<.7?vec3(.38,.4,.42):vec3(.12,.2,.3),smoothstep(.09,.05,pp));
+   vec2 g=abs(fract(vH.xz/1.2)-.5);a=mix(a,vec3(.43,.42,.39)*(.75+.35*n2),step(mix(.35,.86,vDs),h1(floor(vH.xz/1.2)+floor(vH.y)))*smoothstep(.49,.47,max(g.x,g.y)));a*=.85;}
 
 #ifdef HOUSE
   if(vCut<3.5){/* a broken edge: board, wool, plaster */a=mix(vec3(.4,.31,.21),vec3(.5,.47,.41),smoothstep(.25,.75,n1))*(.8+.28*n2);}
@@ -128,8 +131,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   else if(vTy<5.5)a=vec3(.46,.32,.19)*(.8+.3*vn(vH.xy*vec2(30.,3.)));
   else a=mix(vec3(.62,.6,.54),vec3(.56,.58,.52),step(.5,h1(floor(vH.xz/3.3))))*(.88+.16*n1);
 #else
-  else{a=mix(vec3(.6,.58,.53),vec3(.5,.52,.53),step(.5,h1(floor(vH.xz/5.)+3.)))*(.86+.2*n1);if(vTy>5.5){float al=vH.x+vH.z,y=mod(vH.y,vJ.w);a=mix(a,vec3(.27,.19,.12),step(abs(fract(al/5.5)-.3),.085)*step(y,2.3));a=mix(a,vec3(.2),step(y,.12));}else a=mix(a,co,smoothstep(.5,.62,n2)*.7);}
+  else{float pk=h1(floor((vH.xz+260.)/5.2)+floor(vH.y/vJ.w)*2.3+3.);a=pk<.3?vec3(.52,.5,.45):pk<.45?vec3(.4,.43,.44):pk<.58?vec3(.44,.37,.27):pk<.7?vec3(.29,.36,.33):pk<.8?vec3(.24,.3,.38):pk<.9?vec3(.36,.2,.14):vec3(.45,.45,.43);a*=.84+.22*n1;
+   if(vDs>.01){ /* torn: board off the studs, block work, wool */float t=fb(vH.xy*.9+vH.z*1.3+pk*9.),al=vH.x+vH.z;vec3 un=pk<.5?mix(vec3(.13,.12,.11),vec3(.4,.42,.44),smoothstep(.36,.42,abs(fract(al/.6)-.5))):mix(vec3(.33,.32,.3),vec3(.2,.19,.18),max(step(.46,abs(fract(vH.y/.2)-.5)),step(.47,abs(fract(al/.4+floor(vH.y/.2)*.5)-.5))));if(pk>.2&&pk<.5)un=mix(un,vec3(.42,.32,.1),step(abs(fract(al/.6)-.5),.34)*.8);a=mix(a,un,smoothstep(.5,.56,t)*vDs);}if(vTy>5.5){float al=vH.x+vH.z,y=mod(vH.y,vJ.w);a=mix(a,vec3(.27,.19,.12),step(abs(fract(al/5.5)-.3),.085)*step(y,2.3));a=mix(a,vec3(.2),step(y,.12));}else a=mix(a,co,smoothstep(.5,.62,n2)*.7);}
 #endif
+  a*=1.-.3*vDs*smoothstep(.3,.7,fb(vH.xz*.6+vH.y*.5));
  }else if(vCut>.5&&vCut<1.5){
   n=normalize(cross(dpx,dpy));if(dot(n,V)>0.)n=-n;ao=mix(ao,1.,.3);
   float fh=vJ.w;vec3 S=vec3(5.2,fh,5.2),p=vH+vec3(260.,0.,260.),c=floor(p/S),q=p-c*S;vec3 d=normalize(vH-vE);
@@ -149,7 +154,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   const INW = `
 #ifdef PIECE
   if(vTy>3.5&&vTy<4.5){if(vJ.x>1.5){float w2=st>3.5&&st<5.5?step(abs(fract(q.x)-.5),.47)*step(abs(fract(q.y)-.52),.41)*inb:w;if(w2>.5)discard;}else if(w>.5&&pg.x>.5)discard;
-   if(vCut>1.5&&vCut<2.5){a=vec3(.56,.55,.51)*(.85+.2*fb(vec2(u,v)));aom=.6;em*=0.;gc=mix(skyL(normalize(vec3(V.x,abs(V.y)+.05,V.z)))*.7,vec3(.04),.25);}}
+   if(vCut>1.5&&vCut<2.5){a=mix(vec3(.4,.39,.36),vec3(.27,.2,.12),smoothstep(.45,.6,fb(vec2(u*.7,v*.7)+sd))*.7)*(.8+.3*fb(vec2(u,v)*3.));aom=.6;em*=0.;gc=mix(skyL(normalize(vec3(V.x,abs(V.y)+.05,V.z)))*.7,vec3(.04),.25);}}
 #endif
 `;
   Bd.init = () => {

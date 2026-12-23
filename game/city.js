@@ -264,7 +264,7 @@ void main(){
  a=mix(a,vec3(.06,.055,.05)*(.6+.9*fb(vP.xz*1.1+vP.y*.8)),soot*.78);
  if(uWet>0.&&n.y>.6){float pu=smoothstep(.5,.62,FB(vP.xz,.09));a*=mix(.62,.4,pu);vec3 R=reflect(V,n);em+=skyL(vec3(R.x,max(R.y,.02),R.z))*(.02+.98*pow(1.-max(dot(-V,n),0.),5.))*mix(.35,.95,pu)*uWet*ao;}
 #ifdef PIECE
- if(vDs>0.){float dn=vn(vP.xz*2.1+vP.y*1.7)*.6+vn(vP.xz*.5+vP.y*.4)*.5;a=mix(a,vec3(.47,.45,.41),(1.-w)*vDs*(.26+.5*smoothstep(.3,.8,dn)));}
+ if(vDs>0.){float dn=vn(vP.xz*2.1+vP.y*1.7)*.6+vn(vP.xz*.5+vP.y*.4)*.5;a=mix(a,vec3(.47,.45,.41),(1.-w)*vDs*(.1+.34*smoothstep(.4,.9,dn)));}
 #endif
  vec3 col=mix(litv(a,vP,n,ao*aom,sv),gc,w)+em;
  gl_FragColor=vec4(aerial(col,uCam,vP),1.);
@@ -307,7 +307,11 @@ void main(){
    else{
     /* grass as in the parks, a gravel or stone path that wanders through it, planting beds in soft shapes */
     vec3 gr=mix(vec3(.062,.112,.025),vec3(.13,.185,.05),mid)*(.62+.5*n1+.26*n2);gr=mix(gr,vec3(.18,.19,.075),smoothstep(.55,.78,FB(p,.021))*.45);
-    float wv=abs(FB(p+vec2(r*900.,b0.x*37.),.017)-.5),pw=1.-smoothstep(.021,.021+max(.003,px*.004),wv+(n1-.5)*.002);vec3 pc=bl<.5?mix(vec3(.36,.31,.235),vec3(.45,.4,.31),n1):mix(vec3(.4,.39,.36),vec3(.47,.455,.42),n1)*(1.-.22*max(bx(abs(fract(p.x/1.2)-.5)*1.2-.6,.02,px),bx(abs(fract(p.y/1.2)-.5)*1.2-.6,.02,px)));
+    /* laid out per block: a loop with a round place in the middle, a curved diagonal, or a cross of walks */
+    vec2 hb=vec2(bw,bd)*.5-13.;float wv=1e3;if(bl<.4){float q1=length(f/hb),q2=(q1-1.)*q1/max(length(f/(hb*hb)),1e-4);wv=min(abs(q2),min(abs(abs(length(f)-7.5)),abs(f.y)+step(length(f),7.5)*9.));}
+    else if(bl<.72){wv=abs(f.y-bd*.34*sin(f.x/bw*3.14159*(bl<.56?1.:-1.)))*.8;wv=min(wv,abs(f.x+bw*.2*sin(f.y/bd*3.14159*2.))+step(f.y,0.)*9.);}
+    else wv=min(min(abs(f.x),abs(f.y))+step(length(f),9.)*9.,abs(length(f)-9.));
+    float pw=1.-smoothstep(1.5,1.5+max(.12,px),wv+(n1-.5)*.25);vec3 pc=bl<.5?mix(vec3(.36,.31,.235),vec3(.45,.4,.31),n1):mix(vec3(.4,.39,.36),vec3(.47,.455,.42),n1)*(1.-.22*max(bx(abs(fract(p.x/1.2)-.5)*1.2-.6,.02,px),bx(abs(fract(p.y/1.2)-.5)*1.2-.6,.02,px)));
     float bd2=smoothstep(.6,.625,FB(p+57.,.032));vec3 bed=mix(vec3(.04,.075,.02),vec3(.095,.15,.04),n2);bed=mix(bed,(.5+.5*cos(6.28318*(floor(bl*7.)/7.+vec3(.02,.33,.67))))*.42,smoothstep(.56,.7,VN(p,1.7))*.55*step(.35,bl));gr=mix(gr,bed,bd2*(1.-pw));
     vec3 lw=mix(gr,pc,pw);
     /* paved squares: large light slabs in bands, with round beds of grass */
