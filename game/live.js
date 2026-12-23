@@ -773,6 +773,8 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
   };
   const stepB = (b, dt, far) => {
     const t = T[b.k];
+    /* a flood has it (wild.js) */
+    if (b.ov && !b.sk) return;
     if (b.sk) {
       b.sk += dt;
       b.v *= 1 - dt * 0.9;
@@ -803,6 +805,12 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
       ro = (Math.sin(T0 * 0.9) * 0.6 + Math.sin(T0 * 1.7 + 1) * 0.4) * 0.28 * k - b.w * (t.v > 9 ? 1.3 : 0.5),
       pi = Math.sin(T0 * 1.1 + 0.7) * 0.22 * k + (b.k === 0 ? (0.055 * b.v) / 17 : 0);
     if (b.k === 4) ro += 0.2 * Math.sin(b.a * 1 + 0.8);
+    if (b.ov) {
+      const o = b.ov;
+      y = o.y + y * o.w;
+      ro = ro * (0.2 + o.w) + o.ro;
+      pi = pi * (0.2 + o.w) + o.pi;
+    }
     if (b.sk) {
       const s = ss(0, t.L * 0.1 + 5, b.sk);
       y -= s * (t.h * 0.6 + 2.5) + Math.max(0, b.sk - 6) * 0.5;
@@ -902,8 +910,10 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
     }
     Lv.reset();
   };
+  Lv.T = T;
   Lv.reset = () => {
     Ax.reset();
+    for (const b of Lv.B) b.ov = null;
     const c = S.pos;
     for (const b of Lv.B)
       if (!b.on || b.sk || Math.hypot(b.x - c.x, b.z - c.z) > 4200)
@@ -1020,7 +1030,7 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
         continue;
       }
       const d = Math.hypot(b.x - c.x, b.z - c.z);
-      if (d > 5600 && !b.sk && Math.random() < dt) {
+      if (d > 5600 && !b.sk && !b.ov && Math.random() < dt) {
         if (!drop(b, clamp(c.x + S.vel.x * 14, -1500, 12000), clamp(c.z + S.vel.z * 14, -1500, 13000), 1500, 3800))
           b.on = 1;
       }

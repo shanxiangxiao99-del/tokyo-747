@@ -199,12 +199,13 @@ G.sky = {
           b += D[1] * dt * 0.5;
           c += D[2] * dt * 0.5;
         }
-        if (p.rain) {
+        if (p.rain || p.lid) {
           /* a closed grey lid; at night the city lights it from below */ const v = Math.exp(-vy * 4.5);
-          if (p.k === 'rain') {
+          if (p.k === 'rain' || p.day) {
             const l = 0.62 * (0.5 + 0.5 * vy) + 0.3 * v;
             R = [l * 0.88, l * 0.95, l * 1.04];
           } else R = [0.0052 + 0.0125 * v, 0.0052 + 0.0095 * v, 0.0066 + 0.0072 * v];
+          if (p.tint) R = R.map((q, i) => q * mix(p.tint[i], p.glow[i], v * v));
         } else if (p.k === 'night') {
           const v = Math.exp(-vy * 4.5),
             v2 = Math.exp(-vy * 14);
@@ -234,7 +235,7 @@ G.sky = {
     const h16 = new Uint16Array(d.length);
     for (let i = 0; i < d.length; i++) h16[i] = THREE.DataUtils.toHalfFloat(Math.min(d[i], 6e4));
     Tr(150, sy, T);
-    const sun = T.map((v) => v * E * (p.k === 'blue' || p.rain ? 0 : 1));
+    const sun = T.map((v) => v * E * (p.k === 'blue' || p.rain || p.lid ? 0 : 1));
     return { h16, sun, amb, side };
   };
   S.tex = new THREE.DataTexture(new Uint16Array(S.W * S.H * 4), S.W, S.H, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -307,7 +308,7 @@ Object.assign(G.u, {
   uTT: { value: 0 },
   uTr: { value: V4(0, 0, -1, 0) },
   uNr: { value: V4(0, 0, -1, 0) },
-  uCr: { value: Array.from({ length: 6 }, () => V4(0, 0, -1, 0)) },
+  uCr: { value: Array.from({ length: 12 }, () => V4(0, 0, -1, 0)) },
   uCam: { value: V3() },
   uCov: { value: 0.5 },
   tHm: { value: null },
@@ -335,13 +336,21 @@ Object.assign(G.u, {
   uRf: { value: V3() },
   tGd: { value: null },
   uGd: { value: V4() },
+  /* extreme weather (wild.js): snow that lies, power cuts, -, earthquake. Wind: way it blows (x, z), strength. Earthquake: way of the waves (x, z), its own time */
+  uWx: { value: V4() },
+  uWv: { value: V4(1, 0, 0, 0) },
+  uQk: { value: V4(1, 0, 0, 0) },
 });
 const skyCache = new Map();
+G.skyOf = (p) => {
+  let r = skyCache.get(p);
+  if (!r) skyCache.set(p, (r = G.sky.compute(p)));
+  return r;
+};
 G.setSky = (i) => {
   const p = G.sky.presets[i],
-    r = skyCache.get(p) || G.sky.compute(p),
+    r = G.skyOf(p),
     u = G.u;
-  skyCache.set(p, r);
   G.skyI = i;
   G.skyP = p;
   G.sky.tex.image.data.set(r.h16);
@@ -363,7 +372,7 @@ G.setSky = (i) => {
   }
   u.uHaze.value = (p.fog || p.haze) * 0.5;
   // Keep the distance cue, but let mid-distance buildings stand out in clear air.
-  if (G.enhanced && !p.rain && p.el > 0 && p.nt < 1) u.uHaze.value *= 0.81;
+  if (G.enhanced && !p.rain && !p.lid && p.el > 0 && p.nt < 1) u.uHaze.value *= 0.81;
   u.uNt.value = p.nt;
   u.uCov.value = p.cov;
   G.expo = p.expo;
@@ -372,9 +381,10 @@ G.setSky = (i) => {
 G.glsl = `
 #define PI 3.14159265
 uniform sampler2D uSky,tHm,tSh,tMask,tSeed,tIs;uniform vec4 uIs,uIs2;uniform sampler2D tPs;uniform highp sampler3D tN3;
-uniform vec3 uSun,uSunC,uAmb,uSide,uCam;uniform vec4 uNr,uCr[6];uniform float uTT;uniform float uHaze,uNt,uT,uCov,uPsOn;uniform mat4 uPsM;
+uniform vec3 uSun,uSunC,uAmb,uSide,uCam;uniform vec4 uNr,uCr[12];uniform float uTT;uniform float uHaze,uNt,uT,uCov,uPsOn;uniform mat4 uPsM;
 uniform sampler2D tN2;uniform int uZ,uImpN;uniform float uWet;uniform vec4 uBolt;
-uniform vec3 uRf;uniform vec4 uGd;
+uniform vec3 uRf;uniform vec4 uGd,uWx,uWv,uQk;
+float PWR=1.;/* 0 where the lamps are out */
 #define GDT .008
 #define DUG(p) if(uGd.w>.5){vec2 gq=((p)-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;}}
 uniform vec4 uL[4];uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[10];
@@ -413,9 +423,15 @@ float skyAO(vec3 p,vec3 n){vec2 u=huv(p.xz+n.xz*7.);float a=textureLod(tHm,u,2.5
   /* even at the foot of tall towers some sky and a lot of light off the opposite walls arrives */return .46+.54/(1.+max(0.,a-p.y)/20.+max(0.,b-p.y)/38.+max(0.,c-p.y)/100.);}
 vec3 dynL(vec3 p,vec3 n){vec3 s=vec3(0.);for(int i=uZ;i<4;i++){vec3 d=uL[i].xyz-p;float r=dot(d,d);s+=uLc[i]*(.25+.75*max(dot(n,d)*inversesqrt(r+1.),0.))/(r+uL[i].w*uL[i].w);}return s;}
 vec3 bounce(){return .16*(uSunC*max(uSun.y,0.)+uAmb);}
+/* fresh snow: lies on whatever looks up and has nothing above it */
+float SNK=1.;
+vec3 snowA(vec3 a,vec3 p,vec3 n,float ao){float k=uWx.x*SNK;if(k<=0.||n.y<.12)return a;float q=vn(p.xz*.37)*.45+vn(p.xz*2.3+p.y*.7)*.3+vn(p.zx*7.1+p.y)*.25;
+ float c=smoothstep(1.02,.55,q+1.05-k*1.1)*smoothstep(.18,.62,n.y+(q-.5)*.5)*smoothstep(.3,.5,ao);if(c<=0.)return a;c*=smoothstep(-3.6,-1.2,p.y-textureLod(tHm,huv(p.xz),0.).r);return mix(a,vec3(.8,.83,.88)*(.9+.14*q),c);}
+/* blocks go dark one by one, with a flicker */
+float pwr(vec2 p){float h=h1(floor(p/240.)+3.),k=uWx.y*1.12-h;return k<=0.?1.:k<.07?step(.55,h1(vec2(floor(uT*13.),h*91.))):0.;}
 /* light a matte surface */
-vec3 litv(vec3 alb,vec3 p,vec3 n,float ao,float v){vec3 a=mix(uSide*1.5,uAmb,n.y*.5+.5)*ao+bounce()*(.5-.5*n.y)*.8*ao;
-  a+=uSunC*vec3(1.05,.97,.84)*(.03+.035*(1.-abs(n.y)))*ao*smoothstep(.02,.35,uSun.y+.1);vec3 st=vec3(1.,.62,.3)*.05*uNt*uNt*exp(-max(p.y-4.,0.)/11.)*(1.-n.y*.4);
+vec3 litv(vec3 alb,vec3 p,vec3 n,float ao,float v){if(uWx.x>0.)alb=snowA(alb,p,n,ao);vec3 a=mix(uSide*1.5,uAmb,n.y*.5+.5)*ao+bounce()*(.5-.5*n.y)*.8*ao;
+  a+=uSunC*vec3(1.05,.97,.84)*(.03+.035*(1.-abs(n.y)))*ao*smoothstep(.02,.35,uSun.y+.1);vec3 st=vec3(1.,.62,.3)*.05*uNt*uNt*PWR*exp(-max(p.y-4.,0.)/11.)*(1.-n.y*.4);
   return alb/PI*(uSunC*max(dot(n,uSun),0.)*v+a+bounce()*.25*ao+dynL(p,n))+alb*st;}
 vec3 lit(vec3 alb,vec3 p,vec3 n,float ao){return litv(alb,p,n,ao,sunVis(p,n));}
 /* march a ray through the city height field: distance to the first building, or -1 */
@@ -432,8 +448,12 @@ const VG =
 `;
 /* the free camera looks at uSee.xyz: whatever stands in between is cut off below the line of sight. Returns the greatest height allowed at p; r: half the width of the thing */
 const VH =
-  'uniform vec3 uCam;uniform float uT,uNt,uHaze;uniform vec4 uSee;\n' +
+  'uniform vec3 uCam;uniform float uT,uNt,uHaze;uniform vec4 uSee,uWx,uWv,uQk;\n' +
   VG +
+  `float pwr(vec2 p){float h=h1(floor(p/240.)+3.),k=uWx.y*1.12-h;return k<=0.?1.:k<.07?step(.55,h1(vec2(floor(uT*13.),h*91.))):0.;}
+/* the earth shakes: everything swings, the higher the wider, and towers next to each other not together */
+vec3 qk(vec3 p){float h=p.y-4.;if(uWx.w<=0.||h<=.3)return p;h=min(h,460.);float t=uQk.z,ph=p.x*.0031+p.z*.0023,f=mix(5.2,1.75,smoothstep(12.,190.,h));p.xz+=uWx.w*(uQk.xy*sin(t*f+ph*2.)*h*h/(h+110.)*.0125+vec2(-uQk.y,uQk.x)*sin(t*f*.83+ph*3.+1.)*h*h/(h+110.)*.0065+uQk.xy*.07*sin(t*11.+ph*9.)*min(h*.2,1.));return p;}
+` +
   `uniform sampler2D tIs;uniform vec4 uIs,uIs2;
 vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;if(uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5,u.y),0.);u=(p-uIs2.xy)/uIs2.z;if(uIs2.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5+.5,u.y),0.);return vec4(-99.,0.,0.,0.);}
 ` +
@@ -441,6 +461,11 @@ vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;if(uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u
 `;
 const MATS = [];
 G.mat = (vs, fs, o = {}) => {
+  /* whatever stands on the ground shakes with it (qk) and hangs on the mains (PWR). still: 1 for what flies */
+  const VC = 'varying vec3 vP,vN;',
+    fly = o.still || o.d?.PAINT;
+  if (!fly && vs.includes(VC)) vs = vs.replace(/viewMatrix\*vec4\((vP|p|position),1\.\)/g, 'viewMatrix*vec4(qk($1),1.)').replace(/viewMatrix\*p;/g, 'viewMatrix*vec4(qk(p.xyz),1.);');
+  if (!fly && fs.includes(VC)) fs = fs.replace(/\buNt\b/g, '(uNt*PWR)').replace('void main(){', 'void main(){if(uWx.y>0.)PWR=pwr(vP.xz);');
   const m = new THREE.ShaderMaterial({
     vertexShader: VH + vs,
     fragmentShader: 'precision highp float;precision highp int;\n' + G.glsl + fs,

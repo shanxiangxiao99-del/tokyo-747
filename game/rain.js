@@ -346,6 +346,8 @@ const Rn = { on: 0, fl: 0, a: 0 };
     if (umb) umb.visible = Rn.on > 0;
     Str.umb = () => umb?.visible;
     if (bolt) bolt.visible = !1;
+    /* the lid may be there without rain (snow, ash) */
+    if (st && Rn.on <= 0) Rn.wx = Rn.wz = 0;
   };
   const seg = (a, b, w, i, o) => {
     o.push([a.x, a.y, a.z, b.x, b.y, b.z, w, i]);
@@ -455,8 +457,8 @@ const Rn = { on: 0, fl: 0, a: 0 };
     }
     const c = G.cam.position,
       U = st.material.uniforms,
-      wx = -3.4 + Math.sin(G.t * 0.31) * 1.2,
-      wz = -2.2,
+      wx = -3.4 + Math.sin(G.t * 0.31) * 1.2 + (Rn.wx || 0),
+      wz = -2.2 + (Rn.wz || 0),
       fall = -(8.6 + k * 0.8);
     U.uOf.value.x = (U.uOf.value.x + wx * dt) % BOX.x;
     U.uOf.value.y = (U.uOf.value.y + fall * dt) % BOX.y;

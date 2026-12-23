@@ -1098,7 +1098,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
     return !1;
   };
   Cars.region = (x, z, R) => {
-    if (!RN || nc >= 6) return;
+    if (!RN || nc >= 12) return;
     const tt = Cars.TT;
     Cars.C.push({ x, z, R, tt });
     CR()[nc++].set(x, z, R, tt);
@@ -1691,7 +1691,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
     if (!RN) return;
     const crash = S.wreck && S.impact;
     Cars.k = crash ? Math.max(0, Cars.k - dt / 2.6) : Math.min(1, Cars.k + dt * 0.5);
-    Cars.TT += dt * Cars.k;
+    Cars.TT += dt * Cars.k * (Cars.sl || 1) /* snow, a quake: slower */;
     G.u.uTT.value = Cars.TT;
     if (crash && Wr.on && !Cars.off) {
       Wr.focus(lp);

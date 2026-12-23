@@ -397,6 +397,7 @@ void main(){int id=gl_InstanceID;vec2 c=floor(uCam.xz/1.5)+vec2(float(id%${n}),f
       V +
         `attribute float aW;varying vec3 vC;varying float vH;void main(){vC=color*instanceColor;vec3 q=position;float s=length(instanceMatrix[1].xyz);vec3 o=instanceMatrix[3].xyz;vH=q.y/18.;
  /* the head sways with the wind, its fans tremble */float t=uT*1.1+o.x*.03+o.z*.02;float k=vH*vH;q.x+=k*(.22*sin(t)+.1*sin(t*2.7+1.));q.z+=k*.16*sin(t*.83+2.);q.y+=aW*.05*sin(uT*5.+position.x*4.+o.x);
+ if(uWv.z>0.){float gu=.7+.3*sin(uT*2.1+o.x*.02+o.z*.015);vec2 w=(transpose(mat3(instanceMatrix))*vec3(uWv.x,0.,uWv.y)).xz/(s*s);q.xz+=w*uWv.z*k*5.2*gu*s+w*uWv.z*aW*s*(1.1+.5*sin(uT*17.+position.x*5.));q.y-=uWv.z*k*1.5*gu;}
  vec4 p=instanceMatrix*vec4(q,1.);vP=p.xyz;vN=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}`,
       V +
         `varying vec3 vC;varying float vH;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;vec3 a=vC;if(vH<.96)a*=.75+.45*vn(vec2(vP.y*2.6,vP.x+vP.z));a*=1.-.9*burnt(vP);float sv=sunVis(vP,vec3(0.));

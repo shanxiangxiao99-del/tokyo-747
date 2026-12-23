@@ -15,7 +15,7 @@ void lane(float s,float l,float id,float dens,float sp,float px,vec2 dir,inout v
   /* close to the camera, and around a crash, the cars are real */
   vec2 cc=vP.xz-dir*dx;if(distance(cc,uNr.xy)<uNr.z)return;
 #ifndef WAY
-  for(int i=uZ;i<6;i++)if(distance(cc+dir*(uCr[i].w-uTT)*v,uCr[i].xy)<uCr[i].z)return;
+  for(int i=uZ;i<12;i++){if(uCr[i].z<0.)break;if(distance(cc+dir*(uCr[i].w-uTT)*v,uCr[i].xy)<uCr[i].z)return;}
 #endif
   float b=bx(dx,2.2,px)*bx(l,.88,px);vec3 k=q<.36?vec3(.62):q<.6?vec3(.03):q<.82?vec3(.3):q<.9?vec3(.32,.03,.03):q<.96?vec3(.03,.08,.25):vec3(.5,.35,.05);
   float gl=bx(dx+.2,1.1,px)*bx(l,.72,px);alb=mix(alb,mix(k,vec3(.03),gl*.7),b);
@@ -281,12 +281,17 @@ void cellOf(vec2 p,out vec4 s,out float e,out vec2 nb){ivec2 c=ivec2(floor((p+25
     GCAR +
     SEED +
     `uniform sampler2D tGd;
+#define NF 40
+uniform vec4 uFa[NF],uFb;uniform int uFn;
+/* the ground splits (wild.js): distance to the nearest crack, less its half width. uFa: two points of a length, uFb: middle and reach of them all, half width */
+float rift(vec2 p){float d=99.;vec2 q=p+(vec2(vn(p*.11),vn(p.yx*.11+9.))-.5)*7.+(vec2(vn(p*.47),vn(p.yx*.47+5.))-.5)*2.2;for(int i=uZ;i<uFn;i++){vec2 a=uFa[i].xy,b=uFa[i].zw-a,e=q-a;float l=length(b),t=clamp(dot(e,b)/(l*l),0.,1.);d=min(d,length(e-b*t));}return d;}
 /* what a wet street mirrors: sky, house fronts, lit windows, signs */
 vec3 wref(vec3 p,vec3 R){vec3 c=skyL(R);float h=traceCity(p+vec3(0.,.3,0.),R,700.,WTR);if(h>0.){vec3 q=p+R*h,k=cityHit(q,R);float y=q.y-4.;if(y<30.){vec2 g=floor(vec2((q.x+q.z)/6.,y/3.2));float e=h1(g+floor(q.xz/26.)*3.);vec3 col=e<.22?vec3(1.,.1,.16):e<.42?vec3(.08,.5,1.):e<.62?vec3(1.,.62,.2):e<.8?vec3(.9,.9,1.):vec3(.75,.2,1.);k+=col*step(.5,h1(g+7.))*exp(-y/10.)*.26*uNt*uNt;}c=k;}return c;}
 void main(){
  vec2 p=vP.xz;float dst=0.;if(uGd.w>.5){vec2 gq=(p-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;dst=gk.b;}}float D=length(vP-uCam),px=max(length(fwidth(p))*.7,1e-3);vec3 up=vec3(0,1,0),em=vec3(0.),a;gL=log2(px);
  vec2 jp=p+(vec2(VN(p,.21),vn(p*.21+50.))-.5)*9.;vec2 mu=huv(jp);float cl=mu.x>0.&&mu.y>0.&&mu.x<1.&&mu.y<1.?floor(TMK(mu).r*255.+.5):1.;
  if(cl>5.5||(cl<.5&&isl4(p).r>-90.))discard;
+ float rf0=99.,trk=0.;if(uFn>0&&distance(p,uFb.xy)<uFb.z){rf0=rift(p)-uFb.w;if(rf0<0.)discard;}
  float big=FB(p,.0021),mid=FB(p,.035);
 #ifdef TK_SURFACE
  float tarmac=0.;
@@ -336,7 +341,7 @@ void main(){
     as=mix(as,vec3(.55),clamp(mk,0.,1.)*.8);vec3 ae=vec3(0.);
     if(px<9.){float li=floor(e/3.5);if(li<3.)lane(al,fract(e/3.5)*3.5-1.75,li+r*97.,li<.5?.42:.6,11.,px,dir,as,ae);}
     ae=mix(ae,vec3(1.,.55,.28)*.02*uNt,smoothstep(3.,9.,px));
-    a=mix(a,as,ar);em+=ae*ar;
+    a=mix(a,as,ar);em+=ae*ar;{float lx=e-floor(e/3.5)*3.5-1.75;trk=ar*step(e,10.5)*(1.-smoothstep(.2,.42+px,abs(abs(lx)-.82)));}
     vec2 sl=vec2(fract(al/32.)*32.-16.,e-12.);vec3 lc=mix(vec3(1.,.74,.47),vec3(1.,.9,.76),step(.45,h1(floor(s.xy)+r)));float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*lc*uNt*uNt*(1.9*exp(-dot(sl,sl)/58.)+.34*exp(-dot(sl,sl)/300.)+.035)+lc*.9*uNt*uNt*exp(-dot(sl,sl)/max(.3,px*px))*min(1.,.5/px);
    }else{vec2 w=vec2(fract((rd.x<rd.y?l.y:l.x)/38.)*38.-19.,lr);float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*vec3(1.,.84,.62)*uNt*uNt*((1.5*exp(-dot(w,w)/26.)+.3*exp(-dot(w,w)/140.))*(1.-lo)+.045*lo+.028);}
   }
@@ -357,18 +362,28 @@ void main(){
    a*=1.+(soil.r-1.)*mix(.39,.53,tarmac);
  }
 #endif
+ if(rf0<9.){/* broken edge: plates of asphalt, crushed stone, cracks that run out */float n1=FB(p,.5),n2=VN(p,2.1);a=mix(a,mix(vec3(.12,.1,.08),vec3(.3,.26,.21),n2),smoothstep(1.6,.1,rf0+n1*1.2-.5));float ck=abs(FB(p+9.,.21)-.5),c2=abs(FB(p+31.,.47)-.5);a*=1.-.85*smoothstep(.014,.002,ck)*smoothstep(9.,1.,rf0)-.6*smoothstep(.012,.0,c2)*smoothstep(4.,.5,rf0);}
  if(dst>0.){float n1=FB(p,.5),n2=VN(p,3.3);a=mix(a,mix(vec3(.09,.066,.045),vec3(.24,.19,.135),n2),smoothstep(.95,.35,n1+.55-dst)*.85);float ck=abs(FB(p+9.,.34)-.5);a*=1.-.75*smoothstep(.012,.0,ck)*smoothstep(.05,.4,dst)*step(px,.35);}
  {float k=burnt(vP);if(k>0.){a=mix(a,vec3(.03,.028,.026)*(.7+.6*fb(p*1.7)),k*.88);}}
  float ao=skyAO(vP,up);
+#ifdef TK_SURFACE
+ if(uWx.x>0.){/* traffic keeps its tracks open and turns the rest to slush */SNK=1.-.42*tarmac-.5*trk;float sl=tarmac*uWx.x*smoothstep(.35,.7,FB(p,.31)+.2);a=mix(a,vec3(.42,.43,.44)*(.6+.5*VN(p,1.9)),sl*.55*(1.-.6*trk));}
+#endif
  if(uWet>0.){vec3 V=normalize(vP-uCam);float pu=smoothstep(.52,.6,FB(p,.11)+(VN(p,.7)-.5)*.08)*step(cl,1.5)+.5*step(4.5,cl);a*=mix(1.,mix(.6,.38,pu),uWet);vec3 R=vec3(V.x,-V.y,V.z);if(px<.09&&uWet>.5){R.xz+=rip(p)*.34*pu*smoothstep(.09,.02,px);R=normalize(R);}{vec2 j=h2(gl_FragCoord.xy+fract(uT*3.1)*37.);float w=mix(1.,.16,pu);R.y*=1.+(j.x-.35)*.9*w;R.xz+=(j.yx-.5)*.05*w+(vec2(VN(p,1.3),VN(p+31.,1.7))-.5)*.035;R=normalize(R);}vec3 rf=px<.6?wref(vP,R):skyL(R);em+=rf*(.02+.98*pow(1.-max(-V.y,0.),4.))*mix(.42,.95,pu)*uWet*mix(ao,1.,.5);}
 #ifdef TK_SURFACE
  vec3 bump=normalize(vec3(soil.g*.24,1.,-soil.b*.24));
+ if(uWx.w>0.){/* long waves run through the ground: seen by the light on them */float s=dot(p,uQk.xy)/70.-uQk.z*4.6;bump=normalize(bump+vec3(uQk.x,0.,uQk.y)*(cos(s)+.5*cos(s*2.3+p.x*.01))*.3*uWx.w);}
  vec3 surf=paveLight(a,vP,bump,normalize(uCam-vP),ao,soil.a,tarmac*(1.-smoothstep(.5,1.4,px)));
  gl_FragColor=vec4(aerial(surf+em,uCam,vP),1.);
 #else
  gl_FragColor=vec4(aerial(lit(a,vP,up,ao)+em,uCam,vP),1.);
 #endif
 }`;
+  City.crack = {
+    uFa: { value: Array.from({ length: 40 }, () => V4()) },
+    uFb: { value: V4(0, 0, 0, 0) },
+    uFn: { value: 0 },
+  };
   /* ---------------- plain coloured solids (towers, bridges, trains, ships) ---------------- */
   const svs =
     VCOM +
@@ -463,7 +478,8 @@ void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.
  if(position.y>4.){p=vec3(position.x*iA.z*.024,4.+(position.y-5.)*iA.z*.42,position.z*iA.z*.024);n=normal;vC=vec3(.12,.095,.07);vH=vec2(-1.,.6);}
  else{vec3 d=normalize(position),L0=vec3(0.,1.,0.);float q=.56;for(int i=0;i<8;i++){vec2 h=h2(vec2(float(i)*3.7+iS*57.,iS*131.+float(i)));float y=clamp(1.08-1.7*(float(i)+.35)/8.,-1.,1.),t=float(i)*2.4+h.x*1.7,m=sqrt(max(0.,1.-y*y));vec3 L=vec3(m*cos(t),y,m*sin(t));float b=mix(.5,.8+.36*h.y,smoothstep(.5,.97,dot(d,L)));if(b>q){q=b;L0=L;}}
   p=d*q;n=normalize(p-L0*.4);vH=vec2(clamp(p.y*.5+.5,0.,1.),smoothstep(.54,.95,q));p.y=.5+p.y*(p.y<0.?.36:.5);p*=vec3(iA.w*1.04,iA.z,iA.w*1.04);p.y+=4.+iA.z*.12;}
- vP=vec3(c*p.x-s*p.z+iA.x,p.y+gy,s*p.x+c*p.z+iA.y);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);
+ vec2 bend=vec2(0.);if(uWv.z>0.){float h=max(p.y-4.,0.),gu=.62+.3*sin(uT*1.9+iA.x*.021+iA.y*.013)+.16*sin(uT*7.3+iA.x);bend=uWv.xy*uWv.z*h*h/(iA.z+4.)*.62*gu+vec2(sin(uT*11.+p.y*2.+iS*9.),cos(uT*9.+p.x*2.))*uWv.z*h*.022;}
+ vP=vec3(c*p.x-s*p.z+iA.x+bend.x,p.y+gy-length(bend)*.28,s*p.x+c*p.z+iA.y+bend.y);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);
  gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const tfs =
     VCOM +
@@ -774,6 +790,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     const i = ((x - HX) / CH) | 0,
       j = ((z - HX) / CH) | 0;
     if (i < 0 || j < 0 || i >= CN || j >= CN) return;
+    /* the site of the mall is cleared here, so that nothing else in the city moves */
+    if (!City.own && City.bare?.(x, z, Math.min(w, d) * 0.4)) return;
     /* nothing tall under the aircraft that come in or climb out */
     const top = City.mask && Ax.cap ? Ax.cap(x, z) : 1e9;
     if (y + h > top) {
@@ -891,7 +909,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     geo.setIndex(I);
     const land = new THREE.Mesh(
       geo,
-      G.mat(gvs, gfs, { d: { WTR: G.level > 1 ? 36 : G.level ? 22 : 14 }, side: THREE.DoubleSide }),
+      G.mat(gvs, gfs, { d: { WTR: G.level > 1 ? 36 : G.level ? 22 : 14 }, side: THREE.DoubleSide, u: City.crack }),
     );
     land.frustumCulled = !1;
     City.group.add(land);
@@ -2112,13 +2130,14 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const x = trees[i],
         z = trees[i + 1],
         a = ((x - HX) / CH) | 0,
-        b = ((z - HX) / CH) | 0;
+        b = ((z - HX) / CH) | 0,
+        bare = City.bare?.(x, z, 4);
       const park = City.cls(x, z) === 2,
         /* cherry trees: rows along the water, groves in the parks */ wet =
           park && (City.cls(x + 34, z) === 0 || City.cls(x - 34, z) === 0 || City.cls(x, z + 34) === 0 || City.cls(x, z - 34) === 0),
         gr = hashI(Math.floor(x / 95), Math.floor(z / 95), 61),
         sa = R() < (wet || Vs.clear(x, z, 70) ? 0.8 : park ? (gr < 0.3 ? 0.85 : 0.06) : 0.07);
-      (tb[b * CN + a] ??= []).push(
+      (bare ? [] : (tb[b * CN + a] ??= [])).push(
         x,
         z,
         sa ? 6 + R() * 3.5 : park ? 8 + R() * 9 : 5 + R() * 4,
