@@ -9,7 +9,7 @@ const Vs = {};
   Vs.P0 = {
     castle: [-1500, -6100, Math.PI, 4, 92],
     liberty: [2950, 5750, Math.PI + 0.25, 4, 92],
-    colos: [-6400, -5000, 0.4, 4, 104],
+    tiananmen: [-6400, -5000, 0.4, 4, 104],
     opera: [1530, 2738, Math.PI, 4, 118],
     clock: [1478, -5190, 0.32, 4, 40],
     torii: [0, 0, 0, -0.9, 0],
@@ -327,7 +327,7 @@ const Vs = {};
     St.reg(pl.build(), () => ({ kind: 'pier', W: ref.W }));
     const u = (c) => (c.x - A.x) * d.x + (c.z - A.z) * d.z,
       sq = (c) => Math.abs((c.x - A.x) * s.x + (c.z - A.z) * s.z);
-    St.reg(o.build('#ffb98a', 0, 0.1), {
+    St.reg(o.build('#ffd9bd', 0, 0.045), {
       towers: T.map((t) => ({ f: (c) => Math.abs(u(c) - t) < 9 })),
       prog: {
         u,
@@ -791,8 +791,12 @@ const Vs = {};
   const FL = {
     castle: [0.55, 0.42, 0.26],
     liberty: [0.42, 0.52, 0.4],
-    colos: [0.62, 0.4, 0.18],
-    opera: [0.4, 0.46, 0.55],
+    tiananmen: [0.6, 0.4, 0.2],
+    pearl: [0.4, 0.26, 0.4],
+    towerbridge: [0.55, 0.46, 0.34],
+    twist: [0.2, 0.24, 0.3],
+    opener: [0.2, 0.24, 0.3],
+    opera: [0.13, 0.15, 0.19],
     clock: [0.62, 0.44, 0.2],
     arch: [0.6, 0.45, 0.24],
     torii: [0.6, 0.36, 0.2],

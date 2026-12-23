@@ -82,10 +82,13 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 body:has(#menu:not([hidden])) #perf{left:auto;right:16px;pointer-events:none}
 body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 @media(max-width:860px){body:has(#menu:not([hidden])) #perf{max-width:42vw;opacity:.84}}
+#tl{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:12px;width:min(620px,58vw);height:38px;padding:0 14px 0 6px;border-radius:19px;background:#0a1218b8;color:#e8eef2;font-size:13px;font-variant-numeric:tabular-nums}
+#tl[hidden]{display:none}#tlP{width:30px;height:30px;border:0;border-radius:50%;background:#ffffff1c;color:inherit;font-size:12px;cursor:pointer}#tlB{position:relative;flex:1;height:30px;cursor:pointer;touch-action:none}
+#tlB:before{content:"";position:absolute;left:0;right:0;top:13px;height:4px;border-radius:2px;background:#ffffff30}#tlB i{position:absolute;left:0;top:13px;height:4px;border-radius:2px;background:#ffb14a;width:var(--p,0)}#tlB u{position:absolute;top:9px;width:2px;height:12px;background:#ff5340;left:var(--h,0)}#tlB b{position:absolute;top:8px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;left:var(--p,0)}#tlT{min-width:78px;text-align:right}
 </style>
 <div id="hurt" aria-hidden="true"></div><i id="ping" hidden></i>
 <div id="perf" hidden><pre></pre><button></button></div>
-<div id="bar3"><label class="vol" id="vol" hidden><span data-k="vol"></span><input type="range" min="0" max="100" step="1" aria-label="音量"><b></b></label><button id="dgb" hidden></button><button id="hold" hidden></button><button id="slow" hidden></button></div><p id="ice" hidden></p><div id="shot" hidden><img alt=""><span></span></div>
+<div id="bar3"><label class="vol" id="vol" hidden><span data-k="vol"></span><input type="range" min="0" max="100" step="1" aria-label="音量"><b></b></label><button id="dgb" hidden></button><button id="hold" hidden></button><button id="slow" hidden></button></div><div id="tl" hidden><button id="tlP" aria-label="暂停"></button><div id="tlB" role="slider" aria-label="重播进度"><i></i><u></u><b></b></div><span id="tlT"></span></div><p id="ice" hidden></p><div id="shot" hidden><img alt=""><span></span></div>
 <div id="hud" hidden>
   <div id="task" aria-live="polite"></div><div id="warn" hidden></div><div id="toast" style="opacity:0"></div>
   <div id="mark" hidden><b></b><span></span></div>

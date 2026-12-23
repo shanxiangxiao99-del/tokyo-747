@@ -1010,6 +1010,8 @@
       S.snap = hist.length ? hist[n] : null;
       S.lead = hist.slice(Math.max(0, n - 66), n + 1);
       S.hitT = G.t;
+      Tl.b = S.snap ? S.snap.t : G.t;
+      Tl.hit = G.t - Tl.b;
       S.hitC = clock;
       hold();
     }
@@ -1044,7 +1046,83 @@
     hist.push(o);
     if (hist.length > 90) hist.shift();
   };
-  /* run the same impact again from just before contact, watched from outside */
+  /* ================= the timeline of a crash: any moment can be looked at again =================
+     Nothing is recorded: going back runs the crash again from the snapshot, only faster than it is shown. */
+  const Tl = { b: 0, max: 0, to: -1, want: -1, wt: 0, drag: 0, froze: 0, hit: 0, sig: '' };
+  G.Tl = Tl;
+  Tl.now = () => Math.max(0, G.t - Tl.b);
+  Tl.can = () => (S.wreck || !!rep) && !!S.snap && game !== 'test' && !hide && !Eye.on && (mode === 'fly' || mode === 'over');
+  Tl.seek = (t) => {
+    if (!Tl.can()) return;
+    t = clamp(t, 0, 30);
+    Tl.froze = Tl.to >= 0 ? Tl.froze : froze ? 1 : 0;
+    if (t < Tl.now() - 0.02) again2(2);
+    froze = !1;
+    Tl.to = t;
+    Snd.skip = 1;
+  };
+  Tl.run = () => {
+    const t0 = performance.now();
+    while (Tl.to >= 0 && performance.now() - t0 < 70) {
+      const l = Tl.to - Tl.now();
+      if (l <= 0.001) {
+        Tl.to = -1;
+        Snd.skip = 0;
+        if (Tl.froze) freeze(!0);
+        break;
+      }
+      tick(Math.min(l, 1 / 60), 0.002);
+    }
+    last = 0;
+  };
+  Tl.draw = (rdt) => {
+    const on = Tl.can() || Tl.to >= 0,
+      e = $('tl');
+    if (e.hidden === on) e.hidden = !on;
+    if (!on) return;
+    const n = Tl.now(),
+      L1 = Math.max(16, Math.ceil(n / 4) * 4);
+    Tl.max = L1;
+    /* forward at once, back only when the hand rests: that means starting again */
+    if (Tl.want >= 0 && (Tl.wt += rdt) > (Tl.want < n ? 0.22 : 0.03)) {
+      const w = Tl.want;
+      Tl.want = -1;
+      Tl.seek(w);
+    }
+    const p = Tl.want >= 0 ? Tl.want : Tl.to >= 0 && Tl.drag ? Tl.to : n,
+      sig = p.toFixed(2) + L1 + still() + (Tl.to >= 0);
+    if (sig === Tl.sig) return;
+    Tl.sig = sig;
+    e.style.setProperty('--p', ((p / L1) * 100).toFixed(2) + '%');
+    e.style.setProperty('--h', ((Tl.hit / L1) * 100).toFixed(2) + '%');
+    $('tlT').textContent = p.toFixed(1) + ' / ' + L1 + ' s';
+    $('tlP').textContent = Tl.to >= 0 ? '\u00bb' : still() ? '\u25b6' : '\u275a\u275a';
+  };
+  {
+    const b = $('tlB'),
+      at = (ev) => {
+        const r = b.getBoundingClientRect();
+        Tl.want = clamp((ev.clientX - r.left) / r.width, 0, 1) * Tl.max;
+        Tl.wt = 0;
+      };
+    b.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      b.setPointerCapture(ev.pointerId);
+      Tl.drag = 1;
+      at(ev);
+    });
+    b.addEventListener('pointermove', (ev) => {
+      if (Tl.drag) (ev.stopPropagation(), at(ev));
+    });
+    for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => (Tl.drag = 0));
+    $('tlP').onclick = () => {
+      $('tlP').blur();
+      if (Tl.to < 0) stopGo();
+    };
+  }
+  /* run the same impact again from just before contact, watched from outside.
+     cap 1: through the captain's eyes, 2: the camera stays where it is (timeline) */
   const again2 = (cap) => {
     Fx.heal();
     Eye.stop(1);
@@ -1102,6 +1180,13 @@
     S.snap = o;
     for (const k of OSD) $(k).hidden = !0;
     show();
+    Tl.b = G.t;
+    if (cap === 2) {
+      S.impact = null;
+      return;
+    }
+    Tl.to = -1;
+    Snd.skip = 0;
     S.impact = imp;
     target();
     watch();
@@ -3947,7 +4032,9 @@
     ts = Eye.rate() ?? (slow < 0 ? (S.wreck ? autoTs() : 0.1) : SLOW[slow]);
     Snd.ts = ts;
     const dt = still() ? 0 : rdt * ts;
-    tick(dt, froze ? 0 : rdt);
+    if (Tl.to >= 0) Tl.run();
+    else tick(dt, froze ? 0 : rdt);
+    Tl.draw(rdt);
     if (mode === 'fly') panels(rdt);
     render(rdt);
     /* keep the frame rate up by trading resolution */

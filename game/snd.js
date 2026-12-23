@@ -168,6 +168,7 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
   let live = 0;
   Snd.ts = 1;
   Snd.play = (n, v = 1, rate = 1, delay = 0, lp = 0) => {
+    if (Snd.skip) return;
     if (!ac) return;
     if (VAR[n]) {
       let i = 1 + ((Math.random() * VAR[n]) | 0);
@@ -201,6 +202,7 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
   };
   /* a bang heard from far away arrives late and dull */
   Snd.at = (n, p, cam, v = 1, rate = 1) => {
+    if (Snd.skip) return;
     const d = p.distanceTo(cam);
     Snd.play(n, v * Math.min(1.25, 190 / (d + 90)), rate, Math.min(d / 343, 6), clamp(16000 - d * 8, 420, 16000));
   };
