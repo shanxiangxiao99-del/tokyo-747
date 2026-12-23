@@ -229,7 +229,7 @@ const Pd = { S: [] };
   const WHT = Kt.ink('#f2efe6', 0.6, 0, 0, 1);
   /* ================= main panel ================= */
   Pd.main = (R) => {
-    Kt.quad(FM, -0.94, -0.214, 0.94, 0.216, -0.004, I.gap, null, 0.05);
+    Pd.racks();
     const clk = {},
       sel = {};
     for (const s of [-1, 1]) {
@@ -338,6 +338,10 @@ const Pd = { S: [] };
         if (!sel.c) {
           sel.c = a;
           a.dz([[8, 8], [148, 8], [8, 75], [148, 75]]);
+          /* registration and the code the ground calls it by */
+          a.fill(48, 26, 60, 30, '#1b1814', 1.4);
+          a.frame(48.6, 26.6, 58.8, 28.8, 1.2, 0.35, '#8f887a');
+          a.t('JA747S', 78, 35, 6.4, { w: 16 }).t('SELCAL  BG-HJ', 78, 46.4, 3.4).t('B747-446  LN 1163', 78, 52, 2);
         }
         const b = new Mo(FM, mir(-572, 178), -204, 178, 83, { like: sel.d, s: 3 });
         if (!sel.d) {
@@ -456,6 +460,54 @@ const Pd = { S: [] };
       const u = new Mo(FM, -119, 121, 238, 18, { s: 2, bv: 0.6 });
       u.dz([[8, 9], [230, 9]]);
       u.t('LOWER DISPLAY', 119, 9, 2.2);
+    }
+  };
+  /* what one sees when a screen has been torn out: a dark bay with rails, plugs and its cut loom. And the dark ground behind all the modules */
+  Pd.racks = () => {
+    const H = [-606, -362, 0, 362, 606].map((x) => x / 1000),
+      h = 0.1165,
+      G = (x0, y0, x1, y1) => Kt.quad(FM, x0, y0, x1, y1, -0.004, I.gap, null, 0.05),
+      wall = Kt.ink('#23211e', 0.7, 0.2),
+      r = Kt.rnd;
+    G(-0.94, h, 0.94, 0.216);
+    G(-0.94, -0.214, 0.94, -h);
+    [-0.94, ...H].forEach((x, i) => G(i ? x + h : x, -h, i < 5 ? H[i] - h : 0.94, h));
+    const col = ['#d9d5c8', '#cfcabb', '#e3dfd2', '#c8622a', '#20211f', '#d9d5c8', '#5f7f9c', '#d6d1c2'].map((c) => Kt.ink(c, 0.5));
+    for (const x of H) {
+      const M = FM.clone().multiply(at(x, 0, -0.004)),
+        d = 0.105;
+      for (const [rx, ry, dx, dy] of [
+        [0, Math.PI / 2, -h, 0],
+        [0, -Math.PI / 2, h, 0],
+        [Math.PI / 2, 0, 0, h],
+        [-Math.PI / 2, 0, 0, -h],
+      ])
+        Kt.quad(M.clone().multiply(at(dx, dy, -d / 2, rx, ry)), ry ? -d / 2 : -h, ry ? -h : -d / 2, ry ? d / 2 : h, ry ? h : d / 2, 0, wall, null, 0.06);
+      Kt.quad(M, -h, -h, h, h, -d, Kt.ink('#171614', 0.8, 0.1), null, 0.06);
+      for (const s of [-1, 1]) box(0.012, 0.008, 0.095, 0.001, I.st, M.clone().multiply(at(s * 0.104, -0.09, -0.052)), 1);
+      box(0.13, 0.06, 0.008, 0.002, I.dm, M.clone().multiply(at(0, 0.02, -d + 0.005)), 1);
+      for (const q of [-0.036, 0.036]) Kt.turn(M.clone().multiply(at(q, 0.02, -d + 0.009)), [[0.0165, 0], [0.0165, 0.012], [0.014, 0.013], [0.013, 0.006], [0, 0.006]], 20, I.st);
+      /* the loom: tied near the plugs, frayed at its end */
+      for (let i = 0; i < 9; i++) {
+        const a = r() * TAU,
+          sx = (i % 2 ? 0.036 : -0.036) + Math.cos(a) * 0.007,
+          sy = 0.02 + Math.sin(a) * 0.007,
+          ex = sx * 0.5 + (r() - 0.5) * 0.14,
+          ey = -0.03 - r() * 0.075,
+          ez = -0.012 - r() * 0.03;
+        Kt.put(
+          Dk.tube([[sx, sy, -d + 0.02], [sx * 0.9, sy - 0.012, -d + 0.045], [mix(sx, ex, 0.5), mix(sy, ey, 0.6) - 0.02, mix(-d, ez, 0.75)], [ex, ey, ez]], 0.0013 + r() * 0.0011, 12, 5),
+          col[i % col.length],
+          M,
+        );
+      }
+    }
+    /* the plug behind the autopilot panel */
+    const Q = at(X, -0.262, -0.7185);
+    for (let i = 0; i < 12; i++) {
+      const a = (i - 5.5) * 0.012 + (r() - 0.5) * 0.01,
+        l = 0.012 + r() * 0.03;
+      Kt.put(Dk.tube([[a * 0.4, 0.026, -0.004], [a * 0.8, 0.01, 0.0025], [a, -l * 0.5, 0.0035], [a * 1.3 + (r() - 0.5) * 0.02, -l, 0.003]], 0.0012, 10, 5), col[i % col.length], Q);
     }
   };
   /* standby horizon, speed and height, one above the other */

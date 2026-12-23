@@ -14,7 +14,7 @@
     AM = '#ffad1c',
     RD = '#ff2a1c',
     GY = '#55525f' /* the violet grey behind the tapes */;
-  const K = (Pit.K = G.level > 1 ? 1.6 : G.level ? 1.25 : 1),
+  const K = (Pit.K = G.level ? 1.25 : 1),
     N = Math.round(640 * K);
   Pit.pfd = cv(N, N);
   Pit.nd = cv(N, N);
@@ -952,6 +952,7 @@
   const drawLow = (D) => {
     const g = start(Pit.low),
       Q = [84, 196, 444, 556];
+    if (EN[0].n2 === undefined) follow(D);
     /* a pointer beside a thin scale */
     const pt = (x, y, h, k, s, c, L = []) => {
       ln(g, [x + 14, y, x + 14, y + h], W, 2.4);
@@ -988,14 +989,17 @@
   };
   Pit.drawTop = drawTop;
   Pit.drawLow = drawLow;
-  /* one call, one picture: now and then it is the turn of the lower screen */
+  /* one call, one picture. The page of the engines, the page below it and the small screens (radios, counters, flight computers) take turns */
   let en = 0;
   Pit.eL = 0;
   Pit.drawEIC = (c, D) => {
-    en++;
-    Pit.eL = en % 4 === 2 ? 1 : 0;
+    const k = ++en % 4;
+    if (k & 1 && Pd.lc && Pd.liveDraw(D)) {
+      Pit.eL = 2;
+      return;
+    }
+    Pit.eL = k === 2 ? 1 : 0;
     if (Pit.eL) drawLow(D);
     else drawTop(D);
-    if (Pd.lc) Pd.liveDraw(D, typeof S === 'undefined' ? null : S);
   };
 }

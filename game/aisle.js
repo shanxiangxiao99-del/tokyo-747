@@ -161,13 +161,13 @@
     lk = '',
     roll = { spd: 250, hdg: 0, alt: 5000 };
   /* about once a second, and while a counter is turning */
-  Pd.liveDraw = (D, S) => {
+  Pd.liveDraw = (D) => {
     const t = G.t,
       sel = Pd.sel(D),
       far = Math.abs(roll.spd - sel.spd) > 0.02 || Math.abs(roll.alt - sel.alt) > 1 || Math.abs(roll.hdg - sel.hdg) > 0.02,
       due = t - lT > 1 || t < lT,
       alt = Math.max(0, D.alt || 0);
-    if (!due && !far && !(t - lT > 0.12 && Math.abs(alt - (Pd.la ?? -99)) > 4)) return 0;
+    if (!due && !(far && t - lT > 0.05) && !(t - lT > 0.2 && Math.abs(alt - (Pd.la ?? -99)) > 4)) return 0;
     const dt = clamp(t - lT, 0, 0.2);
     const go = (k, v, r) => {
       const d = v - roll[k];
@@ -229,7 +229,7 @@
       inR('xp', (g, w, h) => seg(g, D.msg?.some((m) => m[1] > 1) ? '7700' : '2747', 16, 10, h - 20, '#ff4a38'));
       const F = ['118.100', '121.700', '126.000', '128.800', '131.450', '121.500'];
       F.forEach((f, i) => inR('r' + i, (g, w, h) => seg(g, f, 34, 14, h - 30, i & 1 ? '#ff6a4a' : '#ff4030')));
-      Pd.pages(D, S);
+      Pd.pages(D);
     }
     Pd.lt.needsUpdate = !0;
     return 1;
@@ -246,14 +246,14 @@
     Pd.ka = SL.alt;
     return SL;
   };
-  Pd.pages = (D, S) => {
+  Pd.pages = (D) => {
     const nm = ((D.wpn || '') + '').replace(/[^\x20-\x7e]/g, '').toUpperCase().slice(0, 10) || 'WPT01',
       nd = D.wpd ? D.wpd / 1852 : 0,
       gs = Math.max(60, D.kt || 0),
       min = (nd / gs) * 60,
       z = new Date(Date.now() + min * 6e4),
       ti = String(z.getUTCHours()).padStart(2, '0') + String(z.getUTCMinutes()).padStart(2, '0') + 'Z',
-      fu = Pd.fuel(D, S);
+      fu = Pd.fuel(D);
     page('cl', [
       [0, 'SAKURA747 PROGRESS', 1],
       [0, '1/2', 'r', 1],
@@ -322,10 +322,7 @@
     ]);
   };
   /* tonnes left, as the engine screen shows it too */
-  Pd.fuel = (D, S) => {
-    const f = typeof Fu !== 'undefined' && Fu.kg ? Fu.kg / 1000 : D.fuel;
-    return f ?? 48.2;
-  };
+  Pd.fuel = (D) => (typeof Fu !== 'undefined' && Fu.level ? Fu.level() * 163.4 : (D.fuel ?? 97.4));
   /* ---------- a flight computer: 146 x 229 ---------- */
   const cdu = (R, F, x, y, k, z = 4) => {
     const o = new THREE.Group();
