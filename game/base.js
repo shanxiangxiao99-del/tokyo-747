@@ -389,7 +389,7 @@ float FB(vec2 p,float f){return textureLod(tN2,p*(f*.015625),max(gL+log2(f*16.),
 /* scorching from impacts: 0 clean .. 1 black */
 /* rings where drops hit a puddle */
 vec2 rip(vec2 p){vec2 o=vec2(0.);for(int k=uZ;k<2;k++){vec2 g=p*(k==0?2.3:3.7)+float(k)*5.3,i=floor(g),f=fract(g)-.5;vec2 r=h2(i);float t=fract(uT*(.9+.5*r.x)+r.y);vec2 d=f-(r-.5)*.5;float l=length(d),e=l-t*.42;o+=d/max(l,.02)*sin(clamp(e*46.,-3.14,3.14))*exp(-e*e*260.)*(1.-t);}return o;}
-float burnt(vec3 p){float k=-9.;for(int i=uZ;i<uImpN;i++)k=max(k,1.-length(p-uImp[i].xyz)/uImp[i].w);if(k<-.55)return 0.;float q=fb(p.xz*.3+p.y*.4),r=fb(p.xz*1.3+p.y*1.1+7.);return (1.-smoothstep(.1,1.15,1.-k+(q-.5)*1.5+(r-.5)*.5))*(.62+.38*r);}
+float burnt(vec3 p){float k=-9.;for(int i=uZ;i<uImpN;i++)k=max(k,1.-length(p-uImp[i].xyz)/uImp[i].w-1.9*(1.-smoothstep(.6,15.,uT-uImT[i])));if(k<-.55)return 0.;float q=fb(p.xz*.3+p.y*.4),r=fb(p.xz*1.3+p.y*1.1+7.);return (1.-smoothstep(.1,1.15,1.-k+(q-.5)*1.5+(r-.5)*.5))*(.62+.38*r);}
 vec2 huv(vec2 p){return(p-HX)/HS;}
 vec3 skyL(vec3 d){float hz=length(d.xz)+1e-5;float a=acos(clamp(dot(d.xz/hz,normalize(uSun.xz)),-1.,1.))/PI;float e=sqrt(clamp(asin(clamp(d.y,0.,1.))/(PI*.5),0.,1.));return TSK(vec2(a*(127./128.)+.5/128.,e*(95./96.)+.5/96.)).rgb;}
 float odens(float a,float b,float H){float d=b-a;return abs(d)<4.?exp(-max(a,0.)/H):H*(exp(-max(a,0.)/H)-exp(-max(b,0.)/H))/d;}

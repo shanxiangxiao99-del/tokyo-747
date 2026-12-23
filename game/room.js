@@ -75,7 +75,7 @@ vec3 room(vec2 P,vec3 d,float fh,float W,float s,float ty,vec3 A,vec3 sn,vec3 L,
   }
   if(c.a>.5){t=q;h=vec3(p,z);hz=z;a=c.rgb;n=vec3(0.,.35,-.94);em=e1;break;}}
  /* light: from the window, from the lamps, and where the sun gets in */
- vec3 li=A*(.62*exp(-hz*.3)*(.55+.45*max(-n.z,abs(n.y)*.8))+.1)+lamp*(1.+.5*n.y);
+ vec3 li=A*(.66*exp(-hz*.24)*(.55+.45*max(-n.z,abs(n.y)*.8))+.17)+lamp*(1.+.5*n.y);
  if(sn.g>1e-5&&L.z<-.02){float q=hz/-L.z,yc=h.y+L.y*q,xc=h.x+L.x*q;float s1=smoothstep(.0,.08,ce-yc)*step(.1,abs(fract(xc/1.5)-.5)*2.);li+=sn*.5*s1*max(dot(n,L),.12);}
  return a*li+em;}
 `;

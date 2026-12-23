@@ -115,8 +115,8 @@ void main(){
   bk=vJ.x;bel=uT-vTm;
 #endif
   if(w>.002){vec3 PT=normalize(cross(vec3(0,1,0),n));if(dot(dpx,PT)*dux<0.)PT=-PT;vec3 pc=vP-PT*fm.x-vec3(0.,fm.y,0.);float hb=h1(c+sd+61.);vec2 bc=(h2(c+sd+3.1)-.5)*hf*1.1;
-   for(int i=uZ;i<uImpN;i++){float d=length(pc-uImp[i].xyz),b=1.-d/(uImp[i].w*3.4),te=uT-uImT[i]-d*.0072-.05*hb;if(b>0.&&te>0.&&hb<b*1.7){if(b>bk){bk=b;if(d<uImp[i].w*.8)bc=mix(bc,clamp(vec2(dot(uImp[i].xyz-pc,PT),uImp[i].y-pc.y),-hf*.7,hf*.7),.75);}bel=max(bel,te);}}
-   if(bk>0.&&bk<1.5&&hb<bk*1.7)pg=pane(fm,hf,bc,h1(c+sd+71.)*97.,clamp(bk*.95,.05,1.),bel,max(pxy.x,pxy.y),ptl);}
+   for(int i=uZ;i<uImpN;i++){float d=length(pc-uImp[i].xyz),b=1.-d/(uImp[i].w*3.4),te=uT-uImT[i]-d*.0072-.05*hb;if(b>0.&&te>0.&&hb<b*b*1.9){if(b>bk){bk=b;if(d<uImp[i].w*.8)bc=mix(bc,clamp(vec2(dot(uImp[i].xyz-pc,PT),uImp[i].y-pc.y),-hf*.7,hf*.7),.75);}bel=max(bel,te);}}
+   if(bk>0.&&bk<1.5&&hb<bk*bk*1.9)pg=pane(fm,hf,bc,h1(c+sd+71.)*97.,clamp(bk*.95,.05,1.),bel,max(pxy.x,pxy.y),ptl);}
   if(w>.002){float cr=h1(c+sd*.71);vec3 N2=normalize(n+vec3(ptl,ptl.x)+(vec3(h2(c+sd),cr)-.5)*.02);vec3 R=reflect(V,N2);float F=mix(.06,1.,pow(1.-max(dot(-V,n),0.),5.));vec3 env=mix(vec3(.12)/PI*(uSide*1.3+uSunC*.12),skyL(vec3(R.x,max(R.y,.01),R.z)),R.y<0.?.2:clamp(ao*1.25,0.,1.));env+=uSunC*sv*pow(max(dot(R,uSun),0.),2600.)*90.;
    vec3 inn=mix(vec3(.03,.032,.034)*(uSide+uAmb)*.35*(.5+cr),vec3(.33,.32,.3)/PI*(uSide*1.3+uSunC*max(dot(n,uSun),0.)*sv*.5)*.6,step(.5,h1(c+sd+31.))*.8*step(abs(fract(q.x*2.)-.5),.2+.3*cr));
    float p=clamp(.5*min(.4+1.5*r2*r3,1.15),0.,.9),li=mix(p*.85,step(1.-p,cr),nr)*uNt*.2*(.55+.9*h1(c+sd+17.));gc=env*F+inn*(1.-F)+mix(vec3(1.,.66,.36),vec3(1.,.88,.7),h1(c+sd+5.))*li;gc=mix(gc,inn*.6+uSide*.012,pg.x)+crackL(pg,uSide*1.3/PI,sv,max(dot(R,uSun),0.));gc*=1.-soot;}
@@ -177,11 +177,11 @@ void main(){
   bk=vJ.x;bel=uT-vTm;
 #endif
   if(w>.002){vec3 PT=normalize(cross(vec3(0,1,0),n));if(dot(dpx,PT)*dux<0.)PT=-PT;vec3 pc=vP-PT*fm.x-vec3(0.,fm.y,0.);float hb=h1(c+sd+61.);vec2 bc=(h2(c+sd+3.1)-.5)*hf*1.1;
-   for(int i=uZ;i<uImpN;i++){float d=length(pc-uImp[i].xyz),b=1.-d/(uImp[i].w*3.4),te=uT-uImT[i]-d*.0072-.05*hb;if(b>0.&&te>0.&&hb<b*1.7){if(b>bk){bk=b;if(d<uImp[i].w*.8)bc=mix(bc,clamp(vec2(dot(uImp[i].xyz-pc,PT),uImp[i].y-pc.y),-hf*.7,hf*.7),.75);}bel=max(bel,te);}}
-   if(bk>0.&&bk<1.5&&hb<bk*1.7)pg=pane(fm,hf,bc,h1(c+sd+71.)*97.,clamp(bk*.95,.05,1.),bel,max(pxy.x,pxy.y),ptl);}
+   for(int i=uZ;i<uImpN;i++){float d=length(pc-uImp[i].xyz),b=1.-d/(uImp[i].w*3.4),te=uT-uImT[i]-d*.0072-.05*hb;if(b>0.&&te>0.&&hb<b*b*1.9){if(b>bk){bk=b;if(d<uImp[i].w*.8)bc=mix(bc,clamp(vec2(dot(uImp[i].xyz-pc,PT),uImp[i].y-pc.y),-hf*.7,hf*.7),.75);}bel=max(bel,te);}}
+   if(bk>0.&&bk<1.5&&hb<bk*bk*1.9)pg=pane(fm,hf,bc,h1(c+sd+71.)*97.,clamp(bk*.95,.05,1.),bel,max(pxy.x,pxy.y),ptl);}
   if(w>.002){
    vec3 N2=normalize(n+(vec3(h2(c+sd),cr)-.5)*.03*nr+(vec3(vn(vP.xz*.35+vP.y*.2),vn(vP.yx*.3),.5)-.5)*.014*gl+(normalize(cross(vec3(0,1,0),n))*fm.x/hf.x+vec3(0.,fm.y/hf.y,0.))*(.003+.009*cr)*gl*nr);/* each pane hangs a hair off true and bulges a little */if(ptl.x!=0.)N2=normalize(N2+normalize(cross(vec3(0,1,0),n))*ptl.x+vec3(0.,ptl.y,0.));vec3 R=reflect(V,N2);
-   float rk=vF>3.5?0.:(1.-smoothstep(430.,680.,D))*smoothstep(1.,.4,max(px.x,px.y));float ndv=max(dot(-V,N2),0.),F=mix(mix(mix(.06,r2>.52&&r2<.72?.62:.42,gl),mix(.06,r2>.52&&r2<.72?.38:.27,gl),rk),1.,pow(1.-ndv,5.)),ht=-1.;
+   float rk=vF>3.5?0.:(1.-smoothstep(430.,680.,D))*smoothstep(1.,.4,max(px.x,px.y)),rn=1.-smoothstep(60.,300.,D);float ndv=max(dot(-V,N2),0.),F=mix(mix(mix(.06,r2>.52&&r2<.72?.62:.42,gl),mix(.06,mix(r2>.52&&r2<.72?.56:.44,r2>.52&&r2<.72?.36:.24,rn),gl),rk),1.,pow(1.-ndv,5.)),ht=-1.;
    vec3 env,Rs=vec3(R.x,max(R.y,.01),R.z);
 #ifdef TRACE
    if(D<1500.&&gl>.3&&nr>.2)ht=traceCity(vP+n*7.,R,900.,TRACE);
@@ -205,17 +205,17 @@ void main(){
 #endif
     float H=gr>.5?4.3:fh,W=st<1.5?bw*2.:gr>.5?10.4:st<2.5?max(bw*2.,5.):9.+floor(h1(vec2(c.y,sd+41.))*3.)*3.,rh=h1(vec2(c.y+floor(u/W)*7.,sd+43.)),ty=gr>.5?(st<1.5&&ur>.5?4.:5.):st<1.5?4.:rh<.62?0.:rh<.75?1.:rh<.9?2.:3.;
     float o2=step(1.-p,h1(vec2(c.y*3.1+floor(u/W)*7.3,sd+51.)));vec3 lp2=lc*(uNt*.42*(gr>.5?1.:st<1.5?on:mix(on,o2,.9))*(.6+.8*h1(c.yy+sd+17.))+.085*dot(Ein,vec3(.34)));
-    raw=room(vec2(u,gr>.5?v:v-c.y*fh),dl,H,W,h1(vec2(c.y,sd+47.))*61.,ty,Ein,uSunC*sv/PI,vec3(dot(uSun,T),uSun.y,-dot(uSun,n)),lp2)*(1.-soot*.9);
+    raw=room(vec2(u,gr>.5?v:v-c.y*fh),dl,H,W,h1(vec2(c.y,sd+47.))*61.,ty,Ein,uSunC*sv/PI,vec3(dot(uSun,T),uSun.y,-dot(uSun,n)),lp2)*(1.-soot*.5);
     /* blinds and curtains hang in front of it */float cv=max(cur*.8*cw*step(st,2.6),st>1.5?.8*dt*step(hf.y*(1.-1.7*bh),fm.y)*step(.01,bh):0.)*(1.-step(.5,gr));inn=mix(inn,mix(raw*mix(vec3(1.),tint,.45*gl),inn,cv),rk);li*=1.-rk;}
 #ifdef TK_SURFACE
    // Slight panel-to-panel variation without adding any new ray marches.
    F=clamp(F*(1.+(cr-.5)*.16*nr*gl),0.,1.);
    env*=mix(vec3(1.),vec3(.86,.96,1.04),gl*.55*(1.-uNt));
 #endif
-   gc=mix(env*tint*F+inn*(1.-F),vec3(.004),soot*.95)+lc*li*(1.-soot);
+   gc=mix(env*tint*F+inn*(1.-F),vec3(.012),soot*.6)+lc*li*(1.-soot*.8);
    /* the rubber that holds it, and the lip of the frame above it */if(gl>.3&&gr<.5&&dt>0.){vec2 e=hf-abs(fm);float g=1.-smoothstep(.018,.018+pxy.x,min(e.x,e.y));gc*=1.-.75*g*dt;gc+=Ein*.5*dt*bar(e.x-.026,.004,pxy.x)*step(0.,e.y);}
    /* blown-out windows around an impact */
-   if(bk>0.){vec3 op=max(raw,Ein*.035)*(1.-soot*.8)+lc*li*.5;gc=mix(gc,op,pg.x);gc+=crackL(pg,Ein,sv,rs)*(1.-soot);}
+   if(bk>0.){vec3 op=max(raw*1.25,Ein*.07)*(1.-soot*.45)+lc*li*.5;gc=mix(gc,op,pg.x);gc+=crackL(pg,Ein,sv,rs)*(1.-soot);}
   }
   /* neon districts */
   if(st<5.5&&v<46.){float nz=0.;for(int i=uZ;i<8;i++)nz=max(nz,uNeon[i].w*(1.-length(vP.xz-uNeon[i].xy)/uNeon[i].z));if(nz>0.){vec2 g=vec2(u/5.2,v/7.),k=floor(g);if(h1(k+sd*.3+3.)<nz*step(3.,v)){vec2 f=fract(g);float b=step(.08,f.x)*step(f.x,.92)*step(.12,f.y)*step(f.y,.9);float ka=h1(k+sd+8.);vec3 nc=vivid(ka);nc=mix(vec3(dot(nc,vec3(.33)))*.8,nc,.12+.88*uNt);vec2 q=vec2((f.x-.5)*fs*5.2/4.1+.5,.5-(f.y-.51)*7./1.03);vec2 dq=vec2(.2439*fs,.9709);vec2 tx=sgg(32.+floor(h1(k+sd+21.)*31.99),q,vec2(dFdx(u)*dq.x,-dFdx(v)*dq.y),vec2(dFdy(u)*dq.x,-dFdy(v)*dq.y));float lt=max(tx.r,tx.g*.8);vec3 ink=dot(nc,vec3(.3,.6,.1))>.45?vec3(.03):vec3(1.);b*=step(vL.w,75.);vec3 bc=mix(nc,ink,lt);a=mix(a,bc*.45,b);w*=1.-b;em=mix(em,bc*uNt*(.75+.3*sin(uT*3.+ka*40.)*step(.85,ka)),b*(1.-soot));}}}
@@ -225,6 +225,10 @@ void main(){
  }
 #endif
  if(vF<3.5||vF>4.5){em*=1.-soot;}
+#ifdef PIECE
+ /* an opened storey is not a black hole: daylight falls in and the lamps burn on */
+ if(vCut>.5){float il=(vCut<1.5?aom:1.)*(.24+.12*vn(vP.xz*.21+vP.y*.4));em+=a*il*(uSide*1.3+uAmb*.45+uSunC*.09)/PI*(1.-.55*soot);}
+#endif
 #ifdef TK_SURFACE
  // Local facade coordinates stay attached to the wall when it breaks.
  float footprint=max(pxy.x,pxy.y);
@@ -254,7 +258,7 @@ void main(){
    }
  }
 #endif
- a=mix(a,vec3(.035,.032,.03)*(.6+.7*fb(vP.xz*1.1+vP.y*.8)),soot*.9);
+ a=mix(a,vec3(.06,.055,.05)*(.6+.9*fb(vP.xz*1.1+vP.y*.8)),soot*.78);
  if(uWet>0.&&n.y>.6){float pu=smoothstep(.5,.62,FB(vP.xz,.09));a*=mix(.62,.4,pu);vec3 R=reflect(V,n);em+=skyL(vec3(R.x,max(R.y,.02),R.z))*(.02+.98*pow(1.-max(dot(-V,n),0.),5.))*mix(.35,.95,pu)*uWet*ao;}
 #ifdef PIECE
  if(vDs>0.){float dn=vn(vP.xz*2.1+vP.y*1.7)*.6+vn(vP.xz*.5+vP.y*.4)*.5;a=mix(a,vec3(.47,.45,.41),(1.-w)*vDs*(.26+.5*smoothstep(.3,.8,dn)));}

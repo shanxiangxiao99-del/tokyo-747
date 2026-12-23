@@ -168,7 +168,7 @@ void main(){float s=fract(float(gl_InstanceID)*.61803)*97.+3.,sz=length(instance
             k = 1 - d / R;
           if (k <= 0) continue;
           const hb = h1(i + F.sd + 61, j + F.sd + 61);
-          if (hb > k * 1.7 || (F.keep < 1 && h1(i + F.sd + 77, j + F.sd + 77) > F.keep)) continue;
+          if (hb > k * k * 1.9 || (F.keep < 1 && h1(i + F.sd + 77, j + F.sd + 77) > F.keep)) continue;
           const key = B.key + ':' + f + ':' + i + ':' + j;
           if (Gs.done.has(key)) continue;
           const l = a - W / 2,

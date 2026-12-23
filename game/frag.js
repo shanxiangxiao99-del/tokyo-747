@@ -30,8 +30,56 @@ const Fg = { L: [], NP: 26 };
       c,
     );
   };
+  /* long thin triangles would tear into long thin spikes: split them until no side is longer than L */
+  const fine = (g, L) => {
+    const K = ['position', 'normal', 'uv', 'color', 'aE', 'aDm'].filter((k) => g.attributes[k]),
+      A = K.map((k) => ({ k, s: g.attributes[k].itemSize, a: Array.from(g.attributes[k].array) })),
+      P = A[0].a,
+      st = [],
+      out = [],
+      mid = new Map();
+    let n = g.attributes.position.count;
+    const I = g.index ? g.index.array : null,
+      m = I ? I.length : n,
+      L2 = L * L,
+      d2 = (a, b) => (P[a * 3] - P[b * 3]) ** 2 + (P[a * 3 + 1] - P[b * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[b * 3 + 2]) ** 2,
+      half = (a, b) => {
+        const k = a < b ? a * 4194304 + b : b * 4194304 + a;
+        let j = mid.get(k);
+        if (j !== undefined) return j;
+        j = n++;
+        for (const q of A) for (let i = 0; i < q.s; i++) q.a.push((q.a[a * q.s + i] + q.a[b * q.s + i]) / 2);
+        mid.set(k, j);
+        return j;
+      };
+    for (let i = 0; i < m; i++) st.push(I ? I[i] : i);
+    while (st.length) {
+      const c = st.pop(),
+        b = st.pop(),
+        a = st.pop(),
+        x = d2(a, b),
+        y = d2(b, c),
+        z = d2(c, a);
+      if (Math.max(x, y, z) <= L2) out.push(a, b, c);
+      else if (x >= y && x >= z) {
+        const q = half(a, b);
+        st.push(a, q, c, q, b, c);
+      } else if (y >= z) {
+        const q = half(b, c);
+        st.push(a, b, q, a, q, c);
+      } else {
+        const q = half(c, a);
+        st.push(a, b, q, q, b, c);
+      }
+    }
+    const o = new THREE.BufferGeometry();
+    for (const q of A) o.setAttribute(q.k, new THREE.Float32BufferAttribute(q.a, q.s));
+    o.setIndex(out);
+    return o;
+  };
   /* g: a mesh in the aircraft's own frame. S: seeds [x,y,z,skin]. W: how much each direction counts. Every triangle goes to the nearest seed */
   const cut = (g, S, W, sk, T, bend) => {
+    if (sk) g = fine(g, HI ? 0.5 : 0.9);
     const P = g.attributes.position,
       N = g.attributes.normal,
       U = g.attributes.uv,
@@ -602,6 +650,8 @@ const Fg = { L: [], NP: 26 };
     M4.compose(P.p, P.q, ONE);
     N4.makeTranslation(-P.c1.x, -P.c1.y, -P.c1.z);
     U.multiplyMatrices(M4, N4);
+    /* tells the shader that it is loose: only then its rim is torn and bent */
+    U.elements[3] = Math.min(1, 0.3 + P.t * 6);
   };
   let fr = 0,
     sT = 0;

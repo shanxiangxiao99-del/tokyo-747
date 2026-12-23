@@ -302,7 +302,7 @@ vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
  #ifndef SKIN
  if(!gl_FrontFacing&&vDm.x>0.&&vDm.y<.499){/* from inside one looks out of the windows */float s=vDp.z+33.,y=vDp.y;vec2 w=vec2(9.);if(abs(y-.42)<.3&&s>4.7&&s<61.){float c=4.9+floor((s-4.9)/.508+.5)*.508;if(min(min(abs(c-8.6),abs(c-17.8)),min(min(abs(c-28.4),abs(c-41.8)),abs(c-57.2)))>.95)w=vec2(s-c,y-.42);}else if(abs(y-3.62)<.3&&s>8.2&&s<22.6){float c=8.4+floor((s-8.4)/.508+.5)*.508;if(abs(c-14.8)>.9)w=vec2(s-c,y-3.62);}vec2 q=abs(w)/vec2(.128,.188);if(pow(q.x,3.2)+pow(q.y,3.2)<1.)discard;}
  #endif
- if(!gl_FrontFacing&&vDm.x>0.){vec2 g=vDm.zw;float fr=smoothstep(.45,.49,abs(fract(g.x/.508)-.5)),st=smoothstep(.43,.49,abs(fract(g.y/.24)-.5));vec3 pr=mix(vec3(.25,.28,.12),vec3(.34,.36,.18),dmn(g*2.));diffuseColor.rgb=mix(pr,vec3(.12,.14,.06),max(fr,st*.7));}`;
+ if(!gl_FrontFacing&&vDm.x>0.){vec2 g=vDm.zw;float fr=smoothstep(.45,.49,abs(fract(g.x/.508)-.5)),st=smoothstep(.43,.49,abs(fract(g.y/.24)-.5));vec3 pr=mix(vec3(.12,.142,.072),vec3(.175,.2,.105),dmn(g*2.));diffuseColor.rgb=mix(pr,vec3(.06,.07,.038),max(fr,st*.7));}`;
   Dm.N = `if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
   /* the lining behind the skin: torn a little wider, with white insulation at the rim */
   Dm.FL = `if(vDm.x>0.){vec4 dm=texture2D(tDm,vDm.xy);if(dm.r+dm.a>.006){vec2 q=vDm.zw;float n1=dmn(q*4.7+9.),n2=dmn(q*17.),e=dm.r+((n1-.5)*.6+(n2-.5)*.3)*smoothstep(.03,.4,dm.r);if(dm.r>.1&&e>.56)discard;
