@@ -35,7 +35,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
       const m = G.mat(
         `attribute vec4 aP;uniform vec3 uOf,uBx,uRv;uniform float uPxR,uEx,uK,uJk;uniform vec3 uJp;uniform mat3 uJm;uniform sampler2D tHm;varying vec2 vU;varying float vA;varying vec4 vS;varying vec3 vP;
     void main(){vec3 c=uCam,p=mod(aP.xyz*uBx+uOf-c,uBx)-.5*uBx+c;vec3 rv=uRv;float sp=length(rv);vec3 d=rv/max(sp,.1);float L=clamp(sp*uEx,.12,2.4)*(.7+.6*aP.w);vec3 e=p-c;float D=length(e);vec3 s=normalize(cross(d,e/max(D,.01))+1e-5);float w=max(.0032+.0034*aP.w,D*uPxR*.55);vA=min(1.,(.0032+.0034*aP.w)/w*2.1)*smoothstep(.5*uBx.x,.32*uBx.x,D)*smoothstep(.9,2.2,D)*uK;
-     vec2 u=(p.xz-vec2(-16884.))/32768.;float h=textureLod(tHm,u,0.).r;if(p.y<h||p.y<0.)vA=0.;
+     vec2 u=(p.xz-vec2(-25076.))/49152.;float h=textureLod(tHm,u,0.).r;if(p.y<h||p.y<0.)vA=0.;
      /* nothing falls inside the cabin, and standing still nothing falls under the wings and the belly */
      vec3 j=uJm*(p-uJp);if(uJk>0.&&abs(j.z)<37.){float r=j.x*j.x/13.7+(j.y-.4)*(j.y-.4)/21.;if(r<1.)vA=0.;float ax=abs(j.x),top=ax<3.4?0.:-1.9+(ax-3.4)*.1;if(uJk>1.&&j.y<top&&(ax<3.3||ax<31.&&j.z>-9.5+ax*.78&&j.z<8.5+ax*.36))vA=0.;}
      vec3 q=p+s*position.x*w+d*(position.y-.5)*L;vU=vec2(position.x,position.y);vP=q;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);vS=gl_Position;if(vA<.004)gl_Position=vec4(2.,2.,2.,1.);}`,

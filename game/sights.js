@@ -333,6 +333,14 @@ const Vs = {};
     [10350, -560, 460, 230],
     [-6400, 4250, 480, 250],
     [9250, -7700, 480, 240],
+    /* towns on the new outskirts */
+    [-13200, 9800, 620, 190],
+    [-9200, -15600, 640, 210],
+    [12600, -15200, 620, 200],
+    [3200, -19200, 560, 170],
+    [-14600, -1800, 560, 180],
+    [-19400, 6200, 600, 160],
+    [18600, -11000, 520, 150],
     [8900, 1700, 420, 190],
     [9050, 3350, 380, 150],
   ];
@@ -341,7 +349,7 @@ const Vs = {};
   const RING = [6780, 1180, 7050, 960, 8300, 900, 9250, 1050, 9780, 1620, 9860, 2700, 9620, 3560, 8950, 4040, 7900, 4130, 7120, 3820, 6760, 3150, 6700, 2100];
   /* new ground in the bay: a district of its own, with a long lawn between the iron tower and the arch */
   Vs.land = (d, m, N) => {
-    const k = 32768 / N,
+    const k = HS / N,
       inR = (x, z) => {
         let c = !1;
         for (let i = 0, j = RING.length - 2; i < RING.length; j = i, i += 2)
@@ -681,7 +689,9 @@ const Vs = {};
     City.group.add(m);
   };
   /* ---------- a green mountain island in the bay: cliffs in the east, a village on a beach in the west ---------- */
-  const I = (Vs.I = { x: 11000, z: 7300, R: 3024, n: 0, H: null });
+  const I = (Vs.I = { x: 11000, z: 7300, R: 3024, n: 0, H: null }),
+    /* and real mountains with a lake where the western plain ends */
+    J = (Vs.J = { x: -19800, z: -7600, R: 4100, n: 0, H: null });
   let NT = null;
   const nz = (x, y) => {
       const i = Math.floor(x),
@@ -755,9 +765,34 @@ const Vs = {};
     Q.sh = sh;
     return mix(h, 4, sh);
   };
-  const inI = (x, z) => x > I.x - I.R && x < I.x + I.R && z > I.z - I.R && z < I.z + I.R;
+  const raw2 = (x, z) => {
+    const dx = x - J.x,
+      dz = z - J.z,
+      wx = (fbm(dx / 1500 + 11, dz / 1500 + 3, 3) - 0.5) * 1500,
+      wz = (fbm(dx / 1500 + 71, dz / 1500 + 23, 3) - 0.5) * 1500,
+      d = Math.hypot(dx + wx, (dz + wz) * 0.86),
+      env = ss(3150, 1500, d),
+      foot = ss(3250, 2500, d);
+    Q.m = 999;
+    Q.w = 9;
+    Q.sh = 0;
+    Q.cf = 0;
+    if (foot <= 0) return 4;
+    const r = rdg((dx + wx * 0.3) / 2300 + 7.7, (dz + wz * 0.3) / 2300 + 1.2, 6),
+      px = dx + 700,
+      pz = dz - 500;
+    let h = 4 + foot * (26 + 40 * fbm(dx / 420, dz / 420, 4)) + env * (60 + 400 * r + 40 * fbm(dx / 230, dz / 230, 4)) + env * 150 * Math.exp(-(px * px + pz * pz) / 1.1e6);
+    /* the lake between the ridges */
+    const q = Math.hypot(dx - 1250, (dz + 820) * 1.35) + (fbm(dx / 380, dz / 380 + 9, 3) - 0.5) * 420;
+    h = mix(h, 4 + (h - 4) * 0.1, ss(1150, 640, q));
+    return mix(h, -14, ss(640, 420, q));
+  };
+  const inF = (F, x, z) => x > F.x - F.R && x < F.x + F.R && z > F.z - F.R && z < F.z + F.R,
+    inI = (x, z) => inF(I, x, z),
+    fld = (x, z) => (inI(x, z) ? I : J);
   /* the very triangles that are drawn */
   Vs.h = (x, z) => {
+    const I = fld(x, z);
     if (!I.H) return GY;
     const c = (I.n - 1) / (2 * I.R),
       u = (x - I.x + I.R) * c,
@@ -772,7 +807,7 @@ const Vs = {};
       ? H[o] + (H[o + 1] - H[o]) * f + (H[o + I.n] - H[o]) * g
       : H[o + I.n + 1] + (H[o + I.n] - H[o + I.n + 1]) * (1 - f) + (H[o + 1] - H[o + I.n + 1]) * (1 - g);
   };
-  Vs.on = (x, z) => !!I.H && inI(x, z);
+  Vs.on = (x, z) => (!!I.H && inI(x, z)) || (!!J.H && inF(J, x, z));
   const up1 = V3(0, 1, 0);
   Vs.nrm = (x, z, o = V3()) => (Vs.on(x, z) ? o.set(Vs.h(x - 5, z) - Vs.h(x + 5, z), 10, Vs.h(x, z - 5) - Vs.h(x, z + 5)).normalize() : o.copy(up1));
   /* called while the land is laid out: heights, land mask, village */
@@ -780,43 +815,55 @@ const Vs = {};
     const r = RNG(4711);
     NT = new Float32Array(65536);
     for (let i = 0; i < 65536; i++) NT[i] = r();
-    const n = (I.n = G.level > 1 ? 433 : 289),
-      c = (2 * I.R) / (n - 1),
-      H = (I.H = new Float32Array(n * n)),
-      T = new Uint16Array(n * n * 4),
+    const n = (I.n = J.n = G.level > 1 ? 433 : 289),
+      T = new Uint16Array(n * n * 8),
       hf = THREE.DataUtils.toHalfFloat;
-    for (let j = 0; j < n; j++)
-      for (let i = 0; i < n; i++) {
-        const x = I.x - I.R + i * c,
-          z = I.z - I.R + j * c,
-          h = raw(x, z),
-          o = j * n + i;
-        H[o] = Math.abs(h - 4) < 0.02 ? 4 : h;
-        const dx = x - I.x,
-          dz = z - I.z,
-          f = Q.m < 95 || Q.sh > 0.02 ? 0 : ss(0.4, 0.56, fbm(dx / 330 + 9, dz / 330, 4) + 0.12 * ss(420, 60, h)) * ss(430, 300, h + 80 * nz(dx / 90, dz / 90));
-        T[o * 4] = hf(h);
-        T[o * 4 + 1] = hf(f);
-        T[o * 4 + 2] = hf(Q.sh);
-        /* cliffs, or in the village the way to the shore, which its lanes follow */
-        T[o * 4 + 3] = hf(Q.m <= 0 ? 0 : Q.w < 0.6 && Q.m < 480 ? -Q.m : Q.cf);
-      }
-    const t = new THREE.DataTexture(T, n, n, THREE.RGBAFormat, THREE.HalfFloatType);
+    for (const F of [I, J]) {
+      const c = (2 * F.R) / (n - 1),
+        H = (F.H = new Float32Array(n * n)),
+        fn = F === I ? raw : raw2;
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) {
+          const x = F.x - F.R + i * c,
+            z = F.z - F.R + j * c,
+            h = fn(x, z),
+            o = j * n + i;
+          H[o] = Math.abs(h - 4) < 0.02 ? 4 : h;
+          const dx = x - F.x,
+            dz = z - F.z,
+            f = Q.m < 95 || Q.sh > 0.02 || h < 6 ? 0 : ss(0.4, 0.56, fbm(dx / 330 + 9, dz / 330, 4) + 0.12 * ss(420, 60, h)) * ss(430, 300, h + 80 * nz(dx / 90, dz / 90)),
+            p = (j * 2 * n + i + (F === I ? 0 : n)) * 4;
+          T[p] = hf(h);
+          T[p + 1] = hf(f);
+          /* 2: no village and no sand above the water's edge */
+          T[p + 2] = hf(F === I ? Q.sh : 2);
+          /* cliffs, or in the village the way to the shore, which its lanes follow */
+          T[p + 3] = hf(Q.m <= 0 ? 0 : Q.w < 0.6 && Q.m < 480 ? -Q.m : Q.cf);
+        }
+      /* texel centres: the first sample sits half a texel inside */
+      (F === I ? G.u.uIs : G.u.uIs2).value.set(F.x - F.R - c / 2, F.z - F.R - c / 2, 2 * F.R + c, 1);
+    }
+    const t = new THREE.DataTexture(T, 2 * n, n, THREE.RGBAFormat, THREE.HalfFloatType);
     t.minFilter = t.magFilter = THREE.LinearFilter;
     t.needsUpdate = !0;
     G.u.tIs.value = t;
-    /* texel centres: the first sample sits half a texel inside */
-    G.u.uIs.value.set(I.x - I.R - c / 2, I.z - I.R - c / 2, 2 * I.R + c, 1);
-    const k = 32768 / MN;
-    for (let j = Math.floor((I.z - I.R - HX) / k); j < (I.z + I.R - HX) / k; j++)
-      for (let i = Math.floor((I.x - I.R - HX) / k); i < (I.x + I.R - HX) / k; i++) {
-        const x = HX + (i + 0.5) * k,
-          z = HX + (j + 0.5) * k,
-          h = Vs.h(x, z);
-        if (h < 0.3) continue;
-        raw(x, z);
-        mask[j * MN + i] = Q.sh > 0.985 ? 1 : 6;
-      }
+    const k = HS / MN;
+    for (const F of [I, J])
+      for (let j = Math.floor((F.z - F.R - HX) / k); j < (F.z + F.R - HX) / k; j++)
+        for (let i = Math.floor((F.x - F.R - HX) / k); i < (F.x + F.R - HX) / k; i++) {
+          if (i < 0 || j < 0 || i >= MN || j >= MN) continue;
+          const x = HX + (i + 0.5) * k,
+            z = HX + (j + 0.5) * k,
+            h = Vs.h(x, z);
+          if (F === J) {
+            if (h < 0.3) mask[j * MN + i] = 0;
+            else if (h > 4.06 || h < 3.94) mask[j * MN + i] = 6;
+            continue;
+          }
+          if (h < 0.3) continue;
+          raw(x, z);
+          mask[j * MN + i] = Q.sh > 0.985 ? 1 : 6;
+        }
     /* nothing of the ordinary city there */
     City.keep.push([I.x, I.z, I.R + 60]);
     /* the village: white houses along the bay, a few of them inns */
@@ -867,9 +914,12 @@ const Vs = {};
   };
   /* forest and cherry groves, handed over with the garden trees of the city */
   Vs.grove = (out) => {
+    for (const F of [I, J]) grove(F, out);
+  };
+  const grove = (I, out) => {
     if (!I.H) return;
     const R = RNG(23),
-      st = G.level > 1 ? 13 : G.level ? 18 : 30,
+      st = (G.level > 1 ? 13 : G.level ? 18 : 30) * (I === J ? 1.45 : 1),
       T = G.u.tIs.value.image.data,
       hd = THREE.DataUtils.fromHalfFloat;
     for (let z = I.z - I.R + 20; z < I.z + I.R - 20; z += st)
@@ -881,10 +931,11 @@ const Vs = {};
         const i = Math.round(((X - I.x + I.R) / (2 * I.R)) * (I.n - 1)),
           j = Math.round(((Z - I.z + I.R) / (2 * I.R)) * (I.n - 1)),
           o = j * I.n + i,
+          p4 = (j * 2 * I.n + i + (I === J ? I.n : 0)) * 4,
           h = I.H[o];
-        if (!(h > 2.4)) continue;
-        const f = hd(T[o * 4 + 1]),
-          sh = hd(T[o * 4 + 2]);
+        if (!(h > 2.4) || h === 4) continue;
+        const f = hd(T[p4 + 1]),
+          sh = I === J ? 0 : hd(T[p4 + 2]);
         if (sh > 0.5) {
           if (p < 0.12 && !Vs.vil.some((e) => Math.hypot(e[0] - X, e[1] - Z) < e[2] + 2)) out.push([X, Z, 6 + q * 3, 3 + q * 1.6, (q < 0.6 ? 2 : 0) + R()]);
           continue;
@@ -896,11 +947,8 @@ const Vs = {};
         out.push([X, Z, sa ? 7 + q * 3 : 8 + q * 8, sa ? 4 + q * 2 : 4 + q * 3.4, (sa ? 2 : 0) + R() * (sa ? 1 : 0.94)]);
       }
   };
-  Vs.island = () => {
-    if (!I.H) return;
+  const relief = (I) => {
     const { VCOM } = City.shaders,
-      S = City.Solid,
-      LT = Pl.LT,
       n = I.n,
       c = (2 * I.R) / (n - 1),
       P = new Float32Array(n * n * 3),
@@ -919,6 +967,7 @@ const Vs = {};
         N[o] = u / l;
         N[o + 1] = (2 * c) / l;
         N[o + 2] = v / l;
+        if (I === J && at(i, j) === 4 && at(i + 1, j) === 4 && at(i, j + 1) === 4 && at(i + 1, j + 1) === 4) continue;
         if (i < n - 1 && j < n - 1 && Math.max(at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)) > -4) {
           const a = j * n + i;
           X.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
@@ -942,9 +991,9 @@ const Vs = {};
  vec3 gs=mix(vec3(.07,.115,.026),vec3(.165,.195,.055),smoothstep(.3,.72,b*.6+m*.4));gs=mix(gs,vec3(.24,.215,.095),smoothstep(230.,470.,h+(m-.5)*160.)*.75);gs*=.78+.4*f;
  vec3 wd=mix(vec3(.028,.052,.016),vec3(.06,.085,.026),m)*(.7+.6*f);vec3 a=mix(gs,wd,clamp(q.g*1.2,0.,1.));
  float ro=smoothstep(.2,.36,sl+(m-.5)*.16);a=mix(a,rock,ro);
- /* the beach: dry sand, a dark wet band, shells and weed along the tide line */float sd=smoothstep(4.6,3.1,h+(m-.5)*1.6)*smoothstep(.2,.1,sl)*(1.-q.b*step(3.9,h));vec3 sa=mix(vec3(.5,.42,.29),vec3(.66,.57,.41),b)*(.86+.22*f);float wet=smoothstep(1.25,.45,h+(m-.5)*.7);sa=mix(sa,sa*vec3(.42,.4,.38),wet);sa=mix(sa,vec3(.14,.12,.08),smoothstep(.62,.75,VN(vP.xz,.9))*smoothstep(.35,.0,abs(h-1.55+(m-.5)))*.7);a=mix(a,sa,sd);
- /* the village: gardens, light gravel yards, lanes along the bay */float mm=max(-q.a,0.),ln=abs(mod(mm-104.,62.)-31.);vec3 pv=mix(vec3(.3,.275,.225),vec3(.4,.375,.32),b)*(.88+.2*f);pv=mix(mix(vec3(.07,.115,.028),vec3(.145,.185,.052),smoothstep(.3,.7,m))*(.8+.35*f),pv,smoothstep(.54,.6,FB(vP.xz+13.,.045)));pv=mix(pv,vec3(.21,.205,.195)*(.85+.25*f),smoothstep(3.3,3.1,ln)*step(100.,mm));pv=mix(pv,vec3(.4,.39,.36),(smoothstep(3.7,3.6,ln)-smoothstep(3.35,3.25,ln))*step(100.,mm)*fd);a=mix(a,pv,q.b*(1.-sd));
- n=normalize(n+vec3(-gr.x,0.,-gr.y)*mix(1.1,2.6,ro)*fd*(1.-sd*.75)*(1.-q.b*.8));
+ /* the beach: dry sand, a dark wet band, shells and weed along the tide line */float sd=smoothstep(4.6,3.1,h+(m-.5)*1.6)*smoothstep(.2,.1,sl)*(1.-min(q.b,1.)*step(mix(3.9,1.6,step(1.5,q.b)),h));vec3 sa=mix(vec3(.5,.42,.29),vec3(.66,.57,.41),b)*(.86+.22*f);float wet=smoothstep(1.25,.45,h+(m-.5)*.7);sa=mix(sa,sa*vec3(.42,.4,.38),wet);sa=mix(sa,vec3(.14,.12,.08),smoothstep(.62,.75,VN(vP.xz,.9))*smoothstep(.35,.0,abs(h-1.55+(m-.5)))*.7);a=mix(a,sa,sd);
+ /* the village: gardens, light gravel yards, lanes along the bay */float mm=max(-q.a,0.),ln=abs(mod(mm-104.,62.)-31.);vec3 pv=mix(vec3(.3,.275,.225),vec3(.4,.375,.32),b)*(.88+.2*f);pv=mix(mix(vec3(.07,.115,.028),vec3(.145,.185,.052),smoothstep(.3,.7,m))*(.8+.35*f),pv,smoothstep(.54,.6,FB(vP.xz+13.,.045)));pv=mix(pv,vec3(.21,.205,.195)*(.85+.25*f),smoothstep(3.3,3.1,ln)*step(100.,mm));pv=mix(pv,vec3(.4,.39,.36),(smoothstep(3.7,3.6,ln)-smoothstep(3.35,3.25,ln))*step(100.,mm)*fd);float vb=q.b>1.5?0.:q.b;a=mix(a,pv,vb*(1.-sd));
+ n=normalize(n+vec3(-gr.x,0.,-gr.y)*mix(1.1,2.6,ro)*fd*(1.-sd*.75)*(1.-vb*.8));
  a*=1.-.92*burnt(vP);vec3 o=vP+vec3(0.,2.2,0.)+n*1.5;float sv=sunVis(o,n),ao=skyAO(vP+vec3(0.,3.,0.),n)*mix(1.,.72,clamp(q.g*1.3-ro,0.,1.)*fd);
  vec3 c=litv(a,vP,n,ao,sv);vec3 R=reflect(V,n);c+=wet*sd*(skyL(vec3(R.x,max(R.y,.02),R.z))*.5+uSunC*sv*pow(max(dot(R,uSun),0.),70.))*(.03+.5*pow(1.-max(dot(-V,n),0.),4.));
  gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
@@ -952,18 +1001,24 @@ const Vs = {};
       ),
     );
     City.group.add(m);
-    Vs.mesh = m;
     /* its height goes into the map that shadows and reflections are traced through */
     const hm = new THREE.Mesh(
       g,
       new THREE.ShaderMaterial({
-        vertexShader: 'varying float y;void main(){y=position.y;vec2 u=(position.xz+16884.)/32768.;gl_Position=vec4(u*2.-1.,1.-2.*(position.y+20.)/720.,1.);}',
+        vertexShader: 'varying float y;void main(){y=position.y;vec2 u=(position.xz+25076.)/49152.;gl_Position=vec4(u*2.-1.,1.-2.*(position.y+20.)/720.,1.);}',
         fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(max(y,0.),0.,0.,1.);}',
         side: THREE.DoubleSide,
       }),
     );
     hm.frustumCulled = !1;
     City.hScene.add(hm);
+  };
+  Vs.island = () => {
+    if (!I.H) return;
+    relief(I);
+    relief(J);
+    const S = City.Solid,
+      LT = Pl.LT;
     /* ---- lighthouse on the southern headland ---- */
     const spot = (a, w) => {
       for (let r = 2900; r > 300; r -= 6) {
@@ -1067,7 +1122,7 @@ const Vs = {};
   /* the island the statue stands on is land for whatever falls there */
   Vs.isles = (mask, MN) => {
     const q = Vs.P0.liberty,
-      k = 32768 / MN,
+      k = HS / MN,
       r = 79;
     for (let j = Math.floor((q[1] - r - HX) / k); j <= (q[1] + r - HX) / k; j++)
       for (let i = Math.floor((q[0] - r - HX) / k); i <= (q[0] + r - HX) / k; i++)
@@ -1098,7 +1153,7 @@ const Vs = {};
         g,
         new THREE.ShaderMaterial({
           vertexShader:
-            'varying float y;void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;y=p.y;gl_Position=vec4((p.x+16884.)/32768.*2.-1.,(p.z+16884.)/32768.*2.-1.,1.-2.*(y+20.)/720.,1.);}',
+            'varying float y;void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;y=p.y;gl_Position=vec4((p.x+25076.)/49152.*2.-1.,(p.z+25076.)/49152.*2.-1.,1.-2.*(y+20.)/720.,1.);}',
           fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(max(y,0.),0.,0.,1.);}',
           side: THREE.DoubleSide,
         }),

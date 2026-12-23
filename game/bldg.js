@@ -526,7 +526,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       o = [];
     for (let q = -1; q < 2; q++)
       for (let p = -1; p < 2; p++) {
-        const g = City.grid[(b + q) * 32 + a + p];
+        const g = City.grid[(b + q) * (HS / 1024) + a + p];
         if (g && a + p >= 0 && a + p < 32) o.push(...g);
       }
     return o;

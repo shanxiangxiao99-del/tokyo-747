@@ -905,8 +905,8 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
     );
   };
   /* ---------- lanes ---------- */
-  const SN = 40,
-    SX = -17500,
+  const SN = 58,
+    SX = -25600,
     SC = 900;
   const lanesNear = (x, z, R) => {
     const S = City.seeds,

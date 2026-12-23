@@ -1,10 +1,10 @@
 /* Tokyo: land, blocks, buildings, roads, rail, trees. Generated from real coastline, park, rail and road lines. */
 const City = { chunks: [], group: new THREE.Group(), prox: [], bridges: [] };
 const SC = 900,
-  SN = 40,
-  SX = -17500,
+  SN = 58,
+  SX = -25600,
   CH = 1024,
-  CN = 32;
+  CN = 48;
 {
   const GCAR = `
 float bx(float d,float h,float px){return clamp((h+px*.5-abs(d))/px,0.,1.)*min(1.,2.*h/px);}
@@ -47,7 +47,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
  vR=l.xz;vL=abs(normal.x)>.5?vec4(p.z*z.y,p.y*hB,z.y,iB.x):vec4(p.x*z.x,p.y*hB,z.x,iB.x);if(aK.y>.5)vL=vec4(l.xz,z);
  vP=vec3(iA.x+c*l.x-s*l.z,l.y,iA.y+s*l.x+c*l.z);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);
 #ifdef HP
- vec2 u=(vP.xz+16884.)/32768.;gl_Position=vec4(u*2.-1.,1.-2.*(vP.y+20.)/720.,1.);
+ vec2 u=(vP.xz+25076.)/49152.;gl_Position=vec4(u*2.-1.,1.-2.*(vP.y+20.)/720.,1.);
 #else
  gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 #endif
@@ -273,8 +273,8 @@ void main(){
   const gvs =
     VCOM +
     `void main(){vP=(modelMatrix*vec4(position,1.)).xyz;vN=vec3(0,1,0);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
-  const SEED = `vec4 seedAt(ivec2 c){return texelFetch(tSeed,clamp(c,ivec2(0),ivec2(39)),0);}
-void cellOf(vec2 p,out vec4 s,out float e,out vec2 nb){ivec2 c=ivec2(floor((p+17500.)/900.));float b=1e18;s=vec4(0.);for(int q=uZ;q<9;q++){vec4 k=seedAt(c+ivec2(q%3-1,q/3-1));float d=dot(p-k.xy,p-k.xy);if(d<b){b=d;s=k;}}e=1e9;nb=vec2(1,0);for(int q=uZ;q<25;q++){vec4 k=seedAt(c+ivec2(q%5-2,q/5-2));vec2 v=k.xy-s.xy;float L=length(v);if(L<1.)continue;float d=(dot(p-k.xy,p-k.xy)-b)/(2.*L);if(d<e){e=d;nb=v/L;}}}`;
+  const SEED = `vec4 seedAt(ivec2 c){return texelFetch(tSeed,clamp(c,ivec2(0),ivec2(57)),0);}
+void cellOf(vec2 p,out vec4 s,out float e,out vec2 nb){ivec2 c=ivec2(floor((p+25600.)/900.));float b=1e18;s=vec4(0.);for(int q=uZ;q<9;q++){vec4 k=seedAt(c+ivec2(q%3-1,q/3-1));float d=dot(p-k.xy,p-k.xy);if(d<b){b=d;s=k;}}e=1e9;nb=vec2(1,0);for(int q=uZ;q<25;q++){vec4 k=seedAt(c+ivec2(q%5-2,q/5-2));vec2 v=k.xy-s.xy;float L=length(v);if(L<1.)continue;float d=(dot(p-k.xy,p-k.xy)-b)/(2.*L);if(d<e){e=d;nb=v/L;}}}`;
   const gfs =
     VCOM +
     Surfaces.glsl +
@@ -286,6 +286,7 @@ vec3 wref(vec3 p,vec3 R){vec3 c=skyL(R);float h=traceCity(p+vec3(0.,.3,0.),R,700
 void main(){
  vec2 p=vP.xz;float dst=0.;if(uGd.w>.5){vec2 gq=(p-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;dst=gk.b;}}float D=length(vP-uCam),px=max(length(fwidth(p))*.7,1e-3);vec3 up=vec3(0,1,0),em=vec3(0.),a;gL=log2(px);
  vec2 jp=p+(vec2(VN(p,.21),vn(p*.21+50.))-.5)*9.;vec2 mu=huv(jp);float cl=mu.x>0.&&mu.y>0.&&mu.x<1.&&mu.y<1.?floor(TMK(mu).r*255.+.5):1.;
+ if(cl>5.5||(cl<.5&&isl4(p).r>-90.))discard;
  float big=FB(p,.0021),mid=FB(p,.035);
 #ifdef TK_SURFACE
  float tarmac=0.;
@@ -676,10 +677,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   for (let j = 0; j < SN; j++)
     for (let i = 0; i < SN; i++) {
       const o = (j * SN + i) * 4;
-      seeds[o] = SX + (i + 0.14 + 0.72 * hashI(i, j, 1)) * SC;
-      seeds[o + 1] = SX + (j + 0.14 + 0.72 * hashI(i, j, 2)) * SC;
-      seeds[o + 2] = (hashI(i, j, 3) - 0.5) * 1.5;
-      seeds[o + 3] = hashI(i, j, 4);
+      /* counted from the old corner, so that the districts stay where they were when the world grew */
+      const a = i - 9,
+        b = j - 9;
+      seeds[o] = SX + (i + 0.14 + 0.72 * hashI(a, b, 1)) * SC;
+      seeds[o + 1] = SX + (j + 0.14 + 0.72 * hashI(a, b, 2)) * SC;
+      seeds[o + 2] = (hashI(a, b, 3) - 0.5) * 1.5;
+      seeds[o + 3] = hashI(a, b, 4);
     }
   City.seeds = seeds;
   const seedTex = new THREE.DataTexture(seeds, SN, SN, THREE.RGBAFormat, THREE.FloatType);
@@ -793,14 +797,35 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         .then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
     ]);
     City.data = d;
-    MN = im.width;
+    /* the detailed mask covers the middle; round it the outlines of the land are filled in */
+    MN = HS / 8;
     const c = document.createElement('canvas');
     c.width = c.height = MN;
     const g = c.getContext('2d', { willReadFrequently: !0 });
-    g.drawImage(im, 0, 0);
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, MN, MN);
+    g.fillStyle = 'rgb(1,1,1)';
+    for (const rg of d.land) {
+      g.beginPath();
+      for (const r of rg) {
+        for (let i = 0; i < r.length; i += 2) g[i ? 'lineTo' : 'moveTo']((r[i] - HX) / 8, (r[i + 1] - HX) / 8);
+        g.closePath();
+      }
+      g.fill('evenodd');
+    }
+    g.drawImage(im, (-16884 - HX) / 8, (-16884 - HX) / 8);
     const px = g.getImageData(0, 0, MN, MN).data;
     mask = new Uint8Array(MN * MN);
     for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4];
+    /* hairlines of water where two outlines meet at 20 km */
+    for (const L of [-20000, 20000]) {
+      const q = Math.round((L - HX) / 8);
+      for (let e = q - 3; e <= q + 3; e++)
+        for (let i = 0; i < MN; i++) {
+          if (!mask[i * MN + e] && mask[i * MN + q - 5] && mask[i * MN + q + 5]) mask[i * MN + e] = 1;
+          if (!mask[e * MN + i] && mask[(q - 5) * MN + i] && mask[(q + 5) * MN + i]) mask[e * MN + i] = 1;
+        }
+    }
     City.mask = mask;
     City.MN = MN;
     Ax.land(d, mask, MN);
@@ -838,7 +863,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           const a = r[k],
             c = r[(k + 1) % r.length],
             l = a.distanceTo(c);
-          if (l < 0.5 || Math.abs(a.x) > 21000 || Math.abs(a.y) > 21000) continue;
+          if (l < 0.5 || (Math.abs(a.x) > 19990 && Math.abs(a.x - c.x) < 1) || (Math.abs(a.y) > 19990 && Math.abs(a.y - c.y) < 1) || Math.abs(a.x) > 40000 || Math.abs(a.y) > 40000)
+            continue;
           const n = [(c.y - a.y) / l, 0, -(c.x - a.x) / l],
             o = WP.length / 3;
           WP.push(a.x, GY, a.y, c.x, GY, c.y, c.x, -3, c.y, a.x, -3, a.y);
@@ -2145,7 +2171,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const cx = HX + ((k % CN) + 0.5) * CH,
         cz = HX + (((k / CN) | 0) + 0.5) * CH;
       /* on the island they climb several hundred metres */
-      const up = Math.max(Math.abs(cx - Vs.I.x), Math.abs(cz - Vs.I.z)) < Vs.I.R + CH ? 300 : 0;
+      const up = [Vs.I, Vs.J].some((q) => Math.max(Math.abs(cx - q.x), Math.abs(cz - q.z)) < q.R + CH) ? 300 : 0;
       g.boundingSphere = g1.boundingSphere = new THREE.Sphere(V3(cx, 10 + up, cz), CH * 0.78 + up);
       const m = new THREE.Mesh(g, tm);
       City.group.add(m);
