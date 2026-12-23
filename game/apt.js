@@ -5411,6 +5411,18 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         }
         if (A.dish?.visible && lost('radar', 21)) A.dish.visible = !1;
       }
+      /* letters on the front of a terminal fall with the pieces they hang on */
+      for (const w of WORDS) {
+        if (w.gone) continue;
+        const l = (w.on ??= hung(w));
+        if (!l.length) continue;
+        let n = 0;
+        for (const [q, i] of l) if (q.st[i]) n++;
+        if (n > l.length * 0.45) {
+          w.gone = 1;
+          words(w, 0);
+        }
+      }
       if (!Bd.L.length) return;
       for (const r of ROOFM)
         if (!r.gone && City.top(r.p.x, r.p.z) < r.p.y - 1.4) {
@@ -5422,6 +5434,25 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           w.gone = 1;
           words(w, 0);
         }
+    };
+    /* the pieces of the bays behind a word: [bay, number] */
+    const hung = (w) => {
+      const l = [],
+        y = w.y - GY + 1.5;
+      for (const q of BR) {
+        if (Math.hypot(q.x - w.x, q.z - w.z) > 45) continue;
+        const { c, n } = q.K,
+          t = 2 * Math.atan2(q.qy, q.qw),
+          cs = Math.cos(t),
+          sn = Math.sin(t),
+          dx = w.x - q.x,
+          dz = w.z - q.z,
+          X = cs * dx - sn * dz,
+          Z = sn * dx + cs * dz;
+        for (let i = 0; i < n; i++)
+          if (Math.hypot(c[i * 3] - X, c[i * 3 + 2] - Z) < 5.5 && Math.abs(c[i * 3 + 1] - y) < 4) l.push([q, i]);
+      }
+      return l;
     };
     /* has structure g lost a member higher than h metres */
     const lost = (g, h) => {
