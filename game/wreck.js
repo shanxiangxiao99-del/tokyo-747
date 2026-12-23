@@ -1240,6 +1240,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       }
     }
     hitR.wall = 0;
+    if (Vs.nb && Vs.strike(p, b, hitR)) return !0;
     if (p.y > GY + 0.2) {
       if (Bd.strike(p, b, hitR)) return !0;
       if (hitR.pulp) {
@@ -1259,9 +1260,9 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       return !1;
     }
     {
-      const g = GY - (Gd.on ? clamp(Gd.at(p.x, p.z), -0.3, 3) : 0);
+      const g = c === 6 ? Vs.h(p.x, p.z) : GY - (Gd.on ? clamp(Gd.at(p.x, p.z), -0.3, 3) : 0);
       if (p.y < g) {
-        hitR.n.set(0, 1, 0);
+        c === 6 ? Vs.nrm(p.x, p.z, hitR.n) : hitR.n.set(0, 1, 0);
         hitR.pen = g - p.y;
         hitR.sd = Gd.on ? clamp(Gd.depth(p.x, p.z), 0, 1.2) * 0.34 : 0;
         return !0;

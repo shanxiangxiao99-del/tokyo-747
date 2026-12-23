@@ -374,6 +374,7 @@
   S.gta = G.load('tk-gta', '1') === '1';
   S.real = !S.gta;
   let skyI = clamp(+G.load('tk-sky', 0) | 0, 0, 5);
+  const night = { k: 1, g: 0, m: null };
   {
     const s0 = G.setSky;
     G.setSky = (i) => {
@@ -466,11 +467,13 @@
     G.setSky(skyI);
     Pl.before();
     Pl.terminals();
-    const [tr] = await Promise.all([City.load(bar), Surfaces.load(), Cab.load(), Fk.load()]);
+    const [tr] = await Promise.all([City.load(bar), Surfaces.load(), Cab.load(), Fk.load(), Lm.ready()]);
+    await Vs.load();
     City.build(tr);
     bar(0.7);
     await new Promise((r) => setTimeout(r));
     Pl.build();
+    Tw.make();
     bar(0.78);
     await new Promise((r) => setTimeout(r));
     Fx.init(R);
@@ -524,6 +527,10 @@
     Gd.init(R);
     Ct.init();
     St.init();
+    Ft.init();
+    Br.init(Ft.paints());
+    Br.ev = Ft.land;
+    Vs.place();
     Sk.init();
     Ar.init();
     Lv.init();
@@ -649,6 +656,8 @@
     Rf.reset();
     Gd.reset();
     St.reset();
+    Tw.reset();
+    Br.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
     Tb.reset();
@@ -730,6 +739,8 @@
     Rf.reset();
     Gd.reset();
     St.reset();
+    Tw.reset();
+    Br.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
     Jet.root.visible = !0;
@@ -1067,6 +1078,8 @@
     Rf.reset();
     Gd.reset();
     St.reset();
+    Tw.reset();
+    Br.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
     S.bodies.length = 0;
@@ -1099,6 +1112,7 @@
     Dir.on = !1;
     Dir.i = 0;
     angs();
+    Ft.again(S.hitT - (cap === 1 && S.lead?.length > 4 ? S.lead[0].t : o.t));
     if (cap === 1) {
       /* the last seconds as he saw them, up to where the usual replay takes over */
       if (S.lead && S.lead.length > 4) {
@@ -2185,7 +2199,7 @@
     Dir.i = 4;
     angs();
   };
-  const solid = (x, y, z) => y < City.ground(x, z) || !!(City.hit(x, y, z) || (Bd.L.length && Bd.where(x, y, z)));
+  const solid = (x, y, z) => y < City.ground(x, z) || !!(City.hit(x, y, z) || (Bd.L.length && Bd.where(x, y, z)) || Br.at(x, y, z));
   /* what is under the pointer: a piece of the aircraft, a wall, the ground */
   const under = (mx, my) => {
     cam.updateMatrixWorld();
@@ -3595,6 +3609,9 @@
       Fl.tick(dt);
       Bd.step(dt);
       St.step(dt);
+      Tw.step(dt);
+      Vs.step(dt);
+      Br.step(dt);
       Str.step(dt);
       Cars.step(dt);
       Sh.step(dt);
@@ -3709,6 +3726,29 @@
     hemi.color.setRGB(...u.uAmb.value.toArray());
     hemi.groundColor.setRGB(...u.uSide.value.toArray()).multiplyScalar(0.7);
     hemi.intensity = 0.5;
+    {
+      /* a white aircraft must not shine by itself at night: less sky in its paint, but the streets light its belly */
+      const nt = u.uNt.value,
+        k = mix(1, 0.3, ss(0.5, 1, nt)),
+        p = sun.target.position;
+      night.g += ((nt > 0.5 && City.cls(p.x, p.z) > 0 ? 1 : 0.15) * Math.exp(-Math.max(p.y - 40, 0) / 240) - night.g) * Math.min(1, rdt * 1.5);
+      hemi.groundColor.r += 0.085 * nt * nt * night.g;
+      hemi.groundColor.g += 0.056 * nt * nt * night.g;
+      hemi.groundColor.b += 0.03 * nt * nt * night.g;
+      sun.intensity = mix(1, 0.7, ss(0.5, 1, nt));
+      if (Math.abs(k - night.k) > 0.004) {
+        night.k = k;
+        night.m ??= (() => {
+          const s = new Set();
+          scene.traverse((o) => {
+            for (const m of o.material ? [].concat(o.material) : []) if (m.isMeshStandardMaterial) s.add(m);
+          });
+          for (const m of s) m.userData.e0 = m.envMapIntensity;
+          return [...s];
+        })();
+        for (const m of night.m) m.envMapIntensity = m.userData.e0 * k;
+      }
+    }
     // Keep the warmed Three.js shader variant across weather transitions.
     // With zero sunlight there is no need to redraw the shadow map.
     const directSun = u.uSunC.value.y > 1e-5;
@@ -3750,6 +3790,7 @@
     Ar.in = Eye.on || Wk.on || camI === 1 || camI === 2 ? 1 : 0;
     Ar.step(still() ? 0 : rdt * ts, mode !== 'menu' && mode !== 'load' && game !== 'test');
     Du.draw();
+    Br.draw();
     if (S.alive) {
       Jet.root.updateMatrix();
       Jet.root.matrixWorld.copy(Jet.root.matrix);

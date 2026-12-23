@@ -2201,7 +2201,8 @@ const Br = { L: [], C: [], n: 0, ev: null };
     /* ---------- who touches what ---------- */
     nk = 0;
     const sp = Math.sqrt(vx * vx + vy * vy + vz * vz) + Math.sqrt(wx * wx + wy * wy + wz * wz) * c.R * 0.6,
-      low = c.y - c.R < (c.hi || GY + 26),
+      /* on the mountain the ground is higher */ hill = typeof Vs !== 'undefined' && Vs.on?.(c.x, c.z) ? Vs.h(c.x, c.z) + c.R * 0.8 + 20 : 0,
+      low = c.y - c.R < Math.max(hill, GY + 26),
       free = c.t > 0.45 && !c.pin;
     let mate = null;
     if (free && !c.air) {
@@ -2220,7 +2221,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       const X = c.x + r00 * x + r01 * y + r02 * z,
         Z = c.z + r20 * x + r21 * y + r22 * z,
         turn = (k + fr) % 6 === 0;
-      if (low && Y - hy < (c.hi || GY + 14)) {
+      if (low && Y - hy < Math.max(hill, GY + 14)) {
         const g = floor(X, Z);
         if (fw) {
           if (Y < 0) wet++;
@@ -2519,7 +2520,7 @@ const Br = { L: [], C: [], n: 0, ev: null };
       w2 = c.wx ** 2 + c.wy ** 2 + c.wz ** 2;
     if (c.n < 4) return;
     rot(c.vx, c.vy, c.vz, -c.a, -c.b, -c.c, c.d);
-    const q = (Math.sqrt(rx * rx + ry * ry) / 80) * (sp / 90) + w2 * c.R * 0.006 + (c.hurt || 0);
+    const q = (Math.sqrt(rx * rx + ry * ry) / 80) * (sp / 90) + w2 * c.R * 0.0035 + (c.hurt || 0);
     if (q < 0.15) return;
     /* the weakest of a few joints, preferably one across the length of hull or wing */
     let e0 = -1,
@@ -2878,7 +2879,6 @@ const Br = { L: [], C: [], n: 0, ev: null };
         c.wx = clamp((y * c.vz - z0 * c.vy) * q, -1.5, 1.5);
         c.wy = clamp((z0 * c.vx - x * c.vz) * q, -1.5, 1.5);
         c.wz = clamp((x * c.vy - y * c.vx) * q, -1.5, 1.5);
-        c.hi = c.y + c.R < GY + 14 ? 0 : 0;
         Br.ev?.('fall', P0.set(c.x, c.y, c.z), c.m, o, c.id[0]);
       }
     }

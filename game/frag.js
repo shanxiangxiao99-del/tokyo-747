@@ -694,7 +694,7 @@ const Fg = { L: [], NP: 26 };
         if (wl > 1e-3) P.q.premultiply(q1.setFromAxisAngle(ax.copy(P.w).normalize(), Math.min(wl, 16) * h)).normalize();
         /* buildings */
         if (sp > 3 && P.p.y > GY + 1.5 && (fr + i + s) % 3 === 0) {
-          const q = City.hit(P.p.x, P.p.y, P.p.z) || (Bd.L.length && Bd.where(P.p.x, P.p.y, P.p.z));
+          const q = City.hit(P.p.x, P.p.y, P.p.z) || (Bd.L.length && Bd.where(P.p.x, P.p.y, P.p.z)) || (Vs.nb && Br.at(P.p.x, P.p.y, P.p.z));
           if (q) {
             const top = q.b ? q.b[4] - P.p.y : 9;
             if (sp > 26 && P.m > 30 && !P.pk) {

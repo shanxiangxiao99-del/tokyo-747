@@ -217,6 +217,9 @@ void main(){
    /* blown-out windows around an impact */
    if(bk>0.){vec3 op=max(raw*1.25,Ein*.07)*(1.-soot*.45)+lc*li*.5;gc=mix(gc,op,pg.x);gc+=crackL(pg,Ein,sv,rs)*(1.-soot);}
   }
+  /* towers with a lit crown: a line under the edge, light washing down, now and then the corners as well */
+  if(uNt>.3&&vP.y>92.&&vL.w>12.&&st<5.5){float q0=h1(vec2(floor(sd*911.),71.));if(q0<.44){float tp=vL.w-v;vec3 k=q0<.2?vec3(1.,.83,.6):q0<.29?vec3(.4,.65,1.):q0<.38?vec3(.88,.95,1.):q0<.41?vec3(1.,.4,.18):vec3(.62,.42,1.);
+   float ln=bar(tp-.8,.2,pxy.y)+.45*bar(tp-8.6,.12,pxy.y)+step(q0,.1)*.8*bar(abs(u)-vL.z*.5+.4,.16,pxy.x);em+=k*uNt*(1.25*min(ln,1.4)+.06*exp(-tp/8.)*(.4+.6*(1.-w)))*(1.-soot);}}
   /* neon districts */
   if(st<5.5&&v<46.){float nz=0.;for(int i=uZ;i<8;i++)nz=max(nz,uNeon[i].w*(1.-length(vP.xz-uNeon[i].xy)/uNeon[i].z));if(nz>0.){vec2 g=vec2(u/5.2,v/7.),k=floor(g);if(h1(k+sd*.3+3.)<nz*step(3.,v)){vec2 f=fract(g);float b=step(.08,f.x)*step(f.x,.92)*step(.12,f.y)*step(f.y,.9);float ka=h1(k+sd+8.);vec3 nc=vivid(ka);nc=mix(vec3(dot(nc,vec3(.33)))*.8,nc,.12+.88*uNt);vec2 q=vec2((f.x-.5)*fs*5.2/4.1+.5,.5-(f.y-.51)*7./1.03);vec2 dq=vec2(.2439*fs,.9709);vec2 tx=sgg(32.+floor(h1(k+sd+21.)*31.99),q,vec2(dFdx(u)*dq.x,-dFdx(v)*dq.y),vec2(dFdy(u)*dq.x,-dFdy(v)*dq.y));float lt=max(tx.r,tx.g*.8);vec3 ink=dot(nc,vec3(.3,.6,.1))>.45?vec3(.03):vec3(1.);b*=step(vL.w,75.);vec3 bc=mix(nc,ink,lt);a=mix(a,bc*.45,b);w*=1.-b;em=mix(em,bc*uNt*(.75+.3*sin(uT*3.+ka*40.)*step(.85,ka)),b*(1.-soot));}}}
  }
@@ -321,8 +324,8 @@ void main(){
     if(px<9.){float li=floor(e/3.5);if(li<3.)lane(al,fract(e/3.5)*3.5-1.75,li+r*97.,li<.5?.42:.6,11.,px,dir,as,ae);}
     ae=mix(ae,vec3(1.,.55,.28)*.02*uNt,smoothstep(3.,9.,px));
     a=mix(a,as,ar);em+=ae*ar;
-    vec2 sl=vec2(fract(al/32.)*32.-16.,e-12.);em+=a*vec3(1.,.72,.44)*1.05*uNt*uNt*(exp(-dot(sl,sl)/130.)+.12)+vec3(1.,.72,.42)*.6*uNt*uNt*exp(-dot(sl,sl)/max(.5,px*px))*min(1.,.6/px);
-   }else{vec2 w=vec2(fract((rd.x<rd.y?l.y:l.x)/38.)*38.-19.,lr);em+=a*vec3(1.,.8,.55)*uNt*uNt*(1.25*exp(-dot(w,w)/75.)*(1.-lo)+.1);}
+    vec2 sl=vec2(fract(al/32.)*32.-16.,e-12.);vec3 lc=mix(vec3(1.,.74,.47),vec3(1.,.9,.76),step(.45,h1(floor(s.xy)+r)));float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*lc*uNt*uNt*(1.9*exp(-dot(sl,sl)/58.)+.34*exp(-dot(sl,sl)/300.)+.035)+lc*.9*uNt*uNt*exp(-dot(sl,sl)/max(.3,px*px))*min(1.,.5/px);
+   }else{vec2 w=vec2(fract((rd.x<rd.y?l.y:l.x)/38.)*38.-19.,lr);float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*vec3(1.,.84,.62)*uNt*uNt*((1.5*exp(-dot(w,w)/26.)+.3*exp(-dot(w,w)/140.))*(1.-lo)+.045*lo+.028);}
   }
   if(cl>3.5&&cl<4.5){float g1=FB(p,.33),g2=VN(p,2.7),wd=smoothstep(.5,.66,FB(p+41.,.055)+(g1-.5)*.25);a=mix(vec3(.14,.128,.115),vec3(.235,.22,.205),g1)*(.68+.62*g2)*(.75+.5*mid);a=mix(a,mix(vec3(.07,.1,.035),vec3(.2,.19,.09),g2)*(.7+.6*g1),wd*.85);}
 #ifdef TK_SURFACE
@@ -392,7 +395,7 @@ flat varying float vT;` +
     `
 #endif
 varying vec3 vC;varying vec2 vU;uniform vec3 uEm;uniform float uGl;
-void main(){vec3 n=normalize(vN),a=vC,V=normalize(vP-uCam);if(!gl_FrontFacing)n=-n;vec3 e=uEm*vC*uNt*uNt;
+void main(){vec3 n=normalize(vN),a=vC,V=normalize(vP-uCam);if(!gl_FrontFacing)n=-n;vec3 e=uEm*vC*uNt*uNt*(.32+1.25*pow(.5+.5*sin(vP.y*.105+1.2),3.))*(.7+.6*vn(vP.xz*.045));
 #ifdef COCOON
  vec2 g=vec2(vU.x*18.,vU.y*22.);float w=max(fwidth(g.x),fwidth(g.y));float x=min(abs(fract(g.x+g.y*.5)-.5),abs(fract(g.x-g.y*.5)-.5));float ln=1.-smoothstep(.08,.08+w,x);a=mix(vec3(.03,.045,.06),vec3(.6),ln);float gl=1.-ln;{vec2 cc=floor(vec2(vU.x*70.,vU.y*52.));e=vec3(1.,.8,.55)*.05*uNt*gl*step(.62,h1(cc))*(.5+h1(cc+9.));}
 #else
@@ -418,7 +421,7 @@ void main(){vec3 n=normalize(vN),a=vC,V=normalize(vP-uCam);if(!gl_FrontFacing)n=
 void main(){vec3 n=normalize(vN),a=vec3(.36,.36,.35),em=vec3(0.);float s=vS2,t=vRd.x,W=vRd.y,px=max(length(fwidth(vP.xz))*.7,1e-3);
  if(n.y>.6){float e=abs(t);if(e<W-.7){a=vec3(.075,.076,.08)*(.85+.3*fb(vP.xz*.15))*(1.-.4*uWet);float mk=bx(e-.55,.09,px)+bx(e-W+1.2,.09,px)+bx(e-4.15,.08,px)*bx(fract(s/14.)*14.-3.,3.,px);a=mix(a,vec3(.6),clamp(mk,0.,1.)*.8);if(e<.4)a=vec3(.33);
   vec2 dir=normalize(vRd.zw)*(t>0.?-1.:1.);float al=t>0.?-s:s;if(px<9.&&e>.6){float li=floor((e-.6)/3.55);if(li<2.)lane(al,fract((e-.6)/3.55)*3.55-1.77,li+(t>0.?40.:11.),.55,19.,px,dir,a,em);}else em+=vec3(1.,.6,.3)*.02*uNt;
-  vec2 sl=vec2(fract(s/36.)*36.-18.,e-W+1.);em+=a*vec3(1.,.62,.32)*2.6*uNt*uNt*(exp(-dot(sl,sl)/110.)+.1);}}
+  vec2 sl=vec2(fract(s/36.)*36.-18.,e-W+1.);em+=a*vec3(1.,.72,.42)*uNt*uNt*(3.6*exp(-dot(sl,sl)/64.)+.14)+vec3(1.,.8,.55)*1.1*uNt*uNt*exp(-dot(sl,sl)/max(.2,px*px))*min(1.,.4/px);}}
  else a*=.8+.25*step(.1,fract(s/20.));
 #ifdef TK_SURFACE
  if(n.y>.6 && abs(t)<W-.7)a*=.5+.5*surfaceMap(tAsphalt,vP.xz,5.,px).r;
@@ -442,12 +445,12 @@ void main(){vec3 n=normalize(vN),a=vec3(.33,.32,.3),em=vec3(0.);float s=vS2,t=vR
   const tvs =
     VCOM +
     `attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vH;uniform vec4 uTr;
-void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.,1.);return;}float a=iS*6.28,c=cos(a),s=sin(a);vec3 p,n;float r=h1(vec2(iS*91.,3.));
- vC=r<.55?vec3(.082,.122,.032):r<.8?vec3(.118,.145,.042):r<.93?vec3(.05,.088,.038):vec3(.3,.15,.032);
+void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.,1.);return;}float a=iS*6.28,c=cos(a),s=sin(a),gy=max(isl4(iA.xy).r,4.)-4.;vec3 p,n;float r=h1(vec2(iS*91.,3.));
+ vC=iS>1.5?mix(vec3(.62,.36,.43),vec3(.78,.6,.64),r):r<.55?vec3(.082,.122,.032):r<.8?vec3(.118,.145,.042):r<.93?vec3(.05,.088,.038):vec3(.3,.15,.032);
  if(position.y>4.){p=vec3(position.x*iA.z*.024,4.+(position.y-5.)*iA.z*.42,position.z*iA.z*.024);n=normal;vC=vec3(.12,.095,.07);vH=vec2(-1.,.6);}
  else{vec3 d=normalize(position),L0=vec3(0.,1.,0.);float q=.56;for(int i=0;i<8;i++){vec2 h=h2(vec2(float(i)*3.7+iS*57.,iS*131.+float(i)));float y=clamp(1.08-1.7*(float(i)+.35)/8.,-1.,1.),t=float(i)*2.4+h.x*1.7,m=sqrt(max(0.,1.-y*y));vec3 L=vec3(m*cos(t),y,m*sin(t));float b=mix(.5,.8+.36*h.y,smoothstep(.5,.97,dot(d,L)));if(b>q){q=b;L0=L;}}
   p=d*q;n=normalize(p-L0*.4);vH=vec2(clamp(p.y*.5+.5,0.,1.),smoothstep(.54,.95,q));p.y=.5+p.y*(p.y<0.?.36:.5);p*=vec3(iA.w*1.04,iA.z,iA.w*1.04);p.y+=4.+iA.z*.12;}
- vP=vec3(c*p.x-s*p.z+iA.x,p.y,s*p.x+c*p.z+iA.y);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);
+ vP=vec3(c*p.x-s*p.z+iA.x,p.y+gy,s*p.x+c*p.z+iA.y);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);
  gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const tfs =
     VCOM +
@@ -463,10 +466,10 @@ void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.
 void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);float ct=length(o);vec2 d=o/max(ct,1e-3),e=c.xz+o*max(c.y-4.,0.)-b.xz;float L=length(e);if(L>.3)d=e/L;float A=sqrt(r*r+hv*hv*min(ct*ct,9.));vec2 q=vec2(position.x>0.?L+A*1.15:-A*1.15,position.z*r*1.15);vE=vec4(L,A,r,fract(b.x*.37+b.z*.53));vW=q;vec2 w=b.xz+d*q.x+vec2(-d.y,d.x)*q.y;vP=vec3(w.x,4.1,w.y);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const tsv =
     tss +
-    `attribute vec4 iA;attribute float iS;uniform vec4 uTr;void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(vec3(iA.x,4.,iA.y),vec3(iA.x,4.+iA.z*.66,iA.y),iA.w*.92,iA.z*.4);}`;
+    `attribute vec4 iA;attribute float iS;uniform vec4 uTr;void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||isl4(iA.xy).r>4.3){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(vec3(iA.x,4.,iA.y),vec3(iA.x,4.+iA.z*.66,iA.y),iA.w*.92,iA.z*.4);}`;
   const tsn =
     tss +
-    `attribute vec4 iP,iQ,iC;vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}void main(){if(iP.y>9.){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(iP.xyz,iP.xyz+rq(vec3(0.,iP.w*.58,0.),iQ),iC.x*.86*(1.-iC.w*.4),iP.w*.34);}`;
+    `attribute vec4 iP,iQ,iC;vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}void main(){if(iP.y>4.6){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(iP.xyz,iP.xyz+rq(vec3(0.,iP.w*.58,0.),iQ),iC.x*.86*(1.-iC.w*.4),iP.w*.34);}`;
   const tsf = `uniform sampler2D tGd;flat varying vec4 vE;varying vec2 vW;varying vec3 vP;void main(){DUG(vP.xz)float D=length(vP-uCam),k=vn(vP.xz*.8+vE.w*40.),m=vn(vP.xz*2.7)*.6+vn(vP.xz*6.1)*.4;float l=length(vec2((vW.x-vE.x)/vE.y,vW.y/vE.z))+(k-.5)*.42+(m-.5)*.2;float a=(1.-smoothstep(.78,.98,l))*(.72+.28*smoothstep(.2,.5,m+.35*(1.-l)));a=max(a,(1.-smoothstep(.14,.3,abs(vW.y)))*step(0.,vW.x)*step(vW.x,vE.x));float sv=sunVis(vP,vec3(0.,1.,0.));a*=mix(.24,.76,sv)*(1.-smoothstep(1100.,1500.,D));if(a<.01)discard;gl_FragColor=vec4(vec3(0.),a*airT(uCam,vP).g);}`;
   const quadG = () => {
     const g = new THREE.InstancedBufferGeometry();
@@ -746,7 +749,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   };
   City.ground = (x, z) => {
     const c = City.cls(x, z);
-    return c === 0 ? 0 : c < 0 ? 0 : GY;
+    return c === 0 ? 0 : c < 0 ? 0 : c === 6 ? Vs.h(x, z) : GY;
   };
   const bins = [];
   City.add = (x, z, w, d, h, a, sd, st, y = GY) => {
@@ -797,6 +800,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     t.unpackAlignment = 1;
     t.needsUpdate = !0;
     G.u.tMask.value = t;
+    Vs.isle(mask, MN);
+    t.needsUpdate = !0;
     Pl.quay();
     const unp = (a) => {
       const r = [];
@@ -1430,6 +1435,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             trees.push(p[0], p[1]);
           }
           n += 3;
+          q = pt(0, bd * 0.16);
+          Tw.school(q[0], q[1], A, r);
         }
         for (let bv = -Mv; bv < Mv; bv++)
           for (let bu = -Mu; bu < Mu; bu++) {
@@ -1527,6 +1534,14 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             }
             let nx, nz;
             const big = ind || (t > 0.24 && R() < 0.68 + t * 0.4);
+            /* a petrol station, a park, a market, real apartment houses ... instead of another row of low houses */
+            if (!big && !ind && k0 === 1 && e0 > 31 && dc < rad) {
+              const m = Tw.cell(wx, wz, A + W0[2], iw, id, R, dc, keep);
+              if (m) {
+                n += m;
+                continue;
+              }
+            }
             const lots = [],
               cuts = (len, m) => {
                 const o = [];
@@ -1841,7 +1856,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         if (City.cls(x, z) !== 2) continue;
         const a = x + (R() - 0.5) * stp,
           b = z + (R() - 0.5) * stp;
-        if (City.cls(a, b) !== 2) continue;
+        if (City.cls(a, b) !== 2 || Vs.clear(a, b)) continue;
         const f = hashI((x / 70) | 0, (z / 70) | 0, 9);
         if (R() < (f < 0.25 ? 0.12 : 0.9)) trees.push(a, b);
       }
@@ -2048,8 +2063,18 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         z = trees[i + 1],
         a = ((x - HX) / CH) | 0,
         b = ((z - HX) / CH) | 0;
-      const park = City.cls(x, z) === 2;
-      (tb[b * CN + a] ??= []).push(x, z, park ? 8 + R() * 9 : 5 + R() * 4, park ? 4.2 + R() * 4.2 : 2.3 + R() * 2, R());
+      const park = City.cls(x, z) === 2,
+        /* cherry trees: rows along the water, groves in the parks */ wet =
+          park && (City.cls(x + 34, z) === 0 || City.cls(x - 34, z) === 0 || City.cls(x, z + 34) === 0 || City.cls(x, z - 34) === 0),
+        gr = hashI(Math.floor(x / 95), Math.floor(z / 95), 61),
+        sa = R() < (wet || Vs.clear(x, z, 70) ? 0.8 : park ? (gr < 0.3 ? 0.85 : 0.06) : 0.07);
+      (tb[b * CN + a] ??= []).push(
+        x,
+        z,
+        sa ? 6 + R() * 3.5 : park ? 8 + R() * 9 : 5 + R() * 4,
+        sa ? 3.6 + R() * 2.4 : park ? 4.2 + R() * 4.2 : 2.3 + R() * 2,
+        (sa ? 2 : 0) + R(),
+      );
     }
     const crown = (k) => {
       const g = new THREE.IcosahedronGeometry(1, k),
@@ -2074,11 +2099,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       }
       return [new THREE.Float32BufferAttribute(P, 3), new THREE.Float32BufferAttribute(N, 3)];
     };
-    const cr = [crown(3), crown(1)],
+    const cr = [crown(G.level > 1 ? 3 : 2), crown(1)],
       tm = G.mat(tvs, tfs),
       tq = G.mat(tsv, tsf, { tr: !0, dw: !1, po: -9, side: THREE.DoubleSide, u: { uSunV: G.u.uSun } });
     City.trees = [];
     let nt = 0;
+    Vs.grove(City.gard);
+    Vs.gardens(City.gard);
     for (const [x, z, h, r, sd] of City.gard) {
       const a = ((x - HX) / CH) | 0,
         b = ((z - HX) / CH) | 0;
@@ -2109,7 +2136,9 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         g1 = mk(cr[1]);
       const cx = HX + ((k % CN) + 0.5) * CH,
         cz = HX + (((k / CN) | 0) + 0.5) * CH;
-      g.boundingSphere = g1.boundingSphere = new THREE.Sphere(V3(cx, 10, cz), CH * 0.78);
+      /* on the island they climb several hundred metres */
+      const up = Math.max(Math.abs(cx - Vs.I.x), Math.abs(cz - Vs.I.z)) < Vs.I.R + CH ? 300 : 0;
+      g.boundingSphere = g1.boundingSphere = new THREE.Sphere(V3(cx, 10 + up, cz), CH * 0.78 + up);
       const m = new THREE.Mesh(g, tm);
       City.group.add(m);
       const q = quadG();

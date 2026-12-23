@@ -814,7 +814,6 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
     qq.setFromEuler(e0);
     m4.compose(v0.set(b.x, y, b.z), qq, one);
   };
-  /* ---------- helicopters ---------- */
   let cone;
   /* ---------- lights of everything that moves ---------- */
   let li = 0;
@@ -925,7 +924,7 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
       Lv.stamp(p.x, p.z, r * 0.8 + 6, 30, 2, 0.85);
     }
   };
-  /* the aircraft, in one piece, against boats and helicopters */
+  /* the aircraft, in one piece, against boats */
   const loc = V3(),
     qi = new THREE.Quaternion();
   const plane = () => {
@@ -1087,7 +1086,7 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
     }
     /* the nearest rotor is the one you hear */ let hn = 0;
     for (const h of Lv.H)
-      if (h.on) hn = Math.max(hn, 1 / (1 + (Math.hypot(h.x - c.x, h.y - c.y, h.z - c.z) / 90) ** 2));
+      if (h.on && !h.fall) hn = Math.max(hn, 1 / (1 + (Math.hypot(h.x - c.x, h.y - c.y, h.z - c.z) / 90) ** 2));
     Snd.rotor?.(hn);
   };
   const ax = V3();

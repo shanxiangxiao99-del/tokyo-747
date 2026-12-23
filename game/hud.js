@@ -24,6 +24,7 @@ const Hud = {};
         [86, 90, 96],
         [150, 148, 140],
         [70, 72, 76],
+        [52, 84, 48],
       ];
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
@@ -169,7 +170,7 @@ const Hud = {};
     /* other aircraft */ if (typeof Lv !== 'undefined') {
       g.fillStyle = '#d5dde2';
       for (const p of Lv.P || []) {
-        if (p.w > 0 || p.x === undefined) continue;
+        if (p.w > 0 || p.o || p.x === undefined) continue;
         const [x, y] = P(p.x, p.z);
         if (Math.abs(x) > 420 || Math.abs(y) > 420) continue;
         g.save();

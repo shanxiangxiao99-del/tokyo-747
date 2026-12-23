@@ -102,7 +102,7 @@ void main(){vec2 p=vP.xz,g=(p-uGd.xy)*uGd.z;vec4 k=textureLod(tGd,g,0.);if(max(k
   /* press a hollow of radius w and depth d into the ground; what comes out piles up beside it, more of it ahead */
   Gd.dig = (x, z, v, w, d, berm = 1) => {
     const c = City.cls(x, z);
-    if (c <= 0) return 0;
+    if (c <= 0 || c === 6) return 0;
     if (!Gd.on) anchor(x, z, v);
     const u = x - x0,
       q = z - z0;
@@ -171,7 +171,7 @@ void main(){vec2 p=vP.xz,g=(p-uGd.xy)*uGd.z;vec4 k=textureLod(tGd,g,0.);if(max(k
     const s = Math.hypot(v.x, v.z) + Math.abs(vn || 0);
     if (s < 5 || Pl.onRunway?.(p.x, p.z)) return;
     const c = City.cls(p.x, p.z);
-    if (c <= 0) return;
+    if (c <= 0 || c === 6) return;
     const k = K(c) * clamp(s / 70, 0.25, 1),
       e = b.k[0] === 'e',
       w = b.hull ? 2.5 : e ? 1.35 : b.wing ? 1.05 : 0.8,
@@ -201,7 +201,7 @@ void main(){vec2 p=vP.xz,g=(p-uGd.xy)*uGd.z;vec4 k=textureLod(tGd,g,0.);if(max(k
   Gd.crater = (p, r, d, v = V3()) => {
     if (p.y > GY + r * 1.3 || Pl.onRunway?.(p.x, p.z)) return;
     const c = City.cls(p.x, p.z);
-    if (c <= 0) return;
+    if (c <= 0 || c === 6) return;
     Gd.dig(p.x, p.z, v, r, d * (0.45 + 0.55 * K(c)), 0.8);
   };
   Gd.step = () => {

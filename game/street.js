@@ -507,7 +507,7 @@ const Str = { F: [], n: 0, off: 0 };
     if(vU.z<.5){a=mix(vec3(.13,.1,.075),vec3(.25,.21,.17),vn(vec2(vU.x*14.,vU.y*22.)))*(.7+.5*vn(vec2(vU.x*40.,vU.y*7.)));ao=.45+.55*smoothstep(.5,.1,vH2);}
     else if(vU.z<2.5){a=mix(vec3(.1,.065,.04),vec3(.2,.14,.09),vn(vP.xz*6.+vP.y*5.));if(!gl_FrontFacing)n=-n;}
     else{/* a spray of leaves on every card; edge-on cards would only smear */{vec3 cn=cross(dFdx(vP),dFdy(vP));float gz=abs(dot(normalize(cn+1e-9),V));if(gz<.3+.12*fract(vU.z*5.7))discard;}vec2 q=vU.xy*2.2,c=floor(q);float cov=0.,sh=0.,sd=fract(vU.z)*40.;for(int j=uZ;j<9;j++){vec2 o=vec2(float(j%3)-1.,float(j/3)-1.),k=c+o;vec2 r=h2(k+sd);vec2 d=q-k-r;float an=h1(k+sd+5.)*6.28;d=vec2(cos(an)*d.x-sin(an)*d.y,sin(an)*d.x+cos(an)*d.y);float l=length(d*vec2(1.,2.1))-.5;float e=1.-smoothstep(-px*2.,px*2.,l);if(e>cov){cov=e;sh=h1(k+sd+9.);}}
-     cov*=smoothstep(1.02,.86,length(vU.xy));if(cov<mix(.5,.32,smoothstep(.2,.8,px)))discard;float r=vI.y;vec3 g=r<.55?mix(vec3(.05,.085,.022),vec3(.1,.135,.035),sh):r<.8?mix(vec3(.075,.1,.03),vec3(.14,.16,.045),sh):r<.93?mix(vec3(.03,.06,.028),vec3(.06,.095,.04),sh):mix(vec3(.22,.1,.02),vec3(.33,.19,.04),sh);a=g*1.25;ao=mix(.38,1.,smoothstep(.3,.95,vH2))*(.75+.25*sh);n=normalize(n+(vec3(sh,h1(c+sd),fract(sh*7.))-.5)*.9);tr=1.;}
+     cov*=smoothstep(1.02,.86,length(vU.xy));if(cov<mix(.5,.32,smoothstep(.2,.8,px)))discard;float r=vI.y;vec3 g=r>1.5?mix(vec3(.5,.25,.32),vec3(.74,.53,.58),sh):r<.55?mix(vec3(.05,.085,.022),vec3(.1,.135,.035),sh):r<.8?mix(vec3(.075,.1,.03),vec3(.14,.16,.045),sh):r<.93?mix(vec3(.03,.06,.028),vec3(.06,.095,.04),sh):mix(vec3(.22,.1,.02),vec3(.33,.19,.04),sh);a=g*1.25;ao=mix(.38,1.,smoothstep(.3,.95,vH2))*(.75+.25*sh);n=normalize(n+(vec3(sh,h1(c+sd),fract(sh*7.))-.5)*.9);tr=1.;}
     a*=1.-.9*burnt(vP);float sv=sunVis(vP,vec3(0.,1.,0.));vec3 c=litv(a,vP,n,ao*skyAO(vP,vec3(0.,1.,0.)),sv);c+=tr*a*vec3(1.1,1.2,.45)*uSunC*sv*(.12+.3*pow(max(dot(V,uSun),0.),3.))*.35;gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
         { side: THREE.DoubleSide },
       ),
@@ -665,7 +665,7 @@ const Str = { F: [], n: 0, off: 0 };
     const g = tree.geometry.attributes;
     for (const t of TN) {
       if (t[6].cut?.has(t[7])) continue;
-      g.iP.setXYZW(nT, t[0], GY, t[1], t[2]);
+      g.iP.setXYZW(nT, t[0], City.ground(t[0], t[1]) || GY, t[1], t[2]);
       g.iQ.setXYZW(nT, 0, 0, 0, 1);
       g.iC.setXYZW(nT, t[3], t[4], 0, 0);
       nT++;
@@ -680,7 +680,7 @@ const Str = { F: [], n: 0, off: 0 };
     TOP.push({
       k,
       x,
-      y: GY,
+      y: City.ground(x, z) || GY,
       z,
       h,
       dx: dx / l,
@@ -784,14 +784,14 @@ const Str = { F: [], n: 0, off: 0 };
       /* earth and leaves */ for (let i = 0; i < (up ? 7 : 2); i++)
         Sh.add(
           'soil',
-          { x: t[0] + rn() * 1.4, y: GY + 0.3, z: t[1] + rn() * 1.4 },
+          { x: t[0] + rn() * 1.4, y: (City.ground(t[0], t[1]) || GY) + 0.3, z: t[1] + rn() * 1.4 },
           { x: ux * s * 0.2 + rn() * 5, y: 2 + Math.random() * 4, z: uz * s * 0.2 + rn() * 5 },
           { s: 0.5 + Math.random() * 1.1, w: 6 },
         );
       for (let i = 0; i < 14; i++)
         Sh.add(
           'leaf',
-          { x: t[0] + rn() * t[3] * 1.6, y: GY + t[2] * (0.45 + Math.random() * 0.5), z: t[1] + rn() * t[3] * 1.6 },
+          { x: t[0] + rn() * t[3] * 1.6, y: (City.ground(t[0], t[1]) || GY) + t[2] * (0.45 + Math.random() * 0.5), z: t[1] + rn() * t[3] * 1.6 },
           { x: ux * s * 0.4 + rn() * 5, y: rn() * 4 + 2, z: uz * s * 0.4 + rn() * 5 },
           { s: 0.7 + Math.random() * 0.7, w: 12, c: LC[t[4] < 0.93 ? (Math.random() * 3) | 0 : 3] },
         );
@@ -1389,7 +1389,7 @@ const Str = { F: [], n: 0, off: 0 };
     },
     thud(p, v, m, r) {
       if (!RP || v < 4 || m < 60) return;
-      if (p.y < GY + 6 && m > 300) hitProps(p, r + 1.1, v * 0.5);
+      if (p.y < (City.ground(p.x, p.z) || GY) + 6 && m > 300) hitProps(p, r + 1.1, v * 0.5);
       for (const f of Str.F) {
         if (Math.abs(f.x - p.x) > r + 1.4 || Math.abs(f.z - p.z) > r + 1.4 || Math.abs(p.y - f.y) > 3) continue;
         const d = Math.hypot(f.x - p.x, f.z - p.z);

@@ -67,6 +67,14 @@ const St = { S: [], B: [], D: [] };
     for (const q of [o, ...(s.ex || []).map((e) => e[0])]) if (!RS.has(q)) RS.set(q, q.instanceMatrix.array.slice());
     return s;
   };
+  /* a structure that brings its own bounds and is opened into members only when needed (s.open) */
+  St.place = (s) => {
+    s.id = sid++;
+    s.mem = null;
+    St.S.push(s);
+    put(s, s.x - s.rx - 4, s.x + s.rx + 4, s.z - s.rz - 4, s.z + s.rz + 4);
+    return s;
+  };
   /* every group of a batch becomes a structure of its own */
   St.reg = (o, opt = {}) => {
     const G2 = new Map(),
@@ -84,6 +92,14 @@ const St = { S: [], B: [], D: [] };
   const RS = new Map();
   const members = (s) => {
     if (s.mem) return s.mem;
+    if (s.open && !s.ix.length) {
+      if (s.no > G.t && s.no < G.t + 2) return [];
+      s.open(s);
+      if (!s.ix.length) {
+        s.no = G.t + 0.7;
+        return [];
+      }
+    }
     const L = (s.mem = []);
     let q = 0;
     const all = s.ix.map((i) => [s.o, i, 0]).concat((s.ex || []).map((e) => [e[0], e[1], 1]));
@@ -346,6 +362,7 @@ const St = { S: [], B: [], D: [] };
       b.nc = 0.22;
     }
     lo.divideScalar(off.length);
+    s.hurt?.(s, p, v, off);
     sparks(p, v, Math.min(46, 8 + off.length * 6));
     if (s.kind === 'pier' || s.kind === 'wall') {
       Sh.rubble(p, v0.copy(v).multiplyScalar(0.3), 18, 8, 1, { r: 3 });
@@ -852,6 +869,7 @@ const St = { S: [], B: [], D: [] };
     const nx = v0.copy(S.vel).normalize().negate().clone();
     nearS(S.pos.x, S.pos.z, 44, (s) => {
       if (done || S.pos.y - 20 > s.h || S.pos.y + 20 < s.y0) return;
+      if (s.shut?.(S.pos.x, S.pos.y - 14, S.pos.z, 34)) return;
       const L = members(s);
       for (let i = n - 1; i >= 0 && !done; i--)
         for (const c of CAP) {
@@ -955,7 +973,7 @@ const St = { S: [], B: [], D: [] };
         r = (x[0] + x[1] + x[2] - R - Math.min(x[0], x[1], x[2])) * 0.8 + 0.3,
         rs = r + sp * dt * 0.5;
       nearS(b.p.x, b.p.z, R + 3, (s) => {
-        if (b.p.y - R > s.h || b.p.y + R < s.y0) return;
+        if (b.p.y - R > s.h || b.p.y + R < s.y0 || s.shut?.(b.p.x, b.p.y - R, b.p.z, R + 1)) return;
         for (const m of members(s)) {
           if (m.st || (s.fl && m.fix)) continue;
           const Q = R + rs + m.len * 0.5 + m.t * 1.5;
@@ -988,7 +1006,7 @@ const St = { S: [], B: [], D: [] };
   };
   St.blast = (p, r, pw) => {
     nearS(p.x, p.z, r, (s) => {
-      if (p.y - r > s.h || (s.kind === 'pier' && r < 16)) return;
+      if (p.y - r > s.h || (s.kind === 'pier' && r < 16) || s.shut?.(p.x, p.y - r * 0.6, p.z, r * 0.6)) return;
       let q = null,
         bd = r * 0.6;
       for (const m of members(s)) {
@@ -1523,7 +1541,7 @@ const St = { S: [], B: [], D: [] };
     /* prepare what the aircraft is heading for */ if (S.alive && (pre = (pre + 1) % 6) === 0 && S.pos.y < GY + 760) {
       let q = null;
       nearS(S.pos.x + S.vel.x * 4, S.pos.z + S.vel.z * 4, 420, (s) => {
-        if (!s.mem && !q) q = s;
+        if (!s.mem && !q && !s.open) q = s;
       });
       if (q) members(q);
     }

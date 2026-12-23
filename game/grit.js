@@ -128,7 +128,7 @@ void main(){${FLY}
     const r = o.r || 2.5,
       vt0 = q[1],
       wet = (o.y ?? 1) && City.cls(p.x + v.x * 0.6, p.z + v.z * 0.6) === 0,
-      fl = o.fl ?? (wet ? -0.4 : GY + 0.03),
+      fl = o.fl ?? (wet ? -0.4 : Vs.on(p.x, p.z) ? Vs.h(p.x, p.z) + 0.03 : GY + 0.03),
       ux = o.n ? o.n.x : 0,
       uy = o.n ? o.n.y : 0,
       uz = o.n ? o.n.z : 0,

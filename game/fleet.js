@@ -3066,7 +3066,7 @@ ${PV}void main(){float g=floor(aI.y/32.+.01);vec3 p=position,n=aN.xyz;
  dressV(iS,iQ);vL=position;if(g<.5||g>1.5)vL=p;vM=n;vC=aC.rgb;vA=aC.a;vK=vec4(floor(aN.w*127.+.5),.5,aI.y,0.);vP=iP.xyz+rq(p,iQ);vN=rq(n,iQ);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const inst = (g, n) => {
     for (const k of ['iP', 'iQ', 'iS']) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
-    g.instanceCount = 0;
+    g.instanceCount = 1; /* one of each is drawn behind the loading picture */
     return g;
   };
   /* the same paint for the pieces */
@@ -3237,7 +3237,8 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
     V4_ = V3(),
     KTS = 0.5144;
   /* which runways are used: [number in Pl.RW, 1 in the other direction]. The player starts from the first and lands on it */
-  Ft.plan = { arr: [1, 0], dep: [3, 0] };
+  /* out: where the departures turn to first, between the great bridge and the mountain island */
+  Ft.plan = { arr: [1, 0], dep: [3, 0], out: [6000, 2600] };
   const RWY = (q) => {
     const r = Pl.RW[Math.min(q[0], Pl.RW.length - 1)] || { a: [0, 0], b: [2500, 0], ux: 1, uz: 0, L: 2500 };
     return q[1] ? { x: r.b[0], z: r.b[1], ux: -r.ux, uz: -r.uz, L: r.L } : { x: r.a[0], z: r.a[1], ux: r.ux, uz: r.uz, L: r.L };
@@ -3349,8 +3350,11 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
         p.y = GY + 520;
         p.v = S0[2] * 0.8;
         p.vs = 10;
-        p.tx = r.x + r.ux * 24000 + r.uz * 9000;
-        p.tz = r.z + r.uz * 24000 - r.ux * 9000;
+        p.x = Ft.plan.out[0];
+        p.z = Ft.plan.out[1] + 1500;
+        p.h = 0;
+        p.tx = 14000;
+        p.tz = -14000;
       } else {
         for (const o of Ft.L) if (o !== p && !(o.w > 0) && ((o.m === 'line' && o !== p) || (o.m === 'dep' && o.s < 3800))) return void (p.w = 6 + Math.random() * 6);
         along(p, r, 70);
@@ -3370,7 +3374,7 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       p.z = Math.sin(a) * R + 3500;
       p.tx = Math.cos(b) * 19000 + 1200;
       p.tz = Math.sin(b) * 19000 + 3500;
-      p.y = p.ty = [2100, 950, 2900, 1700][p.i % 4] + rn() * 200;
+      p.y = p.ty = [2100, 1200, 2900, 1700][p.i % 4] + rn() * 200;
       p.h = Math.atan2(p.tx - p.x, -(p.tz - p.z));
       if (!first && seen(p.x, p.y, p.z)) return void (p.w = 4);
     } else {
@@ -3484,9 +3488,10 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
         if (ok) {
           p.m = 'dep';
           p.t = 0;
-          const e = p.i & 1 ? 1 : -1;
-          p.tx = r.x + r.ux * 22000 - e * r.uz * 14000;
-          p.tz = r.z + r.uz * 22000 + e * r.ux * 14000;
+          p.tx = 6000 + ((p.i % 4) - 1.5) * 9000;
+          p.tz = -14000;
+          p.k = 1;
+          p.hs = 0;
         } else p.t = 3;
       }
     } else if (p.m === 'dep') {
@@ -3502,7 +3507,11 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       p.y = Math.max(gy, p.y + p.vs * dt);
       p.ge = clamp(p.ge + clamp((alt < 35 ? 1 : 0) - p.ge, -0.12 * dt, 0.12 * dt), 0, 1);
       p.fl = clamp(p.fl + clamp((alt < 380 ? 0.45 : 0) - p.fl, -0.03 * dt, 0.03 * dt), 0, 1);
-      if (alt > 330) steer(p, Math.atan2(p.tx - p.x, -(p.tz - p.z)), dt);
+      if (alt > 130) {
+        const [ox, oz] = Ft.plan.out;
+        if (Math.hypot(ox - p.x, oz - p.z) < 900 || p.z < oz) p.hs = 1;
+        steer(p, p.hs ? Math.atan2(p.tx - p.x, -(p.tz - p.z)) : Math.atan2(ox - p.x, -(oz - p.z)), dt);
+      }
       else p.ro *= Math.exp(-dt);
       if (Math.hypot(p.x - r.x, p.z - r.z) > 21000 && !seen(p.x, p.y, p.z)) p.w = 8 + Math.random() * 20;
     } else {
@@ -3585,7 +3594,7 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       if (!(h.tt > 0) || Math.hypot(h.gx - h.x, h.gz - h.z) < 250) {
         const a = Math.random() * TAU,
           r = mix(900, 3400, Math.random());
-        h.gx = clamp(S.pos.x + S.vel.x * 9 + Math.cos(a) * r, -7000, 9000);
+        h.gx = clamp(S.pos.x + S.vel.x * 9 + Math.cos(a) * r, -7000, 7000);
         h.gz = clamp(S.pos.z + S.vel.z * 9 + Math.sin(a) * r, -8000, 8500);
         h.tt = 70;
         h.hy = mix(70, 190, Math.random()) + (big ? 60 : 0);
@@ -3593,6 +3602,17 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       tx = h.gx;
       tz = h.gz;
       h.ty = h.tp + h.hy;
+      /* round the mountain, not over it */
+      const I = typeof Vs !== 'undefined' && Vs.I;
+      if (I) {
+        const dx = h.x - I.x,
+          dz = h.z - I.z,
+          d = Math.hypot(dx, dz) || 1;
+        if (d < I.R + 700) {
+          tx = h.x + (dx / d) * 900 - (dz / d) * 300;
+          tz = h.z + (dz / d) * 900 + (dx / d) * 300;
+        }
+      }
     }
     if ((h.th -= dt) < 0) {
       h.th = 0.5;
@@ -3601,6 +3621,20 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
         const q = k * sp * 1.1;
         for (let e = -14; e < 15; e += 14) t = Math.max(t, City.top(h.x + Math.cos(h.a) * q - Math.sin(h.a) * e, h.z + Math.sin(h.a) * q + Math.cos(h.a) * e));
       }
+      /* the bridge with its towers, and whatever famous thing stands near */
+      const A = typeof Vs !== 'undefined' && Vs.A;
+      if (A) {
+        const B = Vs.B,
+          ux = B[0] - A[0],
+          uz = B[1] - A[1];
+        for (let k = 0; k < 2; k++) {
+          const x = h.x + Math.cos(h.a) * sp * 9 * k - A[0],
+            z = h.z + Math.sin(h.a) * sp * 9 * k - A[1],
+            u = clamp((x * ux + z * uz) / (ux * ux + uz * uz), 0, 1);
+          if (Math.hypot(x - ux * u, z - uz * u) < 420) t = Math.max(t, 215);
+        }
+      }
+      for (const o of Br.near(h.x, h.z, 380)) if (!o.tmp) t = Math.max(t, o.y + o.K.hi[1] * o.s);
       h.tp = t;
     }
     let d = Math.atan2(tz - h.z, tx - h.x) - h.a;
@@ -3956,7 +3990,7 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       b.y += s * 0.4;
       return;
     }
-    Ft.rec = { b, T, t: G.t, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, q: b.q.clone() };
+    if (!Ft.re) Ft.rec = { b, T, t: G.t, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, q: b.q.clone() };
     smash(b, T, p, v, hitR.b, e);
     if (a[0] === 'f' && a !== 'fin') {
       if (small && rel < 160 && T.B) {
@@ -3964,7 +3998,7 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
         S.vel.multiplyScalar(0.97);
         S.w.x += rn() * 0.1;
         S.w.y += rn() * 0.12;
-      } else S.wreckNow(p, n, S.V * clamp(rel / 160, 0.3, 1), 'air');
+      } else S.wreckNow(p, n, S.V * clamp(rel / 160, 0.3, 1), S.gnd ? 'gnd' : 'air');
     } else {
       S.lose(a, p, n, v);
       /* a large one takes the inner wing as well, and the blow is felt all through */
@@ -4026,7 +4060,9 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
     b.o = null;
     b.w = b.fall = b.dead = 0;
     b.on = b.vis = 1;
-    Ft.re = { b, r, t: t - ((S.hitT ?? r.t) - r.t) };
+    t -= S.hitT - r.t;
+    if (t > 0) Ft.re = { b, r, t };
+    else b.w = b.on === undefined ? 5 : 0;
   };
   /* ================= every frame ================= */
   const lamps = (p, d, nt, lit, tw) => {
@@ -4151,9 +4187,9 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
       if (!h.on) {
         if (Math.random() < dt * 0.05) {
           heliUp(h, 0, 0);
-          h.x = c.x + 3800;
+          h.x = c.x + (c.x > 2500 ? -3800 : 3800);
           h.z = c.z;
-          h.y = 300;
+          h.y = City.top(h.x, h.z) + 280;
         }
         continue;
       }
@@ -4180,7 +4216,7 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
   };
   Ft.reset = () => {
     burn.length = mist.length = 0;
-    Ft.re = null;
+    Ft.re = Ft.rec = null;
     for (const p of Ft.L) {
       p.o = null;
       spawn(p, 1);
@@ -4204,4 +4240,5 @@ void main(){if(uSunC.g<1e-6)discard;int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.
   };
   Lv.P = Ft.L;
   Lv.H = Ft.H;
+  Lv.pm = Ft.pm;
 }

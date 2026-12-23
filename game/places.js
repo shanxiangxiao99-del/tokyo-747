@@ -15,7 +15,7 @@ const Pl = { trains: [], lights: [], ships: [] };
       0,
     ]); /* these move: the aircraft's, then boats, helicopters and airliners (live.js) */
   const LT = (x, y, z, c, i, size, kind = 0, ph = 0) =>
-    Pl.lights.push([x, y, z, c, i, size, kind, ph]); /* kind 0 steady 1 slow red blink 2 strobe 3 papi 4 rabbit */
+    Pl.lights.push([x, y, z, c, i, size, kind, ph]); /* kind 0 steady 1 slow red blink 2 strobe 3 papi 4 rabbit 5 at night only */
   Pl.TOWER = at(139.7454, 35.6586);
   Pl.TREE = at(139.8107, 35.7101);
   Pl.RB = [at(139.7583, 35.6377), at(139.769, 35.6353)];
@@ -33,9 +33,12 @@ const Pl = { trains: [], lights: [], ships: [] };
     [...at(139.7519, 35.7056), 130],
     [...at(139.7671, 35.6812), 70],
   );
+  Pl.LT = LT;
+  Vs.keep();
   const cb = (...a) => City.add(...a);
   Pl.before = () => {
     /* buildings made of the same facade shader */
+    Vs.before();
     cb(...Pl.TOWER, 46, 46, 19, 0.35, 0.37, 3);
     cb(...Pl.TOWER, 30, 30, 24, 0.35, 0.37, 3);
     const oct = (x, z, w, h, sd, st, y = GY) => {
@@ -504,6 +507,10 @@ const Pl = { trains: [], lights: [], ships: [] };
       }
       St.reg(pl.build(), (g) => ({ kind: 'pier', W: PW[g].W }));
     }
+    Vs.gate();
+    Vs.steel();
+    Vs.island();
+    Vs.marks();
     /* river bridges */
     {
       const o = new S(),
@@ -1672,28 +1679,11 @@ const Pl = { trains: [], lights: [], ships: [] };
           I.push(o, o + n + 1, o + 1, o + 1, o + n + 1, o + n + 2);
         }
     };
-    const fx = -94400,
-      fz = 29900;
-    grid(fx - 24000, fz - 24000, fx + 24000, fz + 24000, 150, 150, (x, z) => {
-      const dx = x - fx,
-        dz = z - fz,
-        r = Math.hypot(dx, dz),
-        a = Math.atan2(dz, dx),
-        g =
-          (Math.sin(a * 17) + Math.sin(a * 29 + 2) * 0.7 + Math.sin(a * 43 + 1) * 0.5) *
-          70 *
-          ss(400, 3500, r) *
-          ss(16000, 7000, r);
-      let h = 3776 * Math.exp(-Math.pow(r / 7900, 1.05) * 0.98) + g;
-      if (r < 430) h = 3600 + r * 0.1;
-      else h = Math.min(h, 3776 - (r - 430) * 0.62 + 60);
-      return Math.max(h, -40) + rid(x, z) * 220 * ss(9000, 16000, r);
-    });
     grid(-82000, -62000, -38000, 46000, 130, 260, (x, z) => {
       const e = ss(-38000, -52000, x),
         t = ss(46000, 30000, z);
       return (
-        e * t * (rid(x, z) * 2350 - 520 + 500 * ss(-15000, -45000, z) * ss(-50000, -75000, x)) + (e < 0.001 ? -60 : 0)
+        e * t * (rid(x, z) * 2350 - 520 + 500 * ss(-15000, -45000, z) * ss(-50000, -75000, x)) * ss(9000, 27000, Math.hypot(x - Vs.F[0], z - Vs.F[1])) + (e < 0.001 ? -60 : 0)
       );
     });
     const g = new THREE.BufferGeometry();
@@ -1704,6 +1694,7 @@ const Pl = { trains: [], lights: [], ships: [] };
     const m = new THREE.Mesh(g, G.mat(vs, fs, { side: THREE.DoubleSide }));
     m.frustumCulled = !1;
     City.group.add(m);
+    Vs.fuji();
   };
   /* ================= light points: drawn after the scene, tested against its depth ================= */
   const lights = () => {
@@ -1727,6 +1718,7 @@ const Pl = { trains: [], lights: [], ships: [] };
     if(k>.5&&k<1.5)i*=mix(.12,1.,smoothstep(-.2,.5,sin(uT*2.1+aQ.w*6.283)))*smoothstep(.3,.75,uNt);
     else if(k>1.5&&k<2.5)i*=step(.94,fract(uT*.7+aQ.w));
     else if(k>2.5&&k<3.5){float a=atan(uCam.y-position.y,length(uCam.xz-position.xz))*57.29578;c=a>aQ.w?vec3(1.):vec3(1.,.04,.02);}
+    else if(k>4.5)i*=smoothstep(.3,.75,uNt);
     else if(k>3.5){float f=fract(uT*2.+aQ.w);i*=smoothstep(.9,1.,f);}
     vec2 uv=gl_Position.xy/gl_Position.w*.5+.5;float z=texture2D(tD,uv).r;float lz=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));float vis=lz>-v.z-max(2.,d*.004)-min(90.,d*d/uPx*3./max(abs(uCam.y-position.y),4.))*step(position.y,9.)?1.:0.;
     float s=aQ.y*uPx/d*2.4;float day=mix(.35,1.,smoothstep(0.,.6,uNt));float e=1.;if(s<1.7){e=s*s/2.89;s=1.7;}e=max(e,.012*smoothstep(26000.,2000.,d));vec3 T=exp(-d*4.4e-6*uHaze*exp(-max(uCam.y,0.)/2400.)*vec3(1.,1.2,1.6));
