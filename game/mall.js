@@ -1396,7 +1396,26 @@ const Ml = { S: [-3615, 3459, 0], U: 402, V: 288, cars: [] };
       for (let i = 0; i < n; i++) {
         const a = [mix(ax, bx, i / n), mix(az, bz, i / n)],
           b = [mix(ax, bx, (i + 1) / n), mix(az, bz, (i + 1) / n)];
-        if (!g) wall('stone', 'facade', a[0], a[1], b[0], b[1], 0, yr + 1, 0.4, [0.72, 0.6, 0.44], { k: 15 });
+        if (!g) wall('stone', 'facade', a[0], a[1], b[0], b[1], 0, yr + 1, 0.4, [0.72, 0.6, 0.44], {
+            k: 15,
+            d: (m, o, u, v, l) => {
+              /* the back of the kitchens: a stone foot, piers, a door, grilles that let the steam out, a painted band */
+              const B2 = (t, y, w, h, e, th, c) => m.box([o[0] + u[0] * t - v[0] * e, y, o[2] + u[2] * t - v[2] * e], mul(u, w / 2), [0, h / 2, 0], mul(v, th / 2), c);
+              const [, bg] = FOOD[i % FOOD.length];
+              m.as(0);
+              B2(0, 0.55, l, 1.1, 0.28, 0.2, [0.33, 0.3, 0.27]);
+              m.as(15);
+              B2(-l / 2 + 0.4, (yr + 1) / 2, 0.8, yr + 1, 0.32, 0.3, [0.8, 0.69, 0.52]);
+              B2(0, yr + 0.8, l, 0.4, 0.36, 0.4, [0.86, 0.8, 0.68]);
+              m.as(22);
+              B2(0.4, 7.2, l - 1, 2, 0.23, 0.05, bg);
+              m.as(3);
+              B2(i % 2 ? 2 : -1.6, 1.3, 1.3, 2.4, 0.3, 0.1, [0.32, 0.34, 0.35]);
+              for (let k = 0; k < 9; k++) B2(i % 2 ? -1.5 : 2, 3.3 + k * 0.17, 2.2, 0.09, 0.28, 0.14, [0.55, 0.56, 0.56]);
+              m.as(K_LP);
+              B2(i % 2 ? 2 : -1.6, 2.85, 0.5, 0.16, 0.36, 0.2, [1, 0.85, 0.6]);
+            },
+          });
         else {
           wall('glass', 'glass wall', a[0], a[1], b[0], b[1], 0.4, yr - 0.2, 0.05, GLC, {
             k: K_GL,
@@ -1425,7 +1444,8 @@ const Ml = { S: [-3615, 3459, 0], U: 402, V: 288, cars: [] };
         [-5, 5, 1],
         [5, CW, 2],
       ])
-        slab(a, b, Z(j), Z(j + 1), F1, 0.5, tile(j, k), 'entrance floor', 23, !0, k === 1 ? (m) => m.as(1).bx(0, F1 + 0.006, (Z(j) + Z(j + 1)) / 2, 3, 0.012, 8, [0.42, 0.12, 0.1]) : null);
+        /* from the line of the shops on their floor goes on */
+        if (Z(j) < -SD) slab(a, b, Z(j), Math.min(Z(j + 1), -SD), F1, 0.5, tile(j, k), 'entrance floor', 23, !0, k === 1 ? (m) => m.as(1).bx(0, F1 + 0.006, (Z(j) + Math.min(Z(j + 1), -SD)) / 2, 3, 0.012, j === 2 ? 7 : 8, [0.42, 0.12, 0.1]) : null);
       for (const s of [-1, 1]) {
         const x = s * (CW + 0.1);
         col(s * CW, Z(j), F1, yv, 0.5, [0.8, 0.77, 0.7]);
@@ -1699,10 +1719,18 @@ void main(){vec2 p=vP.xz,q=vUv2;DUG(p)float px=max(length(fwidth(p))*.7,1e-3);gL
  bool wayA=abs(q.x)<9.&&q.y<-70.,wayB=q.x>150.&&q.x<162.&&q.y>96.;float n1=FB(p,.31),n2=VN(p,2.1),mid=FB(p,.035);
  vec3 as=vec3(.165,.163,.162)*(.78+.45*FB(p,.09))*(.9+.2*n2);vec3 gr=mix(vec3(.052,.088,.024),vec3(.105,.142,.045),mid)*(.62+.5*n1+.26*n2);
  vec3 sl=mix(vec3(.46,.43,.38),vec3(.38,.36,.33),step(.5,fract(q.x/9.)));{vec2 t=q/vec2(1.2,1.2);float fd=smoothstep(.6,.1,px);sl*=(.86+.26*n1)*(1.+fd*((h1(floor(t))-.5)*.14-.28*max(bxl(abs(fract(t.x)-.5)*1.2-.6,.012,px),bxl(abs(fract(t.y)-.5)*1.2-.6,.012,px))));}
- if(b<-.6)discard;a=as;float mk=0.;
+#ifdef UNDER
+ /* what comes to light where the floor is torn up: blinding concrete, broken, and the fill below it */
+ {float c1=FB(p,.22),c2=VN(p,.9);a=mix(vec3(.3,.285,.26)*(.75+.4*n1),vec3(.25,.2,.145)*(.7+.6*n2),smoothstep(.42,.6,c1*.8+c2*.25));a*=1.-.45*smoothstep(.02,.0,abs(FB(p+4.,.4)-.5));}
+ float mk=0.,road=0.;
+#else
+ if(b<-.6)discard;if(b<.05){vec2 e=vec2(.7,0.);if(max(away(q+e),away(q-e))<0.||max(away(q+e.yx),away(q-e.yx))<0.)discard;}a=as;float mk=0.;
+
  float road=0.;
  if(wayA||wayB||b<16.&&b>7.3){road=1.;}
  if(E<0.&&!(wayA||wayB))discard;
+#endif
+#ifndef UNDER
  if(b<7.3&&!(wayA&&q.y<-92.)){a=sl;tar=0.;/* a carpet of darker stone before the main doors */if(abs(q.x)<26.&&q.y<-60.){float r=length(q-vec2(0.,-74.));a=mix(a,mix(vec3(.3,.2,.16),vec3(.5,.46,.4),step(.5,fract(r/2.4))),smoothstep(12.,11.8,r)*.8);}a*=1.-.35*smoothstep(1.2,.1,b);a=mix(a,vec3(.6,.59,.56),bxl(b-7.15,.14,px));}
  else if(wayA){float x=q.x;if(abs(x)<2.6){a=gr;tar=0.;a=mix(a,vec3(.55,.54,.5),bxl(abs(x)-2.5,.12,px));}else{mk=bxl(abs(x)-8.7,.07,px)+bxl(abs(x)-5.7,.06,px)*step(.55,fract(q.y/9.));}}
  else if(wayB){mk=bxl(q.x-156.,.06,px)+bxl(abs(q.x-156.)-5.7,.07,px);}
@@ -1716,6 +1744,7 @@ void main(){vec2 p=vP.xz,q=vUv2;DUG(p)float px=max(length(fwidth(p))*.7,1e-3);gL
   else{float t=mod(q.x+4.*m,34.)-17.,k=mod(m,2.)<.5?1.:-1.,y=w-${(BM / 2).toFixed(1)};t*=k;/* arrows */mk=max(bxl(y-1.5*k,.09,px)*step(abs(t),1.6),step(abs(y-1.5*k),clamp((3.-t)*.45,0.,.55))*step(1.6,t)*step(t,3.));}
   a*=1.-.12*smoothstep(.02,.0,abs(FB(p+9.,.12)-.5));
  }
+#endif
  a=mix(a,vec3(.56),clamp(mk,0.,1.)*(.62+.3*n2));
  /* the lamps stand on every second line of islands */
  {vec2 l=vec2(mod(q.x+${Ml.U}.-1.7+${IS / 2},${IS}.)-${IS / 2},mod(q.y-(${V0.toFixed(1)})+${BM},${2 * BM})-${BM});if(b>16.){float g=dot(l,l);em+=a*vec3(1.,.86,.66)*uNt*uNt*(1.35*exp(-g/90.)+.4*exp(-g/420.)+.03);}em+=a*vec3(1.,.8,.55)*uNt*uNt*(.75*exp(-max(b,0.)/9.));}
@@ -2256,6 +2285,16 @@ void main(){vec2 p=vP.xz,q=vUv2;DUG(p)float px=max(length(fwidth(p))*.7,1e-3);gL
     m.renderOrder = 2;
     City.group.add(m);
     Ml.ground = m;
+    /* and what lies under its floors */
+    P.length = U.length = I.length = 0;
+    for (const r of FP) quad(...r, 0.045);
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g2.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g2.setIndex(I);
+    const m2 = new THREE.Mesh(g2, G.mat(gvs, gfs, { side: THREE.DoubleSide, po: -1, still: 1, d: { UNDER: 1 }, u: { uFp: m.material.uniforms.uFp } }));
+    m2.renderOrder = 2;
+    City.group.add(m2);
     farCars();
     /* palms along the way in and before the doors */
     const L2 = [];

@@ -3229,7 +3229,10 @@ const Br = { L: [], C: [], n: 0, ev: null },
           y = b.y + b.uy * d,
           z = b.z + b.uz * d,
           r = b.r * (0.62 + 0.38 * (b.v / b.v0)) * (0.85 + 0.3 * Math.random()),
-          k = b.o.air ? 0 : blow(b.o, null, x + rn() * 1.4, y + rn() * 1.4, z + rn() * 1.4, r, b.ux * b.v, b.uy * b.v, b.uz * b.v, 0.75, 1);
+          /* a house of several models: it goes on in the next one */
+          nx = b.em > 1 && b.o.K.o.span ? Br.at(x, y, z)?.o : null;
+        if (nx && nx !== b.o && nx.K.o.span) b.o = nx;
+        const k = b.o.air ? 0 : blow(b.o, null, x + rn() * 1.4, y + rn() * 1.4, z + rn() * 1.4, r, b.ux * b.v, b.uy * b.v, b.uz * b.v, 0.75, 1);
         if (k) {
           /* most of what is in the way is thrown aside or ground up, only part of it is carried along */
           b.m += lastM * 0.22;
