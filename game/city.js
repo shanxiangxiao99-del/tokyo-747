@@ -32,7 +32,10 @@ void lane(float s,float l,float id,float dens,float sp,float px,vec2 dir,inout v
   const bvs =
     VCOM +
     `invariant gl_Position;
-attribute vec4 iA,iB;attribute float iY;attribute vec2 aK;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;
+uniform vec4 uNk,uNk2;attribute vec4 iA,iB;attribute float iY;attribute vec2 aK;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;
+#ifdef NKV
+flat varying vec3 vNk;
+#endif
 /* aK.x: 1 on the ridge line, aK.y: which part (0 wall, 1 roof slope, 2 gable end, 3 yard) */
 void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
 #ifndef HP
@@ -50,6 +53,20 @@ void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
    else{if(rh<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vec2 dir=al?vec2(sign(normal.x),0.):vec2(0.,sign(normal.x));vec2 k=hip>0.?t:vec2(1.,0.);n=vec3(dir.x*k.x,k.y,dir.y*k.x);}}}
  vR=l.xz;vL=abs(normal.x)>.5?vec4(p.z*z.y,p.y*hB,z.y,iB.x):vec4(p.x*z.x,p.y*hB,z.x,iB.x);if(aK.y>.5)vL=vec4(l.xz,z);
  vP=vec3(iA.x+c*l.x-s*l.z,l.y,iA.y+s*l.x+c*l.z);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);
+#ifdef NKV
+ vNk=vec3(0.);
+#endif
+ /* the wave of the bomb has gone over it: what cannot stand leans away from it, breaks down and is a heap within seconds (nuke.js counts the same) */
+ if(uNk.w>.5&&aK.y<2.5){vec2 o=iA.xy-uNk.xy;float D=length(o),t=(uNk.z-D)/uNk2.z;if(t>0.&&D<uNk2.y){float q=fract(iB.z*97.31),k=1.-smoothstep(uNk2.x,uNk2.y,D);if(q<k){float T=1.3+2.6*fract(q*7.7),e=clamp(t/T,0.,1.);e*=e;float lo=.035+.17*fract(q*13.3)*fract(q*13.3),m=mix(1.,lo,e),h=vP.y-4.;
+   float j=h1(vP.xz*.37+q);vP.y=4.+h*m+(aK.y>.5||p.y>.5?1.:0.)*e*(j-.35)*min(9.,2.+iB.x*.05);/* a heap, not a slab: wide at the foot, drawn in and torn at the top */vP.xz=iA.xy+(vP.xz-iA.xy)*mix(1.,p.y>.5||aK.y>.5?.3+.5*j:1.08+.16*j,e);vP.xz+=o/max(D,1.)*(h*.42*sin(e*2.2)*(1.-.75*e)+e*(3.+h*m*.8))+(vec2(h1(vP.zx*.7),j)-.5)*e*min(iA.z,iA.w)*.35;
+#ifdef NKV
+   vNk=vec3(e,q,D);
+#endif
+  }else{
+#ifdef NKV
+   vNk=vec3(0.,1.,D);
+#endif
+  }}}
 #ifdef HP
  vec2 u=(vP.xz+25076.)/49152.;gl_Position=vec4(u*2.-1.,1.-2.*(vP.y+20.)/720.,1.);
 #else
@@ -68,6 +85,7 @@ vec3 qtr(vec2 p,float r,vec3 a,float fl){float q=qid(p);
 `;
   const bfs =
     VCOM +
+    '\n#ifdef NKV\nflat varying vec3 vNk;\n#endif\n' +
     QTR +
     Surfaces.glsl +
     Surfaces.mat +
@@ -312,6 +330,14 @@ void main(){
 #endif
  a=mix(a,vec3(.06,.055,.05)*(.6+.9*fb(vP.xz*1.1+vP.y*.8)),soot*.78);
  if(uWet>0.&&n.y>.6){float pu=smoothstep(.5,.62,FB(vP.xz,.09));a*=mix(.62,.4,pu);vec3 R=reflect(V,n);em+=skyL(vec3(R.x,max(R.y,.02),R.z))*(.02+.98*pow(1.-max(dot(-V,n),0.),5.))*mix(.35,.95,pu)*uWet*ao;}
+#ifdef NKV
+ if(vNk.z>0.){/* what the wave left: heaps of broken stone where houses stood, embers in them; walls that still stand are black on the side that saw the light, their windows gone */
+  float q1=vn(vP.xz*.9+vP.y*1.3),q2=vn(vP.xz*3.1+vP.y*2.7),q3=vn(vP.zx*.21+9.);
+  if(vNk.x>.02){float e=smoothstep(.0,.55,vNk.x);vec3 rb=mix(vec3(.30,.27,.235),vec3(.47,.43,.375),q2)*(.55+.75*q1);rb=mix(rb,vec3(.34,.17,.11),step(.78,q2)*.6);rb=mix(rb,vec3(.03),smoothstep(.62,.9,q3)*.8);a=mix(a,rb,e);w*=1.-e;em*=1.-e;n=normalize(n+vec3(q1-.5,.35,q2-.5)*1.5*e);
+   float ck=abs(vn(vP.xz*1.7+vP.y*1.1)-.5)*2.,fl=(1.-smoothstep(.0,.13,ck))*smoothstep(.5,.75,q3*.7+vn(vP.xz*.31)*.45)*e;em+=vec3(1.,.2,.03)*fl*(.35+.65*vn(vP.xz*.9+uT*.35))*(.9+9.*uSunC.g*.02);}
+  else{float s=smoothstep(6500.,uNk2.x,vNk.z),f=max(dot(n.xz,normalize(uNk.xy-vP.xz)),0.);a*=mix(1.,.16+.2*q2,s*(.3+.7*f)*smoothstep(.25,.6,q1*.6+q3*.4+s*.3));gc=mix(gc,vec3(.004),w*step(vn(floor(vL.xy/vec2(2.9,3.4))+vS.x*77.),s*1.3));}
+ }
+#endif
 #ifdef PIECE
  if(vDs>0.){float dn=vn(vP.xz*2.1+vP.y*1.7)*.6+vn(vP.xz*.5+vP.y*.4)*.5;a=mix(a,vec3(.47,.45,.41),(1.-w)*vDs*(.1+.34*smoothstep(.4,.9,dn)));}
 #endif
@@ -575,8 +601,8 @@ void main(){vec3 n=normalize(vN),a=vec3(.33,.32,.3),em=vec3(0.);float s=vS2,t=vR
   /* a crown is eight lobes round a trunk; leaves break up the outline */
   const tvs =
     VCOM +
-    `attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vH;uniform vec4 uTr;
-void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.,1.);return;}float a=iS*6.28,c=cos(a),s=sin(a),gy=max(isl4(iA.xy).r,4.)-4.;vec3 p,n;float r=h1(vec2(iS*91.,3.));
+    `attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vH;uniform vec4 uTr,uNk,uNk2;
+void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||uNk.w>.5&&uNk.z>distance(iA.xy,uNk.xy)&&distance(iA.xy,uNk.xy)<uNk2.y*1.05){gl_Position=vec4(2.,2.,2.,1.);return;}float a=iS*6.28,c=cos(a),s=sin(a),gy=max(isl4(iA.xy).r,4.)-4.;vec3 p,n;float r=h1(vec2(iS*91.,3.));
  vC=iS>1.5?mix(vec3(.62,.36,.43),vec3(.78,.6,.64),r):r<.55?vec3(.082,.122,.032):r<.8?vec3(.118,.145,.042):r<.93?vec3(.05,.088,.038):vec3(.3,.15,.032);
  if(position.y>4.){p=vec3(position.x*iA.z*.024,4.+(position.y-5.)*iA.z*.42,position.z*iA.z*.024);n=normal;vC=vec3(.12,.095,.07);vH=vec2(-1.,.6);}
  else{vec3 d=normalize(position),L0=vec3(0.,1.,0.);float q=.56;for(int i=0;i<8;i++){vec2 h=h2(vec2(float(i)*3.7+iS*57.,iS*131.+float(i)));float y=clamp(1.08-1.7*(float(i)+.35)/8.,-1.,1.),t=float(i)*2.4+h.x*1.7,m=sqrt(max(0.,1.-y*y));vec3 L=vec3(m*cos(t),y,m*sin(t));float b=mix(.5,.8+.36*h.y,smoothstep(.5,.97,dot(d,L)));if(b>q){q=b;L0=L;}}
@@ -598,7 +624,7 @@ void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.
 void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);float ct=length(o);vec2 d=o/max(ct,1e-3),e=c.xz+o*max(c.y-4.,0.)-b.xz;float L=length(e);if(L>.3)d=e/L;float A=sqrt(r*r+hv*hv*min(ct*ct,9.));vec2 q=vec2(position.x>0.?L+A*1.15:-A*1.15,position.z*r*1.15);vE=vec4(L,A,r,fract(b.x*.37+b.z*.53));vW=q;vec2 w=b.xz+d*q.x+vec2(-d.y,d.x)*q.y;vP=vec3(w.x,4.1,w.y);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const tsv =
     tss +
-    `attribute vec4 iA;attribute float iS;uniform vec4 uTr;void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||isl4(iA.xy).r>4.3){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(vec3(iA.x,4.,iA.y),vec3(iA.x,4.+iA.z*.66,iA.y),iA.w*.92,iA.z*.4);}`;
+    `attribute vec4 iA;attribute float iS;uniform vec4 uTr,uNk,uNk2;void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||uNk.w>.5&&uNk.z>distance(iA.xy,uNk.xy)&&distance(iA.xy,uNk.xy)<uNk2.y*1.05||isl4(iA.xy).r>4.3){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(vec3(iA.x,4.,iA.y),vec3(iA.x,4.+iA.z*.66,iA.y),iA.w*.92,iA.z*.4);}`;
   const tsn =
     tss +
     `attribute vec4 iP,iQ,iC;vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}void main(){if(iP.y>4.6){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(iP.xyz,iP.xyz+rq(vec3(0.,iP.w*.58,0.),iQ),iC.x*.86*(1.-iC.w*.4),iP.w*.34);}`;
@@ -2363,8 +2389,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   City.build = (trees) => {
     const base = boxG(),
       mats = [
-        G.mat(bvs, bfs, { u: { uNeon: { value: NEON } }, d: { HOUSE: 1 } }),
-        G.mat(bvs, bfs, { u: { uNeon: { value: NEON } }, d: G.level ? { TRACE: G.level > 1 ? 15 : 10 } : {} }),
+        G.mat(bvs, bfs, { u: { uNeon: { value: NEON } }, d: { HOUSE: 1, NKV: 1 } }),
+        G.mat(bvs, bfs, { u: { uNeon: { value: NEON } }, d: { NKV: 1, ...(G.level ? { TRACE: G.level > 1 ? 15 : 10 } : {}) } }),
       ],
       hm = G.mat(
         bvs,
@@ -2766,9 +2792,9 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
               r.A[o + 1],
               r.A[o + 2],
               r.A[o + 3],
-              r.B[o] + r.Y[k],
+              City.sunk ? City.sunk(r.A[o], r.A[o + 1], r.B[o + 2], r.B[o] + r.Y[k]) : r.B[o] + r.Y[k],
               r.B[o + 1],
-              r.Y[k] > GY + 0.5 ? r.Y[k] - 0.5 : -9,
+              r.Y[k] > GY + 0.5 ? (City.sunk ? City.sunk(r.A[o], r.A[o + 1], r.B[o + 2], r.Y[k]) : r.Y[k]) - 0.5 : -9,
               r,
               k,
               Math.cos(r.B[o + 1]),
@@ -2795,6 +2821,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     cache.set(key, l);
     return l;
   };
+  City.fresh = () => cache.clear();
   City.hit = (x, y, z) => {
     if (y > 650) return null;
     for (const b of City.near(x, z)) {

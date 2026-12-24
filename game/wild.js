@@ -1717,6 +1717,16 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
     },
   };
   Wd.K = K;
+  Wd.SKY = SKY;
+  Wd.PS = PS;
+  Wd.TG = TG;
+  Wd.wail = wail;
+  Wd.alarm = alarm;
+  Wd.audio = audio;
+  Wd.carsHere = carsHere;
+  Wd.fade = fade;
+  Wd.cold = COLD;
+  Wd.foc = foc;
   /* ================= on and off ================= */
   const rest = () => {
     Wd.was = 0;
@@ -1960,7 +1970,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
         const k = e.key.toLowerCase(),
           c = G.ctx?.();
         if (k === 'j' && !c?.esc) flip(!open);
-        else if (open && k >= '1' && k <= '7' && k.length === 1) pick(Object.keys(K)[k - 1]);
+        else if (open && k >= '1' && k <= '9' && k.length === 1 && Object.keys(K)[k - 1]) pick(Object.keys(K)[k - 1]);
         else if (open && k === 'escape') flip(!1);
         else return;
         e.preventDefault();
@@ -2025,4 +2035,5 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
       };
   };
   Wd.ui = ui;
+  Wd.IC = IC;
 }

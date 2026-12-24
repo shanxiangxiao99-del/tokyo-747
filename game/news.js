@@ -101,6 +101,11 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
   };
   /* one more headline at the end of the roll; [[...]] stands out. Late news jumps the queue */
   const say = (z, e, k = 0) => {
+    /* on the worst day nobody jokes */
+    if (Nk.on && !F.gr) {
+      if (!/增至|突发|最新|已不复存在|正在倒塌/.test(z)) return;
+      if (/已不复存在/.test(z)) (z = z.split('，')[0]), (e = e.split('. Postcards')[0]);
+    }
     const s = zh() ? z : e;
     if (!s || !bar) return;
     F.L.unshift({ s: s.replace(/\[\[|\]\]/g, ''), z: z.replace(/\[\[|\]\]/g, ''), e: e.replace(/\[\[|\]\]/g, ''), t: F.t, k });
@@ -364,7 +369,12 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
   };
   /* ---------- somebody reports something ---------- */
   /* one headline from another part of the game, told once a flight */
-  Nw.tell = (k, z, e, p = 0) => F && bar && once(k, z, e, p);
+  Nw.tell = (k, z, e, p = 0) => {
+    if (!F || !bar) return;
+    F.gr = 1;
+    once(k, z, e, p);
+    F.gr = 0;
+  };
   Nw.ev = (k, o = {}) => {
     if (!F || !bar) return;
     if (WX[k]) {

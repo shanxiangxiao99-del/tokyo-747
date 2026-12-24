@@ -1525,7 +1525,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     Fx.wild?.(C);
     rM.uniforms.tR.value = C.texture;
     rM.uniforms.tH.value = H0.texture;
-    rM.uniforms.uKeep.value = cut ? 0 : 0.9;
+    rM.uniforms.uKeep.value = cut ? 0 : Fx.keep || 0.9;
     run(rM, H1);
     {
       const t = H0;

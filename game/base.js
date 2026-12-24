@@ -467,6 +467,11 @@ Object.assign(G.u, {
   tPs: { value: null },
   uPsM: { value: new THREE.Matrix4() },
   uPsOn: { value: 0 },
+  /* the bomb: middle, how far its wave has run, 1 while there is one; the radii within which nothing and within which half of the houses stand; its light */
+  uNk: { value: V4(0, 0, 0, 0) },
+  uNk2: { value: V4(2100, 5200, 130, 0) },
+  uNb: { value: V4(0, -9999, 0, 0) },
+  uNbc: { value: V3() },
   uL: { value: Array.from({ length: 4 }, () => V4(0, -9999, 0, 1)) },
   uLc: { value: Array.from({ length: 4 }, () => V3()) },
   /* the landing lights (beam.js): where they are and how strong, which way they shine */
@@ -541,7 +546,7 @@ uniform vec3 uRf;uniform vec4 uGd,uWx,uWv,uQk;
 float PWR=1.;/* 0 where the lamps are out */
 #define GDT .008
 #define DUG(p) if(uGd.w>.5){vec2 gq=((p)-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;}}
-uniform vec4 uL[4],uSp,uSd,uJt,uOp,uOq;uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[10];
+uniform vec4 uNk,uNk2,uNb;uniform vec3 uNbc;uniform vec4 uL[4],uSp,uSd,uJt,uOp,uOq;uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[10];
 #define T3(p) textureLod(tN3,p,0.)
 #define TSK(p) textureLod(uSky,p,0.)
 #define TSH(p) textureLod(tSh,p,0.)
@@ -558,7 +563,7 @@ float FB(vec2 p,float f){return textureLod(tN2,p*(f*.015625),max(gL+log2(f*16.),
 /* scorching from impacts: 0 clean .. 1 black */
 /* rings where drops hit a puddle */
 vec2 rip(vec2 p){vec2 o=vec2(0.);for(int k=uZ;k<2;k++){vec2 g=p*(k==0?2.3:3.7)+float(k)*5.3,i=floor(g),f=fract(g)-.5;vec2 r=h2(i);float t=fract(uT*(.9+.5*r.x)+r.y);vec2 d=f-(r-.5)*.5;float l=length(d),e=l-t*.42;o+=d/max(l,.02)*sin(clamp(e*46.,-3.14,3.14))*exp(-e*e*260.)*(1.-t);}return o;}
-float burnt(vec3 p){float k=-9.;for(int i=uZ;i<uImpN;i++)k=max(k,1.-length(p-uImp[i].xyz)/uImp[i].w-1.9*(1.-smoothstep(.6,15.,uT-uImT[i])));if(k<-.55)return 0.;float q=fb(p.xz*.3+p.y*.4),r=fb(p.xz*1.3+p.y*1.1+7.);return (1.-smoothstep(.1,1.15,1.-k+(q-.5)*1.5+(r-.5)*.5))*(.62+.38*r);}
+float burnt(vec3 p){float k=-9.,nk=0.;if(uNk.w>.5){float D=distance(p.xz,uNk.xy);if(D<uNk.z&&D<uNk2.y*1.15)nk=.86*smoothstep(uNk2.y*1.15,uNk2.x*.7,D)*smoothstep(0.,420.,uNk.z-D)*(.3+.7*smoothstep(.3,.62,fb(p.xz*.045)*.6+fb(p.xz*.31)*.4));}for(int i=uZ;i<uImpN;i++)k=max(k,1.-length(p-uImp[i].xyz)/uImp[i].w-1.9*(1.-smoothstep(.6,15.,uT-uImT[i])));if(k<-.55)return nk;float q=fb(p.xz*.3+p.y*.4),r=fb(p.xz*1.3+p.y*1.1+7.);return max(nk,(1.-smoothstep(.1,1.15,1.-k+(q-.5)*1.5+(r-.5)*.5))*(.62+.38*r));}
 vec2 huv(vec2 p){return(p-HX)/HS;}
 vec2 bank(vec2 p){vec2 t=textureLod(tBk,huv(p),0.).rg;return vec2(t.x*255.-128.,min(t.y*2.,1.));}
 float beachK(vec2 p){return smoothstep(.52,.9,textureLod(tBk,huv(p),0.).g);}
@@ -581,6 +586,7 @@ float sunVis(vec3 p,vec3 n){
 float skyAO(vec3 p,vec3 n){vec2 u=huv(p.xz+n.xz*7.);float a=textureLod(tHm,u,2.5).r,b=textureLod(tHm,u,4.).r,c=textureLod(tHm,u,6.).r;
   /* even at the foot of tall towers some sky and a lot of light off the opposite walls arrives */return .46+.54/(1.+max(0.,a-p.y)/20.+max(0.,b-p.y)/38.+max(0.,c-p.y)/100.);}
 vec3 dynL(vec3 p,vec3 n){vec3 s=vec3(0.);
+ if(uNb.w>0.){vec3 d=uNb.xyz-p;float r=dot(d,d);s+=uNbc*(.12+.88*max(dot(n,d)*inversesqrt(r+1.),0.))*uNb.w/(r+uNb.w);}
  if(uSp.w>0.){vec3 d=p-uSp.xyz;float z=dot(d,uSd.xyz);if(z>0.){float r2=dot(d,d),r=sqrt(r2),q=1.-z/r;if(q<.2)s+=vec3(1.,.95,.86)*uSp.w*(exp(-q*78.)+.045*exp(-q*13.))*(.22+.78*max(-dot(n,d)/r,0.))/(r2+7000.)*exp(-r*.00045);}}
  for(int i=uZ;i<4;i++){vec3 d=uL[i].xyz-p;float r=dot(d,d);s+=uLc[i]*(.25+.75*max(dot(n,d)*inversesqrt(r+1.),0.))/(r+uL[i].w*uL[i].w);}return s;}
 vec3 bounce(){return .16*(uSunC*max(uSun.y,0.)+uAmb);}

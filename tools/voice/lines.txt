@@ -800,3 +800,27 @@ dD1|B|He is coming down on the field! Everybody out! Everybody out!|他朝机场
 dD2|B|Fire on the flight line! All crews, all crews!|停机坪起火！所有消防队，全部出动！|!
 dD3|X|Is there still a runway to go home to?|我们还有跑道可以回吗？
 dD4|M|One thing at a time, Two|一件一件来，二号
+# the bomb: before, the light, the wave, afterwards
+kN1|B|All stations, this is Dawn Control. Missile warning. This is not an exercise. I say again, this is not an exercise|各台注意，这里是曙光指挥中心。导弹警报！这不是演习，重复，这不是演习！|!
+kN2|D|All aircraft, get away from the city. Go now. Do not wait for a clearance|所有飞机，马上离开市区！现在就走，不用等许可！|!
+kN3|F|Is that real? Captain, tell me that is not real|是真的吗？机长，告诉我这不是真的
+kN4|C|Cabin crew, sit down. Everybody down. Right now|乘务员，马上坐下！所有人都趴下！|!
+kN5|N|Heads down! Stay down! Hold the person next to you!|低头！别起来！抓紧旁边的人！|!
+kN6|M|Dawn One. I see it. It is coming straight down. I can not reach it in time|曙光一号，我看到它了。直直地掉下来，我来不及了|!
+kN7|C|Close your eyes. Everybody, close your eyes!|闭上眼睛！所有人，闭上眼睛！|!
+kO1|F|I can not see! I can not see anything!|我看不见了！什么都看不见！|!
+kO2|C|It is coming back. I have the aircraft|视力回来一点了。飞机我来开
+kO3|F|Oh no. The city. Look at the city|天哪，城市……你看城市|~
+kO4|C|There is a wave coming at us. Hold on to something!|冲击波朝我们来了！抓紧！|!
+kO5|N|Captain, what was that light? What was that?|机长，刚才那道光是什么？到底是什么？
+kO6|F|Nose down! Hold it! Hold it!|压机头！稳住！稳住！|!
+kO7|C|I have her. I have her. Stay with me, old girl|我拉住了，我拉住了。老伙计，撑住
+kO8|D|Any aircraft, any aircraft. Is there anybody still up there?|有没有飞机？有没有飞机？上面还有人吗？|~
+kO9|C|Sakura 747. We are here. We are still flying|樱花 747。我们在，我们还在飞
+kO10|D|Good. That is good. Stay up there. There is not much left down here|好，那就好。待在上面吧，下面已经不剩什么了|~
+kO11|X|One? One, answer me|一号？一号，回答我
+kO12|M|I am here, Two. Do not look down|我在，二号。别往下看
+kO13|N|They are holding hands back here. Strangers. All of them|后面的人都牵着手。都是陌生人，全都牵着|~
+kO14|F|My sister lives down there|我姐姐就住在下面|~
+kO15|C|We stay in the air as long as we can. Then we find a runway. Together|我们能飞多久就飞多久，然后一起找一条跑道
+kO16|B|Dawn base to everybody who can hear this. We still have a runway. The lights are on for you|曙光基地呼叫所有能听到的人。我们的跑道还在，灯给你们开着
