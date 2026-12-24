@@ -273,10 +273,12 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
         say(`[[${N[0]}]]已不复存在，明信片价格上涨三倍`, `[[${N[1][0].toUpperCase() + N[1].slice(1)}]] is no more. Postcards triple in price`, 1);
       }
     }
-    if (St.D.length > F.br) {
-      F.br = St.D.length;
-      once('br', '一座桥梁垮塌，导航软件仍建议直行', 'Bridge down. Navigation apps still recommend straight ahead', 1);
-    }
+    /* a span that is gone: over water it is a bridge, on land a viaduct */
+    let wet = 0,
+      dry = 0;
+    for (const W of St.D) for (const q of W.sp) if (q.st) City.cls((q.a.x + q.b.x) / 2, (q.a.z + q.b.z) / 2) < 1 ? wet++ : dry++;
+    if (wet) once('br', '一座桥梁垮塌，导航软件仍建议直行', 'Bridge down. Navigation apps still recommend straight ahead', 1);
+    if (dry) once('vi', '高架路段断裂，交警建议改走地面，地面建议改天再来', 'Viaduct collapsed. Police advise the street below. The street below advises tomorrow', 1);
   };
   /* ================= pictures ================= */
   const PW = 1280;
