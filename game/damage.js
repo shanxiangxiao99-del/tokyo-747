@@ -290,8 +290,8 @@ vDm=aDm;vDp=position;vDu=normal.y;
 {float dg=textureLod(tDm,aDm.xy,1.).g;transformed-=normal*dg*dg*.42;}
 /* elevators and rudder turn about their hinges. uTl: elevator left, right, rudder */
 if(aDm.y>=.75&&aDm.x<.75&&dot(uTl,uTl)>1e-7){float d,a;vec3 k;
- if(aDm.x<.5){float x=aDm.z;d=x>2.115&&x<10.715?aDm.w-1.4-(x-2.)*.8-.7*(7.8-(x-2.)*.567):0.;a=position.x<0.?uTl.x:uTl.y;k=vec3(0.,1.,0.);}
- else{float y=aDm.w+2.,z=aDm.z+20.;d=y>4.375&&y<13.095?z-(23.6+(y-4.2)*1.087)-.7*(11.7-(y-4.2)*.772):0.;a=uTl.z;k=vec3(1.,0.,0.);}
+ if(aDm.x<.5){float x=aDm.z;d=x>2.115&&x<10.715&&abs(x-6.115)>.018?aDm.w-1.4-(x-2.)*.8-.7*(7.8-(x-2.)*.567):0.;a=position.x<0.?uTl.x:uTl.y;k=vec3(0.,1.,0.);}
+ else{float y=aDm.w+2.,z=aDm.z+20.;d=y>4.375&&y<13.095&&abs(y-8.615)>.018?z-(23.6+(y-4.2)*1.087)-.7*(11.7-(y-4.2)*.772):0.;a=uTl.z;k=vec3(1.,0.,0.);}
  if(d>0.){transformed+=k*sin(a)*d;transformed.z-=(1.-cos(a))*d;
 #ifdef STANDARD
  vNormal=normalize(vNormal+normalMatrix*vec3(0.,0.,-sin(a)*sign(dot(normal,k))));
@@ -307,6 +307,15 @@ vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
 `;
   /* sk: paint (1) or something under it (0) */
   Dm.F =
+    `if(vDm.y>=.75&&vDm.x>0.&&vDm.x<.75){/* tail: bare metal along the front edge, the gap at the hinge, the joints between the halves, a dark rubber lip in front of it, black wicks at the end */
+ float c0,l,sp,s0,s1,sm;if(vDm.x<.5){sp=vDm.z;c0=7.8-(sp-2.)*.567;l=vDm.w-1.4-(sp-2.)*.8;s0=2.115;s1=10.715;sm=6.115;}else{sp=vDm.w+2.;c0=11.7-(sp-4.2)*.772;l=vDm.z-3.6-(sp-4.2)*1.087;s0=4.375;s1=13.095;sm=8.615;}
+ float d=l-.7*c0,aw=fwidth(d)+.002,as=fwidth(sp)+.002,in1=step(s0-.03,sp)*step(sp,s1+.03);
+ float ln=(1.-smoothstep(.014,.014+aw,abs(d)))*in1;ln=max(ln,step(-.01,d)*(1.-smoothstep(.012,.012+as,min(min(abs(sp-s0),abs(sp-s1)),abs(sp-sm)))));
+ float rb=smoothstep(-.09-aw,-.09,d)*step(d,0.)*in1;diffuseColor.rgb*=1.-.3*rb;
+ /* covers of the actuators and ribs of the surface, only just there */float rr=abs(fract((sp-s0)/1.075)-.5)*1.075;diffuseColor.rgb*=1.-.22*(1.-smoothstep(.006,.006+as,rr))*step(.02,d)*in1;
+ diffuseColor.rgb*=1.-.86*ln;
+ float le=1.-smoothstep(.3,.3+fwidth(l)+.004,l+.02*c0);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.575,.59),le*.9*step(s0-1.6,sp));
+ if(l>c0+.012)diffuseColor.rgb=vec3(.03);}` +
     Gr.cut +
     Jx.cut +
     '/*J0*/' +

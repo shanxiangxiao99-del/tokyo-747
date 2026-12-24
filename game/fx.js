@@ -48,7 +48,8 @@ const Fx = {};
     const o = {
       minFilter: THREE.LinearMipmapLinearFilter,
       generateMipmaps: !0,
-      depthBuffer: !0,
+      /* the highest thing wins by blending: no depth needed, a quarter of a gigabyte less at the best quality */
+      depthBuffer: !1,
       format: THREE.RedFormat,
     };
     Fx.hm = rt(G.q.hm, G.q.hm, o);
@@ -123,6 +124,17 @@ const Fx = {};
     t.needsUpdate = !0;
     Fx.tW = t;
   };
+  const top = () => {
+    for (const o of City.hScene.children) {
+      const m = o.material;
+      if (m._top) continue;
+      m._top = !0;
+      m.depthTest = m.depthWrite = !1;
+      m.blending = THREE.CustomBlending;
+      m.blendEquation = m.blendEquationAlpha = THREE.MaxEquation;
+      m.blendSrc = m.blendDst = THREE.OneFactor;
+    }
+  };
   /* redraw one patch of the height map after something has fallen */
   Fx.rebake = (x0, z0, x1, z1) => {
     const k = G.q.hm / HS,
@@ -154,6 +166,7 @@ const Fx = {};
     R.setRenderTarget(H);
     R.setClearColor(0, 1);
     R.clear();
+    top();
     R.render(City.hScene, Fx.hCam);
     H.scissorTest = !1;
     H.scissor.set(0, 0, G.q.hm, G.q.hm);
@@ -179,6 +192,7 @@ const Fx = {};
     g.frustumCulled = !1;
     g.renderOrder = -1;
     City.hScene.add(g);
+    top();
     R.render(City.hScene, c);
     R.setRenderTarget(null);
   };
@@ -584,9 +598,10 @@ vec3 im(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),2e-3)/uEx;}
 vec4 old(vec2 u){vec2 p=u*uRes,c=floor(p-.5)+.5,f=p-c,f2=f*f,f3=f2*f;vec2 w0=-.5*f3+f2-.5*f,w1=1.5*f3-2.5*f2+1.,w3=.5*f3-.5*f2,w2=1.-w0-w1-w3,w12=w1+w2,t0=(c-1.)/uRes,t3=(c+2.)/uRes,t12=(c+w2/w12)/uRes;
  vec4 r=textureLod(tQ,t12,0.)*w12.x*w12.y+textureLod(tQ,vec2(t0.x,t12.y),0.)*w0.x*w12.y+textureLod(tQ,vec2(t3.x,t12.y),0.)*w3.x*w12.y+textureLod(tQ,vec2(t12.x,t0.y),0.)*w12.x*w0.y+textureLod(tQ,vec2(t12.x,t3.y),0.)*w12.x*w3.y;
  float s=w12.x*w12.y+(w0.x+w3.x)*w12.y+w12.x*(w0.y+w3.y);return max(r/s,vec4(0.));}
-void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c,mx=c;
+void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c,mx=c;float nb=0.;
  float z=TZ(vUv);vec2 o=vec2(0.);
- for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;vec2 d=vec2(float(x),float(y))*e;vec3 q=tm(textureLod(tB,vUv+d,0.).rgb);m1+=q;m2+=q*q;mn=min(mn,q);mx=max(mx,q);if(x*y==0){float zz=TZ(vUv+d);if(zz<z){z=zz;o=d;}}}
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;vec2 d=vec2(float(x),float(y))*e;vec3 q=tm(textureLod(tB,vUv+d,0.).rgb);m1+=q;m2+=q*q;mn=min(mn,q);mx=max(mx,q);nb=max(nb,max(q.r,max(q.g,q.b)));if(x*y==0){float zz=TZ(vUv+d);if(zz<z){z=zz;o=d;}}}
+ /* one lone dot far brighter than all eight round it is a lamp that only this picture happened to meet */{float t=max(c.r,max(c.g,c.b)),l=nb*1.7+.03;if(t>l&&lz(z)>250.)c*=l/t;}
  m1/=9.;m2=sqrt(max(m2/9.-m1*m1,vec3(0.)));
  float L=lz(z);vec2 uc=vUv+o;vec3 w=wpos(uc,min(z,.9999999));vec4 p=uPV*vec4(w,1.);vec2 h=vUv+(p.xy/p.w*.5+.5-uc);
  vec4 H=old(h);float want=p.w;bool jet=false;
@@ -702,7 +717,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
   gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);vS=gl_Position;}`,
       `varying vec4 vC,vM,vS;varying vec2 vQ;varying vec3 vP;uniform sampler2D tZ,tC;uniform float uHid;uniform vec2 uNF;uniform float uFire;
  void main(){vec2 u=vS.xy/vS.w*.5+.5;float hid=mix(1.,textureLod(tC,u,0.).a,uHid);float z=textureLod(tZ,u,0.).r;float l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));float r=length(vQ);float ty=vM.w;if(r>1.&&(ty<1.5||ty>2.5))discard;
-  if(ty>1.5&&ty<2.5){float a=smoothstep(1.,.2,abs(vQ.x))*smoothstep(1.,.3,abs(vQ.y));if(l<vS.w)discard;gl_FragColor=vec4(vC.rgb*uFire*vC.a*a*mix(1.,hid,.6),0.);return;}
+  if(ty>1.5&&ty<2.5){/* a glowing crumb: a bright head, a tail that gets thin and red, and it cools as it flies */float y=vQ.y*.5+.5,wd=mix(.16,1.,y*y),a=smoothstep(wd,wd*.15,abs(vQ.x))*smoothstep(0.,.75,y)*smoothstep(1.,.9,y),ht=clamp(vC.a*(.35+.65*y),0.,1.);if(l<vS.w)discard;vec3 k=vC.rgb*mix(vec3(1.,.42,.12),vec3(1.,.92,.8),ht*ht);gl_FragColor=vec4(k*uFire*vC.a*a*(.35+.65*ht)*mix(1.,.62,uNt)*mix(1.,hid,.6),0.);return;}
   if(ty>3.5){float a=exp(-r*r*5.)-.0067;if(l<vS.w-6.)discard;gl_FragColor=vec4(vC.rgb*uFire*vC.a*max(a,0.),0.);return;}
   vec3 q=vec3(vQ*.32+vM.y*7.,vM.y*3.+vM.z*.22);float n=T3(q).r*.55+T3(q*2.7).g*.4+T3(q*6.1).g*.18;float d=smoothstep(0.,.45,(1.-r)*1.15+(n-.66)*1.45)*smoothstep(1.,.62,r+(T3(q*1.7+.4).g-.5)*.62);float a=vC.a*d*(length(dFdx(vP))<1.6*length(dFdx(vQ))?smoothstep(-.3,.05,l-vS.w):clamp((l-vS.w)/12.+.3,0.,1.))*hid;if(a<.003)discard;
   vec3 V=normalize(vP-uCam),rt=normalize(cross(V,vec3(0,1,0))),up=cross(rt,V),N=normalize(rt*vQ.x*.8+up*vQ.y*.8-V*sqrt(max(1.-r*r,0.))+vec3(0.,(n-.6)*1.1,0.));
@@ -873,9 +888,9 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
    vec4 k2=T3(vec3(p.xy/R*.86+sd*2.3,p.z/R*.3-ru*4.3));
    /* tongues: broad folds, torn by finer ones, the finest only at the rim. What is thin and far up is soot, not light */
    float q=e*1.1+.1+(m.b-.47)*3.1+(k.g-.48)*1.9+(k2.g-.48)*.75-s*s*.95-s*.08+.12*F-smoothstep(0.,R,-p.z)*1.4,f=smoothstep(.03,.48,q);if(f<=0.)continue;
-   float T=clamp((q-.08)*.95*(1.2-s*.8),0.,1.25),w=dt/R;vec3 g=mix(vec3(.62,.045,.003),vec3(1.,.24,.028),smoothstep(.08,.42,T));g=mix(g,vec3(1.,.55,.17),smoothstep(.4,.8,T));g=mix(g,vec3(1.,.8,.46),smoothstep(.8,1.2,T));
+   float T=clamp((q-.08)*.95*(1.2-s*.8),0.,1.25),w=dt/R;vec3 g=mix(vec3(.5,.03,.002),vec3(1.,.17,.014),smoothstep(.08,.46,T));g=mix(g,vec3(1.,.36,.06),smoothstep(.45,.86,T));g=mix(g,vec3(1.,.62,.24),smoothstep(.9,1.25,T));
    c+=(1.-al)*g*T*T*(.35+1.2*T)*w*1.25;al+=(1.-al)*(1.-exp(-f*w*(.5+1.1*smoothstep(.45,.05,T))));}
-  c*=1.35/(1.+dot(c,vec3(.45,.6,.3))*.8);float h=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(c*uFire*(.24+.3*F)*h,al*.7*h);}`,
+  c*=1.35/(1.+dot(c,vec3(.45,.6,.3))*.8);float h=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(c*uFire*(.2+.24*F)*mix(1.,.6,uNt)*h,al*.7*h);}`,
       {
         tr: !0,
         dw: !1,
@@ -894,7 +909,9 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
     const q = new THREE.Mesh(fgm, m);
     q.frustumCulled = !1;
     q.renderOrder = -1;
-    Fx.pScene.add(q);
+    /* flames are soft: they are drawn before the pictures are added up, which takes the grain out of them */
+    Fx.fScene = new THREE.Scene();
+    Fx.fScene.add(q);
     Fx.flM = m;
   };
   /* shreds of cloud that rush past while one flies through it: they stand still in the air, the aircraft does not */
@@ -1517,6 +1534,11 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         cam,
       );
     }
+    const nf = fillF(cam.position);
+    if (nf) {
+      R.setRenderTarget(B);
+      R.render(Fx.fScene, cam);
+    }
     if (jt) {
       const q = taa.uniforms,
         J = Jet.root,
@@ -1525,6 +1547,8 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       q.tQ.value = Q0.texture;
       q.uK.value = cut ? 0 : 1;
       q.uEx.value = G.expo * (o.ex || 1);
+      /* the same span of time at every frame rate: about a tenth of a second */
+      q.uHz.value = clamp((G.rdt || 0.016) * 9, 0.05, 0.13);
       if (on) {
         if (!JW.on || cut) JW.m.copy(J.matrixWorld);
         q.uJi.value.copy(J.matrixWorld).invert();
@@ -1544,8 +1568,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     }
     Fx.uHid.value = Fl.on ? 0.93 : 0;
     {
-      const nf = fillF(cam.position);
-      if (Fx.parts.length || nf || Rn.on || Fx.air) {
+      if (Fx.parts.length || Rn.on || Fx.air) {
         Fx.fillParts(cam.position);
         R.setRenderTarget(B);
         R.render(Fx.pScene, cam);

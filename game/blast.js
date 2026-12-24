@@ -62,20 +62,20 @@ const Bl = { fires: [] };
     const e = Fx.emit;
     e({ p, s: s * 1.7, type: 4, life: 0.11, a: 1.1, c: [1, 0.74, 0.42], drag: 0 });
     if (!wet) Bl.light?.(p, Math.min(9, s * 0.3) | 0, s * 0.35, 20);
-    for (let i = 0; i < Math.min(150, s * 3); i++) {
+    for (let i = 0; i < Math.min(80, s * 1.6); i++) {
       const a = Math.random() * TAU,
         u = Math.random(),
         q = 18 + Math.random() * s * 1.5;
       e({
         p,
         v: V3(Math.cos(a) * q * Math.sqrt(1 - u * u), u * q * 1.05 + 4, Math.sin(a) * q * Math.sqrt(1 - u * u)),
-        s: 0.12 + Math.random() * 0.16,
+        s: 0.05 + Math.random() * 0.09,
         type: 2,
         life: 1.2 + Math.random() * 2.8,
         a: 1.6,
         c: [1, 0.5 + Math.random() * 0.25, 0.16],
         drag: 0.35,
-        streak: 0.045,
+        streak: 0.03,
       });
     }
     for (let i = 0; i < 16; i++) {
@@ -406,13 +406,13 @@ const Bl = { fires: [] };
           u * q + 6 + v.y * 0.3,
           Math.sin(a) * q * Math.sqrt(1 - u * u) + v.z * 0.4,
         ),
-        s: 0.1 + Math.random() * 0.14,
+        s: 0.05 + Math.random() * 0.08,
         type: 2,
         life: 1.2 + Math.random() * 2.6,
         a: 1.6,
         c: [1, 0.5 + Math.random() * 0.25, 0.16],
         drag: 0.4,
-        streak: 0.045,
+        streak: 0.03,
       });
     }
     Snd.at('boom', p, G.cam.position, 0.9 + s * 0.4, 0.8 + Math.random() * 0.3);
@@ -450,20 +450,20 @@ const Bl = { fires: [] };
       });
     const e = Fx.emit;
     PP.push({ P, W, s, t: 0, k: Math.random() * 9 });
-    for (let i = 0; i < 26 * s; i++) {
+    for (let i = 0; i < 12 * s; i++) {
       const a = Math.random() * TAU,
         u = Math.random() * 1.6 - 0.6,
-        q = 9 + Math.random() * 26 * s;
+        q = 5 + Math.random() * Math.random() * 30 * s;
       e({
         p,
         v: V3(Math.cos(a) * q + W.x, u * q + 4 + W.y, Math.sin(a) * q + W.z),
-        s: 0.06 + Math.random() * 0.09,
+        s: 0.03 + Math.random() * 0.05,
         type: 2,
-        life: 0.6 + Math.random() * 1.5,
-        a: 1.5,
-        c: [1, 0.55 + Math.random() * 0.25, 0.18],
-        drag: 0.5,
-        streak: 0.04,
+        life: 0.4 + Math.random() * 1.2,
+        a: 1.1,
+        c: [1, 0.5 + Math.random() * 0.2, 0.18],
+        drag: 0.9,
+        streak: 0.026,
       });
     }
     Bl.glow(P, 9 * s, 1.3);

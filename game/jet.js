@@ -675,6 +675,36 @@ const Jet = {
     const XS = xs,
       /* the same, with a sharp fold where a surface behind it turns */
       XH = [...xs.filter((x) => Math.abs(x - 0.7) > 0.03), 0.692, 0.7, 0.708].sort((a, b) => a - b),
+      /* thin rods that let static electricity go, along the rear edge: part of the skin, so they turn with it */
+      wicks = (g, P0) => {
+        const p = [...g.attributes.position.array],
+          u = [...g.attributes.uv.array],
+          I = [...g.index.array],
+          r = 0.011;
+        for (const [x, y, z] of P0) {
+          const o = p.length / 3;
+          for (const [e, q] of [
+            [0, 1],
+            [0.26, 0.45],
+          ])
+            for (let i = 0; i < 4; i++) {
+              p.push(x + (i === 0 || i === 3 ? -r : r) * q, y + (i < 2 ? -r : r) * q, z - 0.03 + e);
+              u.push(0.5, 0.5);
+            }
+          for (let i = 0; i < 4; i++) {
+            const n = (i + 1) % 4;
+            I.push(o + i, o + n, o + 4 + n, o + i, o + 4 + n, o + 4 + i);
+          }
+          I.push(o + 4, o + 5, o + 6, o + 4, o + 6, o + 7);
+        }
+        const w = g.userData.w;
+        g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+        g.setIndex(I);
+        g.computeVertexNormals();
+        g.userData.w = w;
+        return g;
+      },
       /* rows between given ones: enough for the surface to bend along its hinge, and a cut at both of its ends */
       rows = (st, k, at) =>
         [...new Set([...st.map((q) => q[0]), ...at])]
@@ -1005,7 +1035,7 @@ const Jet = {
       /* tail */
       add(
         P['st' + s],
-        surf(
+        wicks(surf(
           rows(
             [
               [0.6, -6.8 + 33.6 - 0.4, 8.6],
@@ -1013,13 +1043,13 @@ const Jet = {
               [11, 34.6, 2.7],
             ],
             0,
-            [2.1, 2.13, 3.5, 5, 6.5, 8, 9.5, 10.7, 10.73],
+            [2.1, 2.13, 3.5, 4.8, 6.08, 6.1, 6.13, 6.15, 7.4, 8.6, 9.6, 10.7, 10.73],
           ).map((q) => ({ x: q[0], z: q[1], c: q[2], y: 1.55 + q[0] * 0.12, t: 0.1 })),
           k,
           0,
           1,
           XH,
-        ),
+        ), [3, 4, 5, 7, 8, 9, 10].map((x) => [k * x, 1.55 + x * 0.12, 27.4 + (x - 2) * 0.8 + 7.8 - (x - 2) * 0.567])),
         M.wingS,
       );
       const e = new THREE.Group();
@@ -1029,7 +1059,7 @@ const Jet = {
     add(
       P.fin,
       (() => {
-        const g = surf(
+        const g = wicks(surf(
           rows(
             [
               [2.6, 20.6, 14.6],
@@ -1037,13 +1067,13 @@ const Jet = {
               [13.4, 33.6, 4.6],
             ],
             0,
-            [4.36, 4.39, 6, 7.8, 9.5, 11.2, 13.08, 13.11],
+            [4.36, 4.39, 6, 7.4, 8.58, 8.6, 8.63, 8.65, 10, 11.6, 13.08, 13.11],
           ).map((q) => ({ x: 0, y: q[0], z: q[1], c: q[2], t: 0.1, v: 1 })),
           1,
           0,
           1,
           XH,
-        );
+        ), [5.5, 6.5, 7.5, 9.5, 10.5, 11.5, 12.5].map((y) => [0, y, 23.6 + (y - 4.2) * 1.087 + 11.7 - (y - 4.2) * 0.772]));
         const p = g.attributes.position,
           u = g.attributes.uv;
         for (let i = 0; i < p.count; i++)
@@ -1347,13 +1377,15 @@ const Jet = {
     for (const g of A.spoil) {
       const u = g.userData,
         /* as the wheel is turned, so they rise, on the inner wing alone, and go down with it again: soft at both ends, never on their own */
-        want = clamp(s.spoil + Math.max(0, s.ail * u.k) * 0.5 * (s.spoil < 0.9 ? 1 : 0), 0, 1);
+        /* as on the real one: five panels of each wing help to roll and to slow down, up to 45 degrees; the one next to the body opens on the ground alone */
+        gs = u.x < 6,
+        want = gs ? (S.gnd ? s.spoil : 0) : clamp(s.spoil + Math.max(0, s.ail * u.k), 0, 1);
       u.q = (u.q || 0) + (want - (u.q || 0)) * (1 - Math.exp(-dt * (13 + (u.x % 3))));
       if (Math.abs(want - u.q) < 0.002) u.q = want;
       const q = u.q,
         e = q * q * (3 - 2 * q) + (s.spoil > 0.3 ? Math.sin(G.t * (23 + u.i * 3.1) + u.i * 2.2) * 0.006 * clamp((S.V || 0) / 130, 0, 1.5) : 0);
       g.position.y = u.y + seat(g);
-      hq(g, -e * (u.x < 9 ? 0.78 : 0.98) - Math.abs(sk(g, 0.13)));
+      hq(g, -e * 0.785 - Math.abs(sk(g, 0.13)));
       {
         const c = Math.cos(u.tz),
           n = Math.sin(u.tz),
@@ -1370,17 +1402,17 @@ const Jet = {
     for (const g of A.ail) {
       const u = g.userData;
       g.position.y = u.y + seat(g);
-      hq(g, s.ail * u.k * -0.36 + s.flap * 0.12 + sk(g, 0.07));
+      hq(g, s.ail * u.k * -0.4 + s.flap * 0.12 + sk(g, 0.07));
     }
     {
       /* the tail: elevators up when he pulls or holds a turn, the rudder leading into it. They follow the hands, but never jump */
       const T = Dm.U.uTl.value,
         gt = clamp(((S.g || 1) - 1) * 0.11, -0.12, 0.2) * (S.gnd ? 0 : 1),
-        e = clamp((s.ele || 0) * 0.44 + gt, -0.38, 0.5),
+        e = clamp((s.ele || 0) * 0.27 + gt * 0.6, -0.26, 0.32),
         w = clamp((s.ail || 0) * 0.05, -0.05, 0.05),
         m = Math.max(dt, 0) * 1.7,
         to = (a, b) => a + clamp(b - a, -m, m);
-      T.set(to(T.x, e - w), to(T.y, e + w), to(T.z, clamp((s.rud || 0) * 0.46, -0.46, 0.46)), 0);
+      T.set(to(T.x, e - w), to(T.y, e + w), to(T.z, clamp((s.rud || 0) * 0.27, -0.27, 0.27)), 0);
     }
     for (const g of A.slat) {
       g.position.set(0, -Math.min(1, s.flap * 2.2) * 0.42, -Math.min(1, s.flap * 2.2) * 0.5);

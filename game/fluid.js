@@ -184,7 +184,7 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
     float fo=smoothstep(.2,.7,h)*uSk.z,ds=so*.95+du*.5+fo;if(ds>.004){vec4 L=L3(tL,c*.5);float k=1.-exp(-ds*dt*.26);
      vec3 al=(vec3(.055,.05,.047)*so*1.15+vec3(.44,.405,.35)*du*.62)/max(so*1.15+du*.62,1e-3);
      vec3 li=al*(uSunC*L.r*ph*.42+uAmb*.6*L.g+uSide*.22*(.3+.7*L.g))+al*vec3(1.,.36,.08)*L.b*uFire*1.5+vec3(1.,.25,.04)*L.b*uFire*.03;
-     /* never white all over: the hottest is a deep yellow, with dark folds between */float he=h/(1.+max(h-.6,0.)*1.25);float cr=smoothstep(.3,.78,n);vec3 em=heat(he*(.62+.5*cr))*pow(max(he-.1,0.),1.7)*uFire*.52*(.035+1.75*cr*cr)*(.42/uSk.z*.62+.38);C+=T*k*(li+em);T*=1.-k*(1.-.25*smoothstep(.5,1.4,h));if(T<.012)break;}
+     /* never white all over: the hottest is a deep yellow, with dark folds between */float he=h/(1.+max(h-.6,0.)*1.25);float cr=smoothstep(.3,.78,n);vec3 em=heat(he*(.62+.5*cr))*pow(max(he-.1,0.),1.7)*uFire*.52*(1.-.38*uNt)*(.13+1.5*cr*cr)*(.42/uSk.z*.62+.38);C+=T*k*(li+em);T*=1.-k*(1.-.25*smoothstep(.5,1.4,h));if(T<.012)break;}
     t+=dt;}
    vec3 pm=ro+rd*(t0+min(len,60.));gl_FragColor=vec4(min(C,vec3(6e3)),T);}`,
       { ...U, uIVP: Fx.U.uIVP, tZ: Fx.U.tZ, uFire: Fx.U.uFire, uFr: Fx.U.uFr, uSub: { value: 0 } },
