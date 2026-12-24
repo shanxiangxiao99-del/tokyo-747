@@ -46,3 +46,18 @@
 ## 多伦多机场布局（yyz.js）
 
 跑道、滑行道、航站楼的位置参照 OpenStreetMap 数据（© OpenStreetMap contributors，[ODbL](https://www.openstreetmap.org/copyright)）量取后手工简化；跑道长度核对自 [OurAirports](https://ourairports.com/airports/CYYZ/runways.html)；一号航站楼屋顶尺寸参考 [Canadian Consulting Engineer](https://www.canadianconsultingengineer.com/features/pearson-international-new-terminal-1-building-structural-engineering/)。游戏文件中没有原始地图数据，旗上的枫叶图形为自绘。
+
+## 第 24 版新增的实拍材质
+
+八套材质来自 [Poly Haven](https://polyhaven.com/license)，全部 CC0，经 GitHub 镜像 [zuujis-cc0](https://github.com/zuujis-cc0/free-game-assets) 下载，逐个核对 SHA-256。`game/textures/mat0` 到 `mat7` 是重新打包后的颜色（除以平均亮度再开方）和法线加粗糙度，1024 × 1024。
+
+| 编号 | 素材 | 用在 |
+| --- | --- | --- |
+| 0 | [Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02) | 陶瓦屋顶 |
+| 1 | [Grey Roof 01](https://polyhaven.com/a/grey_roof_01) | 石板屋顶 |
+| 2 | [Roof 09](https://polyhaven.com/a/roof_09) | 旧瓦屋顶 |
+| 3 | [Box Profile Metal Sheet](https://polyhaven.com/a/box_profile_metal_sheet) | 金属屋顶 |
+| 4 | [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) | 树干 |
+| 5 | [Pavement 01](https://polyhaven.com/a/pavement_01) | 备用 |
+| 6 | [Rock Face 03](https://polyhaven.com/a/rock_face_03) | 岸边石头 |
+| 7 | [White Stucco 02](https://polyhaven.com/a/white_stucco_02) | 房屋外墙 |

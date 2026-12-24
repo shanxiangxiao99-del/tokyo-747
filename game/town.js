@@ -1245,9 +1245,9 @@ attribute vec2 aFl;
 #endif
 void main(){
 #ifdef POOL
- vC=color*instanceColor;if(aUv.z>0.){vU=aUv.xy+uv*aUv.zw;vG=fract(aUv.w*64.)*4.;}else{vU=vec2(uv.x>2.5&&uv.x<3.5?3.:aUv.x,0.);vG=aUv.y;}
+ vC=color.rgb*instanceColor;if(aUv.z>0.){vU=aUv.xy+uv*aUv.zw;vG=fract(aUv.w*64.)*4.;}else{vU=vec2(uv.x>2.5&&uv.x<3.5?3.:aUv.x,0.);vG=aUv.y;}
 #else
- vC=color;if(aFl.x>4.5)vC*=instanceColor;vU=uv;vG=aFl.y;
+ vC=color.rgb;if(aFl.x>4.5)vC*=instanceColor;vU=uv;vG=aFl.y;
 #endif
  vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);mat3 m=mat3(instanceMatrix);vN=normalize(mat3(modelMatrix)*(m*(normal/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])))));vP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`;
   const fs =

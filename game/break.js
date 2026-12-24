@@ -4242,6 +4242,8 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
     g.setAttribute('position', f[1]);
     if (f[2]) g.setIndex(f[2]);
     g.setDrawRange(0, 3);
+    /* or three.js would go through millions of corners to find one */
+    g.boundingSphere = new THREE.Sphere();
     fd.m.geometry = g;
     R.setRenderTarget(sun.t);
     R.render(fd.s, fd.c);

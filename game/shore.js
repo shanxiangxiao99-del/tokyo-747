@@ -5,7 +5,8 @@ const So = {};
 {
   const C = 64,
     N = HS / C;
-  let W = null;
+  let W = null,
+    W2 = null; /* the same for the wide coves: they need more room to die away */
   const n2 = (x, z, s) => {
     const i = Math.floor(x),
       j = Math.floor(z),
@@ -17,8 +18,9 @@ const So = {};
       mix(mix(hashI(i, j, s), hashI(i + 1, j, s), a), mix(hashI(i, j + 1, s), hashI(i + 1, j + 1, s), a), b) * 2 - 1
     );
   };
-  So.w = (x, z) => {
-    if (!W) return 0;
+  So.w = (x, z, W3) => {
+    const A = W3 ? W2 : W;
+    if (!A) return 0;
     const u = clamp((x - HX) / C - 0.5, 0, N - 1.01),
       v = clamp((z - HX) / C - 0.5, 0, N - 1.01),
       i = u | 0,
@@ -26,7 +28,7 @@ const So = {};
       a = u - i,
       b = v - j,
       o = j * N + i;
-    return mix(mix(W[o], W[o + 1], a), mix(W[o + N], W[o + N + 1], a), b);
+    return mix(mix(A[o], A[o + 1], a), mix(A[o + N], A[o + N + 1], a), b);
   };
   const D = [0, 0],
     off = (x, z) => {
@@ -35,10 +37,39 @@ const So = {};
         D[0] = D[1] = 0;
         return D;
       }
-      D[0] = w * (74 * n2(x / 610, z / 610, 71) + 30 * n2(x / 205, z / 205, 72) + 9 * n2(x / 62, z / 62, 73));
-      D[1] = w * (74 * n2(x / 610, z / 610, 74) + 30 * n2(x / 205, z / 205, 75) + 9 * n2(x / 62, z / 62, 76));
+      /* wide coves and points, so that nothing looks cut with a knife from the air */
+      const v = So.w(x, z, 1);
+      D[0] = w * (74 * n2(x / 610, z / 610, 71) + 30 * n2(x / 205, z / 205, 72) + 9 * n2(x / 62, z / 62, 73)) + v * (230 * n2(x / 1500, z / 1500, 91) + 105 * n2(x / 760, z / 760, 92));
+      D[1] = w * (74 * n2(x / 610, z / 610, 74) + 30 * n2(x / 205, z / 205, 75) + 9 * n2(x / 62, z / 62, 76)) + v * (230 * n2(x / 1500, z / 1500, 93) + 105 * n2(x / 760, z / 760, 94));
+      /* capes and coves drawn by hand where the maps show a wall: place, how the shore moves, how far that reaches */
+      if (x > -2500 && x < 7000 && z > -2000 && z < 6500)
+        for (const c of CP) {
+          const q = ((x - c[0]) ** 2 + (z - c[1]) ** 2) / (c[4] * c[4]);
+          if (q > 6) continue;
+          const e = Math.exp(-q) * Math.min(1, w * 1.5);
+          D[0] += c[2] * e;
+          D[1] += c[3] * e;
+        }
       return D;
     };
+  const CP = [
+    [-930, -250, -170, 20, 330],
+    [-930, 420, 250, 40, 400],
+    [-940, 1120, -190, 0, 340],
+    [-250, 3020, 270, -90, 400],
+    [60, 3520, -230, 60, 330],
+    [420, 4150, 210, 60, 380],
+    [-60, 1250, -190, 60, 340],
+    [560, 1880, 170, -110, 300],
+    [2650, 2350, -150, -190, 420],
+    [3700, 2050, 60, 190, 360],
+    [4900, 2900, 190, -90, 400],
+    [5250, 3750, -170, 60, 340],
+    [3400, 4800, -40, -210, 380],
+    [6550, 400, 190, 0, 420],
+    [6400, 1500, -160, 0, 330],
+    [7500, 4000, -60, -150, 380],
+  ];
   So.make = (d, mask, MN) => {
     const st = HS / MN,
       per = Math.round(C / st);
@@ -79,11 +110,12 @@ const So = {};
       }
     };
     /* quays with cranes, airports */
-    for (const [a, b, c, e] of Pl.ROWS) line([...LL(a, b), ...LL(c, e)], 300);
+    for (const [a, b, c, e] of Pl.ROWS) line([...LL(a, b), ...LL(c, e)], 130);
     for (const k in d.rivers) line(d.rivers[k].flat(3), 260);
     for (const k in Vs.P0) cir(Vs.P0[k][0], Vs.P0[k][1], (Vs.P0[k][4] || 200) * 0.8);
     line([...Vs.A, ...Vs.B], 220);
-    for (const p of [Vs.A, Vs.B, ...Pl.RB]) cir(p[0], p[1], 420);
+    for (const p of [Vs.A, Vs.B]) cir(p[0], p[1], 190);
+    for (const p of Pl.RB) cir(p[0], p[1], 300);
     line([Vs.P0.towerbridge[0] - 320, Vs.P0.towerbridge[1], Vs.P0.towerbridge[0] + 320, Vs.P0.towerbridge[1]], 220);
     line([Vs.LK[0][0], Vs.LK[1][0], Vs.LK[0][1], Vs.LK[1][1]], 200);
     cir(1590, 2880, 220);
@@ -142,17 +174,18 @@ const So = {};
     };
     sweep(F, N);
     W = F;
+    W2 = F.map((v) => ss(1.5, 13, v));
     for (let i = 0; i < N * N; i++) {
       const x = HX + ((i % N) + 0.5) * C,
         z = HX + (((i / N) | 0) + 0.5) * C;
-      W[i] = Math.max(ss(0.4, 3.2, W[i]), Bc.k(x, z) * 0.45);
+      const bk = Bc.k(x, z);
+      W[i] = Math.max(ss(0.4, 3.2, W[i]), bk * 0.45);
+      W2[i] *= 1 - bk;
     }
     /* ---- the port: basins cut into the long wall, so that ships lie between the sheds. x, z near the wall, width, length ---- */
     So.dock = [];
     for (const [x, z, w, L] of [
       [-470, 2660, 104, 760],
-      [360, 3960, 128, 980],
-      [560, 4520, 104, 620],
       [-560, 2010, 84, 430],
     ]) {
       let best = null;
@@ -234,11 +267,11 @@ const So = {};
     /* ---- the map: land and water follow, what the land is made of stays ---- */
     let old = mask.slice();
     const near = new Uint8Array(N * N);
-    for (let j = 3; j < N - 3; j++)
-      for (let i = 3; i < N - 3; i++) {
+    for (let j = 7; j < N - 7; j++)
+      for (let i = 7; i < N - 7; i++) {
         if (W[j * N + i] < 0.004) continue;
         let k = 0;
-        for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) k |= kind[(j + b) * N + i + a];
+        for (let b = -7; b <= 7; b++) for (let a = -7; a <= 7; a++) k |= kind[(j + b) * N + i + a];
         if (k === 3) near[j * N + i] = 1;
       }
     const at = (x, z) => old[clamp(((z - HX) / st) | 0, 0, MN - 1) * MN + clamp(((x - HX) / st) | 0, 0, MN - 1)];
@@ -251,7 +284,7 @@ const So = {};
               x = HX + (i * per + a + 0.5) * st,
               z = HX + (j * per + b + 0.5) * st;
             let e = off(x, z);
-            e = off(x - e[0], z - e[1]);
+            for (let q = 0; q < 5; q++) e = off(x - e[0], z - e[1]);
             const c = at(x - e[0], z - e[1]);
             mask[o] = c === 0 ? 0 : old[o] || c;
           }
