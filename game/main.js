@@ -4552,7 +4552,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       cut,
       near: S.alive && camI !== 1 && camI !== 2 && !Eye.on ? cam.position.distanceTo(S.pos) + 48 : 0,
       /* he wants to see where he flies: almost nothing is smeared, only a trace when things rush past in a crash */
-      mb: ck || !S.wreck ? 0.05 : 0.1,
+      mb: 0,
       mn: S.alive && (Wk.on || camI === 2) ? 45 : 0,
       pit: ck ? Pit.scene : null,
       win: camI === 2 && S.alive && mode === 'fly' && !Dir.on && !G.fix && !Eye.on ? look.side || -1 : 0,
