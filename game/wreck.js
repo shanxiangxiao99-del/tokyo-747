@@ -1605,9 +1605,12 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
   };
   Wr.step = (dt) => {
     if (!Wr.on || Wr.sled || !(dt > 0)) return;
-    let n = Math.max(1, Math.min(26, Math.ceil(dt / ((G.rdt || 0.016) > 0.022 ? 1 / 560 : H))));
-    const h = dt / n;
+    /* finer steps only while there is time for them */
+    let n = Math.max(1, Math.min(26, Math.ceil(dt / ((G.rdt || 0.016) > 0.022 || Wr.ms > 4.5 ? 1 / 560 : H))));
+    const h = dt / n,
+      T0 = performance.now();
     for (let i = 0; i < n; i++) sub(h);
+    Wr.ms = Math.max(performance.now() - T0, (Wr.ms || 0) * 0.97);
     let e = 0;
     for (const b of Wr.B) {
       if (!b.on) continue;

@@ -339,14 +339,20 @@ const Du = { L: [], n: 0 };
   Du.step = (dt) => {
     if (!Du.L.length || !(dt > 0)) return;
     fr++;
-    const n = Math.max(1, Math.min(4, Math.ceil(dt / 0.0085))),
-      h = dt / n;
+    const cp = G.cam.position,
+      n1 = Math.max(1, Math.min(4, Math.ceil(dt / 0.0085))),
+      n2 = Math.max(1, Math.ceil(dt / 0.0175));
     let live = 0;
     for (let di = 0; di < Du.L.length; di++) {
       const d = Du.L[di];
       if (d.z > 0.8) continue;
       live++;
-      const { P, O, J } = d;
+      const { P, O, J } = d,
+        /* a small figure far away does not need its joints worked out to the millimetre */
+        far = (P[0] - cp.x) ** 2 + (P[1] - cp.y) ** 2 + (P[2] - cp.z) ** 2 > 6400,
+        IT = far ? 2 : 4,
+        n = far ? n2 : n1,
+        h = dt / n;
       if (d.h && Math.abs(d.h - h) > 1e-7) {
         /* the step has changed (slow motion): keep the speeds */
         const k = h / d.h;
@@ -380,9 +386,6 @@ const Du = { L: [], n: 0 };
         if (sp > 9) blow(d, sp, -1);
       }
       let mv = 0;
-      /* a small figure far away does not need its joints worked out to the millimetre */
-      const cp = G.cam.position,
-        IT = (P[0] - cp.x) ** 2 + (P[1] - cp.y) ** 2 + (P[2] - cp.z) ** 2 > 6400 ? 2 : 4;
       for (let s = 0; s < n; s++) {
         const vx = (P[0] - O[0]) / h,
           vy = (P[1] - O[1]) / h,

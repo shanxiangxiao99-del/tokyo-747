@@ -2706,7 +2706,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           Bd.fin = 1;
         }
       }
-      while (crk.length) {
+      const Tc = performance.now();
+      while (crk.length && performance.now() - Tc < 3) {
         const c = crk.pop();
         TY[c] === 0 ? Bd.burst(c, 3, !0) : Bd.split(c, 2.6);
       }
@@ -2715,7 +2716,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Md.step(dt);
     hang();
     Bd.busy = act.length;
-    for (let i = 0; i < (fdt > 0.024 ? 5 : 12) && opq.length; i++) {
+    const To = performance.now();
+    for (let i = 0; i < (fdt > 0.024 ? 5 : 12) && opq.length && performance.now() - To < 2; i++) {
       const c = opq.pop(),
         B = opq.pop();
       Bd.open(B, c);

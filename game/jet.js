@@ -328,9 +328,30 @@ const Jet = {
       }
       return (a + b) / 2;
     };
+    /* where the ridge of the nose reaches this height */
+    const sAt = (y) => {
+      let a = 4,
+        b = 6;
+      for (let i = 0; i < 24; i++) {
+        const m = (a + b) / 2;
+        sect(m, 0)[1] < y ? (a = m) : (b = m);
+      }
+      return b;
+    };
     const Q = (p) => {
       for (const sd of [1, -1]) {
-        const P = p.map(([q, x]) => [X(q), (thX(q, x) / TAU) * H]);
+        /* many points along the lower and the upper edge: both run level on a round nose */
+        const P = [];
+        for (const [a, b] of [
+          [p[0], p[1]],
+          [p[2], p[3]],
+        ])
+          for (let i = 0; i <= 10; i++) {
+            /* close together where the edge runs across the ridge */
+            const e = a === p[2] ? 1 - (1 - i / 10) ** 2 : (i / 10) ** 2,
+              q = mix(a[0], b[0], p[0][1] > 2.9 ? e : i / 10);
+            P.push([X(q), (Math.max(thX(q, 0.035), thAt(q, mix(a[1], b[1], (q - a[0]) / (b[0] - a[0])))) / TAU) * H]);
+          }
         const dr = () => {
           g.beginPath();
           P.forEach(([a, b]) => g.lineTo(a, sd > 0 ? b : H - b));
@@ -345,31 +366,32 @@ const Jet = {
         g.fillStyle = '#090e13';
         dr();
         g.fill();
-        const gr = g.createLinearGradient(P[0][0], 0, P[2][0], 0);
+        const gr = g.createLinearGradient(P[0][0], 0, P[11][0], 0);
         gr.addColorStop(0, 'rgba(120,150,170,.0)');
         gr.addColorStop(1, 'rgba(140,170,190,.22)');
         g.fillStyle = gr;
         g.fill();
       }
     };
-    /* six panes: two in front, two on each side, the last ones slide open */
+    /* six panes: two in front, two on each side, the last ones slide open. Seen from ahead they are one level band:
+       so their corners are given as metres from the nose and metres up */
     Q([
-      [4.66, 0.035],
-      [5.32, 0.9],
-      [5.66, 0.6],
-      [5.2, 0.035],
+      [sAt(2.93), 2.93],
+      [5.36, 2.86],
+      [5.62, 3.47],
+      [sAt(3.47), 3.47],
     ]);
     Q([
-      [5.43, 0.99],
-      [6.1, 1.21],
-      [6.16, 0.86],
-      [5.76, 0.67],
+      [5.46, 2.86],
+      [6.1, 2.85],
+      [6.15, 3.47],
+      [5.73, 3.47],
     ]);
     Q([
-      [6.21, 1.24],
-      [6.62, 1.34],
-      [6.66, 1.0],
-      [6.27, 0.9],
+      [6.2, 2.85],
+      [6.6, 2.84],
+      [6.62, 3.47],
+      [6.25, 3.47],
     ]);
     g.strokeStyle = '#22282d';
     g.lineWidth = px * 0.03;

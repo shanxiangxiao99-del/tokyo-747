@@ -1372,7 +1372,10 @@ const Fw = { L: [], on: 0 };
     dt = Math.min(dt, 0.034);
     for (const g of TPL) lean(g, dt);
     let work = 0;
-    for (const F of Fw.L) {
+    /* a fixed share of every picture, whatever comes down: who had to wait goes first next time, with the time he missed */
+    const T0 = performance.now(),
+      Q = Fw.L.length > 1 ? [...Fw.L].sort((a, b) => (b.own || 0) - (a.own || 0)) : Fw.L;
+    for (const F of Q) {
       const B = F.B;
       if (!B.left && !F.pn) {
         if (F.up) {
@@ -1383,7 +1386,7 @@ const Fw = { L: [], on: 0 };
       }
       if (F.base && B.on?.F?.up) F.up = 1;
       if (!F.up) continue;
-      if (work > (LV > 1 ? 34000 : 16000) && (F.sk = (F.sk || 0) + 1) % 3) {
+      if (work && (F.own || 0) < 0.026 && performance.now() - T0 > 4.5) {
         /* too much at once: the farther ones wait their turn */ F.own = (F.own || 0) + dt;
         continue;
       }
