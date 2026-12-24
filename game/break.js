@@ -1428,6 +1428,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
     return r;
   };
   /* standing objects round a point; the list is used again by the next call */
+  const BH = { b: [0, 0, 0, 0, 0] };
   Br.near = (x, z, r) => {
     nr.length = 0;
     for (const o of Br.L) if (!o.air && (o.cx - x) ** 2 + (o.cz - z) ** 2 < (o.cr + r) ** 2) nr.push(o);
@@ -2685,8 +2686,22 @@ const Br = { L: [], C: [], n: 0, ev: null },
         }
       }
       if (Y - hy < 640 && c.t > 0.2) {
-        const h = City.hit(X, Y - hy * 0.6, Z);
+        /* a house that has been touched before is no longer one of the city's, but one that breaks room by room: it is just as much in the way */
+        let h = City.hit(X, Y - hy * 0.6, Z);
+        if (!h && Bd.L.length) {
+          const w = Bd.where(X, Y - hy * 0.6, Z);
+          if (w) {
+            BH.b[4] = w.B.y0 + w.B.ys[((w.c / (w.B.nx * w.B.nz)) | 0) + 1];
+            h = BH;
+          }
+        }
         if (h) {
+          /* many tons in one piece: that is not one room, that is a corner of the house */
+          if (sp > 7 && c.m > 3e4 && G.t - (c.bt ?? -9) > 0.1) {
+            c.bt = G.t;
+            const l = Math.hypot(vx, vy, vz) || 1;
+            Bd.blast(P0.set(X, Y, Z).clone(), clamp(4 + c.R * 0.3, 5, 14), 7 + sp * 0.45, V3(vx / l, vy / l, vz / l));
+          }
           const mm = sp > 6 ? Bd.poke?.(P0.set(X, Y, Z), P1.set(vx, vy, vz), sp, 1.7, c.m > 8e4 ? 1 : 0) || 0 : 0;
           if (h.b[4] - Y < 3 && vy < 0 && !mm)
             touch(

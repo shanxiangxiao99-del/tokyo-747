@@ -4,7 +4,7 @@ const Bd = { L: [], busy: 0, fires: [] };
 {
   const MAXP = G.level > 1 ? 56000 : G.level ? 15000 : 6000,
     LIM = G.level > 1 ? 440 : G.level ? 260 : 110,
-    ACT0 = G.level > 1 ? 8500 : G.level ? 3400 : 1500,
+    ACT0 = G.level > 1 ? 5600 : G.level ? 3400 : 1500,
     rn = () => Math.random() - 0.5,
     { VCOM, bfs } = City.shaders;
   const X = new Float32Array(MAXP * 3),
@@ -2723,9 +2723,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             dx = X[o] - cp.x,
             dz = X[o + 2] - cp.z,
             fo = Bd.foc;
-          if (dx * dx + dz * dz > 28000 && (!fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
+          if (dx * dx + dz * dz > (G.phys > 7 ? 4900 : 28000) && (!fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
             /* far away: worked out every second or fourth time; in between it glides on, so nothing is seen to step */
-            const m = dx * dx + dz * dz > 160000 ? 4 : 2;
+            const m = dx * dx + dz * dz > (G.phys > 7 ? 48000 : 160000) ? 4 : 2;
             if ((k + fc) & (m - 1)) {
               X[o] += V[o] * h;
               X[o + 1] += V[o + 1] * h;

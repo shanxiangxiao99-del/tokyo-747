@@ -1504,7 +1504,8 @@ const Jet = {
         if (!o.isMesh || o.userData.fz || !o.geometry.attributes.color) return;
         const g = o.geometry,
           a = g.attributes.position,
-          c = g.attributes.color;
+          c = g.attributes.color,
+          nm = g.attributes.normal;
         const ox = o.position.x + (o.parent === p ? 0 : o.parent.position.x),
           oy = o.position.y + (o.parent === p ? 0 : o.parent.position.y),
           oz = o.position.z + (o.parent === p ? 0 : o.parent.position.z);
@@ -1531,10 +1532,19 @@ const Jet = {
           );
           const v = 1 - char * Math.min(1, f * 1.7) * (0.7 + r * 0.6);
           c.setXYZ(i, Math.min(c.getX(i), v), Math.min(c.getY(i), v * 0.97), Math.min(c.getZ(i), v * 0.94));
+          /* only what was bent looks another way: the whole hull anew would cost a picture */
+          if (nm) {
+            const e = f * 0.9,
+              X = nm.getX(i) + (hashI(i, 3, 1) - 0.5) * e,
+              Y = nm.getY(i) + (hashI(i, 5, 2) - 0.5) * e,
+              Z = nm.getZ(i) + (hashI(i, 7, 3) - 0.5) * e,
+              l = Math.sqrt(X * X + Y * Y + Z * Z) || 1;
+            nm.setXYZ(i, X / l, Y / l, Z / l);
+          }
         }
         if (h) {
           a.needsUpdate = c.needsUpdate = !0;
-          g.computeVertexNormals();
+          if (nm) nm.needsUpdate = !0;
         }
       });
     }

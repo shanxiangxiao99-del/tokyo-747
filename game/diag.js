@@ -163,7 +163,7 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
     if (bb) L.push('上次崩溃 ' + bb);
     if (Fx.bad().length) L.push('跳过的画面程序 ' + Fx.bad().join(' '));
     if (Fx.late.length)
-      L.push(`后来才准备的画面程序 ${Fx.late.length} 个：${Fx.late.slice(-6).map((e) => n1(e[0]) + ' ' + e[2] + (e[1] ? '' : '（临时编译）')).join('、')}`);
+      L.push(`后来才准备的画面程序 ${Fx.late.length} 个：${Fx.late.slice(-6).map((e) => n1(e[0]) + " " + (e[3] || e[2]) + (e[1] ? '' : '（临时编译）')).join('、')}`);
     const au = all ? look() : [];
     L.push('自动检查 ' + (au.length ? au.join(' ｜ ') : '没发现已知的问题'));
     Dg.m.forEach((m, i) => L.push(spot(m, i)));

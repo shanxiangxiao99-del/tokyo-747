@@ -1583,7 +1583,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       b.w.addScaledVector(j.aa, b.ii);
       a.w.addScaledVector(j.aa, -a.ii);
     }
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0, m = Wr.t > 0.9 ? 6 : 8; i < m; i++) {
       if (i & 1)
         for (let k = Wr.J.length - 1; k >= 0; k--) {
           if (Wr.J[k].on) solve(Wr.J[k], h);
@@ -1636,6 +1636,15 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     }
     for (const b of Wr.B) {
       if (!b.on || b.rest > 1.4) continue;
+      /* high in the air there is nothing to touch: looked at every few hundredths of a second */
+      if ((b.cl = (b.cl || 0) - h) > 0) continue;
+      const R = Math.max(b.x[0], b.x[1], b.x[2]) * 1.8 + 2,
+        T = 0.05,
+        q = R + b.v.length() * T;
+      if (b.p.y - q > GY + 340 && !Vs.nb && !Wr.wall) {
+        b.cl = T;
+        continue;
+      }
       for (const l of b.pts) contact(b, l, h);
     }
     for (const b of Wr.B) {
@@ -1671,7 +1680,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
   Wr.step = (dt) => {
     if (!Wr.on || Wr.sled || !(dt > 0)) return;
     /* finer steps only while there is time for them */
-    let n = Math.max(1, Math.min(26, Math.ceil(dt / ((G.rdt || 0.016) > 0.022 || Wr.ms > 4.5 ? 1 / 560 : H))));
+    let n = Math.max(1, Math.min(26, Math.ceil(dt / (/* the blow itself needs the finest steps, what tumbles about afterwards does not */ Wr.t > 2.2 ? 1 / 240 : Wr.t > 0.9 ? 1 / 340 : (G.rdt || 0.016) > 0.022 || Wr.ms > 3 ? 1 / 480 : H))));
     const h = dt / n,
       T0 = performance.now();
     for (let i = 0; i < n; i++) sub(h);

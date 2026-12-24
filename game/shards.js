@@ -691,11 +691,24 @@ const Sh = { k: {}, L: [] };
     }
   };
   /* p, v: where and how fast; o: size, spread, colour, burning, spin */
+  const DUM = {},
+    GR = { glass: 'glass', paper: 'fluff', cloth: 'fluff', curt: 'fluff', insul: 'fluff', tile: 'stone', wallp0: 'stone', wallp1: 'stone', liner: 'fluff' };
+  Sh.nw = 0;
   Sh.add = (k, p, v, o = {}) => {
     const K = Sh.k[k];
     if (!K) return;
     const L = K.L;
     let b;
+    /* more than this nobody can take in, and the machine neither: what is small then flies as a grain, worked out by the graphics card */
+    if (!o.park && !o.fire) {
+      const cap = G.level > 1 ? (G.phys > 9 ? 5200 : 7600) : G.level ? 4200 : 1800,
+        f = (Sh.live + Sh.nw) / cap;
+      if (f > 0.55 && Math.random() < (f - 0.55) * (o.s > 1.6 ? 0.9 : 2.2)) {
+        if (Math.random() < 0.5) Gt.burst(GR[k] || (k[0] === 'c' ? 'stone' : k[0] === 's' ? 'skin' : 'dark'), p, v, 2, 1.5, { r: 0.6 });
+        return DUM;
+      }
+      Sh.nw++;
+    }
     if (L.length < K.n) {
       b = {};
       L.push(b);
@@ -1111,6 +1124,7 @@ const Sh = { k: {}, L: [] };
       K.d = !1;
     }
     Sh.live = lv;
+    Sh.nw = 0;
     if (wk) for (const B of wk) if (--B.wt < 0) wk.delete(B);
   };
   const V1 = V3();

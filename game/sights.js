@@ -1374,7 +1374,8 @@ const Vs = {};
             Br.hit(o, pt, c.k === 'f' ? 4.6 : c.k[0] === 'w' ? 3 : 2.2, S.vel.clone(), 1);
             Bl.shake = Math.max(Bl.shake || 0, 0.8);
             const H = c.k === 'f' ? Jet.parts.fusF.userData : null;
-            if (H && ms < 2600 && H.hp > 0.3) {
+            if (H && ms < (o.K.fixed && !o.air ? 220 : 2600) && H.hp > 0.3) {
+              /* a flagpole, a pane, a car: it goes on. A wall of a tower is never that, or it would be inside before it breaks */
               H.hp -= 0.16 + ms * 3e-5;
               S.vel.multiplyScalar(0.98);
               S.shake = 1;

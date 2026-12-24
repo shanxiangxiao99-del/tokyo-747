@@ -3037,7 +3037,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
         jobs.delete(T);
         return T.kit;
       }
-    } while (now || performance.now() - t < 2.5);
+    } while (now || performance.now() - t < (S.wreck || G.phys > 5 ? 0.4 : 2.5));
     return null;
   };
   /* ================= paint ================= */

@@ -866,6 +866,42 @@ const Fw = { L: [], on: 0 };
       }
     }
   };
+  /* nothing of concrete comes down in one piece. The frame was never made to be moved: from the first metre on it works loose, first round the place where it is
+     being crushed and along the outside, then everywhere, the faster it goes the quicker. What reaches the street is rubble, not a storey */
+  const crumble = (g, dt) => {
+    const sp = g.v.length() + g.w.length() * g.H * 0.4;
+    if (sp < 1.2 && g.t > 0.4) return;
+    const k = ss(0.25, 2.6, g.t) * clamp(0.25 + sp / 16, 0.25, 1.7) * (1 + 1.6 * ss(0.12, 0.7, g.an || 0));
+    let n = Math.min(g.n * 0.085 * k, G.phys > 14 ? 5 : G.phys > 8 ? 9 : 16) * (dt / 0.12);
+    n = (n | 0) + (Math.random() < n % 1 ? 1 : 0);
+    for (let q = 0, t = 0; q < n && t < n * 9; t++) {
+      const s = g.L[(Math.random() * g.L.length) | 0],
+        F = s.F,
+        N = F.N,
+        i = (Math.random() * N) | 0,
+        /* mostly low down, where it is being ground up */
+        j = Math.min(s.b - 1, Math.max(s.lo[i], s.a) + ((Math.pow(Math.random(), mix(3.2, 1.3, ss(1, 5, g.t))) * (s.b - s.a)) | 0)),
+        c = j * N + i;
+      if (!F.B.cs[c] || F.B.cs[c] === 3 || (!edge(F, c) && Math.random() < 0.55)) continue;
+      q++;
+      burst(F, c, 2 + Math.min(7, sp * 0.22));
+      /* and the wall it held goes with it */
+      if (Math.random() < 0.5 && j + 1 < s.b && F.B.cs[c + N] === 1) (q++, burst(F, c + N, 2.4));
+    }
+    /* and at the foot it rolls away through the streets */
+    if (sp > 7 && g.t - (g.dk ?? -9) > 1.1 && g.y0 - 20 < 400) {
+      g.dk = g.t;
+      Ash.skirt(g.p.x, g.p.z, g.W * 0.7 + 8, clamp(2 + g.n * 0.008, 3, 8), 7 + sp * 0.25);
+    }
+    /* dust is pressed out between the storeys, along all four sides */
+    if (n && Math.random() < 0.5) {
+      const s = g.L[(Math.random() * g.L.length) | 0],
+        i = (Math.random() * s.F.N) | 0,
+        c = Math.min(s.b - 1, s.lo[i]) * s.F.N + i;
+      where(s.F, c, p1);
+      Bd.dust(p1.x, p1.y, p1.z, clamp(sp * 0.16, 1.6, 4.5), 7);
+    }
+  };
   /* a long one breaks where it bends most */
   const snap = (g) => {
     const y = g.y0 + g.H * (0.38 + 0.24 * Math.random()),
@@ -915,8 +951,9 @@ const Fw = { L: [], on: 0 };
     if ((g.tb -= dt) < 0) {
       g.tb = 0.12;
       const ma = g.ma;
+      crumble(g, 0.12);
       balance(g);
-      if (g.n < 6) {
+      if (g.n < 14) {
         /* only crumbs left */
         for (const s of g.L) for (let c = s.a * s.F.N; c < s.b * s.F.N; c++) if (s.F.B.cs[c] && s.F.B.cs[c] !== 3) burst(s.F, c, 3);
         for (const f of g.R) ((f.rd = 0), f.v.copy(g.v), f.w.copy(g.w));
@@ -967,7 +1004,7 @@ const Fw = { L: [], on: 0 };
     }
     const an = Math.acos(clamp(fu.y, -1, 1));
     g.an = an;
-    if (an > g.brk && g.H > g.W * 2.1 && g.n > 60) return snap(g);
+    if (an > g.brk && g.H > g.W * 2.6 && g.n > 260) return snap(g);
     /* it lies, or it still stands crooked: then it stays like that */
     g.qt = g.ct && g.v.lengthSq() < 0.05 && g.w.lengthSq() < 0.0004 ? g.qt + dt : 0;
     if (g.qt > 1.1) {

@@ -168,13 +168,13 @@ void main(){vec2 u;float l=seen(u);vec3 d=vW-uCam;float D=length(d);d/=D;vec3 ro
         `attribute vec4 aD,aW;varying vec4 vC;varying vec3 vW;varying vec4 vS;flat varying float vK;
 void main(){vec3 p=position.xyz,e=p-uCam;float D=length(e);vec3 s=cross(aD.xyz,e/max(D,.1));float sl=length(s);s=sl>.001?s/sl:vec3(0.);float sd=aD.w,w=max(aW.x,D*.00055);vC=vec4(sd,aW.y*aW.x/w,aW.z,w);vK=aW.w;
  /* seen end-on the band would turn into a line: there it is thicker instead */
- p+=s*sd*w*1.25;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);vS=gl_Position;if(aW.y<.0005)gl_Position=vec4(2.,2.,2.,1.);}`,
+ p+=s*sd*w*1.25;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);vS=gl_Position;/* one corner alone must never be thrown away: the band would be drawn right across the picture to where it was thrown. Without density it is not seen anyway */}`,
         `varying vec4 vC;flat varying float vK;${HEAD}
 void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1.-x*x;bool va=vK>.5&&vK<1.5;if(ch<=0.&&va)discard;
  /* folds measured in metres along it and across it, so that nothing is drawn out as it widens */
  vec3 q=vec3(vC.z,x*vC.w*1.6,vC.w*.7+uT*.25);float n=T3(q*.034+.37).b*.5+T3(q*.081).r*.5,f=T3(q*.2+.11).g;
  float a;if(va)a=vC.y*ch*ch*(.5+.9*n);else{/* smoke: the rim is torn, the middle is thick */float r=abs(x)+(n-.5)*.95+(f-.5)*.45;a=vC.y*smoothstep(1.,.25,r);}
- a*=clamp((l-vS.w)/max(vC.w*.6,.05)+.5,0.,1.)*smoothstep(.6,5.,vS.w);if(a<.002)discard;a=1.-exp(-a);
+ a*=clamp((l-vS.w)/max(vC.w*.6,.05)+.5,0.,1.)*smoothstep(5.,75.,vS.w);if(a<.002)discard;a=1.-exp(-a);
  vec3 V=normalize(vW-uCam);float fw=pow(max(dot(V,uSun),0.),6.);vec3 c=(uSunC*(.3+.55*fw+.12*(f-.4))+uAmb*.45+uSide*.28+uBolt.z*vec3(.6,.7,1.)*.3)*(vK>1.5?.13:.82);
  float h=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(aerial(c,uCam,vW)*a*h,a*h);}`,
         { tr: true, dw: false, side: THREE.DoubleSide, u: { tZ: Fx.U.tZ, tC: Fx.U.tC, uHid: Fx.uHid, uNF: Fx.U.uNF, uFire: Fx.U.uFire } },
@@ -242,12 +242,10 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
         const v = (T.o + i) * 8,
           p = L[Math.min(i, L.length - 1)];
         if (!p || i >= L.length) {
-          Q[v + 1] = Q[v + 5] = 0;
-          if (p) {
-            P[v] = P[v + 4] = p.x;
-            P[v + 1] = P[v + 5] = p.y;
-            P[v + 2] = P[v + 6] = p.z;
-          }
+          Q[v] = Q[v + 1] = Q[v + 4] = Q[v + 5] = 0;
+          P[v] = P[v + 4] = p ? p.x : 0;
+          P[v + 1] = P[v + 5] = p ? p.y : -9999;
+          P[v + 2] = P[v + 6] = p ? p.z : 0;
           continue;
         }
         const s = L[Math.max(0, i - 1)],
