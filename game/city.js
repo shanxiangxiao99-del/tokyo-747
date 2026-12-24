@@ -1864,7 +1864,21 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
                 w = lw - 1.6 - R() * 1.6,
                 dd = ld - 1.6 - R() * 1.6;
               if (ind) {
-                if (v < 0.42) continue;
+                if (v < 0.36) {
+                  /* a yard full of containers, in rows, up to three high */
+                  const m = 3 + ((R() * 5) | 0),
+                    ca = Math.cos(A2),
+                    sa = Math.sin(A2);
+                  for (let i = 0; i < m; i++) {
+                    const cw = 12.4 * (1 + ((R() * 3) | 0)),
+                      cd = 2.7 * (2 + ((R() * 3) | 0)),
+                      u = (R() - 0.5) * Math.max(0, lw - cw - 8),
+                      q = ((i + 0.5) / m - 0.5) * Math.max(0, ld - 14);
+                    City.add(x + ca * u - sa * q, z + sa * u + ca * q, cw, cd, 2.65 * (1 + ((R() * 3) | 0)), A2, R(), 6);
+                    n++;
+                  }
+                  continue;
+                }
                 h = 7 + R() * 11;
                 st = 6;
                 w *= 0.7 + 0.28 * R();

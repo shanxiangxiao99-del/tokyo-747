@@ -4014,7 +4014,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
 #endif
  /* lit from its foot at night */if(uFl.w>0.)em+=a*uFl.rgb*uNt*uNt*(.35+.65*exp(-max(vP.y-uFl.w,0.)*.03))*(.6-.4*n.y)*ao*(1.-vK.w)*(uRb.w>.5?.12*(1.-ins):1.);
 #ifdef GLS
- {/* what is behind shows, less so the flatter one looks and the farther it is */float nv=max(dot(-V,n),0.),F=.04+.96*pow(1.-nv,5.),op=mix(.36,1.,smoothstep(70.,640.,D));op=max(op,so);op*=1.-.5*step(.5,vK.w)*step(op,.99);
+ {/* what is behind shows, less so the flatter one looks and the farther it is */float nv=max(dot(-V,n),0.),F=.13+.87*pow(1.-nv,5.),op=mix(.42,1.,smoothstep(60.,460.,D));op=max(op,so);op*=1.-.5*step(.5,vK.w)*step(op,.99);
  vec3 R=reflect(V,n),e=skyL(vec3(R.x,max(R.y,.012),R.z)),b=mix(litv(a,vP,n,ao,sv)+em,c,smoothstep(.6,1.,op));float s=pow(max(dot(R,uSun),0.),900.);vec3 q=mix(b*op*(1.-F)+e*F+uSunC*sv*s*18.*F,b,smoothstep(.85,1.,op));float al=op+(1.-op)*F;vec3 T=airT(uCam,vP);
  gl_FragColor=vec4(q*T+skyL(normalize(vec3(V.x,max(V.y,.003),V.z)))*(1.-T)*al,al);return;}
 #endif
