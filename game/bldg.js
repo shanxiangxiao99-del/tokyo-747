@@ -2855,6 +2855,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     PN,
     pd,
     where0: (o) => o.set(gx0, gz0, PC2),
+    grid0,
     piece,
     X,
     V,

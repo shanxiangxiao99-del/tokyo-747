@@ -34,6 +34,9 @@ const Nw = { on: 1, L: [] };
     sail: ['风帆酒店', 'the Sail Hotel'],
     orb: ['大圆球剧场', 'the Ball'],
     cntower: ['加拿大塔', 'the great concrete tower'],
+    ring: ['圆环大楼', 'the Ring House'],
+    sky: ['天空船三塔', 'the Sky Ship towers'],
+    loop: ['折环大楼', 'the Loop'],
     towerbridge: ['双塔桥', 'the bascule bridge'],
     mall: ['清风谷购物中心', 'Seifu Valley mall'],
   };

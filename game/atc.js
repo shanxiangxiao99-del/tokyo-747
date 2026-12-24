@@ -874,6 +874,9 @@ Atc.T = {
     m('arch', V.arch, 150, 60, ['kGa'], ['kGn']);
     m('tiananmen', V.tiananmen, 170, 45, ['kGa'], ['kGn']);
     m('cntower', V.cntower, 190, 553, ['kNa'], ['kNp']);
+    m('ring', V.ring, 190, 283, ['kWa', 'kGa'], ['kWp']);
+    m('sky', V.sky, 190, 336, ['kWa', 'kGa'], ['kWp']);
+    m('loop', V.loop, 190, 311, ['kWa', 'kGa'], ['kWp']);
     m('wheel', V.wheel, 150, 120, ['kGa'], ['kBp']);
     return LM;
   };

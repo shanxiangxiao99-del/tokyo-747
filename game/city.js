@@ -786,6 +786,22 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     [2350, -3300, 420, 200],
     [-7300, -3400, 460, 180],
   ];
+  /* round the bay, along the rivers and out in the west: more places where towers stand together */
+  City.MEGA.push(
+    [-8900, -5600, 480, 210],
+    [-9300, -900, 520, 240],
+    [-7600, 1700, 460, 200],
+    [-10400, -7900, 460, 180],
+    [-3600, -8700, 520, 230],
+    [2900, -8300, 480, 190],
+    [4700, -5400, 520, 240],
+    [6300, -2900, 480, 200],
+    [-5200, 3300, 440, 190],
+    [-11800, -3300, 460, 190],
+    [7900, -7300, 480, 190],
+    [-6900, -10400, 460, 180],
+    [600, -10800, 460, 180],
+  );
   City.HUBS.push(...City.MEGA);
   const NEON = (City.NEON = [
     [139.7012, 35.6595, 330, 0.62],
@@ -1546,6 +1562,88 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     const R = RNG(77);
     let n = 0;
     const recent = [];
+    const vn = (x, z, k) => {
+      const i = Math.floor(x),
+        j = Math.floor(z),
+        u = x - i,
+        v = z - j,
+        a = u * u * (3 - 2 * u),
+        b = v * v * (3 - 2 * v);
+      return mix(mix(hashI(i, j, k), hashI(i + 1, j, k), a), mix(hashI(i, j + 1, k), hashI(i + 1, j + 1, k), a), b);
+    };
+    const wav = (x, z) => clamp((vn(x / 1150, z / 1150, 61) * 0.68 + vn(x / 420, z / 420, 62) * 0.32 - 0.34) * 2.2, 0, 1);
+    /* round a landmark the town keeps low, so that it stands out from far away */
+    const TALL = Object.keys(Vs.P0).map((k) => Vs.P0[k]).filter((q) => q[4] > 50).concat([[Pl.TOWER[0], Pl.TOWER[1], 0, 0, 90], [Pl.TREE[0], Pl.TREE[1], 0, 0, 90]]);
+    const shy = (x, z) => {
+      let h = 1e9;
+      for (const q of TALL) {
+        const d = Math.hypot(x - q[0], z - q[1]) - q[4];
+        if (d < 520) h = Math.min(h, 26 + Math.max(0, d) * 0.12);
+        else if (d < 700) h = Math.min(h, 88 + (d - 520) * 0.6);
+      }
+      return h;
+    };
+    /* one block with one, two or three real high buildings and a garden round them */
+    const estate = (X, Z, lx, lz, iw, id, A, warp, edge, up, wv, t) => {
+      const v = R(),
+        /* most of the town stays between six and fifteen floors; where a wave crests, real towers stand together */
+        peak = ss(0.52, 0.95, wv) * (0.35 + 0.65 * up),
+        halo = shy(X + lx * Math.cos(A) - lz * Math.sin(A), Z + lx * Math.sin(A) + lz * Math.cos(A)),
+        top = Math.min(halo, 27 + 26 * wv + peak * (70 + 190 * R() * (0.6 + 0.4 * R()))),
+        L = [];
+      if (v < 0.14 + 0.34 * peak) {
+        /* one tower, or a pair, on a low base */
+        const m = iw > 98 ? 2 : 1;
+        for (let i = 0; i < m; i++) L.push([(i - (m - 1) / 2) * iw * 0.5, (i % 2 ? 1 : -1) * id * 0.05 * (m - 1), 25 + R() * 10, 24 + R() * 8, top * (0.78 + 0.4 * R()), 1]);
+      } else if (v < 0.14 + 0.34 * peak + 0.27) {
+        /* two long slabs that face each other over the garden */
+        const h = Math.min(20 + top * 0.36, 68);
+        L.push([-iw * 0.05, -id * 0.33, iw * (0.62 + 0.22 * R()), 13.5, h * (0.8 + 0.4 * R()), 0]);
+        if (id > 54) L.push([iw * 0.07, id * 0.33, iw * (0.5 + 0.26 * R()), 13.5, h * (0.7 + 0.5 * R()), 0]);
+      } else {
+        /* office houses of different height, wall to wall at the street */
+        const m = iw > 92 ? 3 : 2,
+          W = iw / m;
+        for (let i = 0; i < m; i++)
+          L.push([(i - (m - 1) / 2) * W, (R() - 0.5) * id * 0.12, W * (0.74 + 0.14 * R()), id * (0.56 + 0.22 * R()), 15 + top * (0.14 + 0.6 * R() * R()), 2]);
+      }
+      let q = 0;
+      for (const [u, w0, w, d, h, kind] of L) {
+        const W1 = warp(lx + u, lz + w0),
+          x = X + W1[0],
+          z = Z + W1[1],
+          a = A + W1[2],
+          c = Math.cos(a),
+          s = Math.sin(a);
+        if (edge(W1[0], W1[1]) < 15 + Math.max(w, d) * 0.42) continue;
+        if (![[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].every((k) => City.cls(x + (c * k[0] * w - s * k[1] * d) * 0.52, z + (s * k[0] * w + c * k[1] * d) * 0.52) === 1)) continue;
+        if (keep.some((k) => (x - k[0]) ** 2 + (z - k[1]) ** 2 < (k[2] + 12) ** 2)) continue;
+        const sd = R(),
+          g = R();
+        if (kind === 1 && h > 84 && (up > 0.3 || h > 130)) {
+          if (g < 0.4) world(x, z, w + 6, d + 6, h, a, R, h > 170 ? [2, 14, 12, 16, 5, 7][(R() * 6) | 0] : [4, 6, 11, 15, 16, 2][(R() * 6) | 0]);
+          else tower(x, z, w + 5, d + 5, h, a, sd, R);
+          q += 5;
+          continue;
+        }
+        const st = kind === 0 ? 1 : kind === 1 ? (g < 0.6 ? 1 : g < 0.8 ? 4 : 5) : [2, 3, 4, 5, 2, 3][(g * 6) | 0];
+        City.add(x, z, w, d, h, a, sd, st);
+        const pw = w * (0.22 + 0.2 * R()),
+          o = (w - pw) * (R() - 0.5) * 0.6;
+        City.add(x + c * o, z + s * o, pw, d * 0.5, 3 + R() * 2.4, a, sd, 7, GY + h);
+        q += 2;
+        if (kind === 2 && h > 34 && R() < 0.5) {
+          City.add(x, z, Math.min(iw / L.length - 1.5, w * 1.16), Math.min(id - 1, d * 1.2), 7 + R() * 6, a, sd, 3);
+          q++;
+        }
+      }
+      if (!q) return 0;
+      for (let i = 0; i < 9; i++) {
+        const p = warp(lx + (R() - 0.5) * iw * 0.92, lz + (i % 2 ? 1 : -1) * id * (L[0][5] === 0 ? 0.08 + 0.06 * R() : 0.46));
+        plant(X + p[0], Z + p[1]);
+      }
+      return q;
+    };
     for (let sj = 0; sj < SN; sj++) {
       for (let si = 0; si < SN; si++) {
         const o = (sj * SN + si) * 4,
@@ -1741,6 +1839,16 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             }
             let nx, nz;
             const big = ind || (!fun && t > 0.24 && R() < 0.68 + t * 0.4);
+            /* how high the town reaches here, far from the centres too: broad waves, so that there are hills and valleys in the skyline */
+            const upT = 1 - ss(8500, 17500, dc),
+              wave = wav(wx, wz);
+            if (!big && !ind && !fun && k0 === 1 && e0 > 34 && R() < 0.12 + 0.5 * upT * (0.45 + wave)) {
+              const m = estate(X, Z, lx, lz, iw, id, A, warp, edge, upT, wave, t);
+              if (m) {
+                n += m;
+                continue;
+              }
+            }
             /* a petrol station, a park, a market, real apartment houses ... instead of another row of low houses */
             if (!big && !ind && !fun && k0 === 1 && e0 > 31 && dc < rad) {
               const m = Tw.cell(wx, wz, A + W0[2], iw, id, R, dc, keep);
@@ -1790,13 +1898,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
                 else if (g > 0.6) lots.push([iw * 0.36, id * 0.28, 9, 7, 's']);
               } else if (v < 0.12 && cen < 0.6) lots.push([0, 0, iw, id, 'l']);
               else {
-                const lw = mix(19 + cen * 11 + t * 12, 40, far),
-                  m = Math.max(1, Math.round(id / mix(27, 40, far)));
+                const lw = mix(mix(19, 27, upT) + cen * 9 + t * 12, 40, far),
+                  m = Math.max(1, Math.round(id / mix(mix(27, 34, upT), 40, far)));
                 for (let q = 0; q < m; q++) {
                   const b = ((q + 0.5) / m - 0.5) * id,
                     l = id / m;
                   for (const [a, w] of cuts(iw, lw * (0.8 + 0.45 * R())))
-                    if (R() > 0.24) lots.push([a, b, w, l]);
+                    if (R() > 0.24 + 0.17 * far) lots.push([a, b, w, l]);
                     else if (k0 === 1 && R() < 0.55)
                       for (let i = 0; i < 2; i++) {
                         const q = warp(lx + a + (R() - 0.5) * w * 0.7, lz + b + (R() - 0.5) * l * 0.7);
@@ -1936,9 +2044,12 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
                   st = h < 11 ? (R() < 0.5 ? 3 : 2) : 1 + ((R() * 2.4) | 0);
                   w *= 0.62 + 0.3 * R();
                   dd *= 0.62 + 0.3 * R();
-                } else if (v < 0.13 + cen * 0.2) {
-                  h = 10 + R() * 16;
-                  st = 1;
+                } else if (v < 0.16 + cen * 0.2 + 0.72 * upT) {
+                  /* narrow town houses of four to ten floors, not cottages */
+                  h = 11 + R() * 13 + R() * R() * 26 * (upT * 0.6 + wave);
+                  st = [1, 2, 1, 3, 4, 1][(R() * 6) | 0];
+                  w *= 0.86 + 0.12 * R();
+                  dd *= 0.72 + 0.22 * R();
                 } else {
                   h = 6.4 + R() * 5.4;
                   st = 0;
@@ -1951,7 +2062,11 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
                 }
               }
               if (t > 0.2 && h < 40 && R() < 0.05) continue;
-              if (!ind && !big && dc < 8500 && dc > 900 && lw > 19 && ld > 15 && wz < 1800 && R() < 0.011) {
+              if (h > 26) {
+                const l = shy(x, z) * (0.8 + 0.4 * sd) * (big ? 1.5 : 1);
+                if (h > l) h = l;
+              }
+              if (!ind && !big && dc < 8500 && dc > 900 && lw > 19 && ld > 15 && wz < 1800 && R() < 0.011 && shy(x, z) > 200) {
                 h = 85 + R() * 115;
                 w = Math.min(lw - 1.5, 34);
                 dd = Math.min(ld - 1.5, 30);

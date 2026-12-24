@@ -10899,6 +10899,271 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
         return { pieces: R, far: join(far), trees: [] };
       },
     };
+    /* ================= Three that invite somebody to fly through, under or into them ================= */
+    const rect = (x0, x1, z0, z1, m) => {
+        /* corners may move with the height */
+        const n = m.reduce((p, q) => p + q, 0);
+        return {
+          n,
+          at: poly([(y) => [x0(y), z0(y)], (y) => [x1(y), z0(y)], (y) => [x1(y), z1(y)], (y) => [x0(y), z1(y)]], m),
+        };
+      },
+      make = (S, r, col, extra) => () => {
+        const [R] = glassTower(S, false),
+          [, far] = glassTower(S, true);
+        if (r) {
+          base(false, r, R, far, col);
+          base(true, r, R, far, col);
+        }
+        extra?.(R, far);
+        return { pieces: R, far: join(far), trees: [] };
+      },
+      piece = (R, far, m, name = 'mast', fix = false) => {
+        R.push(named(m, name, fix));
+        far.push(m.end());
+      };
+    /* ---- ring: a round house with a round hole; an airliner fits through ---- */
+    {
+      const YC = 10 * ZH,
+        RO = 109,
+        RI = 6 * ZH,
+        HO = (y) => Math.sqrt(Math.max(RO * RO - (y - YC) ** 2, 1)),
+        HI = (y) => Math.sqrt(Math.max(RI * RI - (y - YC) ** 2, 0)),
+        D = (y) => 17.5 - 3 * (y / 202),
+        half = (s) => ({ ...rect((y) => s * HI(y), (y) => s * HO(y), (y) => -D(y), D, [4, 2, 4, 2]), core: 0.05, sec: 4 }),
+        full = { ...rect((y) => -HO(y), HO, (y) => -D(y), D, [8, 2, 8, 2]), core: 0.3, sec: 5 },
+        S = {
+          zones: 21,
+          floors: 21,
+          slim: 1e9,
+          flat: 1,
+          glass: [0.12, 0.2, 0.25],
+          steel: [0.5, 0.5, 0.49],
+          fc: [0.8, 0.79, 0.76],
+          fin: 0.4,
+          sub: 8,
+          fsub: 2,
+          fins: [0, 4],
+          belt: (z) => z === 3 || z === 16,
+          lid: (z) => z === 20,
+          zone: (z) => (z >= 4 && z < 16 ? [half(-1), half(1)] : [full]),
+        },
+        ER = [];
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * TAU;
+        for (const e of [-1, 1]) ER.push([(RI - 1) * Math.cos(a), YC + (RI - 1) * Math.sin(a), e * 15.6, 1, 0.8, 0.52, 2]);
+        if (YC + RO * Math.sin(a) > 20) ER.push([(RO - 6) * Math.cos(a), YC + (RO - 6) * Math.sin(a), i % 2 ? 17 : -17, 0.6, 0.8, 1, 1.1]);
+      }
+      for (const e of [-1, 1]) ER.push([e * 25, 21 * ZH + 1, 0, 1, 0.06, 0.04, 2.4]);
+      Lm.K.ring = {
+        w: 228,
+        d: 60,
+        h: 203,
+        base: 'ground',
+        flood: false,
+        emit: ER,
+        build: make(S, 66, [0.43, 0.42, 0.4], (R, far) => {
+          /* two hoops of steel, in lengths, one round the hole and one round the house */
+          for (const [r, n, w, c] of [[RI + 0.4, 40, 1.5, [0.72, 0.62, 0.42]], [RO + 0.5, 56, 1.8, [0.74, 0.74, 0.73]]])
+            for (let i = 0; i < n; i++) {
+              const a = (i / n) * TAU,
+                b = ((i + 1) / n) * TAU;
+              if (YC + r * Math.sin(a) < 1 || YC + r * Math.sin(b) < 1 || YC + r * Math.sin(a) > 21 * ZH || YC + r * Math.sin(b) > 21 * ZH) continue;
+              for (const e of [-1, 1]) {
+                const y = YC + r * Math.sin(a),
+                  y2 = YC + r * Math.sin(b);
+                piece(R, far, new Mesh('steel').bar([r * Math.cos(a), y, e * (D(y) + 0.3)], [r * Math.cos(b), y2, e * (D(y2) + 0.3)], w, w, c, [0, 0, 1]));
+              }
+            }
+        }),
+      };
+    }
+    /* ---- sky: three towers that carry a ship ---- */
+    {
+      const DK = 26,
+        TX = [-78, 0, 78],
+        spl = (y) => 12.5 + 8 * Math.pow(clamp(1 - y / 230, 0, 1), 2),
+        tw = (x) => ({ ...rect(() => x - 23, () => x + 23, (y) => -spl(y), (y) => spl(y) * 0.86, [4, 2, 4, 2]), core: 0.36, sec: 4, c: [x, 0] }),
+        sgn = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p),
+        ship = {
+          n: 24,
+          core: 0.24,
+          sec: 6,
+          c: [6, 0],
+          at: (i, f, y) => {
+            const a = ((i + f) / 24) * TAU,
+              k = mix(0.8, 1, ss(DK * ZH, DK * ZH + 9, y));
+            return [6 + 128 * (0.94 + 0.06 * k) * sgn(Math.cos(a), 0.62), 18.5 * k * sgn(Math.sin(a), 0.72)];
+          },
+        },
+        S = {
+          zones: DK + 2,
+          floors: DK + 2,
+          slim: 1e9,
+          glass: [0.15, 0.2, 0.22],
+          steel: [0.6, 0.6, 0.58],
+          fc: [0.86, 0.85, 0.82],
+          fin: 0.5,
+          sub: 6,
+          fsub: 1,
+          fins: [0, 3],
+          belt: (z) => z === 12 || z === DK,
+          lid: (z) => z === DK - 1 || z === DK + 1,
+          zone: (z) => (z < DK ? TX.map(tw) : [ship]),
+        },
+        Y = (DK + 2) * ZH,
+        ES = [];
+      for (let i = 0; i < 44; i++) {
+        const p = ship.at(i % 24, (i * 6) / 11 - Math.floor((i * 6) / 11), Y);
+        if (i < 24) ES.push([ship.at(i, 0, Y)[0], Y + 0.6, ship.at(i, 0, Y)[1], 1, 0.82, 0.55, 1.7]);
+        else if (p[1] > 0) ES.push([p[0], DK * ZH + 1, p[1] * 0.8, 0.5, 0.8, 1, 1.3]);
+      }
+      for (const x of TX) for (const y of [6, 70, 140]) for (const e of [-1, 1]) ES.push([x + 23.4 * e, y, 0, 1, 0.78, 0.5, y < 9 ? 2.4 : 1.2]);
+      ES.push([134, Y + 4, 0, 1, 0.06, 0.04, 2.4], [-122, Y + 4, 0, 1, 0.06, 0.04, 2.4]);
+      Lm.K.sky = {
+        w: 262,
+        d: 60,
+        h: Y + 8,
+        base: 'ground',
+        flood: false,
+        emit: ES,
+        build: make(S, 0, null, (R, far) => {
+          /* the ground floor hall that ties the three together */
+          for (let i = 0; i < 22; i++) {
+            const x = -110 + i * 10,
+              m = new Mesh('stone', true);
+            m.bx(x + 5, 0.1, 0, 10, 0.6, 52, [0.42, 0.41, 0.39]);
+            piece(R, far, m, 'plinth', true);
+          }
+          /* on the deck: a pool the whole length of one side, planks, palms, sunshades, a rail of glass */
+          for (let i = 0; i < 17; i++) {
+            const x = -86 + i * 10;
+            piece(R, far, new Mesh('stone').bx(x + 5, Y + 0.55, 9.4, 10, 1.1, 8.4, [0.72, 0.7, 0.66]).as(3).bx(x + 5, Y + 1.13, 9.6, 9.96, 0.06, 7.2, [0.05, 0.36, 0.44]), 'pool');
+            piece(R, far, new Mesh('wood').bx(x + 5, Y + 0.16, -4, 9.9, 0.3, 17, i % 2 ? [0.42, 0.3, 0.19] : [0.39, 0.27, 0.17]), 'planks');
+          }
+          for (let i = 0; i < 26; i++) {
+            const x = -88 + i * 7.1,
+              z = i % 2 ? 2.6 : -10.5,
+              h = 6 + 3 * hashI(i, 3, 8),
+              m = new Mesh('wood').as(2).bar([x, Y + 0.3, z], [x + 0.6, Y + h, z + 0.3], 0.5, 0.5, [0.36, 0.27, 0.18]);
+            for (let k = 0; k < 9; k++) {
+              const a = (k / 9) * TAU + i,
+                c = Math.cos(a),
+                s = Math.sin(a),
+                o = [x + 0.6, Y + h, z + 0.3],
+                p = [o[0] + c * 1.9, o[1] + 0.7, o[2] + s * 1.9],
+                q = [o[0] + c * 3.6, o[1] - 0.8, o[2] + s * 3.6],
+                g = mul([0.13, 0.27, 0.08], 0.8 + 0.5 * hashI(i, k, 9)),
+                e = [-s * 0.55, 0, c * 0.55];
+              m.quad(add(o, e, 0.4), add(p, e), sub(p, e), add(o, e, -0.4), g).quad(add(o, e, -0.4), sub(p, e), add(p, e), add(o, e, 0.4), g);
+              m.tri(add(p, e), q, sub(p, e), g).tri(sub(p, e), q, add(p, e), g);
+            }
+            piece(R, far, m, 'palm');
+          }
+          for (let i = 0; i < 20; i++) {
+            const x = -84 + i * 8.6,
+              z = -5.5,
+              m = new Mesh('wood').as(2).bar([x, Y + 0.3, z], [x, Y + 3, z], 0.12, 0.12, [0.8, 0.8, 0.78]),
+              c = [[0.85, 0.84, 0.8], [0.75, 0.16, 0.1], [0.12, 0.34, 0.5]][i % 3];
+            for (let k = 0; k < 8; k++) {
+              const a = (k / 8) * TAU,
+                b = ((k + 1) / 8) * TAU,
+                p = [x + 1.9 * Math.cos(a), Y + 2.6, z + 1.9 * Math.sin(a)],
+                q = [x + 1.9 * Math.cos(b), Y + 2.6, z + 1.9 * Math.sin(b)],
+                t = [x, Y + 3.3, z];
+              m.tri(t, q, p, mul(c, k % 2 ? 1 : 0.8)).tri(t, p, q, mul(c, 0.4));
+            }
+            for (const e of [-1, 1]) m.bx(x + e * 1.1, Y + 0.7, z + 0.6, 0.7, 0.3, 2, [0.8, 0.78, 0.72]);
+            piece(R, far, m, 'shade');
+          }
+          for (let i = 0; i < 24; i++) {
+            const a = ship.at(i, 0.02, Y),
+              b = ship.at(i, 0.98, Y);
+            piece(R, far, new Mesh('glass').as(3).bar([a[0] * 0.995, Y + 0.7, a[1] * 0.98], [b[0] * 0.995, Y + 0.7, b[1] * 0.98], 0.16, 1.4, [0.42, 0.5, 0.5]), 'rail');
+          }
+        }),
+      };
+    }
+    /* ---- loop: two leaning towers, joined at the foot over one corner and at the head over the other, with nothing under it ---- */
+    {
+      const H = 24 * ZH,
+        d = (y) => 8 * (y / H),
+        K = (v, s) => (y) => v + s * d(y),
+        T0 = 4,
+        T1 = 17,
+        A = { ...rect(K(-40, 1), K(-6, 1), K(-40, 1), K(-6, 1), [2, 2, 2, 2]), core: 0.36, sec: 4 },
+        B = { ...rect(K(6, -1), K(40, -1), K(6, -1), K(40, -1), [2, 2, 2, 2]), core: 0.36, sec: 4 },
+        b1 = { ...rect(K(6, -1), K(40, -1), K(-40, 1), K(40, -1), [2, 4, 2, 4]), core: 0.3, sec: 4 },
+        b2 = { ...rect(K(-40, 1), K(6, -1), K(-40, 1), K(-6, 1), [2, 2, 2, 2]), core: 0.3, sec: 4 },
+        t1 = { ...rect(K(-40, 1), K(-6, 1), K(-40, 1), K(40, -1), [2, 4, 2, 4]), core: 0.3, sec: 4 },
+        t2 = { ...rect(K(-6, 1), K(40, -1), K(6, -1), K(40, -1), [2, 2, 2, 2]), core: 0.3, sec: 4 },
+        S = {
+          zones: 24,
+          floors: 24,
+          slim: 1e9,
+          flat: 1,
+          glass: [0.1, 0.12, 0.15],
+          steel: [0.3, 0.31, 0.33],
+          fc: [0.4, 0.41, 0.43],
+          fin: 0.2,
+          sub: 8,
+          fsub: 2,
+          fins: [0, 2, 4, 6],
+          belt: (z) => z === T0 - 1 || z === T1,
+          lid: (z) => z === T0 - 1 || z === 23,
+          zone: (z) => (z < T0 ? [b1, b2] : z < T1 ? [A, B] : [t1, t2]),
+        },
+        EL = [];
+      for (let k = 0; k < 6; k++) EL.push([mix(-32, 32, k / 5), T1 * ZH - 0.8, k < 3 ? 20 + k * 4 : 28, 1, 0.8, 0.55, 2.2]);
+      for (const [x, z] of [[-32, -32], [-32, 32], [32, 32]]) EL.push([x, H + 1, z, 1, 0.06, 0.04, 2.3], [x, H / 2, z, 0.6, 0.8, 1, 0.8]);
+      for (const [x, z] of [[-42, -20], [20, -42], [42, 20], [-10, -42]]) EL.push([x, 5, z, 1, 0.8, 0.55, 2.4]);
+      Lm.K.loop = {
+        w: 86,
+        d: 86,
+        h: H,
+        base: 'ground',
+        flood: false,
+        emit: EL,
+        build: make(S, 60, [0.4, 0.4, 0.39], (R, far) => {
+          /* a net of steel over every face, close where the load is great */
+          const net = (P, z0, z1, side, w, n) => {
+            const o = [0, 0, 0];
+            for (let q = 0; q < P.n; q++) o[0] += P.at(q, 0, 0)[0] / P.n, o[2] += P.at(q, 0, 0)[1] / P.n;
+            const [i0, i1] = side,
+              at = (u, y) => {
+                const f = mix(i0, i1, u),
+                  i = Math.min(Math.floor(f), i1 - 1),
+                  p = P.at(i, f - i, y),
+                  r = Math.hypot(p[0] - o[0], p[1] - o[2]) || 1;
+                return [p[0] + ((p[0] - o[0]) / r) * 0.75, y, p[1] + ((p[1] - o[2]) / r) * 0.75];
+              };
+            for (let z = z0; z < z1; z += 4)
+              for (let k = 0; k < n; k++)
+                for (const e of [0, 1]) {
+                  const ya = z * ZH,
+                    yb = Math.min(z + 4, z1) * ZH;
+                  piece(R, far, new Mesh('steel').bar(at((k + e) / n, ya), at((k + 1 - e) / n, yb), w, 0.5, [0.55, 0.56, 0.57], [0, 0, 1]));
+                }
+          };
+          net(A, T0, T1, [0, 2], 1.1, 2);
+          net(A, T0, T1, [2, 4], 1.1, 2);
+          net(A, T0, T1, [4, 6], 1.1, 2);
+          net(A, T0, T1, [6, 8], 1.1, 2);
+          net(B, T0, T1, [0, 2], 1.1, 2);
+          net(B, T0, T1, [2, 4], 1.1, 2);
+          net(B, T0, T1, [4, 6], 1.1, 2);
+          net(B, T0, T1, [6, 8], 1.1, 2);
+          net(t1, T1, 24, [0, 2], 1.1, 2);
+          net(t1, T1, 24, [8, 12], 1.1, 4);
+          net(t1, T1, 24, [6, 8], 1.1, 2);
+          net(t2, T1, 24, [2, 4], 1.1, 2);
+          net(t2, T1, 24, [4, 6], 1.1, 3);
+          net(t2, T1, 24, [0, 2], 1.1, 3);
+          net(b1, 0, T0, [2, 6], 1.1, 4);
+          net(b2, 0, T0, [0, 2], 1.1, 3);
+        }),
+      };
+    }
     /* ================= Four more of our own, each in a shape one knows from far away ================= */
     /* a steel needle in rings: L = [y0, y1, radius]; every ring is quartered */
     const needle = (L, R, far, c0 = [0.72, 0.74, 0.75], ox = 0, oz = 0) => {

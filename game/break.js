@@ -1514,6 +1514,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
         );
       else Bu.chips(o, i, m, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, vx / q, vy / q, vz / q, q * 0.7, 0.3 + 3 / (q + 4));
     }
+    if (K.fixed) mound(x, z, vol * 0.75, y);
     P0.set(x, y, z);
     P1.set(vx * 0.5, vy * 0.35, vz * 0.5);
     const sp = 2 + Math.sqrt(vx * vx + vy * vy + vz * vz) * 0.16 * e,
@@ -1551,9 +1552,22 @@ const Br = { L: [], C: [], n: 0, ev: null },
       }
       hv[q] = Math.min(hv[q] + dh, f + 16);
     };
+  /* what one sees of it: broken stone takes nearly twice the room of whole stone, and it spreads the wider the higher it came from */
+  const mound = (x, z, vol, y = GY) => {
+    if (vol < 0.4 || typeof Bd === 'undefined' || !Bd.I) return;
+    const q = 3 + Math.min(16, Math.max(0, y - GY) * 0.07),
+      n = vol > 60 ? 4 : vol > 15 ? 2 : 1;
+    Bd.I.grid0(x, z);
+    for (let k = 0; k < n; k++) {
+      const X = x + (Math.random() + Math.random() - 1) * q,
+        Z = z + (Math.random() + Math.random() - 1) * q;
+      if (Sh.floor(X, Z) >= 0) Bd.I.heap(X, Z, 2, (vol * 1.8) / n, 17);
+    }
+  };
   const pile = (x, z, vol, r) => {
     const f = Sh.floor(x, z);
     if (f < 0) return;
+    mound(x, z, vol * 0.8);
     const c = r > 2.2 ? 2 : r > 0.75 ? 1 : 0,
       i = Math.floor(x / HC),
       k = Math.floor(z / HC),
@@ -2727,6 +2741,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
         c.mt = G.t;
         P0.set(c.x + x, c.y + mY / nm, c.z + z);
         Br.dust(P0.x, P0.y, P0.z, 3 + Math.min(9, nm * 0.6), 2);
+        if (K.fixed && c.R > 9) {
+          /* the air between the storeys is pressed out, and what reaches the street rolls away over it */
+          Bd.dust?.(P0.x, P0.y, P0.z, clamp(nm * 0.4, 2, 7), 9);
+          if (v > 5) Ash.skirt(c.x + x, c.z + z, 10 + c.R * 0.35, clamp(2 + c.R * 0.06, 2, 8), 9 + v * 0.3);
+        }
         say('crush', P0.x, P0.y, P0.z, clamp(0.3 + nm * 0.05, 0.3, 1), 0.45 + Math.random() * 0.25, 0.12);
         Bl.shake = Math.max(Bl.shake || 0, clamp(130 / (P0.distanceTo(G.cam.position) + 90), 0, 0.6));
       }
@@ -2862,6 +2881,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
           c.ct = c.t + 0.2;
           G.onThud?.(P0.set(X, Y, Z), hard, c.m * 0.1, clamp(c.R * 0.25, 2, 9));
           Br.dust(X, Y + 1, Z, 3 + c.R * 0.3, 2);
+          if (K.fixed && c.R > 6) Bd.dust?.(X, Y, Z, clamp(c.R * 0.3, 3, 9), 6 + hard * 0.4);
+          if (K.fixed && c.R > 12 && Y < GY + 30) Ash.skirt(X, Z, c.R * 0.6, clamp(c.R * 0.25, 4, 14), 8 + hard * 0.5);
           Bl.shake = Math.max(
             Bl.shake || 0,
             clamp((c.m * hard * 2.4e-7 * 260) / (P0.distanceTo(G.cam.position) + 60), 0, 0.7),

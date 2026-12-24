@@ -1031,7 +1031,8 @@ const Sh = { k: {}, L: [] };
             }
           }
           if (g === GY) g = b.g0 ?? GY;
-          if (b.y < GY + 22 && Sh.pile) g = Math.max(g, Sh.pile(b.x, b.z));
+          /* over water there is no street to lie on: it sinks */
+          if (b.y < GY + 22 && Sh.pile && (b.g0 ?? GY) >= 0) g = Math.max(g, Sh.pile(b.x, b.z));
           if (bl && b.y > GY + 2.5) {
             if ((i + fr) % 6 === 0) b.fl = Bd.floor(b.x, b.y, b.z);
             if (b.fl > g && b.y > b.fl - 1.2) g = b.fl;

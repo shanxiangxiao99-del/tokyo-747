@@ -54,6 +54,18 @@ const Ash = { n: 0 };
       );
     }
   };
+  /* the foot of something enormous: a low ring that runs out over the street and slowly settles. One still sees through it */
+  Ash.skirt = (x, z, r, n, sp) => {
+    const g = Math.max(City.ground(x, z), 0);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU,
+        c = Math.cos(a),
+        s = Math.sin(a),
+        v = sp * (0.5 + Math.random() * 0.8),
+        q = r * (0.5 + Math.random() * 0.6);
+      puff(x + c * q, g + 3 + Math.random() * 7, z + s * q, c * v, 0.5 + Math.random() * 2.4, s * v, 9 + Math.random() * 7, 8, 9 + Math.random() * 7, 0.5, 0.5, 0.12);
+    }
+  };
   /* a piece has come loose at x,y,z: a little dust there, and again where it will strike the street */
   const Q = [];
   let due = 0;
