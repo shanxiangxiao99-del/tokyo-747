@@ -779,6 +779,7 @@ const Fg = { L: [], NP: 26, lit: 0 };
     let go = Math.pow(clamp((V - 9) / 120, 0, 1.5), 1.2) + (b.hit !== undefined && V > 12 ? 0.12 : 0) + (Wr.hard && Wr.t0 !== undefined ? 0.3 : 0);
     if (go <= 0.001) return;
     if (b.tough) go *= 0.09;
+    if (b.relic && F.left < F.all.length * 0.62) return;
     F.tm = (F.tm || 0) - dt;
     if (F.tm <= 0) {
       /* it goes in jerks */
@@ -813,6 +814,25 @@ const Fg = { L: [], NP: 26, lit: 0 };
     const L = free(b, P.gi, { k: 3 + b.v.length() * 0.035, keep: 0.97, fire: b.lit ? 0.35 : 0.02, sp: 0.8 });
     if (!L) return;
     Wr.ev('strip', L.p, L.v, b, L);
+  };
+  /* only what sits round the point p comes off, n clumps at most, and never more than leaves `rest` plates on */
+  Fg.strip = (b, p, rest, n, o) => {
+    const F = b.fg;
+    kU.copy(p).sub(b.p).applyQuaternion(q1.copy(b.q).invert()).add(b.c);
+    let c = 0;
+    for (let i = Math.ceil(n); i-- > 0 && F.left > rest; ) {
+      let q = null,
+        d = 1e9;
+      for (const P of F.all) {
+        if (!P.att) continue;
+        const e = P.c.distanceToSquared(kU) * (0.6 + 0.8 * Math.random());
+        if (e < d) ((d = e), (q = P));
+      }
+      if (!q) break;
+      free(b, q.gi, o);
+      c++;
+    }
+    return c;
   };
   /* at: where it was struck, k: how hard the pieces are flung apart, v: extra speed, n: direction they are thrown, part: share of the pieces' own speed that is left */
   Fg.burst = (b, o = {}) => {

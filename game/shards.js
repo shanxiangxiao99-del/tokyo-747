@@ -703,7 +703,8 @@ const Sh = { k: {}, L: [] };
       K.w = ((K.w || 0) + 1) % K.n;
       b = L[K.w];
     }
-    const s = o.s || 1;
+    /* cloth that is torn out is a bundle, not a board */
+    const s = (o.s || 1) * (o.park ? 1 : k === 'curt' || k === 'rug' ? 0.6 : k === 'cloth' ? 0.8 : 1);
     b.x = p.x;
     b.y = p.y;
     b.z = p.z;

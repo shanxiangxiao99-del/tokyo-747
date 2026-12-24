@@ -679,7 +679,7 @@ const Of = { kinds: {} };
         m.box(0, 0.012, 0, 1.7, 0.016, 1.1, W);
       },
       140,
-      4,
+      12,
       0.02,
     ],
     cloth: [
@@ -689,7 +689,7 @@ const Of = { kinds: {} };
         m.quad([0.22, 0.04, -0.3], [0.44, 0, -0.28], [0.44, 0.03, -0.12], [0.22, 0.02, -0.1], W);
       },
       1200,
-      3.4,
+      8.5,
       0.02,
     ],
     curt: [
@@ -701,7 +701,7 @@ const Of = { kinds: {} };
         }
       },
       240,
-      5,
+      11,
       0.05,
     ],
     pot: [
@@ -1011,7 +1011,7 @@ const Of = { kinds: {} };
   /* what stands in one bay of one floor. Returns [kind, u, y, v, turn] in metres from the bay corner */
   const pick = (R, a) => a[(R() * a.length) | 0],
     SOFT = ['#8fa3b5', '#b5837a', '#8ba383', '#c9b48a', '#7d7f95', '#d2cbbd', '#a86a52', '#5f7f8c', '#caa0a6'].map(C),
-    KIDS = ['#e2574c', '#4a90c8', '#f0c040', '#5fb06a', '#e88fae', '#f28c3a'].map(C);
+    KIDS = ['#a5574d', '#587a98', '#bfa25c', '#6c8c70', '#b58593', '#b28054'].map(C);
   /* a flat or a house: every bay is one small lived-in room */
   const home = (B, i, l, f, cu, cv, fh) => {
     const sd = (B.sd * 997) | 0,

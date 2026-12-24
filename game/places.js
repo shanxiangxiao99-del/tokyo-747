@@ -254,10 +254,42 @@ const Pl = { trains: [], lights: [], ships: [] };
             o.beam(q, p, 1.1 * K, '#ee4a16');
           }
         }
-      o.box(X, GY + 147 * K, Z, 25 * K, 5 * K, 25 * K, A, '#f4f0e8');
-      o.box(X, GY + 153 * K, Z, 27 * K, 6 * K, 27 * K, A, '#dfe3e6');
-      o.box(X, GY + 158 * K, Z, 22 * K, 3 * K, 22 * K, A, '#ee4a16');
-      o.box(X, GY + 250 * K, Z, 10 * K, 6 * K, 10 * K, A, '#f4f0e8');
+      /* the two decks are real houses: floors in plates, posts, sills, panes and a roof, so that they come apart like one */
+      const cA = Math.cos(A),
+        sA = Math.sin(A),
+        at2 = (u, v) => [X + cA * u - sA * v, Z + sA * u + cA * v],
+        deck = (Y, W, n, F, H) => {
+          for (let f = 0; f <= F; f++) {
+            const w = f === F ? W * 0.94 : f ? W : W * 0.92,
+              q = w / n;
+            for (let i = 0; i < n; i++)
+              for (let j = 0; j < n; j++) {
+                const p = at2((i + 0.5) * q - w / 2, (j + 0.5) * q - w / 2);
+                o.box(p[0], Y + f * H, p[1], q * 1.005, f === F ? 0.8 : 0.55, q * 1.005, A, f === F ? '#e9e5dc' : f ? '#cfcabf' : '#f0ebe2');
+              }
+          }
+          for (let f = 0; f < F; f++)
+            for (let e = 0; e < 4; e++)
+              for (let i = 0; i < n; i++) {
+                const q = W / n,
+                  u = (i + 0.5) * q - W / 2,
+                  r = W / 2 - 0.35,
+                  [x1, z1] = e === 0 ? [u, r] : e === 1 ? [r, u] : e === 2 ? [u, -r] : [-r, u],
+                  p = at2(x1, z1),
+                  a = A + (e % 2 ? Math.PI / 2 : 0),
+                  y = Y + f * H;
+                o.box(p[0], y + H * 0.16, p[1], q * 0.995, H * 0.3, 0.5, a, f ? '#f4f0e8' : '#ee4a16');
+                o.box(p[0], y + H * 0.62, p[1], q * 0.95, H * 0.6, 0.16, a, '#31505f');
+                if (i) {
+                  const [x2, z2] = e === 0 ? [u - q / 2, r] : e === 1 ? [r, u - q / 2] : e === 2 ? [u - q / 2, -r] : [-r, u - q / 2],
+                    t = at2(x2, z2);
+                  o.box(t[0], y + H * 0.62, t[1], 0.45, H * 0.66, 0.55, a, '#f4f0e8');
+                }
+              }
+        };
+      deck(GY + 144.6 * K, 26.6 * K, G.level ? 6 : 4, 2, 5 * K);
+      deck(GY + 155 * K, 19 * K, G.level ? 4 : 3, 1, 3.6 * K);
+      deck(GY + 247 * K, 10 * K, 3, 1, 5.6 * K);
       for (let q = 250; q < 333; q += 6) o.box(X, GY + (q + 3) * K, Z, hw(q) * 1.5 * K, 6 * K, hw(q) * 1.5 * K, A, col(q + 3));
       St.reg(o.build('#ff7a24', 0.0, 0.42), { towers: [{}] });
       for (const [y, w] of [

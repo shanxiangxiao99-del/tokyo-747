@@ -910,6 +910,52 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     }
     return n;
   };
+  /* after the fastest crash one still finds what every investigator finds: the tail with its fin, a length of hull with its windows, a piece of
+     wing, the engines. Which ones, and how long they are, is different every time. Everything between them goes to small pieces */
+  const relics = (on) => {
+    for (const b of Wr.B) b.relic = 0;
+    if (!on) return;
+    const R = Math.random,
+      f = (n) => Wr.B.find((b) => b.k === n);
+    let g = 0;
+    const set = (...L) => {
+      g++;
+      for (const n of L) {
+        const b = f(n);
+        if (b && b.on && b.fg && !b.fg.on && !b.relic) {
+          b.relic = g;
+          b.tough = 1;
+          b.rs = -9;
+          for (const P of b.fg.all) {
+            P.gi = P.g0 ?? P.gi;
+            P.sb = 0;
+          }
+        }
+      }
+    };
+    const run = (a, n) => Array.from({ length: n }, (_, i) => 'f' + (a + i));
+    if (R() < 0.88) set(...(R() < 0.6 ? ['f16'] : []), 'f17', 'f18', 'f19', 'finL', 'finU', ...(R() < 0.6 ? ['tL0', 'tL1'] : []), ...(R() < 0.5 ? ['tR0'] : []));
+    else set('finL', 'finU');
+    set(...run(11 + ((R() * 2) | 0), 3 + ((R() * 2) | 0)));
+    if (R() < 0.62) set(...run(1 + ((R() * 3) | 0), 3));
+    const e = R() < 0.5 ? 'L' : 'R',
+      q = e === 'L' ? 'R' : 'L';
+    set('w' + e + '1', 'w' + e + '2', ...(R() < 0.5 ? ['w' + e + '3'] : []));
+    if (R() < 0.6) set('w' + q + '3', 'w' + q + '4');
+    for (const n of ['e1', 'e2', 'e3', 'e4']) if (R() < 0.66) set(n);
+  };
+  /* a blow on one of them: it loses the plates round the place that was struck and goes on as one piece */
+  const scar = (b, p, n, v) => {
+    if (Wr.t - b.rs < 0.16) return;
+    b.rs = Wr.t;
+    const F = b.fg,
+      s = v.length();
+    if (!F || F.on === 1 || F.on === 2) return;
+    if (!F.on) Fg.open(b, Math.random() < 0.5 ? 0 : 1);
+    Fg.strip(b, p, F.all.length * 0.64, clamp(2 + s * 0.012, 1, 5), { k: clamp(4 + s * 0.09, 5, 18), n, at: p, fire: b.fire > 0 ? 0.5 : 0.1 });
+    Gt.burst('skin', p, b.v, 160 + s * 2, 7 + s * 0.1, { r: b.hull ? 3 : 2, n });
+    Sh.skin(p, b.v, 5, 7 + s * 0.08, 0.55, { r: 2.5 });
+  };
   const VT = { f: 115, w: 62, e: 130, t: 48, g: 95 };
   Wr.start = () => {
     Wr.on = !0;
@@ -980,12 +1026,15 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       /* the fuller the tanks, the bigger the fire */ if (vr)
         b.fuel0 = b.fuel * (0.35 + Math.random() * 0.9) * clamp(0.25 + Fu.level() * 1.2, 0.12, 1.4);
     }
+    relics(vr && Wr.hard);
     Wr.J.forEach((j, i) => {
       j.F0 ??= j.F;
       j.M0 ??= j.M;
       const k = vr ? (0.62 + Math.random() * 0.72) * (wk.includes(i) ? 0.4 : 1) : 1;
-      j.F = j.F0 * k;
-      j.M = j.M0 * k;
+      /* inside a stretch that holds, the joints are as strong as the frames themselves */
+      j.hold = j.a.relic && j.a.relic === j.b.relic ? 1 : 0;
+      j.F = j.F0 * (j.hold ? 6 : k);
+      j.M = j.M0 * (j.hold ? 7 : k);
     });
     for (const j of Wr.J) {
       j.on = j.a.on && j.b.on;
@@ -1121,7 +1170,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
   /* where the skin is gone the frame has less to hold on to */
   Wr.weak = () => {
     for (const j of Wr.J) {
-      if (!j.on) continue;
+      if (!j.on || j.hold) continue;
       if (j.cut) j.d = Math.max(j.d, Math.min(0.97, Dm.ring(CUT[j.cut]) * 1.15));
       else if (j.span) j.d = Math.max(j.d, Math.min(0.97, Dm.box(j.b.sg < 0 ? 0 : 1, j.span) * 1.1));
     }
@@ -1233,6 +1282,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       for (const q of b.pts) m = Math.max(m, q.x * x + q.y * y);
       b.fr = m;
     } else if (b.fd[0] * x + b.fd[1] * y < 0.5) return !1;
+    if (b.relic && b.fl > b.x[1] * 0.42) return !1;
     b.fl = Math.min(b.fl + pen, b.x[1] * 1.25);
     return !0;
   };
@@ -1282,7 +1332,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     if (b.hull && fast && !b.pul) {
       t3.set(0, 0, 1).applyQuaternion(b.q);
       const an = t3.dot(n);
-      if (Math.abs(an) > 0.42) {
+      if (Math.abs(an) > 0.42 && !(b.relic && Math.abs(b.cr) > 0.3)) {
         /* end on: the barrel folds up */ const front = an > 0;
         let c = front ? crF : crB;
         const g = pen / Math.abs(an) / b.L;
@@ -1315,7 +1365,12 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     }
     /* solid contact with friction */
     const kk = 1 / (b.im + rb.lengthSq() * b.ii * 0.7);
-    let jn = -kk * (vn * (1 + (vn < -9 ? 0.12 : 0)) - Math.min((pen * 0.18) / h, 3));
+    let jn = -kk * (vn * (1 + (vn < -9 && !b.relic ? 0.12 : 0)) - Math.min((pen * 0.18) / h, b.relic ? 1.4 : 3));
+    if (b.relic) {
+      /* torn metal digs in: it does not roll and hop like a ball */
+      b.w.multiplyScalar(1 - Math.min(0.2, h * 5));
+      b.v.multiplyScalar(1 - Math.min(0.1, h * 0.9));
+    }
     if (jn <= 0) return;
     const cap = (eng ? 9e6 : b.wing ? 2.6e6 : 1.1e7) * h;
     if (jn > cap && !b.hull) {
@@ -1323,7 +1378,8 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       if (b.wing) b.u.uC2.value.w = Math.min(1, b.u.uC2.value.w + -vn * h * 0.6);
       if (b.fuel0 > 0 && b.leak === 0 && vn < -14) spill(b, P, dv);
     }
-    jn = Math.min(jn, cap * (hitR.wall ? 6 : 2.5));
+    if (b.relic && -vn > 16) scar(b, P, n, dv);
+    jn = Math.min(jn, cap * (hitR.wall || b.relic ? 6 : 2.5));
     im.copy(n).multiplyScalar(jn);
     push(b, rb, im, 1);
     t3.copy(dv).addScaledVector(n, -vn);
@@ -1331,7 +1387,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     if (tl > 0.05) push(b, rb, im.copy(t3).multiplyScalar(-Math.min((0.46 + hitR.sd) * jn, kk * 0.8 * tl) / tl), 1);
     if (tl > 6) Wr.ev('grind', P, dv, b, tl, n);
     if (-vn > 6) Wr.ev('bang', P, dv, b, -vn, n);
-    if (!b.hull && b.gear === undefined && -vn > (eng ? 34 : 21)) {
+    if (!b.hull && !b.relic && b.gear === undefined && -vn > (eng ? 34 : 21)) {
       Wr.shatter(b, P, n, dv);
       return;
     }
@@ -1346,6 +1402,13 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
   /* a barrel that has been folded to nothing: it stops being structure and becomes wreckage */
   const pulp = (b, p, n, v) => {
     if (b.pul) return;
+    if (b.relic) {
+      scar(b, p, n, v);
+      const s = b.v.length();
+      b.v.multiplyScalar(0.94).addScaledVector(n, Math.max(0, -b.v.dot(n)) * 0.5 + 0.02 * s);
+      b.cr = clamp(b.cr, -0.3, 0.3);
+      return;
+    }
     b.pul = !0;
     for (const j of Wr.J) if (j.on && (j.a === b || j.b === b)) snap(j);
     b.tear = Math.max(b.tear, 0.46);
@@ -1381,6 +1444,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     for (const j of Wr.J) if (j.on && (j.a === b || j.b === b)) snap(j);
   };
   Wr.shatter = (b, p, n, v) => {
+    if (b.relic && b.on) return scar(b, p.clone(), n.clone(), v.clone());
     if (!b.on || !b.fg || b.fg.on === 1 || b.fg.on === 2) return;
     for (const j of Wr.J) if (j.on && (j.a === b || j.b === b)) snap(j);
     apart(b, p.clone(), n.clone(), v.clone(), !1);
@@ -1533,7 +1597,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         /* out of control: the air stream beats on a hull that was made to meet it head on */
         const B2 = j.b,
           V2 = B2.v.lengthSq();
-        if (V2 > 2500) {
+        if (V2 > 2500 && !j.hold) {
           t1.set(0, 0, 1).applyQuaternion(B2.q);
           const c = t1.dot(B2.v),
             sl = Math.min(1, Math.max(0, 1 - (c * c) / V2) * 1.6);
@@ -1541,14 +1605,14 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         }
       }
       /* once it has struck, the blow runs on through the frame: joint after joint gives way as long as it still moves fast */
-      if (Wr.t0 !== undefined && !Ct.on && (j.cut || j.root || j.span || j.pylon)) {
+      if (Wr.t0 !== undefined && !j.hold && !Ct.on && (j.cut || j.root || j.span || j.pylon)) {
         const v = j.b.v.length();
         if (Wr.t - Wr.t0 > 0.12 * j.wr)
           j.d += h * (0.25 + j.wr * 0.75) * Math.max(v > 16 ? Math.min(1.6, (v - 10) / 55) : 0, Wr.hard && Wr.t - Wr.t0 < 5 ? 0.7 : 0);
       }
       const s = Math.max(j.sf, j.sm);
       j.st = Math.max(j.st * 0.98, Math.min(s, 1.5));
-      if (s > 0.97) {
+      if (s > (j.hold ? 1.6 : 0.97)) {
         const ov = 1.2 + Math.min(26, j.dvl * 1.5 + j.dwl * 9 + j.x.length() * 26 + j.e.length() * 22);
         j.d += h * ov * (j.cut || j.span || j.root ? 1 : 1.8);
         if (j.ph === null) {
@@ -1568,7 +1632,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         }
         crackAt(j, j.ph);
       }
-      if (j.d >= 1 || j.x.length() > 1.1) snap(j);
+      if (j.d >= 1 || j.x.length() > (j.hold ? 2.2 : 1.1)) snap(j);
     }
     for (const b of Wr.B) {
       if (!b.on || b.rest > 1.4) continue;
