@@ -1337,11 +1337,17 @@ const Br = { L: [], C: [], n: 0, ev: null },
     return false;
   };
   /* the floor under x, y, z (in the axes of the model): highest upward face not above y + up, down to dn below. Gives the piece, and fy */
+  const O3 = [0, 0, 0],
+    I3 = [1, 1, 1];
   Br.fy = 0;
   Br.under = (o, x, y, z, up = 0.25, dn = 1) => {
     const K = o.K,
-      { gs: g, gn: N, lo, gh, gx, gp, ts } = K,
-      P = K.geo.attributes.position.array,
+      { gs: g, gn: N, lo, gh, gx, gp, ts, pk } = K;
+    if (pk && !pk.a) return -1;
+    const P = pk ? pk.a : K.geo.attributes.position.array,
+      W = pk ? 4 : 3,
+      [ox, oy, oz] = pk ? pk.o : O3,
+      [sx, sy, sz] = pk ? pk.s : I3,
       i = Math.floor((x - lo[0]) / g),
       k = Math.floor((z - lo[2]) / g);
     if (i < 0 || k < 0 || i >= N[0] || k >= N[2]) return -1;
@@ -1358,13 +1364,13 @@ const Br = { L: [], C: [], n: 0, ev: null },
         if (mark[p] === m || o.st[p]) continue;
         mark[p] = m;
         if (Math.abs(x - K.c[p * 3]) > K.h[p * 3] || Math.abs(z - K.c[p * 3 + 2]) > K.h[p * 3 + 2]) continue;
-        for (let t = ts[p] * 9, t1 = ts[p + 1] * 9; t < t1; t += 9) {
-          const ax = P[t] - x,
-            az = P[t + 2] - z,
-            bx = P[t + 3] - x,
-            bz = P[t + 5] - z,
-            cx = P[t + 6] - x,
-            cz = P[t + 8] - z,
+        for (let t = ts[p] * 3 * W, t1 = ts[p + 1] * 3 * W; t < t1; t += 3 * W) {
+          const ax = P[t] * sx + ox - x,
+            az = P[t + 2] * sz + oz - z,
+            bx = P[t + W] * sx + ox - x,
+            bz = P[t + W + 2] * sz + oz - z,
+            cx = P[t + W * 2] * sx + ox - x,
+            cz = P[t + W * 2 + 2] * sz + oz - z,
             u = bz * cx - bx * cz,
             v = cz * ax - cx * az,
             w = az * bx - ax * bz;
@@ -1372,7 +1378,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
           if (u < 0 || v < 0 || w < 0) continue;
           const s = u + v + w;
           if (s < 1e-9) continue;
-          const Y = (P[t + 1] * u + P[t + 4] * v + P[t + 7] * w) / s;
+          const Y = ((P[t + 1] * u + P[t + W + 1] * v + P[t + W * 2 + 1] * w) / s) * sy + oy;
           if (Y > best && Y <= y + up) {
             best = Y;
             r = p;
@@ -3915,7 +3921,12 @@ const Br = { L: [], C: [], n: 0, ev: null },
 vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 bool piece(out vec3 p,out vec3 n,out float mv){int k=int(aI.x+.5)*2;ivec2 c=ivec2(k&127,k>>7);vec4 t=texelFetch(tB,c,0),q=uQ;vec3 o=uO.xyz;mv=0.;p=n=vec3(0.);if(t.w>.5){if(t.w>1.5)return false;o=t.xyz;q=texelFetch(tB,c+ivec2(1,0),0);mv=1.;}p=o+rq(position*uO.w,q);n=rq(aN.xyz,q);return true;}
 `,
-    VO = 'varying vec3 vC,vL,vM;varying float vA;flat varying vec4 vK;\n';
+    VO = 'varying vec3 vC,vL,vM;varying float vA;flat varying vec4 vK;\n',
+    /* the same for a model whose corners are packed: place in its box and number of the piece in four times sixteen bits */
+    PVQ = PV.replace(
+      'attribute vec2 aI;',
+      'attribute vec4 aP;uniform vec3 uBo,uBs;\n#define aI vec2(floor(aP.w*65535.+.5),0.)\n#define position (uBo+aP.xyz*uBs)\n',
+    );
   /* sun, with the shadow of the city beyond its own foot, the shadow round the aircraft, and its own */
   const SUN = `uniform vec4 uRb;uniform sampler2D tSs;uniform mat4 uSs;uniform float uSk;
 float sunB(vec3 p,vec3 n){if(uSunC.g<1e-6)return 0.;float s=1.;vec3 q=p;
@@ -4024,6 +4035,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
         uSs: { value: new THREE.Matrix4() },
         uSk: { value: 0 },
         uFl: { value: a.flood ? V4(a.flood.r, a.flood.g, a.flood.b, o.y + 6) : V4() },
+        ...(o.K.o.store ? { uBo: { value: V3() }, uBs: { value: V3(1, 1, 1) } } : {}),
         ...(p ? p.u(a) : {}),
       });
     return {
@@ -4035,7 +4047,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
       d: new THREE.ShaderMaterial({
         vertexShader: `${PV}void main(){vec3 p,n;float w;if(!piece(p,n,w)${g || o.K.o.clear !== undefined ? '||abs(aN.w*127.-7.)<.5' : ''}){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         fragmentShader: DP,
-        uniforms: { tB: u.tB, uO: u.uO, uQ: u.uQ },
+        uniforms: { tB: u.tB, uO: u.uO, uQ: u.uQ, ...(o.K.o.store ? { uBo: u.uBo, uBs: u.uBs } : {}) },
         side: THREE.DoubleSide,
       }),
       u,
@@ -4052,14 +4064,18 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
     );
   const dress0 = (o, a) => {
     const l = looks(o, a),
+      VS = l.m.vertexShader.slice(l.m.vertexShader.indexOf(VCOM)),
+      pq = (v) => (o.K.o.store ? v.replace(PV, PVQ) : v),
       m = (o.me = new THREE.Mesh(o.K.geo, l.m));
+    l.m.vertexShader = pq(l.m.vertexShader);
+    l.d.vertexShader = pq(l.d.vertexShader);
     if (o.K.o.clear !== undefined) m.material = [l.m, pane(l)];
     m.customDepthMaterial = l.d;
     m.castShadow = true;
     m.matrixAutoUpdate = false;
     m.boundingSphere = new THREE.Sphere(V3(), 1);
     if (o.K.geoG && !(a.paint || o.K.o.paint)) {
-      const v = l.m.vertexShader.slice(l.m.vertexShader.indexOf(VCOM)).replace('||abs(aN.w*127.-7.)<.5', ''),
+      const v = pq(VS.replace('||abs(aN.w*127.-7.)<.5', '')),
         g = (o.gm = new THREE.Mesh(
           o.K.geoG,
           G.mat(v, Br.frag(''), { u: l.u, d: { OWN: 1, GLS: 1 }, tr: true, dw: false }),
@@ -4076,7 +4092,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
       const f = (o.fm = new THREE.Mesh(
         o.K.farG,
         G.mat(
-          l.m.vertexShader.slice(l.m.vertexShader.indexOf(VCOM)).replace('||abs(aN.w*127.-7.)<.5', ''),
+          VS.replace('||abs(aN.w*127.-7.)<.5', ''),
           Br.frag(''),
           { u: { ...l.u, tB: { value: one } }, d: { FARV: 1 } },
         ),
@@ -4086,6 +4102,151 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
       G.scene.add(f);
     }
     G.scene.add(m);
+  };
+  /* ---------- a landmark has millions of corners. They are packed into sixteen bytes each, lie on the graphics card only while one is within
+     a few kilometres, and between two visits not even in the memory of the page: the browser keeps them in a Blob ---------- */
+  const COME = 4600,
+    GO = 6800,
+    NIL = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3)),
+    FQ = [];
+  let safe = false;
+  Br.blobs = async () => {
+    try {
+      const a = new Uint8Array(await new Blob([new Uint8Array([7, 4, 7])]).slice(1, 3).arrayBuffer());
+      safe = a.length === 2 && a[0] === 4 && a[1] === 7;
+    } catch (e) {
+      safe = false;
+    }
+  };
+  /* geometry from the packed arrays */
+  const wear = (o) => {
+    const K = o.K,
+      k = K.pk,
+      g = (K.geo = new THREE.BufferGeometry()),
+      P = new THREE.BufferAttribute(k.a, 4, true);
+    g.setAttribute('position', P);
+    g.setAttribute('aP', P);
+    g.setAttribute('aN', new THREE.BufferAttribute(k.nk, 4, true));
+    g.setAttribute('aC', new THREE.BufferAttribute(k.cl, 4, true));
+    g.boundingSphere = new THREE.Sphere(V3(...K.mid), K.rad);
+    o.me.geometry = g;
+    FQ.push([o, P], [o, g.attributes.aN], [o, g.attributes.aC]);
+    if (o.gm) {
+      const nk = k.nk,
+        T = k.V / 3;
+      let c = 0;
+      for (let q = 3; q < T * 12; q += 12) if (nk[q] === 7) c++;
+      const I = new Uint32Array(c * 3);
+      c = 0;
+      for (let q = 0; q < T; q++)
+        if (nk[q * 12 + 3] === 7) {
+          I[c++] = q * 3;
+          I[c++] = q * 3 + 1;
+          I[c++] = q * 3 + 2;
+        }
+      const G2 = (K.geoG = new THREE.BufferGeometry());
+      for (const n in g.attributes) G2.setAttribute(n, g.attributes[n]);
+      G2.setIndex(new THREE.BufferAttribute(I, 1));
+      G2.boundingSphere = g.boundingSphere;
+      o.gm.geometry = G2;
+      FQ.push([o, P, G2.index]);
+    }
+    k.on = 1;
+  };
+  const off = (o) => {
+    const K = o.K;
+    K.geo?.dispose();
+    K.geoG?.dispose();
+    K.geo = K.geoG = null;
+    o.me.geometry = NIL;
+    if (o.gm) o.gm.geometry = NIL;
+    for (let i = FQ.length; i--;) if (FQ[i][0] === o) FQ.splice(i, 1);
+  };
+  Br.pack = (o) => {
+    const K = o.K,
+      A = K.geo.attributes,
+      p = A.position.array,
+      ix = A.aI.array,
+      V = p.length / 3,
+      lo = [1e9, 1e9, 1e9],
+      hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < V * 3; i += 3)
+      for (let j = 0; j < 3; j++) {
+        const v = p[i + j];
+        if (v < lo[j]) lo[j] = v;
+        if (v > hi[j]) hi[j] = v;
+      }
+    const s = lo.map((v, j) => Math.max(1e-4, hi[j] - v) / 65535),
+      a = new Uint16Array(V * 4);
+    for (let i = 0; i < V; i++) {
+      for (let j = 0; j < 3; j++) a[i * 4 + j] = Math.round((p[i * 3 + j] - lo[j]) / s[j]);
+      a[i * 4 + 3] = ix[i * 2];
+    }
+    K.pk = { V, o: lo, s, a, nk: A.aN.array, cl: A.aC.array, b: null, on: 0, busy: 0 };
+    o.u.uBo.value.set(lo[0], lo[1], lo[2]);
+    o.u.uBs.value.set(s[0] * 65535, s[1] * 65535, s[2] * 65535);
+    off(o);
+    wear(o);
+  };
+  Br.stow = (o) => {
+    const k = o.K.pk;
+    off(o);
+    k.on = 0;
+    if (!safe) return;
+    k.b ??= new Blob([k.a, k.nk, k.cl]);
+    k.a = k.nk = k.cl = null;
+  };
+  const bring = async (o) => {
+    const k = o.K.pk;
+    if (k.on || k.busy) return;
+    k.busy = 1;
+    try {
+      if (!k.a) {
+        const n = k.V * 16,
+          B = new Uint8Array(n),
+          C = 6 << 20;
+        for (let i = 0; i < n; i += C) B.set(new Uint8Array(await k.b.slice(i, Math.min(n, i + C)).arrayBuffer()), i);
+        k.a = new Uint16Array(B.buffer, 0, k.V * 4);
+        k.nk = new Int8Array(B.buffer, k.V * 8, k.V * 4);
+        k.cl = new Uint8Array(B.buffer, k.V * 12, k.V * 4);
+      }
+      wear(o);
+    } catch (e) {
+      console.warn('landmark', o.id, e);
+      k.bad = (k.bad || 0) + 1;
+    }
+    k.busy = 0;
+  };
+  /* all that should be near is there (for tests) */
+  Br.calm = () => !FQ.length && !Br.L.some((o) => o.K.pk?.busy);
+  /* one array per picture goes to the card, long before it is needed: all of them at once would be felt */
+  let fd = null;
+  const feed = () => {
+    const f = FQ.shift(),
+      R = Fx.R;
+    if (!f || !R || !sun.t) return;
+    if (!fd) {
+      const m = new THREE.Mesh(
+        NIL,
+        new THREE.ShaderMaterial({
+          vertexShader: 'void main(){gl_Position=vec4(2.,2.,2.,1.);}',
+          fragmentShader: 'void main(){gl_FragColor=vec4(0.);}',
+        }),
+      );
+      m.frustumCulled = false;
+      fd = { m, s: new THREE.Scene(), c: new THREE.Camera() };
+      fd.s.add(m);
+    }
+    const g = new THREE.BufferGeometry(),
+      t = R.getRenderTarget();
+    g.setAttribute('position', f[1]);
+    if (f[2]) g.setIndex(f[2]);
+    g.setDrawRange(0, 3);
+    fd.m.geometry = g;
+    R.setRenderTarget(sun.t);
+    R.render(fd.s, fd.c);
+    R.setRenderTarget(t);
+    fd.m.geometry = NIL;
   };
   /* everything has to be drawn once behind the loading picture: one tiny thing of each look */
   Br.init = (paints = []) => {
@@ -4138,8 +4299,11 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
       }),
       P = [T(0), T(0.1)],
       Q = [...P, { ...T(0.2), kind: 'glass' }];
-    Br.D = [null, 0, ...paints].map((paint) => {
-      const o = Br.add(Br.kit(paint === 0 ? Q : P, { far: P[0], paint }), { x: 0, y: -900, z: 0, paint });
+    Br.D = [null, 0, 1, ...paints].map((paint) => {
+      const store = paint === 1 ? 1 : 0;
+      if (store) paint = 0;
+      const o = Br.add(Br.kit(paint === 0 ? Q : P, { far: P[0], paint, store }), { x: 0, y: -900, z: 0, paint });
+      if (store) Br.pack(o);
       o.me.frustumCulled = false;
       if (o.fm) o.fm.frustumCulled = false;
       if (o.gm) o.gm.frustumCulled = false;
@@ -4213,6 +4377,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
   /* before the picture: which model to draw, where the pieces are, how large the whole now is */
   Br.draw = () => {
     Bu.draw();
+    if (FQ.length) feed();
     if (Br.D) {
       if (Br.D[0].me.visible && G.t > 0)
         for (const o of Br.D) {
@@ -4226,7 +4391,14 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
     for (const o of Br.L) {
       if (!o.me) continue;
       const d = Math.hypot(o.cx - c.x, o.cy - c.y, o.cz - c.z) - o.cr,
-        near = o.hit || !o.fm || d < (o.K.o.lod || 900);
+        k = o.K.pk;
+      if (k) {
+        const q = o.hit ? 0 : Math.min(d, Math.hypot(o.cx - S.pos.x, o.cy - S.pos.y, o.cz - S.pos.z) - o.cr);
+        if (!k.on) {
+          if (q < COME && !(k.bad > 3)) bring(o);
+        } else if (q > GO) Br.stow(o);
+      }
+      const near = (!k || k.on) && (o.hit || !o.fm || d < (o.K.o.lod || 900));
       o.me.visible = !!(near && o.vis);
       if (o.gm) o.gm.visible = o.me.visible;
       if (o.fm) o.fm.visible = !!(!near && o.vis);

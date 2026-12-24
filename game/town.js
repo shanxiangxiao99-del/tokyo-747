@@ -1297,12 +1297,37 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a=vC;if(!gl_FrontFacing)n=
         F.push(m.f === 5 || (m.br && k && k[i] > 0.9 && k[i + 1] > 0.9 && k[i + 2] > 0.9) ? 5 : 0, m.g);
       }
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-    g.setAttribute('aFl', new THREE.Float32BufferAttribute(F, 2));
+    /* 36 bytes a corner instead of 52, and none in the memory of the page once they are on the card */
+    const g = new THREE.BufferGeometry(),
+      n = P.length / 3,
+      H = THREE.DataUtils.toHalfFloat,
+      n4 = new Int8Array(n * 4),
+      c4 = new Uint16Array(n * 4),
+      f2 = new Uint16Array(n * 2),
+      half = (a, k) => {
+        const b = new THREE.BufferAttribute(a, k);
+        b.isFloat16BufferAttribute = true;
+        return b;
+      },
+      set = (k, a) => {
+        a.onUpload(function () {
+          this.array = null;
+        });
+        g.setAttribute(k, a);
+      };
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < 3; j++) {
+        n4[i * 4 + j] = Math.round(N[i * 3 + j] * 127);
+        c4[i * 4 + j] = H(Cc[i * 3 + j]);
+      }
+      f2[i * 2] = H(F[i * 2]);
+      f2[i * 2 + 1] = H(F[i * 2 + 1]);
+    }
+    set('position', new THREE.Float32BufferAttribute(P, 3));
+    set('normal', new THREE.BufferAttribute(n4, 4, true));
+    set('color', half(c4, 4));
+    set('uv', new THREE.Float32BufferAttribute(U, 2));
+    set('aFl', half(f2, 2));
     return g;
   };
   let DM = null,

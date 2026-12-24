@@ -1193,11 +1193,12 @@ const Vs = {};
   };
   Vs.place = async () => {
     Vs.O = {};
+    await Br.blobs();
     for (const k in Vs.M) {
       const q = Vs.P0[k],
         f = FL[k] || FL.arch;
       const big = k.startsWith('mall') ? { lit: 0.25, span: 13, spill: Ml.spill, burst: Ml.burst } : {};
-      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, lod: k === 'liberty' ? 1300 : 900, ...big }), {
+      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, store: 1, lod: k === 'liberty' ? 1300 : 900, ...big }), {
         x: q[0],
         y: q[3],
         z: q[1],
@@ -1209,6 +1210,8 @@ const Vs = {};
       Vs.M[k].pieces = null;
       Gu.add?.(Vs.O[k], Lm.K[k].people);
       Lm.K[k].people = null;
+      Br.pack(Vs.O[k]);
+      Br.stow(Vs.O[k]);
       /* the page stays alive while they are made */
       await new Promise((r) => setTimeout(r));
     }

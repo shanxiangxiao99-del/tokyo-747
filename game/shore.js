@@ -232,7 +232,7 @@ const So = {};
         g[k] = o;
       }
     /* ---- the map: land and water follow, what the land is made of stays ---- */
-    const old = mask.slice();
+    let old = mask.slice();
     const near = new Uint8Array(N * N);
     for (let j = 3; j < N - 3; j++)
       for (let i = 3; i < N - 3; i++) {
@@ -270,6 +270,7 @@ const So = {};
           if (z > -12 && r < 330) mask[(j0 + b) * MN + i0 + a] = r < 172 + 5 * Math.sin(Math.atan2(z, x) * 3) ? mask[(j0 + b) * MN + i0 + a] || 1 : 0;
         }
     }
+    old = null;
     /* ---- metres to the water line, inland positive ---- */
     const M = MN >> 1,
       A = new Float32Array(M * M).fill(99),

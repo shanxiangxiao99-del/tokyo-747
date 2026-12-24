@@ -96,9 +96,14 @@ const Bu = { n: 0, live: 0 };
     n = Math.min(n * (LV ? 1 : 0.25), bud) | 0;
     if (n < 1) return 0;
     bud -= n;
-    const pos = K.geo.attributes.position.array,
-      col = K.geo.attributes.aC.array,
-      kn = K.geo.attributes.aN.array,
+    const pk = K.pk;
+    if (pk && !pk.a) return 0;
+    const pos = pk ? pk.a : K.geo.attributes.position.array,
+      col = pk ? pk.cl : K.geo.attributes.aC.array,
+      kn = pk ? pk.nk : K.geo.attributes.aN.array,
+      W = pk ? 4 : 3,
+      O = pk ? pk.o : [0, 0, 0],
+      Q = pk ? pk.s : [1, 1, 1],
       t0 = K.ts[i],
       nt = K.ts[i + 1] - t0,
       s = o.s,
@@ -110,14 +115,15 @@ const Bu = { n: 0, live: 0 };
     for (let m = 0; m < n; m++) {
       const k = slot(),
         j = k * 4,
-        t = (t0 + ((Math.random() * nt) | 0)) * 9,
+        tr = t0 + ((Math.random() * nt) | 0),
+        t = tr * 3 * W,
         e = Math.random(),
         g = Math.random() * (1 - e),
         f = 1 - e - g,
         dp = Math.random() ** 2 * 0.7;
-      let x = pos[t] * e + pos[t + 3] * g + pos[t + 6] * f,
-        y = pos[t + 1] * e + pos[t + 4] * g + pos[t + 7] * f,
-        z = pos[t + 2] * e + pos[t + 5] * g + pos[t + 8] * f;
+      let x = (pos[t] * e + pos[t + W] * g + pos[t + W * 2] * f) * Q[0] + O[0],
+        y = (pos[t + 1] * e + pos[t + W + 1] * g + pos[t + W * 2 + 1] * f) * Q[1] + O[1],
+        z = (pos[t + 2] * e + pos[t + W + 2] * g + pos[t + W * 2 + 2] * f) * Q[2] + O[2];
       x += (K.c[q] - x) * dp;
       y += (K.c[q + 1] - y) * dp;
       z += (K.c[q + 2] - z) * dp;
@@ -135,7 +141,7 @@ const Bu = { n: 0, live: 0 };
       A1[j + 1] = ay * al;
       A1[j + 2] = az * al;
       A1[j + 3] = 0;
-      const v = (t / 9) * 12;
+      const v = tr * 12;
       let kd = kn[v + 3];
       if (kd === 9) kd = 8;
       const pnt = kn[v + 3] === 9;

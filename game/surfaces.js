@@ -99,6 +99,11 @@ const Surfaces = { count: 0 };
     t.generateMipmaps = true;
     t.anisotropy = G.level === 2 ? 4 : 2;
     t.needsUpdate = true;
+    /* once it is on the card nobody needs it here */
+    t.onUpdate = () => {
+      t.onUpdate = null;
+      t.image = { data: null, width: ms, height: ms, depth: MATS * 2 };
+    };
     G.u.tMat.value.dispose();
     G.u.tMat.value = t;
   };
