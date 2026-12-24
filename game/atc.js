@@ -378,6 +378,9 @@ Atc.T = {
       M: ['战斗机', 'Fighter', '#a9c0d4'],
       B: ['指挥中心', 'Control', '#8fa3b5'],
       X: ['二号机', 'Dawn Two', '#a9c0d4'],
+      I: ['你', 'You', '#7fe3a4'],
+      O: ['机载电脑', 'Aircraft', '#e8a04f'],
+      Z: ['战斗机', 'Fighter', '#a9c0d4'],
     },
     MI = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20],
     zh = () => document.documentElement.lang[0] === 'z',
@@ -975,8 +978,10 @@ Atc.T = {
         o.f = 1;
         if (cd('fire', 40)) {
           const s = i < 2 ? 'fiL' : 'fiR';
-          talk([any(['mF1', 'mF2'], 60)], { pri: 9, wait: 4, delay: 0.5 });
-          mayday(Math.random() < 0.4 ? ['mf'] : Math.random() < 0.4 ? ['j38', 'mf'] : [s, 'mf']);
+          /* shot at, nobody says that he has trained for it */
+          const sh = Ic.ph === 'strike' || (Ic.hurtT && G.t - Ic.hurtT < 6);
+          talk([any(sh ? ['mF1', 'zC10', 'zC11', 'zC12'] : ['mF1', 'mF2'], 60)], { pri: 9, wait: 4, delay: 0.5 });
+          if (!sh) mayday(Math.random() < 0.4 ? ['mf'] : Math.random() < 0.4 ? ['j38', 'mf'] : [s, 'mf']);
           F.fire = 1;
         }
       }
@@ -993,8 +998,8 @@ Atc.T = {
             if (cd('el2', 12)) talk(['el2', any(['mE4', 'mE3'], 60)], { pri: 8, wait: 8, delay: 0.7 });
           } else {
             talk(['mE1'], { pri: 9, wait: 3, delay: 0.25 });
-            mayday(['el1']);
-            talk(['mE2', any(['mE3', 'mE5'], 60)], { pri: 6, wait: 16, delay: 7 });
+            if (Ic.ph !== 'strike') mayday(['el1']);
+            if (Ic.ph !== 'strike') talk(['mE2', any(['mE3', 'mE5'], 60)], { pri: 6, wait: 16, delay: 7 });
           }
           F.eg = 1;
         }
@@ -1044,7 +1049,7 @@ Atc.T = {
     }
     /* she is damaged but flies: now they can joke again */
     if (air && good() && now - (F.new || now) > 24 && now - (F.new || now) < 150 && (F.torn || lost)) {
-      if (L || F.hdn > 2) void 0;
+      if (L || F.hdn > 2 || Ic.ph === 'strike') void 0;
       else if (duo('hd', 38, ['hd1', 'hd2', 'hd4', 'hd3'], { pri: 4, wait: 10 })) F.hdn = (F.hdn || 0) + 1;
     }
     /* ===== fuel ===== */

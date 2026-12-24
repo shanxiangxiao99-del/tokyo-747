@@ -517,12 +517,13 @@ const S = {
       const g = Math.asin(clamp(S.vel.y / Math.max(V, 1), -1, 1));
       if (Math.abs(S.ele) > 0.04) {
         /* full stick pulls a little over five g; only with the boost burning can it be pulled hard enough to break */
-        const gm = 5.4 + 4.2 * ss(0.3, 0.9, S.bo || 0);
+        /* with half a tail it still answers, but gently: whoever hauls at it would tear the other half off */
+        const gm = (5.4 + 4.2 * ss(0.3, 0.9, S.bo || 0)) * (cE < 0.9 ? 0.42 : 1);
         q = clamp(S.ele * 0.36, (-GR * gm * 0.62) / Math.max(V, 60), (GR * gm) / Math.max(V, 60));
         S.gHold = g;
       } else {
         S.gHold = clamp(S.gHold, -1.35, 1.35);
-        q = Math.abs(bank) < 1.35 ? clamp((S.gHold - g) * 0.9, -0.1, 0.1) : 0;
+        q = Math.abs(bank) < 1.35 ? clamp((S.gHold - g) * (cE < 0.9 ? 1.7 : 0.9), -0.1, 0.1) : 0;
       }
       if (al > am - 0.055) q -= (al - am + 0.055) * 2.6;
       if (al < -0.12) q -= (al + 0.12) * 4;

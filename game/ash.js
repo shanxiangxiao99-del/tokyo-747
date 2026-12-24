@@ -9,8 +9,10 @@ const Ash = { n: 0 };
       [0.38, 0.37, 0.355],
     ],
     MAX = G.level > 1 ? 420 : G.level ? 320 : 160;
-  const puff = (x, y, z, vx, vy, vz, s, gs, life, a, drag, buoy = 0.25) => {
-    if (Ash.n >= MAX) return;
+  /* top: what matters now is not turned away because old dust still hangs about */
+  const puff = (x, y, z, vx, vy, vz, s, gs, life, a, drag, buoy = 0.25, top = 0) => {
+    if (Ash.n >= MAX * (top ? 1.6 : 1)) return;
+    Ash.n++;
     Fx.emit({
       p: { x, y, z },
       v: { x: vx, y: vy, z: vz },
@@ -18,7 +20,7 @@ const Ash = { n: 0 };
       gs,
       life: life * 0.8,
       /* thin: the more of it hangs there, the thinner every new one, or it closes up into a wall */
-      a: a * 0.4 * (1 - 0.55 * Math.min(1, Ash.n / MAX)),
+      a: a * 0.4 * (top ? 1 : 1 - 0.55 * Math.min(1, Ash.n / MAX)),
       drag,
       buoy,
       type: 0,

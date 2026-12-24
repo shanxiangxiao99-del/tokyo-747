@@ -175,7 +175,7 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
  vec3 q=vec3(vC.z,x*vC.w*1.6,vC.w*.7+uT*.25);float n=T3(q*.034+.37).b*.5+T3(q*.081).r*.5,f=T3(q*.2+.11).g;
  float a;if(va)a=vC.y*ch*ch*(.5+.9*n);else{/* smoke: the rim is torn, the middle is thick */float r=abs(x)+(n-.5)*.95+(f-.5)*.45;a=vC.y*smoothstep(1.,.25,r);}
  a*=clamp((l-vS.w)/max(vC.w*.6,.05)+.5,0.,1.)*smoothstep(5.,75.,vS.w);if(a<.002)discard;a=1.-exp(-a);
- vec3 V=normalize(vW-uCam);float fw=pow(max(dot(V,uSun),0.),6.);vec3 c=(uSunC*(.3+.55*fw+.12*(f-.4))+uAmb*.45+uSide*.28+uBolt.z*vec3(.6,.7,1.)*.3)*(vK>1.5?.13:.82);
+ vec3 V=normalize(vW-uCam);float fw=pow(max(dot(V,uSun),0.),6.);vec3 c=(uSunC*(.3+.55*fw+.12*(f-.4))+uAmb*.45+uSide*.28+uBolt.z*vec3(.6,.7,1.)*.3)*(vK>2.5?.34:vK>1.5?.06:.82);
  float h=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(aerial(c,uCam,vW)*a*h,a*h);}`,
         { tr: true, dw: false, side: THREE.DoubleSide, u: { tZ: Fx.U.tZ, tC: Fx.U.tC, uHid: Fx.uHid, uNF: Fx.U.uNF, uFire: Fx.U.uFire } },
       ),
@@ -197,11 +197,23 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
     T.o2 = o;
     T.live = 1;
     T.arc = Math.random() * 90;
-    return T;
+    /* a trail that has faded is given to the next one who needs it. Who had it before may still be writing: he must not write into another's, or the band is drawn to and fro between the two */
+    const g = (T.gen = (T.gen || 0) + 1);
+    return {
+      T,
+      g,
+      get live() {
+        return T.gen === g ? T.live : 0;
+      },
+      set live(v) {
+        if (T.gen === g) T.live = v;
+      },
+    };
   };
   /* where the end is now; dens 0 leaves a gap */
-  Rx.lay = (T, p, dens = 1, v = null) => {
-    if (!T || !T.on) return;
+  Rx.lay = (H, p, dens = 1, v = null) => {
+    const T = H?.T;
+    if (!T || !T.on || T.gen !== H.g) return;
     const o = T.o2,
       L = T.P,
       h = L[0];
@@ -341,7 +353,8 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
       a.set(rn(), rn() * 0.8 + 0.25, rn()).normalize();
       Rx.FL.push({ p: p.clone(), v: a.clone().multiplyScalar(26 + Math.random() * 60).addScaledVector(v || a, v ? 0.4 : 0), t: 0, l: 1.6 + Math.random() * 1.6, T, r: 0.16 + Math.random() * 0.12, sd: Math.random(), bit: 1 });
     }
-    Bl.sw = { p: p.clone(), t: 0, s: Math.max(21, sz * 2.4) };
+    /* the bend in the air is seen only of the great ones, and hardly: what convinces is what flies */
+    if (sz > 12) Bl.sw = { p: p.clone(), t: 0, s: 21 };
     Bl.shake = Math.max(Bl.shake || 0, clamp((sz * 7) / (l + 60), 0, 1.6));
     Bl.flash = Math.max(Bl.flash || 0, clamp((sz * 1.1) / (l + 90), 0, 0.1));
     Snd.at('impact', p, cam, 1.2, 1.5);
@@ -354,6 +367,95 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
     void o;
   };
 
+  /* ================= a warhead in a wall =================
+     what one sees of it in a film from a drone: a flash, then for a third of a second fire, and at once a fan of dust and broken concrete out of the hole, against the way it came;
+     a moment later the windows of the other side burst out, too, and dust shoots from the floors above and below. Slabs, bars, desks sail out in long arcs with dust behind them.
+     Then it only trickles, and black smoke climbs from the hole. n: out of the wall, k: 1 a missile, 2 a bomb */
+  const AF = [];
+  const fan = (p, d, k, sp, wide, n, a0 = 1.15, dark = 0) => {
+    for (let i = 0; i < n; i++) {
+      const q = sp * (0.35 + Math.random() * 0.9);
+      Ash.puff(p.x + rn() * 3 * k, p.y + rn() * 3 * k, p.z + rn() * 3 * k, d.x * q + rn() * wide, d.y * q + rn() * wide * 0.8 + 1.5, d.z * q + rn() * wide, (2.4 + Math.random() * 3) * k, (8 + Math.random() * 7) * Math.sqrt(k), 6 + Math.random() * 7, a0 * 1.35, 1.9 + Math.random() * 0.8, dark ? 0.9 : 0.12, 1);
+    }
+  };
+  const junk = (p, d, k, sp, m) => {
+    const v = b.copy(d).multiplyScalar(sp).clone();
+    v.y += sp * 0.22;
+    for (const [n, c, s] of [['chunk', 520, 1], ['plate', 210, 0.9], ['bar', 130, 1.05], ['stone', 1500, 1.25], ['glass', 700, 1.2], ['dark', 180, 0.9]]) Gt.burst(n, p, v, c * k * m, 21 * s * Math.sqrt(k), { r: 3.2 * k });
+    for (const [n, c] of [['bar', 8], ['duct', 4], ['seat', 6], ['cable', 5], ['floorp', 6]]) Sh.bits?.(n, p, v, Math.round(c * k * m), 13, { r: 2.6 * k });
+  };
+  Rx.strike = (p, v, k = 1) => {
+    const vn = v.lengthSq() > 1 ? v.clone().normalize() : V3(0, -1, 0),
+      wall = !!Rx.solid?.(p.x + vn.x * 5, p.y + vn.y * 5 + 1, p.z + vn.z * 5),
+      low = p.y < City.ground(p.x, p.z) + 4,
+      out = low && !wall ? V3(-vn.x * 0.25, 1, -vn.z * 0.25).normalize() : vn.clone().negate().add(V3(0, 0.18, 0)).normalize();
+    Po.bang(p.clone().addScaledVector(out, 3 * k), out.clone().multiplyScalar(12), 3.4 * k, 1);
+    fan(p, out, k, 46, 20, Math.round(30 * Math.sqrt(k)));
+    /* the fire itself stands in front of the wall, not in it; for a third of a second it is as big as the hole */
+    if (wall) {
+      Rx.BL.length >= 4 && Rx.BL.shift();
+      Rx.BL.push({ p: p.clone().addScaledVector(out, 5 * k), v: out.clone().multiplyScalar(9), t: 0, sz: 17 * Math.sqrt(k), sd: Math.random() });
+    }
+    junk(p, out, k, 27, 1);
+    /* lumps as big as a man, each with its own thread of dust */
+    for (let i = 0; i < 5 + 3 * k; i++) {
+      const T = Rx.trail(0, { life: 2.6, w: 0.22, gr: 0.75, a: 0.5, step: 2.2, swirl: 0.8, thin: 0.9, k: 3 });
+      if (!T) break;
+      a.set(rn(), rn() * 0.9 + 0.25, rn()).multiplyScalar(1.1).add(out).normalize();
+      Rx.FL.push({ p: p.clone(), v: a.clone().multiplyScalar(20 + Math.random() * 34), t: 0, l: 2 + Math.random() * 1.6, T, r: 0.02, sd: Math.random(), bit: 1 });
+    }
+    if (AF.length > 7) AF.shift();
+    AF.push({ p: p.clone(), d: vn, out, k, t: 0, wall, low, n: 0, s: 0, q: 0 });
+    Bl.light?.(p, Math.round(4 * k), 7 * k, 22);
+    Snd.at('crunch', p, G.cam.position, 1.3, 0.7);
+    Snd.at('rubble', p, G.cam.position, 1.1, 0.9);
+  };
+  const after = (dt) => {
+    for (let i = AF.length - 1; i >= 0; i--) {
+      const o = AF[i],
+        t0 = o.t;
+      o.t += dt;
+      if (o.wall && t0 < 0.09 && o.t >= 0.09) {
+        /* the other side: as far as the house goes, forty metres at most */
+        let l = 6;
+        for (; l < 40; l += 3) if (!Rx.solid(o.p.x + o.d.x * l, o.p.y + o.d.y * l, o.p.z + o.d.z * l)) break;
+        if (l < 40) {
+          const q = o.p.clone().addScaledVector(o.d, l);
+          fan(q, o.d, o.k * 0.9, 38, 16, 13);
+          junk(q, o.d, o.k, 22, 0.55);
+        }
+      }
+      /* floors above and below breathe out one after the other */
+      while (o.wall && o.n < 9 && o.t > 0.05 + o.n * 0.045) {
+        const e = o.n % 2 ? 1 : -1,
+          y = o.p.y + e * (3.4 + ((o.n / 2) | 0) * 3.5) * Math.sqrt(o.k),
+          sx = -o.d.z,
+          sz = o.d.x,
+          w = rn() * 22;
+        o.n++;
+        if (y < GY + 3) continue;
+        const q = a.set(o.p.x + sx * w, y, o.p.z + sz * w).clone();
+        fan(q, o.out, 0.55 * o.k, 24, 7, 3, 0.95);
+        Gt.burst('glass', q, b.copy(o.out).multiplyScalar(15), 260, 8, { r: 2 });
+      }
+      /* it goes on crumbling out of the hole, and it smokes */
+      if (o.t < 3.6 && !o.low && (o.q -= dt) < 0) {
+        o.q = 0.1 + Math.random() * 0.16;
+        const f = 1 - o.t / 4;
+        a.set(o.p.x + rn() * 7 * o.k, o.p.y + rn() * 5, o.p.z + rn() * 7 * o.k);
+        b.copy(o.out).multiplyScalar(3 + Math.random() * 4);
+        for (const [n, c] of [['chunk', 26], ['plate', 12], ['stone', 70]]) Gt.burst(n, a, b, c * f * o.k, 3.5, { r: 2.4 });
+        Ash.puff(a.x, a.y, a.z, b.x, -2, b.z, 2, 4.5, 3.5, 0.8 * f, 1.4, 0);
+      }
+      if ((o.s -= dt) < 0) {
+        o.s = 0.13 + o.t * 0.012;
+        const f = 1 - o.t / 16;
+        Fx.emit({ p: V3(o.p.x + o.out.x * 2 + rn() * 3 * o.k, o.p.y + rn() * 2, o.p.z + o.out.z * 2 + rn() * 3 * o.k), v: V3(o.out.x * 3 + rn() * 2, 4 + Math.random() * 3, o.out.z * 3 + rn() * 2), s: 1.5 * o.k, gs: 3.4 * Math.sqrt(o.k), type: 0, life: 5 + Math.random() * 3, a: 0.42 * f, c: [0.07, 0.066, 0.062], drag: 0.7, buoy: 2.6 });
+      }
+      if (o.t > 15) AF.splice(i, 1);
+    }
+  };
+  Rx.AF = AF;
   /* ================= decoys ================= */
   /* one pair after the other, thrown down and to the sides */
   Rx.flares = (get, n = 12, o = {}) => {
@@ -449,8 +551,19 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
           Rx.hiss?.(s.p);
         }
         const on = L < s.burn;
-        /* what it steers for: the aircraft, or something hotter */
-        const T = s.aim || s.tgt;
+        /* what it steers for: the aircraft, or something hotter. It is no magic: it sees only what lies before its nose, and when its motor is out every turn costs speed that nothing gives back.
+           Fired from far away it arrives tired, falls behind, and gives up */
+        if (s.tgt && !s.aim && !s.lost && L > 1.2) {
+          los.copy(s.tgt.p).sub(s.p);
+          const R = los.length(),
+            vc = a.copy(s.v).sub(s.tgt.v).dot(los) / (R || 1);
+          if (los.dot(s.v) < R * sp * 0.34 || (!on && (vc < 25 || sp < 210))) (s.lost = L), (s.tgt = { ...s.tgt, p: s.tgt.p.clone(), v: V3(), upd: null });
+        }
+        if (s.lost && L > s.lost + 2.4) {
+          done(s, i, 'self');
+          continue;
+        }
+        const T = s.lost ? null : s.aim || s.tgt;
         if (T && L > 0.25) {
           los.copy(T.p).sub(s.p);
           const R = los.length();
@@ -464,15 +577,19 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
           d.copy(los).divideScalar(R).sub(F0).multiplyScalar(sp * 2.4 * ss(0.25, 0.8, L));
           c.add(d);
           c.y += 9.81;
-          const G0 = 330;
+          /* fins need air: slow, it can hardly turn */
+          const G0 = 340 * clamp((sp / 560) ** 2, 0.12, 1.15);
           c.clampLength(0, G0 * ss(0.2, 0.7, L));
           c.addScaledVector(F0, -c.dot(F0));
+          s.gs = c.length();
           s.v.addScaledVector(c, dt);
           /* its fins do that */
           a.copy(c).applyQuaternion(qa.copy(s.q).conjugate());
           s.fp = mix(s.fp || 0, clamp(a.y / 420, -0.4, 0.4), Math.min(1, dt * 14));
           s.fy = mix(s.fy || 0, clamp(a.x / 420, -0.4, 0.4), Math.min(1, dt * 14));
           const near = R < 5.5 || (R > s.far && s.far < 22);
+          /* what it was aimed at is struck where it was aimed at, not a frame's flight behind it */
+          if (near && s.tgt.snap && !s.aim) s.p.copy(T.p).addScaledVector(F0, -0.8);
           s.far = R;
           if (near || (s.aim && R < 9)) {
             const w = s.aim ? 'flare' : 'target';
@@ -481,7 +598,8 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
           }
         } else s.v.y -= 9.81 * dt * 0.3;
         if (s.aim && s.aim.t > s.aim.l) s.aim = null;
-        const D = 0.00016 * sp * sp;
+        /* turning hard brakes it */
+        const D = 0.00016 * sp * sp + (s.gs || 0) * 0.17;
         F0.copy(s.v).normalize();
         s.v.addScaledVector(F0, ((on ? (L < 1.6 ? 290 : 205) : 0) - D) * dt);
         /* the body points a little inside the turn */
@@ -527,11 +645,14 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
     if (s.T) s.T.live = 0;
     Rx.M.splice(i, 1);
     Rx.blast(s.p, s.v, w === 'ground' ? 8 : 9);
+    if (w === 'ground') Rx.strike(s.p, s.v, 1);
     if (w === 'ground' && !s.tgt?.T) {
       Bl.mark(s.p, 7);
       Bd.blast(s.p, 9, 22, s.v.clone().normalize());
     }
     s.hit?.(s.p, s.v, w);
+    Fj.near?.(s.p, s.v, w, s);
+    if (Fj.on && s.own !== 'me' && (w === 'flare' || s.lost)) Fj.lost(w);
   };
   /* decoys draw the ones that look at heat, and confuse the others */
   Rx.lure = (own, ch = 1) => {
@@ -590,6 +711,7 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
   Rx.step = (dt) => {
     VO.n = XO.n = 0;
     Rx.ran = 1;
+    if (AF.length && dt > 0) after(dt);
     if (Rx.FL.length) flares(dt);
     if (Rx.M.length) missiles(dt);
     if (dt > 0) {

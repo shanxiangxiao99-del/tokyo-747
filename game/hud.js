@@ -305,6 +305,7 @@ const Hud = {};
     e4: 0.07,
   };
   Hud.health = () => {
+    if (Fj.on) return clamp(Fj.dead ? 0 : Fj.hp / 3, 0, 1);
     if (!Jet.parts) return 1;
     let k = 1;
     for (const n in WG) {

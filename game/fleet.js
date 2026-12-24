@@ -4315,6 +4315,137 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     return o;
   };
   Ft.smash = smash;
+  /* ---------- struck by a missile ----------
+     a warhead of ten kilos does not dissolve an airliner. It tears a hole where it goes off, sets the engine or the wing beside it on fire, and what is loose streams out behind;
+     the crew holds it for a few seconds, it leans over to the wounded side, something goes up a second time, a wing or the hull gives way, and only then it falls */
+  const WD = [];
+  Ft.wound = (b, T, p, v) => {
+    if (b.o) return;
+    if (b.ax) Ax.out(b);
+    const o = open(b, T, b.lv, b.sd, b.ge ?? 0, V4_.set(0, 0, 0)),
+      K = o.K,
+      own = V3(b.vx || 0, b.vy || 0, b.vz || 0),
+      dir = v.clone().normalize(),
+      big = clamp(T.D / 4, 0.45, 1.5),
+      l = p.clone().sub(V3(b.x, b.y, b.z)).applyQuaternion(b.q.clone().conjugate());
+    Br.hit(o, p, 0.9 + 0.75 * big, own.clone().addScaledVector(dir, 26), 0.75);
+    spark(p, own, 90, 2.5);
+    Po.bang(p.clone(), own, 2.6 * big, 1);
+    const q = own.clone().multiplyScalar(0.8);
+    Sh.skin?.(p, q, Math.round(34 * big), 19, 0.75, { r: T.D * 0.4, fire: 0.22 });
+    for (const [n, c] of [['rib', 16], ['beam', 6], ['cable', 10], ['insul', 12]]) Sh.bits?.(n, p, q, Math.round(c * big), 16, { r: T.D * 0.4, fire: 0.2 });
+    Gt.burst?.('skin', p, q, 900, 30, { r: T.D * 0.5 });
+    /* what burns: the engine it flew into, and the edge of the hole */
+    const i = near(o, p, T.B ? 'core' : 'fan'),
+      j = near(o, p, null);
+    for (const [e, s] of [[i, 1.25], [j, 1]]) burn.push({ o, i: e, t: 40, s: s * clamp(T.D * 0.2, 0.42, 1.3) });
+    if (Math.abs(l.x) > T.D * 0.55) mist.push({ o, i: near(o, p, 'wing'), t: 7 });
+    const sd = l.x < 0 ? -1 : 1,
+      wing = Math.abs(l.x) > T.D * 0.55 && !T.B;
+    WD.push({ o, T, i: j, k2: i, l, sd, t: 0, big, nx: 0.1, b2: 0.9 + Math.random() * 2, end: T.B ? 1.4 + Math.random() * 2.5 : 3.6 + Math.random() * 4, wing, ro: 0, tr: Rx.trail(1, { life: 10, w: 1.5 * big, gr: 1.9, a: 3.4, step: 6.5, swirl: 1.5, thin: 0.55, k: 2 }) });
+    const c = G.cam.position;
+    Snd.at?.('boom', p, c, 1.3, 1);
+    Snd.at?.('tear', p, c, 1.1, 0.8);
+    return o;
+  };
+  const wounded = (dt) => {
+    for (let n = WD.length; n--; ) {
+      const w = WD[n],
+        o = w.o,
+        at = { o, i: w.i };
+      w.t += dt;
+      let m = null;
+      for (const c of Br.C) if (c.o === o && !c.dead && (!m || c.n > m.n)) m = c;
+      const dead = !m || !Br.L.includes(o) || w.t > 40 || m.y < City.ground(m.x, m.z) + 5;
+      if (dead) {
+        w.tr.live = 0;
+        WD.splice(n, 1);
+        continue;
+      }
+      const vel = V1.set(m.vx, m.vy, m.vz).clone();
+      /* the edge of the hole: the nearest piece that still hangs on the greater part */
+      if (o.D[w.i * 8 + 3] !== 1 || w.mn !== m.n) {
+        w.mn = m.n;
+        let bd = 1e9;
+        for (let q = 0, c = o.K.c; q < m.n; q++) {
+          const i = m.id[q],
+            e = (c[i * 3] - w.l.x) ** 2 + (c[i * 3 + 1] - w.l.y) ** 2 + (c[i * 3 + 2] - w.l.z) ** 2;
+          if (e < bd && o.D[i * 8 + 3] === 1) (bd = e), (w.i = at.i = i);
+        }
+      }
+      const ok = where(at, 0);
+      const P = ok ? V3(at.x, at.y, at.z) : V3(m.x, m.y, m.z);
+      Rx.lay(w.tr, P, 1, vel);
+      w.P = P;
+      w.v = vel;
+      const young = 1 - ss(0.5, 5, w.t);
+      if (Math.random() < dt * (14 + 60 * young)) spark(P, vel.clone().multiplyScalar(0.8), 2 + ((Math.random() * 4) | 0), 1.2);
+      if ((w.nx -= dt) < 0) {
+        w.nx = 0.12 + Math.random() * (0.3 + 0.5 * (1 - young));
+        const q = vel.clone().multiplyScalar(0.82);
+        Sh.skin?.(P, q, 1 + ((Math.random() * 3 * w.big) | 0), 7, 0.6, { r: 1.6, fire: 0.25 });
+        if (Math.random() < 0.4) Sh.bits?.(['rib', 'cable', 'insul'][(Math.random() * 3) | 0], P, q, 2, 8, { r: 1.4, fire: 0.3 });
+        /* and now and then a whole panel round the hole works loose */
+        if (Math.random() < 0.28) {
+          const K = o.K,
+            c = K.c;
+          for (let t = 0; t < 40; t++) {
+            const i = (Math.random() * K.n) | 0;
+            if (o.D[i * 8 + 3] !== 1 || i === w.i || i === w.k2) continue;
+            if (Math.hypot(c[i * 3] - w.l.x, c[i * 3 + 1] - w.l.y, c[i * 3 + 2] - w.l.z) > 2.6 + w.t) continue;
+            Br.cutOff(o, i);
+            break;
+          }
+        }
+      }
+      if (w.t < w.end) {
+        /* the crew holds it as long as it goes: it leans over, more and more, and the nose drops */
+        const c = m;
+        Qi.set(c.a, c.b, c.c, c.d);
+        V2.set(0, 0, -1).applyQuaternion(Qi);
+        const f = V2.clone(),
+          r = V2.set(1, 0, 0).applyQuaternion(Qi).clone(),
+          hold = w.t / w.end,
+          ro = w.sd * (0.03 + 0.34 * hold * hold) + 0.05 * Math.sin(w.t * 2.1 + w.big * 9),
+          pi = -(0.012 + 0.06 * hold) + 0.02 * Math.sin(w.t * 1.7),
+          k = 1 - Math.exp(-dt * 2.2);
+        c.wx += (f.x * ro + r.x * pi - c.wx) * k;
+        c.wy += (f.y * ro + r.y * pi - w.sd * 0.04 - c.wy) * k;
+        c.wz += (f.z * ro + r.z * pi - c.wz) * k;
+      } else if (!w.gone) {
+        w.gone = 1;
+        Po.bang(P.clone(), vel, 3 * w.big, 1);
+        if (w.wing || Math.random() < 0.35) {
+          const q = Ft.wingP(w.T.W1 || w.T.wing, 0.1 + Math.random() * 0.16, 0.4, 0, w.sd);
+          /* the piece of the wing that lies there, wherever it is now */
+          let b = -1,
+            bd = 1e9;
+          for (let i = 0, c = o.K.c; i < o.K.n; i++) {
+            const e = (c[i * 3] - q[0]) ** 2 + (c[i * 3 + 1] - q[1]) ** 2 + (c[i * 3 + 2] - q[2]) ** 2;
+            if (e < bd && o.D[i * 8 + 3] === 1) (bd = e), (b = i);
+          }
+          const g = { o, i: b };
+          if (b >= 0 && where(g, 0)) Br.tear(o, V3(g.x, g.y, g.z), 1.7);
+          Br.tear(o, P, 1.2);
+        } else {
+          Br.cut(o, w.l.z, 1, w.T.D * 0.4);
+          m.chg = 1;
+        }
+        Sh.skin?.(P, vel, Math.round(40 * w.big), 20, 0.9, { r: 3, fire: 0.15 });
+        Gt.burst?.('skin', P, vel, 900, 28, { r: 3 });
+        Snd.at?.('tear', P, G.cam.position, 1.3, 0.65);
+      }
+      if (!w.two && w.t > w.b2) {
+        w.two = 1;
+        /* the tank beside it */
+        Rx.blast(P.clone(), vel, 6 + 4 * w.big);
+        Br.tear(o, P, 0.7);
+        spark(P, vel, 60, 3);
+        Snd.at?.('boom', P, G.cam.position, 1.1, 0.8);
+      }
+    }
+  };
+  Ft.WD = WD;
   const near = (o, p, nm) => {
     let b = 0,
       d = 1e9;
@@ -4451,9 +4582,10 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     }
   };
   /* a helicopter that something else brought down */
-  Ft.down = (h, v) => {
+  Ft.down = (h, v, p) => {
     if (h.fall || !h.on || h.o) return;
-    smash(h, h.T, V3(h.x + rn(), h.y + 0.6, h.z + rn()), V3(h.vx + v.x * 0.4, 4, h.vz + v.z * 0.4), 'hull', 1);
+    if (p) Ft.wound(h, h.T, p, v);
+    else smash(h, h.T, V3(h.x + rn(), h.y + 0.6, h.z + rn()), V3(h.vx + v.x * 0.4, 4, h.vz + v.z * 0.4), 'hull', 1);
     h.fall = 0.01;
     h.dead = 60;
   };
@@ -4625,6 +4757,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       lamps(h, d, nt, lit, 0);
     }
     Ft.flush();
+    if (WD.length && dt > 0) wounded(dt);
     if (burn.length || mist.length) fires(dt);
     /* the pieces of what may be hit next, one type at a time */
     if (need && dt > 0) {
@@ -4641,6 +4774,8 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
   };
   Ft.reset = () => {
     burn.length = mist.length = 0;
+    for (const w of WD) w.tr.live = 0;
+    WD.length = 0;
     Ft.re = Ft.rec = null;
     for (const p of Ft.L) {
       p.o = null;
@@ -4650,6 +4785,16 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
   };
   /* the flames sit on the engines wherever those have got to */
   Fx.flSrc?.push(() => {
+    for (const w of WD)
+      if (w.P) {
+        /* fed with kerosene in three hundred knots of wind: a torch as long as a bus, that roots all along the torn edge */
+        const g = Math.min(1, w.t * 3) * (0.85 + 0.15 * Math.sin(w.t * 17 + w.i)),
+          v = w.v;
+        for (let k = 0; k < 3; k++) {
+          const a = (k - 1) * 0.9 * w.big;
+          Fx.fire(w.P.x + a * 0.4, w.P.y + a * 0.35, w.P.z - a * 0.5, (1.9 - 0.4 * Math.abs(k - 1)) * w.big * g, (9.5 - 2.5 * Math.abs(k - 1)) * w.big * g, 1, k * 0.31 + w.big, v.x * 0.55, v.y * 0.55, v.z * 0.55);
+        }
+      }
     for (const b of burn)
       if (b.x !== undefined) {
         const k = Math.min(1, b.t * 0.25);

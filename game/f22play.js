@@ -20,10 +20,24 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
   const solid = (Fj.solid = (x, y, z) => y < City.ground(x, z) || (y < 660 && !!(City.hit(x, y, z) || (Bd.L.length && Bd.hitAt(x, y, z)))) || !!Br.at(x, y, z));
   Rx.solid = solid;
 
+  /* ================= what is said =================
+     one subject has its own silence afterwards, so that nobody chatters: g the subject, cd how long it is quiet after, p how likely */
+  const cdn = {};
+  const one = (L) => L[(Math.random() * L.length) | 0];
+  Fj.say = (g, L, cd = 10, p = 1, o = {}) => {
+    if ((cdn[g] || -99) > G.t || Math.random() > p || !Fj.on) return;
+    cdn[g] = G.t + cd * (0.8 + Math.random() * 0.5);
+    /* never the same one twice running */
+    let k = one(L);
+    if (k === cdn['_' + g]) k = one(L);
+    cdn['_' + g] = k;
+    Atc.talk(Array.isArray(k) ? k : [k], { pri: 5, wait: 5, ...o });
+  };
   /* ================= getting in and out ================= */
   Fj.prep = () => {
     Fj.ac = Rp.make();
     G.scene.add(Fj.ac.g);
+    Fj.ac.g.add(Rp.office().g);
     /* a bomb: 430 kg, with a kit of fins on its tail */
     const h = new Hd.Hard();
     h.mat([0.2, 0.22, 0.19, 0.6, 0.1]).rev([0, 0, -1.2], [0, 0, 1.2], [[0, 0.02], [0.08, 0.07], [0.3, 0.13], [0.62, 0.178], [1.2, 0.182], [1.7, 0.15], [2.1, 0.11], [2.35, 0.1], [2.36, 0]], 18, { smooth: true });
@@ -57,6 +71,8 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     Fj.ac.dirty = true;
     Fj.ac.g.visible = true;
     Fj.hp = 3;
+    Object.assign(Fj.flt, { eng: 0, ctl: 0, hud: 0 });
+    s.wd = null;
     Fj.dead = 0;
     Fj.msl = 8;
     Fj.bmb = 12;
@@ -73,6 +89,9 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     place(P[0], Math.max(P[1], 420), P[2], P[3], 190);
     Fj.cv = null;
     hud().hidden = false;
+    for (const k in cdn) delete cdn[k];
+    cdn.view = G.t + 25;
+    Fj.say('go', ['fB1', 'fB2', 'fB3', ['fB4', 'fB1']], 99, 1, { delay: 2.5 });
   };
   Fj.end = () => {
     if (!Fj.on) return;
@@ -105,33 +124,36 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       S.basis();
       V = S.vel.length();
       /* a hand on the stick is never a step: it eases in and out */
-      const e = 1 - Math.exp(-h * 7);
-      s.ip = (s.ip || 0) + (ip - (s.ip || 0)) * e;
-      s.ir = (s.ir || 0) + (ir - (s.ir || 0)) * e;
+      const e = 1 - Math.exp(-h * 13),
+        F = Fj.flt,
+        /* a computer that has been shaken gives the stick only half of what it asks, and pulls to one side */
+        bad = F.ctl > 0 ? ss(0, 0.5, F.ctl) : 0;
+      s.ip = (s.ip || 0) + (ip * (1 - 0.5 * bad) + bad * 0.12 * Math.sin(G.t * 11) - (s.ip || 0)) * e;
+      s.ir = (s.ir || 0) + (ir * (1 - 0.5 * bad) + bad * F.sd * (0.24 + 0.2 * Math.sin(G.t * 7.3)) - (s.ir || 0)) * e;
       s.iy = (s.iy || 0) + (iy - (s.iy || 0)) * e;
-      /* what the wings can give: little when slow, nine times the weight at most */
-      const gl = Math.min(9.2, (V * V) / (62 * 62)),
+      /* what the wings give, and the nozzles that swing with them: it can point its nose where a wing alone could not */
+      const gl = Math.min(15.5, (V * V) / (56 * 56)) + 2.6 * ss(150, 80, V),
         f0 = a.copy(S.vel).divideScalar(V || 1),
         bank = Math.atan2(-S.R.y, S.U.y);
       /* in a turn it holds its height by itself as far as the bank allows */
       const hold = Math.abs(s.ip) < 0.15 ? clamp(1 / Math.max(0.42, Math.cos(clamp(bank, -1.15, 1.15))), 1, 2.4) * Math.max(0, Math.sqrt(1 - f0.y * f0.y)) * (S.U.y > 0 ? 1 : 0.2) : 1;
-      const gw = clamp(hold + s.ip * (s.ip > 0 ? gl - 1 : 3.4), -2.6, gl),
+      const gw = clamp(hold + s.ip * (s.ip > 0 ? gl - 1 : 6.5), -5.5, gl),
         wpT = ((gw * 9.81 - 9.81 * S.U.y) / Math.max(V, 60)) * 1,
-        wrT = s.ir * mix(1.6, 4.1, ss(70, 190, V)) - (Math.abs(ir) < 0.01 && Math.abs(bank) < 0.5 && Math.abs(ip) < 0.01 ? bank * 0.55 : 0),
-        wyT = s.iy * 0.42;
-      s.wp += (wpT - s.wp) * (1 - Math.exp(-h * 8));
-      s.wr += (wrT - s.wr) * (1 - Math.exp(-h * 8.5));
-      s.wy += (wyT - s.wy) * (1 - Math.exp(-h * 4));
+        wrT = s.ir * mix(2.6, 5.3, ss(70, 180, V)) - (Math.abs(ir) < 0.01 && Math.abs(bank) < 0.5 && Math.abs(ip) < 0.01 ? bank * 0.55 : 0),
+        wyT = s.iy * mix(1, 0.62, ss(110, 330, V));
+      s.wp += (wpT - s.wp) * (1 - Math.exp(-h * 13));
+      s.wr += (wrT - s.wr) * (1 - Math.exp(-h * 14));
+      s.wy += (wyT - s.wy) * (1 - Math.exp(-h * 8));
       q0.setFromEuler(E0.set(s.wp * h, -s.wy * h, -s.wr * h, 'XYZ'));
       S.q.multiply(q0).normalize();
       S.basis();
       /* the air turns the way it flies after the nose; what the turn takes from the speed */
-      const k = 1 - Math.exp(-h * mix(1.2, 5.2, ss(60, 200, V)));
+      const k = 1 - Math.exp(-h * mix(2, 7.5, ss(60, 200, V)));
       f.copy(f0).lerp(S.F, k).normalize();
-      const g = s.gw = gw;
+      const g = (s.gw = gw > 7 ? 7 + (gw - 7) * 0.32 : gw);
       const Mq = V / 340,
-        dr = V * V * (0.000082 + 0.00005 * ss(0.88, 1.06, Mq)) + g * g * 0.16 * (170 / Math.max(V, 90)) + (K.b ? V * V * 0.00016 : 0),
-        th = 13.5 * S.thr * (S.thr > 0.02 ? 1 : 0) + 17 * s.ab;
+        dr = V * V * (0.000105 + 0.00006 * ss(0.88, 1.06, Mq)) + g * g * 0.16 * (170 / Math.max(V, 90)) + (K.b ? 6 + V * V * 0.0003 : 0),
+        th = (17 * S.thr * (S.thr > 0.02 ? 1 : 0) + 24 * s.ab) * (F.eng > 0 ? 0.12 : 1);
       V = clamp(V + (th - dr - 9.81 * f.y) * h, 58, 640);
       S.vel.copy(f).multiplyScalar(V);
       /* too slow to fly: it sinks */
@@ -148,12 +170,12 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     S.sn++;
     /* up to the edge of the map and of the air */
     if (S.pos.y > 9000) S.vel.y = Math.min(S.vel.y, 0);
-    const wab = ab ? 1 : 0;
+    const wab = ab && !(Fj.flt.eng > 0) ? 1 : 0;
     if (wab && s.ab < 0.02) {
       s.pop = 1;
       Snd.play('boom', 0.35, 1.6);
     }
-    s.ab = clamp(s.ab + (wab ? dt / 0.5 : -dt / 0.35), 0, 1);
+    s.ab = clamp(s.ab + (wab ? dt / 0.3 : -dt / 0.3), 0, 1);
     s.p.copy(S.pos);
     s.q.copy(S.q);
     s.v.copy(S.vel);
@@ -163,8 +185,9 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     s.al = clamp((s.g * 0.021 * 44100) / (V * V) + 0.012, -0.05, 0.4);
     const T = s.st,
       e = 1 - Math.exp(-dt * 11);
-    T.ail = mix(T.ail || 0, clamp(s.ir * 0.9 + s.wr * -0.05, -1, 1), e);
-    T.ele = mix(T.ele || 0, clamp(s.ip * 0.85 + (s.g - 1) * 0.05, -1, 1), e);
+    /* one sees who flies: the tail goes to its stop when he pulls, and against the roll when he lets go */
+    T.ail = mix(T.ail || 0, clamp(s.ir * 1.15 - s.wr * 0.05, -1, 1), e);
+    T.ele = mix(T.ele || 0, clamp(s.ip * 1.05 - s.wp * 0.1 + (s.g - 1) * 0.03, -1, 1), e);
     T.rud = mix(T.rud || 0, s.iy, e);
     T.slat = mix(T.slat || 0, clamp(s.al * 3.2, 0, 1), e);
     T.flap = mix(T.flap || 0, ss(140, 90, V) * 0.8, e * 0.3);
@@ -182,6 +205,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     T.gun = clamp((T.gun || 0) + (Fj.trg ? dt / 0.12 : -dt / 0.4), 0, 1);
     Ic.rails(s, dt);
     Ic.doors(s, dt);
+    ail(dt);
     seek(dt);
     arms(dt);
     law(dt);
@@ -199,15 +223,98 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     }
     return 0;
   };
-  Fj.hit = () => {
-    /* struck by a missile, or by enough rounds */
-    if (Fj.dead || G.t - (Fj.ht || -9) < 1) return;
+  /* ================= what a warhead close by does =================
+     it need not touch: thousands of rods go through skin, pipes and computers. Fj.hp 3 is whole. */
+  Fj.flt = { eng: 0, ctl: 0, hud: 0, sd: 1 };
+  Fj.near = (p, v, w) => {
+    if (!Fj.on || Fj.dead || !Fj.s) return;
+    const d = p.distanceTo(S.pos);
+    if (d > 75) return;
+    if (d < 11 && w === 'target') return Fj.hurt(rnd(1.25, 1.6), p, 1);
+    const k = ss(75, 12, d);
+    /* the wave: a blow, a rattle, sparks along the hull */
+    a.copy(S.pos).sub(p).divideScalar(d || 1);
+    S.vel.addScaledVector(a, 9 * k);
+    if (d < 48) Fj.hurt(0.12 + 0.75 * ss(48, 9, d), p, 0);
+    else (S.shake = Math.max(S.shake || 0, k), (Bl.shake = Math.max(Bl.shake || 0, k)));
+  };
+  Fj.hurt = (n, p, full) => {
+    if (Fj.dead || !Fj.s) return;
+    const s = Fj.s,
+      F = Fj.flt,
+      k = clamp(n, 0.15, 1.5);
+    Fj.hp -= n;
     Fj.ht = G.t;
-    Fj.hp--;
-    S.shake = 1.4;
-    Bl.shake = 1.5;
-    Rx.trail && !Fj.s.sm && (Fj.s.sm = Rx.trail(1, { life: 5, w: 0.5, gr: 0.9, a: 0.7, step: 6, swirl: 1, thin: 0.8, k: 2 }));
-    if (Fj.hp <= 0) die(S.pos.clone());
+    S.shake = Math.max(S.shake || 0, 0.7 + k);
+    Bl.shake = Math.max(Bl.shake || 0, 0.6 + k);
+    /* which side it came from */
+    q0.copy(S.q).conjugate();
+    a.copy(p).sub(S.pos).applyQuaternion(q0);
+    const sd = a.x < 0 ? 'L' : 'R',
+      si = sd === 'R' ? 1 : -1;
+    s.wr += si * (0.8 + 2.4 * Math.random()) * k * -1;
+    s.wp += rn() * 1.2 * k;
+    s.wy += rn() * 1.1 * k;
+    s.wd = V3(si * rnd(1, 3.2), 0.1, rnd(0.5, 5.5));
+    c.copy(s.wd).applyQuaternion(S.q).add(S.pos);
+    for (let i = 0; i < 24 + 40 * k; i++) Fx.emit({ p: V3(c.x + rn() * 3, c.y + rn() * 2, c.z + rn() * 3), v: V3(S.vel.x * 0.9 + rn() * 44, S.vel.y * 0.9 + rn() * 44, S.vel.z * 0.9 + rn() * 44), s: 0.03 + Math.random() * 0.03, type: 2, life: 0.3 + Math.random() * 0.8, a: 1.8, c: [1, 0.72, 0.36], drag: 0.9, streak: 0.022 });
+    b.copy(S.vel).multiplyScalar(0.9);
+    Sh.skin?.(c, b, Math.round(5 + 14 * k), 10, 0.4, { r: 1.3, fire: 0.15 });
+    Sh.bits?.('cable', c, b, Math.round(2 + 4 * k), 9, { r: 1 });
+    /* parts of it go: small ones first */
+    const o = ['ail', 'flp', 'lef', 'rud', 'stb'].sort(() => rn()),
+      m = full ? 2 + (Math.random() < 0.5) : n > 0.3 ? 1 : Math.random() < 0.35 ? 1 : 0;
+    d.copy(S.pos).sub(p).normalize().multiplyScalar(10);
+    for (let i = 0, g = 0; i < 5 && g < m; i++) if (Rp.shed(Fj.ac, S.vel, o[i], sd, d)) g++;
+    if (full && Math.random() < 0.35) Rp.shed(Fj.ac, S.vel, 'fin', sd, d);
+    /* something fails for a moment, and comes back */
+    F.sd = si;
+    const r = Math.random();
+    if (n > 0.2) F.hud = Math.max(F.hud, 0.7 + 1.5 * k);
+    if (full || (n > 0.3 && r < 0.45)) F.eng = Math.max(F.eng, 1.8 + 1.8 * k);
+    if (full || (n > 0.3 && r >= 0.45)) F.ctl = Math.max(F.ctl, 1.6 + 1.6 * k);
+    Snd.play('crunch', 0.5 + 0.4 * k, 1.1);
+    Snd.play('impact', 0.7, 0.8);
+    if (full) Snd.play('tear', 0.8, 0.9);
+    if (Fj.hp <= 0) {
+      Fj.say('dead', ['fY10', 'fD10'], 3, 1, { pri: 8, wait: 1 });
+      return die(S.pos.clone());
+    }
+    /* the aircraft says what is broken, he says what he thinks of it */
+    const w = F.eng > 0.5 ? (si > 0 ? 'fD2' : 'fD1') : F.ctl > 0.5 ? one(['fD4', 'fD6']) : si > 0 ? 'fD9' : 'fD8';
+    Fj.say('hurt', full ? [['fY1', w], ['fY3', w]] : [['fY2', w], ['fY3', w], ['fY2']], 5, 1, { pri: 8, wait: 4, delay: 0.4 });
+    if (Fj.hp < 1.2) Fj.say('fire', [['fD5', 'fY9'], ['fD5', 'fY4']], 25, 1, { pri: 7, delay: 3.5, wait: 8 });
+  };
+  Fj.hit = () => Fj.hurt(1, S.pos.clone().add(V3(rn() * 8, rn() * 8, rn() * 8)), 1);
+  /* the crew chief in its computers: what failed is started again; what burns, burns */
+  const ail = (dt) => {
+    const s = Fj.s,
+      F = Fj.flt;
+    if (F.eng > 0) {
+      const e = F.eng;
+      F.eng -= dt;
+      /* it coughs, and lights again with a bang */
+      if (Math.random() < dt * 5) Po.bang(a.set(rn() > 0 ? 0.7 : -0.7, 0, 7.4).applyQuaternion(S.q).add(S.pos).clone(), S.vel, 0.6, 1);
+      if (e > 0 && F.eng <= 0) {
+        s.pop = 1;
+        S.shake = Math.max(S.shake || 0, 0.4);
+        Snd.play('boom', 0.5, 1.5);
+        Fj.say('back', ['fY6', 'fD7', ['fD3', 'fY6']], 4, 1, { pri: 6, wait: 3 });
+      }
+    }
+    if (F.ctl > 0 && F.ctl - dt <= 0 && !(F.eng > 0)) Fj.say('back', ['fY8', 'fD7'], 4, 0.9, { pri: 6, wait: 3 });
+    F.ctl -= dt;
+    F.hud -= dt;
+    if (Fj.hp < 2.3 && !s.sm) s.sm = Rx.trail(1, { life: 5, w: 0.4, gr: 0.9, a: 0.75, step: 6, swirl: 1, thin: 0.8, k: 2 });
+    if (s.sm && s.wd) {
+      a.copy(s.wd).applyQuaternion(S.q).add(S.pos);
+      Rx.lay(s.sm, a, Fj.hp < 1.2 ? 1 : 0.55, null);
+      if (Fj.hp < 1.2) {
+        Fx.fire(a.x, a.y, a.z, 0.5, 2.4, 0.9, 0.7, S.vel.x * 0.93, S.vel.y * 0.93, S.vel.z * 0.93);
+        if (Math.random() < dt * 22) Fx.emit({ p: a, v: V3(S.vel.x * 0.8 + rn() * 16, S.vel.y * 0.8 + rn() * 16, S.vel.z * 0.8 + rn() * 16), s: 0.03, type: 2, life: 0.7, a: 1.6, c: [1, 0.68, 0.32], drag: 0.8, streak: 0.02 });
+        if (Math.random() < dt * 1.1) Sh.skin?.(a, S.vel, 1, 5, 0.3, { r: 0.5 });
+      }
+    }
   };
   const die = (p) => {
     const s = Fj.s;
@@ -334,14 +441,14 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
   const burst = (p, v, pow, big) => {
     const n = v.lengthSq() > 1 ? v.clone().normalize() : V3(0, -1, 0);
     if (big) Bl.boom(p.clone(), 25, { v: v.clone().multiplyScalar(0.3) });
-    Bd.blast(p, big ? 36 : 21, pow * 1.5, n);
+    Bd.blast(p, big ? 34 : 19, pow * 1.5, n);
     Db.blast(p, big ? 34 : 14);
     if (!big) Bd.poke(p, v, Math.min(330, v.length()), 2.6, 1);
     /* columns go with it: a few hits at the same height and the whole tower comes down */
     const w = Bd.where(p.x + n.x * 2, p.y, p.z + n.z * 2) || Bd.where(p.x, p.y, p.z) || Bd.where(p.x - n.x * 3, p.y - 3, p.z - n.z * 3);
     if (w && Fw.can(w.B)) {
       const l = Math.hypot(n.x, n.z) || 1;
-      Fw.fell(w.B, p.y, n.x / l, n.z / l, big ? 0.34 : 0.17, big ? 1.4 : 0.5);
+      Fw.fell(w.B, p.y, n.x / l, n.z / l, big ? 0.42 : 0.22, big ? 1.8 : 0.7);
       if (w.B.F) w.B.F.hit = { t: G.t, dx: n.x / l, dz: n.z / l, om: big ? 0.05 : 0.04 };
     }
     for (const o of [...Br.near(p.x, p.z, big ? 30 : 14)]) {
@@ -356,14 +463,44 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
   const kill = (T, p, v) => {
     const o = T.o;
     if (T.k === 2) Ic.crash(o, p.clone(), v);
-    else if (T.k === 1) Ft.down(o, v);
-    else if (T.k === 0 && !o.o) {
-      const u1 = v.clone().multiplyScalar(0.35).add(V3(o.vx || 0, o.vy || 0, o.vz || 0).multiplyScalar(0.65));
-      Ft.smash(o, o.T, V3(o.x + rn() * 4, o.y + rn(), o.z + rn() * 4), u1, Math.random() < 0.5 ? 'hull' : Math.random() < 0.5 ? 'wingL' : 'wingR', 2.4);
+    else if (T.k === 1) Ft.down(o, v, p.clone());
+    else if (T.k === 0 && !o.o) Ft.wound(o, o.T, p.clone(), v);
+    if (T.k === 2) {
+      const left = Ic.L.filter((x) => x && !x.dead).length;
+      Fj.say('kill', left ? ['fX1', 'fX2', 'fX3', 'fX4', ['fX6', 'fX3']] : ['fX5', 'fX2', ['fX1', 'fX7']], 3, 1, { pri: 7, delay: 1.2 });
+    } else if (T.k === 0) {
+      Fj.say('may', [['fA1', 'fA4'], ['fA2', 'fA5'], ['fA2', 'fA3'], 'fA6', ['fA1', 'fA3']], 5, 1, { pri: 7, delay: 1.4, wait: 9 });
+      Fj.say('sorry', ['fL1', 'fL2', 'fL3', 'fL4', 'fC5', 'fA7', 'fA8'], 14, 0.8, { delay: 8, wait: 12 });
     }
     if (T.k < 3) Fj.kills++;
     if (T.k < 2) pay(30);
     if (T.k === 2) Fj.ks = G.t;
+  };
+  /* it looks for heat: an engine, in the axes of what it follows */
+  const hot = (T) => {
+    if (T.k === 2) return V3(Math.random() < 0.5 ? 1 : -1, 0, 5);
+    const K = Ft.kit(T.o.T, 1),
+      L = [];
+    if (K) for (let i = 0; i < K.n; i++) if (K.nm[i] === (T.k ? 'core' : 'fan')) L.push(i);
+    if (!L.length) return V3(0, 0.5, 0);
+    const i = L[(Math.random() * L.length) | 0] * 3;
+    return V3(K.c[i], K.c[i + 1], K.c[i + 2] + 0.6);
+  };
+  const follow = (g) => {
+    const o = g.upd;
+    if (!o) return;
+    if (g.T.k === 2) {
+      if (o.dead) return void (g.upd = null);
+      g.p.copy(g.loc).applyQuaternion(o.q).add(o.p);
+      g.v.copy(o.v);
+    } else {
+      if (o.o || o.w > 0) return void (g.upd = null);
+      g.p.copy(g.loc).applyQuaternion(o.q);
+      g.p.x += o.x;
+      g.p.y += o.y;
+      g.p.z += o.z;
+      g.v.set(o.vx || 0, o.vy || 0, o.vz || 0);
+    }
   };
   const shoot = () => {
     if (Fj.msl <= 0 || (Fj.mt || 0) > G.t) return;
@@ -380,13 +517,18 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     const free = (k) => ['R', 'L'].some((sd) => (k ? [3] : [0, 1, 2]).some((i) => !Fj.ac.ms[sd + i]?.gone));
     const k = near && free(1) ? 1 : free(0) ? 0 : 1;
     k ? (Fj.so = 1.4) : (Fj.bo = 1.5);
-    const live = { p: T.p, v: T.v, own: T.k === 2 ? T.o.own : null, hit: null, T };
-    if (T.k !== 2 && T.k < 3) live.upd = T.o;
+    const live = { p: T.p.clone(), v: T.v.clone(), own: T.k === 2 ? T.o.own : null, hit: null, T };
+    if (T.k < 3) {
+      live.upd = T.o;
+      live.snap = 1;
+      live.loc = hot(T);
+    }
     live.hit = (p, v, w) => {
-      if (w === 'target' && T.k < 3) kill(T, p, v);
+      if (w === 'target' && T.k < 3) live.upd && kill(T, p, v);
       else burst(p, v, 40, 0);
     };
     Ic.launch(Fj.s, k, live);
+    Fj.say('fox', T.k > 2 ? ['fM5', 'fM3'] : k ? ['fM2'] : ['fM1', 'fM3', 'fM4'], 7, 0.85, { pri: 6, wait: 1.5 });
     Fj.msl--;
     Fj.rel = 0;
     pay(1);
@@ -430,7 +572,8 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
         o.m.visible = false;
         B.splice(i, 1);
         if (hit) {
-          Rx.blast(o.p, o.v.clone().multiplyScalar(0.1), 14);
+          Rx.blast(o.p, o.v.clone().multiplyScalar(0.1), 17);
+          Rx.strike(o.p.clone(), o.v, 2.2);
           burst(o.p, o.v, 95, 1);
         }
       }
@@ -447,13 +590,27 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     }
     return null;
   };
-  /* rounds of twenty millimetres against walls, glass, aircraft */
+  /* rounds of twenty millimetres against walls, glass, aircraft. Every one of them carries ten grams that go off a hand's breadth inside: a flash, a ball of fire as big as a door, a ring of splinters */
+  let pop1 = 0;
+  const pop = (p, v, big, w) => {
+    const l = p.distanceTo(G.cam.position);
+    Fx.emit({ p, s: 2.1 * big + l * 0.0016, type: 4, life: 0.05, a: 1.5, c: [1, 0.82, 0.5], drag: 0 });
+    for (let j = 0; j < 5; j++) Fx.emit({ p, v: V3(v.x + rn() * 60, v.y + rn() * 50 + 8, v.z + rn() * 60), s: 0.035 + l * 2e-5, type: 2, life: 0.28 + Math.random() * 0.3, a: 1.7, c: [1, 0.72, 0.36], drag: 1.6, streak: 0.018 });
+    if (pop1 > 0) return;
+    pop1 = 0.045;
+    if (!w) Po.bang(p.clone(), v, 0.62 * big, 1);
+    if ((Fj.pn = (Fj.pn || 0) + 1) % 2) Snd.at?.('boom', p, G.cam.position, 0.42, 2.1 + Math.random() * 0.5);
+  };
   let chip = 0;
   const round = (p0, p1, s) => {
     for (const x of Ic.L) if (x && !x.dead && x.p.distanceToSquared(p1) < 900) {
       const t = clamp(a.copy(x.p).sub(p0).dot(b.copy(p1).sub(p0)) / Math.max(1, b.lengthSq()), 0, 1);
       if (c.copy(p0).lerp(p1, t).distanceTo(x.p) < 5.2) {
-        for (let i = 0; i < 4; i++) Fx.emit({ p: c, v: V3(x.v.x + rn() * 60, x.v.y + rn() * 60, x.v.z + rn() * 60), s: 0.04, type: 2, life: 0.4, a: 1.6, c: [1, 0.7, 0.35], drag: 1, streak: 0.02 });
+        pop(c, x.v, 0.9);
+        Fj.say('hits', ['fG2', 'fG3'], 13, 0.5, { wait: 1.5 });
+        /* it takes pieces with it, one by one */
+        if (Math.random() < 0.5) Sh.skin?.(c, x.v, 1, 9, 0.3, { r: 0.5, fire: 0.2 });
+        if (Math.random() < 0.12) Rp.shed(x.ac, x.v, ['ail', 'flp', 'lef', 'rud', 'stb'][(Math.random() * 5) | 0], Math.random() < 0.5 ? 'R' : 'L');
         x.gh = (x.gh || 0) + 1;
         if (x.gh > 9) kill({ k: 2, o: x }, x.p.clone(), s.v);
         return true;
@@ -464,7 +621,9 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       const t = clamp(b.copy(a).sub(p0).dot(d.copy(p1).sub(p0)) / Math.max(1, d.lengthSq()), 0, 1);
       if (c.copy(p0).lerp(p1, t).distanceTo(a) < 9) {
         x.gh = (x.gh || 0) + 1;
-        if (x.gh > 16) kill({ k: 0, o: x }, a.clone(), s.v);
+        pop(c, d.set(x.vx || 0, x.vy || 0, x.vz || 0), 1);
+        if (Math.random() < 0.3) Sh.skin?.(c, V3(x.vx || 0, x.vy || 0, x.vz || 0), 1, 7, 0.35, { r: 0.6 });
+        if (x.gh > 16) kill({ k: 0, o: x }, c.clone(), s.v);
         return true;
       }
     }
@@ -473,14 +632,16 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     for (let i = 1; i <= n; i++) {
       c.copy(p0).lerp(p1, i / n);
       if (!solid(c.x, c.y, c.z)) continue;
+      Fj.lh = c.clone();
       const w = c.y < GY + 1 && City.cls(c.x, c.z) <= 0;
       if (Math.random() < 0.6) Fx.emit({ p: c.clone(), v: V3(rn() * 7 - s.v.x * 0.012, 3 + Math.random() * 5, rn() * 7 - s.v.z * 0.012), s: 0.25, gs: w ? 1.6 : 2.4, type: 0, life: w ? 0.9 : 1.1, a: 0.42, c: w ? [0.85, 0.9, 0.93] : [0.5, 0.47, 0.42], drag: 1.4, buoy: w ? -9 : 0 });
-      for (let j = 0; j < 2; j++) Fx.emit({ p: c.clone(), v: V3(rn() * 40, rn() * 30 + 10, rn() * 40), s: 0.03, type: 2, life: 0.3, a: 1.4, c: [1, 0.75, 0.4], drag: 1.5, streak: 0.018 });
+      if (!w || Math.random() < 0.3) pop(c.clone(), d.set(-s.v.x * 0.006, 2, -s.v.z * 0.006), w ? 0.5 : 1, w);
       if (!w && chip <= 0) {
         /* twelve times a second the wall really gives way */
         chip = 0.085;
         a.copy(s.v).normalize();
-        Bd.poke(c.clone(), s.v.clone().multiplyScalar(0.12), 120, 1.15);
+        Bd.poke(c.clone(), s.v.clone().multiplyScalar(0.12), 150, 1.7);
+        Sh.bits?.('glass', c, a.clone().multiplyScalar(-6), 3, 9, { r: 0.8 });
         const o = Br.at(c.x, c.y, c.z);
         if (o) for (const q of Br.near(c.x, c.z, 1)) Br.hit(q, c.clone(), 0.9, a.clone().multiplyScalar(30), 0.6);
         pay(0.3);
@@ -491,6 +652,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
   };
   const arms = (dt) => {
     chip -= dt;
+    pop1 -= dt;
     const s = Fj.s;
     Fj.trg = !!(K[' '] || Fj.mg);
     a.set(1.72, 0.34, -3.6).applyQuaternion(S.q).add(S.pos);
@@ -505,7 +667,10 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     }
     s.aim = Fj.trg ? 'x' : '';
     Rx.gun(s.gun, Fj.trg, a, b, S.vel, dt, { hit: round });
-    if (Fj.trg) S.shake = Math.max(S.shake || 0, 0.16);
+    if (Fj.trg) {
+      S.shake = Math.max(S.shake || 0, 0.16);
+      if (s.gun.sp > 0.6) Fj.say('gun', ['fG1'], 22, 0.8, { pri: 6, wait: 1 });
+    }
     if (K.e || Fj.mm) shoot();
     if (K.q && !Fj.kq) Fj.next = 1;
     Fj.kq = K.q;
@@ -525,21 +690,34 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       Fj.bmb = 12;
     }
     /* targets that move are followed by the missiles on their way */
-    for (const m of Rx.M) {
-      const o = m.tgt?.upd;
-      if (o) (m.tgt.p.set(o.x, o.y, o.z), m.tgt.v.set(o.vx || 0, o.vy || 0, o.vz || 0));
-    }
-    if (s.sm) Rx.lay(s.sm, a.set(0, 0, 7).applyQuaternion(S.q).add(S.pos), 0.6, null);
+    for (const m of Rx.M) if (m.tgt?.upd) follow(m.tgt);
+
   };
 
   Fj.flare = () => {
     if (Fj.dead || Ic.fl <= 0 || !Fj.s || Fj.s.fdo) return;
     Ic.fl--;
     Ic.drop(Fj.s, 6, 0.11);
+    Fj.say('flare', S.ail > 0.3 ? ['fF1', 'fF2', 'fF4'] : S.ail < -0.3 ? ['fF1', 'fF3', 'fF4'] : ['fF1', 'fF4'], 9, 0.8, { pri: 6, wait: 1 });
   };
   /* ================= who comes ================= */
   const say = (L, o) => Atc.talk(L, { pri: 6, wait: 14, ...o });
+  /* a missile that was meant for him and is no more a danger: ho how it ended */
+  Fj.lost = (ho) => {
+    if (ho === 'flare') Fj.say('safe', ['fN3', 'fN1'], 9, 0.8);
+    else Fj.say('safe', [['fN1'], ['fN2', 'fN7'], ['fN5'], ['fN6'], 'fN4', ['fN2']], 9, 0.85);
+  };
+  const talkS = (dt) => {
+    /* the small remarks of somebody who flies alone */
+    const h = S.pos.y - City.ground(S.pos.x, S.pos.z);
+    if (S.g > 8.6) Fj.say('gee', ['fT4'], 90, 0.4);
+    if (S.V > 345) Fj.say('mach', h < 700 ? ['fT3', 'fT7'] : ['fT3'], 120, 0.5);
+    else if (h < 60 && S.V > 120) Fj.say('low', ['fT1', 'fT2', 'fT8'], 60, 0.5);
+    else if (h > 900 && !Ic.ph && !(Fj.hp < 3)) Fj.say('view', ['fT6'], 150, 0.5);
+    void dt;
+  };
   const law = (dt) => {
+    talkS(dt);
     const m = Atc.mood;
     Fj.wt = (Fj.wt || 0) - dt;
     if (m === 'calm') return void (Fj.harm = 0);
@@ -657,12 +835,26 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     }
     if (Fj.view === 1) {
       /* in the seat */
-      cm.position.set(0, 1.12, -5.5).applyQuaternion(S.q).add(S.pos);
+      /* the head is not screwed on: it is pressed down and to the side by what the aircraft does, and it looks a little into the turn */
+      const hd = (s.hd ??= { x: 0, y: 0, z: 0, ry: 0, rx: 0, rz: 0 }),
+        e = cut ? 1 : 1 - Math.exp(-dt * 7);
+      hd.y += (clamp((1 - s.g) * 0.0052, -0.05, 0.02) - hd.y) * e;
+      hd.x += (clamp(s.wr * -0.007 - s.wy * 0.02, -0.03, 0.03) - hd.x) * e;
+      hd.z += (clamp((s.ab || 0) * 0.02 - (K?.b ? 0.02 : 0), -0.03, 0.03) - hd.z) * e;
+      hd.ry += (clamp((s.ir || 0) * 0.05 + (s.iy || 0) * 0.05, -0.1, 0.1) - hd.ry) * e;
+      hd.rx += (clamp((s.ip || 0) * 0.035, -0.02, 0.05) - hd.rx) * e;
+      hd.rz += (clamp((s.ir || 0) * 0.03, -0.05, 0.05) - hd.rz) * e;
+      const sk = clamp((S.shake || 0) * 0.7 + (Bl.shake || 0) * 0.5 + ss(4.5, 9, s.g) * 0.25 + s.ab * 0.06 + (Fj.trg ? 0.2 : 0), 0, 1.6),
+        t = G.t * 41;
+      a.set(hd.x + Math.sin(t * 1.7) * 0.0018 * sk, hd.y + (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.0022 * sk, hd.z).add(Rp.EYE);
+      cm.position.copy(a.applyQuaternion(S.q)).add(S.pos);
       cm.quaternion.copy(S.q);
-      cm.rotateY(-look.x);
-      cm.rotateX(-look.y);
-      cm.near = 0.08;
-      cm.fov = 68;
+      cm.rotateY(-look.x - hd.ry);
+      cm.rotateX(-look.y - 0.035 + hd.rx + (Math.sin(t * 1.13) + Math.sin(t * 1.9)) * 0.0011 * sk);
+      cm.rotateZ(-hd.rz + Math.sin(t * 0.77) * 0.0016 * sk);
+      S.shake = Math.max(0, (S.shake || 0) - dt * 2);
+      cm.near = 0.05;
+      cm.fov = 66;
       cm.updateProjectionMatrix();
       return;
     }
@@ -724,6 +916,266 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     o.copy(p).project(cm);
     return o.z < 1 && o.z > -1;
   };
+  /* ================= the glass in the cockpit =================
+     a real one: what it shows is thrown out to infinity, so every line lies on the thing it stands for, and there is no line where there is no glass. Knots, feet, as in every fighter */
+  const KN = 1.94384,
+    FT = 3.28084;
+  const glass = (g, cm, W, H) => {
+    const s = Fj.s,
+      L = Rp.GL,
+      px = H / 2 / Math.tan((cm.fov * DEG) / 2),
+      k = px / 690,
+      XY = (o) => [(o.x * 0.5 + 0.5) * W, (0.5 - o.y * 0.5) * H],
+      /* a point of the aircraft, and a direction in the world */
+      at = (x, y, z) => (a.set(x, y, z).applyQuaternion(S.q).add(S.pos), scr(a, cm, b) ? XY(b) : null),
+      dir = (v) => (a.copy(v).multiplyScalar(9000).add(cm.position), scr(a, cm, b) ? XY(b) : null),
+      GRN = 'rgba(120,255,150,.98)';
+    /* the edge of the pane */
+    const E = [];
+    for (const [x, t] of [[-1, 0.03], [-1, 0.8], [-0.93, 0.92], [-0.82, 0.985], [0.82, 0.985], [0.93, 0.92], [1, 0.8], [1, 0.03]]) {
+      const q = at(mix(L.w0, L.w1, t) * x * 0.975, mix(L.y0, L.y1, t), mix(L.s0, L.s1, t) - 10.6);
+      if (!q) return;
+      E.push(q);
+    }
+    g.save();
+    g.beginPath();
+    E.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q)));
+    g.closePath();
+    g.clip();
+    g.strokeStyle = g.fillStyle = GRN;
+    g.lineWidth = 1.55 * k;
+    g.lineCap = 'round';
+    g.shadowColor = 'rgba(0,38,14,.9)';
+    g.shadowBlur = 3.2 * k;
+    const F = (z, w = 600) => (g.font = `${w} ${z * k}px "B612 Mono",ui-monospace,Consolas,monospace`),
+      line = (...p) => {
+        g.beginPath();
+        for (let i = 0; i < p.length; i += 2) i ? g.lineTo(p[i], p[i + 1]) : g.moveTo(p[i], p[i + 1]);
+        g.stroke();
+      },
+      tx = (t, x, y, al = 'left') => ((g.textAlign = al), g.fillText(t, x, y));
+    const N = dir(S.F);
+    if (!N) return void g.restore();
+    const [nx, ny] = N,
+      /* up in the aircraft, as it stands on the picture: the numbers tilt with the glass when he turns his head */
+      up = at(0, 1.3, -6.2),
+      dn = at(0, 0.95, -6.2),
+      rot = up && dn ? Math.atan2(up[0] - dn[0], dn[1] - up[1]) : 0;
+    const loc = (x, y, fn) => {
+      g.save();
+      g.translate(nx, ny);
+      g.rotate(rot);
+      g.translate(x * k, y * k);
+      fn();
+      g.restore();
+    };
+    /* the ladder: bars every five degrees, on the way it flies. Their ends point to the horizon; below it they are broken and bent */
+    const hv = Math.hypot(S.vel.x, S.vel.z) || 1,
+      ux = S.vel.x / hv,
+      uz = S.vel.z / hv,
+      el = Math.asin(clamp(S.vel.y / (S.V || 1), -1, 1)) / DEG,
+      bar = (q) => {
+        const c1 = Math.cos(q * DEG),
+          y = Math.sin(q * DEG),
+          h = 0.012;
+        return [dir(f.set(ux * c1, y, uz * c1)), dir(f.set(ux * c1 - uz * h, y, uz * c1 + ux * h))];
+      };
+    F(12);
+    g.textBaseline = 'middle';
+    for (let q = Math.ceil((el - 14) / 5) * 5; q <= el + 14; q += 5) {
+      if (Math.abs(q) > 85) continue;
+      const [c0, r0] = bar(q);
+      if (!c0 || !r0) continue;
+      const an = Math.atan2(r0[1] - c0[1], r0[0] - c0[0]),
+        i0 = 26 * k,
+        w = (q ? 74 : 230) * k,
+        d = q > 0 ? 7 * k : -7 * k;
+      g.save();
+      g.translate(...c0);
+      g.rotate(an);
+      if (q < 0) g.setLineDash([8 * k, 5 * k]);
+      const sl = q < 0 ? Math.min(12, -q * 0.35) * k : 0;
+      line(-w, -sl, -i0, 0);
+      line(i0, 0, w, -sl);
+      g.setLineDash([]);
+      if (q) {
+        line(-w, -sl, -w, -sl + d);
+        line(w, -sl, w, -sl + d);
+        tx(String(Math.abs(q)), -w - 6 * k, -sl + d * 0.6, 'right');
+        tx(String(Math.abs(q)), w + 6 * k, -sl + d * 0.6);
+      }
+      g.restore();
+    }
+    /* where it goes: the small aircraft */
+    const V = dir(f.copy(S.vel).divideScalar(S.V || 1));
+    if (V) {
+      g.save();
+      g.translate(...V);
+      g.rotate(rot);
+      g.lineWidth = 1.9 * k;
+      g.beginPath();
+      g.arc(0, 0, 6.5 * k, 0, TAU);
+      g.stroke();
+      line(-20 * k, 0, -6.5 * k, 0);
+      line(6.5 * k, 0, 20 * k, 0);
+      line(0, -6.5 * k, 0, -13 * k);
+      g.restore();
+    }
+    g.lineWidth = 1.55 * k;
+    /* the nose: the cross of the gun */
+    loc(0, 0, () => {
+      line(-9 * k, 0, -3 * k, 0);
+      line(3 * k, 0, 9 * k, 0);
+      line(0, -9 * k, 0, -3 * k);
+      line(0, 3 * k, 0, 9 * k);
+    });
+    /* speed, height: tapes would hide the world, numbers in boxes do not */
+    const box = (x, y, t, small, al) =>
+      loc(x, y, () => {
+        const w = 62 * k,
+          h = 22 * k,
+          sx = al === 'r' ? -w : 0;
+        /* lines stop where a number stands */
+        g.clearRect(sx - 3 * k, -h / 2 - 3 * k, w + 6 * k, h + 6 * k);
+        g.strokeRect(sx, -h / 2, w, h);
+        F(17, 700);
+        if (small) {
+          const wS = 27 * k;
+          tx(t, sx + w - wS - 2 * k, 1, 'right');
+          F(13, 700);
+          tx(small, sx + w - 4 * k, 2 * k, 'right');
+        } else tx(t, sx + w - 6 * k, 1, 'right');
+        F(12);
+      });
+    const alt = Math.max(0, S.pos.y * FT),
+      ag = Math.max(0, (S.pos.y - City.ground(S.pos.x, S.pos.z)) * FT);
+    box(-90, 0, String(Math.round(S.V * KN)), '', 'r');
+    box(90, 0, String(Math.floor(alt / 1000)), String(Math.round((alt % 1000) / 10) * 10).padStart(3, '0').slice(-3), 'l');
+    F(12);
+    loc(-148, 0, () => {
+      tx(`M ${(S.V / 340).toFixed(2)}`, 0, 26 * k);
+      tx(`G ${s.g.toFixed(1)}`, 0, 42 * k);
+      tx(`a ${Math.round((s.al / DEG) * 10) / 10}`, 0, 58 * k);
+      tx(s.ab > 0.05 ? `AB ${1 + Math.round(s.ab * 4)}` : `MIL ${Math.round(S.thr * 100)}`, 0, 74 * k);
+    });
+    loc(92, 0, () => {
+      tx(`${S.vel.y >= 0 ? '+' : '-'}${Math.abs(Math.round((S.vel.y * FT * 60) / 100) * 100)}`, 2 * k, -24 * k);
+      if (ag < 5000) tx(`R ${Math.round(ag / 10) * 10}`, 2 * k, 26 * k);
+    });
+    /* heading, along the upper edge */
+    loc(0, -86, () => {
+      const hd = S.hdg();
+      F(12);
+      for (let q = Math.ceil((hd - 13) / 5) * 5; q <= hd + 13; q += 5) {
+        const x = (q - hd) * 7.4 * k,
+          m = ((q % 360) + 360) % 360;
+        line(x, 0, x, (q % 10 ? 4 : 8) * k);
+        if (q % 10 === 0 && Math.abs(x) > 20 * k) tx(String(m / 10).padStart(2, '0'), x, -9 * k, 'center');
+      }
+      g.strokeRect(-17 * k, -19 * k, 34 * k, 17 * k);
+      F(14, 700);
+      tx(String(Math.round(hd) % 360).padStart(3, '0'), 0, -10 * k, 'center');
+    });
+    /* weapons */
+    loc(-146, 122, () => {
+      F(12);
+      const T = Fj.tgt,
+        n = T && T.k < 3 && T.p.distanceTo(S.pos) < 1900;
+      tx(Fj.trg ? 'GUN' : n ? `SRM ${Fj.msl}` : `MRM ${Fj.msl}`, 0, 0);
+      tx('ARM', 0, 16 * k);
+    });
+    const T = Fj.tgt;
+    if (T) {
+      const D = T.p.distanceTo(S.pos),
+        v = scr(T.p, cm, b) ? XY(b) : null,
+        on = Fj.lock > 0.55;
+      if (v) {
+        const w = 15 * k;
+        g.lineWidth = (on ? 2.2 : 1.4) * k;
+        g.save();
+        g.translate(...v);
+        g.rotate(rot);
+        g.strokeRect(-w, -w, 2 * w, 2 * w);
+        g.restore();
+        /* off the glass: a line from the nose says where to look */
+        if (Math.hypot(v[0] - nx, v[1] - ny) > 150 * k) {
+          const q = Math.atan2(v[1] - ny, v[0] - nx);
+          line(nx + Math.cos(q) * 12 * k, ny + Math.sin(q) * 12 * k, nx + Math.cos(q) * 62 * k, ny + Math.sin(q) * 62 * k);
+        }
+      }
+      g.lineWidth = 1.5 * k;
+      /* how far it is and how far the missile reaches: a staircase at the right */
+      loc(136, 40, () => {
+        const R = 7400,
+          y = (d) => 82 * k * (1 - clamp(d / R, 0, 1));
+        line(0, 0, 0, 82 * k);
+        line(-5 * k, y(4800), 5 * k, y(4800));
+        line(-5 * k, y(700), 5 * k, y(700));
+        line(0, y(4800), 8 * k, y(4800), 8 * k, y(700), 0, y(700));
+        line(-10 * k, y(D) - 5 * k, -2 * k, y(D), -10 * k, y(D) + 5 * k);
+        F(12);
+        tx((D / 1852).toFixed(1), -13 * k, y(D), 'right');
+      });
+      if (on && Math.sin(performance.now() / 70) > -0.5) loc(0, 62, () => (F(15, 700), tx('SHOOT', 0, 0, 'center')));
+      if (T.k < 3 && D < 1900) {
+        /* the circle in which the seeker looks */
+        g.beginPath();
+        g.arc(nx, ny, 46 * k, 0, TAU);
+        g.setLineDash(on ? [] : [3 * k, 6 * k]);
+        g.stroke();
+        g.setLineDash([]);
+      }
+      /* the funnel of the gun: where rounds would be when they get there */
+      if (T.k < 3 && D < 1500) {
+        const q = dir(f.copy(T.p).addScaledVector(c.copy(T.v).sub(S.vel), D / 1010).sub(S.pos).normalize());
+        if (q) {
+          g.beginPath();
+          g.arc(q[0], q[1], 11 * k, 0, TAU);
+          g.stroke();
+          g.fillRect(q[0] - k, q[1] - k, 2 * k, 2 * k);
+          g.lineWidth = 2.4 * k;
+          g.beginPath();
+          g.arc(q[0], q[1], 15 * k, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(D / 1500, 0, 1));
+          g.stroke();
+          g.lineWidth = 1.5 * k;
+        }
+      }
+    }
+    /* the bomb: a line from where it goes to where it would fall */
+    if (S.F.y < 0.1 && S.pos.y < 3500 && (Fj.fa = (Fj.fa || 0) + 1) % 3 === 0) Fj.fp = fallAt()?.clone() || null;
+    if (Fj.fp && S.F.y < 0.06 && V && scr(Fj.fp, cm, b)) {
+      const q = XY(b);
+      line(V[0], V[1] + 7 * k, q[0], q[1] - 8 * k);
+      g.beginPath();
+      g.arc(q[0], q[1], 8 * k, 0, TAU);
+      g.stroke();
+      g.fillRect(q[0] - 1.2 * k, q[1] - 1.2 * k, 2.4 * k, 2.4 * k);
+    }
+    /* two seconds from the ground: a cross over everything, get out of here */
+    if (Fj.gnd && S.V > 80 && Fj.gnd.distanceTo(S.pos) / S.V < 2.1 && Math.sin(performance.now() / 60) > -0.2) {
+      g.lineWidth = 4 * k;
+      line(nx - 70 * k, ny - 70 * k, nx + 70 * k, ny + 70 * k);
+      line(nx + 70 * k, ny - 70 * k, nx - 70 * k, ny + 70 * k);
+    }
+    g.restore();
+    /* what comes for him from outside the glass: his helmet shows only that, small */
+    const Mi = Ic.inb;
+    if (Mi) {
+      a.copy(Mi.p).sub(S.pos).applyQuaternion(q0.copy(cm.quaternion).conjugate());
+      const an = Math.atan2(a.x, a.y);
+      g.save();
+      g.translate(W / 2 + Math.sin(an) * 250 * k, H / 2 - Math.cos(an) * 250 * k);
+      g.rotate(an);
+      g.fillStyle = 'rgba(255,92,74,.95)';
+      g.beginPath();
+      g.moveTo(0, -11 * k);
+      g.lineTo(8 * k, 7 * k);
+      g.lineTo(0, 3 * k);
+      g.lineTo(-8 * k, 7 * k);
+      g.fill();
+      g.restore();
+    }
+  };
   let ht = 0;
   Fj.draw = (cm, hide, zh) => {
     if (!Fj.on || !HC) return;
@@ -739,6 +1191,8 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     const g = hx;
     g.clearRect(0, 0, W, H);
     if (hide || Fj.dead) return;
+    /* shaken, the picture on the glass tears and comes back */
+    if (Fj.flt.hud > 0 && Math.sin(now * 0.021) + Math.sin(now * 0.0537) * 1.3 < 0.5 * Fj.flt.hud) return;
     const k = clamp(H / 900, 0.7, 1.35),
       s = Fj.s,
       GR = 'rgba(116,255,164,.86)',
@@ -751,6 +1205,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     g.shadowBlur = 3;
     g.font = `600 ${14 * k}px "B612 Mono",ui-monospace,Consolas,monospace`;
     g.textBaseline = 'middle';
+    if (Fj.view === 1) return void glass(g, cm, W, H, zh);
     const line = (...p) => {
       g.beginPath();
       for (let i = 0; i < p.length; i += 2) i ? g.lineTo(p[i], p[i + 1]) : g.moveTo(p[i], p[i + 1]);
@@ -821,10 +1276,15 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       }
       line(x - 5 * k, hy + 17 * k, x, hy + 11 * k, x + 5 * k, hy + 17 * k);
       g.fillStyle = GR;
-      if (Fj.hp < 3) {
+      const F = Fj.flt,
+        W1 = [];
+      if (F.eng > 0) W1.push(zh ? `发动机熄火 重启 ${F.eng.toFixed(1)}` : `FLAMEOUT RELIGHT ${F.eng.toFixed(1)}`);
+      if (F.ctl > 0) W1.push(zh ? `飞控故障 ${F.ctl.toFixed(1)}` : `FLCS FAULT ${F.ctl.toFixed(1)}`);
+      if (Fj.hp < 1.2) W1.push(zh ? '起火' : 'FIRE');
+      if (W1.length) {
         g.fillStyle = RD;
         g.textAlign = 'center';
-        g.fillText(zh ? (Fj.hp < 2 ? '重伤' : '受损') : Fj.hp < 2 ? 'CRITICAL' : 'DAMAGED', x, y + 200 * k);
+        W1.forEach((q, i) => g.fillText(q, x, y + (200 + i * 19) * k));
       }
     }
     /* bombs: where they would fall */
@@ -889,11 +1349,13 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
         g.restore();
       }
     }
+    /* how long he has: a bar that runs out under the nose, no words */
     if (M) {
+      const D = M.p.distanceTo(S.pos),
+        cl = Math.max(60, a.copy(M.v).sub(S.vel).dot(b.copy(S.pos).sub(M.p)) / (D || 1)),
+        w = 92 * k * clamp(D / cl / 7, 0.02, 1);
       g.fillStyle = RD;
-      g.textAlign = 'center';
-      g.font = `700 ${19 * k}px "Noto Sans SC",system-ui,sans-serif`;
-      if (Math.sin(now / 55) > -0.35) g.fillText(zh ? `导弹 ${(M.p.distanceTo(S.pos) / 1000).toFixed(1)} 公里   按 F` : `MISSILE ${(M.p.distanceTo(S.pos) / 1000).toFixed(1)} km   F`, W / 2, H * 0.72);
+      g.fillRect(W / 2 - w, H * 0.5 + 150 * k, w * 2, 3 * k);
     }
     g.shadowBlur = 0;
   };

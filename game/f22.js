@@ -194,8 +194,8 @@ const Rp = {};
       Yf = (h) => (RO.fin[0] + 4 + ((3.05 - h) / 3.3) * (RO.fin[1] - 8)) * K2,
       Xf = (s) => (s - 11) * KS;
     /* two greys. The dark one lies in broad fields with soft borders */
-    const LG = '#969da2',
-      DK = '#667077';
+    const LG = '#a9afb1',
+      DK = '#727b80';
     g.fillStyle = LG;
     g.fillRect(0, 0, TW, TH);
     const blob = (P, f, soft = 0.35) => {
@@ -268,8 +268,8 @@ const Rp = {};
       g.lineJoin = b.lineJoin = 'miter';
       if (tape) {
         /* the filler over a joint is a little lighter than the paint */
-        g.strokeStyle = `rgba(172,178,182,${tape})`;
-        g.lineWidth = Math.max(2, (w / 1000) * KS * 7);
+        g.strokeStyle = `rgba(196,200,201,${Math.min(0.85, tape * 1.7)})`;
+        g.lineWidth = Math.max(2.4, (w / 1000) * KS * 11);
         go(g);
       }
       g.strokeStyle = `rgba(28,31,34,${a})`;
@@ -320,12 +320,12 @@ const Rp = {};
         const W = [[X(WG.le(1.9)), f(1.9)], [X(WG.le(6.78)), f(6.78)]],
           T = [[X(WG.te(2.1)), f(2.1)], [X(WG.te(6.78)), f(6.78)]],
           Q = [[X(ST.le(2)), f(2)], [X(ST.le(4.42)), f(4.42)], [X(ST.te(4.42)), f(4.42)], [X(ST.te(2.5)), f(2.5)], [X(ST.te(2)), f(2)]];
-        band(W, 0.3 * KS, 'rgba(86,93,98,.75)');
-        band(T, 0.2 * KS, 'rgba(86,93,98,.7)');
-        band(Q, 0.22 * KS, 'rgba(86,93,98,.75)');
+        band(W, 0.3 * KS, 'rgba(70,76,80,.88)');
+        band(T, 0.2 * KS, 'rgba(70,76,80,.85)');
+        band(Q, 0.22 * KS, 'rgba(70,76,80,.88)');
         const E = [];
         for (let s = 0; s <= 6.4; s += 0.2) E.push([X(s), f(fx(s))]);
-        band(E, 0.12 * KS, 'rgba(86,93,98,.7)');
+        band(E, 0.12 * KS, 'rgba(70,76,80,.85)');
         ln([[X(WG.le(1.9) + 0.2), f(1.9)], [X(WG.le(6.78) + 0.17), f(6.78)]], 5, 0.4);
         ln([[X(ST.le(2) + 0.17), f(2)], [X(ST.le(4.42) + 0.14), f(4.42)]], 5, 0.4);
         /* wing: spars and ribs only just show; panels of the fuel cells */
@@ -439,9 +439,9 @@ const Rp = {};
         L.push([Xf(FN.le(h)), Yf(h)]);
         T.push([Xf(FN.te(h)), Yf(h)]);
       }
-      band(L, 0.26 * KS, 'rgba(86,93,98,.75)');
-      band(T, 0.2 * KS, 'rgba(86,93,98,.7)');
-      band([[Xf(FN.le(3.05)), Yf(3.03)], [Xf(FN.te(3.05)), Yf(3.03)]], 0.1 * KS, 'rgba(86,93,98,.75)');
+      band(L, 0.26 * KS, 'rgba(70,76,80,.88)');
+      band(T, 0.2 * KS, 'rgba(70,76,80,.85)');
+      band([[Xf(FN.le(3.05)), Yf(3.03)], [Xf(FN.te(3.05)), Yf(3.03)]], 0.1 * KS, 'rgba(70,76,80,.88)');
       for (const h of [0.75, 1.5, 2.25]) {
         const P = [[Xf(mix(FN.le(h), FN.te(h), 0.1)), Yf(h)], [Xf(mix(FN.le(h), FN.te(h), 0.64)), Yf(h + 0.06)]];
         ln(P, 5, 0.35);
@@ -554,7 +554,7 @@ bool rpIn(float d,vec3 p){float s=p.z+${S0.toFixed(1)},x=abs(p.x),q,a,b,z;
   };
   Object.assign(Hd.C, {
     /* the paint multiplies the picture: grey one half */
-    rp: [1, 1, 1, 0.5, 0.42],
+    rp: [1, 1, 1, 0.47, 0.2],
     rpIn: [0.62, 0.64, 0.62, 0.5, 0.05],
     rpBay: [0.72, 0.73, 0.71, 0.45, 0],
     rpDuct: [0.3, 0.31, 0.32, 0.5, 0.05],

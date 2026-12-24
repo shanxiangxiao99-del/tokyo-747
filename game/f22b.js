@@ -55,6 +55,7 @@
   B.nleg = bone('nleg', [0, -0.45, 5.75], [1, 0, 0]);
   B.nwhl = bone('nwhl', [0, -1.72, 5.35], [1, 0, 0]);
   B.gun = bone('gun', [1.72, 0.2, 9.0], [0, 0, 1]);
+  B.cab = bone('cab', null);
   Rp.B = B;
   /* where the missiles hang: x, y, s of the middle, kind */
   Rp.MS = [
@@ -558,6 +559,7 @@
 
   /* ---------- the office: seat, man, screens. All of it hangs under the glass ---------- */
   const cockpit = (h) => {
+    h.b = B.cab;
     const p = (x, y, s) => [x, y, s - S0];
     /* tub */
     h.mat('rpEdge', 0.35);
@@ -572,11 +574,13 @@
       h.mat('rp');
       patch(h, (s, t) => { const a = arch(s, mix(0.86, 1, t)); return [a[0] + 0.004, a[1] + 0.006, s]; }, uni(lin(2.97, 3.4, 6), lin(3.4, 6.55, 14)), [0, 0.5, 1], { s: 1, uv: F.uvTop });
       h.mat('rubber');
+      h.b = B.cab;
       patch(h, (s, t) => { const a = arch(s, mix(0.83, 1, t)); return [a[0] * 0.965, a[1], s]; }, uni(lin(3.05, 3.4, 4), lin(3.4, 6.5, 12)), [0, 1], { s: -1, k: 0 });
+      h.b = B.can;
       /* the hoop at the back */
       h.mat('rp');
       patch(h, (s, t) => { const a = arch(s, t); return [a[0] + 0.003, a[1] + 0.005, s]; }, [6.42, 6.55], lin(0, 1, 10), { s: 1, uv: F.uvTop });
-      h.b = 0;
+      h.b = B.cab;
       h.mat('rpEdge', 0.35);
     }
     h.sx = 1;
@@ -613,7 +617,7 @@
     h.mat([0.3, 0.32, 0.32, 0.35, 0]).rev(p(0, 0.99, 5.11), p(0, 1.235, 5.12), [[0, 0.105], [0.06, 0.128], [0.13, 0.13], [0.19, 0.1], [0.23, 0.045], [0.24, 0]], 18, { smooth: true });
     h.mat([0.01, 0.01, 0.012, 0.05, 0.4]).rev(p(0, 1.01, 5.05), p(0, 1.13, 5.045), [[0, 0.085], [0.02, 0.1], [0.08, 0.102], [0.12, 0.08]], 16, { smooth: true });
     h.mat('black').tube([p(0, 0.99, 4.98), p(0.0, 0.94, 4.965), p(0.03, 0.8, 5.0), p(0.12, 0.62, 5.06)], 0.026, 8);
-    h.b = 0;
+    h.b = B.cab;
     /* panel: four big screens and two small ones, glare shield, the glass one looks through */
     const tl = 0.32,
       up = [0, Math.cos(tl), Math.sin(tl) * -1],
@@ -643,8 +647,9 @@
     for (const x of [-0.42, 0.42]) for (let i = 0; i < 6; i++) h.mat(i % 3 ? 'dark' : 'white', 0.5).block(p(x, 0.435, 4.35 + i * 0.17), [0.05, 0, 0], [0, 0.007, 0], [0, 0, 0.045]);
     h.b = B.stick;
     h.mat('black').cyl(p(0.36, 0.42, 4.62), p(0.35, 0.56, 4.6), 0.02, 8);
-    h.b = 0;
+    h.b = B.cab;
     h.mat('black').block(p(-0.37, 0.47, 4.58), [0.045, 0, 0], [0, 0.03, 0], [0, 0, 0.05]);
+    h.b = 0;
   };
   /* ---------- words on the skin: small sheets that follow it ---------- */
   const words = (h) => {
@@ -793,6 +798,7 @@
     off = V3();
   /* turn part n about its hinge, moved along by d */
   const turn = (ac, n, a, dx = 0, dy = 0, dz = 0) => {
+    if (ac.lost?.[n]) return;
     const i = B[n],
       H0 = HI[i],
       L = n.endsWith('L') && n !== 'gun';
@@ -818,6 +824,11 @@
   /* seen from his own seat a man has no head */
   Rp.headless = (ac) => {
     hide(ac, 'head');
+    if (Rp.pit?.g.visible) {
+      /* and he sits in the office that was built for his eyes: the small one of the outside view is taken away */
+      hide(ac, 'cab');
+      hide(ac, 'stick');
+    } else ac.rig.set(B.cab, M.identity());
     ac.rig.update();
     ac.dirty = true;
   };
@@ -926,16 +937,68 @@
     { b: ['fin', 'rud'], c: [2.3, 1.8, 3.3], p: 0.8 },
     { b: ['stb'], c: [3, 0, 6], p: 0.75 },
   ];
+  /* one part comes off, the rest flies on: n e.g. 'ail', sd 'R' or 'L'. A wing takes with it what hangs on it */
+  const HANG = { wng: PC[0].b, fin: PC[1].b },
+    KG = { wng: 0.35, fin: 0.5, stb: 0.5, can: 1.2, lef: 1.1, flp: 0.9, ail: 1.3, rud: 1.1 };
+  Rp.shed = (ac, v, n, sd, push) => {
+    if (ac.pcs || ac.lost?.[n + sd]) return null;
+    const rn = () => Math.random() - 0.5,
+      k = sd === 'L' ? -1 : 1,
+      c = V3(),
+      w = PC.find((q) => q.b[0] === n),
+      nm = (HANG[n] || [n]).map((q) => q + sd).filter((q) => !ac.lost?.[q]);
+    if (w) c.set(w.c[0] * k, w.c[1], w.c[2]);
+    else if (HI[B[n + sd]]) (c.copy(HI[B[n + sd]].p), (c.x = Math.abs(c.x) * k), n === 'can' && c.set(0, 1, -5.8));
+    ac.lost ??= {};
+    for (const q of nm) ac.lost[q] = 1;
+    ac.g.updateMatrixWorld();
+    const p = { i: nm.map((q) => B[q]), c, v: V3(k * (3 + Math.random() * 9), 3 + rn() * 10, 8 + rn() * 14).applyQuaternion(ac.g.quaternion).add(v), w: V3(rn() * 16, rn() * 10, rn() * 20), q: ac.g.quaternion.clone(), d: KG[n] || 0.9, t: 0 };
+    if (push) p.v.add(push);
+    p.p = c.clone().applyMatrix4(ac.g.matrixWorld);
+    p.m0 = p.i.map((i) => new THREE.Matrix4().fromArray(ac.rig.a, i * 16));
+    (ac.fly ??= []).push(p);
+    for (const o of [ac.near, ac.far, ac.glass]) o.frustumCulled = false;
+    return p;
+  };
+  const go = (ac, p, dt) => {
+    const V = p.v.length(),
+      lw = p.w.length();
+    p.v.multiplyScalar(Math.max(0, 1 - p.d * 0.006 * V * dt));
+    p.v.y -= 9.81 * dt;
+    p.p.addScaledVector(p.v, dt);
+    if (lw > 0.01) p.q.premultiply(tq.setFromAxisAngle(ta.copy(p.w).divideScalar(lw), lw * dt));
+    p.i.forEach((i, j) => {
+      M.compose(p.p, p.q, sca).premultiply(MT).multiply(M3.makeTranslation(-p.c.x, -p.c.y, -p.c.z)).multiply(p.m0[j]);
+      ac.rig.set(i, M);
+    });
+  };
+  /* where the lost parts are by now, seen from the aircraft at p, q */
+  Rp.drift = (ac, p, q, dt) => {
+    const L = ac.fly;
+    if (!L?.length) return;
+    MT.compose(p, q, sca).invert();
+    for (let k = L.length; k--; ) {
+      const f = L[k];
+      f.t += dt;
+      if (f.t > 9 || f.p.y < 0) {
+        const Z = new THREE.Matrix4().makeScale(0, 0, 0);
+        for (const i of f.i) ac.rig.set(i, Z);
+        L.splice(k, 1);
+      } else go(ac, f, dt);
+    }
+    ac.rig.update();
+    if (!L.length && !ac.pcs) for (const o of [ac.near, ac.far, ac.glass]) o.frustumCulled = true;
+  };
   Rp.breakup = (ac, v) => {
     const L = [],
       rn = () => Math.random() - 0.5;
     for (const sd of ['R', 'L'])
       for (const q of PC) {
-        if (Math.random() > q.p) continue;
+        if (Math.random() > q.p || ac.lost?.[q.b[0] + sd]) continue;
         const k = sd === 'R' ? 1 : -1;
-        L.push({ i: q.b.map((n) => B[n + sd]), c: V3(q.c[0] * k, q.c[1], q.c[2]), v: V3(k * (4 + Math.random() * 16), rn() * 22, rn() * 20 + 6), w: V3(rn() * 9, rn() * 6, rn() * 14), q: new THREE.Quaternion(), d: 0.4 + Math.random() * 0.5, m0: null });
+        L.push({ i: q.b.filter((n) => !ac.lost?.[n + sd]).map((n) => B[n + sd]), c: V3(q.c[0] * k, q.c[1], q.c[2]), v: V3(k * (4 + Math.random() * 16), rn() * 22, rn() * 20 + 6), w: V3(rn() * 9, rn() * 6, rn() * 14), q: new THREE.Quaternion(), d: 0.4 + Math.random() * 0.5, m0: null });
       }
-    L.push({ i: [B.can], c: V3(0, 1, -5.8), v: V3(rn() * 6, 14, 12), w: V3(rn() * 12, rn() * 4, rn() * 8), q: new THREE.Quaternion(), d: 1.2 });
+    if (!ac.lost?.can) L.push({ i: [B.can], c: V3(0, 1, -5.8), v: V3(rn() * 6, 14, 12), w: V3(rn() * 12, rn() * 4, rn() * 8), q: new THREE.Quaternion(), d: 1.2 });
     /* each piece is kept in the world, not on the body that spins away under it */
     ac.pcs = L;
     ac.g.updateMatrixWorld();
@@ -954,22 +1017,14 @@
     const ac = s.ac;
     if (!ac.pcs) return;
     MT.compose(s.p, s.q, sca).invert();
-    for (const p of ac.pcs) {
-      const V = p.v.length(),
-        lw = p.w.length();
-      p.v.multiplyScalar(Math.max(0, 1 - p.d * 0.006 * V * dt));
-      p.v.y -= 9.81 * dt;
-      p.p.addScaledVector(p.v, dt);
-      if (lw > 0.01) p.q.premultiply(tq.setFromAxisAngle(ta.copy(p.w).divideScalar(lw), lw * dt));
-      p.i.forEach((i, j) => {
-        M.compose(p.p, p.q, sca).premultiply(MT).multiply(M3.makeTranslation(-p.c.x, -p.c.y, -p.c.z)).multiply(p.m0[j]);
-        ac.rig.set(i, M);
-      });
-    }
+    for (const p of ac.pcs) go(ac, p, dt);
     ac.rig.update();
+    Rp.drift(ac, s.p, s.q, dt);
   };
   Rp.whole = (ac) => {
     ac.pcs = null;
+    ac.lost = null;
+    ac.fly = [];
     ac.a = {};
     for (const n of ['wngR', 'wngL', 'finR', 'finL']) ac.rig.set(B[n], M.identity());
     for (const o of [ac.near, ac.far, ac.glass]) o.frustumCulled = true;

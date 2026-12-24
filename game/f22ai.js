@@ -172,6 +172,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     A.far.visible = !A.near.visible && l < 9000;
     A.glass.visible = l < 1500;
     Rp.pose(A, s.st, dt);
+    Rp.drift(A, s.p, s.q, dt);
     if (l < 7000 && s.ab > 0.02) {
       u.set(0, 1, 0).applyQuaternion(s.q);
       for (const k of [1, -1]) {
@@ -241,9 +242,11 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     if (S.alive && !S.gnd) {
       if (z > 6 && z < 700) {
         const w = 13 + z * 0.045,
-          k = ss(w * 1.9, w * 0.3, lat) * ss(700, 60, z) * (0.35 + 0.65 * s.ab + 0.1 * s.g);
+          k = ss(w * 2.1, w * 0.3, lat) * ss(700, 60, z) * (0.45 + 0.8 * s.ab + 0.12 * s.g);
         if (k > 0.02) {
-          const m = Fj.on ? 2.2 : 1;
+          const m = Fj.on ? 2.2 : 1.7;
+          /* the wings are thrown up and down in it, everything that is loose rattles */
+          S.vel.y += rn() * 9 * k * dt;
           S.w.z += (rn() * 2.2 + Math.sign(wl.x || 1) * 0.35) * k * dt * m;
           S.w.x += rn() * 1.3 * k * dt * m;
           S.w.y += rn() * 0.7 * k * dt * m;
@@ -256,15 +259,34 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       const rel = c.copy(s.v).sub(S.vel).length();
       if (rel > 55 && l < 170 && s.wz !== undefined && Math.sign(z) !== Math.sign(s.wz) && (s.ws || 0) < G.t - 2) {
         s.ws = G.t;
-        const k = clamp(rel / 190, 0.25, 1.2) * ss(170, 35, lat);
+        const k = clamp(rel / 170, 0.35, 1.6) * ss(170, 30, lat);
+        /* forty tonnes of thrust right over the roof: a blow of pressure, the nose is pushed away, then its wake hits her like a pothole half a second later */
+        if (!Fj.on) {
+          Snd.play('boom', Math.min(1, 0.7 * k), 0.55);
+          Snd.play('tear', Math.min(0.8, 0.45 * k), 0.5);
+          s.wk = { t: 0.35 + 25 / rel, k, y: Math.sign(wl.y || 1) };
+          S.w.x += (wl.y < 0 ? 0.05 : -0.05) * k;
+          S.vel.y += (wl.y < 0 ? -1.6 : 1.2) * k;
+          if (k > 0.55 && (Ic.bzT || 0) < G.t && Ic.ph !== 'strike') (Ic.bzT = G.t + 26), say(any(['zP1', 'zP2'], ['zP3'], ['zP4', 'zP4r'], ['zP5']), { pri: 6, wait: 5, delay: 0.9 });
+        }
         r.set(1, 0, 0).applyQuaternion(G.cam.quaternion);
         Snd.whoosh?.(0.9 * k, clamp(c.copy(s.p).sub(G.cam.position).normalize().dot(r), -0.8, 0.8));
-        S.shake = Math.max(S.shake || 0, 1.1 * k);
-        Bl.shake = Math.max(Bl.shake || 0, 1.3 * k);
-        S.w.z += rn() * 0.16 * k;
+        S.shake = Math.max(S.shake || 0, 1.5 * k);
+        Bl.shake = Math.max(Bl.shake || 0, 2 * k);
+        S.w.z += rn() * 0.26 * k;
         S.w.x += 0.05 * k;
       }
       s.wz = z;
+      if (s.wk && (s.wk.t -= dt) < 0) {
+        const k = s.wk.k;
+        S.w.z += (Math.random() < 0.5 ? -1 : 1) * 0.13 * k;
+        S.w.x -= 0.045 * k * s.wk.y;
+        S.vel.y -= 2.2 * k * s.wk.y;
+        S.shake = Math.max(S.shake || 0, 1.2 * k);
+        Bl.shake = Math.max(Bl.shake || 0, 1.5 * k);
+        Snd.play('thud', Math.min(1, 0.9 * k), 0.6);
+        s.wk = null;
+      }
     }
     /* the wall of sound trails behind it as a cone: heard when its rim sweeps over the ear */
     const M = s.V / 340;
@@ -279,10 +301,10 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
           Ic.sb = 1;
           say(any(['iO30'], ['iO32', 'iO34'], ['iO33']), { pri: 5, delay: 1.4, wait: 6 });
         }
-        const k = clamp(260 / (d + 60), 0.15, 1.5);
+        const k = clamp(420 / (d + 60), 0.2, 2.2);
         S.shake = Math.max(S.shake || 0, k);
         Bl.shake = Math.max(Bl.shake || 0, 1.5 * k);
-        if (S.alive && !S.gnd) (S.w.x += rn() * 0.12 * k), (S.w.z += rn() * 0.1 * k);
+        if (S.alive && !S.gnd) (S.w.x += rn() * 0.16 * k), (S.w.z += rn() * 0.18 * k), (S.vel.y -= 1.4 * k), Snd.play('boom', Math.min(1, 0.6 * k), 0.42), Snd.play('glass', Math.min(0.5, 0.25 * k), 0.8);
         Bl.sw = { p: s.p.clone(), t: 0, s: 40 };
       }
       s.rim = inside;
@@ -570,8 +592,10 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
   const me = { p: V3(), v: V3(), own: 'me' };
   Ic.me = me;
   me.hit = (p, v, w) => {
-    if (Fj.on) return void (w === 'target' && Fj.hit());
+    if (Fj.on) return; /* the blast itself tells him: Fj.near */
     if (w !== 'target' || !S.alive || Ic.rep) return;
+    /* one warhead does not take a jumbo out of the sky. It takes what it was aimed at: an engine first, then another, then the tail; only the last one is meant to end it */
+    if (Ic.goal !== 'end' && maim(Ic.goal || 'eng', p, v, 1)) return;
     const n = v.clone().normalize();
     const nn = n.clone().negate(),
       E = Math.max(120, S.V * 0.8);
@@ -580,6 +604,68 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     S.wreckNow(p.clone(), nn, E, 'air');
     Ic.end = 'hit';
     phase('out');
+  };
+  /* what is aimed at, in the axes of the 747: an engine that still runs, or the tail */
+  const mark = (g) => {
+    if (g === 'tail') return TL;
+    if (g === 'end') return null;
+    const L = Jet.eng.filter((e) => e.on && e.p.userData.on);
+    if (!L.length) return null;
+    if (!L.includes(Ic.te)) Ic.te = L[(Math.random() * L.length) | 0];
+    return Ic.te;
+  };
+  const TL = { x: 0, y: 7.5, z: 27 };
+  const key = (e) => Object.keys(Jet.parts).find((k) => Jet.parts[k] === e.p);
+  /* it is wounded there: the thing goes, plates and pipes stream out behind, it burns, and she lurches. She still flies */
+  const maim = (g, p, v, msl) => {
+    const t = mark(g);
+    if (!t) return 0;
+    const P = V3(t.x, t.y, t.z).applyQuaternion(S.q).add(S.pos),
+      q = S.vel.clone().multiplyScalar(0.8),
+      sd = Math.sign(t.x) || (Math.random() < 0.5 ? 1 : -1),
+      nn = v.clone().normalize().negate(),
+      k = msl ? 1 : 0.6;
+    Po.bang(P.clone(), S.vel, 2.6 * k + 0.4, 1);
+    if (!msl) Rx.blast(P.clone(), S.vel, 6);
+    for (let i = 0; i < 70 * k; i++) Fx.emit({ p: V3(P.x + rn() * 3, P.y + rn() * 3, P.z + rn() * 3), v: V3(S.vel.x + rn() * 70, S.vel.y + rn() * 70, S.vel.z + rn() * 70), s: 0.04 + Math.random() * 0.03, type: 2, life: 0.4 + Math.random() * 1.1, a: 1.8, c: [1, 0.7, 0.34], drag: 0.8, streak: 0.022 });
+    Sh.skin?.(P, q, Math.round(34 * k), 18, 0.8, { r: 2.4, fire: 0.2 });
+    for (const [n, c1] of [['rib', 14], ['beam', 5], ['cable', 9], ['insul', 8]]) Sh.bits?.(n, P, q, Math.round(c1 * k), 15, { r: 2.2, fire: 0.15 });
+    Gt.burst?.('skin', P, q, 900 * k, 28, { r: 2.6 });
+    S.shake = 1.3;
+    Bl.shake = Math.max(Bl.shake || 0, 1.2 * k + 0.4);
+    Snd.at('boom', P, G.cam.position, 1.2, 1);
+    Snd.at('tear', P, G.cam.position, 1.1, 0.8);
+    if (g === 'eng') {
+      const kk = key(t),
+        W = t.x < 0 ? 'wL' : 'wR';
+      /* a warhead tears it off its pylon, twenty millimetres set it on fire */
+      if (msl && Math.random() < 0.6) {
+        Ic.note({ k: 'lose', p: P.clone(), n: nn.clone(), w: kk });
+        S.lose(kk, P, nn, S.vel.clone());
+      } else {
+        t.on = false;
+        t.fire = 1;
+      }
+      for (let i = 0; i < 3; i++) Dm.gash?.(W, V3(t.x + rn() * 2.4, t.y + 2.2, t.z + 5 + rn() * 4), 0.25 + Math.random() * 0.4 * k);
+      S.w.z += sd * 0.11 * k;
+      S.w.y -= sd * 0.05 * k;
+      Ic.engs = (Ic.engs || 0) + 1;
+      Ic.te = null;
+    } else {
+      /* the tail: one of the small wings goes, the fin is full of holes, the rudder hangs loose. The nose wants up and down, but trim and engines still hold her */
+      const kk = Jet.parts.stL.userData.on && (sd < 0 || !Jet.parts.stR.userData.on) ? 'stL' : 'stR';
+      if (Jet.parts[kk].userData.on) {
+        Ic.note({ k: 'lose', p: P.clone(), n: nn.clone(), w: kk });
+        S.lose(kk, P, nn, S.vel.clone());
+      }
+      for (let i = 0; i < 7; i++) Dm.gash?.('fin', V3(0, 4 + Math.random() * 7, 24 + Math.random() * 6), 0.2 + Math.random() * 0.45);
+      Dm.gash?.('hull', V3(sd * 1.6, 1.2 + rn(), 26 + rn() * 3), 0.22);
+      Ic.tail = 1;
+      S.w.z += rn() * 0.2;
+    }
+    Ic.hurtT = G.t;
+    Ic.got = 1;
+    return 1;
   };
   const loc = V3(),
     lo0 = V3();
@@ -590,9 +676,9 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     spark(c);
     Fj.gh = (Fj.gh || 0) + 1;
     S.shake = 0.6;
-    if (Fj.gh > 14) {
+    if (Fj.gh > 5) {
       Fj.gh = 0;
-      Fj.hit();
+      Fj.hurt(0.28, c.clone(), 0);
     }
     return true;
   };
@@ -612,15 +698,22 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       a.copy(from).lerp(to, t);
       spark(a, s);
       e.hits = (e.hits || 0) + 1;
-      if (e.hits > 7 && e.on) {
-        e.on = false;
-        e.fire = 1;
-        Po.bang(a.clone(), S.vel, 1.3, 1);
-        S.w.y += Math.sign(e.x) * 0.05;
-        S.shake = 1;
-        Ic.engs = (Ic.engs || 0) + 1;
-      }
+      if (e.hits > 7 && e.on && !(Ic.ph === 'strike' && Ic.got)) (Ic.te = e), maim('eng', a, s.v, 0);
       return true;
+    }
+    if (Ic.goal === 'tail') {
+      const t = (27 - lo0.z) / dz;
+      if (t >= 0 && t <= 1 && Math.abs(mix(lo0.x, loc.x, t)) < 1.7) {
+        const y = mix(lo0.y, loc.y, t);
+        if (y > 1 && y < 13) {
+          a.copy(from).lerp(to, t);
+          spark(a, s);
+          Ic.tg = (Ic.tg || 0) + 1;
+          if (Ic.tg % 3 === 0) Dm.gash?.('fin', V3(0, y, 24 + Math.random() * 6), 0.14 + Math.random() * 0.2);
+          if (Ic.tg > 13 && !Ic.got) (Ic.tg = 0), maim('tail', a, s.v, 0);
+          return true;
+        }
+      }
     }
     for (let k = 0; k <= 10; k++) {
       c.copy(lo0).lerp(loc, k / 10);
@@ -638,18 +731,48 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     void s;
   };
 
+  /* what both sides say once it has struck home: it depends on what is left of her */
+  const after = () => {
+    const off = Jet.eng.filter((e) => !e.on || !e.p.userData.on).length;
+    if (Ic.goal === 'tail') {
+      say(any(['zA5', 'zA5r'], ['zA6'], ['zA7', 'zB2']), { pri: 6, wait: 8 });
+      say(any(['zC5', 'zC6'], ['zC7', 'zC8'], ['zC9']), { pri: 6, wait: 16, delay: 3.5 });
+    } else if (off < 2) say(any(['zA1', 'zC1'], ['zA2', 'zC2'], ['zA3', 'zC1r']), { pri: 6, wait: 9 });
+    else say(any(['zA4', 'zC3'], ['zA3', 'zC4'], ['zB1', 'zC3']), { pri: 6, wait: 9 });
+  };
   /* ================= a collision, or one of them is shot down ================= */
   const crash = (s, p, v) => {
     if (s.dead) return;
     if (Fj.on) {
       const last = Ic.L.filter((x) => x && !x.dead).length < 2;
-      say(last ? ['jK1', 'jK2'] : any('jK1', 'jK4'), { pri: 7, wait: 6 });
+      say(last ? any('jK2', ['fC1'], ['fC2'], ['fC6']) : any('jK4', 'fC3', 'fH6'), { pri: 7, wait: 8, delay: 5 });
     }
     s.dead = 0.001;
     s.w = V3(rn() * 3, rn() * 1.5, rn() * 6);
     s.ac.g.position.copy(s.p);
     s.ac.g.quaternion.copy(s.q);
-    Rp.breakup(s.ac, s.v);
+    s.lim = 0;
+    if (Fj.on && !Ic.pb) {
+      /* the warhead tears it open, it does not make it vanish: it burns, throws parts, rolls away over the wounded side, and goes to pieces a little later */
+      q0.copy(s.q).conjugate();
+      a.copy(p || s.p).sub(s.p).applyQuaternion(q0);
+      const sd = (s.sd = a.x < 0 ? 'L' : 'R'),
+        k = sd === 'R' ? 1 : -1;
+      s.lim = 1.5 + Math.random() * 3.6;
+      s.wd = V3(k * rnd(0.7, 2.4), 0.1, rnd(1.5, 6));
+      s.w.set(-0.12 - Math.random() * 0.25, rn() * 0.3, -k * rnd(0.7, 2.6));
+      s.nx = 0.15;
+      Fj.say('ihit', s.n ? ['fH2', 'fH4', 'fH5'] : ['fH1', 'fH3', 'fH5', ['fH1', 'fH3']], 2, 1, { pri: 8, wait: 2, delay: 0.3 });
+      const o = ['ail', 'flp', 'stb', 'rud', 'lef'].sort(() => rn());
+      for (let i = 0; i < 2 + Math.random() * 2; i++) Rp.shed(s.ac, s.v, o[i], sd);
+      if (Math.random() < 0.3) Rp.shed(s.ac, s.v, 'fin', sd);
+      if (Math.random() < 0.6) (Rp.shed(s.ac, s.v, 'can', ''), Rp.headless(s.ac));
+      b.copy(s.wd).applyQuaternion(s.q).add(s.p);
+      Sh.skin?.(b, s.v, 26, 17, 0.55, { r: 1.6, c: undefined, fire: 0.25 });
+      Sh.bits?.('rib', b, s.v, 9, 15, { r: 1.2, fire: 0.2 });
+      Sh.bits?.('cable', b, s.v, 6, 13, { r: 1.2 });
+      Po.bang(b.clone(), s.v, 2.4, 1);
+    } else Rp.breakup(s.ac, s.v);
     if (!Ic.pb) {
       Ic.note({ k: 'crash', n: s.n, p: s.p.clone(), q: s.q.clone(), v: s.v.clone(), w: s.w.clone() });
       Rx.blast(p || s.p, s.v, 11);
@@ -660,6 +783,28 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
   Ic.crash = crash;
   const fall = (s, dt) => {
     s.dead += dt;
+    if (s.lim) {
+      /* half of the wing still carries */
+      s.v.y += 9.81 * dt * 0.62;
+      s.w.z *= 1 + 0.16 * dt;
+      b.copy(s.wd).applyQuaternion(s.q).add(s.p);
+      Fx.fire(b.x, b.y, b.z, 1.1, 5.5, 1, s.seed + 0.3, s.v.x * 0.9, s.v.y * 0.9, s.v.z * 0.9);
+      for (let i = 0; i < 3; i++) if (Math.random() < dt * 46) Fx.emit({ p: b, v: V3(s.v.x * 0.72 + rn() * 34, s.v.y * 0.72 + rn() * 34, s.v.z * 0.72 + rn() * 34), s: 0.03 + Math.random() * 0.03, type: 2, life: 0.4 + Math.random() * 0.8, a: 1.7, c: [1, 0.68, 0.32], drag: 0.8, streak: 0.022 });
+      if ((s.nx -= dt) < 0) {
+        s.nx = 0.12 + Math.random() * 0.5;
+        Sh.skin?.(b, s.v, 1 + ((Math.random() * 4) | 0), 8, 0.4, { r: 0.9, fire: 0.3 });
+        if (Math.random() < 0.3) Rp.shed(s.ac, s.v, ['ail', 'flp', 'stb', 'rud', 'lef'][(Math.random() * 5) | 0], Math.random() < 0.75 ? s.sd : s.sd === 'R' ? 'L' : 'R');
+        if (Math.random() < 0.16) Po.bang(b.clone(), s.v, 1.2, 1);
+      }
+      if (s.dead > s.lim) {
+        s.lim = 0;
+        s.w.set(rn() * 3, rn() * 2, rn() * 8);
+        Rp.breakup(s.ac, s.v);
+        Rx.blast(b.clone(), s.v, 11);
+        Sh.skin?.(b, s.v, 34, 24, 0.7, { r: 2.5, fire: 0.2 });
+        Snd.at('boom', b, G.cam.position, 1.1, 0.9);
+      }
+    }
     s.v.y -= 9.81 * dt;
     s.v.multiplyScalar(1 - 0.09 * dt);
     s.p.addScaledVector(s.v, dt);
@@ -671,7 +816,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     Rx.lay(s.tr, a, 1, s.v);
     const e = s.v.length();
     Fx.fire(a.x, a.y, a.z, 1.5, 5, 0.9, s.seed, s.v.x, s.v.y, s.v.z);
-    Rp.tumble?.(s, dt);
+    s.ac.pcs ? Rp.tumble(s, dt) : Rp.drift(s.ac, s.p, s.q, dt);
     void e;
     if (s.p.y < Bd.top0G(s.p.x, s.p.z) + 1) {
       s.p.y += 1;
@@ -721,6 +866,8 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     Ic.asks = 0;
     Ic.fired = 0;
     Ic.engs = 0;
+    Ic.tail = Ic.tg = Ic.two = 0;
+    Ic.goal = '';
     Ic.end = '';
     Ic.calm = 0;
     Ic.fl = Math.max(Ic.fl, 6);
@@ -777,6 +924,14 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
   Ic.leave = leave;
   /* the face was changed to friendly while they are here: they say good-bye */
   Ic.peace = () => {
+    if (Fj.on) {
+      /* he wants to be alone: weapons safe, "clear", and away. What is already flying loses him */
+      for (const m of Rx.M) if (m.tgt === me) m.tgt = { p: m.p.clone().addScaledVector(m.v, 40).add(V3(0, 9000, 0)), v: V3() };
+      if (!Ic.ph || Ic.ph === 'out') return;
+      say(any(['jP1', 'jP2'], ['fP3', 'fP4'], ['jP1', 'fP4', 'fP5']), { pri: 9, wait: 8 });
+      for (const s of Ic.L) if (s) (s.gunOn = 0), (s.aim = ''), (s.lk = 0);
+      return leave('peace');
+    }
     if (!Ic.ph || Ic.ph === 'out') return;
     if (Ic.ph === 'scramble' || Ic.ph === 'loom') leave('sent');
     else phase('bye');
@@ -896,6 +1051,38 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         /* a place behind and a little to the side of him; whoever is ahead swings wide and comes round */
         f.copy(S.vel).normalize();
         r.crossVectors(f, c.set(0, 1, 0)).normalize();
+        /* the hunter is hunted: when he sits behind one of them, that one no longer thinks of the chase. It rolls, pulls across his nose as hard as it can, throws decoys,
+           dives or climbs away, and the other one uses the time to get behind him */
+        c.copy(s.p).sub(S.pos);
+        const mine = c.dot(S.F) / (D || 1);
+        if (!(s.df > 0) && mine > 0.94 && D < 1700 && (s.dfc = (s.dfc ?? 0.7) - dt) < 0) {
+          s.df = rnd(3, 6);
+          s.dfc = rnd(0.5, 2);
+          s.dk = Math.random() < 0.5 ? 1 : -1;
+          s.dy = s.p.y < 500 ? rnd(0.1, 0.8) : rnd(-0.55, 0.75);
+          Fj.say('chase', s.n ? ['fE6', ['fE6', 'fE7'], 'fE4', 'fE8'] : ['fE7', 'fE3', 'fE8', 'fE11'], 11, 0.8, { wait: 3 });
+        }
+        if (Fj.lock > 0.9 && Fj.tgt?.o === s && Math.random() < dt * 0.35) drop(s, 4);
+        if (s.df > 0) {
+          s.df -= dt;
+          /* it reverses once in the middle: scissors */
+          if (s.df < 1.6 && !s.rv) (s.rv = 1), (s.dk = -s.dk);
+          if (s.df <= 0) s.rv = 0;
+          f.copy(s.v).normalize();
+          r.crossVectors(f, c.set(0, 1, 0)).normalize();
+          s.want.copy(s.p).addScaledVector(f, 260).addScaledVector(r, s.dk * 760).add(c.set(0, 520 * s.dy, 0));
+          s.want.y = Math.max(s.want.y, City.top(s.want.x, s.want.z) + 90);
+          s.wv.copy(f).multiplyScalar(230);
+          s.kp = 1.1;
+          s.kd = 1.2;
+          s.vmax = 255;
+          s.burn = 1;
+          s.look = 0;
+          s.gunOn = 0;
+          s.aim = '';
+          s.ff = null;
+          continue;
+        }
         const back = 380 + 160 * Math.sin(Ic.t * 0.11 + k);
         s.want.copy(S.pos).addScaledVector(f, -back).addScaledVector(r, k * 90).add(c.set(0, 40 + 60 * Math.sin(Ic.t * 0.23 + k * 2), 0));
         s.wv.copy(S.vel);
@@ -921,7 +1108,11 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         if (s.gt2 < -1.3) s.gt2 = rnd(rage ? 4 : 7, 12);
       }
       if (!A && !B) return;
-      if (Atc.mood === 'calm') leave('sent');
+      if (Ic.t > 6) {
+        const low = S.pos.y < City.top(S.pos.x, S.pos.z) + 40 || S.pos.y < 160;
+        Fj.say('hunt', Ic.t < 14 ? [['fE1', 'fE2'], ['fE1']] : low ? ['fE12', 'fE13', 'fC4', 'fE14'] : S.g > 7 ? ['fE4', 'fE3', 'fE11'] : ['fE2', 'fE5', 'fE9', 'fE10', 'fE14', 'fE3', ['fC3', 'fE3']], 13, 1, { pri: 4, wait: 3 });
+      }
+      if (Atc.mood === 'calm') Ic.peace();
     },
     scramble() {
       const near = !Fj.on && Db.near() < 15000 && (Ic.kind !== 'hunt' || Db.near() > 2500);
@@ -1003,6 +1194,11 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
        one covers him from high behind. Then they change. In between one comes close with his gun. It ends when you are gone, or when you change your mind about the red face */
     strike(dt, A, B) {
       if (!A && !B) return;
+      if (Ic.two && G.t > Ic.two) {
+        Ic.two = 0;
+        const X = Ic.sa ? B : A;
+        if (X && S.alive) launch(X, 0, me);
+      }
       if (Ic.mood !== 'mad') return phase('ask');
       if (!Ic.k) {
         Ic.k = 1;
@@ -1015,9 +1211,16 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       const wait = Ic.sn ? 0 : 6.5;
       if (!Ic.sw && Ic.t > wait && Ic.st <= 0) {
         Ic.sn++;
+        Ic.got = 0;
+        /* they do it as they were taught: take the engines, two of them; then the tail, so that he can hardly steer; look at him for a moment; and then one of them says "finish" */
+        const off = Jet.eng.filter((e) => !e.on || !e.p.userData.on).length;
+        Ic.goal = off < 2 ? 'eng' : !Ic.tail ? 'tail' : 'end';
         /* sixty of a hundred times the gun, forty times a missile, well mixed */
         if (!Ic.bag?.length) Ic.bag = ['gun', 'msl', 'gun', 'msl', 'gun'].sort(() => Math.random() - 0.5);
-        Ic.sw = Ic.bag.pop();
+        Ic.sw = Ic.goal === 'end' ? 'msl' : Ic.bag.pop();
+        if (Ic.goal === 'tail') say(any(['zT1', 'zT1r'], ['zT2']), { pri: 7, wait: 5 });
+        else if (Ic.goal === 'end') say(any(['zF1', 'zF1r'], ['zF2'], ['zF3', 'zF3r'], ['zF4']), { pri: 9, wait: 5 });
+        else if (Ic.sn > 1) say(any(['zE1'], ['zE2', 'zE2r'], ['zE3']), { pri: 6, wait: 5 });
         /* who is far takes the missile, who is near the gun */
         const back = (s) => a.copy(s.p).sub(S.pos).dot(S.F);
         Ic.sa = !A ? 1 : !B ? 0 : Ic.sw === 'msl' ? (back(A) < back(B) ? 0 : 1) : Math.abs(back(A) + 190) < Math.abs(back(B) + 190) ? 0 : 1;
@@ -1063,18 +1266,21 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
           const t = Ic.st - Ic.sl;
           X.lk = t < 9 ? 2 : 1;
           X.bay = t > 1.7 && t < 4.4;
-          if (Ic.k === 1 && t > 0.1) (Ic.k = 2), say(Ic.sa ? 'mZ3' : 'mZ4', { pri: 7, delay: 1 });
+          if (Ic.k === 1 && t > 0.1) (Ic.k = 2), Ic.goal !== 'end' && say(Ic.sa ? 'mZ3' : 'mZ4', { pri: 7, delay: 1 });
           if (Ic.k === 2 && t > 2.6) {
             Ic.k = 3;
             launch(X, 0, me);
-            say(Ic.fired % 2 ? 'iX2' : 'mZ9', { pri: 8, delay: 1.2, wait: 3 });
+            /* the last time two go out, one after the other */
+            if (Ic.goal === 'end') Ic.two = G.t + 0.9;
+            say(Ic.goal === 'end' ? any('zD1', 'zD2', 'zD3', 'zD4') : Ic.fired % 2 ? 'iX2' : 'mZ9', { pri: 8, delay: 1.2, wait: 3 });
             Ic.fired++;
           }
           if (Ic.k === 3 && t > 5 && !Rx.M.some((m) => m.tgt === me)) {
-            if (S.alive) say(['mZ6', 'mZ7'], { pri: 5, wait: 4 });
+            if (S.alive && !Ic.got) say(any(['mZ6', 'mZ7'], ['zM1', 'zM1r'], ['zM2'], ['zM3']), { pri: 5, wait: 4 });
+            else if (S.alive) after();
             Ic.k = 1;
             Ic.sw = '';
-            Ic.st = rnd(4, 8);
+            Ic.st = Ic.goal === 'tail' && Ic.got ? rnd(9, 13) : rnd(4, 8);
           }
         }
       } else {
@@ -1090,13 +1296,16 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         }
         const t = Ic.sl ? Ic.st - Ic.sl : -1;
         X.gunOn = t > 0.4 && t < 6;
-        X.aim = (t > 1.4 && t < 2.3) || (t > 3.4 && t < 4.7) ? 'eng' : '';
+        /* he sees that it burns, and lets go of the trigger */
+        X.aim = !Ic.got && ((t > 1.4 && t < 2.6) || (t > 3.4 && t < 5.2)) ? 'eng' : '';
+        X.gunOn = X.gunOn && !Ic.got;
         if (t > 6.5) {
           X.gunOn = 0;
           X.aim = '';
           Ic.fired++;
           Ic.sw = '';
-          Ic.st = rnd(3, 6);
+          Ic.st = Ic.goal === 'tail' && Ic.got ? rnd(9, 13) : rnd(3, 6);
+          if (Ic.got && S.alive) after();
         }
       }
     },
@@ -1678,6 +1887,12 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     }
     me.p.copy(S.pos);
     me.v.copy(S.vel);
+    me.snap = 0;
+    if (!Fj.on && Ic.ph === 'strike') {
+      const t = mark(Ic.goal || 'eng');
+      if (t) me.p.set(t.x, t.y, t.z).applyQuaternion(S.q).add(S.pos);
+      me.snap = 1;
+    }
     /* what happened last time is not forgotten */
     if (Fj.on) playing = false;
     if (playing && dt > 0 && !Ic.hi && !S.gnd && (Ic.age = (Ic.age || 0) + dt) > 38) {
@@ -1733,7 +1948,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
           if (s.aim === 'bow') b.copy(S.pos).addScaledVector(S.F, 62).add(c.set(0, 6, 0));
           else if (s.aim === 'me') b.copy(S.pos).add(c.set(rn() * 5, rn() * 5, rn() * 5));
           else {
-            const e = Ic.te || Jet.eng[0];
+            const e = (Ic.ph === 'strike' && mark(Ic.goal)) || Ic.te || Jet.eng[0];
             b.set(e.x, e.y, e.z).applyQuaternion(S.q).add(S.pos);
           }
           const D = b.distanceTo(a);
@@ -1755,7 +1970,13 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     if (dt > 0 && Rx.M.length) {
       for (const own of ['me', 'f0', 'f1']) Rx.lure(own, dt * (own === 'me' ? 2.4 : 5));
       /* fooled, with nothing left to see: now and then it finds the next hot thing */
-      Ic.inb = Rx.M.find((m) => m.tgt === me && !m.aim);
+      Ic.inb = null;
+      let q = 1e9;
+      for (const m of Rx.M)
+        if (m.tgt === me && !m.aim && !m.lost && m.lit) {
+          const D = m.p.distanceTo(S.pos);
+          if (D < q && D < (Fj.on ? 3000 : 1e9)) (q = D), (Ic.inb = m);
+        }
     } else Ic.inb = null;
     if (dt > 0) threat(dt);
     if (dt > 0 && !Fj.on) keep();
@@ -1765,10 +1986,13 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     for (const s of Ic.L) if (s && !s.dead) show(s, dt);
     if (Fj.on && Fj.s && !Fj.dead) {
       show(Fj.s, dt);
+      Rp.sit(Fj.view === 1, dt, Fj.s);
       if (Fj.view === 1) Rp.headless(Fj.ac);
+      else if (Fj.oh) Rp.headless(Fj.ac), (Fj.ac.dirty = true);
+      Fj.oh = Fj.view === 1;
     }
     Rp.uRe && (Rp.uRe.value = G.expo);
-    Rp.U.uRb.value = Math.max(Fj.on && Fj.s ? Fj.s.ab : 0, ...Ic.L.map((s) => (s && !s.dead ? s.ab : 0)));
+    Rp.U.uRb.value = Math.max(Fj.on && Fj.s ? Math.max(Fj.s.ab, Fj.flt.eng > 0 ? 0.03 : 0.1 + 0.3 * S.thr) : 0.16, ...Ic.L.map((s) => (s && !s.dead ? s.ab : 0)));
     Rp.U.uRn.value = ss(0.25, 0.8, G.u.uNt.value) * (1.2 / Math.max(G.expo, 0.05));
     Ic.sound?.(dt);
   };

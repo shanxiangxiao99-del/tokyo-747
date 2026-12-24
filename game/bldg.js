@@ -93,6 +93,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
  bool rf=ty>2.5&&ty<3.5;/* the roof is a skin on rafters, not a block; the gable wall runs up under it */
  if(rf||h0.y>iB.x-.02||wal&&position.y>.5&&h0.y>iB.x-.26)hj.y+=rise(hj.xz)-(wal?.05:0.);
 #endif
+ /* once it is torn loose a slab is no card any more: every corner is broken off somewhere, one of them far in */
+ if(ty>.5){float dz=smoothstep(.0002,.006,1.-abs(iQ.w));if(dz>0.){vec3 cs=step(.5,position);float ci=cs.x+cs.y*2.+cs.z*4.,q0=iC.x*3.1+iC.z*7.7+iC.y*1.3+ty;
+  float pf=slab||ty<1.5?cs.x+cs.z*2.:fx?cs.y+cs.z*2.:cs.x+cs.y*2.;/* both faces of the slab share the break */
+  vec2 e=vec2(h1(vec2(q0,pf+1.)),h1(vec2(q0+5.,pf+3.)));float bg=step(abs(pf-floor(h1(vec2(q0,9.))*4.)),.5);e=e*e*.42+bg*vec2(.18,.34)*e.yx*1.6;vec3 cc=iC.xyz+z*.5,w=slab||ty<1.5?vec3(e.x,0.,e.y):fx?vec3(0.,e.x,e.y):vec3(e.x,e.y,0.);hj=mix(hj,cc,w*dz);}}
  vec3 n=normal,ctr=iC.xyz+z*.5;
 #ifdef HOUSE
  if(rf)ctr.y+=rise(ctr.xz);
@@ -1003,6 +1007,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         B.left--;
         if (!o.whole) {
           loosen(n, vx, vy, vz, spin);
+          /* right beside a warhead concrete does not come off in plates: it is crumbs and dust before it moves */
+          if (o.pw && Math.random() < o.pw) return powder(n, (o.sp ?? 3) + 4);
           Bd.burst(n, o.sp ?? 3, o.lite ?? !0);
           return;
         }
@@ -1016,6 +1022,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       }
     }
     loosen(n, vx, vy, vz, spin);
+    if (o.pw && TY[n] !== 4 && Math.random() < o.pw) return powder(n, 6);
     chips(n, o.quiet ? 0.4 : 1);
   };
   /* a loose block turns into the slabs, panels and furniture it stood for */
@@ -1374,6 +1381,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         Bd.free(B.id[c], (t1.x / l) * sp + ex, (t1.y / l) * sp * 0.5 + 3 + ey, (t1.z / l) * sp + ez, 1.2, {
           sp: sp * 0.35,
           lite: k < 0.8,
+          pw: ss(0.35, 0.8, k) * 0.8,
         });
         return;
       }
@@ -1391,7 +1399,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         dz = X[o + 2] - p.z,
         l = Math.hypot(dx, dy, dz) || 1,
         s = sp * (ty === 4 ? 1.2 : ty === 6 ? 1 : 0.7) * (0.7 + Math.random() * 0.6);
-      Bd.free(n, (dx / l) * s + ex, (dy / l) * s * 0.45 + sp * 0.09 + ey, (dz / l) * s + ez, 1.5);
+      Bd.free(n, (dx / l) * s + ex, (dy / l) * s * 0.45 + sp * 0.09 + ey, (dz / l) * s + ez, 1.5, { pw: ss(0.3, 0.75, k) * 0.75 });
     }
     if (E.it.length && k > 0.12) {
       mid(B, c, t1).sub(p);

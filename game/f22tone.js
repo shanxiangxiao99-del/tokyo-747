@@ -139,13 +139,15 @@ const Tn = { th: 0, near: 0, sk: 0, kind: 0 };
     run('shoot', s >= 1 && !Tn.kind ? 0.075 * dk : 0);
     /* the words */
     Tn.vt = (Tn.vt || 0) - dt;
+    /* one word when it comes, one more when it is time to do something: whoever flies hears the tone, he need not be told the same thing every three seconds */
     if (th !== Tn.o) {
-      if (th === 3) Snd.say('msl', 9.5), (Tn.vt = 3.4);
-      else if (th === 2 && Tn.o < 2) Snd.say('locked', 8.6);
+      if (th === 3 && Tn.vt < 0) Snd.say('msl', 9.5), (Tn.vt = 14);
+      else if (th === 2 && Tn.o < 2 && Tn.vt < 0) Snd.say('locked', 8.6), (Tn.vt = 9);
+      if (th === 3) Tn.bk = 0;
       Tn.o = th;
-    } else if (th === 3 && Tn.vt < 0) {
-      Tn.vt = 3.4;
-      Snd.say(Tn.near > 0.35 && Ic.fl > 0 ? 'brk' : 'msl', 9.5);
+    } else if (th === 3 && Tn.near > 0.5 && !Tn.bk && Ic.fl > 0) {
+      Tn.bk = 1;
+      Snd.say('brk', 9.5);
     }
     if (s >= 1 && !Tn.os) Tn.os = 1, Tn.st = 0.35;
     if (s < 1) Tn.os = 0;

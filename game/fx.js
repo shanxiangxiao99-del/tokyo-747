@@ -617,21 +617,22 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
  /* and so do the two fighters */
  ESC(0,uEn.x)
  ESC(1,uEn.y)
- vec3 hc=H.rgb;/* it must lie within what is round here now; far off, where single lamps come and go, it is trusted more */
- /* where things are breaking nothing is where it was: there the past is worth little, or falling pieces turn into ghosts */float ac=uAct.w>0.&&z<FAR?smoothstep(uAct.w,uAct.w*.8,length(w-uAct.xyz)):0.;
- float far=jet?0.:smoothstep(180.,700.,L)*(1.-ac),g=mix(1.15,1.7,far)*(1.-.3*ac);vec3 a=max(m1-m2*g,mn-far*.02),b=min(m1+m2*g,mx+far*.02);vec3 k=clamp(hc,a,b);hc=mix(k,hc,far*.62);
- /* something nearer stood there before, or it was outside the picture */
- float ok=step(0.,h.x)*step(0.,h.y)*step(h.x,1.)*step(h.y,1.)*step(.001,H.a);if(z<FAR&&H.a<want*.72-2.)ok=0.;
- /* did the very same thing stand at this spot a moment ago, at the distance it should have? If not, it moves by itself: a piece in the air, a falling storey, a car close by. Of those only this picture counts */
- {float ha=textureLod(tQ,(floor(h*uRes)+.5)/uRes,0.).a,df=abs(log(max(ha,.2)/max(want,.2))),lm=min(L<900.?.3:9.,ac>.02?mix(.3,.09,ac):9.);if(z<FAR&&df>lm)ok=0.;if(z>=FAR&&ac<=0.&&ha<uNF.y*.5)ok=0.;}
- if(z>=FAR&&H.a<uNF.y*.5)ok=0.;
- float mv=length((h-vUv)*uRes),/* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more */al=mix(uHz,max(uHz,.2),smoothstep(.25,9.,mv)*(1.-far*.35));al=mix(al,max(al,.2),ac);
+ vec3 hc=H.rgb;/* where things are breaking nothing is where it was */float ac=uAct.w>0.&&z<FAR?smoothstep(uAct.w,uAct.w*.8,length(w-uAct.xyz)):0.;
+ /* did the very same thing stand at this spot a moment ago, at the distance it should have? If not, it moves by itself (a piece in the air, a falling storey, a car close by), or it is so fine that only every other picture meets it: a twig, a mast, a rail.
+    Of the first only this picture should count, the second would then flash. So the past is not thrown away there but held tightly to what lies round it, and the new picture weighs more. Only what stood right in front is dropped at once */
+ float ha=textureLod(tQ,(floor(h*uRes)+.5)/uRes,0.).a,df=abs(log(max(ha,.2)/max(want,.2))),lm=min(L<900.?.3:9.,ac>.02?mix(.3,.06,ac):9.),mis=z<FAR?smoothstep(lm,lm*1.6,df):0.;
+ float ok=step(0.,h.x)*step(0.,h.y)*step(h.x,1.)*step(h.y,1.)*step(.001,H.a);if(z<FAR&&(H.a<want*.72-2.||ha<want*.6-2.))ok=0.;
+ if(z>=FAR&&(H.a<uNF.y*.5||(ac<=0.&&ha<uNF.y*.5)))ok=0.;
+ /* it must lie within what is round here now; far off, where single lamps and leaves come and go, it is trusted more */
+ float far=jet?0.:smoothstep(180.,700.,L)*(1.-.35*ac)*(1.-mis),g=mix(1.15,1.7,far)*(1.-.25*mis);vec3 a=max(m1-m2*g,mn-far*.02),b=min(m1+m2*g,mx+far*.02);vec3 k=clamp(hc,a,b);hc=mix(k,hc,far*.62);
+ float mv=length((h-vUv)*uRes),/* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more */al=mix(uHz,max(uHz,.2),smoothstep(.25,9.,mv)*(1.-far*.35));al=mix(al,max(al,.34),mis);
  /* the world has been stopped and nobody moves the camera: every picture adds to the last ones and nothing is thrown away. It gets sharper and sharper, and nothing trembles */
  if(uSt>0.&&uK>.5){vec4 q=textureLod(tQ,vUv,0.);if(q.a>0.){gl_FragColor=vec4(min(mix(q.rgb,c,uSt),vec3(.998)),z>=FAR?uNF.y:L);return;}}
  if(ok<.5||uK<.5){al=1.;/* nothing to go by yet: the neighbours lend a hand */c=mix(c,m1,uK*.12);}
  vec3 r=mix(hc,c,al);{/* the cubic may overshoot: never brighter than the brightest thing here */float t=max(max(mx.r,max(mx.g,mx.b)),max(c.r,max(c.g,c.b))),u2=max(r.r,max(r.g,r.b));if(u2>t)r*=t/max(u2,1e-4);}gl_FragColor=vec4(min(r,vec3(.998)),z>=FAR?uNF.y:L);}`,
     { tB: { value: null }, tQ: { value: null }, tZ: F.tZ, uIVP: F.uIVP, uPV: F.uPV, uJp: { value: M4() }, uJi: { value: M4() }, uEp: { value: [M4(), M4()] }, uEi: { value: [M4(), M4()] }, uEn: { value: new THREE.Vector2() }, uRes: F.uRes, uNF: F.uNF, uK: { value: 0 }, uEx: { value: 1 }, uOn: { value: 0 }, uHz: { value: 0.09 }, uSt: { value: 0 }, uAct: { value: V4() } },
   );
+  Fx.taa = taa;
   /* back into the picture, light as it was; what the picture keeps in its fourth channel stays */
   const tab = pass(
     `uniform sampler2D tQ;uniform float uEx;uniform vec2 uRes;void main(){vec3 c=textureLod(tQ,vUv,0.).rgb;

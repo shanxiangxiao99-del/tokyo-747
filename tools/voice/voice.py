@@ -15,7 +15,8 @@ SR = 16000; CALL = 'Sahkura seven four seven'
 # who: set of voices, number, speed. Set 1 are blends: see BLEND
 VOX = dict(TH=(0, 9, 1.22), TL=(1, 0, 1.24), TY=(1, 1, 1.2), D=(0, 7, 1.2), C=(0, 6, 1.2), F=(0, 3, 1.2), N=(0, 1, 1.18), E=(0, 8, 1.22), G=(1, 2, 1.22),
            A=(1, 3, 1.22), P=(0, 10, 1.1), Q=(0, 4, 1.2), H=(0, 5, 1.2), U=(1, 4, 1.28), V=(1, 5, 1.2), W=(1, 6, 1.16),
-           M=(1, 7, 1.2), B=(1, 8, 1.24), X=(1, 9, 1.24))
+           M=(1, 7, 1.2), B=(1, 8, 1.24), X=(1, 9, 1.24),
+           I=(0, 5, 1.16), O=(0, 2, 1.12), Z=(1, 5, 1.2))
 # af bella nicole sarah sky / adam michael / emma isabella / george lewis = 0..10
 BLEND = [{5: .65, 6: .35}, {0: .55, 8: .45}, {9: .5, 5: .5}, {10: .55, 6: .45}, {10: .5, 5: .5}, {7: .5, 4: .5}, {9: .6, 6: .4}, {6: .7, 9: .3}, {10: .5, 9: .5}, {6: .45, 8: .55}]
 ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
@@ -81,7 +82,8 @@ bp = lambda x, a, b, n=3: sosfilt(butter(n, [a, b], 'band', fs=SR, output='sos')
 # band, drive, noise, presence
 SND = dict(TH=(300, 3200, 1.5, .012, 3), TL=(290, 3300, 1.4, .009, 2.5), TY=(320, 3400, 1.45, .013, 2.5), G=(290, 3200, 1.5, .009, 2.5), D=(300, 3500, 1.35, .009, 2.5), A=(320, 3100, 1.6, .012, 3),
            C=(240, 3600, 1.35, .008, 2.5), F=(240, 3700, 1.3, .008, 2), E=(280, 3500, 1.5, .006, 2), P=(330, 3200, 1.7, .016, 3.5), Q=(370, 3100, 1.8, .02, 3.5), H=(360, 3000, 1.9, .022, 3.5),
-           U=(350, 3100, 1.7, .018, 3.5), V=(360, 3200, 1.7, .017, 3.5), W=(340, 3000, 1.8, .02, 3.5), M=(330, 3400, 1.6, .017, 3), B=(360, 3100, 1.7, .018, 3.2), X=(350, 3300, 1.7, .019, 3.2))
+           U=(350, 3100, 1.7, .018, 3.5), V=(360, 3200, 1.7, .017, 3.5), W=(340, 3000, 1.8, .02, 3.5), M=(330, 3400, 1.6, .017, 3), B=(360, 3100, 1.7, .018, 3.2), X=(350, 3300, 1.7, .019, 3.2),
+           I=(230, 3700, 1.4, .012, 2.4), O=(300, 3900, 1.25, .003, 2), Z=(370, 3000, 1.9, .022, 3.4))
 def peak(x, f, g, q=1.1):
     A = 10 ** (g / 40); w = 2 * np.pi * f / SR; al = np.sin(w) / (2 * q); c = np.cos(w)
     b = np.array([1 + al * A, -2 * c, 1 - al * A]); a = np.array([1 + al / A, -2 * c, 1 - al / A]); return sosfilt(np.r_[b / a[0], a / a[0]][None], x)
@@ -111,7 +113,7 @@ def make(v, x):
     a, b, dr, nz, pk = SND[v]
     if x['hot']: dr *= 1.2
     y, e = comp(bp(w, a, b), .08, 6); y = peak(y, 1750, pk); y = bp(np.tanh(y / np.abs(y).max() * dr), a, b, 2); y = level(y, e); n = len(y); t = np.arange(n) / SR
-    fade = 1 + (.05 if v[0] in 'TDCEGAF' else .13) * np.sin(2 * np.pi * R.uniform(.6, 1.4) * t + R.rand() * 6) * np.sin(2 * np.pi * R.uniform(2.5, 4.5) * t + R.rand() * 6)
+    fade = 1 + (.05 if v[0] in 'TDCEGAFO' else .13) * np.sin(2 * np.pi * R.uniform(.6, 1.4) * t + R.rand() * 6) * np.sin(2 * np.pi * R.uniform(2.5, 4.5) * t + R.rand() * 6)
     q = np.convolve(e, np.ones(400) / 400, 'same'); y = y * fade + hiss(n, a, b) * nz * (1 + 1.7 * np.clip(1 - q / (q.max() * .35), 0, 1)) * 3
     if x['part']: k = int(SR * .006); y[:k] *= np.linspace(0, 1, k); y[-k:] *= np.linspace(1, 0, k); return y
     c0, c1 = pops(v); return np.r_[c0, y, c1, tail(), np.zeros(200)]

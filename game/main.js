@@ -4105,7 +4105,7 @@
       /* the small instruments: every picture up to sixty a second, or the horizon would jerk */
       gaT = 0.015;
       const c = $('gau'),
-        off = hide || S.wreck || !!rep || !S.alive || mode !== 'fly' || (Fj.on ? Fj.view === 2 || Fj.dead : camI === 1 || Eye.on || Wk.on);
+        off = hide || S.wreck || !!rep || !S.alive || mode !== 'fly' || (Fj.on ? Fj.view > 0 || Fj.dead : camI === 1 || Eye.on || Wk.on);
       c.hidden = !!off;
       if (!off) {
         const w = Fj.on ? 900 : 640;
@@ -4120,8 +4120,8 @@
       if ((inT -= dt) > 0) return;
       inT = 0.05;
       $('dial').hidden = $('inst').hidden = !0;
-      $('map').hidden = hide;
-      if (!hide) Hud.map($('map'), D, { boost: 0, boosting: Fj.s?.ab > 0.1 });
+      $('map').hidden = hide || Fj.view === 1;
+      if (!hide) Hud.map($('map'), D, { boost: Fj.s?.ab || 0, boosting: Fj.s?.ab > 0.1 });
       return;
     }
     inT -= dt;
