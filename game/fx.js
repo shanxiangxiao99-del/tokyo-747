@@ -601,7 +601,7 @@ vec4 old(vec2 u){vec2 p=u*uRes,c=floor(p-.5)+.5,f=p-c,f2=f*f,f3=f2*f;vec2 w0=-.5
 void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c,mx=c;float nb=0.;
  float z=TZ(vUv);vec2 o=vec2(0.);
  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;vec2 d=vec2(float(x),float(y))*e;vec3 q=tm(textureLod(tB,vUv+d,0.).rgb);m1+=q;m2+=q*q;mn=min(mn,q);mx=max(mx,q);nb=max(nb,max(q.r,max(q.g,q.b)));if(x*y==0){float zz=TZ(vUv+d);if(zz<z){z=zz;o=d;}}}
- /* one lone dot far brighter than all eight round it is a lamp that only this picture happened to meet */{float t=max(c.r,max(c.g,c.b)),l=nb*1.7+.03;if(t>l&&lz(z)>250.)c*=l/t;}
+ /* one lone dot far brighter than all eight round it is a lamp that only this picture happened to meet */{float t=max(c.r,max(c.g,c.b)),l=nb*2.6+.06;if(t>l&&lz(z)>250.)c*=l/t;}
  m1/=9.;m2=sqrt(max(m2/9.-m1*m1,vec3(0.)));
  float L=lz(z);vec2 uc=vUv+o;vec3 w=wpos(uc,min(z,.9999999));vec4 p=uPV*vec4(w,1.);vec2 h=vUv+(p.xy/p.w*.5+.5-uc);
  vec4 H=old(h);float want=p.w;bool jet=false;
@@ -611,15 +611,19 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
  float far=jet?0.:smoothstep(180.,700.,L),g=mix(1.15,1.7,far);vec3 a=max(m1-m2*g,mn-far*.02),b=min(m1+m2*g,mx+far*.02);vec3 k=clamp(hc,a,b);hc=mix(k,hc,far*.62);
  /* something nearer stood there before, or it was outside the picture */
  float ok=step(0.,h.x)*step(0.,h.y)*step(h.x,1.)*step(h.y,1.)*step(.001,H.a);if(z<FAR&&H.a<want*.72-2.)ok=0.;if(z>=FAR&&H.a<uNF.y*.5)ok=0.;
- float mv=length((h-vUv)*uRes),al=mix(uHz,min(uHz*2.2,.3),smoothstep(1.,26.,mv)*(1.-far*.6));
+ float mv=length((h-vUv)*uRes),/* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more */al=mix(uHz,max(uHz,.2),smoothstep(.25,9.,mv)*(1.-far*.35));
  if(ok<.5||uK<.5){al=1.;/* nothing to go by yet: the neighbours lend a hand */c=mix(c,m1,uK*.5);}
  vec3 r=mix(hc,c,al);gl_FragColor=vec4(min(r,vec3(.998)),z>=FAR?uNF.y:L);}`,
     { tB: { value: null }, tQ: { value: null }, tZ: F.tZ, uIVP: F.uIVP, uPV: F.uPV, uJp: { value: M4() }, uJi: { value: M4() }, uRes: F.uRes, uNF: F.uNF, uK: { value: 0 }, uEx: { value: 1 }, uOn: { value: 0 }, uHz: { value: 0.09 } },
   );
   /* back into the picture, light as it was; what the picture keeps in its fourth channel stays */
   const tab = pass(
-    `uniform sampler2D tQ;uniform float uEx;void main(){vec3 c=textureLod(tQ,vUv,0.).rgb;gl_FragColor=vec4(c/max(1.-max(c.r,max(c.g,c.b)),2e-3)/uEx,1.);}`,
-    { tQ: { value: null }, uEx: taa.uniforms.uEx },
+    `uniform sampler2D tQ;uniform float uEx;uniform vec2 uRes;void main(){vec3 c=textureLod(tQ,vUv,0.).rgb;
+ /* what the sum has softened is given back: never beyond what lies round it, so nothing gets a rim */
+ vec2 e=1./uRes;vec3 a=textureLod(tQ,vUv+vec2(e.x,0.),0.).rgb,b=textureLod(tQ,vUv-vec2(e.x,0.),0.).rgb,d=textureLod(tQ,vUv+vec2(0.,e.y),0.).rgb,f=textureLod(tQ,vUv-vec2(0.,e.y),0.).rgb;
+ vec3 mn=min(min(a,b),min(d,f)),mx=max(max(a,b),max(d,f));vec3 k=c+(c-(a+b+d+f)*.25)*.55;vec3 pad=(mx-mn)*.12;c=clamp(k,min(mn,c)-pad,max(mx,c)+pad);c=clamp(c,0.,.998);
+ gl_FragColor=vec4(c/max(1.-max(c.r,max(c.g,c.b)),2e-3)/uEx,1.);}`,
+    { tQ: { value: null }, uEx: taa.uniforms.uEx, uRes: F.uRes },
   );
   tab.transparent = !0;
   tab.blending = THREE.CustomBlending;
@@ -1548,7 +1552,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       q.uK.value = cut ? 0 : 1;
       q.uEx.value = G.expo * (o.ex || 1);
       /* the same span of time at every frame rate: about a tenth of a second */
-      q.uHz.value = clamp((G.rdt || 0.016) * 9, 0.05, 0.13);
+      q.uHz.value = clamp((G.rdt || 0.016) * 13, 0.065, 0.14);
       if (on) {
         if (!JW.on || cut) JW.m.copy(J.matrixWorld);
         q.uJi.value.copy(J.matrixWorld).invert();

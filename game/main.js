@@ -493,7 +493,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.11 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.12 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -534,7 +534,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.11 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.12 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -692,7 +692,11 @@
   const size = (Gx.size = () => {
     const w = innerWidth,
       h = innerHeight;
-    Fx.size(w, h, Math.min(devicePixelRatio || 1, G.q.dpr) * scl * Gx.v.res);
+    /* a small window has few dots, and what is far away needs many: there the picture is worked out with more of them and then made smaller */
+    const d0 = Math.min(devicePixelRatio || 1, G.q.dpr),
+      ov = G.level ? clamp(Math.sqrt((G.level > 1 ? 2.35e6 : 1.5e6) / Math.max(1, w * h * d0 * d0)), 1, G.level > 1 ? 1.65 : 1.35) : 1;
+    Fx.ov = ov;
+    Fx.size(w, h, d0 * ov * scl * Gx.v.res);
     cam.aspect = Pit.cam.aspect = w / h;
     cam.updateProjectionMatrix();
     Pit.cam.updateProjectionMatrix();
@@ -1052,7 +1056,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.11',
+    ver: '版本 24.12',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -4322,7 +4326,8 @@
     Fx.frame(scene, cam, {
       cut,
       near: S.alive && camI !== 1 && camI !== 2 && !Eye.on ? cam.position.distanceTo(S.pos) + 48 : 0,
-      mb: (ck || S.wreck ? 0.25 : 0.4) * (G.skyP.k === 'night' ? 0.4 : 1),
+      /* he wants to see where he flies: almost nothing is smeared, only a trace when things rush past in a crash */
+      mb: ck || !S.wreck ? 0.05 : 0.1,
       mn: S.alive && (Wk.on || camI === 2) ? 45 : 0,
       pit: ck ? Pit.scene : null,
       win: camI === 2 && S.alive && mode === 'fly' && !Dir.on && !G.fix && !Eye.on ? look.side || -1 : 0,
@@ -4409,7 +4414,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.11  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.12  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
