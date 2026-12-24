@@ -26,7 +26,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     const s = (Ic.pool ??= [])[n] || (Ic.pool[n] = { ac: Rp.make(), n });
     if (!s.ac.g.parent) G.scene.add(s.ac.g);
     Object.assign(s, {
-      p: V3(x, y, z), v: v.clone(), q: new THREE.Quaternion(), acc: V3(), roll: 0, xr: 0, want: V3(), wv: V3(), thr: 0.7, ab: 0, g: 1, dead: 0, st: { open: 0.35 }, rl: 0, busy: '', bt: 0,
+      p: V3(x, y, z), v: v.clone(), q: new THREE.Quaternion(), acc: V3(), roll: 0, xr: 0, want: V3(), wv: V3(), thr: 0.7, ab: 0, g: 1, dead: 0, st: { open: 0.35 }, rl: 0, busy: '', bt: 0, idea: '', it: 0, side: undefined, kp: undefined, kd: undefined, mt: undefined, gt2: undefined, sbT: 0, bT: 0, lk: 0,
       gun: {}, ms: 0, near: 1e9, wt: null, fl: 3, own: 'f' + n, tip: [null, null], bayT: 0, look: 1, lastR: 0, V: v.length(), seed: Math.random() * 9, cone: 0, boomed: 0,
     });
     s.ac.ms = {};
@@ -55,16 +55,30 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     /* not into the ground, not into the 747, not into each other */
     const h = Bd.top0G(s.p.x, s.p.z) + 45;
     if (s.p.y < h + 40) ac.y += (h + 40 - s.p.y) * 1.6 - s.v.y * 0.8;
-    if (s.busy !== 'out' && S.alive) {
+    if (s.busy !== 'out' && S.alive && Fj.on) {
+      const l = a.copy(s.p).sub(S.pos).length();
+      s.gap = l;
+      if (l < 34) ac.addScaledVector(a.divideScalar(l || 1), (34 - l) * 3);
+    } else if (s.busy !== 'out' && S.alive) {
+      /* he looks one and a half seconds ahead: wherever the two would come too close, he gives way in good time, up or down, whichever is shorter */
       a.copy(s.p).sub(S.pos);
       const l = a.length();
-      /* the closer, the harder it breaks away: the wings of a 747 reach thirty metres */
-      if (l < 46) {
-        const e = a.applyQuaternion(q0.copy(S.q).conjugate());
-        const dd = Math.min(Math.hypot(Math.max(0, Math.abs(e.x) - 32), e.y, Math.max(0, Math.abs(e.z) - 9)), Math.hypot(e.x, e.y, Math.max(0, Math.abs(e.z) - 35)));
+      s.gap = l;
+      if (l < 420) {
+        b.copy(s.v).sub(S.vel);
+        const vv = b.lengthSq(),
+          T = clamp(vv > 1 ? -a.dot(b) / vv : 0, 0, 1.6);
+        c.copy(a).addScaledVector(b, T).applyQuaternion(q0.copy(S.q).conjugate());
+        const box = (e) => Math.min(Math.hypot(Math.max(0, Math.abs(e.x) - 32), e.y, Math.max(0, Math.abs(e.z) - 12)), Math.hypot(e.x, e.y, Math.max(0, Math.abs(e.z) - 36)));
+        const dd = Math.min(box(c), box(d.copy(a).applyQuaternion(q0)));
         s.gap = dd;
-        if (dd < 20) ac.addScaledVector(b.copy(s.p).sub(S.pos).normalize(), (20 - dd) * 4.5).y += (s.p.y > S.pos.y ? 1 : -1) * (20 - dd) * 3;
-      } else s.gap = l;
+        const saf = 19;
+        if (dd < saf) {
+          const up = (a.y + b.y * T >= -2 ? 1 : -1) * (saf - dd);
+          ac.y += up * 5.5;
+          ac.addScaledVector(c.set(a.x, 0, a.z).normalize(), (saf - dd) * 2.6);
+        }
+      }
     }
     for (const o of Ic.L) if (o && o !== s && !o.dead) if (o.p.distanceToSquared(s.p) < 900) ac.addScaledVector(a.copy(s.p).sub(o.p).normalize(), 25);
     /* what the wings can pull */
@@ -170,33 +184,39 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       }
       s.pop = 0;
     }
-    const wet = 0.35 + 0.65 * (G.u.uWet?.value || 0) + (s.p.y < 900 ? 0.25 : 0),
-      mg = ss(3.4, 6.5, s.g) * wet;
-    if (mg > 0.02 && l < 1600) {
-      a.set(0, 0.35, -2.6).applyQuaternion(s.q).add(s.p);
-      Rx.mist(a, s.q, 6.2, 1.15, 6.6, mg * (0.75 + 0.25 * Math.sin(G.t * 23 + s.seed)), s.seed);
+    /* the same damp air as round the 747: a veil over the wings when they pull, streamers from the shoulders and the tips, a skirt near the speed of sound */
+    const wet = clamp(0.72 + (Rn.on ? 0.4 : 0) + ss(700, 1500, s.p.y) * 0.3 + (s.p.y < 400 ? 0.15 : 0), 0, 1.25),
+      mg = ss(2.4, 5.6, s.g) * wet * ss(95, 150, s.V);
+    s.mg = (s.mg || 0) + (mg - (s.mg || 0)) * Math.min(1, dt * 9);
+    if (s.mg > 0.02 && l < 2200) {
+      a.set(0, 0.32, -2.9).applyQuaternion(s.q).add(s.p);
+      Rx.mist(a, s.q, 6.4, 1.35, 7.4, s.mg * (0.72 + 0.28 * Math.sin(G.t * 23 + s.seed) * Math.sin(G.t * 9.1)), s.seed);
     }
     const Mq = s.V / 340,
-      cn = ss(0.93, 0.985, Mq) * ss(1.09, 1.03, Mq);
-    s.cone += (cn - s.cone) * Math.min(1, dt * 4);
-    if (s.cone > 0.03 && l < 3000) {
-      a.set(0, 0.2, -0.4).applyQuaternion(s.q).add(s.p);
-      Rx.mist(a, s.q, 7.4, 5.2, 5.5, s.cone * (0.7 + 0.3 * Math.sin(G.t * 17)), s.seed, 3);
+      cn = ss(0.9, 0.975, Mq) * ss(1.12, 1.04, Mq);
+    s.cone += (cn * clamp(wet, 0.6, 1) + (s.bang || 0) - s.cone) * Math.min(1, dt * 6);
+    s.bang = Math.max(0, (s.bang || 0) - dt * 1.4);
+    if (s.cone > 0.03 && l < 4000) {
+      a.set(0, 0.2, -1.2).applyQuaternion(s.q).add(s.p);
+      Rx.mist(a, s.q, 8.2, 5.6, 6.8, s.cone * (0.72 + 0.28 * Math.sin(G.t * 19) * Math.sin(G.t * 7.3)), s.seed, 3);
     }
-    if (Mq > 1.02 && !s.boomed && l < 1200) {
+    if (Mq > 1.01 && !s.boomed) {
       s.boomed = 1;
-      setTimeout(() => Snd.sonic(), Math.min(4000, (l / 343) * 1000));
+      s.bang = 0.8;
     }
-    if (Mq < 0.95) s.boomed = 0;
-    /* two threads of vapour from the tips */
-    const tv = ss(2.2, 4.2, s.g);
-    for (const k of [0, 1]) {
-      if (tv > 0.05 && !s.tip[k]) s.tip[k] = Rx.trail(0, { life: 1.5, w: 0.05, gr: 0.17, a: 1.15, step: Math.max(4, s.V * 0.036), k: 1, thin: 0.5, swirl: 0.35 });
+    if (Mq < 0.93) s.boomed = 0;
+    if (s !== Fj.s && dt > 0) wash(s, dt, l);
+    /* threads of vapour: from the tips, and thicker ones from the shoulders in front of the wings */
+    const tv = ss(1.9, 3.9, s.g),
+      sv2 = ss(3.2, 6, s.g);
+    for (const k of [0, 1, 2, 3]) {
+      const st = k > 1 ? sv2 : tv;
+      if (st > 0.05 && !s.tip[k] && l < 2500) s.tip[k] = Rx.trail(0, k > 1 ? { life: 0.55, w: 0.1, gr: 0.5, a: 0.8, step: Math.max(3, s.V * 0.018), k: 1, thin: 0.7, swirl: 0.8 } : { life: 1.9, w: 0.055, gr: 0.2, a: 1.2, step: Math.max(4, s.V * 0.045), k: 1, thin: 0.5, swirl: 0.35 });
       if (s.tip[k]) {
-        a.copy(TIP);
-        if (k) a.x = -a.x;
+        k > 1 ? a.set(1.55, 0.42, -3.4) : a.copy(TIP);
+        if (k & 1) a.x = -a.x;
         a.applyQuaternion(s.q).add(s.p);
-        if (tv > 0.02) Rx.lay(s.tip[k], a, tv * wet, null);
+        if (st > 0.02) Rx.lay(s.tip[k], a, st * wet, null);
         else {
           s.tip[k].live = 0;
           s.tip[k] = null;
@@ -211,27 +231,255 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     }
   };
 
+  /* What another aircraft does to the air you fly in. Its jet and the two whirls behind its wings shake whoever crosses them; a close pass is a blow and a howl;
+     and when it is faster than its own noise, the noise comes as a wall: nothing, nothing, then two bangs in the chest */
+  const wl = V3();
+  const wash = (s, dt, l) => {
+    wl.copy(S.pos).sub(s.p).applyQuaternion(q0.copy(s.q).conjugate());
+    const z = wl.z,
+      lat = Math.hypot(wl.x, wl.y);
+    if (S.alive && !S.gnd) {
+      if (z > 6 && z < 700) {
+        const w = 13 + z * 0.045,
+          k = ss(w * 1.9, w * 0.3, lat) * ss(700, 60, z) * (0.35 + 0.65 * s.ab + 0.1 * s.g);
+        if (k > 0.02) {
+          const m = Fj.on ? 2.2 : 1;
+          S.w.z += (rn() * 2.2 + Math.sign(wl.x || 1) * 0.35) * k * dt * m;
+          S.w.x += rn() * 1.3 * k * dt * m;
+          S.w.y += rn() * 0.7 * k * dt * m;
+          S.vel.y -= 2.4 * k * dt;
+          S.shake = Math.max(S.shake || 0, 0.75 * k);
+          Bl.shake = Math.max(Bl.shake || 0, 0.7 * k);
+        }
+      }
+      /* passing close and fast */
+      const rel = c.copy(s.v).sub(S.vel).length();
+      if (rel > 55 && l < 170 && s.wz !== undefined && Math.sign(z) !== Math.sign(s.wz) && (s.ws || 0) < G.t - 2) {
+        s.ws = G.t;
+        const k = clamp(rel / 190, 0.25, 1.2) * ss(170, 35, lat);
+        r.set(1, 0, 0).applyQuaternion(G.cam.quaternion);
+        Snd.whoosh?.(0.9 * k, clamp(c.copy(s.p).sub(G.cam.position).normalize().dot(r), -0.8, 0.8));
+        S.shake = Math.max(S.shake || 0, 1.1 * k);
+        Bl.shake = Math.max(Bl.shake || 0, 1.3 * k);
+        S.w.z += rn() * 0.16 * k;
+        S.w.x += 0.05 * k;
+      }
+      s.wz = z;
+    }
+    /* the wall of sound trails behind it as a cone: heard when its rim sweeps over the ear */
+    const M = s.V / 340;
+    if (M > 1.01) {
+      c.copy(G.cam.position).sub(s.p).applyQuaternion(q0.copy(s.q).conjugate());
+      const rim = Math.hypot(c.x, c.y) * Math.sqrt(M * M - 1),
+        inside = c.z > rim;
+      if (inside && s.rim === false) {
+        const d = c.length();
+        Snd.sonic();
+        if (!Fj.on && Atc.on && !Ic.sb && Ic.L.length) {
+          Ic.sb = 1;
+          say(any(['iO30'], ['iO32', 'iO34'], ['iO33']), { pri: 5, delay: 1.4, wait: 6 });
+        }
+        const k = clamp(260 / (d + 60), 0.15, 1.5);
+        S.shake = Math.max(S.shake || 0, k);
+        Bl.shake = Math.max(Bl.shake || 0, 1.5 * k);
+        if (S.alive && !S.gnd) (S.w.x += rn() * 0.12 * k), (S.w.z += rn() * 0.1 * k);
+        Bl.sw = { p: s.p.clone(), t: 0, s: 40 };
+      }
+      s.rim = inside;
+    } else s.rim = undefined;
+  };
+  /* straight past at full speed: x to the side, y above; z runs from behind to far ahead */
+  const dash = (s, x, y, dt, rel) => {
+    s.zz += dt * rel;
+    slot(s, x, y, Math.min(s.zz, 2400), { n: 0, kp: 1.1, kd: 2.3, free: 0 });
+    s.wv.addScaledVector(sf, rel);
+    s.vmax = 420;
+    s.burn = 1;
+  };
   /* ================= where they fly beside you ================= */
-  const slot = (s, x, y, z, o = {}) => {
-    /* the frame of the 747: its heading and climb, only part of its bank */
+  /* What a pilot knows of the 747: he sees it, and he needs a moment. Its way and its speed reach him smoothed and late, so a sudden turn leaves him behind:
+     he flies on, notices, and then makes a turn of his own. He never mirrors the hands of the player */
+  const sf = V3(0, 0, -1),
+    sv = V3();
+  const watchHim = (dt) => {
+    if (!Ic.seen || !(sv.lengthSq() > 1)) {
+      sv.copy(S.vel);
+      Ic.seen = 1;
+    }
+    sv.lerp(S.vel, 1 - Math.exp(-dt / 0.95));
     f.copy(S.vel).normalize();
+    sf.lerp(f, 1 - Math.exp(-dt / 1.25)).normalize();
+    f.set(0, 0, -1).applyQuaternion(G.cam.quaternion);
+    f.y *= 0.6;
+    cf.lerp(f, 1 - Math.exp(-dt / 0.8)).normalize();
+  };
+  const slot = (s, x, y, z, o = {}) => {
+    f.copy(sf);
     r.crossVectors(f, a.set(0, 1, 0)).normalize();
     u.crossVectors(r, f);
-    const bk = clamp(S.bank ? S.bank() : 0, -0.7, 0.7) * (o.bk ?? 0.55);
-    r.applyAxisAngle(f, bk);
-    u.applyAxisAngle(f, bk);
     const t = G.t + s.seed * 7,
       n = o.n ?? 1;
     s.want
       .copy(S.pos)
-      .addScaledVector(r, x + Math.sin(t * 0.37) * 1.4 * n + Math.sin(t * 0.91) * 0.5 * n)
-      .addScaledVector(u, y + Math.sin(t * 0.53 + 1) * 1.1 * n)
-      .addScaledVector(f, z + Math.sin(t * 0.29 + 2) * 2.2 * n);
-    s.wv.copy(S.vel);
-    (s.ff ??= V3()).copy(S.vel).sub(s.lv ??= S.vel.clone()).divideScalar(Math.max(Ic.dt, 1e-3)).clampLength(0, 40);
-    s.lv.copy(S.vel);
-    s.kp = o.kp ?? 0.55;
-    s.kd = o.kd ?? 1.45;
+      .addScaledVector(r, x + (Math.sin(t * 0.31) * 2.6 + Math.sin(t * 0.83) * 0.7) * n)
+      .addScaledVector(u, y + (Math.sin(t * 0.43 + 1) * 1.9 + Math.sin(t * 1.1) * 0.4) * n)
+      .addScaledVector(f, z + Math.sin(t * 0.23 + 2) * 4 * n);
+    s.wv.copy(sv);
+    s.ff = null;
+    s.kp = o.kp ?? 0.34;
+    s.kd = o.kd ?? 0.95;
+    /* near enough is good enough: inside a few metres he leaves it alone */
+    const D = s.want.distanceTo(s.p),
+      free = o.free ?? 9;
+    if (D < free) s.kp *= 0.25 + 0.75 * (D / free);
+  };
+  /* a place in front of the eye of the player, wherever his camera is: what they want to show him must be seen. x right, y up, z ahead */
+  const cf = V3(0, 0, -1);
+  const stage = (s, x, y, z, o = {}) => {
+    f.copy(cf);
+    r.crossVectors(f, a.set(0, 1, 0)).normalize();
+    u.crossVectors(r, f);
+    const t = G.t + s.seed * 7,
+      n = o.n ?? 1;
+    s.want
+      .copy(G.cam.position)
+      .addScaledVector(r, x + Math.sin(t * 0.37) * 0.9 * n)
+      .addScaledVector(u, y + Math.sin(t * 0.53 + 1) * 0.7 * n)
+      .addScaledVector(f, z + Math.sin(t * 0.29) * 1.2 * n);
+    s.wv.copy(sv);
+    s.ff = null;
+    s.kp = 0.6;
+    s.kd = 1.4;
+  };
+  /* the rail with the short missile swings out into the wind; e 0..1 */
+  const rail = (s, e) => {
+    for (const sd of ['R', 'L']) {
+      const m = s.ac.ms[sd + '3'];
+      if (m?.gone || s.push?.some((w) => w.z === m)) continue;
+      if (!e && !m) continue;
+      s.ac.ms[sd + '3'] = { x: 0.62 * e, ex: 0.62 * e, y: -0.05 * e, ey: -0.05 * e, z: 0, t: 0 };
+      s.ac.dirty = true;
+    }
+  };
+  /* ---------- what goes on in his head while nothing is asked of him ----------
+     Every few seconds he has an idea of his own: slide over the top to the other side, look at you from below, pull ahead and weave, swing out wide
+     and come back, roll, climb and look down, drop behind. x, y, z: where he wants to be, by how far he has come with the idea (0 to 1) */
+  const IDEA = {
+    beside: { t: [14, 26], w: 9, f: (s, q, k, dt) => plan2(s, dt) },
+    cross: {
+      t: [6, 9],
+      w: 1.4,
+      f: (s, q, k) => {
+        const e = ss(0.08, 0.9, q);
+        slot(s, k * s.gx * (1 - 2 * e), 8 + 34 * Math.sin(Math.PI * e), -6, { n: 0.4, free: 4 });
+      },
+      end: (s) => (s.side = -s.side),
+    },
+    under: {
+      t: [7, 10],
+      w: 1,
+      ok: () => S.pos.y - Bd.top0G(S.pos.x, S.pos.z) > 170,
+      f: (s, q, k) => {
+        const e = ss(0.05, 0.92, q);
+        slot(s, k * s.gx * (1 - 2 * e), -36 * Math.sin(Math.PI * e), 14, { n: 0.4, free: 4 });
+      },
+      end: (s) => (s.side = -s.side),
+    },
+    ahead: { t: [9, 14], w: 1.3, f: (s, q, k) => slot(s, k * (26 + 46 * Math.sin(q * 9)), 14 + 12 * Math.sin(q * 5), mix(40, 170, Math.sin(Math.PI * q)), { n: 0.6, free: 10 }) },
+    wide: {
+      t: [15, 21],
+      w: 1.2,
+      f: (s, q, k) => {
+        const e = Math.sin(Math.PI * ss(0, 1, q));
+        slot(s, k * (s.gx + 620 * e), 6 + 130 * e, -120 * e, { free: 12, kp: 0.4 });
+        s.burn = q > 0.55 && q < 0.8 ? 1 : 0;
+      },
+    },
+    roll: {
+      t: [5, 6],
+      w: 1,
+      f: (s, q, k) => {
+        slot(s, k * (s.gx + 9 * Math.sin(q * TAU)), 6 + 9 * (1 - Math.cos(q * TAU)), 12, { n: 0.3, free: 6 });
+        s.xr = k * TAU * ss(0.2, 0.8, q);
+      },
+      end: (s) => (s.xr = 0),
+    },
+    high: { t: [9, 13], w: 0.9, f: (s, q, k) => { slot(s, k * 30, mix(10, 95, Math.sin(Math.PI * q)), -20, { free: 10 }); s.xr = k * 2.6 * ss(0.3, 0.45, q) * ss(0.75, 0.6, q); }, end: (s) => (s.xr = 0) },
+    behind: { t: [8, 13], w: 0.8, f: (s, q, k) => slot(s, k * 34, 20, -150, { free: 20 }) },
+  };
+  /* how real pairs do it: the leader sits to the left of the cockpit, a little ahead and above, where the captain can see him; his wingman never comes forward with him
+     but covers him from high behind, weaving, with a free view. From there the pair changes: one on each side, one on top and one below, one ahead and one behind.
+     Both know the plan; how they get there is left to each of them */
+  const FORM = [
+    { w: 3, p: [[-31, 5, 30], [0, 58, -225, 62]] },
+    { w: 2, p: [[-35, 4, 14], [37, 6, 9]] },
+    { w: 1.5, p: [[-8, 31, 20], [13, -25, -66]] },
+    { w: 1.3, p: [[-13, 11, 118, 20], [0, 26, -165, 40]] },
+    { w: 1.3, p: [[-30, 7, 26], [33, 34, -58]] },
+  ];
+  const plan2 = (s, dt) => {
+    if (!Ic.fm || Ic.fmT < G.t) {
+      let w = Math.random() * FORM.reduce((q, x) => q + x.w, 0);
+      const L = FORM.filter((x) => x !== Ic.fm);
+      Ic.fm = L.find((x) => (w -= x.w) <= 0) || L[0];
+      Ic.fmT = G.t + rnd(19, 32);
+      /* now and then they change places */
+      if (Math.random() < 0.35) Ic.swap = !Ic.swap;
+      /* they tell each other what they are about to do */
+      const w2 = FORM.indexOf(Ic.fm);
+      if (Ic.kind === 'warn' && !Fj.on && !Atc.busy() && Ic.L[0] && Ic.L[1] && !Ic['fs' + w2] && w2 < 2) {
+        Ic['fs' + w2] = 1;
+        Ic.qt = G.t + 14;
+        say(w2 ? ['iY5', 'iY6'] : ['iY3', 'iY4'], { pri: 4, wait: 5 });
+      }
+    }
+    const p = Ic.fm.p[s.n ^ (Ic.swap ? 1 : 0)],
+      wv = p[3] ? Math.sin(G.t * 0.42 + s.seed) * p[3] : 0,
+      m = Ic.swap && !p[3] ? -1 : 1;
+    slot(s, p[0] * m + wv, p[1] + (S.pos.y - Bd.top0G(S.pos.x, S.pos.z) < 190 ? Math.max(0, -p[1]) * 2 : 0), p[2], { free: p[3] ? 22 : 12 });
+    s.burn = s.D > 420 ? 1 : 0;
+    s.vmax = 190;
+  };
+  /* now and then somebody says something about it, never two in a row and never over something important */
+  const QUIP = { under: ['iO1'], cross: ['iO2'], behind: ['iO3'], high: ['iO4', 'iO9'], roll: ['iO5', 'iO8'], ahead: ['iO6'], wide: ['iO7'] },
+    CHAT = [['iO10', 'iO11'], ['iO12', 'iO11'], ['iO13', 'iO14'], ['iO15', 'iO16'], ['iO17', 'iO18', 'iO19', 'iO20'], ['iO21', 'iO22'], ['iO23', 'iO24'], ['iO25'], ['iO35', 'iO36'], ['iO37', 'iO38'], ['iO39'], ['iO40']];
+  const remark = (s) => {
+    if (Fj.on || Ic.kind === 'rescue' || Atc.busy() || (Ic.qt || 0) > G.t) return;
+    const q = QUIP[s.idea];
+    if (q && Math.random() < 0.6) {
+      Ic.qt = G.t + rnd(9, 16);
+      say(any(...q), { pri: 3, wait: 3, delay: 0.6 });
+    } else if (Ic.kind === 'warn' && Math.random() < 0.55) {
+      Ic.ch = Ic.ch?.length ? Ic.ch : CHAT.slice().sort(() => Math.random() - 0.5);
+      Ic.qt = G.t + rnd(16, 26);
+      say(Ic.ch.pop(), { pri: 3, wait: 5 });
+    }
+  };
+  const think = (s, k, dt) => {
+    s.side ??= k;
+    s.gx ??= 44;
+    s.gy ??= 0;
+    s.gz ??= 0;
+    s.it = (s.it ?? 0) - dt;
+    if (!s.idea || s.it <= 0) {
+      if (s.idea) IDEA[s.idea].end?.(s);
+      /* never both on the same side for long, never the same idea twice */
+      const o = Ic.L.find((x) => x && x !== s && !x.dead);
+      let L = Object.keys(IDEA).filter((n) => n !== s.idea && (!IDEA[n].ok || IDEA[n].ok()));
+      /* only one of them leaves his place at a time */
+      if (o && o.idea && o.idea !== 'beside') L = ['beside'];
+      else if (s.idea !== 'beside') L = ['beside'];
+      let w = L.reduce((q, n) => q + IDEA[n].w, 0) * Math.random();
+      s.idea = L.find((n) => (w -= IDEA[n].w) <= 0) || 'beside';
+      s.it = s.il = rnd(...IDEA[s.idea].t);
+      s.burn = 0;
+      s.gx = rnd(32, 62);
+      s.gy = rnd(-4, 16);
+      s.gz = rnd(-26, 40);
+      remark(s);
+    }
+    if (s.idea !== 'roll' && s.idea !== 'high') s.xr *= Math.exp(-dt * 3);
+    IDEA[s.idea].f(s, 1 - s.it / s.il, s.side, dt);
   };
   const rock = (s, T = 3.2) => {
     s.rk = T;
@@ -322,14 +570,32 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
   const me = { p: V3(), v: V3(), own: 'me' };
   Ic.me = me;
   me.hit = (p, v, w) => {
+    if (Fj.on) return void (w === 'target' && Fj.hit());
     if (w !== 'target' || !S.alive || Ic.rep) return;
     const n = v.clone().normalize();
-    S.wreckNow(p.clone(), n.clone().negate(), Math.max(120, S.V * 0.8), 'air');
+    const nn = n.clone().negate(),
+      E = Math.max(120, S.V * 0.8);
+    Ic.note({ k: 'wreck', p: p.clone(), n: nn.clone(), E });
+    Ic.why = 1;
+    S.wreckNow(p.clone(), nn, E, 'air');
     Ic.end = 'hit';
     phase('out');
   };
   const loc = V3(),
     lo0 = V3();
+  /* against the fighter of the player */
+  const roundJ = (from, to) => {
+    const t = clamp(a.copy(S.pos).sub(from).dot(b.copy(to).sub(from)) / Math.max(1, b.lengthSq()), 0, 1);
+    if (c.copy(from).lerp(to, t).distanceTo(S.pos) > 4.5) return false;
+    spark(c);
+    Fj.gh = (Fj.gh || 0) + 1;
+    S.shake = 0.6;
+    if (Fj.gh > 14) {
+      Fj.gh = 0;
+      Fj.hit();
+    }
+    return true;
+  };
   /* a round of the gun: did it go through the hull, a wing, an engine? */
   const round = (from, to, s) => {
     if (!S.alive) return false;
@@ -375,12 +641,19 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
   /* ================= a collision, or one of them is shot down ================= */
   const crash = (s, p, v) => {
     if (s.dead) return;
+    if (Fj.on) {
+      const last = Ic.L.filter((x) => x && !x.dead).length < 2;
+      say(last ? ['jK1', 'jK2'] : any('jK1', 'jK4'), { pri: 7, wait: 6 });
+    }
     s.dead = 0.001;
     s.w = V3(rn() * 3, rn() * 1.5, rn() * 6);
     s.ac.g.position.copy(s.p);
     s.ac.g.quaternion.copy(s.q);
     Rp.breakup(s.ac, s.v);
-    Rx.blast(p || s.p, s.v, 11);
+    if (!Ic.pb) {
+      Ic.note({ k: 'crash', n: s.n, p: s.p.clone(), q: s.q.clone(), v: s.v.clone(), w: s.w.clone() });
+      Rx.blast(p || s.p, s.v, 11);
+    }
     s.tr = Rx.trail(1, { life: 7, w: 1.1, gr: 1.3, a: 1.3, step: 6, swirl: 1.6, thin: 0.8, k: 2 });
     void v;
   };
@@ -412,7 +685,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
   /* the corners of a fighter against the body of the 747 */
   const PT = [V3(0, 0.2, -10.4), V3(6.7, 0, 3.4), V3(-6.7, 0, 3.4), V3(2.9, 3, 4.6), V3(-2.9, 3, 4.6), V3(4.3, 0, 7), V3(-4.3, 0, 7), V3(0, 0.8, -4), V3(0, 0, 5)];
   const touch = (s) => {
-    if (!S.alive || s.p.distanceToSquared(S.pos) > 2500) return;
+    if (!S.alive || Fj.on || s.p.distanceToSquared(S.pos) > 2500) return;
     q1.copy(S.q).conjugate();
     for (const p of PT) {
       a.copy(p).applyQuaternion(s.q).add(s.p);
@@ -424,8 +697,11 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       const at = a.clone(),
         n = s.v.clone().sub(S.vel).normalize();
       crash(s, at);
-      if (hull) S.wreckNow(at, n, Math.max(90, S.V * 0.7), 'air');
-      else S.lose(x > 16 ? (loc.x < 0 ? 'woL' : 'woR') : loc.x < 0 ? 'wiL' : 'wiR', at, n, S.vel.clone());
+      Ic.why = 2;
+      if (hull) {
+        Ic.note({ k: 'wreck', p: at.clone(), n: n.clone(), E: Math.max(90, S.V * 0.7) });
+        S.wreckNow(at, n, Math.max(90, S.V * 0.7), 'air');
+      } else Ic.note({ k: 'lose', p: at.clone(), n: n.clone(), w: x > 16 ? (loc.x < 0 ? 'woL' : 'woR') : loc.x < 0 ? 'wiL' : 'wiR' }), S.lose(x > 16 ? (loc.x < 0 ? 'woL' : 'woR') : loc.x < 0 ? 'wiL' : 'wiR', at, n, S.vel.clone());
       S.shake = 1;
       Snd.at('crunch', at, G.cam.position, 1.2, 0.9);
       return;
@@ -434,6 +710,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
 
   /* ================= the story ================= */
   const phase = (p) => {
+    if (Ic.ph === 'show') for (const s of Ic.L) if (s) s.bay = s.sbay = 0;
     Ic.ph = p;
     Ic.t = 0;
     Ic.k = 0;
@@ -459,6 +736,17 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     }
   };
   Ic.come = come;
+  Ic.hunt = () => {
+    if (Ic.L.some((s) => s)) return;
+    Ic.kind = 'hunt';
+    Ic.end = '';
+    Ic.fl = Math.max(Ic.fl, 8);
+    phase('scramble');
+    Ic.wait = 9;
+  };
+  Ic.rails = (s, dt) => rails(s, dt);
+  Ic.doors = (s, dt) => doors(s, dt);
+  Ic.drop = (s, n, g) => drop(s, n, g);
   const enter = () => {
     /* from behind and above, with a lot of speed to spare */
     f.copy(S.vel).setY(0).normalize();
@@ -472,7 +760,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       s.burn = 1;
       s.vmax = 190;
     }
-    phase(Ic.kind === 'warn' ? 'loom' : 'join');
+    phase(Ic.kind === 'hunt' ? 'hunt' : Ic.kind === 'warn' ? 'loom' : 'join');
   };
   const leave = (how) => {
     if (Ic.ph === 'out' || !Ic.ph) return;
@@ -546,6 +834,12 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     if (S.V > 270) g += 0.6;
     if (S.loadG > 2.4) g += 0.5;
     Ic.heat = Math.max(0, Ic.heat + (g ? g : -0.35) * dt);
+    /* rage: no pleading. The tower gives up on you at once and they are already on their way */
+    if (Ic.mood === 'mad' && Ic.heat > 34 && Ic.cool <= 0) {
+      say('iP3', { pri: 6 });
+      Nw.tell?.('ic1', '一架波音 747 在市区上空失控，空军接到击落命令', 'A Boeing 747 is out of control over the city. The Air Force has orders to shoot it down', 1);
+      return come('warn', 1);
+    }
     /* the friendly face: whatever you do up here, nobody comes to spoil it */
     if (Ic.mood === 'calm') return void (Ic.heat = 0);
     if (Ic.cool > 0) return void (Ic.heat = Math.min(Ic.heat, 20));
@@ -573,6 +867,55 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
   };
 
   const PH = {
+    /* the player flies a fighter himself: now it is a real fight. Each gets behind him, fires when it can see him, and takes its time between two shots */
+    hunt(dt, A, B) {
+      const rage = Ic.mood === 'mad',
+        inb = Rx.M.filter((m) => m.tgt === me).length;
+      for (const [s, k] of [[A, -1], [B, 1]]) {
+        if (!s) continue;
+        s.sbay = (s.sbT = (s.sbT || 0) - dt) > 0;
+        s.bay = (s.bT = (s.bT || 0) - dt) > 0;
+        a.copy(S.pos).sub(s.p);
+        const D = a.length(),
+          on = a.dot(b.copy(s.v).normalize()) / (D || 1);
+        if (Fj.dead) {
+          s.want.copy(S.pos).add(c.set(k * 700, 500, k * -300));
+          s.wv.set(0, 0, 0);
+          s.gunOn = 0;
+          s.aim = '';
+          s.vmax = 170;
+          continue;
+        }
+        /* a place behind and a little to the side of him; whoever is ahead swings wide and comes round */
+        f.copy(S.vel).normalize();
+        r.crossVectors(f, c.set(0, 1, 0)).normalize();
+        const back = 380 + 160 * Math.sin(Ic.t * 0.11 + k);
+        s.want.copy(S.pos).addScaledVector(f, -back).addScaledVector(r, k * 90).add(c.set(0, 40 + 60 * Math.sin(Ic.t * 0.23 + k * 2), 0));
+        s.wv.copy(S.vel);
+        s.ff = null;
+        s.kp = 0.6;
+        s.kd = 1.3;
+        s.vmax = D > 2500 ? 330 : 210;
+        s.burn = D > 900 ? 1 : 0;
+        s.look = 1;
+        s.mt = (s.mt ?? rnd(5, 9)) - dt;
+        if (s.mt < 0 && on > 0.93 && D > 520 && D < 3800 && inb < (rage ? 2 : 1) && !s.push?.length) {
+          s.mt = rage ? rnd(9, 15) : rnd(15, 24);
+          const sh = D < 1500 ? 1 : 0;
+          sh ? (s.sbT = 1.5) : (s.bT = 1.6);
+          launch(s, sh, me);
+          if (Math.random() < 0.6) say(sh ? 'jH2' : 'jH1', { pri: 6, wait: 3 });
+        }
+        if (on > 0.93 && D < 4200) s.lk = s.mt < 3 ? 2 : D < 3000 ? 1 : 0;
+        s.gt2 = (s.gt2 ?? rnd(3, 8)) - dt;
+        const gun = on > 0.988 && D < 620 && s.gt2 < 0;
+        s.gunOn = s.gt2 < 0.4 && D < 900;
+        s.aim = gun ? 'me' : '';
+        if (s.gt2 < -1.3) s.gt2 = rnd(rage ? 4 : 7, 12);
+      }
+      if (!A && !B) return;
+      if (Atc.mood === 'calm') leave('sent');
+    },
     scramble() {
       if (Ic.t > Ic.wait) enter();
     },
@@ -583,72 +926,215 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         Ic.k = 1;
         Ic.chirp = 1;
         say(['iN1', 'iN1a'], { pri: 6 });
-        Ic.lz = -760;
+        A.zz = -2300;
       }
-      for (const s of [A, B]) s.burn = s.D > 700 && Ic.lz < -200 ? 1 : 0;
-      A.vmax = 240;
-      slot(A, -4, 40, Ic.lz, { n: 0.5, bk: 0.2, kp: 0.8, kd: 1.8 });
-      slot(B, 95, 24, Math.min(-120, Ic.lz - 140), { n: 0.6 });
-      if (A.D < 190) Ic.lz = Math.min(66, Ic.lz + dt * mix(30, 95, ss(-20, -420, Ic.lz)));
-      if (Ic.lz > -90 && Ic.k === 1) {
+      /* the first one goes over your head faster than its own noise */
+      const rel = Math.max(215, 372 - S.V);
+      const mad = Ic.mood === 'mad';
+      dash(A, 9, 36, dt, rel);
+      B.burn = B.D > 700 ? 1 : 0;
+      slot(B, -34, 5, 6, { n: 0.7, free: 12 });
+      if (A.zz > -60 && Ic.k === 1) {
         Ic.k = 2;
-        say(any('iN2'), { delay: 0.5 });
+        if (mad) say(['mZ1', any('mZ1a', 'mZ1b')], { pri: 8, delay: 0.9 });
+        else say('iN2', { delay: 1.6 });
       }
-      if (Ic.lz >= 66 || Ic.t > 45) {
-        A.vmax = 170;
-        phase('join');
+      if (A.zz > 1500 || Ic.t > 26) {
+        A.vmax = 200;
+        A.burn = 0;
+        A.idea = 'wide';
+        A.side = 1;
+        A.gx = 48;
+        A.it = 13;
+        A.il = 26;
+        phase(mad ? 'strike' : 'join');
+        Ic.said = 1;
+      }
+    },
+    /* rage. One warning was all there was. One of them goes back and up, his radar stops sweeping and stares, two and a half seconds later the missile is on its way; the other
+       one covers him from high behind. Then they change. In between one comes close with his gun. It ends when you are gone, or when you change your mind about the red face */
+    strike(dt, A, B) {
+      if (!A && !B) return;
+      if (Ic.mood !== 'mad') return phase('ask');
+      if (!Ic.k) {
+        Ic.k = 1;
+        Ic.sn = 0;
+        Ic.st = 0;
+        Ic.sw = '';
+        /* he has said it in the join as well, if he came to him in another mood */
+        if (!Ic.said) (Ic.said = 1), say(['mZ1', any('mZ1a', 'mZ1b')], { pri: 8 });
+      }
+      const wait = Ic.sn ? 0 : 6.5;
+      if (!Ic.sw && Ic.t > wait && Ic.st <= 0) {
+        Ic.sn++;
+        /* sixty of a hundred times the gun, forty times a missile, well mixed */
+        if (!Ic.bag?.length) Ic.bag = ['gun', 'msl', 'gun', 'msl', 'gun'].sort(() => Math.random() - 0.5);
+        Ic.sw = Ic.bag.pop();
+        /* who is far takes the missile, who is near the gun */
+        const back = (s) => a.copy(s.p).sub(S.pos).dot(S.F);
+        Ic.sa = !A ? 1 : !B ? 0 : Ic.sw === 'msl' ? (back(A) < back(B) ? 0 : 1) : Math.abs(back(A) + 190) < Math.abs(back(B) + 190) ? 0 : 1;
+        Ic.st = 0;
+        Ic.sl = 0;
+        if (Ic.sn === 1) say(['mZ2', 'mZ11'], { pri: 7 });
+        else if (Ic.sn === 3) say('mZ10', { pri: 6 });
+      }
+      const X = Ic.sa ? B : A,
+        Y = Ic.sa ? A : B;
+      if (Y) {
+        slot(Y, 130 * Math.sin(Ic.t * 0.4), 90, -330, { free: 25 });
+        Y.burn = Y.D > 420 ? 1 : 0;
+        Y.vmax = 200;
+        Y.gunOn = 0;
+        Y.aim = '';
+        Y.bay = 0;
+      }
+      if (!Ic.sw) {
+        Ic.st -= dt;
+        if (X) {
+          slot(X, -120, 70, -900, { free: 30 });
+          X.gunOn = 0;
+          X.aim = '';
+          X.bay = 0;
+          X.lk = 1;
+        }
+        return;
+      }
+      if (!X) return void ((Ic.sw = ''), (Ic.st = 3));
+      Ic.st += dt;
+      if (Ic.sw === 'msl') {
+        slot(X, Ic.sa ? 90 : -60, 80, -1650, { n: 0.3, bk: 0 });
+        X.vmax = 190;
+        X.burn = X.D > 900 ? 1 : 0;
+        a.copy(S.pos).sub(X.p);
+        const D = a.length(),
+          on = a.dot(b.copy(X.v).normalize()) / (D || 1);
+        if (!Ic.sl) {
+          X.lk = 1;
+          if (D > 800 && on > 0.9 && (a.dot(S.F) > D * 0.6 || Ic.st > 24)) Ic.sl = Ic.st;
+        } else {
+          const t = Ic.st - Ic.sl;
+          X.lk = t < 9 ? 2 : 1;
+          X.bay = t > 1.7 && t < 4.4;
+          if (Ic.k === 1 && t > 0.1) (Ic.k = 2), say(Ic.sa ? 'mZ3' : 'mZ4', { pri: 7, delay: 1 });
+          if (Ic.k === 2 && t > 2.6) {
+            Ic.k = 3;
+            launch(X, 0, me);
+            say(Ic.fired % 2 ? 'iX2' : 'mZ9', { pri: 8, delay: 1.2, wait: 3 });
+            Ic.fired++;
+          }
+          if (Ic.k === 3 && t > 5 && !Rx.M.some((m) => m.tgt === me)) {
+            if (S.alive) say(['mZ6', 'mZ7'], { pri: 5, wait: 4 });
+            Ic.k = 1;
+            Ic.sw = '';
+            Ic.st = rnd(4, 8);
+          }
+        }
+      } else {
+        slot(X, -22 + Math.min(12, Ic.st * 2), 9, -190, { n: 0.3, bk: 0 });
+        X.vmax = 210;
+        X.lk = 1;
+        const near = X.D < 40 || Ic.st > 12;
+        if (near && !Ic.sl) {
+          Ic.sl = Ic.st;
+          const L = Jet.eng.filter((e) => e.on && e.p.userData.on);
+          Ic.te = L[(Math.random() * L.length) | 0] || Jet.eng[0];
+          say('mZ5', { pri: 7 });
+        }
+        const t = Ic.sl ? Ic.st - Ic.sl : -1;
+        X.gunOn = t > 0.4 && t < 6;
+        X.aim = (t > 1.4 && t < 2.3) || (t > 3.4 && t < 4.7) ? 'eng' : '';
+        if (t > 6.5) {
+          X.gunOn = 0;
+          X.aim = '';
+          Ic.fired++;
+          Ic.sw = '';
+          Ic.st = rnd(3, 6);
+        }
       }
     },
     join(dt, A, B) {
-      A && slot(A, -58, 6, 4);
-      B && slot(B, 60, 9, -14);
+      if (Ic.mood === 'mad' && Ic.kind === 'warn' && Ic.t > 4) return phase('strike');
+      /* the other one is suddenly there, on your left, and looks at you */
+      const lo = Ic.kind === 'warn';
+      A && (lo && A.idea === 'wide' ? think(A, 1, dt) : slot(A, lo ? 52 : -46, 6, 4));
+      B && slot(B, lo ? -34 : 50, lo ? 5 : 9, lo ? 14 : -8, { n: 0.7 });
       const n = [A, B].filter((s) => s && s.D < 60).length;
       if (n && !Ic.k) {
         Ic.k = 1;
         for (const s of [A, B]) if (s) s.burn = 0;
         say(Ic.kind === 'rescue' ? ['iR2', 'iR2r'] : Ic.kind === 'friend' ? ['iU1', 'iU1a'] : ['iJ1', any('iJ1a', 'iJ1b')]);
       }
-      if ((A?.D ?? 0) < 25 && (B?.D ?? 0) < 25 && Ic.t > 6) phase({ rescue: 'lead', friend: 'along' }[Ic.kind] || 'look');
+      if ((A?.D ?? 0) < 60 && (B?.D ?? 0) < 40 && Ic.t > 9) phase({ rescue: 'lead', friend: 'along' }[Ic.kind] || 'look');
       if (Ic.t > 60) phase({ rescue: 'lead', friend: 'along' }[Ic.kind] || 'look');
     },
     /* one slides forward until its pilot can look into your cockpit */
     look(dt, A, B) {
       A && slot(A, -29, 3.8, 31, { n: 0.6 });
-      B && slot(B, 60, 9, -14);
-      if (Ic.t > 6 && !Ic.k && A && A.D < 14) {
+      B && think(B, 1, dt);
+      if (Ic.t > 6 && !Ic.k && A && A.D < 18) {
         Ic.k = 1;
         rock(A);
         say(['iL1', any('iL1a', 'iL1b')]);
       }
       if (Ic.t > 15) phase('show');
     },
-    /* ahead and above, belly towards you, all doors open: five seconds to count what is inside */
+    /* muscles. Right in front of your eyes, first one, then the other: he rolls his belly towards you, the doors at the side snap open and the short missiles
+       swing out on their rails, then the big doors in the belly with six more. He takes his time, so that you can count. The clock only runs while he is in place */
     show(dt, A, B) {
-      if (A) {
-        slot(A, -34, 15, 84, { bk: 0.2 });
-        const o = Ic.t > 6 && Ic.t < 13.5;
-        A.xr = mix(A.xr, o ? 1.05 : 0, 1 - Math.exp(-dt * 2.4));
-        A.bay = Ic.t > 7.2 && Ic.t < 12.6;
-        A.sbay = Ic.t > 7.8 && Ic.t < 12.2;
-      }
-      B && slot(B, 60, 9, -14);
-      if (Ic.t > 8 && !Ic.k) {
+      if (!A && !B) return phase('ask');
+      const st = (Ic.sh = Ic.k ? Ic.sh : 0);
+      const act = (s, k, t0) => {
+        if (!s) return true;
+        const q = st - t0,
+          on = q > -3 && q < 12.5;
+        if (!on) {
+          think(s, k, dt);
+          return true;
+        }
+        stage(s, k * mix(17, 12.5, ss(0, 3, q)), 6.2, 36, { n: q > 0 ? 1 : 0.5 });
+        s.burn = s.D > 260 ? 1 : 0;
+        s.vmax = 200;
+        const o = ss(0.4, 1.8, q) * ss(11.6, 10.3, q);
+        s.xr = mix(s.xr, k * 1.15 * o, 1 - Math.exp(-dt * 5));
+        s.sbay = q > 1.9 && q < 10.2;
+        rail(s, ss(2.3, 3.0, q) * ss(9.8, 9.1, q));
+        s.bay = q > 4.2 && q < 10.0;
+        if (s.sbay && !s.sn1) (s.sn1 = 1), Snd.at('thud', s.p, G.cam.position, 0.9, 1.7);
+        if (s.bay && !s.sn2) (s.sn2 = 1), Snd.at('thud', s.p, G.cam.position, 1.1, 1.2);
+        if (q < 0) s.sn1 = s.sn2 = 0;
+        /* he waits until he is really there */
+        return q > -0.2 && q < 11 ? s.D < 13 : true;
+      };
+      if (!Ic.k) {
         Ic.k = 1;
-        say(['iW1', any('iW1a', 'iW1b')]);
+        Ic.sh = -3;
       }
-      if (Ic.t > 17) phase('ask');
+      const a1 = act(A, -1, 0),
+        b1 = act(B, 1, 11.5);
+      if ((a1 && b1) || Ic.t > 75) Ic.sh += dt;
+      if (Ic.sh > 1.2 && Ic.k === 1) {
+        Ic.k = 2;
+        say(['iW1', any('iW1a', 'iW1b')], { pri: 6 });
+      }
+      if (Ic.sh > 13 && Ic.k === 2) {
+        Ic.k = 3;
+        say(['iW2', any('iW2a', 'iW2b')], { pri: 6 });
+      }
+      if (Ic.sh > 24.5 || Ic.t > 90) {
+        for (const s of [A, B]) if (s) (s.bay = s.sbay = 0), rail(s, 0);
+        phase(Ic.kind === 'friend' ? 'along' : 'ask');
+        if (Ic.kind === 'friend') (Ic.t = 80), (Ic.k = 3);
+      }
     },
     /* just for the view: they stay beside you, change places, show what they can do, and leave when their fuel runs low */
     along(dt, A, B) {
-      const t = Ic.t % 60,
-        w = t > 34 && t < 52;
-      A && slot(A, w ? -24 : -36, w ? 9 : 4, w ? 66 : 20, { n: 0.8 });
-      B && slot(B, w ? 20 : 46, w ? 5 : 8, w ? 78 : -4, { n: 0.8 });
-      if (A) A.xr = mix(A.xr, w && t > 38 && t < 47 ? 0.9 : 0, 1 - Math.exp(-dt * 2));
+      A && think(A, -1, dt);
+      B && think(B, 1, dt);
       const k = (Ic.t / 26) | 0;
       if (k > (Ic.k || 0)) {
         Ic.k = k;
         if (k === 1) say(['iU2', 'iU2r']);
+        else if (k === 2) return void ((Ic.back = Ic.t), phase('show'));
         else if (k === 4) say('iU3');
         else if (A && k % 2) rock(A);
       }
@@ -661,8 +1147,8 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     /* the long part: question, wait, question. In between a fright now and then */
     ask(dt, A, B) {
       /* the longer it takes, the closer he stays */
-      A && slot(A, -29 - Math.max(0, 4 - Ic.asks) * 3, 4, 29, { n: 0.7 });
-      B && slot(B, 47, 9, -4);
+      A && (Ic.t < 11 ? slot(A, -29 - Math.max(0, 4 - Ic.asks) * 3, 4, 29, { n: 0.7 }) : think(A, -1, dt));
+      B && think(B, 1, dt);
       if (!Ic.k && Ic.t > 2) {
         Ic.k = 1;
         Ic.asks++;
@@ -677,12 +1163,12 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       }
       if (Ic.t > Ic.gap) {
         if (Ic.asks >= (Ic.mood === 'mad' ? 4 : 10) && Ic.asks % 2 === 0 && Ic.fired < 3) phase('last');
-        else phase(Ic.asks % 3 === 1 ? 'buzz' : Ic.asks % 3 === 2 ? 'trace' : 'ask');
+        else phase(Ic.asks % 5 === 4 ? 'show' : Ic.asks % 6 === 1 ? 'head' : Ic.asks % 3 === 1 ? 'buzz' : Ic.asks % 3 === 2 ? 'trace' : 'ask');
       }
     },
     /* over your head at thirty metres with everything it has */
     buzz(dt, A, B) {
-      A && slot(A, -46, 5, 18);
+      A && think(A, -1, dt);
       if (!B) return phase('ask');
       if (Ic.t < 7) {
         slot(B, 14, 34, -420, { n: 0 });
@@ -707,9 +1193,27 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         }
       }
     },
+    /* the old signal for one who does not listen: he crosses in front of your nose from left to right, close, burners lit, decoys falling, and you fly through his wash */
+    head(dt, A, B) {
+      B && think(B, 1, dt);
+      if (!A) return phase('ask');
+      const q = ss(6, 9.5, Ic.t);
+      slot(A, mix(-95, 130, q), 9 + 16 * Math.sin(Math.PI * q), mix(70, 125, Math.sin(Math.PI * q)), { n: 0.2, free: 0, kp: 0.9, kd: 1.9 });
+      A.burn = Ic.t > 6 && Ic.t < 10 ? 1 : 0;
+      A.vmax = 220;
+      if (Ic.t > 6.6 && !Ic.k) {
+        Ic.k = 1;
+        drop(A, 5, 0.14);
+        say(any('iB1', 'iY2'), { delay: 1.8 });
+      }
+      if (Ic.t > 12.5) {
+        A.vmax = 170;
+        phase('ask');
+      }
+    },
     /* a burst across the bow: far enough to miss, near enough to hear */
     trace(dt, A, B) {
-      B && slot(B, 60, 9, -14);
+      B && think(B, 1, dt);
       if (!A) return phase('ask');
       slot(A, -52, 10, -24, { n: 0.4 });
       if (Ic.t > 5 && !Ic.k) {
@@ -729,13 +1233,14 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     last(dt, A, B) {
       if (!Ic.k) {
         Ic.k = 1;
-        Ic.way = Ic.fired % 2 === 0 ? (Math.random() < 0.55 ? 'gun' : 'missile') : 'gun';
+        Ic.way = Math.random() < 0.6 ? 'gun' : 'missile';
         say(['iF1', 'iF2']);
       }
       const T = Ic.way === 'gun' ? [-30, 16, -240] : [-60, 70, -2350];
       A && slot(A, T[0], T[1], T[2], { n: 0.4, bk: 0 });
       B && slot(B, 120, 40, -200);
       if (A) A.vmax = 150;
+      if (A && Ic.way === 'missile') A.lk = Ic.t > 19 ? 2 : Ic.t > 9 ? 1 : 0;
       if (Ic.t > (Ic.way === 'gun' ? 11 : 24)) phase(Ic.way);
     },
     gun(dt, A) {
@@ -773,6 +1278,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         Ic.k = 1;
         say('iX1', { pri: 7 });
       }
+      A.lk = Ic.t < 6 ? 2 : 1;
       A.bay = Ic.t > 1.2 && Ic.t < 4;
       if (Ic.t > 1.9 && Ic.k === 1) {
         Ic.k = 2;
@@ -791,7 +1297,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     /* the way home */
     lead(dt, A, B) {
       const W = guide(dt);
-      B && slot(B, 56, 7, -12);
+      B && think(B, 1, dt);
       if (A && W) {
         a.copy(W).sub(S.pos);
         const D = a.length();
@@ -976,7 +1482,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       Rx.flares(() => (S.alive ? s : null), 8, { far: D.x, y: D.y - 0.2, z: D.z - 0.3, sp: 42, gap: 0.12, own: 'me', each: (i) => (D.n = ((i - 1) % 6) + 1), end: () => (D.end = 0.7) });
     Snd.click();
     /* whoever sits next to you has something to say about that */
-    if (!Rx.M.length && Atc.on && Math.random() < 0.5) say(any('iK1', 'iK2', 'iK3'), { delay: 1.2, wait: 4 });
+    if (!Rx.M.length && Atc.on && Math.random() < 0.5) say(Ic.L.some((x) => x) ? 'iO31' : any('iK1', 'iK2', 'iK3'), { delay: 1.2, wait: 4 });
     return true;
   };
 
@@ -989,6 +1495,104 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     }
     box.make();
   };
+  /* ---------- what they did is kept for the last twenty seconds, so that a replay shows them again: who came how close, whose missile it was, and the blow itself */
+  const RC = [],
+    EV = [];
+  const keep = () => {
+    if (!Ic.L.some((s) => s) && !Rx.M.length) return;
+    RC.push({
+      t: G.t,
+      L: [0, 1].map((k) => {
+        const s = Ic.L[k];
+        return s && !s.dead ? { p: s.p.clone(), q: s.q.clone(), v: s.v.clone(), ab: s.ab, g: s.g, V: s.V, st: { ...s.st } } : null;
+      }),
+      M: Rx.M.map((m) => ({ id: m.sd, k: m.k, p: m.p.clone(), q: m.q.clone(), v: m.v.clone(), lit: m.lit && m.t - m.fall < m.burn })),
+    });
+    while (RC.length && RC[0].t < G.t - 20) RC.shift();
+    while (EV.length && EV[0].t < G.t - 20) EV.shift();
+  };
+  Ic.note = (o) => EV.push({ t: G.t, ...o });
+  const playBack = (dt, at) => {
+    Ic.th = 0;
+    if (!RC.length && !EV.length) return;
+    if (!Ic.pb) {
+      Rx.clear();
+      for (const s of Ic.L) if (s) s.ac.g.visible = false;
+      Ic.L.length = 0;
+      Ic.ph = '';
+      Ic.pb = { at, tr: {} };
+    }
+    const P = Ic.pb,
+      back = at < P.at - 0.05;
+    Ic.dt = dt;
+    let i = RC.length - 1;
+    while (i > 0 && RC[i].t > at) i--;
+    const A = RC[i],
+      B = RC[Math.min(RC.length - 1, i + 1)],
+      k = A && B && B.t > A.t ? clamp((at - A.t) / (B.t - A.t), 0, 1) : 0,
+      on = A && at >= A.t - 0.1 && at < RC.at(-1).t + 0.1;
+    for (const n of [0, 1]) {
+      /* one that is already breaking up goes on falling by itself */
+      if (Ic.L[n]?.dead) {
+        if (!back) {
+          fall(Ic.L[n], dt);
+          continue;
+        }
+        Ic.L[n].ac.g.visible = false;
+        if (Ic.L[n].tr) Ic.L[n].tr.live = 0;
+        Ic.L[n] = null;
+      }
+      const a0 = on && A.L[n],
+        b0 = (on && B.L[n]) || a0;
+      if (!a0) {
+        if (Ic.L[n]) (Ic.L[n].ac.g.visible = false), (Ic.L[n] = null);
+        continue;
+      }
+      const s = Ic.L[n] || born(n, a0.p.x, a0.p.y, a0.p.z, a0.v);
+      s.p.copy(a0.p).lerp(b0.p, k);
+      s.q.copy(a0.q).slerp(b0.q, k);
+      s.v.copy(a0.v);
+      s.ab = a0.ab;
+      s.g = a0.g;
+      s.V = a0.V;
+      s.st = a0.st;
+    }
+    if (back) {
+      Rx.clear();
+      P.tr = {};
+    }
+    for (const m of Rx.pool) m.visible = false;
+    if (on)
+      for (const m of A.M) {
+        const q = B.M.find((x) => x.id === m.id) || m,
+          o = Rx.pool.find((x) => !x.visible && x.userData.k === m.k);
+        if (!o) continue;
+        o.visible = true;
+        o.position.copy(m.p).lerp(q.p, k);
+        o.quaternion.copy(m.q);
+        if (m.lit) {
+          a.set(0, 0, 1).applyQuaternion(m.q);
+          b.copy(o.position).addScaledVector(a, m.k ? 1.5 : 1.82);
+          (Rx.also ??= []).push([b.clone(), a.clone(), m.k ? 0.055 : 0.075, m.id]);
+          P.tr[m.id] ??= Rx.trail(1, { life: 9, w: 0.32, gr: 0.72, a: 1.5, step: 7.5, swirl: 0.9, thin: 0.62, in: 0.02 });
+          Rx.lay(P.tr[m.id], b, 1, null);
+        } else if (P.tr[m.id]) P.tr[m.id].live = 0;
+      }
+    for (const e of EV)
+      if (P.at < e.t && at >= e.t && at < e.t + 1.5) {
+        if (e.k === 'blast') Rx.blast(e.p, e.v, e.sz);
+        else if (e.k === 'crash') {
+          const s = Ic.L[e.n] || born(e.n, e.p.x, e.p.y, e.p.z, e.v);
+          s.p.copy(e.p);
+          s.q.copy(e.q);
+          s.v.copy(e.v);
+          crash(s);
+          s.w.copy(e.w);
+        } else if (e.k === 'wreck' && S.alive) S.wreckNow(e.p.clone(), e.n.clone(), e.E, 'air');
+        else if (e.k === 'lose' && S.alive) S.lose(e.w, e.p.clone(), e.n.clone(), S.vel.clone());
+      }
+    P.at = at;
+  };
   /* he wants to see them now */
   Ic.call = () => {
     if (!S.alive || S.gnd) return;
@@ -996,12 +1600,22 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     if (Ic.L.some((s) => s)) return;
     come(Jet.eng.some((e) => !e.on || !e.p.userData.on) || S.bad ? 'rescue' : Atc.mood === 'calm' ? 'friend' : 'warn', 1);
   };
-  Ic.step = (dt, playing, rep) => {
-    Ic.mood = Atc.mood || 'normal';
-    if (rep) {
-      if (Ic.L.length) Ic.reset();
-      return;
+  /* who looks at us: nobody, a radar that sweeps, one that has stopped and stares, a missile */
+  const threat = (dt) => {
+    let th = 0;
+    if (S.alive && !Fj.dead) {
+      if (Ic.ph) for (const s of Ic.L) if (s && !s.dead) th = Math.max(th, s.lk || 0);
+      if (Ic.chirp > 0) (Ic.chirp -= dt * 0.28), (th = Math.max(th, 1));
+      if (Ic.inb) th = 3;
     }
+    /* a lock that flickers would only be noise */
+    if (th >= (Ic.th || 0)) (Ic.th = th), (Ic.tht = 0.45);
+    else if ((Ic.tht -= dt) < 0) Ic.th = th;
+  };
+  Ic.step = (dt, playing, rep, at = 0) => {
+    Ic.mood = Atc.mood || 'normal';
+    if (rep) return playBack(dt, at);
+    if (Ic.pb) Ic.pb = null;
     Ic.dt = dt;
     box.step(dt);
     if (dt > 0) {
@@ -1017,6 +1631,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     me.p.copy(S.pos);
     me.v.copy(S.vel);
     /* what happened last time is not forgotten */
+    if (Fj.on) playing = false;
     if (playing && dt > 0 && !Ic.hi && !S.gnd && (Ic.age = (Ic.age || 0) + dt) > 38) {
       Ic.hi = 1;
       const w = G.load('tk-dawn', '');
@@ -1032,9 +1647,18 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       const [A, B] = [0, 1].map((k) => (Ic.L[k] && !Ic.L[k].dead ? Ic.L[k] : null));
       if (!S.alive && Ic.ph !== 'out') leave('crash');
       if (Ic.ph !== 'scramble' && Ic.ph !== 'out' && !A && !B) leave('gone');
+      /* he touched a building while they are watching */
+      if (!Fj.on && (A || B) && S.alive && Bd.L.length > (Ic.nb ?? 0) && S.pos.y < 330 && (Ic.hb || 0) < G.t) {
+        Ic.hb = G.t + 40;
+        say(any(['iO28', 'iO29'], ['iO26', 'iO27']), { pri: 5, wait: 5 });
+      }
+      Ic.nb = Bd.L.length;
+      watchHim(dt);
       if (S.alive && Ic.ph !== 'out') steady(dt);
-      if (Ic.kind === 'warn' && Ic.calm > (Ic.mood === 'mad' ? 40 : 16) && ['ask', 'buzz', 'trace', 'last'].includes(Ic.ph) && !Rx.M.length) phase('bye');
+      if (Ic.kind === 'warn' && Ic.calm > (Ic.mood === 'mad' ? 40 : 16) && ['ask', 'buzz', 'trace', 'last', 'show', 'head'].includes(Ic.ph) && !Rx.M.length) phase('bye');
+      if (Ic.mood === 'mad' && Ic.kind === 'warn' && ['look', 'show', 'ask', 'buzz', 'head', 'trace', 'last', 'bye'].includes(Ic.ph)) phase('strike');
       if (S.gnd && S.V < 40 && Ic.kind === 'warn' && Ic.ph !== 'out') leave('home');
+      for (const s of Ic.L) if (s) s.lk = 0;
       PH[Ic.ph]?.(dt, A, B);
       for (const s of Ic.L) {
         if (!s) continue;
@@ -1055,6 +1679,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         if (s.aim) {
           a.set(1.72, 0.32, -2.4).applyQuaternion(s.q).add(s.p);
           if (s.aim === 'bow') b.copy(S.pos).addScaledVector(S.F, 62).add(c.set(0, 6, 0));
+          else if (s.aim === 'me') b.copy(S.pos).add(c.set(rn() * 5, rn() * 5, rn() * 5));
           else {
             const e = Ic.te || Jet.eng[0];
             b.set(e.x, e.y, e.z).applyQuaternion(S.q).add(S.pos);
@@ -1062,7 +1687,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
           const D = b.distanceTo(a);
           b.addScaledVector(d.copy(S.vel).sub(s.v), D / 1000).sub(a).normalize();
           b.y += (4.9 * D) / 1e6;
-          Rx.gun(s.gun, true, a, b.normalize(), s.v, dt, { hit: s.aim === 'eng' ? round : null });
+          Rx.gun(s.gun, true, a, b.normalize(), s.v, dt, { hit: s.aim === 'eng' ? round : s.aim === 'me' ? roundJ : null });
         } else if (s.gun.sp) Rx.gun(s.gun, false, a, b, s.v, dt);
         /* a missile that lost its way may take one of them: then it is their turn to throw decoys */
         if (Rx.M.some((m) => m.lit && m.tgt === s.tg)) {
@@ -1080,12 +1705,18 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       /* fooled, with nothing left to see: now and then it finds the next hot thing */
       Ic.inb = Rx.M.find((m) => m.tgt === me && !m.aim);
     } else Ic.inb = null;
+    if (dt > 0) threat(dt);
+    if (dt > 0 && !Fj.on) keep();
   };
   Ic.show = (dt) => {
     Fx.esc = Ic.L.length ? [0, 1].map((k) => (Ic.L[k] && !Ic.L[k].dead && Ic.L[k].ac.near.visible ? Ic.L[k].ac.g.matrixWorld : null)) : null;
     for (const s of Ic.L) if (s && !s.dead) show(s, dt);
+    if (Fj.on && Fj.s && !Fj.dead) {
+      show(Fj.s, dt);
+      if (Fj.view === 1) Rp.headless(Fj.ac);
+    }
     Rp.uRe && (Rp.uRe.value = G.expo);
-    Rp.U.uRb.value = Math.max(0, ...Ic.L.map((s) => (s && !s.dead ? s.ab : 0)));
+    Rp.U.uRb.value = Math.max(Fj.on && Fj.s ? Fj.s.ab : 0, ...Ic.L.map((s) => (s && !s.dead ? s.ab : 0)));
     Rp.U.uRn.value = ss(0.25, 0.8, G.u.uNt.value) * (1.2 / Math.max(G.expo, 0.05));
     Ic.sound?.(dt);
   };
@@ -1099,6 +1730,14 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     Ic.cool = 25;
     Ic.coolR = 0;
     Ic.fl = 6;
+    Ic.seen = 0;
+    Ic.sb = Ic.hb = Ic.said = Ic.th = 0;
+    Ic.fm = null;
+    Ic.fs0 = Ic.fs1 = 0;
+    Ic.swap = false;
+    Ic.why = 0;
+    Ic.pb = null;
+    RC.length = EV.length = 0;
     Ic.fd = null;
     Ic.inb = null;
     Ic.ft = -9;
@@ -1131,12 +1770,20 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
           q[i] = l * 0.9 + rn() * 0.5;
         }
       }),
-      cr = mk(2.7, (q) => {
-        let e = 0;
+      /* crackle: the pressure of a jet this loud does not swing evenly, it jumps up and falls back slowly. Thousands of small steps of very different height, in bursts:
+         that is the sound of torn cloth */
+      cr = mk(4.3, (q) => {
+        let e = 0,
+          bu = 0.5,
+          bt = 0;
         for (let i = 0; i < q.length; i++) {
-          if (Math.random() < 0.0075) e = 0.25 + Math.random() ** 3 * 1.1;
-          q[i] = e * (0.75 + 0.5 * Math.random()) - 0.12;
-          e *= 0.955;
+          if (--bt < 0) {
+            bt = R * (0.006 + 0.05 * Math.random());
+            bu = 0.25 + 0.95 * Math.random() ** 1.6;
+          }
+          if (Math.random() < 0.02 * (48000 / R) * bu) e += (0.12 + Math.random() ** 4 * 1.5) * bu;
+          q[i] = Math.tanh(e * 1.25) - 0.17;
+          e *= 1 - 0.035 * (48000 / R);
         }
       }),
       gn = mk(0.5, (q) => {
@@ -1160,14 +1807,68 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       s.start(0, Math.random());
       return { g: g.gain, f: fl.frequency, r: s.playbackRate, o: g };
     };
-    const V = [0, 1].map(() => {
-      const L = { rum: loop(no, 'lowpass', 120, 0.7), roar: loop(no, 'bandpass', 420, 0.5), hi: loop(no, 'highpass', 1500, 0.3), cr: loop(cr, 'highpass', 240, 0.4), wh: loop(no, 'bandpass', 2700, 14), gun: loop(gn, 'lowpass', 3800, 0.5) },
+    /* the walls of a street answer: first single slaps, then a rolling tail that gets duller */
+    const ir = A.createBuffer(2, (R * 2.6) | 0, R);
+    for (let ch = 0; ch < 2; ch++) {
+      const q = ir.getChannelData(ch);
+      let l = 0;
+      for (let i = 0; i < q.length; i++) {
+        const t = i / R;
+        l += (rn() - l) * clamp(0.75 * Math.exp(-t * 1.6), 0.05, 1);
+        q[i] = l * 0.05 * Math.exp(-t * 2.3) * ss(0, 0.05, t);
+      }
+      for (let k = 0; k < 11; k++) {
+        const i0 = ((0.035 + 0.62 * Math.random() ** 1.5) * R) | 0,
+          v = (0.5 * (0.4 + Math.random()) * (1 - i0 / R)) * (Math.random() < 0.5 ? -1 : 1);
+        for (let i = 0; i < 90; i++) q[i0 + i] += v * Math.exp(-i / 16) * (0.6 + 0.4 * rn());
+      }
+    }
+    const wet = A.createGain(),
+      cv = A.createConvolver(),
+      wl = A.createBiquadFilter();
+    cv.normalize = true;
+    cv.buffer = ir;
+    wl.type = 'lowpass';
+    wl.frequency.value = 3400;
+    wet.gain.value = 0;
+    wet.connect(cv).connect(wl).connect(mas);
+    /* so loud that the ear itself, and every microphone, bends */
+    const crv = new Float32Array(1025);
+    for (let i = 0; i < 1025; i++) {
+      const x = (i / 512 - 1) * 1.6;
+      crv[i] = Math.tanh(x * 1.15) * 0.98;
+    }
+    const V = [0, 1, 2].map(() => {
+      const L = {
+          sub: loop(no, 'lowpass', 52, 1.1),
+          rum: loop(no, 'lowpass', 120, 0.7),
+          roar: loop(no, 'bandpass', 420, 0.5),
+          hi: loop(no, 'highpass', 1500, 0.3),
+          cr: loop(cr, 'highpass', 130, 0.4),
+          wh: loop(no, 'bandpass', 2700, 14),
+          w2: loop(no, 'bandpass', 4100, 22),
+          air_: loop(no, 'bandpass', 900, 0.8),
+          gun: loop(gn, 'lowpass', 3800, 0.5),
+        },
+        sum = A.createGain(),
+        sh = A.createWaveShaper(),
+        /* the same sound a moment later from the ground: both together make the sweep that everybody knows from a jet passing low */
+        dl = A.createDelay(0.06),
+        dg = A.createGain(),
         air = A.createBiquadFilter(),
         pan = A.createStereoPanner ? A.createStereoPanner() : null;
+      sh.curve = crv;
       air.type = 'lowpass';
-      for (const k in L) L[k].o.connect(air);
-      pan ? air.connect(pan).connect(mas) : air.connect(mas);
-      return { ...L, air: air.frequency, pan: pan?.pan };
+      dg.gain.value = 0;
+      dl.delayTime.value = 0.004;
+      sum.gain.value = 0.62;
+      for (const k in L) L[k].o.connect(sum);
+      sum.connect(sh).connect(air);
+      sh.connect(dl).connect(dg).connect(air);
+      const end = pan ? air.connect(pan) : air;
+      end.connect(mas);
+      end.connect(wet);
+      return { ...L, air: air.frequency, pan: pan?.pan, dl: dl.delayTime, dg: dg.gain, H: [], tau: 0, keys: Object.keys(L) };
     });
     Rx.hiss = (p) => {
       const l = p.distanceTo(G.cam.position);
@@ -1189,22 +1890,18 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       s.start(t);
       s.stop(t + 3.1);
     };
-    /* the warning in your ears that one is on its way */
-    const o = A.createOscillator(),
-      og = A.createGain();
-    o.type = 'square';
-    o.frequency.value = 1460;
-    og.gain.value = 0;
-    o.connect(og).connect(mas);
-    o.start();
-    return { A, V, rw: og.gain, rf: o.frequency };
+    return { A, V, wet: wet.gain };
   };
   Ic.sound = () => {
-    if (!Ic.L.some((s) => s) && !Rx.M.length) {
+    if (!Ic.L.some((s) => s) && !Rx.M.length && !Fj.on) {
       if (sn && sn.on) {
         sn.on = 0;
-        for (const v of sn.V) for (const k of ['rum', 'roar', 'hi', 'cr', 'wh', 'gun']) v[k].g.setTargetAtTime(0, sn.A.currentTime, 0.2);
-        sn.rw.setTargetAtTime(0, sn.A.currentTime, 0.02);
+        for (const v of sn.V) {
+          for (const k of v.keys) v[k].g.setTargetAtTime(0, sn.A.currentTime, 0.2);
+          v.H.length = 0;
+          v.tau = 0;
+        }
+        Tn.off();
       }
       return;
     }
@@ -1213,55 +1910,116 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     sn.on = 1;
     const t = sn.A.currentTime,
       cam = G.cam,
-      inn = Eye.on || Wk.on || G.inside ? 0.38 : 1,
+      inn = Ar.in ? 0.38 : 1,
       quiet = Ic.dt > 0 ? clamp(Snd.ts ?? 1, 0.25, 1) : 0;
-    [0, 1].forEach((i) => {
+    const cx = cam.position,
+      gh = Math.max(1.2, cx.y - City.ground(cx.x, cx.z)),
+      /* how much of a street is around the ear */
+      str = Fj.on || !Ar.in ? ss(90, 8, gh) * (City.cls(cx.x, cx.z) > 0 ? 1 : 0.25) : 0;
+    sn.wet.setTargetAtTime(0.16 * quiet + 0.95 * str * quiet, t, 0.2);
+    Ic.now = (Ic.now || 0) + Ic.dt;
+    [0, 1, 2].forEach((i) => {
       const v = sn.V[i],
-        s = Ic.L[i],
-        set = (p, x, k = 0.06) => p.setTargetAtTime(x, t, k);
+        s = i === 2 ? (Fj.on && !Fj.dead ? Fj.s : null) : Ic.L[i],
+        set = (p, x, k = 0.05) => p.setTargetAtTime(x, t, k);
       if (!s || s.dead) {
-        for (const k of ['rum', 'roar', 'hi', 'cr', 'wh', 'gun']) set(v[k].g, 0, 0.15);
+        for (const k of v.keys) set(v[k].g, 0, 0.15);
+        v.H.length = 0;
+        v.tau = 0;
         return;
       }
-      a.copy(cam.position).sub(s.p);
+      /* sound needs its time: what one hears now left the aircraft tau seconds ago, where it was then, with the power it had then. That alone gives the pitch that falls as it
+         passes, and the picture that is ahead of its own noise */
+      const H = v.H;
+      if (Ic.dt > 0 || !H.length) H.push({ t: Ic.now, x: s.p.x, y: s.p.y, z: s.p.z, th: s.thr, ab: s.ab, q: s.q.clone() });
+      while (H.length > 2 && H[1].t < Ic.now - 7) H.shift();
+      let k = H.length - 1,
+        h = null,
+        tau = 0,
+        g0 = 0;
+      for (; k >= 0; k--) {
+        const e = H[k],
+          T = Ic.now - e.t,
+          g = Math.hypot(cx.x - e.x, cx.y - e.y, cx.z - e.z) - 343 * T;
+        if (g <= 0) {
+          const n = H[k + 1];
+          tau = n ? mix(Ic.now - n.t, T, clamp(g0 / Math.max(1e-6, g0 - g), 0, 1)) : T;
+          h = e;
+          break;
+        }
+        g0 = g;
+      }
+      const near = Math.hypot(cx.x - s.p.x, cx.y - s.p.y, cx.z - s.p.z);
+      if (!h) {
+        /* not heard yet. Close by it does not matter */
+        if (near > 160) {
+          for (const n of v.keys) set(v[n].g, 0, 0.08);
+          v.tau = -1;
+          return;
+        }
+        h = H[0];
+        tau = near / 343;
+      }
+      a.set(cx.x - h.x, cx.y - h.y, cx.z - h.z);
       const l = a.length();
       a.divideScalar(l || 1);
-      f.set(0, 0, -1).applyQuaternion(s.q);
+      f.set(0, 0, -1).applyQuaternion(h.q);
       const be = 0.5 - 0.5 * a.dot(f) /* 1 behind it */,
-        vr = b.copy(s.v).sub(S.alive ? S.vel : c.set(0, 0, 0)).dot(a),
-        dop = clamp(1 / (1 - clamp(vr / 343, -0.8, 0.7)), 0.55, 1.9) * mix(0.62, 1, quiet),
-        A0 = quiet * inn * clamp(60 / (l + 26), 0, 1.35),
-        pw = 0.35 + 0.65 * s.thr,
-        rear = 0.3 + 0.95 * ss(0.25, 0.8, be);
-      set(v.rum.g, A0 * (0.55 * pw + 0.9 * s.ab) * (0.6 + 0.6 * rear));
-      set(v.rum.f, (70 + 70 * pw + 40 * s.ab) * dop);
-      set(v.roar.g, A0 * (0.34 * pw * pw + 0.75 * s.ab) * rear);
-      set(v.roar.f, (300 + 330 * pw) * dop);
-      set(v.hi.g, A0 * 0.1 * pw * (0.5 + be));
-      set(v.cr.g, A0 * (0.05 * ss(0.8, 1, s.thr) + 0.7 * s.ab) * rear);
-      set(v.cr.r, dop);
-      set(v.wh.g, A0 * 0.42 * pw * ss(0.6, 0.1, be));
+        dr = v.tau >= 0 && Ic.dt > 0 && Math.abs(tau - v.tau) < 0.25 ? 1 - (tau - v.tau) / Ic.dt : 1;
+      if (Math.abs(tau - v.tau) > 0.25) v.dop = 1;
+      v.tau = tau;
+      v.dop = mix(v.dop || 1, clamp(dr, 0.45, 2.6), 0.35);
+      const dop = v.dop * mix(0.62, 1, quiet),
+        out = i === 2 && Fj.view !== 1,
+        /* no soft curve: near is brutally loud and it stays loud for a long way */
+        A0 = quiet * (i === 2 && Fj.view !== 2 ? (Fj.view ? 0.3 : 0.62) : inn * clamp(Math.pow(75 / (l + 30), 0.85), 0, 1.5)) * ss(5200, 2600, l),
+        pw = 0.35 + 0.65 * h.th,
+        ab = h.ab,
+        rear = 0.24 + 1.05 * ss(0.3, 0.78, be),
+        fr = ss(0.72, 0.25, be),
+        far = ss(150, 1800, l);
+      set(v.sub.g, A0 * (0.35 * pw + 1.15 * ab) * (0.4 + 0.8 * rear) * 1.5);
+      set(v.sub.f, (44 + 16 * ab) * mix(1, dop, 0.6));
+      set(v.rum.g, A0 * (0.55 * pw + 1.0 * ab) * (0.45 + 0.75 * rear));
+      set(v.rum.f, (80 + 80 * pw + 60 * ab) * dop);
+      set(v.roar.g, A0 * (0.4 * pw * pw + 0.8 * ab) * rear * (1 - 0.35 * far));
+      set(v.roar.f, (290 + 340 * pw + 120 * ab) * dop);
+      set(v.hi.g, A0 * (0.1 * pw + 0.16 * ab) * (0.4 + be) * (1 - 0.8 * far));
+      set(v.cr.g, A0 * (0.1 * ss(0.75, 1, h.th) + 0.95 * ab) * rear * (out ? 1 : 0.35));
+      set(v.cr.r, clamp(dop * (0.92 + 0.12 * Math.sin(Ic.now * 1.7 + i)), 0.4, 2.4));
+      set(v.wh.g, A0 * 0.5 * pw * fr * (1 - far));
       set(v.wh.f, (1900 + 1500 * pw) * dop);
+      set(v.w2.g, A0 * 0.3 * pw * fr * (1 - far));
+      set(v.w2.f, clamp((3300 + 1700 * pw) * dop, 800, 9000));
+      /* the air that is torn open around a fast body, heard before the engines are */
+      const sp = Math.min(1.4, (s.v.length() / 260) ** 2);
+      set(v.air_.g, A0 * 0.55 * sp * (0.35 + fr));
+      set(v.air_.f, (520 + 700 * fr) * dop);
       set(v.gun.g, s.gun.sp > 0.6 && s.aim ? quiet * inn * clamp(150 / (l + 60), 0, 1.1) : 0, 0.02);
       set(v.gun.r, 0.96 + 0.08 * Math.random());
-      set(v.air, clamp(17000 - l * 9, 380, 17000) * (inn < 1 ? 0.12 : 1));
+      set(v.air, clamp(19000 * Math.exp(-l / 900), 420, 19000) * (inn < 1 ? 0.12 : 1));
+      /* way of the echo from the ground compared with the direct one */
+      const hs = Math.max(2, h.y - City.ground(h.x, h.z)),
+        dd = (Math.sqrt(l * l + 4 * hs * gh) - l) / 343;
+      set(v.dl, clamp(dd, 0.0002, 0.05), 0.03);
+      set(v.dg, 0.75 * ss(60, 4, gh) * ss(900, 60, l));
       if (v.pan) {
         r.set(1, 0, 0).applyQuaternion(cam.quaternion);
-        set(v.pan, clamp(-a.dot(r) * 0.8, -0.8, 0.8));
+        set(v.pan, clamp(-a.dot(r) * 0.8, -0.8, 0.8) * ss(4, 40, l));
       }
-      if (l < 130 && s.ab > 0.4) Bl.shake = Math.max(Bl.shake || 0, (1 - l / 130) * 0.55 * s.ab);
+      /* one feels it in the chest and in the camera */
+      const fe = out && Fj.view === 2 ? A0 * (0.3 + ab) * rear : 0;
+      if (fe > 0.25) Bl.shake = Math.max(Bl.shake || 0, Math.min(1, (fe - 0.2) * 0.9));
+      if (i < 2 && near < 130 && s.ab > 0.4) Bl.shake = Math.max(Bl.shake || 0, (1 - near / 130) * 0.55 * s.ab);
     });
-    const m = Ic.inb;
-    if (m && quiet) {
-      const D = m.p.distanceTo(S.pos),
-        ra = clamp(16 - D / 130, 5, 16);
-      sn.rf.setTargetAtTime(D < 500 ? 1980 : 1460, t, 0.01);
-      sn.rw.setTargetAtTime(Math.sin(t * ra * TAU) > 0 ? 0.05 : 0, t, 0.004);
-    } else if (Ic.chirp > 0 && quiet) {
-      /* three short tones: a radar has found you */
-      Ic.chirp -= Math.max(Ic.dt, 0.001) * 0.6;
-      sn.rf.setTargetAtTime(1130, t, 0.01);
-      sn.rw.setTargetAtTime((Ic.chirp * 4.2) % 1 > 0.55 ? 0.035 : 0, t, 0.004);
-    } else sn.rw.setTargetAtTime(0, t, 0.01);
+    const m = Ic.inb,
+      D = m ? m.p.distanceTo(S.pos) : 0;
+    Tn.th = Ic.th || 0;
+    Tn.near = m ? ss(1900, 260, D) : 0;
+    /* what the own missiles say about the target */
+    const tg = Fj.on && !Fj.dead && Fj.msl > 0 ? Fj.tgt : null;
+    Tn.sk = tg ? (Fj.lock > 0.99 ? 1 : Fj.lock * 0.98) : -1;
+    Tn.kind = tg && tg.k < 3 && tg.p.distanceTo(S.pos) < 1900 ? 1 : 0;
+    Tn.step(Ic.dt, quiet > 0.2);
   };
 }

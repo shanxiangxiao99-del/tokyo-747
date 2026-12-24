@@ -1557,7 +1557,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     if (jt) {
       const q = taa.uniforms,
         J = Jet.root,
-        on = S.alive && J.visible;
+        on = S.alive && (J.visible || (Fj.on && !Fj.dead));
       q.tB.value = B.texture;
       q.tQ.value = Q0.texture;
       q.uK.value = cut ? 0 : 1;

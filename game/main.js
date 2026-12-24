@@ -16,6 +16,8 @@
       land2: '飞过城市上空，降落你选的机场',
       free: '自由飞行',
       free2: '每次从不同的地标旁边开始，想怎么飞都行',
+      jet: '开 F-22',
+      jet2: '机炮、导弹、炸弹，整座城市随便你炸',
       fire: '发动机起火',
       fire2: '2 号发动机着火，灭火并迫降',
       test: '碰撞测试',
@@ -207,6 +209,8 @@
       land2: 'Down over the city to the airport you choose',
       free: 'Free flight',
       free2: 'Starts beside another landmark every time. Go anywhere',
+      jet: 'Fly the F-22',
+      jet2: 'Gun, missiles, bombs, and a whole city',
       fire: 'Engine fire',
       fire2: 'Engine 2 burns. Put it out and land',
       test: 'Crash test',
@@ -501,7 +505,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.17 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.18 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -509,7 +513,9 @@
     G.save('tk-try2', '');
   });
   const black = () => {
-    const cur = G.load('tk-cur', '');
+    let cur = G.load('tk-cur', '');
+    /* loaded anew while it was still loading: nothing has died */
+    if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
@@ -542,7 +548,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.17 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.18 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -643,6 +649,7 @@
     size();
     Rx.init();
     Ic.prep();
+    Fj.prep();
     Rn.init();
     Rn.sky();
     Wd.init();
@@ -778,6 +785,7 @@
   };
   const begin = (g) => {
     Dg.ev('开始 ' + g);
+    Fj.end();
     Fx.heal();
     if (!isFinite(acS)) acS = 0;
     if (!isFinite(sq)) sq = 0;
@@ -850,6 +858,10 @@
       Ax.rw('34R');
       Ct.begin();
       step = 'test';
+    } else if (g === 'jet') {
+      Ax.use(0);
+      Fj.begin(spot());
+      step = 'jet';
     } else if (g === 'tour') {
       const c = goAp(),
         t = rw(Rd.DEP[c]);
@@ -897,6 +909,7 @@
     toast('');
   };
   const toMenu = () => {
+    Fj.end();
     froze = !1;
     Eye.stop(1);
     Dk.reset();
@@ -1092,7 +1105,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.17',
+    ver: '版本 24.18',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -1213,7 +1226,7 @@
   G.onWreck = (why) => {
     Dg.ev('撞 ' + why);
     Bd.foc = S.impact ? S.impact.pt.clone() : S.pos.clone();
-    const inn = Eye.on || (camI === 1 && !rep && game !== 'test');
+    const inn = Eye.on || (camI === 1 && !rep && game !== 'test' && !Fj.on);
     crashT = 0;
     if (!rep) {
       Sk.fin = game === 'test' ? [] : Sk.rows();
@@ -1223,7 +1236,8 @@
     Snd.mute();
     if (!rep) {
       Atc.lost();
-      const n = Math.max(0, hist.length - 12);
+      /* shot down or rammed: then the story begins earlier, when the missile leaves the other one */
+      const n = Math.max(0, hist.length - (Ic.why && !Fj.on ? 46 : 12));
       S.snap = hist.length ? hist[n] : null;
       S.lead = hist.slice(Math.max(0, n - 66), n + 1);
       /* the way it really took in the last second, up to the very moment: a replay follows it, whatever the hands did meanwhile */
@@ -1466,6 +1480,11 @@
     watch();
     S.impact = null;
     setSlow(2);
+    if (Ic.why && !Fj.on && Tl.hit > 2 && !(cap > 0)) {
+      /* up to the last second at full speed */
+      setSlow(0);
+      rep.q = 1;
+    }
     Dir.on = !1;
     Dir.i = 0;
     angs();
@@ -2246,6 +2265,14 @@
       c.fov = f[6] || 46;
       c.near = f[7] || 4;
       c.updateProjectionMatrix();
+      return;
+    }
+    if (Fj.on && mode !== 'menu' && mode !== 'load') {
+      Fj.camera(c, dt, cut, look, zoom);
+      if (!look.on && !still() && (look.x || look.y) && G.t - look.t > 1.6) {
+        look.x *= Math.exp(-dt * 2.4);
+        look.y *= Math.exp(-dt * 2.4);
+      }
       return;
     }
     if (game === 'test' && mode !== 'menu' && mode !== 'load') {
@@ -3334,7 +3361,7 @@
       mode !== 'menu' &&
       mode !== 'load' &&
       !e.repeat &&
-      (k === 'p' || (k === ' ' && (still() || S.wreck || rep || !S.gnd)))
+      (k === 'p' || (k === ' ' && (still() || (!Fj.on && (S.wreck || rep || !S.gnd)))))
     ) {
       e.preventDefault();
       stopGo();
@@ -3349,6 +3376,25 @@
     if (mode !== 'fly') return;
     K[k] = !0;
     if (e.repeat) return;
+    if (Fj.on) {
+      if (k === 'f') Fj.flare();
+      else if (k === 'v') {
+        Fj.view = ((Fj.view || 0) + 1) % 3;
+        look.x = look.y = 0;
+        cut = !0;
+      } else if (k === 'r') begin(game);
+      else if (k === 't') setSlow((Math.max(0, slow) + 1) % 4);
+      else if (k === 'l') nextSky();
+      else if (k === 'h') {
+        hide = !hide;
+        show();
+      } else if (k === 'm') {
+        Snd.set(!Snd.on);
+        words();
+        volUI();
+      }
+      return;
+    }
     if (!S.alive) {
       if (k === 'r') begin(game);
       if (k === 't') setSlow((Math.max(0, slow) + 1) % 4);
@@ -3585,6 +3631,8 @@
         const w = Math.min(innerWidth, innerHeight) * 0.26;
         mfly.x = clamp((e.clientX - px) / w, -1, 1);
         mfly.y = clamp((e.clientY - py) / w, -1, 1);
+        /* flown with the right button held, the left one fires */
+        Fj.mg = !!(e.buttons & 1);
         return;
       }
       if (!look.on) return;
@@ -3636,6 +3684,7 @@
         void dirPick;
       look.on = !1;
       mfly.on = !1;
+      Fj.mg = 0;
       look.t = G.t;
     };
     v.addEventListener('pointerup', u);
@@ -3654,7 +3703,7 @@
       { passive: !1 },
     );
   }
-  for (const g of ['tour', 'land', 'free', 'fire', 'test'])
+  for (const g of ['tour', 'land', 'free', 'jet', 'fire', 'test'])
     $('m_' + g).onclick = async () => {
       if (!ready) return;
       await Snd.init();
@@ -3795,6 +3844,7 @@
   /* ================= aircraft effects and instruments ================= */
   const lampT = V3();
   const jetFx = (dt) => {
+    if (Fj.on) return;
     const on = S.alive;
     Jet.lamps.forEach((l, i) => {
       const o = i * 3;
@@ -4043,6 +4093,14 @@
   };
   const panels = (dt) => {
     if (game === 'test') return;
+    if (Fj.on) {
+      if ((inT -= dt) > 0) return;
+      inT = 0.05;
+      $('dial').hidden = $('inst').hidden = !0;
+      $('map').hidden = hide;
+      if (!hide) Hud.map($('map'), D, { boost: 0, boosting: Fj.s?.ab > 0.1 });
+      return;
+    }
     inT -= dt;
     if (inT > 0) return;
     const e1 = (camI === 1 || Eye.on) && !Wk.on;
@@ -4103,6 +4161,19 @@
     fT = 0;
   const H = 1 / 120;
   const ip = { on: 0, n: 0, p: V3(), q: new THREE.Quaternion() };
+  /* the extras must never stop the game: what fails is written down once and left out for a while, everything else goes on */
+  const bad = {};
+  const safe = (n, f) => {
+    if (bad[n] > performance.now()) return;
+    try {
+      f();
+    } catch (e) {
+      bad[n] = performance.now() + 4000;
+      setTimeout(() => {
+        throw e;
+      });
+    }
+  };
   const tick = (dt, rdt) => {
     G.t += dt;
     G.u.uT.value = G.t;
@@ -4128,6 +4199,11 @@
       }
       if (Eye.lead && rep && S.alive) follow(dt);
       else if (S.alive && mode === 'fly' && game === 'test') Ct.step(dt);
+      else if (Fj.on) {
+        acc = 0;
+        if (mode === 'fly') controls(dt);
+        Fj.step(dt, K);
+      }
       else if (S.alive && mode === 'fly') {
         if (!rep) {
           controls(rdt);
@@ -4169,7 +4245,7 @@
         if (S.alive && !Rd.on) S.collide(dt);
         if (S.alive) Dm.feel(dt);
       }
-      if (S.alive && game !== 'test' && acc > 0 && !still() && !Eye.lead) {
+      if (S.alive && game !== 'test' && !Fj.on && acc > 0 && !still() && !Eye.lead) {
         ip.on = 1;
         ip.n = S.sn;
         ip.p.copy(S.pos);
@@ -4185,7 +4261,7 @@
         Cab.step(dt);
       }
       if (Ct.on) Ct.after(dt);
-      if (Eye.on || (camI === 1 && S.alive && game !== 'test')) Eye.step(dt, rdt);
+      if (Eye.on || (camI === 1 && S.alive && game !== 'test' && !Fj.on)) Eye.step(dt, rdt);
       Rm.step(dt, rdt);
       if (S.wreck) {
         crashT += rdt;
@@ -4206,12 +4282,12 @@
             t = L();
           mode = 'over';
           rep = null;
-          card(t.crash[S.why], '', score(), t.again);
+          card(Ic.why ? (lang === 'zh' ? ['', '被导弹击中', '和战斗机相撞'] : ['', 'Hit by a missile', 'Struck a fighter'])[Ic.why] : t.crash[S.why], '', score(), t.again);
         }
       }
     }
     if (!still()) {
-      Ld.fly = mode === 'fly' && !rep && game !== 'test';
+      Ld.fly = mode === 'fly' && !rep && game !== 'test' && !Fj.on;
       Ld.off = !Ld.fly;
       Ld.step(dt, rdt);
       Bl.step(dt);
@@ -4247,8 +4323,12 @@
       Lv.step(dt, mode === 'fly' && !rep && game !== 'test');
       Wd.step(dt, mode === 'fly' && !rep && game !== 'test', !!rep);
       Nw.step(dt);
-      Ic.step(dt, mode === 'fly' && !rep && game !== 'test' && game !== 'land', !!rep);
-      Rx.step(dt);
+      safe('战斗机', () => Ic.step(dt, mode === 'fly' && !rep && game !== 'test' && game !== 'land', !!rep, rep && S.snap ? (Eye.lead ? Eye.lead[0].t + Eye.lt : S.snap.t + Tl.now()) : 0));
+    if (rep?.q && Tl.now() > Tl.hit - 1.15) {
+      rep.q = 0;
+      if (slow === 0) setSlow(2);
+    }
+      safe('特效', () => Rx.step(dt));
       Ic.dd = dt;
     } else if (Dir.on) {
       Bd.step(0);
@@ -4256,12 +4336,12 @@
     }
     if (S.wreck && cardUp && !froze) tally(rdt);
     instruments(dt);
-    if (mode === 'fly' && S.alive && !rep && game !== 'test') {
+    if (mode === 'fly' && S.alive && !rep && game !== 'test' && !Fj.on) {
       coach(dt);
       Warn.step();
     } else if (Eye.on && S.alive && rep) Warn.step();
     if (!still()) {
-      Sk.step(dt, K, mode === 'fly' && !rep && game !== 'test' && !hide, D);
+      Sk.step(dt, K, mode === 'fly' && !rep && game !== 'test' && !hide && !Fj.on, D);
       S.bo = Sk.bo;
       Sk.alarm(rdt);
       Atc.step(rdt, { mode, game, rep: !!rep, hide, wp: wpI });
@@ -4422,15 +4502,16 @@
     }
     Cab.draw(cam);
     Ar.in = Eye.on || Wk.on || camI === 1 || camI === 2 ? 1 : 0;
-    Rd.step(still() ? 0 : rdt * ts, camI === 1 || Wk.on, mode === 'fly' && !rep && game !== 'test');
-    Fe.step(still() ? 0 : rdt * ts, rdt, mode === 'fly' && S.alive && !rep && game !== 'test', camI === 1);
-    Ar.step(still() ? 0 : rdt * ts, mode !== 'menu' && mode !== 'load' && game !== 'test');
+    Rd.step(still() ? 0 : rdt * ts, camI === 1 || Wk.on, mode === 'fly' && !rep && game !== 'test' && !Fj.on);
+    Fe.step(still() ? 0 : rdt * ts, rdt, mode === 'fly' && S.alive && !rep && game !== 'test' && !Fj.on, camI === 1);
+    Ar.step(still() ? 0 : rdt * ts, mode !== 'menu' && mode !== 'load' && game !== 'test' && !Fj.on);
     Du.draw();
     Gu.draw();
     Br.draw();
-    if (!Rx.ran) Rx.step(0);
-    Ic.show(still() ? 0 : Ic.dd || 0);
+    if (!Rx.ran) safe('特效', () => Rx.step(0));
+safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
     Rx.draw();
+    if (Fj.on) safe('抬头显示', () => Fj.draw(cam, hide || mode !== 'fly' || cardUp, lang === 'zh'));
     Ic.dd = 0;
     if (S.alive) {
       Jet.root.updateMatrix();
@@ -4470,7 +4551,7 @@
       ds = cam.position.distanceTo(S.pos),
       rv = S.V ? cv.copy(cam.position).sub(S.pos).divideScalar(Math.max(ds, 1)).dot(S.vel) : 0;
     Snd.engine({
-      on: S.alive && mode === 'fly',
+      on: S.alive && mode === 'fly' && !Fj.on,
       n,
       V: S.V,
       inside: ck || Wk.on || camI === 2,
@@ -4536,7 +4617,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.17  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.18  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

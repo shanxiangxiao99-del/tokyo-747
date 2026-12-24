@@ -815,6 +815,12 @@
     ac.rig.set(B[n], MT);
   };
   Rp.turn = turn;
+  /* seen from his own seat a man has no head */
+  Rp.headless = (ac) => {
+    hide(ac, 'head');
+    ac.rig.update();
+    ac.dirty = true;
+  };
   const D0 = { ail: 0, ele: 0, rud: 0, flap: 0, slat: 0, brake: 0, gear: 0, canopy: 0, bay: 0, side: 0, gun: 0, nz: 0, open: 0.35, lookX: 0, lookY: 0, wheel: 0, fd: 0, fc: 0 };
   Rp.pose = (ac, s, dt) => {
     if (ac.pcs) return;

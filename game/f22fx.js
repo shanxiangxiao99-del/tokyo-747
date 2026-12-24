@@ -322,6 +322,7 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
 
   /* ================= blasts ================= */
   Rx.blast = (p, v, sz = 9, o = {}) => {
+    if (!Ic.pb) Ic.note({ k: 'blast', p: p.clone(), v: v ? v.clone() : V3(), sz });
     Rx.BL.length >= 4 && Rx.BL.shift();
     Rx.BL.push({ p: p.clone(), v: v ? v.clone().multiplyScalar(0.3) : V3(), t: 0, sz, sd: Math.random() });
     const cam = G.cam.position,
@@ -495,7 +496,19 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
           Rx.plume(a, F0, s.k ? 0.055 : 0.075, 2.6 + Math.random() * 0.5, L < 0.12 ? 2.2 : 1, s.sd);
           Rx.lay(s.T, a, ss(0, 0.1, L), null);
         } else if (s.T) s.T.live = 0;
-        if (s.p.y < Bd.top0G(s.p.x, s.p.z) || s.t > 24) {
+        /* between two pictures it covers many metres: walls are not flown through */
+        let wall = 0;
+        if (Rx.solid && s.p.y < 720) {
+          const n = Math.ceil((s.v.length() * dt) / 5);
+          for (let k = n - 1; k >= 0 && !wall; k--) {
+            a.copy(s.p).addScaledVector(s.v, (-dt * k) / n);
+            if (Rx.solid(a.x, a.y, a.z)) {
+              s.p.copy(a);
+              wall = 1;
+            }
+          }
+        }
+        if (wall || s.t > 24) {
           done(s, i, s.t > 24 ? 'self' : 'ground');
           continue;
         }
@@ -516,7 +529,7 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
     if (s.T) s.T.live = 0;
     Rx.M.splice(i, 1);
     Rx.blast(s.p, s.v, w === 'ground' ? 8 : 9);
-    if (w === 'ground') {
+    if (w === 'ground' && !s.tgt?.T) {
       Bl.mark(s.p, 7);
       Bd.blast(s.p, 9, 22, s.v.clone().normalize());
     }
@@ -593,6 +606,11 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
         q.v.y += 1.6 * dt;
         if (q.t > q.sz * 0.52) Rx.BL.splice(i, 1);
       }
+    }
+    /* flames of missiles in a replay */
+    if (Rx.also) {
+      for (const q of Rx.also) Rx.plume(q[0], q[1], q[2], 2.8, 1, q[3]);
+      Rx.also = null;
     }
     trails(dt);
     for (const q of Rx.BL) {

@@ -377,6 +377,7 @@ Atc.T = {
       H: ['其他', 'Traffic', '#8d9aa3'],
       M: ['战斗机', 'Fighter', '#a9c0d4'],
       B: ['指挥中心', 'Control', '#8fa3b5'],
+      X: ['二号机', 'Dawn Two', '#a9c0d4'],
     },
     MI = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20],
     zh = () => document.documentElement.lang[0] === 'z',
@@ -1870,7 +1871,7 @@ Atc.T = {
       if (cur || q.length) Atc.cut();
       return;
     }
-    if (c.mode === 'fly' && S.alive && !c.rep) {
+    if (c.mode === 'fly' && S.alive && !c.rep && c.game !== 'jet') {
       F.t += dt;
       chk += dt;
       if (chk > 0.11) {

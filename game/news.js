@@ -232,6 +232,9 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
   const SKYN = { castle: 1 };
   void SKYN;
   const FLY = [
+    ['j_low', 50, (c) => c.h < 110 && c.v > 120 && !c.gnd, (c) => [`一架 F-22 以 [[${c.k} 公里/时]]从${c.w[0]}低空掠过，高度 [[${c.m} 米]]，整条街的汽车警报都响了`, `An F-22 roared past ${c.w[1]} at [[${c.k} km/h]], [[${c.m} m]] up. Every car alarm in the street went off`]],
+    ['j_fast', 90, (c) => c.v > 345 && c.h < 900, () => ['市区上空传来音爆，气象厅确认不是打雷', 'Sonic boom over the city. Weather agency confirms it was not thunder']],
+    ['j_roll', 90, (c) => c.b > 2.4, () => ['居民拍到战斗机倒着飞过，飞行员似乎在挥手', 'Residents film a fighter flying upside down. The pilot seemed to wave']],
     /* key, how long until it may be said again, when, what */
     ['low', 55, (c) => c.h < 90 && c.v > 90 && !c.gnd, (c) => [`一架 747 正以 [[${c.k} 公里/时]]从${c.w[0]}低空掠过，高度只有 [[${c.m} 米]]`, `A 747 is passing ${c.w[1]} at [[${c.k} km/h]], only [[${c.m} m]] up`]],
     ['low2', 70, (c) => c.h < 60 && c.v > 110 && !c.gnd, () => ['市民来电：“我阳台上的衣服跟着飞机走了”', 'Caller: "My washing has left with the aircraft"']],
@@ -322,6 +325,8 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
       c.m = Math.max(5, Math.round(c.h / 5) * 5);
       if (items.length < 3)
         for (const [k, gap, when, what] of FLY) {
+          /* what is said about an airliner does not fit a fighter */
+          if (!!Fj.on !== /^j_/.test(k)) continue;
           if (now < (fT[k] || 0) || !when(c)) continue;
           fT[k] = now + gap;
           c.w = where(S.pos.x, S.pos.z);

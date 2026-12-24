@@ -35,11 +35,17 @@ const Warn = {
     over: ['超速', 'OVERSPEED'],
     bank: ['坡度太大', 'BANK ANGLE'],
     traf: ['附近有飞机', 'TRAFFIC'],
+    lock: ['被锁定', 'RADAR LOCK'],
+    msl: ['导弹！按 F', 'MISSILE, PRESS F'],
   };
   /* who may interrupt whom, in the order of the real warning computer */
   const PR = {
     windshear: 9.6,
     pullup: 9.4,
+    msl: 9.5,
+    brk: 9.5,
+    locked: 8.6,
+    shoot: 6,
     terpull: 9.3,
     obspull: 9.2,
     stall: 9,
@@ -268,6 +274,9 @@ const Warn = {
         }
       },
       M = [];
+    /* ---------- somebody aims at her: the sounds come from f22tone.js ---------- */
+    if (Ic.th === 3) set('msl', 3.5);
+    else if (Ic.th === 2) set('lock', 2);
     /* ---------- stall: the stick shakes before the wing lets go ---------- */
     D.stall = air && (S.al > mix(0.205, 0.225, S.flap) || S.st > 0.3) && kt > 60;
     Snd.loop('shaker', D.stall ? 0.75 : 0);

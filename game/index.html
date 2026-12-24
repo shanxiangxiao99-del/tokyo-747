@@ -98,10 +98,11 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 </div>
 <div id="menu" hidden><div>
   <h1 data-k="title">东京 747</h1><p class="sub" data-k="sub"></p>
-  <div id="new"><b>版本 24.17</b><ul><li><b>F-22</b>：两架会来找你。飞得太野，塔台会先劝、再警告，最后叫它们来</li><li><b>U 键</b>：马上叫战斗机来。<b>F 键</b>：放热焰弹，能骗开导弹</li><li><b>三个表情</b>（右上角）：🙂 做什么都没人管，😐 干坏事才有人来，😡 一定有人来</li><li><b>受伤</b>：它们会带你去最近的跑道</li></ul></div>
+  <div id="new"><b>版本 24.18</b><ul><li><b>你自己开 F-22</b>：菜单里选“开 F-22”。空格机炮，E 导弹，X 炸弹，Q 换目标，F 热焰弹，Shift 加力，V 换视角（第三个是站在马路上看它飞过）</li><li><b>锁定的声音</b>：被雷达扫到、被锁定、导弹来了，都不一样；你锁别人也有自己的声音</li><li><b>战斗机</b>：一左一右、一前一后，会互相掩护，会飞到你面前亮出导弹</li><li><b>😡 暴怒</b>：只警告一次，马上开火</li><li><b>重播</b>：能看到是谁打的、撞了谁</li></ul></div>
   <button class="go" id="m_tour"><b data-k="tour"></b><span data-k="tour2"></span></button>
   <button class="go" id="m_free"><b data-k="free"></b><span data-k="free2"></span></button>
   <button class="go" id="m_land"><b data-k="land"></b><span data-k="land2"></span></button>
+  <button class="go" id="m_jet"><b data-k="jet"></b><span data-k="jet2"></span></button>
   <button class="go" id="m_fire"><b data-k="fire"></b><span data-k="fire2"></span></button>
   <button class="go" id="m_test"><b data-k="test"></b><span data-k="test2"></span></button>
   <label class="vol m"><span data-k="vol"></span><input type="range" min="0" max="100" step="1" aria-label="音量"><b></b></label>
@@ -193,7 +194,9 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 <script src="f22.js"></script>
 <script src="f22b.js"></script>
 <script src="f22fx.js"></script>
+<script src="f22tone.js"></script>
 <script src="f22ai.js"></script>
+<script src="f22play.js"></script>
 <script src="rain.js"></script>
 <script src="wild.js"></script>
 <script src="news.js"></script>
