@@ -686,8 +686,8 @@ const Rn = { on: 0, fl: 0, a: 0 };
     }
     /* the storm */ nT -= dt;
     if (nT < 0) {
-      nT = 7 + (Math.random() * 16) / k;
-      Rn.strike(Math.random() < 0.22);
+      nT = 4 + (Math.random() * 11) / k;
+      Rn.strike(Math.random() < 0.34);
     }
     if (Rn.fl > 0.001 || fq.length) {
       Rn.fl *= Math.exp(-rdt * 13);

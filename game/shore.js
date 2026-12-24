@@ -163,6 +163,15 @@ const So = {};
           for (let q = 0; q < n; q++) {
             const x = mix(x0, x1, q / n),
               z = mix(z0, z1, q / n);
+            /* the terrace of the ball */
+            const bx = x - Vs.P0.orb[0],
+              bz = z - Vs.P0.orb[1],
+              br = Math.hypot(bx, bz);
+            if (br < 330 && bz > -60) {
+              const f = mix(br, 172 + 5 * Math.sin(Math.atan2(bz, bx) * 3), ss(-60, -10, bz)) / br;
+              o.push(Vs.P0.orb[0] + bx * f, Vs.P0.orb[1] + bz * f);
+              continue;
+            }
             /* straight parts that do not move need no points */
             if (q && So.w(x, z) < 0.004) continue;
             const e = off(x, z);
@@ -196,6 +205,20 @@ const So = {};
             mask[o] = c === 0 ? 0 : old[o] || c;
           }
       }
+    /* the quay of the great ball is a round terrace, not the corner of a wall */
+    {
+      const [cx, cz] = Vs.P0.orb,
+        i0 = ((cx - HX) / st) | 0,
+        j0 = ((cz - HX) / st) | 0,
+        n = Math.ceil(420 / st);
+      for (let b = -n; b <= n; b++)
+        for (let a = -n; a <= n; a++) {
+          const x = a * st,
+            z = b * st,
+            r = Math.hypot(x, z);
+          if (z > -12 && r < 330) mask[(j0 + b) * MN + i0 + a] = r < 172 + 5 * Math.sin(Math.atan2(z, x) * 3) ? mask[(j0 + b) * MN + i0 + a] || 1 : 0;
+        }
+    }
     /* ---- metres to the water line, inland positive ---- */
     const M = MN >> 1,
       A = new Float32Array(M * M).fill(99),

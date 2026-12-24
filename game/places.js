@@ -470,7 +470,7 @@ const Pl = { trains: [], lights: [], ships: [] };
         pl = new S();
       City.ways = [];
       const PW = [];
-      for (const r of D.roads) {
+      for (const [ri, r] of D.roads.entries()) {
         const p = City.dens(U(r), 22).map(Pl.snap);
         {
           const y = [],
@@ -479,12 +479,12 @@ const Pl = { trains: [], lights: [], ships: [] };
           p.forEach((v, i) => {
             if (i) q += Math.hypot(v[0] - p[i - 1][0], v[1] - p[i - 1][1]);
             s2.push(q);
-            y.push(yf(v[0], v[1]) + hashI(r[0], r[1]) * 3);
+            y.push(yf(v[0], v[1]) + hashI(r[0], r[1]) * 3 + Kn.lift(ri, v[0], v[1]));
           });
           City.ways.push({ p, s: s2, y });
         }
         const way = City.ways.at(-1),
-          rm = City.roadMesh(City.ribbon(p, 9.2, (x, z) => yf(x, z) + hashI(r[0], r[1]) * 3, 1.9)),
+          rm = City.roadMesh(City.ribbon(p, 9.2, (x, z, s, i) => way.y[i], 1.9)),
           cut = [0],
           ref = {};
         let s = 0;
@@ -506,6 +506,7 @@ const Pl = { trains: [], lights: [], ships: [] };
         cut.push(p.length - 1);
         ref.W = St.way(rm, p, way.s, way.y, 9.2, cut, { road: 1, way });
       }
+      Kn.make(pl, PW);
       St.reg(pl.build(), (g) => ({ kind: 'pier', W: PW[g].W }));
     }
     Vs.gate();

@@ -984,7 +984,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
         if (inr && i0 < 0) i0 = i;
         if (!inr && i0 >= 0) {
           for (const sg of [1, -1])
-            for (let li = 0; li < 2; li++) {
+            for (let li = 0; li < (r.n ?? 2); li++) {
               const id = li + (sg > 0 ? 40 : 11);
               o.push({
                 w: r,

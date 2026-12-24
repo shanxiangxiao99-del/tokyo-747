@@ -56,8 +56,19 @@ void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
  gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 #endif
 }`;
+  /* every quarter was built in its own time: clay tiles here, slate there, white terraces, painted steel. A quarter is about 1.5 km across */
+  const QTR = `float qid(vec2 p){p+=(vec2(vn(p/640.),vn(p/640.+37.))-.5)*900.;return h1(floor(p/1500.)+5.);}
+vec3 qtr(vec2 p,float r,vec3 a,float fl){float q=qid(p);
+ if(q<.24)return mix(vec3(.46,.185,.095),vec3(.4,.25,.15),r)*(fl>.5?vec3(.95,1.25,1.5):vec3(1.));
+ if(q<.42)return mix(vec3(.1,.115,.14),vec3(.2,.19,.185),r)*(fl>.5?1.35:1.);
+ if(q<.6)return mix(vec3(.55,.54,.51),vec3(.62,.6,.55),r);
+ if(q<.7)return mix(vec3(.13,.2,.31),vec3(.26,.34,.41),r);
+ return a;}
+#define QC (vP.xz-vec2(cos(vS.z)*vR.x-sin(vS.z)*vR.y,sin(vS.z)*vR.x+cos(vS.z)*vR.y))
+`;
   const bfs =
     VCOM +
+    QTR +
     Surfaces.glsl +
     Sg.glsl +
     `
@@ -93,11 +104,11 @@ void main(){
  if(vF>5.5){YARD}
  else if(vF>3.5&&vF<4.5){ /* roof */
   float px=pxy.x+pxy.y;
-  a=r1<.24?vec3(.15,.165,.195):r1<.42?vec3(.25,.17,.125):r1<.62?vec3(.085,.16,.31):r1<.8?vec3(.43,.165,.085):r1<.92?vec3(.4,.41,.41):vec3(.13,.25,.17);bool al=vL.z>vL.w;float q=al?vL.y:vL.x,ru=al?vL.x:vL.y;
+  a=r1<.24?vec3(.15,.165,.195):r1<.42?vec3(.25,.17,.125):r1<.62?vec3(.085,.16,.31):r1<.8?vec3(.43,.165,.085):r1<.92?vec3(.4,.41,.41):vec3(.13,.25,.17);if(r2<.78)a=qtr(QC,r1,a,0.);bool al=vL.z>vL.w;float q=al?vL.y:vL.x,ru=al?vL.x:vL.y;
   if(n.y<.995){a*=.8+.36*pul(q/.34,.62,px/.34);a*=.86+.22*pul(ru/.42,.7,px/.42)*smoothstep(1.,.2,px);a=mix(a,a*1.7+.03,1.-smoothstep(.16,.16+px,abs(q)));
    if(r4>.84&&n.z>0.&&abs(ru)<(al?vL.z:vL.w)*.36){float m=abs(abs(q)-(al?vL.w:vL.z)*.24);if(m<(al?vL.w:vL.z)*.17){a=mix(vec3(.018,.026,.055),vec3(.32),max(bar(fract(ru/1.05)*1.05-.52,.025,px),bar(fract(q/1.6)*1.6-.8,.025,px)));vec3 R=reflect(V,n);em+=skyL(vec3(R.x,max(R.y,.01),R.z))*.22;}}}
   else{ /* a flat roof on a house or a small works: felt or painted sheet, joints, machines, panels, a hatch */
-   vec2 e=vL.zw*.5-abs(vL.xy);float ed=min(e.x,e.y);a=r1<.4?vec3(.4,.4,.385):r1<.6?vec3(.27,.285,.29):r1<.8?vec3(.52,.51,.48):r1<.92?vec3(.36,.3,.25):vec3(.2,.31,.25);a*=.74+.46*FB(vR+sd*3.,.22)+.12*VN(vR,1.7);
+   vec2 e=vL.zw*.5-abs(vL.xy);float ed=min(e.x,e.y);a=r1<.4?vec3(.4,.4,.385):r1<.6?vec3(.27,.285,.29):r1<.8?vec3(.52,.51,.48):r1<.92?vec3(.36,.3,.25):vec3(.2,.31,.25);if(r2<.7)a=qtr(QC,r1,a,1.);a*=.74+.46*FB(vR+sd*3.,.22)+.12*VN(vR,1.7);
    float fd=smoothstep(2.4,.5,px);vec2 jq=abs(fract(vL.xy/vec2(3.6,5.4)+.5)-.5)*vec2(3.6,5.4);a*=1.-.2*fd*(1.-smoothstep(.03,.03+px,min(jq.x,jq.y)));a*=1.-.3*smoothstep(.55,.75,fb(vR*.13+sd*5.));
    if(r4>.52&&min(vL.z,vL.w)>11.){vec2 h=vL.zw*.5-2.6;vec2 o=vL.xy-vec2(0.,(r2-.5)*vL.w*.2);float in1=step(abs(o.x),h.x*.72)*step(abs(o.y),h.y*.55);float ro=fract(o.y/2.6);float pn=step(ro,.66)*in1;vec3 pc=mix(vec3(.016,.026,.06),vec3(.3),max(bar(fract(o.x/1.05)*1.05-.52,.03,px),bar(ro*2.6-.86,.03,px))*fd);vec3 R=reflect(V,normalize(vec3(.1,1.,-.25)));a=mix(a*(1.-.45*in1*step(.66,ro)*step(ro,.86)),pc,pn);em+=skyL(vec3(R.x,max(R.y,.01),R.z))*.16*pn;}
    else if(ed>1.2){vec2 g=vR/3.3+sd,c=floor(g),f=(fract(g)-.5)*3.3;float k=h1(c+sd);if(k<.3*smoothstep(.42,.62,VN(c*.19+sd*7.,1.))){vec2 b=vec2(.5+.7*h1(c+3.),.4+.6*h1(c+5.));float sh=bar(f.x-.5,b.x,px)*bar(f.y+.45,b.y,px),bo=bar(f.x,b.x,px)*bar(f.y,b.y,px),t=h1(c+9.);vec3 u=t<.6?vec3(.52,.53,.54):t<.8?vec3(.34,.37,.39):vec3(.6,.58,.52);float fan=smoothstep(.36,.32,length(vec2(fract(f.x/b.x*.5+.5)-.5,f.y/b.y*.5)));a*=1.-.55*sh*fd;a=mix(a,mix(u,vec3(.06),fan*step(t,.6)*.85),bo*fd);}float du=bar(vL.y-vL.w*(r2-.5)*.5,.3,px)*step(abs(vL.x),vL.z*.34)*step(.4,r3);a=mix(a,vec3(.5,.51,.5),du*fd);}
@@ -138,7 +149,7 @@ void main(){
  if(vF>5.5){YARD}
  else if(vF>3.5&&vF<4.5){ /* flat roofs */
   vec2 e=vL.zw*.5-abs(vL.xy);float ed=min(e.x,e.y),px=pxy.x+pxy.y;
-    a=r1<.32?vec3(.4,.4,.385):r1<.44?vec3(.25,.265,.27):r1<.64?vec3(.55,.545,.52):r1<.76?vec3(.17,.34,.235):r1<.86?vec3(.43,.29,.215):vec3(.25,.35,.44);a*=.72+.5*FB(vR+sd*3.,.22)+.12*VN(vR,1.7);
+    a=r1<.32?vec3(.4,.4,.385):r1<.44?vec3(.25,.265,.27):r1<.64?vec3(.55,.545,.52):r1<.76?vec3(.17,.34,.235):r1<.86?vec3(.43,.29,.215):vec3(.25,.35,.44);if(r2<.6&&vP.y<60.)a=qtr(QC,r1,a,1.);a*=.72+.5*FB(vR+sd*3.,.22)+.12*VN(vR,1.7);
     if(st>5.5&&st<6.5){a=r1<.26?vec3(.36,.375,.39):r1<.46?vec3(.12,.23,.4):r1<.62?vec3(.17,.33,.24):r1<.8?vec3(.5,.49,.46):vec3(.4,.2,.13);bool al=vL.z>vL.w;float ln=al?vL.x:vL.y,cr=al?vL.y:vL.x;a*=.84+.32*mix(.5,pul(ln/.75,.5,px/.75),smoothstep(1.2,.3,px));a*=.62+.66*fb(vR*(al?vec2(.45,.05):vec2(.05,.45))+sd);a=mix(a,vec3(.44,.48,.5),bar(fract(ln/12.)*12.-6.,.8,px)*step(.8,abs(cr))*step(abs(cr),(al?vL.w:vL.z)*.42)*.75);a=mix(a,vec3(.5),bar(cr,.35,px)*.6);a=mix(a,a*vec3(1.3,.8,.55),smoothstep(.6,.8,fb(vR*.11+sd*3.))*.6);}
     float par=1.-smoothstep(.32,.32+px,ed);a=mix(a,vec3(.44,.43,.41),par);vec2 sL=uSun.xz/max(uSun.y,.3);float ps=smoothstep(1.2,.0,ed-.32)*(1.-par);a*=1.-.45*ps;
     float fa=smoothstep(2.2,.55,px)*smoothstep(-20.,10.,distance(vP.xz,uRf.xy)-uRf.z);if(fa>0.&&ed>1.3&&st<5.5){ /* plant: air handlers, ducts, tanks with their shadows */
@@ -236,7 +247,18 @@ void main(){
   /* works and warehouses: lamps under the eaves that wash down the wall, one in four is out */
   if(uNt>.05&&st>5.5&&st<6.5&&vF<3.5){float lu=floor(u/16.);vec2 q=vec2(fract(u/16.)*16.-8.,v-min(5.4,vL.w*.78));float lo1=step(.27,h1(vec2(lu,sd*31.+vF)));em+=mix(vec3(1.,.64,.33),vec3(.95,.95,.9),step(.72,h1(vec2(lu,sd+77.))))*(a*1.5*exp(-q.x*q.x/(3.+q.y*q.y*.7))*smoothstep(.25,-.3,q.y)*exp(q.y*.24)+2.6*exp(-dot(q,q)*22.))*uNt*lo1*(1.-soot);}
   /* neon districts */
-  if(st<5.5&&v<46.){float nz=0.;for(int i=uZ;i<8;i++)nz=max(nz,uNeon[i].w*(1.-length(vP.xz-uNeon[i].xy)/uNeon[i].z));if(nz>0.){vec2 g=vec2(u/5.2,v/7.),k=floor(g);if(h1(k+sd*.3+3.)<nz*step(3.,v)){vec2 f=fract(g);float b=step(.08,f.x)*step(f.x,.92)*step(.12,f.y)*step(f.y,.9);float ka=h1(k+sd+8.);vec3 nc=vivid(ka);nc=mix(vec3(dot(nc,vec3(.33)))*.8,nc,.12+.88*uNt);vec2 q=vec2((f.x-.5)*fs*5.2/4.1+.5,.5-(f.y-.51)*7./1.03);vec2 dq=vec2(.2439*fs,.9709);vec2 tx=sgg(32.+floor(h1(k+sd+21.)*31.99),q,vec2(dFdx(u)*dq.x,-dFdx(v)*dq.y),vec2(dFdy(u)*dq.x,-dFdy(v)*dq.y));float lt=max(tx.r,tx.g*.8);vec3 ink=dot(nc,vec3(.3,.6,.1))>.45?vec3(.03):vec3(1.);b*=step(vL.w,75.);vec3 bc=mix(nc,ink,lt);a=mix(a,bc*.45,b);w*=1.-b;em=mix(em,bc*uNt*mix(.3,.62,smoothstep(.2,.7,max(nc.r,max(nc.g,nc.b))-min(nc.r,min(nc.g,nc.b)))),b*(1.-soot));}}}
+  if(st<5.5&&v<46.&&vP.y<64.){float nz=0.;for(int i=uZ;i<8;i++)nz=max(nz,uNeon[i].w*(1.-length(vP.xz-uNeon[i].xy)/uNeon[i].z));if(nz>0.){vec2 g=vec2(u/5.2,v/7.),k=floor(g);if(h1(k+sd*.3+3.)<nz*step(3.,v)*(v<14.?.42:.2)){vec2 f=fract(g);float b=step(.08,f.x)*step(f.x,.92)*step(.12,f.y)*step(f.y,.9);float ka=h1(k+sd+8.);vec3 nc=vivid(ka);nc=mix(vec3(dot(nc,vec3(.33)))*.8,nc,.12+.88*uNt);vec2 q=vec2((f.x-.5)*fs*5.2/4.1+.5,.5-(f.y-.51)*7./1.03);vec2 dq=vec2(.2439*fs,.9709);vec2 tx=sgg(32.+floor(h1(k+sd+21.)*31.99),q,vec2(dFdx(u)*dq.x,-dFdx(v)*dq.y),vec2(dFdy(u)*dq.x,-dFdy(v)*dq.y));float lt=max(tx.r,tx.g*.8);vec3 ink=dot(nc,vec3(.3,.6,.1))>.45?vec3(.03):vec3(1.);b*=step(vL.w,75.);vec3 bc=mix(nc,ink,lt);/* half of them are dark boards with lit letters and a tube round the edge */float dk=step(.45,h1(k+sd+33.));{vec2 ef=min(f-vec2(.08,.12),vec2(.92,.9)-f)*vec2(5.2,7.);float tb=smoothstep(.22,.1,min(ef.x,ef.y))*step(0.,min(ef.x,ef.y));bc=mix(bc,mix(vec3(.012),nc*2.2,max(lt,tb*.8)),dk);}a=mix(a,bc*.45,b);w*=1.-b;em=mix(em,bc*uNt*.62*mix(.3,.62,smoothstep(.2,.7,max(nc.r,max(nc.g,nc.b))-min(nc.r,min(nc.g,nc.b)))),b*(1.-soot));}
+    /* a blade of characters down the corner, lit from inside */
+    if(nz>.12&&vL.w>14.&&v>5.&&v<vL.w-1.5&&r3<.72){float rgt=step(.5,r4),bu=mix(u-1.15,vL.z-1.15-u,rgt),b2=bar(bu,.95,pxy.x);float ci=floor(v/2.1);vec3 kb=vivid(fract(r1*7.7));vec2 q=vec2((u-mix(1.15,vL.z-1.15,rgt))*fs/1.9+.5,.5-(fract(v/2.1)-.5)*1.05),dq=vec2(.526*fs,.5);vec2 tx=sgg(32.+floor(h1(vec2(ci,sd+17.))*31.99),q,vec2(dFdx(u)*dq.x,-dFdx(v)*dq.y),vec2(dFdy(u)*dq.x,-dFdy(v)*dq.y));float lt=max(tx.r,tx.g*.8)*step(q.x,.3);vec3 bc=mix(kb,dot(kb,vec3(.3,.6,.1))>.45?vec3(.04):vec3(1.),lt);a=mix(a,bc*.5,b2);w*=1.-b2;em=mix(em,bc*uNt*.42,b2*(1.-soot));}
+    /* one house in three carries a screen as high as five floors */
+    if(nz>.2&&r2<.2&&vL.z>13.&&vL.w>20.&&vF<2.5){vec2 q=vec2((u-vL.z*.5)/(vL.z*.37),(v-vL.w*.64)/(vL.w*.25));if(max(abs(q.x),abs(q.y))<1.){float tt=floor(uT/7.+r3*9.),m=h1(vec2(tt,sd)),ph=uT*.7+r1*20.;vec3 k1=vivid(h1(vec2(tt,sd+1.))),k2=mix(vec3(.05,.1,.35),vivid(h1(vec2(tt,sd+2.))),.6),bc;
+      float w1=sin(q.x*2.3+q.y*1.7+ph+1.6*sin(q.y*2.1-ph*.6));bc=m<.4?mix(k1,k2,smoothstep(-.5,.5,w1)):m<.7?mix(k2*.35,k1,exp(-6.*abs(length(q*vec2(1.,.8))-fract(ph*.25)*1.6))):mix(k1,k2,step(.0,sin((q.x+q.y)*4.+ph*2.)));
+      vec2 tq=vec2(q.x*.5+.5,.5-q.y*1.1),dq=vec2(.5/(vL.z*.37),1.1/(vL.w*.25));tq.x=mix(1.-tq.x,tq.x,step(0.,fs));vec2 tx=sgg(32.+floor(h1(vec2(tt,sd+5.))*31.99),tq,vec2(dFdx(u)*dq.x*fs,-dFdx(v)*dq.y),vec2(dFdy(u)*dq.x*fs,-dFdy(v)*dq.y));bc=mix(bc,vec3(1.),max(tx.r,tx.g*.6)*.9);
+      bc*=.8+.2*smoothstep(.0,.25,pxy.x)+.2*step(.5,fract(u/.12));a=mix(a,bc*.4,.9);w=0.;em=bc*mix(.35,.4,uNt)*(1.-soot);}
+      else if(max(abs(q.x)-.6/(vL.z*.37),abs(q.y)-.6/(vL.w*.25))<1.){a=vec3(.05);w=0.;}}
+    /* all of it falls on the houses opposite */
+    em+=a*nz*uNt*uNt*exp(-v/15.)*.11*mix(mix(vec3(1.,.2,.12),vec3(.15,.4,1.),smoothstep(.3,.7,vn(vP.xz/21.))),vec3(1.,.72,.42),.45)*(1.-w)*(1.-soot);
+  }}
  }
 #endif
 #ifdef PIECE
@@ -292,6 +314,8 @@ void main(){
 void cellOf(vec2 p,out vec4 s,out float e,out vec2 nb){ivec2 c=ivec2(floor((p+25600.)/900.));float b=1e18;s=vec4(0.);for(int q=uZ;q<9;q++){vec4 k=seedAt(c+ivec2(q%3-1,q/3-1));float d=dot(p-k.xy,p-k.xy);if(d<b){b=d;s=k;}}e=1e9;nb=vec2(1,0);for(int q=uZ;q<25;q++){vec4 k=seedAt(c+ivec2(q%5-2,q/5-2));vec2 v=k.xy-s.xy;float L=length(v);if(L<1.)continue;float d=(dot(p-k.xy,p-k.xy)-b)/(2.*L);if(d<e){e=d;nb=v/L;}}}`;
   const gfs =
     VCOM +
+    QTR +
+    'uniform vec4 uNeon[8];' +
     Surfaces.glsl +
     GCAR +
     SEED +
@@ -380,7 +404,7 @@ void main(){
   if(cl<3.5||cl>4.5)tarmac=max(road,1.-smoothstep(11.,11.+px,e));
 #endif
   /* far away, stand in for the roofs that are no longer drawn */
-  float far=smoothstep(9000.,17000.,D);vec2 hc=floor(p/23.);float h=h1(hc);float hh=h1(hc+31.);vec3 mo=mix(vec3(.17,.18,.19),hh<.5?vec3(.56,.54,.49):hh<.68?vec3(.45,.26,.19):hh<.84?vec3(.26,.36,.47):vec3(.6,.6,.58),h*h)*(.7+.6*big);mo=mix(mo,vec3(.09,.14,.045),step(.8,h1(hc+53.))*.8);a=mix(a,mo,far*.85);em+=far*uNt*uNt*vec3(1.,.7,.42)*mix(.03*step(.86,h1(hc+4.)),.0016,smoothstep(8.,24.,px));
+  float far=smoothstep(9000.,17000.,D);vec2 hc=floor(p/23.);float h=h1(hc);float hh=h1(hc+31.);vec3 mo=mix(vec3(.17,.18,.19),hh<.5?vec3(.56,.54,.49):hh<.68?vec3(.45,.26,.19):hh<.84?vec3(.26,.36,.47):vec3(.6,.6,.58),h*h);if(far>0.)mo=mix(mo,qtr(p,hh,mo,1.),.6);mo*=.7+.6*big;mo=mix(mo,vec3(.09,.14,.045),step(.8,h1(hc+53.))*.8);a=mix(a,mo,far*.85);em+=far*uNt*uNt*vec3(1.,.7,.42)*mix(.03*step(.86,h1(hc+4.)),.0016,smoothstep(8.,24.,px));
  }
 #ifdef TK_SURFACE
  vec4 soil=vec4(1.,0.,0.,.85);
@@ -406,6 +430,7 @@ void main(){
  vec3 surf=paveLight(a,vP,bump,normalize(uCam-vP),ao,soil.a,tarmac*(1.-smoothstep(.5,1.4,px)));
  gl_FragColor=vec4(aerial(surf+em,uCam,vP),1.);
 #else
+ if(uNt>.05){float nz=0.;for(int i=uZ;i<4;i++)nz=max(nz,uNeon[i].w*(1.-length(p-uNeon[i].xy)/uNeon[i].z));if(nz>0.)em+=a*nz*uNt*uNt*.85*mix(mix(vec3(1.,.2,.12),vec3(.15,.4,1.),smoothstep(.3,.7,vn(p/19.))),vec3(1.,.72,.42),.4+.4*vn(p/11.+7.));}
  gl_FragColor=vec4(aerial(lit(a,vP,up,ao)+em,uCam,vP),1.);
 #endif
 }`;
@@ -759,7 +784,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     [139.7735, 35.7085, 260, 0.34],
     [139.7585, 35.666, 240, 0.3],
     [139.73, 35.6627, 220, 0.3],
-  ].map((a) => V4(...LL(a[0], a[1]), a[2], a[3] * 0.62)));
+  ].map((a, i) => V4(...LL(a[0], a[1]), a[2] * (i < 4 ? 1.35 : 1), i < 4 ? 0.95 : a[3] * 0.62)));
+  /* the quarters that never sleep: how deep inside one of them a place lies, 0 to 1 */
+  const funAt = (City.fun = (x, z) => {
+    let f = 0;
+    for (let i = 0; i < 4; i++) f = Math.max(f, 1.12 - Math.hypot(x - NEON[i].x, z - NEON[i].y) / NEON[i].z);
+    return clamp(f, 0, 1);
+  });
   const seeds = new Float32Array(SN * SN * 4);
   for (let j = 0; j < SN; j++)
     for (let i = 0; i < SN; i++) {
@@ -936,7 +967,10 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     G.u.tMask.value = t;
     Vs.land(d, mask, MN);
     Vs.isle(mask, MN);
+    Kn.ring(d);
     So.make(d, mask, MN);
+    Kn.plan(d, mask, MN);
+    Kn.lay(d);
     t.needsUpdate = !0;
     Pl.quay();
     const unp = (a) => {
@@ -991,7 +1025,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     geo.setIndex(I);
     const land = new THREE.Mesh(
       geo,
-      G.mat(gvs, gfs, { d: { WTR: G.level > 1 ? 36 : G.level ? 22 : 14 }, side: THREE.DoubleSide, u: City.crack }),
+      G.mat(gvs, gfs, { d: { WTR: G.level > 1 ? 36 : G.level ? 22 : 14 }, side: THREE.DoubleSide, u: { ...City.crack, uNeon: { value: NEON } } }),
     );
     land.frustumCulled = !1;
     City.group.add(land);
@@ -1564,9 +1598,10 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         const cc = City.cls(X, Z),
           [tc] = field(X, Z);
         /* how much of a town centre it is, 0 to 3; written into the seeds, in whole turns of the angle, for the ground shader and green.js */
-        const lvl = tc > 0.5 ? 3 : tc > 0.25 ? 2 : tc > 0.09 ? 1 : 0;
+        const lvl = tc > 0.5 || funAt(X, Z) > 0.1 ? 3 : tc > 0.25 ? 2 : tc > 0.09 ? 1 : 0;
         const school =
             tc < 0.3 &&
+            funAt(X, Z) < 0.02 &&
             r > 0.3 &&
             cc === 1 &&
             [
@@ -1612,7 +1647,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
               ((bu === 2 && bv === Math.floor(r * 3) - 2 && r < 0.8) ||
                 hashI(bu + 90, bv + 90, (r * 991) | 0) < 0.035) &&
               k0 === 1 &&
-              e0 > 30
+              e0 > 30 &&
+              !funAt(wx, wz)
             ) {
               for (let i = 0; i < 9; i++) {
                 const u = lx + (R() - 0.5) * bw * 0.8,
@@ -1625,9 +1661,10 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             const [t, H] = field(wx, wz),
               cen = Math.exp(-(((wx + 900) / 5200) ** 2 + ((wz + 4200) / 5200) ** 2)),
               ind = k0 === 5,
+              fun = ind ? 0 : funAt(wx, wz),
               iw = bw - 10,
               id = bd - 10;
-            if (danchi && k0 === 1 && e0 > 34) {
+            if (danchi && !fun && k0 === 1 && e0 > 34) {
               if (R() < 0.52) {
                 const tall = R() < 0.18,
                   w = tall ? 18 + R() * 6 : bw * (0.62 + 0.35 * R()),
@@ -1672,7 +1709,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
               !ind &&
               k0 === 1 &&
               t > 0.16 &&
-              e0 > 18
+              e0 > 18 &&
+              !fun
             ) {
               const bk = hashI(Math.floor((lx + 4000) / 118), Math.floor((lz + 4000) / 104), (r * 997) | 0);
               if (bk < 0.13) {
@@ -1690,9 +1728,9 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
               }
             }
             let nx, nz;
-            const big = ind || (t > 0.24 && R() < 0.68 + t * 0.4);
+            const big = ind || (!fun && t > 0.24 && R() < 0.68 + t * 0.4);
             /* a petrol station, a park, a market, real apartment houses ... instead of another row of low houses */
-            if (!big && !ind && k0 === 1 && e0 > 31 && dc < rad) {
+            if (!big && !ind && !fun && k0 === 1 && e0 > 31 && dc < rad) {
               const m = Tw.cell(wx, wz, A + W0[2], iw, id, R, dc, keep);
               if (m) {
                 n += m;
@@ -1714,6 +1752,12 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             if (ind) {
               nx = iw > 60 && R() < 0.5 ? 2 : 1;
               for (let a = 0; a < nx; a++) lots.push([-iw / 2 + ((a + 0.5) * iw) / nx, 0, iw / nx, id]);
+            } else if (fun) {
+              /* house against house, narrow fronts, an alley here and there */
+              nx = 1;
+              const m = Math.max(2, Math.round(id / 25));
+              for (let q = 0; q < m; q++)
+                for (const [a, w] of cuts(iw, 21)) if (R() > 0.05) lots.push([a, ((q + 0.5) / m - 0.5) * id, w, id / m]);
             } else if (big) {
               nx = iw > 108 && R() < 0.45 ? 2 : 1;
               if (nx > 1) {
@@ -1852,6 +1896,11 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
                     w = Math.min(w, m);
                     dd = Math.min(dd, m);
                   }
+                } else if (fun) {
+                  h = 15 + R() * 13 + R() * R() * 30 * (0.4 + fun);
+                  st = v < 0.3 ? 1 : v < 0.62 ? 2 : v < 0.86 ? 3 : 4;
+                  w = lw - 0.8;
+                  dd = ld - 1.4;
                 } else if ((art && v < 0.8) || (cen > 0.45 && v < cen * 0.95)) {
                   h = 14 + R() * R() * (24 + cen * 22) + cen * 9;
                   st = v < 0.34 ? 1 : v < 0.6 ? 2 : v < 0.8 ? 3 : 1;
@@ -1968,7 +2017,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
               if (h > 16 && h < 52 && !ind && st < 4) {
                 let nn = 0;
                 for (const q of NEON) nn = Math.max(nn, q.w * (1 - Math.hypot(x - q.x, z - q.y) / (q.z * 1.25)));
-                if (R() < nn * 0.8) {
+                if (R() < nn * 0.55) {
                   const bw2 = Math.min(w * 0.9, 7 + R() * 9),
                     bh = 3.4 + R() * 4;
                   City.add(x - s * (dd * 0.5 - 0.8), z + c * (dd * 0.5 - 0.8), bw2, 0.9, bh, A2, R(), 9, GY + h + 0.8);
@@ -2011,7 +2060,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         if (City.cls(x, z) !== 2) continue;
         const a = x + (R() - 0.5) * stp,
           b = z + (R() - 0.5) * stp;
-        if (City.cls(a, b) !== 2 || Vs.clear(a, b)) continue;
+        if (City.cls(a, b) !== 2 || Vs.clear(a, b) || Kn.near(a, b)) continue;
         const f = hashI((x / 70) | 0, (z / 70) | 0, 9);
         if (R() < (f < 0.25 ? 0.12 : 0.9)) trees.push(a, b);
       }
@@ -2465,7 +2514,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   };
 
   /* ================= ribbons: expressways and rail viaducts ================= */
-  City.ribbon = (pts, half, yf, th, kind) => {
+  City.ribbon = (pts, wd, yf, th, kind) => {
     const P = [],
       N = [],
       Rr = [],
@@ -2474,15 +2523,6 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       C = [];
     let s = 0;
     const n = pts.length;
-    const prof = kind
-      ? [
-          [-half, 0],
-          [half, 0],
-        ]
-      : [
-          [-half, 0],
-          [half, 0],
-        ];
     for (let i = 0; i < n; i++) {
       const a = pts[Math.max(0, i - 1)],
         b = pts[Math.min(n - 1, i + 1)],
@@ -2495,7 +2535,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         rx = -uz,
         rz = ux;
       if (i) s += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
-      const y = yf(p[0], p[1], s);
+      const y = yf(p[0], p[1], s, i),
+        half = wd.call ? wd(i) : wd;
       const v = (t, yy, nx, ny, nz) => {
         P.push(p[0] + rx * t, yy, p[1] + rz * t);
         N.push(nx, ny, nz);

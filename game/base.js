@@ -181,7 +181,7 @@ G.sky = {
       el: 48,
       az: 205,
       haze: 9,
-      fog: 34,
+      fog: 46,
       expo: 0.4,
       cov: 0.87,
       nt: 0.45,
@@ -196,7 +196,7 @@ G.sky = {
       el: 48,
       az: 150,
       haze: 9,
-      fog: 24,
+      fog: 58,
       expo: 4,
       cov: 0.9,
       nt: 1,
@@ -554,7 +554,7 @@ float beachK(vec2 p){return smoothstep(.52,.9,textureLod(tBk,huv(p),0.).g);}
 /* the mountain island: height above the sea, forest, village, cliffs; -99 outside of its square */
 vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;if(uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5,u.y),0.);u=(p-uIs2.xy)/uIs2.z;if(uIs2.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5+.5,u.y),0.);return vec4(-99.,0.,0.,0.);}
 vec3 skyL(vec3 d){float hz=length(d.xz)+1e-5;float a=acos(clamp(dot(d.xz/hz,normalize(uSun.xz)),-1.,1.))/PI;float e=sqrt(clamp(asin(clamp(d.y,0.,1.))/(PI*.5),0.,1.));vec3 c=TSK(vec2(a*(127./128.)+.5/128.,e*(95./96.)+.5/96.)).rgb;
-  if(uNt>.3){/* the light of the town hangs in the air above it: warm and low, strongest over the towers */vec2 q=vec2(-900.,-3600.)-uCam.xz;float l=length(q),z=dot(d.xz/hz,q/max(l,1.)),y=max(d.y,0.),b=.38+.62*mix(1.,smoothstep(-.35,1.,z),smoothstep(1500.,9000.,l));c+=uNt*uNt*b*(vec3(.0062,.0039,.0025)*exp(-y*13.)+vec3(.0010,.0011,.0019)*exp(-y*3.4));}return c;}
+  if(uNt>.3){/* the light of the town hangs in the air above it: warm and low, strongest over the towers */vec2 q=vec2(-900.,-3600.)-uCam.xz;float l=length(q),z=dot(d.xz/hz,q/max(l,1.)),y=max(d.y,0.),b=.38+.62*mix(1.,smoothstep(-.35,1.,z),smoothstep(1500.,9000.,l));c+=uNt*uNt*b*(vec3(.0047,.0043,.0034)*exp(-y*13.)+vec3(.0008,.0012,.0021)*exp(-y*3.4));}return c;}
 float odens(float a,float b,float H){float d=b-a;return abs(d)<4.?exp(-max(a,0.)/H):H*(exp(-max(a,0.)/H)-exp(-max(b,0.)/H))/d;}
 vec3 airT(vec3 ro,vec3 p){float L=length(p-ro);return exp(-L*(vec3(5.802,13.558,33.1)*1e-6*odens(ro.y,p.y,8000.)+4.4e-6*uHaze*uOq.w*odens(ro.y,p.y,1200.)));}
 vec3 aerial(vec3 c,vec3 ro,vec3 p){vec3 d=p-ro;float L=length(d);vec3 T=airT(ro,p);d/=L;vec3 S=skyL(normalize(vec3(d.x,max(d.y,.003),d.z)));

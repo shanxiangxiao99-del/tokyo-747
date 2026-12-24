@@ -545,7 +545,25 @@ const S = {
       T = G.t;
     let soft = 1;
     if (!S.gnd && V > 30) {
-      const tb = (0.3 + 0.8 * Math.exp(-Math.max(0, agl) / 240)) * clamp(V / 130, 0.3, 1.4);
+      /* a thunderstorm takes hold of the aircraft: long heaves, and every few seconds a blow that throws it up, down or on one wing */
+      const stm = clamp((Rn.on || 0) - 0.4, 0, 1) * (S.gta ? 0.45 : 1),
+        tb = (0.3 + 0.8 * Math.exp(-Math.max(0, agl) / 240)) * clamp(V / 130, 0.3, 1.4) * (1 + 1.7 * stm);
+      if (stm > 0.05 && agl > 60) {
+        S.gN = (S.gN ?? 5) - dt;
+        if (S.gN < 0) {
+          S.gN = 3.5 + Math.random() * 9;
+          S.gT = 0;
+          S.gK = [(Math.random() - 0.62) * 15, (Math.random() - 0.5) * 0.34, (Math.random() - 0.5) * 0.09, 0.35 + Math.random() * 0.7];
+        }
+        if (S.gK && S.gT < S.gK[3]) {
+          const e = Math.sin((Math.PI * S.gT) / S.gK[3]) * stm;
+          S.gT += dt;
+          S.vel.y += S.gK[0] * e * dt;
+          p += S.gK[1] * e;
+          q += S.gK[2] * e;
+          Bl.shake = Math.max(Bl.shake || 0, 0.22 * e);
+        }
+      }
       p += tb * 0.05 * sn(T * 0.9, 1);
       q += tb * 0.0085 * sn(T * 0.75, 4);
       r += tb * 0.007 * sn(T * 0.8, 7);
