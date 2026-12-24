@@ -895,6 +895,8 @@ const Sh = { k: {}, L: [] };
   Sh.step = (dt0) => {
     wk = Bd.wk?.size ? Bd.wk : null;
     let lv = 0;
+    /* how hard the breaking is for this machine right now */
+    const busy = G.phys > 13 ? 2 : G.phys > 6 ? 1 : 0;
     Sh.hot.length = 0;
     fr++;
     const cx = G.cam.position.x,
@@ -953,9 +955,24 @@ const Sh = { k: {}, L: [] };
         {
           const dx = b.x - cx,
             dz = b.z - cz;
-          if (dx * dx + dz * dz > 19600) {
-            if ((i + fr) & 1) continue;
-            dt *= 2;
+          /* what is further off is worked out every second or fourth time, and glides on in between, so that nothing is seen to step */
+          const q = dx * dx + dz * dz;
+          if ((q > 3600 || busy) && b.t > 0.3) {
+            const m = q > 25600 || (busy > 1 && q > 3600) ? 3 : 1;
+            if ((i + fr) & m) {
+              const o = i * 16 + 12;
+              if (b.wi === i) {
+                A[o] += b.vx * dt0;
+                A[o + 1] += b.vy * dt0;
+                A[o + 2] += b.vz * dt0;
+              } else {
+                wm(A, i * 16, b);
+                b.wi = i;
+              }
+              if (b.f > 0 && Sh.hot.length < 60) Sh.hot.push(b);
+              continue;
+            }
+            dt *= m + 1;
           }
         }
         b.t += dt;
@@ -1081,6 +1098,8 @@ const Sh = { k: {}, L: [] };
           if (b.f > 0 && Sh.hot.length < 60) Sh.hot.push(b);
         }
         wm(A, i * 16, b);
+        b.wi = i;
+        b.sg = NaN;
       }
       K.m.count = L.length;
       if (live) {

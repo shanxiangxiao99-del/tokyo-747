@@ -1183,6 +1183,17 @@ const Str = { F: [], n: 0, off: 0 };
     f.du = Math.max(f.du, 0.25 + Math.random() * 0.6);
     f.ii = (Math.random() * 9) | 0;
   };
+  /* the highest piece of the wreck, looked up once a picture and not once for everybody who stares at it */
+  let tyT = -1,
+    tyV = GY;
+  const topY = () => {
+    if (tyT !== G.t) {
+      tyT = G.t;
+      tyV = GY;
+      for (const b of Wr.B) if (b.on && b.p.y > tyV) tyV = b.p.y;
+    }
+    return tyV;
+  };
   const stepF = (f, dt) => {
     f.t += dt;
     const o = Str.o,
@@ -1206,7 +1217,7 @@ const Str = { F: [], n: 0, off: 0 };
     } else if (f.st === 1) {
       /* stops, turns to it, looks up, some film it, some cover their mouth */ const h = Math.max(
         6,
-        (S.wreck ? Wr.B.reduce((a, b) => (b.on ? Math.max(a, b.p.y) : a), GY) : GY) - GY - 1.6,
+        (S.wreck ? topY() : GY) - GY - 1.6,
       );
       face(f, -dx, -dz, dt, 4);
       f.g += (0 - f.g) * Math.min(1, dt * 6);

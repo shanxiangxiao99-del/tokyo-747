@@ -321,11 +321,34 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   };
   Bd.hid = [];
   Bd.lmp = [];
+  /* the lamps sorted by place, so that a falling house asks a handful of them and not all of the city */
+  let LG = null;
+  const lampsBy = (B, P) => {
+    if (!LG || LG.P !== P) {
+      LG = { P, m: new Map() };
+      for (let i = 60; i < P.length; i += 3) {
+        if (P[i + 1] < GY + 9 && P[i + 1] > -9000) continue;
+        const k = Math.floor(P[i] / 160) * 8192 + Math.floor(P[i + 2] / 160),
+          l = LG.m.get(k);
+        l ? l.push(i) : LG.m.set(k, [i]);
+      }
+    }
+    LO.length = 0;
+    const a = Math.floor(B.x / 160),
+      b = Math.floor(B.z / 160);
+    for (let x = -1; x < 2; x++)
+      for (let z = -1; z < 2; z++) {
+        const l = LG.m.get((a + x) * 8192 + b + z);
+        if (l) for (const i of l) LO.push(i);
+      }
+    return LO;
+  };
+  const LO = [];
   Bd.lamps = (B) => {
     const P = Pl.lpos;
     if (!P) return;
     let q = 0;
-    for (let i = 60; i < P.length; i += 3) {
+    for (const i of lampsBy(B, P)) {
       if (P[i + 1] < 60) continue;
       const dx = P[i] - B.x,
         dz = P[i + 2] - B.z;
@@ -343,7 +366,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     const P = Pl.lpos;
     if (!P) return;
     let q = 0;
-    for (let i = 60; i < P.length; i += 3) {
+    for (const i of lampsBy(B, P)) {
       if (P[i + 1] < y - 1 || P[i + 1] < GY + 9) continue;
       const dx = P[i] - B.x,
         dz = P[i + 2] - B.z;
@@ -2701,8 +2724,18 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             dz = X[o + 2] - cp.z,
             fo = Bd.foc;
           if (dx * dx + dz * dz > 28000 && (!fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
-            if ((k + fc) & 1) continue;
-            fly(k, h * 2);
+            /* far away: worked out every second or fourth time; in between it glides on, so nothing is seen to step */
+            const m = dx * dx + dz * dz > 160000 ? 4 : 2;
+            if ((k + fc) & (m - 1)) {
+              X[o] += V[o] * h;
+              X[o + 1] += V[o + 1] * h;
+              X[o + 2] += V[o + 2] * h;
+              continue;
+            }
+            X[o] -= V[o] * h * (m - 1);
+            X[o + 1] -= V[o + 1] * h * (m - 1);
+            X[o + 2] -= V[o + 2] * h * (m - 1);
+            fly(k, h * m);
           } else fly(k, h);
         }
         if (ST[k] !== 2 && act[i] === k) {

@@ -389,6 +389,12 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         }
       }
       G.folk?.blast?.(v0.set(x, GY + 1, z), 26, 30);
+      /* trees go over as it passes */
+      if (cam.y < 260 && Math.abs(F1 - D) < 170)
+        for (let k = 0; k < 7; k++) {
+          const q = rn() * 300;
+          G.folk?.thud?.(V3(Nk.x + ux * F1 - uz * q, GY + 4, Nk.z + uz * F1 + ux * q), 44, 900, 5);
+        }
       for (const q of St.S) {
         if (q.kind === 'pier' || q.y0 > GY + 6 || Math.random() < 0.6) continue;
         const r = Math.hypot(q.x - Nk.x, q.z - Nk.z);

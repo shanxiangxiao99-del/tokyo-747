@@ -1509,6 +1509,10 @@ const Jet = {
           oy = o.position.y + (o.parent === p ? 0 : o.parent.position.y),
           oz = o.position.z + (o.parent === p ? 0 : o.parent.position.z);
         let h = !1;
+        /* most of the aircraft is nowhere near */
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        const bs = g.boundingSphere;
+        if (Math.hypot(bs.center.x + ox - pt.x, bs.center.y + oy - pt.y, bs.center.z + oz - pt.z) > bs.radius + rad + 1) return;
         for (let i = 0; i < a.count; i++) {
           const x = a.getX(i) + ox - pt.x,
             y = a.getY(i) + oy - pt.y,
