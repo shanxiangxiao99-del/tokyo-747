@@ -160,13 +160,14 @@ const Ld = { P: [], fl: 0, ov: 0 };
       for (const i of IT) i.g.userData.sh = 0;
       return;
     }
-    /* too fast for the airframe: it hums, then flutters, then sheds */ const lim = gt ? 338 : 226,
+    /* too fast for the airframe: it hums, then flutters, then sheds */ const /* flown for fun: only the realistic setting keeps the book limits */ ez = !gt && !S.real,
+      lim = gt ? 338 : ez ? 296 : 226,
       o = clamp((V - lim) / 34, 0, 1.6);
     S.flu += (o - S.flu) * Math.min(1, dt * 1.4);
     Ld.ov = o > 0.12 ? Ld.ov + dt * o : Math.max(0, Ld.ov - dt);
-    const fo = S.flap > 0.12 ? clamp((V - (gt ? mix(205, 172, S.flap) : mix(142, 112, S.flap))) / 22, 0, 1.4) : 0,
-      go = S.spd > 0.3 ? clamp((V - (gt ? 320 : 215)) / 30, 0, 1) : 0,
-      gl = clamp((Math.abs(S.g - 1) - (gt ? 6 : 2.3)) / (gt ? 2.2 : 1.3), 0, 1.4);
+    const fo = S.flap > 0.12 ? clamp((V - (gt ? mix(205, 172, S.flap) : mix(142, 112, S.flap) * (ez ? 1.32 : 1))) / 22, 0, 1.4) : 0,
+      go = S.spd > 0.3 ? clamp((V - (gt ? 320 : ez ? 280 : 215)) / 30, 0, 1) : 0,
+      gl = clamp((Math.abs(S.g - 1) - (gt ? 6 : ez ? 4.4 : 2.3)) / (gt ? 2.2 : ez ? 1.9 : 1.3), 0, 1.4);
     for (const i of IT) {
       if (i.off) continue;
       const u = i.g.userData,

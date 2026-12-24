@@ -493,7 +493,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.7 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.8 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -534,7 +534,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.7 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.8 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -1052,7 +1052,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.7',
+    ver: '版本 24.8',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -4010,6 +4010,7 @@
               sl = S.fl;
             Rd.at = null;
             S.set(W.g.p[0] + W.g.ux * k, GY + 5.74, W.g.p[1] + W.g.uz * k, W.g.h, 0, { flap: 0.33, flapSet: 0.33 });
+            Ax.cur.clear?.();
             void sl;
             for (const e of Jet.eng) e.n1 = 0.27;
             step = 'thr';
@@ -4389,7 +4390,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.7  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.8  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

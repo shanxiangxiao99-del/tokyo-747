@@ -913,6 +913,7 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
   Lv.T = T;
   Lv.reset = () => {
     Ax.reset();
+    Ax.cur?.clear?.();
     for (const b of Lv.B) b.ov = null;
     const c = S.pos;
     for (const b of Lv.B)

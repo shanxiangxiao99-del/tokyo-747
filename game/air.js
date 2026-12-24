@@ -316,7 +316,7 @@ void main(){vec2 e=1./vec2(textureSize(tR,0));float l0=lz(min(TZ(vUv).r,.99999))
     };
     ribbons(dt, air, st);
     /* veil: each wing by its own load */
-    const lo = clamp((g - 2.1) / 2.3, 0, 1) * ss(85, 140, V) * hum + (S.buf || 0) * 0.4,
+    const lo = (S.gta ? clamp((g - 2.1) / 2.3, 0, 1) * ss(85, 140, V) : clamp((g - 1.22) / 1.25, 0, 1) * ss(66, 115, V)) * hum + (S.buf || 0) * 0.4,
       as = clamp((S.w.z || 0) * 0.35, -0.4, 0.4),
       a = 1 - Math.exp(-dt * 9);
     kL += ((air && Jet.parts.wiL.userData.on ? clamp(lo * (1 + as), 0, 1) : 0) - kL) * a;

@@ -486,8 +486,8 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
  vec4 b=TB(u);vec3 c=b.rgb;float j=h1(gl_FragCoord.xy+fract(uT)*91.);
  /* crisp without halos: every pixel stands out against its four neighbours by as much as there is room for */
 #ifdef CRISP
- if(uHurt<.05){vec2 e=1./uRes;vec3 k0=c/(1.+c),k1=TB(u+vec2(e.x,0.)).rgb,k2=TB(u-vec2(e.x,0.)).rgb,k3=TB(u+vec2(0.,e.y)).rgb,k4=TB(u-vec2(0.,e.y)).rgb;k1/=1.+k1;k2/=1.+k2;k3/=1.+k3;k4/=1.+k4;
-  vec3 mn=min(k0,min(min(k1,k2),min(k3,k4))),mx=max(k0,max(max(k1,k2),max(k3,k4)));vec3 am=-.1*sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));vec3 o=clamp((k0+(k1+k2+k3+k4)*am)/(1.+4.*am),0.,.9995);c=o/(1.-o);}
+ /* by day only, and little: at dusk and at night every lit window is an edge already */float cr=.055*(1.-smoothstep(.1,.42,uNt));if(uHurt<.05&&cr>.001){vec2 e=1./uRes;vec3 k0=c/(1.+c),k1=TB(u+vec2(e.x,0.)).rgb,k2=TB(u-vec2(e.x,0.)).rgb,k3=TB(u+vec2(0.,e.y)).rgb,k4=TB(u-vec2(0.,e.y)).rgb;k1/=1.+k1;k2/=1.+k2;k3/=1.+k3;k4/=1.+k4;
+  vec3 mn=min(k0,min(min(k1,k2),min(k3,k4))),mx=max(k0,max(max(k1,k2),max(k3,k4)));vec3 am=-cr*sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));vec3 o=clamp((k0+(k1+k2+k3+k4)*am)/(1.+4.*am),0.,.9995);c=o/(1.-o);}
 #endif
  /* what is nearer than uMn flies along with the camera: a cabin and its people do not blur */if(uMb>0.&&b.a>.5&&(uMn<=0.||lz(TZ(u).r)>uMn)){float z=TZ(u).r;vec4 q=uPV*vec4(wpos(u,min(z,.99999)),1.);
 #ifdef TK_DETAIL
@@ -570,7 +570,7 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
   let AE0, AE1;
   Fx.ae = () => AE0;
   const fxaa = pass(
-    `uniform sampler2D t,tZ;uniform vec2 e,uNF;
+    `uniform sampler2D t,tZ;uniform vec2 e,uNF;uniform float uNt;
 #define TT(p) textureLod(t,p,0.).rgb
 float l(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float lz(vec2 p){float z=textureLod(tZ,p,0.).r;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));}
@@ -578,7 +578,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
  if(mx>mn*1.03){float a=l(TT(vUv+vec2(-1,-1)*e)),b=l(TT(vUv+vec2(1,-1)*e)),c=l(TT(vUv+vec2(-1,1)*e)),f=l(TT(vUv+e)),M=l(m);float mi=min(M,min(min(a,b),min(c,f))),ma=max(M,max(max(a,b),max(c,f)));vec2 q=vec2(-((a+b)-(c+f)),(a+c)-(b+f));float r=max((a+b+c+f)*.03125,.0078);float k=1./(min(abs(q.x),abs(q.y))+r);q=clamp(q*k,-6.,6.)*e;vec3 A=.5*(TT(vUv+q*(-.16667))+TT(vUv+q*.16667)),B=A*.5+.25*(TT(vUv-q*.5)+TT(vUv+q*.5));float x=l(B);o=x<mi||x>ma?A:B;
 #ifdef MSA
  /* the card has already smoothed the edges: far off, where every pixel is an edge, more of it would only blur the town */
- o=mix(m,o,mix(.55,.12,smoothstep(150.,900.,mn)));
+ o=mix(m,o,mix(.55,mix(.14,.5,smoothstep(.1,.45,uNt)),smoothstep(150.,900.,mn)));
 #endif
  }
 #ifdef TK_DETAIL
@@ -590,7 +590,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
  float hi=max(y,max(max(nearY.x,nearY.y),max(nearY.z,nearY.w)));
  float span=hi-lo;
  float gain=smoothstep(.005,.026,span)*(1.-smoothstep(.15,.52,span));
- gain*=mx>mn*1.03?.18:.56;
+ gain*=(mx>mn*1.03?.1:.34)*(1.-smoothstep(.1,.42,uNt));
  float detail=(y-dot(nearY,vec4(.25)))*gain;
  // Bound overshoot at extrema and preserve the color ratio in dark pixels.
  float lift=clamp(detail,lo-y-.006,hi-y+.006);
@@ -599,7 +599,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
  vec3 n=(TT(vUv+vec2(1,0)*e)+TT(vUv-vec2(1,0)*e)+TT(vUv+vec2(0,1)*e)+TT(vUv-vec2(0,1)*e))*.25;vec3 h=o-n;o+=h*.26/(1.+abs(h)*6.);
 #endif
  gl_FragColor=vec4(o,1.);}`,
-    { t: { value: null }, tZ: F.tZ, uNF: F.uNF, e: { value: new THREE.Vector2() } },
+    { t: { value: null }, tZ: F.tZ, uNF: F.uNF, uNt: G.u.uNt, e: { value: new THREE.Vector2() } },
     gradeOptions,
   );
   const over = pass(`uniform sampler2D t;void main(){gl_FragColor=textureLod(t,vUv,0.);}`, { t: { value: null } });

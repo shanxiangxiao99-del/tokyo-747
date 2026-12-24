@@ -16,6 +16,7 @@ const Fw = { L: [], on: 0 };
     TEN = [0.03, 0.05, 0.045, 0.07],
     CMP = [0.022, 0.05, 0.05, 0.07];
   const p0 = V3(),
+    p1 = V3(),
     v0 = V3(),
     v1 = V3(),
     q0 = new THREE.Quaternion(),
@@ -181,6 +182,7 @@ const Fw = { L: [], on: 0 };
     }
     const u = F.W[0] || 1;
     for (let i = 0; i < F.n; i++) w[i] = m[i] > 0 && (i >= M || F.free?.[i]) ? u / m[i] : 0;
+    if (F.tp) for (let i = F.tp.j * M; i < F.n; i++) w[i] = 0;
   };
   /* a part holds only as long as one of the rooms beside it is there; columns and bracing only beside a room that still carries */
   const refresh = (F) => {
@@ -249,7 +251,7 @@ const Fw = { L: [], on: 0 };
       cs = B.cs;
     up.fill(0, 0, N);
     /* what stands on its roof */
-    for (const T of tiers(B)) {
+    for (const T of F.tp ? [] : tiers(B)) {
       const fp = (T.fp ??= under(B, T)),
         W = T.left * mCell(T, 0) + tierW(T),
         L = fp.filter((c) => cs[c]);
@@ -257,6 +259,8 @@ const Fw = { L: [], on: 0 };
     }
     let crit = 0;
     for (let j = ny - 1; j >= 0; j--) {
+      /* a part that goes over as one carries itself */
+      if (F.tp && j >= F.tp.j - 1) continue;
       const wt = F.W[j],
         o = j * N;
       let n = 0,
@@ -506,6 +510,173 @@ const Fw = { L: [], on: 0 };
     F.dirty = 1;
     B.chk = 1;
     return n;
+  };
+  /* ---------- a tower that is cut through goes over: everything above the cut turns as one body about the edge it still leans on, faster and faster,
+     slips off, and is ground up from the side that strikes first ---------- */
+  const TPL = [];
+  Fw.topple = (B, y, dx, dz, om) => {
+    const F = Fw.touch(B);
+    if (!F || F.tp || F.ny < 6) return 0;
+    let j0 = 0;
+    while (j0 < F.ny - 1 && B.y0 + B.ys[j0 + 1] < y + 1) j0++;
+    j0 = clamp(j0 + 1, 1, F.ny - 3);
+    const hy = B.y0 + B.ys[j0],
+      /* how far the edge on the falling side is from the middle */
+      r = Math.abs(B.c * dx + B.s * dz) * B.w * 0.5 + Math.abs(-B.s * dx + B.c * dz) * B.d * 0.5,
+      g = { L: [], H: V3(B.x + dx * r * 0.55, hy, B.z + dz * r * 0.55), dx, dz, a: 0, w: om, v: V3(), t: 0, slip: 0, hh: 0, ld: 0 },
+      take = (K, j) => {
+        K.tp = { j, g, R: K.P.slice(j * K.M * 3) };
+        K.up = 1;
+        K.live = 1;
+        K.dirty = 1;
+        weigh(K);
+        g.L.push(K);
+        g.hh = Math.max(g.hh, K.B.y0 + K.B.h - hy);
+        for (const T of tiers(K.B)) {
+          const Q = Fw.touch(T);
+          if (Q && !Q.tp) take(Q, 0);
+        }
+      };
+    take(F, j0);
+    /* the storey of the cut: open where the blow came in, crushed where the weight now rests */
+    for (let i = 0; i < F.N; i++) {
+      const c = (j0 - 1) * F.N + i;
+      if (!B.cs[c]) continue;
+      const u = ((i % F.nx) + 0.5) / F.nx - 0.5,
+        v = (((i / F.nx) | 0) + 0.5) / F.nz - 0.5,
+        q = u * (B.c * dx + B.s * dz) * 2 + v * (-B.s * dx + B.c * dz) * 2;
+      if (q < -0.1) burst(F, c, 6);
+      else buckle(F, c);
+    }
+    TPL.push(g);
+    return 1;
+  };
+  const lean = (g, dt) => {
+    g.t += dt;
+    const H2 = Math.max(18, g.hh);
+    if (!g.slip) {
+      /* a rod on its edge; the crushed storey gives way under it all the while */
+      g.w += ((1.5 * 9.81) / H2) * Math.sin(Math.min(1.5, g.a + 0.035)) * dt;
+      g.a += g.w * dt;
+      if (g.sk === undefined) g.sk = 0;
+      if (g.sk < 3.4) {
+        const d = Math.min(3.4 - g.sk, dt * Math.min(6, 0.6 + g.t * 3));
+        g.sk += d;
+        g.H.y -= d;
+      }
+      if (g.a > 0.62 + 0.25 * Math.min(1, H2 / 90)) {
+        /* the edge breaks: from here it falls, still turning */
+        g.slip = 1;
+        g.v.set(g.dx, 0, g.dz).multiplyScalar(g.w * H2 * 0.12);
+      }
+    } else {
+      g.v.y -= 9.81 * dt * 0.92;
+      g.a += g.w * dt;
+      g.H.addScaledVector(g.v, dt);
+    }
+    if (g.t > 26) g.end = 1;
+    if (g.end || !g.L.some((F) => F.B.left > 0 && F.tp)) {
+      for (const F of g.L) if (F.tp) loose(F);
+      TPL.splice(TPL.indexOf(g), 1);
+    }
+  };
+  /* the body lets go of a house: what is left of it goes on by itself with the speed it had */
+  const loose = (F) => {
+    F.tp = null;
+    F.dirty = 1;
+    weigh(F);
+    F.sT.fill(0, F.M);
+    if (F.free) F.free.fill(1);
+  };
+  const stiff = (F, dt) => {
+    const { P, O, M } = F,
+      { j, g, R } = F.tp,
+      cs = Math.cos(g.a),
+      sn = Math.sin(g.a),
+      /* where it was one small step ago, so that everything thrown off has its true speed */
+      a1 = g.a - g.w * F.h,
+      c1 = Math.cos(a1),
+      s1 = Math.sin(a1),
+      { x: hx, y: hy, z: hz } = g.H,
+      ox = g.H0 ? 0 : 0;
+    g.H0 ??= V3(hx, hy + (g.sk || 0), hz);
+    void ox;
+    const { x: x0, y: y0, z: z0 } = g.H0;
+    for (let i = j * M, k = 0; i < F.n; i++, k += 3) {
+      const rx = R[k] - x0,
+        ry = R[k + 1] - y0,
+        rz = R[k + 2] - z0,
+        a = rx * g.dx + rz * g.dz,
+        qa = a * cs + ry * sn - a,
+        qb = a * c1 + ry * s1 - a,
+        o = i * 3;
+      P[o] = hx + rx + g.dx * qa;
+      P[o + 1] = hy + ry * cs - a * sn;
+      P[o + 2] = hz + rz + g.dz * qa;
+      O[o] = hx + rx + g.dx * qb - g.v.x * F.h;
+      O[o + 1] = hy + ry * c1 - a * s1 - g.v.y * F.h;
+      O[o + 2] = hz + rz + g.dz * qb - g.v.z * F.h;
+    }
+    grind(F, dt);
+  };
+  /* what of it touches the ground or another house is ground up there; the house takes the blow */
+  const grind = (F, dt) => {
+    const { B, N, ny } = F,
+      g = F.tp.g,
+      cs = B.cs,
+      st = 3;
+    F.gi = ((F.gi || 0) + 1) % st;
+    let n = 0,
+      any = 0;
+    for (let c = F.tp.j * N + F.gi; c < N * ny; c += st) {
+      if (!cs[c]) continue;
+      any = 1;
+      const p = where(F, c, p1);
+      let hit = p.y < GY + 2.4;
+      if (!hit && edge(F, c) && p.y < 260) {
+        const q = City.hit(p.x, p.y, p.z);
+        if (q) {
+          hit = true;
+          g.ld -= 1;
+          if (G.t - (g.bt ?? -9) > 0.09) {
+            g.bt = G.t;
+            const v = speed(F, c, v0),
+              l = v.length() || 1;
+            Bd.blast(p.clone(), 9 + Math.min(9, l * 0.25), 12 + l * 0.9, v.clone().multiplyScalar(1 / l));
+          }
+        } else if (Bd.L.length) {
+          const w = Bd.where(p.x, p.y, p.z);
+          if (w && w.B !== B && !g.L.includes(w.B.F)) {
+            hit = true;
+            if (G.t - (g.bt ?? -9) > 0.12) {
+              g.bt = G.t;
+              const v = speed(F, c, v0),
+                l = v.length() || 1;
+              Bd.blast(p.clone(), 8 + Math.min(8, l * 0.2), 10 + l * 0.7, v.clone().multiplyScalar(1 / l));
+            }
+          }
+        }
+      }
+      if (hit) {
+        const e = clamp(3 + speed(F, c, v0).length() * 0.3, 3, 16);
+        if (n++ > 34) break;
+        if (Math.random() < 0.6) flat(F, c, e);
+        else burst(F, c, e);
+      }
+    }
+    if (n) {
+      F.big += n;
+      /* every blow takes some of the fall out of it; lying down, it stops */
+      g.w *= Math.exp(-n * 0.0016);
+      g.v.multiplyScalar(Math.exp(-n * 0.004));
+      if (g.H.y < GY && g.slip) g.H.y = Math.max(g.H.y, GY - B.h);
+      if (g.a > 1.45) {
+        g.a = Math.min(g.a, 1.62);
+        g.lie = (g.lie || 0) + dt;
+        if (g.lie > 1.2) g.end = 1;
+      }
+    }
+    if (!any && F.tp) F.tp.none = 1;
   };
   /* a room comes apart into its floors, walls, columns and what stood in it */
   const burst = (Fw.burst = (F, c, e = 3) => {
@@ -958,7 +1129,7 @@ const Fw = { L: [], on: 0 };
           continue;
         }
         /* it has come down a good way and slows: it does not stay a box */
-        if (d > 2.4 && mv[c]) {
+        if (d > 2.4 && mv[c] && !(F.tp && j >= F.tp.j)) {
           const q = Math.abs(vy) + vh;
           if (Math.random() < dt * (q < 2.5 ? 5 : q < 6 ? 0.9 : 0.05)) {
             if (Math.random() < 0.7) flat(F, c, 2.5);
@@ -1001,7 +1172,7 @@ const Fw = { L: [], on: 0 };
         continue;
       }
       /* what has lost its neighbours does not fly on as a box */
-      if (mv[c] && (vy < -1.2 || vh > 1.2)) {
+      if (mv[c] && (vy < -1.2 || vh > 1.2) && !(F.tp && j >= F.tp.j)) {
         const nb =
           (u && cs[c - 1] ? 1 : 0) +
           (u < nx - 1 && cs[c + 1] ? 1 : 0) +
@@ -1015,7 +1186,7 @@ const Fw = { L: [], on: 0 };
         }
       }
       /* skin and corners come off while it moves */
-      if (mv[c] && Math.random() < dt * (0.004 + 0.0045 * Math.min(22, Math.abs(vy) + vh) + Math.max(0, wide - 0.06) * 2.4) * (edge(F, c) ? 1 : 0.3)) {
+      if (mv[c] && Math.random() < dt * (0.004 + 0.0045 * Math.min(22, Math.abs(vy) + vh) + Math.max(0, wide - 0.06) * 2.4) * (edge(F, c) ? 1 : 0.3) * (F.tp && j >= F.tp.j ? 0.22 : 1)) {
         burst(F, c, 2.5 + Math.min(5, Math.abs(vy) * 0.2));
         continue;
       }
@@ -1198,6 +1369,7 @@ const Fw = { L: [], on: 0 };
   Fw.step = (dt) => {
     if (!Fw.L.length || !(dt > 0)) return;
     dt = Math.min(dt, 0.034);
+    for (const g of TPL) lean(g, dt);
     let work = 0;
     for (const F of Fw.L) {
       const B = F.B;
@@ -1219,7 +1391,7 @@ const Fw = { L: [], on: 0 };
       F.own = 0;
       F.t += dt;
       F.gl = 10;
-      if (F.base) foot(F);
+      if (F.base && !(F.tp && !F.tp.j)) foot(F);
       if (F.dirty) refresh(F);
       F.at -= dt;
       if (F.at <= 0) {
@@ -1231,7 +1403,7 @@ const Fw = { L: [], on: 0 };
         /* does anything hang, move or creak at all? */
         let a = F.sp > 0.03 || F.crit > 0.02 ? 1 : 0;
         for (let i = F.M; i < F.n && !a; i++) if (F.w[i] && F.sT[i] < 1) a = 1;
-        F.live = a;
+        F.live = a || F.tp ? 1 : 0;
       }
       if (!F.live && !F.wob) {
         F.quiet += dt;
@@ -1243,6 +1415,7 @@ const Fw = { L: [], on: 0 };
       work += F.nc - F.j0 * F.per;
       if (F.wob > 0) F.wob = Math.max(0, F.wob - dt);
       const br = move(F, dt);
+      if (F.tp) stiff(F, dt);
       if (br && F.nb) {
         const o = F.bp * 3;
         if (Math.random() < 0.6) Gt.burst('stone', { x: F.P[o], y: F.P[o + 1], z: F.P[o + 2] }, { x: 0, y: -1, z: 0 }, Math.min(60, br * 9), 4, { r: 2.5 });
@@ -1289,6 +1462,7 @@ const Fw = { L: [], on: 0 };
     Fw.on = work;
   };
   Fw.reset = () => {
+    TPL.length = 0;
     for (const F of Fw.L) F.B.F = null;
     Fw.L.length = 0;
     Fw.on = 0;

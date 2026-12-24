@@ -934,6 +934,8 @@ const Jet = {
           y: O0.y,
           z: O0.z,
           x: xm,
+          xa: x0,
+          xb: x1,
           c: lin(xm, 2),
           k,
           kind,
@@ -1261,6 +1263,9 @@ const Jet = {
       o.userData.hang.visible = !0;
     }
   };
+  const AX = V3(0, 0, 1),
+    qH = new THREE.Quaternion(),
+    FT = { quaternion: new THREE.Quaternion(), position: V3() };
   Jet.pose = (s, dt) => {
     /* s: flap 0..1, gear 0..1 (1 down), spoil, ail, ele, rud, fx */
     Jet.U.uFx.value = s.fx;
@@ -1285,7 +1290,15 @@ const Jet = {
       e.f.rotation.z += dt * (e.n1 * 62) * (e.p.userData.on ? 1 : 0);
     }
     const A = Jet.anim,
-      hq = (g, a) => g.quaternion.setFromAxisAngle(g.userData.ax, a);
+      /* the wing bends: every panel sits on the bent wing, tilted with it, or its ends would stand out above and below */
+      seat = (g) => {
+        const u = g.userData,
+          a = fy(u.k * u.xa),
+          b = fy(u.k * u.xb);
+        u.tz = Math.atan((b - a) / (u.k * (u.xb - u.xa)));
+        return (u.dy = (fy(u.k * u.x) * 2 + (a + b) * 0.5) / 3);
+      },
+      hq = (g, a) => g.quaternion.setFromAxisAngle(AX, g.userData.tz).multiply(qH.setFromAxisAngle(g.userData.ax, a));
     for (const g of A.flap) {
       const u = g.userData,
         /* on its rails: first out to the rear, then down; the slots open towards the end. The screws of the inner pair run a little behind */
@@ -1294,7 +1307,7 @@ const Jet = {
         dn = f * (0.42 + 0.58 * f),
         air = f * clamp((S.V || 0) / 90, 0, 1.4);
       g.position
-        .set(u.k * u.x, u.y + fy(u.k * u.x) - (out * 0.4 + dn * 0.6) * 0.05 * u.c, u.z)
+        .set(u.k * u.x, u.y + seat(g) - (out * 0.4 + dn * 0.6) * 0.05 * u.c, u.z)
         .addScaledVector(u.dn, -(out * 0.35 + dn * 0.65) * 0.12 * u.c);
       g.position.z = u.z + out * 0.12 * u.c;
       /* the air shakes them a little, each at its own beat */
@@ -1303,41 +1316,37 @@ const Jet = {
     }
     for (const g of A.spoil) {
       const u = g.userData,
-        /* hydraulics take their time, no two panels are quite alike, and a light turn of the wheel leaves them flat */
-        want = clamp(s.spoil + Math.max(0, s.ail * u.k - 0.12) * 0.55 * (s.spoil < 0.9 ? 1 : 0), 0, 1),
-        /* a valve opens, oil flows, the panel gathers way and is caught again before the stop */
-        vm = want > (u.q || 0) ? 1.15 + (u.x % 0.31) : 0.8 + (u.x % 0.23),
-        wv = clamp((want - (u.q || 0)) * 5.5, -vm, vm);
-      u.v = (u.v || 0) + clamp(wv - (u.v || 0), -dt * 7, dt * 7);
-      const q = (u.q = clamp((u.q || 0) + u.v * dt, 0, 1)),
-        /* in the stream it trembles, the more the faster and the further it stands up */
-        bf =
-          q > 0.02
-            ? Math.sin(G.t * (23 + u.i * 3.1) + u.i * 2.2) *
-              Math.sin(G.t * (3.7 + u.i * 0.4) + u.i) *
-              0.011 *
-              q *
-              clamp((S.V || 0) / 130, 0, 1.5)
-            : 0,
-        e = q + bf;
-      g.position.y = u.y + fy(u.k * u.x);
+        /* as the wheel is turned, so they rise, on the inner wing alone, and go down with it again: soft at both ends, never on their own */
+        want = clamp(s.spoil + Math.max(0, s.ail * u.k) * 0.5 * (s.spoil < 0.9 ? 1 : 0), 0, 1);
+      u.q = (u.q || 0) + (want - (u.q || 0)) * (1 - Math.exp(-dt * (13 + (u.x % 3))));
+      if (Math.abs(want - u.q) < 0.002) u.q = want;
+      const q = u.q,
+        e = q * q * (3 - 2 * q) + (s.spoil > 0.3 ? Math.sin(G.t * (23 + u.i * 3.1) + u.i * 2.2) * 0.006 * clamp((S.V || 0) / 130, 0, 1.5) : 0);
+      g.position.y = u.y + seat(g);
       hq(g, -e * (u.x < 9 ? 0.78 : 0.98) - Math.abs(sk(g, 0.13)));
-      u.bay.position.y = fy(u.k * u.x);
+      {
+        const c = Math.cos(u.tz),
+          n = Math.sin(u.tz),
+          x = u.k * u.x;
+        /* the bay bends by itself, in its shader; only the foot of the ram has to be told */
+        FT.quaternion.setFromAxisAngle(AX, u.tz);
+        FT.position.set(x - x * c + u.y * n, u.y - x * n - u.y * c + u.dy, 0);
+      }
       u.bay.visible = q > 0.01 || !g.visible;
       const on = q > 0.01 && g.visible && !g.userData.off;
-      if (on) Jx.ramSet(g, fy(u.k * u.x));
+      if (on) Jx.ramSet(g, FT);
       u.ram[0].visible = u.ram[1].visible = on;
     }
     for (const g of A.ail) {
       const u = g.userData;
-      g.position.y = u.y + fy(u.k * u.x);
-      hq(g, s.ail * u.k * -0.42 + s.flap * 0.12 + sk(g, 0.07));
+      g.position.y = u.y + seat(g);
+      hq(g, s.ail * u.k * -0.36 + s.flap * 0.12 + sk(g, 0.07));
     }
     {
       /* the tail: elevators up when he pulls or holds a turn, the rudder leading into it. They follow the hands, but never jump */
       const T = Dm.U.uTl.value,
         gt = clamp(((S.g || 1) - 1) * 0.11, -0.12, 0.2) * (S.gnd ? 0 : 1),
-        e = clamp((s.ele || 0) * 0.36 + gt, -0.36, 0.42),
+        e = clamp((s.ele || 0) * 0.46 + gt, -0.4, 0.5),
         w = clamp((s.ail || 0) * 0.05, -0.05, 0.05),
         m = Math.max(dt, 0) * 1.5,
         to = (a, b) => a + clamp(b - a, -m, m);

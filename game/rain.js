@@ -10,6 +10,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
     BOX = V3(76, 40, 76),
     m4 = new THREE.Matrix4();
   let st,
+    fl,
     gl,
     wn,
     ln,
@@ -78,7 +79,39 @@ const Rn = { on: 0, fl: 0, a: 0 };
       st.renderOrder = 5;
       st.visible = !1;
       Fx.pScene.add(st);
-      (Fx.extra ??= []).push(m);
+      /* ---- rain in flight: the drops lie on tubes round the way one flies, near ones and far ones. A drop draws the line it covers while the eye is open,
+         so all of them run together where one is heading, as they do in truth. Every square of a tube has its own dice: nothing comes round again ---- */
+      const q = new THREE.BufferGeometry();
+      q.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+      const f = G.mat(
+        'varying vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
+        `varying vec2 vU;uniform sampler2D tZ;uniform mat4 uIVP;uniform vec3 uRv;uniform float uPxR,uK,uAd,uEx;
+void main(){float z=textureLod(tZ,vU,0.).r;vec4 h4=uIVP*vec4(vU*2.-1.,z*2.-1.,1.);vec3 e=h4.xyz/h4.w-uCam;float D=length(e);vec3 rd=e/D;if(z>=.9999999)D=1e9;
+ float V=length(uRv);vec3 ax=-uRv/max(V,.1),s1=normalize(abs(ax.y)<.9?cross(ax,vec3(0.,1.,0.)):cross(ax,vec3(1.,0.,0.))),s2=cross(ax,s1);
+ float ca=dot(rd,ax),sa=sqrt(max(1.-ca*ca,1e-5)),ph=atan(dot(rd,s2),dot(rd,s1))/6.2831853+.5,L=clamp(V*uEx,.12,1.7),A=0.,M=0.;vec2 cs=vec2(dot(rd,s1),dot(rd,s2))/sa;
+ for(int i=uZ;i<LY;i++){float f=float(i),R=1.05*pow(1.62,f),d=R/sa;if(d>D||d>130.)continue;float zz=R*ca/sa+uAd,n=floor(70.+34.*f),Lc=L*(2.1+.35*f);
+  float u=ph*n,ci=floor(u),h0=h1(vec2(ci,f*7.3+1.)),v=zz/Lc+h0*17.,r=floor(v);vec2 c=vec2(ci+f*131.,mod(r,4096.));float q=h1(c+.37);
+  float gs=T3(vec3(cs*.23+f*.31,zz*.0045)).b;if(q<uK*(.16+.75*gs)){float q2=h1(c+5.1),q3=h1(c+9.7),fx=(fract(u)-.2-.6*q2)*6.2831853*R/n,fy=(fract(v)-.5)*Lc/L;
+   float w0=.0009+.0019*q3*q3,px=d*uPxR,w=max(w0,px*.55)+.0035*smoothstep(4.,1.2,d);
+   float a=min(1.,w0/w*1.9)*exp(-fx*fx/(w*w))*smoothstep(.5,.28,abs(fy))*smoothstep(130.,50.,d)*(.35+.65*q3);A+=a;}
+  /* the finest of it is only a breath that streams along */
+  if(i>2)M+=smoothstep(.42,.9,T3(vec3(cs*.5+f*.17,zz*.011+f*.3)).r*.55+T3(vec3(cs*1.7,zz*.034)).g*.45)*.016*smoothstep(130.,40.,d);}
+ vec3 p=uCam+rd*min(D,7.);vec2 uh=(p.xz-vec2(-25076.))/49152.;if(p.y<textureLod(tHm,uh,0.).r)A=M=0.;
+ float al=clamp(A*.55,0.,.7)+M*uK;if(al<.002)discard;vec3 c=skyL(normalize(vec3(rd.x,.35+abs(rd.y),rd.z)))*1.15+dynL(p,vec3(0.,1.,0.))*.12+vec3(1.,.72,.42)*.012*uNt*uNt;gl_FragColor=vec4(c*al,al*.45);}`,
+        {
+          tr: !0,
+          dw: !1,
+          d: { LY: G.level > 1 ? 10 : G.level ? 8 : 6 },
+          u: { tZ: Fx.U.tZ, uIVP: Fx.U.uIVP, uRv: m.uniforms.uRv, uPxR: City.pix, uK: { value: 0 }, uAd: { value: 0 }, uEx: { value: 0.0105 } },
+        },
+      );
+      for (const k of ['depthTest', 'blending', 'blendSrc', 'blendDst', 'blendSrcAlpha', 'blendDstAlpha', 'blendEquation']) f[k] = m[k];
+      fl = new THREE.Mesh(q, f);
+      fl.frustumCulled = !1;
+      fl.renderOrder = 5;
+      fl.visible = !1;
+      Fx.pScene.add(fl);
+      (Fx.extra ??= []).push(m, f);
     }
     /* ---- lightning: a ribbon with branches, built anew for every stroke ---- */
     {
@@ -613,6 +646,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
     Dm.U.uTw.value = (Dm.U.uTw.value + dt * (0.35 + S.V / 45)) % 1000;
     mist(k, dt);
     if (!k) {
+      if (fl) fl.visible = !1;
       G.u.uBolt.value.z = 0;
       return;
     }
@@ -643,6 +677,16 @@ const Rn = { on: 0, fl: 0, a: 0 };
     st.geometry.instanceCount = (NS * clamp(0.3 + k * 0.36, 0.5, 1)) | 0;
     U.uK.value = k * (Ar.in ? 1 : 1.25);
     U.uJk.value = S.alive ? (S.V < 22 ? 2 : 1) : 0;
+    {
+      /* slow or on foot: drops that fall. In flight: the tubes */
+      const v = U.uRv.value.length(),
+        g = ss(16, 34, v),
+        q = fl.material.uniforms;
+      q.uK.value = clamp(k * (Ar.in ? 0.6 : 0.85), 0, 1.6) * g;
+      q.uAd.value = (q.uAd.value + v * rdt) % 30000;
+      fl.visible = g > 0.02;
+      U.uK.value *= 1 - g;
+    }
     if (S.alive) {
       U.uJp.value.copy(S.pos);
       U.uJm.value.setFromMatrix4(m4.makeRotationFromQuaternion(q0.copy(S.q).invert()));

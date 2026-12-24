@@ -659,7 +659,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
       h.face([T(a, 0), T(b, 0), U(b, 0), U(a, 0)]);
       h.face([T(b, 1), T(a, 1), U(a, 1), U(b, 1)]);
       /* inner skin, a sheet with its rivets */
-      h.mat('white', 0.86).sheet(U(a, 0), U(b, 0), U(b, 1), U(a, 1));
+      h.mat('wingP', 1).sheet(U(a, 0), U(b, 0), U(b, 1), U(a, 1));
       h.mat('alu', 0.92);
       /* the rubber lip */
       const p = lp(U(a, 1), T(b, 1), 0.5);
@@ -674,7 +674,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
         d = nrm(sub(b, a)),
         L = len(sub(b, a)),
         up = nrm(sub([0, 1, 0], mul(d, d[1])));
-      h.mat('alu', 0.85).plate(
+      h.mat('wingP', 0.9).plate(
         a,
         d,
         up,
@@ -701,7 +701,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
       [0.08, 0.07],
       [0.5, 0.05],
     ])
-      h.mat('grey', 0.75).ext(Gr.IB(0.05, t), add(U(X0 + 0.02, v), [0, -t / 2, 0]), add(U(X1 - 0.02, v), [0, -t / 2, 0]), [0, 1, 0], { cap: 1 });
+      h.mat('wingP', 0.9).ext(Gr.IB(0.05, t), add(U(X0 + 0.02, v), [0, -t / 2, 0]), add(U(X1 - 0.02, v), [0, -t / 2, 0]), [0, 1, 0], { cap: 1 });
     /* three hinges */
     for (const f of [0.08, 0.5, 0.92]) {
       const p = add(U(mix(X0, X1, f), 0.02), [0, -0.02, 0]);
@@ -779,10 +779,9 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
     rB = V3(),
     rZ = new THREE.Vector3(0, 0, 1);
   /* g: the panel, already turned; dy: how far the wing has bent there */
-  Jx.ramSet = (g, dy) => {
+  Jx.ramSet = (g, bay) => {
     const u = g.userData;
-    rA.copy(u.foot);
-    rA.y += dy;
+    rA.copy(u.foot).applyQuaternion(bay.quaternion).add(bay.position);
     rB.copy(u.lug).applyQuaternion(g.quaternion).add(g.position);
     u.ram[0].position.copy(rA);
     u.ram[1].position.copy(rB);
@@ -861,22 +860,21 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
         const a = sk(x, u, 1);
         return [x, a[1] - 0.006 - th(x, u) * (1 - t), a[2]];
       };
-    h.fx = (p, q) => [q[1] > 0.6 ? 0.5 : 0.62, 0];
-    const S = (a, b, c, d) => h.mat('grey', 0.68).sheet(a, b, c, d);
+    h.fx = () => [0.92, 0];
+    const S = (a, b, c, d) => h.mat('white', 0.78).sheet(a, b, c, d);
     for (let i = 0; i < n; i++) {
       const a = mix(x0, x1, i / n),
         b = mix(x0, x1, (i + 1) / n);
       S(L(a, c1, 0), L(b, c1, 0), L(b, c0, 0), L(a, c0, 0));
       S(L(b, c0, 0), L(a, c0, 0), L(a, c0, 1), L(b, c0, 1));
       S(L(a, c1, 0), L(b, c1, 0), L(b, c1, 1), L(a, c1, 1));
-      if (i) h.mat('grey', 0.55).ext(Gr.IB(0.045, 0.07), L(a, c0, 0), L(a, c1, 0), [0, 1, 0], {});
+      if (i) h.mat('white', 0.7).ext(Gr.IB(0.045, 0.07), L(a, c0, 0), L(a, c1, 0), [0, 1, 0], {});
     }
     S(L(x0, c1, 0), L(x0, c0, 0), L(x0, c0, 1), L(x0, c1, 1));
     S(L(x1, c0, 0), L(x1, c1, 0), L(x1, c1, 1), L(x1, c0, 1));
     const m = (u, t) => [0.03, 0.35, 0.65, 0.97].map((f) => L(mix(x0, x1, f), mix(c0, c1, u), t));
     h.mat('steel', 0.8).tube(m(0.24, 0.24), 0.012, 6);
     h.mat('steel').tube(m(0.3, 0.24), 0.012, 6);
-    h.loom(m(0.4, 0.22), 0.015, 5, { k: 4, n: 3 });
     for (const f of [0.5]) {
       const a = L(mix(x0, x1, f), mix(c0, c1, 0.08), 0.28);
       for (const s of [-0.075, 0.075]) h.mat('strut').box(a[0] + s, a[1] - 0.02, a[2], 0.024, 0.14, 0.16, 0.2);

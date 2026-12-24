@@ -294,7 +294,7 @@ const S = {
   };
   /* what each joint can take, in g of the whole aircraft: the big modes forgive more */
   const loads = (dt, V) => {
-    const ul = S.gta ? 7 : 4.6,
+    const ul = S.gta ? 7 : S.real ? 4.6 : 6.6,
       g = Object.fromEntries(SRF.map((q) => [q.k, q]));
     S.shd = 0;
     for (const i of [0, 1]) {
@@ -324,7 +324,7 @@ const S = {
       ['stR', 1.35e6, 3, 31],
       ['fin', 1.35e6, 0, 30],
     ]) {
-      const n = Math.abs(g[k].N) / (c * (S.gta ? 1.5 : 1));
+      const n = Math.abs(g[k].N) / (c * (S.gta ? 1.5 : S.real ? 1 : 1.45));
       S.shd = Math.max(S.shd, n);
       if (on(k) && n > 1) {
         tear(k, x, z);
@@ -622,9 +622,9 @@ const S = {
       S.buf = 0;
     }
     /* what the hands do: wheel over, back to the middle once it rolls, a touch the other way to stop it */
-    const va = tn !== null ? /* seen from behind: down goes one, up the other, the moment the key is pressed, and a little stays while it turns */ clamp((S.tw || 0) * 1.5 + S.rud * 0.16, -0.85, 0.85) : S.ail,
-      vr = tn !== null ? clamp(S.rud * 0.42 + S.ta * 0.12, -1, 1) : S.rud;
-    S.va = tn !== null || Math.abs((S.va || 0) - va) > 0.02 ? (S.va || 0) + clamp(va - (S.va || 0), -dt * 3.2, dt * 3.2) : va;
+    const va = tn !== null ? /* seen from behind: down goes one, up the other, the moment the key is pressed, and a little stays while it turns */ clamp((S.tw || 0) * 0.8 + S.rud * 0.1, -0.5, 0.5) : S.ail,
+      vr = tn !== null ? clamp(S.rud * 0.8 + S.ta * 0.12, -1, 1) : S.rud;
+    S.va = tn !== null || Math.abs((S.va || 0) - va) > 0.02 ? (S.va || 0) + clamp(va - (S.va || 0), -dt * 1.9, dt * 1.9) : va;
     S.vr = (S.vr || 0) + clamp(vr - (S.vr || 0), -dt * 2.6, dt * 2.6);
     const w = S.w,
       e = (S.gnd ? eff : Math.max(eff, 0.08)) * soft;

@@ -4574,6 +4574,27 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       );
     };
     A.mine = mine;
+    /* the player is set down on a runway: whoever stands, rolls or lands there, or crosses it, is gone before the picture is drawn */
+    A.clear = () => {
+      if (!S.alive || S.pos.y > GY + 60) return 0;
+      let n = 0;
+      for (let r = 0; r < RW.length; r++) {
+        if (!mine(r)) continue;
+        const R = RW[r];
+        for (const p of TR) {
+          if (!p.on || p.hit || p.st === 'gate' || p.st === 'push' || p.st === 'away' || p.y > GY + 150) continue;
+          const dx = p.x - R.cx,
+            dz = p.z - R.cz;
+          if (Math.abs(-dx * R.uz + dz * R.ux) > 62 || Math.abs(dx * R.ux + dz * R.uz) > R.L / 2 + 700) continue;
+          free(p, -1);
+          alley.forEach((q, k) => q === p && alley.delete(k));
+          p.w8 = 20 + n++ * 15;
+          go(p, 'away');
+        }
+        own[r] = null;
+      }
+      return n;
+    };
     /* is another aircraft on runway r, or about to land on it */
     A.busy = (r) => {
       if (own[r]) return !0;
