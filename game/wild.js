@@ -1848,7 +1848,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
         Wd.wait ||= 200 + Math.random() * 260;
         if ((Wd.wait -= dt) <= 0) {
           Wd.wait = 0;
-          const L = ['rain', 'snow', 'typhoon', 'tornado', 'quake', 'tsunami', 'sand', 'fire', 'stars'].filter((k) => k !== Wd.last),
+          const L = ['rain', 'snow', 'typhoon', 'tornado', 'quake', 'tsunami', 'sand', 'fire'].filter((k) => k !== Wd.last),
             k = (Wd.last = L[(Math.random() * L.length) | 0]);
           Wd.go(k, K[k].l);
         }

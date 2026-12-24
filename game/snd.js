@@ -409,7 +409,7 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
   };
   /* air squeezed between a wing and a wall */
   Snd.whoosh = (v, pan = 0) => {
-    if (!ac) return;
+    if (!ac || !(v > 0.002)) return;
     const t = ac.currentTime,
       s = noise(),
       f = ac.createBiquadFilter(),

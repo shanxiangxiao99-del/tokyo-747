@@ -592,7 +592,7 @@ void main(){vec2 u=vUv;float z=TZ(u).r;if(z>=FAR)discard;float D=lz(z);if(D>1600
   /* ---------- many pictures make one: every picture is taken a fraction of a pixel to the side, and what the last ones showed at the same place of the world is carried along.
      A window or a lamp smaller than a pixel then has its true share of it in every picture, instead of flashing up in one and missing in the next ---------- */
   const taa = pass(
-    `uniform sampler2D tB,tQ,tZ;uniform mat4 uIVP,uPV,uJp,uJi,uEp[2],uEi[2];uniform vec2 uEn;uniform vec2 uRes,uNF;uniform float uK,uEx,uOn,uHz;uniform vec4 uAct;
+    `uniform sampler2D tB,tQ,tZ;uniform mat4 uIVP,uPV,uJp,uJi,uEp[2],uEi[2];uniform vec2 uEn;uniform vec2 uRes,uNF;uniform float uK,uEx,uOn,uHz,uSt;uniform vec4 uAct;
 #define TZ(p) textureLod(tZ,p,0.).r
 #define FAR .9999999
 vec3 wpos(vec2 u,float z){vec4 c=uIVP*vec4(u*2.-1.,z*2.-1.,1.);return c.xyz/c.w;}
@@ -625,10 +625,12 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
  /* did the very same thing stand at this spot a moment ago, at the distance it should have? If not, it moves by itself: a piece in the air, a falling storey, a car close by. Of those only this picture counts */
  {float ha=textureLod(tQ,(floor(h*uRes)+.5)/uRes,0.).a,df=abs(log(max(ha,.2)/max(want,.2))),lm=min(L<900.?.3:9.,ac>.02?mix(.3,.09,ac):9.);if(z<FAR&&df>lm)ok=0.;if(z>=FAR&&ac<=0.&&ha<uNF.y*.5)ok=0.;}
  if(z>=FAR&&H.a<uNF.y*.5)ok=0.;
- float mv=length((h-vUv)*uRes),/* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more */al=mix(uHz,max(uHz,.2),smoothstep(.25,9.,mv)*(1.-far*.35));al=mix(al,.42,ac);
+ float mv=length((h-vUv)*uRes),/* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more */al=mix(uHz,max(uHz,.2),smoothstep(.25,9.,mv)*(1.-far*.35));al=mix(al,max(al,.2),ac);
+ /* the world has been stopped and nobody moves the camera: every picture adds to the last ones and nothing is thrown away. It gets sharper and sharper, and nothing trembles */
+ if(uSt>0.&&uK>.5){vec4 q=textureLod(tQ,vUv,0.);if(q.a>0.){gl_FragColor=vec4(min(mix(q.rgb,c,uSt),vec3(.998)),z>=FAR?uNF.y:L);return;}}
  if(ok<.5||uK<.5){al=1.;/* nothing to go by yet: the neighbours lend a hand */c=mix(c,m1,uK*.12);}
  vec3 r=mix(hc,c,al);{/* the cubic may overshoot: never brighter than the brightest thing here */float t=max(max(mx.r,max(mx.g,mx.b)),max(c.r,max(c.g,c.b))),u2=max(r.r,max(r.g,r.b));if(u2>t)r*=t/max(u2,1e-4);}gl_FragColor=vec4(min(r,vec3(.998)),z>=FAR?uNF.y:L);}`,
-    { tB: { value: null }, tQ: { value: null }, tZ: F.tZ, uIVP: F.uIVP, uPV: F.uPV, uJp: { value: M4() }, uJi: { value: M4() }, uEp: { value: [M4(), M4()] }, uEi: { value: [M4(), M4()] }, uEn: { value: new THREE.Vector2() }, uRes: F.uRes, uNF: F.uNF, uK: { value: 0 }, uEx: { value: 1 }, uOn: { value: 0 }, uHz: { value: 0.09 }, uAct: { value: V4() } },
+    { tB: { value: null }, tQ: { value: null }, tZ: F.tZ, uIVP: F.uIVP, uPV: F.uPV, uJp: { value: M4() }, uJi: { value: M4() }, uEp: { value: [M4(), M4()] }, uEi: { value: [M4(), M4()] }, uEn: { value: new THREE.Vector2() }, uRes: F.uRes, uNF: F.uNF, uK: { value: 0 }, uEx: { value: 1 }, uOn: { value: 0 }, uHz: { value: 0.09 }, uSt: { value: 0 }, uAct: { value: V4() } },
   );
   /* back into the picture, light as it was; what the picture keeps in its fourth channel stays */
   const tab = pass(
@@ -1456,6 +1458,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     const l = Object.entries(Fx.gpu);
     return l.length ? '显卡 ' + l.reduce((a, e) => a + e[1], 0).toFixed(1) + 'ms = ' + l.map((e) => e[0] + ' ' + e[1].toFixed(2)).join('  ') : '';
   };
+  let nS = 0;
   Fx.frame = (scene, cam, o) => {
     Fx.poll();
     if (ASK.length) build(cam);
@@ -1475,6 +1478,12 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       first = !1;
     }
     fr = (fr + 1) % 64;
+    /* how many pictures in a row show the very same thing */
+    {
+      let d = 0;
+      for (let i = 0; i < 16; i++) d = Math.max(d, Math.abs(VP.elements[i] - PVP.elements[i]) / (1 + Math.abs(VP.elements[i])));
+      nS = o.still && !cut && d < 1e-6 ? nS + 1 : 0;
+    }
     Fx.R = R;
     u.uCam.value.copy(cam.position);
     /* a fraction of a pixel to the side, another one each time; the last picture is looked at with the same shift, so what stands still stays exactly where it is */
@@ -1525,7 +1534,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     Fx.wild?.(C);
     rM.uniforms.tR.value = C.texture;
     rM.uniforms.tH.value = H0.texture;
-    rM.uniforms.uKeep.value = cut ? 0 : Fx.keep || 0.9;
+    rM.uniforms.uKeep.value = cut ? 0 : nS ? 1 - 1 / Math.min(nS + 10, 90) : Fx.keep || 0.9;
     run(rM, H1);
     {
       const t = H0;
@@ -1604,6 +1613,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       q.uEx.value = G.expo * (o.ex || 1);
       /* the same span of time at every frame rate: about a tenth of a second */
       q.uHz.value = clamp((G.rdt || 0.016) * 13, 0.065, 0.14);
+      q.uSt.value = nS ? 1 / Math.min(nS + 6, 80) : 0;
       if (on) {
         if (!JW.on || cut) JW.m.copy(J.matrixWorld);
         q.uJi.value.copy(J.matrixWorld).invert();

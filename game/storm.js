@@ -1,4 +1,4 @@
-/* Four more bad days, with the cloud and the wall of nuke.js: Mount Fuji erupts, a wall of sand crosses the bay, the city burns, stars fall.
+/* Three more bad days, with the cloud and the wall of nuke.js: Mount Fuji erupts, a wall of sand crosses the bay, the city burns.
    Everything that rises, rolls or burns is a volume marched in the shader. */
 const Vk = { q: 0 };
 {
@@ -263,29 +263,6 @@ const Vk = { q: 0 };
       off();
     },
   };
-  /* ================= stars fall ================= */
-  K.stars = {
-    n: ['陨石雨', 'Falling stars'],
-    l: 120,
-    go(w) {
-      w.k = 0;
-      w.m = 5;
-    },
-    step(dt, w) {
-      line(
-        [
-          [0.5, () => tell('m1', '天文台：[[大量陨石正进入大气层]]，落点无法预测', 'Observatory: [[a swarm of meteorites is entering the atmosphere]]. Nobody can say where they will land')],
-          [2, talk(['vM1', 'vM2'], { pri: 9 })],
-          [30, talk(['vM4', 'vM3'])],
-        ],
-        w.t,
-        w,
-      );
-      if (w.t < w.l - 12) stones(dt, w, mix(2.6, 0.75, ss(5, 50, w.t)));
-      TG.ro = 0.12;
-      TG.de = 0.1;
-    },
-  };
   /* everything as it was */
   const off = () => {
     if (VK.on) {
@@ -343,7 +320,6 @@ const Vk = { q: 0 };
       fuji: 'M3 20l6-10h6l6 10M9.500 10c0-2-2-2.500-1-4.500S11 4.500 11.500 3M12.500 10c0-2.500 2.500-2 2-4.500M8 15l2-1.500 2 1.500 2-1.500 2 1.500',
       sand: 'M3 7h11a2.500 2.500 0 1 0-2.500-2.500M3 11h15a2.500 2.500 0 1 1-2.500 2.500M3 15h8a2.500 2.500 0 1 1-2.500 2.500M4 19h2',
       fire: 'M12 21a6 6 0 0 1-6-6c0-4 4-5 4-10 3 1 4 4 4 6 1-.5 1.500-1.500 1.500-2.500C17.500 10.500 18 13 18 15a6 6 0 0 1-6 6M12 21a2.500 2.500 0 0 1-2.500-2.700c0-1.600 1.500-2.300 2.500-4 1 1.700 2.500 2.400 2.500 4A2.500 2.500 0 0 1 12 21',
-      stars: 'M9 15a3 3 0 1 1 0 6 3 3 0 0 1 0-6M11.500 15.500 20 4M8 14l3-8M13 18l7-6',
     });
   };
 }
