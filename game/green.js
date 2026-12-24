@@ -15,7 +15,13 @@ const Gn = { n: 0 };
     c += d;
     return fr((a + b) * c);
   };
-  const hs = (a, b) => fr(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453);
+  /* only for what is worked out here; whole numbers are five times as quick as a sine */
+  const hs = (a, b) => {
+    let h = Math.imul((a * 64) | 0, 0x9e3779b1) ^ Math.imul((b * 64) | 0, 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35);
+    h = Math.imul(h ^ (h >>> 13), 0x27d4eb2f);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
   /* bins: the houses by chunk, nine numbers each. add(x, z, height, radius, seed) */
   /* above this number a block is paved; the ground shader has the same table */
   Gn.top = [0.66, 0.5, 0.4, 0.34];
@@ -35,6 +41,9 @@ const Gn = { n: 0 };
             const dx = x - B[k],
               dz = z - B[k + 1];
             if (dx > 90 || dx < -90 || dz > 90 || dz < -90) continue;
+            /* out of reach whichever way it stands */
+            const far = (B[k + 2] + B[k + 3]) / 2 + m * 1.5;
+            if (dx > far || dx < -far || dz > far || dz < -far) continue;
             const c = Math.cos(B[k + 5]),
               s = Math.sin(B[k + 5]);
             if (Math.abs(c * dx + s * dz) < B[k + 2] / 2 + m && Math.abs(-s * dx + c * dz) < B[k + 3] / 2 + m)

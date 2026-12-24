@@ -1324,6 +1324,9 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a=vC;if(!gl_FrontFacing)n=
       f2[i * 2 + 1] = H(F[i * 2 + 1]);
     }
     set('position', new THREE.Float32BufferAttribute(P, 3));
+    /* measured now: later the corners are gone */
+    g.computeBoundingSphere();
+    g.computeBoundingBox();
     set('normal', new THREE.BufferAttribute(n4, 4, true));
     set('color', half(c4, 4));
     set('uv', new THREE.Float32BufferAttribute(U, 2));

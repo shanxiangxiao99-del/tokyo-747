@@ -435,7 +435,7 @@ const Kt = { lamp: new Float32Array(32) };
     return c;
   };
   Kt.open = () => {
-    NS = Kt.NS = G.level ? 4096 : 2048;
+    NS = Kt.NS = G.level > 1 ? 4096 : G.level ? 3072 : 2048;
     U = NS / 4096;
     Kt.cv = canvas(NS, NS);
     g = Kt.g = Kt.cv.getContext('2d');
