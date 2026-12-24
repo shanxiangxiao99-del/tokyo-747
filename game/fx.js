@@ -415,10 +415,10 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
 #endif
  }
  float sv=sunVis(p+vec3(0.,.5,0.),vec3(0.));vec3 H=normalize(uSun-rd);vec2 hs=H.xz/max(H.y,.05)+s;float gl=exp(-dot(hs,hs)/(2.*s2*3.))/(4.*PI*s2*3.*pow(max(H.y,.05),4.)*max(ndv,.09));
- vec3 body=vec3(.011,.036,.038)/PI*(uSunC*max(uSun.y,0.)*sv*1.4+uAmb*1.6);
+ vec3 body=vec3(.011,.032,.041)/PI*(uSunC*max(uSun.y,0.)*sv*1.4+uAmb*1.6);
  /* near the shore the bottom shines through: green and turquoise */{vec2 bk=bank(p.xz);float sh=smoothstep(-95.,-4.,bk.x)*(.35+.65*bk.y);sh*=.62+.6*fb(p.xz*.012);body=mix(body,mix(vec3(.014,.085,.08),vec3(.09,.17,.125),smoothstep(-26.,-2.,bk.x)*bk.y)*(uSunC*max(uSun.y,0.)*sv+uAmb)/PI,clamp(sh,0.,1.)*.85);foam=max(foam,bk.y*smoothstep(-22.,-3.,bk.x)*(.5+.5*sin(bk.x*.42+uT*.9+vn(p.xz*.05)*8.))*smoothstep(.45,.72,vn(p.xz*.9+uT*.2)*.6+vn(p.xz*2.9)*.4)*.75*smoothstep(1800.,500.,tw));}
 #ifdef TK_ATMOSPHERE
- body*=mix(vec3(.48,.92,1.26),vec3(.8,1.22,1.31),clamp(gust-.62,0.,1.));
+ body*=mix(vec3(.48,.92,1.26),vec3(.76,1.08,1.36),clamp(gust-.62,0.,1.));
  Fr*=.94;
 #endif
  if(dp<30.){vec3 sb=mix(vec3(.5,.43,.3),vec3(.1,.1,.085),cl)*(.85+.3*fb(p.xz*.05));vec3 wt=exp(-dp*vec3(.52,.13,.105)*1.6);vec3 li=(uSunC*max(uSun.y,0.)*sv+uAmb)/PI;vec3 sh=sb*li*wt+vec3(.012,.085,.078)*li*(1.-wt.b);body=mix(sh,body,smoothstep(2.,20.,dp));}

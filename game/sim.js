@@ -553,10 +553,10 @@ const S = {
         if (S.gN < 0) {
           S.gN = 3.5 + Math.random() * 9;
           S.gT = 0;
-          S.gK = [(Math.random() - 0.62) * 15, (Math.random() - 0.5) * 0.34, (Math.random() - 0.5) * 0.09, 0.35 + Math.random() * 0.7];
+          S.gK = [(Math.random() - 0.58) * 40, (Math.random() - 0.5) * 2.8, (Math.random() - 0.5) * 0.55, 0.45 + Math.random() * 0.8];
         }
         if (S.gK && S.gT < S.gK[3]) {
-          const e = Math.sin((Math.PI * S.gT) / S.gK[3]) * stm;
+          const e = Math.sin((Math.PI * S.gT) / S.gK[3]) * stm * ss(60, 320, agl);
           S.gT += dt;
           S.vel.y += S.gK[0] * e * dt;
           p += S.gK[1] * e;
