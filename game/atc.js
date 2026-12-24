@@ -841,6 +841,10 @@ Atc.T = {
     m('pearl', V.pearl, 190, 470, ['kPa'], ['kPp']);
     m('twist', V.twist, 190, 630, ['kWa'], ['kWp']);
     m('opener', V.opener, 190, 490, ['kWa'], ['kWp']);
+    m('needle', V.needle, 190, 836, ['kWa', 'kGa'], ['kWp']);
+    m('bamboo', V.bamboo, 190, 520, ['kWa', 'kGa'], ['kWp']);
+    m('bullet', V.bullet, 180, 266, ['kWa', 'kGa'], ['kWp']);
+    m('sail', V.sail, 180, 330, ['kGa'], ['kWp']);
     m('twins', V.twins, 190, 450, ['kWa', 'kGa'], ['kWp']);
     m('towerbridge', V.towerbridge, 170, 75, ['kGa'], ['kDp']);
     m('opera', V.opera, 180, 75, ['kGa'], ['kOp']);
