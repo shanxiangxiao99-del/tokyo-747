@@ -381,7 +381,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     s.ac.g.quaternion.copy(s.q);
     Rp.breakup(s.ac, s.v);
     Rx.blast(p || s.p, s.v, 11);
-    s.tr = Rx.trail(1, { life: 7, w: 1.1, gr: 1.3, a: 1.3, step: 6, swirl: 1.6, thin: 0.8 });
+    s.tr = Rx.trail(1, { life: 7, w: 1.1, gr: 1.3, a: 1.3, step: 6, swirl: 1.6, thin: 0.8, k: 2 });
     void v;
   };
   Ic.crash = crash;
@@ -537,6 +537,8 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       over = City.cls(S.pos.x, S.pos.z) > 0;
     let g = 0;
     if (S.gnd) return;
+    /* rage: they come in any case, only a little later */
+    if (Ic.mood === 'mad') g += 2.2;
     if (h < 90 && over && S.V > 75) g += 1.3;
     if (h < 35 && over) g += 1.2;
     if (bk > 1.15) g += 1.2;
@@ -664,9 +666,9 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       if (!Ic.k && Ic.t > 2) {
         Ic.k = 1;
         Ic.asks++;
-        Ic.gap = rnd(24, 36) * (Ic.mood === 'silent' ? 0.8 : 1);
+        Ic.gap = rnd(24, 36) * (Ic.mood === 'mad' ? 0.62 : 1);
         const n = Ic.asks;
-        say(['iA' + clamp(n, 1, 10), Ic.mood === 'silent' ? (n > 3 ? any('iD1', 'iD2') : null) : Ic.mood === 'mad' ? any('iM1', 'iM2', 'iM3', 'iM4', 'iM5', 'iM6') : any('iC1', 'iC2', 'iC3', 'iC4', 'iC5')].filter(Boolean));
+        say(['iA' + clamp(n, 1, 10), Ic.mood === 'mad' ? any('iM1', 'iM2', 'iM3', 'iM4', 'iM5', 'iM6') : any('iC1', 'iC2', 'iC3', 'iC4', 'iC5')].filter(Boolean));
         if (A && n % 2) rock(A);
         /* over there somebody wants it to end, and he does not give in */
         if (n === 6) say(['iV1', 'iV1r'], { delay: 9, wait: 24 });
@@ -674,7 +676,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         if (n === 4) say(any('iD1', ['iD2', 'iD3']), { delay: 10, wait: 24 });
       }
       if (Ic.t > Ic.gap) {
-        if (Ic.asks >= 10 && Ic.asks % 2 === 0 && Ic.fired < 3) phase('last');
+        if (Ic.asks >= (Ic.mood === 'mad' ? 4 : 10) && Ic.asks % 2 === 0 && Ic.fired < 3) phase('last');
         else phase(Ic.asks % 3 === 1 ? 'buzz' : Ic.asks % 3 === 2 ? 'trace' : 'ask');
       }
     },
@@ -995,7 +997,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     come(Jet.eng.some((e) => !e.on || !e.p.userData.on) || S.bad ? 'rescue' : Atc.mood === 'calm' ? 'friend' : 'warn', 1);
   };
   Ic.step = (dt, playing, rep) => {
-    Ic.mood = Atc.mood || 'mad';
+    Ic.mood = Atc.mood || 'normal';
     if (rep) {
       if (Ic.L.length) Ic.reset();
       return;
@@ -1031,7 +1033,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       if (!S.alive && Ic.ph !== 'out') leave('crash');
       if (Ic.ph !== 'scramble' && Ic.ph !== 'out' && !A && !B) leave('gone');
       if (S.alive && Ic.ph !== 'out') steady(dt);
-      if (Ic.kind === 'warn' && Ic.calm > 16 && ['ask', 'buzz', 'trace', 'last'].includes(Ic.ph) && !Rx.M.length) phase('bye');
+      if (Ic.kind === 'warn' && Ic.calm > (Ic.mood === 'mad' ? 40 : 16) && ['ask', 'buzz', 'trace', 'last'].includes(Ic.ph) && !Rx.M.length) phase('bye');
       if (S.gnd && S.V < 40 && Ic.kind === 'warn' && Ic.ph !== 'out') leave('home');
       PH[Ic.ph]?.(dt, A, B);
       for (const s of Ic.L) {

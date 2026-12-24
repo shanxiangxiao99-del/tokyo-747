@@ -87,11 +87,11 @@ void main(){vec2 u;float l=seen(u);vec3 d=vW-uCam;float D=length(d);d/=D;vec4 iq
   else if(k<2.5){/* the air over a wing that pulls hard: pressure drops, water comes out of it for an instant. x along the span, z back */
    float s=p.z/vH.z,x=abs(p.x)/vH.x,hh=vH.y*(.18+.5*s)*(1.-.45*x);float n=T3(vec3(p.x*.045+sd,p.y*.09,p.z*.03-uT*1.9)).r*.55+T3(vec3(p.x*.17-sd,p.y*.3,p.z*.1-uT*4.7)).g*.45;
    float e=smoothstep(-.12*vH.y,.02*vH.y,p.y)*smoothstep(hh,hh*.25,p.y)*smoothstep(0.,.16,s-x*.62)*smoothstep(1.,.45,s)*smoothstep(1.,.8,x);
-   float q=e*smoothstep(.44-.16*F,.72,n)*F*dt*.62;c+=(1.-al)*sc*q;al+=(1.-al)*q;}
+   float q=e*smoothstep(.42-.16*F,.68,n)*F*dt*3.4;c+=(1.-al)*sc*q;al+=(1.-al)*q;}
   else{/* thin skirt where the flow breaks the speed of sound */
    float s=p.z/vH.z,R=vH.x*mix(.2,.97,pow(clamp(s,0.,1.),.62)),r=length(p.xy*vec2(1.,vH.x/vH.y));float n=T3(vec3(atan(p.y,p.x)*.4,s*.7-uT*1.4,sd)).r*.6+T3(vec3(p.xy*.11,p.z*.12-uT*3.)).g*.4;
    float e=smoothstep(.62,.05,abs(r-R)/(.35+.9*s))*smoothstep(0.,.12,s)*smoothstep(1.,.9,s);
-   float q=e*smoothstep(.36,.7,n)*F*dt*.5;c+=(1.-al)*sc*q;al+=(1.-al)*q;}
+   float q=e*smoothstep(.36,.7,n)*F*dt*.75;c+=(1.-al)*sc*q;al+=(1.-al)*q;}
  }
  if(k<1.5)c*=uFire*.55*mix(1.,.62,uNt);gl_FragColor=vec4(c*h,al*h);}`,
         { tr: true, dw: false, side: THREE.BackSide, d: { VS: LV > 1 ? 22 : LV ? 16 : 10 }, u: { tZ: Fx.U.tZ, tC: Fx.U.tC, uHid: Fx.uHid, uNF: Fx.U.uNF, uFire: Fx.U.uFire } },
@@ -112,16 +112,16 @@ void main(){vec2 u;float l=seen(u);vec3 d=vW-uCam;float D=length(d);d/=D;vec4 iq
         `flat varying vec4 vA,vD;${HEAD}
 void main(){vec2 u;float l=seen(u);vec3 d=vW-uCam;float D=length(d);d/=D;vec3 ro=uCam-vA.xyz;float R=vA.w,t=vD.x,sz=vD.y,sd=vD.z;
  float bq=dot(ro,d),cq=dot(ro,ro)-R*R,dq=bq*bq-cq;if(dq<=0.)discard;dq=sqrt(dq);float t0=max(-bq-dq,0.),t1=min(-bq+dq,l*D/vS.w);if(t1<=t0)discard;
- float dt=(t1-t0)/float(XS),j=grain(),T=1.;vec3 c=vec3(0.);float age=t/sz*9.,heat=exp(-age*1.55),smk=smoothstep(.12,.8,age);vec3 sun=uSunC*.4,am=uAmb*.42+uSide*.25;
+ float dt=(t1-t0)/float(XS),j=grain(),T=1.;vec3 c=vec3(0.);float age=t/sz*9.,heat=exp(-age*3.4),smk=smoothstep(.06,.55,age);vec3 sun=uSunC*.4,am=uAmb*.42+uSide*.25;
  for(int i=uZ;i<XS;i++){vec3 p=ro+d*(t0+(float(i)+j)*dt);vec3 q=p/R;float r=length(q);
   /* folds: broad ones that roll outwards, torn by finer ones */
   vec3 w=q*(1.35-.35*r)+vec3(sd*3.1,sd*5.3-age*.045,sd);vec4 n=T3(w*.23+.05*q*age),m=T3(w*.61-vec3(0.,age*.05,0.));vec4 f=T3(w*1.7+vec3(sd));
-  float bl=n.b*.62+m.g*.42+f.g*.17,s=.86-r+(bl-.6)*mix(1.25,1.75,smk);
+  float bl=n.b*.62+m.g*.42+f.g*.17,s=.86-r+(bl-.6)*mix(1.25,1.75,smk)-smoothstep(.7,1.,r)*.7;
   float de=smoothstep(.0,.16,s);if(de<=0.)continue;
   /* hot where it is deep and fresh, and in the cracks */
-  float cr=smoothstep(.62,.38,m.b+f.r*.25-.1),h=clamp(heat*(1.15+s*1.6)+cr*heat*1.3-.12,0.,2.2);
+  float cr=smoothstep(.62,.38,m.b+f.r*.25-.1),h=clamp(heat*(.62+s*2.3)+cr*heat*1.25-mix(.02,.3,smoothstep(0.,.25,age)),0.,2.2);
   vec3 em=mix(vec3(.55,.04,.004),vec3(1.,.2,.022),smoothstep(.06,.42,h));em=mix(em,vec3(1.,.46,.12),smoothstep(.4,.95,h));em=mix(em,vec3(1.,.82,.56),smoothstep(.95,1.7,h));em*=h*h*(1.6+4.*heat);
-  float sg=de*mix(3.6,1.05*exp(-max(age-1.2,0.)*.62),smk)*dt/R*3.2;float a=1.-exp(-sg);
+  float sg=de*mix(3.6,.95*exp(-max(age-.8,0.)*.7),smk)*dt/R*3.2;float a=1.-exp(-sg);
   /* light from above falls into the smoke a little way */
   float sh=smoothstep(-.3,.55,dot(q,uSun)*.6+s*-.5+.2);vec3 al=mix(vec3(.05,.045,.042),vec3(.16,.15,.145),smk)*(sun*sh*1.7+am);
   c+=T*a*(em*uFire*.62*smoothstep(.0,.05,h)+al);T*=1.-a;if(T<.015)break;}
@@ -170,12 +170,12 @@ void main(){vec3 p=position.xyz,e=p-uCam;float D=length(e);vec3 s=cross(aD.xyz,e
  /* seen end-on the band would turn into a line: there it is thicker instead */
  p+=s*sd*w*1.25;vW=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);vS=gl_Position;if(aW.y<.0005)gl_Position=vec4(2.,2.,2.,1.);}`,
         `varying vec4 vC;flat varying float vK;${HEAD}
-void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1.-x*x;if(ch<=0.&&vK>.5)discard;
+void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1.-x*x;bool va=vK>.5&&vK<1.5;if(ch<=0.&&va)discard;
  /* folds measured in metres along it and across it, so that nothing is drawn out as it widens */
  vec3 q=vec3(vC.z,x*vC.w*1.6,vC.w*.7+uT*.25);float n=T3(q*.034+.37).b*.5+T3(q*.081).r*.5,f=T3(q*.2+.11).g;
- float a;if(vK>.5)a=vC.y*ch*ch*(.5+.9*n);else{/* smoke: the rim is torn, the middle is thick */float r=abs(x)+(n-.5)*.95+(f-.5)*.45;a=vC.y*smoothstep(1.,.25,r);}
+ float a;if(va)a=vC.y*ch*ch*(.5+.9*n);else{/* smoke: the rim is torn, the middle is thick */float r=abs(x)+(n-.5)*.95+(f-.5)*.45;a=vC.y*smoothstep(1.,.25,r);}
  a*=clamp((l-vS.w)/max(vC.w*.6,.05)+.5,0.,1.)*smoothstep(.6,5.,vS.w);if(a<.002)discard;a=1.-exp(-a);
- vec3 V=normalize(vW-uCam);float fw=pow(max(dot(V,uSun),0.),6.);vec3 c=(uSunC*(.3+.55*fw+.12*(f-.4))+uAmb*.45+uSide*.28+uBolt.z*vec3(.6,.7,1.)*.3)*.82;
+ vec3 V=normalize(vW-uCam);float fw=pow(max(dot(V,uSun),0.),6.);vec3 c=(uSunC*(.3+.55*fw+.12*(f-.4))+uAmb*.45+uSide*.28+uBolt.z*vec3(.6,.7,1.)*.3)*(vK>1.5?.13:.82);
  float h=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(aerial(c,uCam,vW)*a*h,a*h);}`,
         { tr: true, dw: false, side: THREE.DoubleSide, u: { tZ: Fx.U.tZ, tC: Fx.U.tC, uHid: Fx.uHid, uNF: Fx.U.uNF, uFire: Fx.U.uFire } },
       ),
@@ -254,7 +254,7 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
           e = L[Math.min(L.length - 1, i + 1)],
           f = p.t / o.life,
           w = o.w + o.gr * Math.sqrt(p.t),
-          den = i === L.length - 1 ? 0 : (p.d * o.a * (1 - ss(0.35, 1, f)) * (o.w / w) ** (o.thin ?? 0.55) * (o.in ? ss(0, o.in, p.t) : 1));
+          den = i === L.length - 1 ? 0 : (Math.min(1, (L.length - 1 - i) / 4) * p.d * o.a * (1 - ss(0.35, 1, f)) * (o.w / w) ** (o.thin ?? 0.55) * (o.in ? ss(0, o.in, p.t) : 1));
         let x = s.x - e.x,
           y = s.y - e.y,
           z = s.z - e.z;
@@ -288,6 +288,7 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
     mkVol();
     mkBlast();
     mkTrail();
+    Rx.mats = { VM, XM, TM };
     /* missiles in the air are drawn by a few bodies of their own */
     Rx.pool = [0, 0, 0, 1, 1].map((k) => {
       const m = Rp.shot(k);
@@ -326,7 +327,7 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
     const cam = G.cam.position,
       l = p.distanceTo(cam),
       e = Fx.emit;
-    e({ p, s: sz * 2.6, type: 4, life: 0.05, a: 1.6, c: [1, 0.93, 0.82], drag: 0 });
+    e({ p, s: sz * 1.7, type: 4, life: 0.045, a: 1.6, c: [1, 0.93, 0.82], drag: 0 });
     /* the case flies apart into thousands of rods; the hot ones are seen */
     const n = Math.min(LV > 1 ? 110 : 60, sz * 12) * (l > 2500 ? 0.4 : 1);
     for (let i = 0; i < n; i++) {
@@ -375,7 +376,7 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
         for (const k of [1, -1]) {
           a.set(k * q.far, q.y, q.z + (q.i % 6) * 0.09).applyQuaternion(s.q).add(s.p);
           b.set(k * (0.72 + rn() * 0.2), -0.75 + rn() * 0.2, 0.15 + rn() * 0.2).normalize().applyQuaternion(s.q).multiplyScalar(q.sp * (0.85 + Math.random() * 0.3)).add(s.v);
-          Rx.FL.push({ p: a.clone(), v: b.clone(), t: 0, l: 3.6 + Math.random() * 1.2, T: Rx.trail(0, { life: 3.4, w: 0.16, gr: 0.62, a: 0.75, step: 3.2, swirl: 0.7, rise: 0.5, thin: 0.85 }), r: 0.62, sd: Math.random(), own: q.own });
+          Rx.FL.push({ p: a.clone(), v: b.clone(), t: 0, l: 3.6 + Math.random() * 1.2, T: Rx.trail(0, { life: 3.4, w: 0.16, gr: 0.62, a: 0.75, step: 3.2, swirl: 0.7, rise: 0.5, thin: 0.85, in: 0.07 }), r: 0.62, sd: Math.random(), own: q.own });
         }
         q.i++;
         q.each?.(q.i);
