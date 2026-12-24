@@ -338,6 +338,24 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
     if (q) Pl.points.geometry.attributes.position.needsUpdate = !0;
   };
+  /* everything above y in this house loses its power: no red lamp stays behind in the air */
+  Bd.dark = (B, y) => {
+    const P = Pl.lpos;
+    if (!P) return;
+    let q = 0;
+    for (let i = 60; i < P.length; i += 3) {
+      if (P[i + 1] < y - 1 || P[i + 1] < GY + 9) continue;
+      const dx = P[i] - B.x,
+        dz = P[i + 2] - B.z;
+      if (Math.abs(dx) > 70 || Math.abs(dz) > 70) continue;
+      if (Math.abs(B.c * dx + B.s * dz) < B.w / 2 + 2.5 && Math.abs(-B.s * dx + B.c * dz) < B.d / 2 + 2.5) {
+        Bd.lmp.push(i, P[i + 1]);
+        P[i + 1] = -9999;
+        q = 1;
+      }
+    }
+    if (q) Pl.points.geometry.attributes.position.needsUpdate = !0;
+  };
   const hide = (r, k) => {
     Rf.drop(r, k, Bd.hp);
     Bd.hid.push([r, k, r.A[k * 4 + 2], r.A[k * 4 + 3]]);

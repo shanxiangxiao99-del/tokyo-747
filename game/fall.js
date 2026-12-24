@@ -548,6 +548,7 @@ const Fw = { L: [], on: 0 };
       if (q < -0.1) burst(F, c, 6);
       else buckle(F, c);
     }
+    Bd.dark(B, hy - 4);
     TPL.push(g);
     return 1;
   };
@@ -1426,6 +1427,10 @@ const Fw = { L: [], on: 0 };
       F.cz ??= B.z;
       rooms(F, dt);
       if (F.fall) {
+        if (!F.dk) {
+          F.dk = 1;
+          Bd.dark(B, B.y0 + B.ys[clamp(F.lo ?? 0, 0, F.ny - 1)]);
+        }
         F.fo.t += dt;
         F.fo.p.set(F.cx, Math.max(GY + 4, F.fo.p.y), F.cz);
         meet(F, dt);

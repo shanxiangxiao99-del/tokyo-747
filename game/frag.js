@@ -526,6 +526,116 @@ const Fg = { L: [], NP: 26, lit: 0 };
   };
   const tk = V3(),
     kU = V3();
+  /* before every crash: some stretches of hull, wing and tail are chosen that hold. They tumble away as one large piece, frames, windows and floor still in it,
+     while everything between them goes to small pieces as before */
+  let SG = 1e6;
+  Fg.slabs = (b) => {
+    const F = b.fg;
+    if (!F) return;
+    for (const P of F.all) {
+      P.g0 ??= P.gi;
+      P.gi = P.g0;
+      P.sb = 0;
+    }
+    if (Ct.on) return;
+    const take = (f, need) => {
+      const L = F.all.filter((P) => !P.sb && f(P));
+      if (L.length < need) return 0;
+      SG++;
+      for (const P of L) {
+        P.gi = SG;
+        P.sb = 1;
+      }
+      return 1;
+    };
+    if (b.hull) {
+      const n = b.L > 7 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const l = Math.min(b.L * 0.6, 3.6 + Math.random() * 4.4),
+          z = b.z0 + ((i + 0.15 + Math.random() * 0.7) / n) * b.L,
+          a = Math.random() * TAU,
+          w = 0.95 + Math.random() * 1.15;
+        take((P) => {
+          if (Math.abs(P.c.z - z) > l * 0.5 + Math.sin(P.c.x * 2.1 + P.c.y * 1.7) * 0.5) return !1;
+          let d = Math.atan2(P.c.y - b.c.y, P.c.x - b.c.x) - a;
+          d -= Math.round(d / TAU) * TAU;
+          return Math.abs(d) < w;
+        }, 5);
+      }
+    } else if (b.wi !== undefined || b.k[0] === 't' || b.k[0] === 'f') {
+      const v = b.k[0] === 'f' ? 'y' : 'x',
+        e = v === 'y' ? 1 : 0,
+        lo = b.c[v] - b.x[e],
+        H = 2 * b.x[e],
+        n = H > 11 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const l = Math.min(H * 0.8, 4 + Math.random() * 4.5),
+          m = lo + ((i + 0.2 + Math.random() * 0.6) / n) * H;
+        take((P) => Math.abs(P.c[v] - m) < l * 0.5 + Math.sin(P.c.z * 1.9) * 0.45, 4);
+      }
+    } else if (Math.random() < 0.75) take(() => !0, 3);
+  };
+  /* the leader of such a piece gets its true size, weight and corners */
+  const slab = (b, L) => {
+    const A = [L, ...(L.ch || [])],
+      c = V3(),
+      f = V3();
+    let m = 0,
+      ar = 0,
+      r = 0;
+    for (const P of A) {
+      c.add(P.c);
+      f.add(P.c1);
+      m += P.m;
+      ar += P.A * P.fl;
+    }
+    c.divideScalar(A.length);
+    f.divideScalar(A.length);
+    const X = [];
+    for (const [k, s] of [
+      ['x', 1],
+      ['x', -1],
+      ['y', 1],
+      ['y', -1],
+      ['z', 1],
+      ['z', -1],
+    ]) {
+      let q = A[0];
+      for (const P of A) if (P.c[k] * s > q.c[k] * s) q = P;
+      const o = q.c.clone().sub(c);
+      o[k] += s * Math.min(0.8, q.r * 0.6);
+      X.push(o);
+      r = Math.max(r, o.length());
+    }
+    L.old = { pt: L.pt, r: L.r, m: L.m, A: L.A };
+    L.pt = X;
+    L.r = Math.min(4.5, r * 0.75);
+    L.m = m;
+    L.A = Math.min(40, ar * 0.5);
+    L.ka = (1.225 * 1.1 * L.A) / (2 * m);
+    L.kd = (1.225 * 0.35 * L.A) / (2 * m);
+    t0.copy(f).sub(b.c).applyQuaternion(b.q);
+    L.p.copy(b.p).add(t0);
+    L.c1.copy(c);
+    L.w.multiplyScalar(0.35);
+    L.cr = 99;
+    L.oil = 0;
+    L.big = 1;
+    L.fire = Math.random() < 0.62 ? 9 + Math.random() * 14 : 0;
+    if (L.ch) for (const P of L.ch) ((P.ts = 1e9), (P.cr = 99), (P.oil = 0), (P.fire = 0));
+  };
+  /* a blow takes a few plates off its rim, never all of it */
+  const chip = (L, k, q) => {
+    let n = Math.min(14, Math.ceil(L.ch.length * q));
+    while (n-- > 0 && L.ch.length > 3) {
+      const P = L.ch[(Math.random() * L.ch.length) | 0];
+      if (P.ld !== L) {
+        L.ch.splice(L.ch.indexOf(P), 1);
+        continue;
+      }
+      part(P, k);
+    }
+  };
   /* one clump comes away: the first of it leads, the others ride along until the wind or a blow parts them */
   const free = (b, gi, o) => {
     const F = b.fg,
@@ -580,6 +690,7 @@ const Fg = { L: [], NP: 26, lit: 0 };
       P.v.addScaledVector(t1, e);
       P.w.copy(b.w).add(t2.set(rn(), rn(), rn()).multiplyScalar(4 + (e * 1.6) / Math.max(0.8, P.r)));
     }
+    if (L && L.sb && L.ch) slab(b, L);
     if (L) {
       mat(L);
       if (L.ch) for (const P of L.ch) F.U[P.i].copy(F.U[L.i]);
@@ -611,6 +722,10 @@ const Fg = { L: [], NP: 26, lit: 0 };
     }
   };
   const scatter = (P, k) => {
+    if (P.big) {
+      if (P.ch?.length > 3) chip(P, k, k > 5 ? 0.16 : 0.07);
+      return;
+    }
     for (let n = P.ch ? P.ch.length : 0; n > 0 && P.ch.length; n--)
       if (P.ch[0].ld === P) part(P.ch[0], k);
       else P.ch.shift();
@@ -810,7 +925,7 @@ const Fg = { L: [], NP: 26, lit: 0 };
             const top = q.b ? q.b[4] - P.p.y : 9;
             if (sp > 26 && P.m > 30 && !P.pk) {
               P.pk = 1;
-              if (P.r > 0.55) P.cr = Math.min(P.cr, P.t + Math.random() * 0.12);
+              if (P.r > 0.55 && !P.big) P.cr = Math.min(P.cr, P.t + Math.random() * 0.12);
               if (P.ch?.length) scatter(P, 6);
               Bd.poke(P.p, P.v, sp, 0.9 + P.r * 0.4);
               Gt.burst('glass', P.p, t1.copy(P.v).multiplyScalar(-0.12), 60, 7, { r: 2 });
@@ -890,7 +1005,7 @@ const Fg = { L: [], NP: 26, lit: 0 };
             P.h = P.t;
             if (P.oil && Bl.pop(P.p, P.v, clamp(0.45 + P.r * 0.4, 0.5, 1.25))) P.oil = 0;
             if (P.ch?.length && hv > 5) scatter(P, 2 + hv * 0.25);
-            if (P.r > 0.55 && hv > 8 && Math.random() < hv * 0.05) P.cr = 0;
+            if (P.r > 0.55 && hv > 8 && !P.big && Math.random() < hv * 0.05) P.cr = 0;
             const a = Math.min(70, P.A * hv * 0.5);
             Gt.burst('skin', P.p, t1.copy(P.v).multiplyScalar(0.5), a, 3 + hv * 0.22, { r: P.r });
             if (P.r > 1.1) Sh.skin(P.p, t1, 1 + (hv > 20 ? 3 : 0), 3 + hv * 0.16, 0.6, { r: P.r });
@@ -904,9 +1019,9 @@ const Fg = { L: [], NP: 26, lit: 0 };
             if (P.z > 0.5) {
               P.z = 2;
               /* what comes down burning goes on burning where it lies, on a roof as well as in the street */
-              if (P.fire > 0) P.fire = 9 + Math.random() * 16;
+              if (P.fire > 0) P.fire = (P.big ? 22 : 9) + Math.random() * (P.big ? 26 : 16);
               /* what comes to rest standing up, or is still as big as a car, falls apart there; a few flat sheets stay */
-              if (P.r > 0.95 && !Ct.on && (Math.random() < 0.72 || Math.abs(t0.copy(P.n).applyQuaternion(P.q).y) < 0.75)) {
+              if (P.r > 0.95 && !Ct.on && !P.big && (Math.random() < 0.72 || Math.abs(t0.copy(P.n).applyQuaternion(P.q).y) < 0.75)) {
                 scatter(P, 1);
                 Lo.crumble(P, 1.2);
                 break;
@@ -934,7 +1049,8 @@ const Fg = { L: [], NP: 26, lit: 0 };
       let k = 0;
       t0.set(0, 0, 0);
       for (const P of b.fg.P)
-        if (P) {
+        /* one that rides on another has no place of its own yet: counted in, it drew the picture away to the middle of the map */
+        if (P && !P.ld && !P.att && P.p.lengthSq() > 1) {
           t0.add(P.p);
           k++;
         }
@@ -966,6 +1082,11 @@ const Fg = { L: [], NP: 26, lit: 0 };
             P.att = P.gone = 0;
             P.ld = P.ch = null;
             P.top = P.pk = P.sp = 0;
+            if (P.old) {
+              Object.assign(P, P.old);
+              P.old = null;
+              P.big = 0;
+            }
           }
       }
   };
@@ -975,6 +1096,15 @@ const Fg = { L: [], NP: 26, lit: 0 };
       if (P.fire > 0 && !P.gone && !P.ld && n < 26) {
         n++;
         const k = Math.min(1, P.fire * 0.7);
+        if (P.big) {
+          /* a large piece burns in several places along its torn edge */
+          for (let j = 0; j < 6; j += 2) {
+            kU.copy(P.pt[(j + P.i) % 6]).multiplyScalar(0.72).applyQuaternion(P.q).add(P.p);
+            const s = 0.75 + 0.35 * Math.sin(P.i * 1.7 + j);
+            Fx.fire(kU.x, kU.y + 0.2, kU.z, 0.75 * s, (1.8 + P.r * 0.5) * s * k, 0.4 + 0.5 * k, P.i * 0.37 + j, P.v.x, P.v.y, P.v.z);
+          }
+          continue;
+        }
         Fx.fire(P.p.x, P.p.y + 0.2, P.p.z, 0.3 + P.r * 0.22, 0.9 + P.r * 0.85 * k, 0.35 + 0.55 * k, P.i * 0.37, P.v.x, P.v.y, P.v.z);
       }
   });

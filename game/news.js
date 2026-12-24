@@ -101,7 +101,7 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
     const s = zh() ? z : e;
     if (!s || !bar) return;
     F.L.unshift({ s: s.replace(/\[\[|\]\]/g, ''), z: z.replace(/\[\[|\]\]/g, ''), e: e.replace(/\[\[|\]\]/g, ''), t: F.t, k });
-    if (items.length > 9) return;
+    if (items.length > 9 && !k) return;
     const d = document.createElement('span');
     s.split(/(\[\[.*?\]\])/).forEach((p) => {
       if (p.startsWith('[[')) {
@@ -130,26 +130,27 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
   const STORY = [
     /* seconds after the crash, Chinese, English; f gives the facts of that moment, a line that returns nothing is left out */
     [2, (f) => [`突发：樱花 747 航班${{ sea: '坠入海中', air: '在空中解体', hard: '着陆时折断', gnd: '坠毁' }[f.why] || '撞上市区建筑'}`, `BREAKING: Sakura 747 ${{ sea: 'comes down in the sea', air: 'breaks up in mid-air', hard: 'breaks its back on landing', gnd: 'crashes' }[f.why] || 'hits a building'}`]],
+    [5, (f) => f.at && [`最新：坠机地点位于${f.at[0]}，撞击时速 [[${Math.round(f.v)} 公里]]，过载 [[${Math.round(f.g)} G]]`, `Latest: crash site is ${f.at[1]}. Speed at impact [[${Math.round(f.v)} km/h]], [[${Math.round(f.g)} g]]`]],
     [9, (f) => f.n > 0 && [`目击者：“先听到声音，再发现楼没了。”已确认 [[${f.n} 栋建筑]]受损`, `Witness: "First the noise, then no building." [[${f.n} building${f.n > 1 ? 's' : ''}]] confirmed damaged`]],
-    [15, () => ['首批消防车抵达，队长表示“需要更长的水管”', 'First fire engines on scene. Captain asks for a longer hose']],
-    [22, (f) => [`机场宣布暂停起降，[[${f.can} 个航班]]取消。候机厅拉面售罄`, `Airport suspends all movements, [[${f.can} flights]] cancelled. Terminal runs out of noodles`]],
-    [30, (f) => f.folk + f.dum > 0 && [`医院收治 [[${f.folk + f.dum} 名碰撞假人]]，院方称“拧紧即可出院”`, `Hospitals admit [[${f.folk + f.dum} crash-test dummies]]. "Tighten and discharge," says ward`]],
-    [38, (f) => [`樱花航空开盘跳水 [[${f.sh.toFixed(1)}%]]，发言人称“飞机仍在本市范围内”`, `Sakura Air shares fall [[${f.sh.toFixed(1)}%]]. "The aircraft remains within city limits," says spokesman`]],
-    [48, (f) => f.cars > 2 && [`[[${f.cars} 辆汽车]]报废，车主协会提醒：残骸不属于有效停车凭证`, `[[${f.cars} vehicles]] written off. Drivers reminded that wreckage is not a valid parking permit`]],
-    [58, (f) => [`初步估计损失 [[${usd(f.loss)}]]，保险公司枫叶海上“正在重新阅读合同”`, `First estimate of damage: [[${usd(f.loss)}]]. Insurer Kaede Marine is "reading the policy again"`]],
-    [72, () => ['交通大臣中断午餐发表讲话：“我们对局势有充分的了解”，随后询问发生了什么', 'Transport minister leaves lunch to speak: "We are fully informed." He then asks what happened']],
-    [88, () => ['事故调查委员会成立，第一次会议因会议室不复存在而推迟', 'Accident board convened. First meeting postponed as the meeting room no longer exists']],
-    [104, (f) => f.far > 60 && [`距现场 [[${cm(f.far)} 米]]处发现机体碎片，居民用它修好了阳台`, `Debris found [[${cm(f.far)} m]] from the site. Resident has already used it to mend a balcony`]],
-    [120, () => ['一只黑匣子找到，呈橙色，专家对此并不意外', 'One black box recovered. It is orange. Experts not surprised']],
-    [138, (f) => [`大东综合指数下跌 [[${f.ix.toFixed(1)}%]]，水泥与玻璃板块逆势涨停`, `Daito Composite down [[${f.ix.toFixed(1)}%]]. Cement and glass makers hit limit up`]],
-    [156, () => ['网络热词：“机长请就座”。相关表情包下载量超过航班时刻表', 'Trending: "Captain, please be seated". Downloads overtake the flight timetable']],
-    [175, (f) => [`取消航班增至 [[${f.can} 班]]，旅客开始在行李转盘上组织乒乓球赛`, `Cancellations reach [[${f.can}]]. Passengers hold table-tennis league on the baggage belt`]],
-    [198, () => ['调查人员听取塔台录音：管制员共说了 41 次“拉起来”，其中 3 次带哭腔', 'Board plays tower tapes: "pull up" said 41 times, three of them in tears']],
-    [224, (f) => f.n > 2 && [`市政府公布重建方案：[[${f.n} 栋]]新楼将“稍微矮一点”`, `City presents rebuilding plan: [[${f.n} new buildings]], "slightly shorter this time"`]],
-    [252, () => ['玩具商推出事故同款积木，说明书只有一页：随意', 'Toy maker launches matching building set. Instructions: one page, "any order"']],
-    [284, (f) => [`最终账单 [[${usd(f.loss * 1.06)}]]，含一杯未付款的机场咖啡`, `Final bill: [[${usd(f.loss * 1.06)}]], including one unpaid airport coffee`]],
-    [320, () => ['调查中期报告共 612 页，结论为：“飞得太低了”', 'Interim report runs to 612 pages. Conclusion: "too low"']],
-    [365, () => ['机长接受采访：“下次我会从另一边试试”', 'Captain in interview: "Next time I will try from the other side"']],
+    [13, () => ['首批消防车抵达，队长表示“需要更长的水管”', 'First fire engines on scene. Captain asks for a longer hose']],
+    [18, (f) => [`机场宣布暂停起降，[[${f.can} 个航班]]取消。候机厅拉面售罄`, `Airport suspends all movements, [[${f.can} flights]] cancelled. Terminal runs out of noodles`]],
+    [24, (f) => f.folk + f.dum > 0 && [`医院收治 [[${f.folk + f.dum} 名碰撞假人]]，院方称“拧紧即可出院”`, `Hospitals admit [[${f.folk + f.dum} crash-test dummies]]. "Tighten and discharge," says ward`]],
+    [30, (f) => [`樱花航空开盘跳水 [[${f.sh.toFixed(1)}%]]，发言人称“飞机仍在本市范围内”`, `Sakura Air shares fall [[${f.sh.toFixed(1)}%]]. "The aircraft remains within city limits," says spokesman`]],
+    [37, (f) => f.cars > 2 && [`[[${f.cars} 辆汽车]]报废，车主协会提醒：残骸不属于有效停车凭证`, `[[${f.cars} vehicles]] written off. Drivers reminded that wreckage is not a valid parking permit`]],
+    [44, (f) => [`初步估计损失 [[${usd(f.loss)}]]，保险公司枫叶海上“正在重新阅读合同”`, `First estimate of damage: [[${usd(f.loss)}]]. Insurer Kaede Marine is "reading the policy again"`]],
+    [52, () => ['交通大臣中断午餐发表讲话：“我们对局势有充分的了解”，随后询问发生了什么', 'Transport minister leaves lunch to speak: "We are fully informed." He then asks what happened']],
+    [61, () => ['事故调查委员会成立，第一次会议因会议室不复存在而推迟', 'Accident board convened. First meeting postponed as the meeting room no longer exists']],
+    [70, (f) => f.far > 60 && [`距现场 [[${cm(f.far)} 米]]处发现机体碎片，居民用它修好了阳台`, `Debris found [[${cm(f.far)} m]] from the site. Resident has already used it to mend a balcony`]],
+    [79, () => ['一只黑匣子找到，呈橙色，专家对此并不意外', 'One black box recovered. It is orange. Experts not surprised']],
+    [89, (f) => [`大东综合指数下跌 [[${f.ix.toFixed(1)}%]]，水泥与玻璃板块逆势涨停`, `Daito Composite down [[${f.ix.toFixed(1)}%]]. Cement and glass makers hit limit up`]],
+    [99, () => ['网络热词：“机长请就座”。相关表情包下载量超过航班时刻表', 'Trending: "Captain, please be seated". Downloads overtake the flight timetable']],
+    [110, (f) => [`取消航班增至 [[${f.can} 班]]，旅客开始在行李转盘上组织乒乓球赛`, `Cancellations reach [[${f.can}]]. Passengers hold table-tennis league on the baggage belt`]],
+    [122, () => ['调查人员听取塔台录音：管制员共说了 41 次“拉起来”，其中 3 次带哭腔', 'Board plays tower tapes: "pull up" said 41 times, three of them in tears']],
+    [135, (f) => f.n > 2 && [`市政府公布重建方案：[[${f.n} 栋]]新楼将“稍微矮一点”`, `City presents rebuilding plan: [[${f.n} new buildings]], "slightly shorter this time"`]],
+    [149, () => ['玩具商推出事故同款积木，说明书只有一页：随意', 'Toy maker launches matching building set. Instructions: one page, "any order"']],
+    [164, (f) => [`最终账单 [[${usd(f.loss * 1.06)}]]，含一杯未付款的机场咖啡`, `Final bill: [[${usd(f.loss * 1.06)}]], including one unpaid airport coffee`]],
+    [181, () => ['调查中期报告共 612 页，结论为：“飞得太低了”', 'Interim report runs to 612 pages. Conclusion: "too low"']],
+    [200, () => ['机长接受采访：“下次我会从另一边试试”', 'Captain in interview: "Next time I will try from the other side"']],
   ];
   const WX = {
     rain: [
@@ -188,6 +189,171 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
     ],
   };
   const plan = (t, f) => F.q.push([F.t + t, f]);
+  /* ---------- where things happen: the nearest place somebody knows ---------- */
+  const WAY = [
+    ['北', 'north'],
+    ['东北', 'north-east'],
+    ['东', 'east'],
+    ['东南', 'south-east'],
+    ['南', 'south'],
+    ['西南', 'south-west'],
+    ['西', 'west'],
+    ['西北', 'north-west'],
+  ];
+  const where = (x, z) => {
+    let b = null,
+      d = 1e9;
+    for (const o of Br.L) {
+      const N = NAME[String(o.id).startsWith('mall') ? 'mall' : o.id];
+      if (!N || o.x === undefined) continue;
+      const e = Math.hypot(o.x - x, o.z - z);
+      if (e < d) {
+        d = e;
+        b = [N, o];
+      }
+    }
+    if (typeof Pl !== 'undefined')
+      for (const q of Pl.RW || []) {
+        const e = Math.hypot(q.cx - x, q.cz - z);
+        if (e < d) {
+          d = e;
+          b = [['机场跑道', 'the airport runway'], { x: q.cx, z: q.cz }];
+        }
+      }
+    if (!b || d > 9000) return ['市区', 'the city'];
+    const k = WAY[Math.round((Math.atan2(x - b[1].x, -(z - b[1].z)) / TAU) * 8 + 8) % 8],
+      m = d < 950 ? Math.round(d / 50) * 50 : Math.round(d / 100) / 10;
+    return d < 90
+      ? [`${b[0][0]}脚下`, `the foot of ${b[0][1]}`]
+      : [`${b[0][0]}${k[0]}侧 ${m} ${d < 950 ? '米' : '公里'}`, `${m} ${d < 950 ? 'm' : 'km'} ${k[1]} of ${b[0][1]}`];
+  };
+  Nw.where = where;
+  /* ---------- live from the cockpit's point of view: what he is doing right now is news ---------- */
+  const SKYN = { castle: 1 };
+  void SKYN;
+  const FLY = [
+    /* key, how long until it may be said again, when, what */
+    ['low', 55, (c) => c.h < 90 && c.v > 90 && !c.gnd, (c) => [`一架 747 正以 [[${c.k} 公里/时]]从${c.w[0]}低空掠过，高度只有 [[${c.m} 米]]`, `A 747 is passing ${c.w[1]} at [[${c.k} km/h]], only [[${c.m} m]] up`]],
+    ['low2', 70, (c) => c.h < 60 && c.v > 110 && !c.gnd, () => ['市民来电：“我阳台上的衣服跟着飞机走了”', 'Caller: "My washing has left with the aircraft"']],
+    ['fast', 80, (c) => c.v > 300, (c) => [`雷达显示一架客机时速 [[${c.k} 公里]]，航空公司称“乘客赶时间”`, `Radar shows an airliner doing [[${c.k} km/h]]. Airline: "The passengers are in a hurry"`]],
+    ['mach', 90, (c) => c.v > 342, (c) => [`全城听到音爆，${c.w[0]}一带玻璃大面积破裂`, `Sonic boom heard across the city. Windows out around ${c.w[1]}`]],
+    ['roll', 60, (c) => c.b > 1.35, () => ['目击者拍到客机侧着机身飞行，机上咖啡供应已暂停', 'Airliner filmed flying on its side. Coffee service suspended']],
+    ['inv', 60, (c) => c.b > 2.3, () => ['快讯：747 正在倒着飞，行李舱门“自己开了”', 'BREAKING: 747 flying upside down. Overhead lockers "opened themselves"']],
+    ['dive', 50, (c) => c.vy < -75, (c) => [`${c.w[0]}上空一架 747 正在急速下坠，塔台多次呼叫`, `A 747 is dropping fast above ${c.w[1]}. Tower keeps calling`]],
+    ['high', 200, (c) => c.y > 3200, () => ['747 已爬升到云层之上，机场恢复正常，记者继续关注', '747 now above the clouds. Airport back to normal. We keep watching']],
+    ['lose', 9999, (c) => c.bad, (c) => [`紧急：飞行中的 747 在${c.w[0]}掉落部件，警方封锁街道`, `URGENT: 747 in flight sheds parts over ${c.w[1]}. Police close streets`]],
+    ['fire', 9999, (c) => c.fire, () => ['画面显示一架 747 拖着火焰飞行，消防队正在“追着它开”', 'Pictures show a 747 trailing fire. Fire brigade is "following by road"']],
+  ];
+  /* between the big stories: short notes, never the same twice in a row */
+  const IDLE = [
+    ['直播中：本台直升机正跟随樱花航空 747', 'LIVE: our helicopter is following the Sakura Air 747'],
+    ['交通：环城高架车多缓行，抬头看飞机的司机请看前方', 'Traffic slow on the ring viaduct. Drivers looking up at the plane, please look ahead'],
+    ['机场：今日准点率 71%，另外 29% 正在被本台直播', 'Airport: 71% of flights on time. The other 29% are on this channel'],
+    ['本台调查：87% 的市民认为飞机“应该在天上”', 'Our poll: 87% of residents think aircraft "belong in the sky"'],
+    ['玻璃厂宣布招聘 400 人，称“对未来很有信心”', 'Glassworks hires 400, "very confident about the future"'],
+    ['观景台门票售罄，纪念望远镜每人限购两副', 'Observation decks sold out. Souvenir binoculars limited to two each'],
+    ['保险公司枫叶海上今日第三次修改“天空”一词的定义', 'Kaede Marine changes its definition of "sky" for the third time today'],
+    ['天气：市区微风，局部地区有飞机', 'Weather: light wind, local aircraft'],
+    ['摩天楼管理员提醒：高层会议请拉上窗帘，看了也没用', 'Tower managers advise top floors to close the blinds. Looking does not help'],
+    ['拉面协会：连续九小时直播期间外卖增长 [[34%]]', 'Noodle association: deliveries up [[34%]] during nine hours of live coverage'],
+  ];
+  /* a disaster goes on: reports from the street, with numbers that grow */
+  const MORE = {
+    rain: [
+      (f) => [`积水深度已达 [[${20 + Math.round(f.wt * 0.35)} 厘米]]，出租车改收船费`, `Water now [[${20 + Math.round(f.wt * 0.35)} cm]] deep. Taxis charge ferry rates`],
+      () => ['机场：跑道积水，建议飞行员“像打水漂一样降落”', 'Airport: water on the runway. Pilots told to "land like a skipping stone"'],
+      () => ['闪电击中观光塔避雷针，围观群众鼓掌', 'Lightning strikes the tower rod. Crowd applauds'],
+    ],
+    snow: [
+      (f) => [`积雪厚度更新：[[${27 + Math.round(f.wt * 0.12)} 厘米]]，暖宝宝断货`, `Snow depth now [[${27 + Math.round(f.wt * 0.12)} cm]]. Hand warmers sold out`],
+      () => ['跑道除冰车结冰，正在等待另一辆除冰车', 'De-icing truck frozen. Waiting for another de-icing truck'],
+    ],
+    typhoon: [
+      () => ['记者在海边连线时被吹走，已在邻区找到，仍在连线', 'Reporter blown off the sea front. Found in the next ward, still live'],
+      (f) => [`风速升至每秒 [[${62 + Math.min(18, Math.round(f.wt * 0.05))} 米]]，[[${f.n} 栋建筑]]受损`, `Gusts up to [[${62 + Math.min(18, Math.round(f.wt * 0.05))} m/s]]. [[${f.n} buildings]] damaged`],
+      () => ['空中飞行物统计：招牌 312 块，雨伞 4,870 把，747 一架', 'Objects in the air: 312 signs, 4,870 umbrellas, one 747'],
+    ],
+    tornado: [
+      (f) => [`龙卷风正经过${f.tw[0]}，所有人请立即进入地下室`, `Tornado now passing ${f.tw[1]}. Everybody to the basement, now`],
+      (f) => [`龙卷风已卷走 [[${f.n} 栋建筑]]的一部分，气象厅：“它没有申报路线”`, `Tornado has taken parts of [[${f.n} buildings]]. Weather office: "It filed no route"`],
+      () => ['一辆巴士在空中转了三圈后落地，乘客要求按里程退票', 'Bus makes three turns in the air and lands. Passengers want a refund by distance'],
+    ],
+    quake: [
+      (f) => [`主震持续，倒塌建筑已达 [[${f.n} 栋]]，地面仍在开裂`, `Shaking goes on. [[${f.n} buildings]] down, ground still opening`],
+      () => ['道路出现巨大裂缝，导航提示“前方道路已更新”', 'Huge cracks across the roads. Navigation says "the road ahead has been updated"'],
+      () => ['余震警报：请远离玻璃幕墙和自称专家的人', 'Aftershocks expected. Stay away from glass fronts and self-made experts'],
+      () => ['本台演播室吊灯掉落，主播继续播报，声音略高', 'Studio lamp has come down. Presenter carries on, slightly higher in pitch'],
+    ],
+    tsunami: [
+      (f) => [`海水已涌入市区，[[${f.n} 栋建筑]]被淹或冲毁，请继续往高处走`, `The sea is in the city. [[${f.n} buildings]] flooded or gone. Keep going up`],
+      () => ['直升机画面：汽车、集装箱和一座报刊亭正一起向北移动', 'From the air: cars, containers and one news-stand are moving north together'],
+      () => ['机场跑道进水，下一班船何时起飞另行通知', 'Runway under water. Departure of the next boat to be announced'],
+      () => ['高楼天台挤满避难市民，本台直升机正在接人', 'Rooftops full of people. Our helicopter is taking some on board'],
+    ],
+    doom: [
+      (f) => [`陨石击中${f.tw[0]}附近，冲击波震碎数公里内的玻璃`, `Meteor strikes near ${f.tw[1]}. Blast breaks windows for kilometres`],
+      () => ['请和家人待在一起。如果你正在天上，请留在天上', 'Stay with your family. If you are in the air, stay in the air'],
+      (f) => [`城市南部失去联系。已知 [[${f.n} 栋建筑]]倒塌，实际数字远高于此`, `No word from the south of the city. [[${f.n} buildings]] known to be down. The real figure is far higher`],
+      () => ['全球航班停飞。雷达上只剩一架客机：樱花 747', 'All flights grounded worldwide. One airliner left on the radar: Sakura 747'],
+      () => ['主播：“我们会一直播到信号中断。如果您还在看，谢谢您。”', 'Presenter: "We stay on until the signal goes. If you are still watching, thank you."'],
+      () => ['海岸线发回最后画面：海水正在退去', 'Last pictures from the coast: the sea is drawing back'],
+      () => ['天空变成红色。天文台已停止更新网站', 'The sky has turned red. The observatory no longer updates its page'],
+    ],
+  };
+  let iT = 9,
+    wT = 26,
+    lastI = -1,
+    fT = {};
+  /* called twice a second */
+  const live = (d) => {
+    const now = F.t;
+    if (S.alive && !S.wreck && !F.crash) {
+      const c = {
+        h: S.pos.y - Math.max(City.top(S.pos.x, S.pos.z), 0),
+        y: S.pos.y,
+        v: S.V,
+        vy: S.vel.y,
+        k: Math.round(S.V * 3.6),
+        gnd: S.gnd,
+        b: Math.abs(S.bank()),
+        bad: S.bad,
+        fire: Jet.eng.some((e) => e.fire > 0) || S.hot[0] > 0 || S.hot[1] > 0,
+      };
+      c.m = Math.max(5, Math.round(c.h / 5) * 5);
+      if (items.length < 3)
+        for (const [k, gap, when, what] of FLY) {
+          if (now < (fT[k] || 0) || !when(c)) continue;
+          fT[k] = now + gap;
+          c.w = where(S.pos.x, S.pos.z);
+          const q = what(c);
+          say(q[0], q[1], 1);
+          break;
+        }
+    }
+    /* the disaster */
+    const wx = Wd.on;
+    if (wx && MORE[wx]) {
+      F.wt = (F.wt || 0) + d;
+      if ((wT -= d) < 0 && items.length < 4) {
+        wT = wx === 'doom' ? 9 + Math.random() * 6 : 12 + Math.random() * 9;
+        const L = MORE[wx],
+          i = (F.wi = ((F.wi ?? -1) + 1) % L.length),
+          p = wx === 'tornado' && Wd.TO ? [Wd.TO.x, Wd.TO.y] : [S.pos.x + rn(-900, 900), S.pos.z + rn(-900, 900)],
+          q = L[i]({ ...F, tw: where(...p) });
+        say(q[0], q[1], i ? 0 : 1);
+      }
+    } else F.wt = 0;
+    /* nothing going on: small talk, so that the station is always on air */
+    if (!items.length && !(wx && wx !== 'rain' && wx !== 'snow')) {
+      if ((iT -= d) < 0) {
+        iT = 16 + Math.random() * 14;
+        let i = lastI;
+        while (i === lastI) i = (Math.random() * IDLE.length) | 0;
+        lastI = i;
+        say(...IDLE[i]);
+      }
+    } else iT = Math.max(iT, 9);
+  };
   /* ---------- somebody reports something ---------- */
   Nw.ev = (k, o = {}) => {
     if (!F || !bar) return;
@@ -209,6 +375,7 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
       F.v = o.v || 0;
       F.g = o.g || 0;
       F.lm = o.b || '';
+      F.at = S.impact ? where(S.impact.pt.x, S.impact.pt.z) : null;
       F.can += Math.round(rn(70, 130));
       F.sh = -rn(9, 22);
       F.ix = -rn(1.4, 5.8);
@@ -316,6 +483,7 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
   let lt = 0,
     bT = 0,
     w0 = 0,
+    vT = 3,
     seen = null;
   Nw.step = (dt) => {
     if (!F || !bar) return;
@@ -335,6 +503,10 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
         F.q.splice(i, 1);
         f();
       }
+    if ((vT -= dt) < 0) {
+      live(0.5 - vT);
+      vT = 0.5;
+    }
     if ((lt -= dt) < 0) {
       lt = 2;
       if (S.wreck || Wd.on || Bd.L.length || Br.L.some((o) => o.hit)) look();
@@ -385,6 +557,10 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
     want = '';
     seen = null;
     x = quiet = lt = 0;
+    iT = 9;
+    wT = 26;
+    vT = 3;
+    fT = {};
     if (run) run.textContent = '';
     if (bar) show(!1);
     if ($('np')) $('np').hidden = !0;

@@ -15,7 +15,7 @@
       land: '城市进近',
       land2: '飞过城市上空，降落你选的机场',
       free: '自由飞行',
-      free2: '东京湾上空开始，想怎么飞都行',
+      free2: '每次从不同的地标旁边开始，想怎么飞都行',
       fire: '发动机起火',
       fire2: '2 号发动机着火，灭火并迫降',
       test: '碰撞测试',
@@ -204,7 +204,7 @@
       land: 'City approach',
       land2: 'Down over the city to the airport you choose',
       free: 'Free flight',
-      free2: 'Start over Tokyo Bay, go anywhere',
+      free2: 'Starts beside another landmark every time. Go anywhere',
       fire: 'Engine fire',
       fire2: 'Engine 2 burns. Put it out and land',
       test: 'Crash test',
@@ -493,7 +493,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.12 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.13 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -534,7 +534,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.12 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.13 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -744,6 +744,28 @@
             ['st', Pl.TREE, 700],
           ];
   const VREF = 148;
+  let was0 = null;
+  const spot = () => {
+    const L = Br.L.filter((o) => o.x !== undefined && /^(castle|liberty|tiananmen|opera|clock|arch|pearl|twist|opener|needle|bamboo|bullet|sail|orb|cntower|towerbridge|mallw)$/.test(String(o.id)) && o.id !== was0);
+    for (let n = 0; n < 60 && L.length; n++) {
+      const o = L[(Math.random() * L.length) | 0],
+        a = Math.random() * TAU,
+        d = 2300 + Math.random() * 1700,
+        x = o.x + Math.cos(a) * d,
+        z = o.z + Math.sin(a) * d,
+        y = 430 + Math.random() * 330;
+      if (Math.abs(x) > 18500 || Math.abs(z) > 15500) continue;
+      const h = Math.atan2(o.x - x, -(o.z - z)) + (Math.random() - 0.5) * 0.35,
+        ux = Math.sin(h),
+        uz = -Math.cos(h);
+      let ok = 1;
+      for (let s = -100; s < 1900 && ok; s += 45) for (const q of [-55, 0, 55]) if (Math.max(City.top(x + ux * s - uz * q, z + uz * s + ux * q), 0) > y - 75) ok = 0;
+      if (!ok) continue;
+      was0 = o.id;
+      return [x, y, z, ((h / DEG) % 360 + 360) % 360];
+    }
+    return [3900, 430, 4300, 322];
+  };
   const begin = (g) => {
     Dg.ev('开始 ' + g);
     Fx.heal();
@@ -851,7 +873,9 @@
       tgt = t;
       step = 'free';
     } else {
-      S.set(3900, 430, 4300, 322, 122, { thr: 0.5, gear: 0, pitch: 2.5 });
+      /* every time somewhere else: in front of another landmark, from another side, with a free way ahead */
+      const P0 = spot();
+      S.set(P0[0], P0[1], P0[2], P0[3], 122, { thr: 0.5, gear: 0, pitch: 2.5 });
       Ax.use(0);
       tgt = rw('22');
       step = 'free';
@@ -1056,7 +1080,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.12',
+    ver: '版本 24.13',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -2199,7 +2223,21 @@
       fov = 42;
       if (menuT % 13 < dt) cut = !0;
     } else if ((S.wreck || rep) && !Eye.on) {
-      if (S.wreck) Wr.focus(tmp);
+      if (S.wreck) {
+        Wr.focus(tmp);
+        /* pieces fly on for hundreds of metres, and which of them counts changes from one moment to the next: the picture stays with the place where it happened */
+        const I = S.impact || rep?.imp;
+        if (I && !Wr.air) {
+          cv.copy(tmp).sub(I.pt);
+          const l = cv.length(),
+            m = 70;
+          if (l > m) tmp.copy(I.pt).addScaledVector(cv, (m + 40 * (1 - Math.exp(-(l - m) / 120))) / l);
+        }
+        /* and it never jumps */
+        const d = tmp.distanceTo(cc.p),
+          x = Math.max(120, S.hitV || 0) * dt * 2.2 + 0.5;
+        if (d > x && !cut && d < 900) tmp.sub(cc.p).multiplyScalar(Math.min(1, x / d / Math.max(0.02, 1 - Math.exp(-dt * 7.2)))).add(cc.p);
+      }
       else tmp.copy(S.pos).addScaledVector(S.F, 18);
       const k9 = rep && !S.wreck ? 0 : 1 - Math.exp(-dt * (Wr.air ? 9 : S.wreck ? 1.5 : 0));
       tmp.y = Math.max(tmp.y, GY + 4);
@@ -4414,7 +4452,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.12  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.13  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

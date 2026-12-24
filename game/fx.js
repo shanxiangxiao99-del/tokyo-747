@@ -586,7 +586,7 @@ void main(){vec2 u=vUv;float z=TZ(u).r;if(z>=FAR)discard;float D=lz(z);if(D>1600
   /* ---------- many pictures make one: every picture is taken a fraction of a pixel to the side, and what the last ones showed at the same place of the world is carried along.
      A window or a lamp smaller than a pixel then has its true share of it in every picture, instead of flashing up in one and missing in the next ---------- */
   const taa = pass(
-    `uniform sampler2D tB,tQ,tZ;uniform mat4 uIVP,uPV,uJp,uJi;uniform vec2 uRes,uNF;uniform float uK,uEx,uOn,uHz;
+    `uniform sampler2D tB,tQ,tZ;uniform mat4 uIVP,uPV,uJp,uJi;uniform vec2 uRes,uNF;uniform float uK,uEx,uOn,uHz;uniform vec4 uAct;
 #define TZ(p) textureLod(tZ,p,0.).r
 #define FAR .9999999
 vec3 wpos(vec2 u,float z){vec4 c=uIVP*vec4(u*2.-1.,z*2.-1.,1.);return c.xyz/c.w;}
@@ -608,20 +608,26 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
  /* the aircraft and what is in it fly along: they were elsewhere in the world a moment ago */
  if(uOn>.5&&L<400.){vec3 l=(uJi*vec4(w,1.)).xyz;if(abs(l.x)<36.&&l.y>-7.&&l.y<16.&&abs(l.z)<42.){vec4 pj=uJp*vec4(l,1.);vec2 hj=vUv+(pj.xy/pj.w*.5+.5-uc);vec4 G2=old(hj);if(abs(G2.a-pj.w)/pj.w+dot(abs(G2.rgb-m1),vec3(.5))<abs(H.a-want)/want+dot(abs(H.rgb-m1),vec3(.5))){H=G2;h=hj;want=pj.w;jet=true;}}}
  vec3 hc=H.rgb;/* it must lie within what is round here now; far off, where single lamps come and go, it is trusted more */
- float far=jet?0.:smoothstep(180.,700.,L),g=mix(1.15,1.7,far);vec3 a=max(m1-m2*g,mn-far*.02),b=min(m1+m2*g,mx+far*.02);vec3 k=clamp(hc,a,b);hc=mix(k,hc,far*.62);
+ /* where things are breaking nothing is where it was: there the past is worth little, or falling pieces turn into ghosts */float ac=uAct.w>0.&&z<FAR?smoothstep(uAct.w,uAct.w*.8,length(w-uAct.xyz)):0.;
+ float far=jet?0.:smoothstep(180.,700.,L)*(1.-ac),g=mix(1.15,1.7,far)*(1.-.3*ac);vec3 a=max(m1-m2*g,mn-far*.02),b=min(m1+m2*g,mx+far*.02);vec3 k=clamp(hc,a,b);hc=mix(k,hc,far*.62);
  /* something nearer stood there before, or it was outside the picture */
- float ok=step(0.,h.x)*step(0.,h.y)*step(h.x,1.)*step(h.y,1.)*step(.001,H.a);if(z<FAR&&H.a<want*.72-2.)ok=0.;if(z>=FAR&&H.a<uNF.y*.5)ok=0.;
- float mv=length((h-vUv)*uRes),/* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more */al=mix(uHz,max(uHz,.2),smoothstep(.25,9.,mv)*(1.-far*.35));
- if(ok<.5||uK<.5){al=1.;/* nothing to go by yet: the neighbours lend a hand */c=mix(c,m1,uK*.5);}
- vec3 r=mix(hc,c,al);gl_FragColor=vec4(min(r,vec3(.998)),z>=FAR?uNF.y:L);}`,
-    { tB: { value: null }, tQ: { value: null }, tZ: F.tZ, uIVP: F.uIVP, uPV: F.uPV, uJp: { value: M4() }, uJi: { value: M4() }, uRes: F.uRes, uNF: F.uNF, uK: { value: 0 }, uEx: { value: 1 }, uOn: { value: 0 }, uHz: { value: 0.09 } },
+ float ok=step(0.,h.x)*step(0.,h.y)*step(h.x,1.)*step(h.y,1.)*step(.001,H.a);if(z<FAR&&H.a<want*.72-2.)ok=0.;
+ /* did the very same thing stand at this spot a moment ago, at the distance it should have? If not, it moves by itself: a piece in the air, a falling storey, a car close by. Of those only this picture counts */
+ {float ha=textureLod(tQ,(floor(h*uRes)+.5)/uRes,0.).a,df=abs(log(max(ha,.2)/max(want,.2))),lm=min(L<900.?.3:9.,ac>.02?mix(.3,.09,ac):9.);if(z<FAR&&df>lm)ok=0.;if(z>=FAR&&ac<=0.&&ha<uNF.y*.5)ok=0.;}
+ if(z>=FAR&&H.a<uNF.y*.5)ok=0.;
+ float mv=length((h-vUv)*uRes),/* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more */al=mix(uHz,max(uHz,.2),smoothstep(.25,9.,mv)*(1.-far*.35));al=mix(al,.42,ac);
+ if(ok<.5||uK<.5){al=1.;/* nothing to go by yet: the neighbours lend a hand */c=mix(c,m1,uK*.12);}
+ vec3 r=mix(hc,c,al);{/* the cubic may overshoot: never brighter than the brightest thing here */float t=max(max(mx.r,max(mx.g,mx.b)),max(c.r,max(c.g,c.b))),u2=max(r.r,max(r.g,r.b));if(u2>t)r*=t/max(u2,1e-4);}gl_FragColor=vec4(min(r,vec3(.998)),z>=FAR?uNF.y:L);}`,
+    { tB: { value: null }, tQ: { value: null }, tZ: F.tZ, uIVP: F.uIVP, uPV: F.uPV, uJp: { value: M4() }, uJi: { value: M4() }, uRes: F.uRes, uNF: F.uNF, uK: { value: 0 }, uEx: { value: 1 }, uOn: { value: 0 }, uHz: { value: 0.09 }, uAct: { value: V4() } },
   );
   /* back into the picture, light as it was; what the picture keeps in its fourth channel stays */
   const tab = pass(
     `uniform sampler2D tQ;uniform float uEx;uniform vec2 uRes;void main(){vec3 c=textureLod(tQ,vUv,0.).rgb;
  /* what the sum has softened is given back: never beyond what lies round it, so nothing gets a rim */
  vec2 e=1./uRes;vec3 a=textureLod(tQ,vUv+vec2(e.x,0.),0.).rgb,b=textureLod(tQ,vUv-vec2(e.x,0.),0.).rgb,d=textureLod(tQ,vUv+vec2(0.,e.y),0.).rgb,f=textureLod(tQ,vUv-vec2(0.,e.y),0.).rgb;
- vec3 mn=min(min(a,b),min(d,f)),mx=max(max(a,b),max(d,f));vec3 k=c+(c-(a+b+d+f)*.25)*.55;vec3 pad=(mx-mn)*.12;c=clamp(k,min(mn,c)-pad,max(mx,c)+pad);c=clamp(c,0.,.998);
+ vec3 mn=min(min(a,b),min(d,f)),mx=max(max(a,b),max(d,f));vec3 k=c+(c-(a+b+d+f)*.25)*.55;vec3 pad=(mx-mn)*.12;k=clamp(k,min(mn,c)-pad,max(mx,c)+pad);
+ /* near white a small step in this scale is a huge one in light: there nothing may be added, or a fire turns into a flash that swallows the picture */
+ float M0=max(c.r,max(c.g,c.b)),M1=max(k.r,max(k.g,k.b)),lm=min(M0+(1.-M0)*.12*(1.-M0),.995);if(M1>lm)k*=max(lm,1e-4)/M1;c=max(k,vec3(0.));
  gl_FragColor=vec4(c/max(1.-max(c.r,max(c.g,c.b)),2e-3)/uEx,1.);}`,
     { tQ: { value: null }, uEx: taa.uniforms.uEx, uRes: F.uRes },
   );
@@ -1550,6 +1556,40 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       q.tB.value = B.texture;
       q.tQ.value = Q0.texture;
       q.uK.value = cut ? 0 : 1;
+      {
+        /* the ball in which something is falling or flying at this moment */
+        const a = q.uAct.value;
+        let n = 0,
+          x = 0,
+          y = 0,
+          z = 0;
+        for (const f of Fw.L)
+          if (f.up && f.B.left && (f.fall || f.live)) {
+            n++;
+            x += f.B.x;
+            y += f.B.y0 + f.B.h * 0.5;
+            z += f.B.z;
+          }
+        const hit = S.wreck && S.impact && Wr.t < 25;
+        if (hit) {
+          const p = Wr.t < 6 ? S.impact.pt : S.impact.pt;
+          n += 2;
+          x += p.x * 2;
+          y += p.y * 2;
+          z += p.z * 2;
+        }
+        let r = 0;
+        if (n) {
+          x /= n;
+          y /= n;
+          z /= n;
+          r = hit ? 260 + Math.min(500, Wr.t * 110) : 0;
+          for (const f of Fw.L) if (f.up && f.B.left && (f.fall || f.live)) r = Math.max(r, Math.hypot(f.B.x - x, f.B.z - z) + f.B.h * 0.6 + 130);
+          r = Math.min(r, 1500);
+        }
+        if (n) a.set(x, y, z, r);
+        else a.w = Math.max(0, a.w - (G.rdt || 0.016) * 400);
+      }
       q.uEx.value = G.expo * (o.ex || 1);
       /* the same span of time at every frame rate: about a tenth of a second */
       q.uHz.value = clamp((G.rdt || 0.016) * 13, 0.065, 0.14);

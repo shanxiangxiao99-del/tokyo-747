@@ -8,7 +8,7 @@ const Ash = { n: 0 };
       [0.49, 0.47, 0.43],
       [0.38, 0.37, 0.355],
     ],
-    MAX = 340;
+    MAX = G.level > 1 ? 900 : G.level ? 640 : 260;
   const puff = (x, y, z, vx, vy, vz, s, gs, life, a, drag, buoy = 0.25) => {
     if (Ash.n >= MAX) return;
     Fx.emit({
@@ -44,10 +44,10 @@ const Ash = { n: 0 };
         c * v,
         Math.random() * 1.6,
         s * v,
-        3.5 + Math.random() * 3,
-        5.5,
-        3.6 + Math.random() * 3.2,
-        0.3 * k,
+        4 + Math.random() * 4,
+        6.2,
+        5 + Math.random() * 5,
+        0.32 * k,
         0.85,
         0.18,
       );
@@ -57,7 +57,7 @@ const Ash = { n: 0 };
   const Q = [];
   let due = 0;
   Ash.cell = (x, y, z, vx, vz) => {
-    if (Math.random() < 0.3)
+    if (Math.random() < 0.55)
       puff(
         x,
         y,
@@ -65,10 +65,10 @@ const Ash = { n: 0 };
         vx * 0.25 + rn() * 7,
         rn() * 2 - 1,
         vz * 0.25 + rn() * 7,
-        4 + Math.random() * 3,
-        4.5,
-        2.4 + Math.random() * 2,
-        0.34,
+        4.5 + Math.random() * 4,
+        5.5,
+        2.8 + Math.random() * 2.6,
+        0.36,
         1.2,
         0.05,
       );
@@ -101,7 +101,7 @@ const Ash = { n: 0 };
         D = Math.hypot(B.x - G.cam.position.x, B.z - G.cam.position.z);
       if (D > 2600) continue;
       const k = Math.min(1.4, (B.w + B.d) / 80) * (D > 900 ? 0.5 : 1);
-      F.ash = (F.ash || 0) + dt * Math.min(20, 3 + F.sp * 1.5) * k;
+      F.ash = (F.ash || 0) + dt * Math.min(46, 7 + F.sp * 3.2) * k;
       const j = clamp(F.lo ?? 0, 0, B.ny - 1),
         y0 = B.y0 + B.ys[j],
         ex = F.cx ?? B.x,
@@ -124,10 +124,10 @@ const Ash = { n: 0 };
           nx * q,
           -F.sp * 0.25 + rn() * 2,
           nz * q,
-          2.2 + Math.random() * 2,
-          4.2,
-          2.4 + Math.random() * 2.4,
-          0.27,
+          3 + Math.random() * 3,
+          5.4,
+          3 + Math.random() * 3.4,
+          0.33,
           1.3,
           0.1,
         );
@@ -136,7 +136,7 @@ const Ash = { n: 0 };
         F.asg = (F.asg || 0) - dt;
         if (F.asg <= 0) {
           F.asg = 0.16;
-          Ash.roll(ex, ez, Math.max(B.w, B.d) * 0.55, Math.min(7, 2 + F.big * 0.25), 9 + Math.min(14, F.big), k);
+          Ash.roll(ex, ez, Math.max(B.w, B.d) * 0.55, Math.min(14, 5 + F.big * 0.5), 11 + Math.min(17, F.big * 1.2), k * 1.25);
         }
       }
     }

@@ -968,6 +968,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       b.u.uC2.value.x = b.u.uC2.value.y = b.u.uC2.value.w = 0;
       b.u.uK0.value.set(0, 0, 0, 0);
       b.u.uK1.value.set(0, 0, 0, 0);
+      Fg.slabs(b);
       b.keep?.forEach((t) => (t.visible = !1));
       if (b.on) Wr.E0 += 0.5 * b.m * b.v.lengthSq();
     }
@@ -1376,6 +1377,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       Wr.ev('fuel', p.clone(), b.v.clone(), b, 1);
     }
     Fg.burst(b, { at: p, k: clamp(4 + s * 0.13, 5, 24), n: ins ? null : n, fire: b.lit || b.fire > 0 ? 0.5 : 0.14, big: b.tough ? 0.75 : 0.36 });
+    Sh.skin(p, b.v, 14, 7 + s * 0.08, 0.55, { r: b.hull ? 4 : 2.5 });
     Gt.burst('skin', p, b.v, 620, 7 + s * 0.12, { r: b.hull ? 5 : 3, n: ins ? null : n });
     Gt.burst(b.hull ? 'fluff' : 'dark', p, b.v, b.hull ? 260 : 120, 6 + s * 0.08, { r: 4 });
   };

@@ -109,7 +109,8 @@ const St = { S: [], B: [], D: [] };
         E = [V3(A[k], A[k + 1], A[k + 2]), V3(A[k + 4], A[k + 5], A[k + 6]), V3(A[k + 8], A[k + 9], A[k + 10])],
         c = V3(A[k + 12], A[k + 13], A[k + 14]),
         l = E.map((e) => e.length());
-      if (Math.min(...l) < 0.004) continue;
+      /* also when its place in the list has been given away: there is nothing to break */
+      if (!(Math.min(...l) >= 0.004)) continue;
       const j = l.indexOf(Math.max(...l)),
         t = l.filter((_, n) => n !== j).sort((a, b) => a - b),
         a = c.clone().addScaledVector(E[j], -0.5),
