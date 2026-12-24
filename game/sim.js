@@ -135,6 +135,7 @@ const S = {
     S.wet = !1;
     S.bodies.length = 0;
     S.ail = S.ele = S.rud = S.brk = 0;
+    S.tn = S.tb = S.tv = S.ta = S.va = S.vr = 0;
     S.rev = 0;
     S.shake = 0;
     S.fx = v < 1 ? 0 : 1.5;
@@ -360,6 +361,26 @@ const S = {
   };
   S.bal = bal;
   const OK = {};
+  /* A turn asked for with A and D, flown the way a pilot flies it: the wing goes down first, the nose comes round after it, and let go it rolls out again.
+     S.tb is the bank it is on its way to; it starts and stops softly, so the weight of the machine is felt. Gives the roll rate, or null when nobody asks for a turn */
+  const turn = (dt, V, bank, lim, rate, om) => {
+    if (Math.abs(S.ail) > 0.04 || S.gnd || Math.abs(bank) > 1.35) {
+      S.tn = 0;
+      return null;
+    }
+    if (!S.tn) {
+      if (Math.abs(S.rud) < 0.02) return null;
+      S.tn = 1;
+      S.tb = bank;
+      S.tv = clamp(-S.w.z, -0.6, 0.6);
+    }
+    const want = S.rud * Math.min(lim, Math.atan((rate * V) / GR));
+    S.ta = om * om * (want - S.tb) - 1.86 * om * S.tv;
+    S.tv += S.ta * dt;
+    S.tb += S.tv * dt;
+    if (Math.abs(S.rud) < 0.02 && Math.abs(S.tb) < 0.006 && Math.abs(S.tv) < 0.006 && Math.abs(bank) < 0.02) S.tn = 0;
+    return S.tv + (S.tb - bank) * 1.9;
+  };
   S.step = (dt) => {
     /* one number gone wrong anywhere would spread through everything: go back to the last good moment */
     const sum = S.pos.x + S.pos.y + S.pos.z + S.vel.x + S.vel.y + S.vel.z + S.w.x + S.w.y + S.w.z + S.q.x + S.q.w;
@@ -480,11 +501,13 @@ const S = {
       om = V > 45 && !S.gnd ? (GR * Math.tan(clamp(bank, -1.1, 1.1))) / V : 0;
     t.set(0, -om, 0).applyQuaternion(qi);
     let p, q, r;
+    const tn = bad || !S.assist || (S.real && !S.gnd) ? null : turn(dt, V, bank, S.gta ? 1 : 0.5, S.gta ? 0.057 : 0.037, S.gta ? 1.6 : 1.15);
     const ctl = on('fin') ? 1 : 0.25,
       cE = (on('stL') ? 0.5 : 0) + (on('stR') ? 0.5 : 0);
     if (S.assist && S.gta && !S.gnd) {
       /* arcade handling: the aircraft goes where it is pointed and stays there */ p = S.ail * 0.86;
-      if (Math.abs(S.ail) < 0.04) p = Math.abs(bank) < 0.42 ? clamp(-bank * 0.5, -0.14, 0.14) : 0;
+      if (tn !== null) p = tn;
+      else if (Math.abs(S.ail) < 0.04) p = Math.abs(bank) < 0.42 ? clamp(-bank * 0.5, -0.14, 0.14) : 0;
       const g = Math.asin(clamp(S.vel.y / Math.max(V, 1), -1, 1));
       if (Math.abs(S.ele) > 0.04) {
         /* full stick pulls a little over five g; only with the boost burning can it be pulled hard enough to break */
@@ -499,7 +522,8 @@ const S = {
       if (al < -0.12) q -= (al + 0.12) * 4;
       p -= t.z;
       q += t.x;
-      r = t.y - S.rud * 0.2 - be * 1.1;
+      /* rolling into it, the nose first hangs back a little */
+      r = t.y - S.rud * (tn !== null ? 0.012 : 0.07) + (tn !== null ? p * 0.045 : 0) - be * 1.1;
     } else if (S.real && !S.gnd) {
       /* the real thing: the surfaces only make it start to turn or pitch. It keeps the bank it has, sinks its nose in turns, yaws the wrong way first and swings from side to side */
       S.tr = clamp((S.tr || 0) + S.ele * dt * 0.08, -1, 1);
@@ -510,7 +534,8 @@ const S = {
       r = -be * 1.05 - S.rud * 0.13 + S.ail * 0.05 * ss(0.1, 0.4, al * 4);
     } else if (S.assist) {
       p = S.ail * 0.42;
-      if (Math.abs(S.ail) < 0.04) p = clamp(-bank * 0.75, -0.25, 0.25);
+      if (tn !== null) p = tn;
+      else if (Math.abs(S.ail) < 0.04) p = clamp(-bank * 0.75, -0.25, 0.25);
       else if (Math.abs(bank) > 1.05 && p * bank > 0) p = -(Math.abs(bank) - 1.05) * 1.6 * Math.sign(bank);
       const g = Math.asin(clamp(S.vel.y / Math.max(V, 1), -1, 1));
       if (S.gnd) q = S.ele > 0.05 ? (pit < 0.17 ? S.ele * 0.075 : -0.03) : S.nose ? 0 : -0.045;
@@ -529,7 +554,7 @@ const S = {
       }
       p -= t.z;
       q += t.x;
-      r = t.y - S.rud * 0.09 - be * 1.3;
+      r = t.y - S.rud * (S.gnd ? 0.09 : tn !== null ? 0.008 : 0.05) + (tn !== null ? p * 0.05 : 0) - be * 1.3;
     } else {
       p = S.ail * 0.5 - be * 0.25;
       q = (0.035 - 0.03 * fl + S.ele * (S.ele > 0 ? 0.26 : 0.18) - al) * 1.7;
@@ -595,6 +620,11 @@ const S = {
       S.st = 0;
       S.buf = 0;
     }
+    /* what the hands do: wheel over, back to the middle once it rolls, a touch the other way to stop it */
+    const va = tn !== null ? clamp(S.ta * 0.42 + S.tv * 0.7, -1, 1) : S.ail,
+      vr = tn !== null ? clamp(S.rud * 0.12 + S.ta * 0.12, -1, 1) : S.rud;
+    S.va = tn !== null || Math.abs((S.va || 0) - va) > 0.02 ? (S.va || 0) + clamp(va - (S.va || 0), -dt * 3.4, dt * 3.4) : va;
+    S.vr = (S.vr || 0) + clamp(vr - (S.vr || 0), -dt * 2.6, dt * 2.6);
     const w = S.w,
       e = (S.gnd ? eff : Math.max(eff, 0.08)) * soft;
     if (bad) {

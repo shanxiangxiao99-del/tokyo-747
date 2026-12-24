@@ -343,7 +343,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.hid.push([r, k, r.A[k * 4 + 2], r.A[k * 4 + 3]]);
     r.A[k * 4 + 2] = 0;
     r.A[k * 4 + 3] = 0;
-    r.g.attributes.iA.needsUpdate = !0;
+    City.mark(r, k);
   };
   /* ---------- taking a building over ---------- */
   /* how much of the underside of an upper part has something below it */
@@ -2834,7 +2834,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     for (const [r, k, w, d] of Bd.hid) {
       r.A[k * 4 + 2] = w;
       r.A[k * 4 + 3] = d;
-      r.g.attributes.iA.needsUpdate = !0;
+      City.mark(r, k);
       City.forget(r.A[k * 4], r.A[k * 4 + 1], 90);
     }
     Bd.hid.length = 0;

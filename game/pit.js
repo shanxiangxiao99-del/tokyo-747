@@ -767,7 +767,7 @@ const Pit = {};
       dt = Math.min(0.1, Pit.dt || 0);
     Pit.yoke.forEach(([g, h]) => {
       g.rotation.x = 0.02 + s.ele * 0.13;
-      h.rotation.z = -s.ail * 0.95;
+      h.rotation.z = -(s.va ?? s.ail) * 0.95;
     });
     const rv = go('rev', D.rev ? 1 : 0, dt, 9);
     Pit.thr.forEach((g, i) => {

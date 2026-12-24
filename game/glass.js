@@ -21,12 +21,13 @@ const Gs = { q: [], done: new Set() };
     return [P, I];
   };
   Gs.vert = `
-vec2 rimP(float i,float s,float dc){float k=h1(vec2(s,11.)),a=h1(vec2(s,i*1.7+3.)),e=h1(vec2(s,i*2.3+31.));
- if(dc>.5){float t=(i+(a-.5)*.7)*1.0472;return vec2(cos(t),sin(t)*.86)*(.72+.34*e);}
- if(k<.42){float x=i<.5?-1.:i<1.5?-.42+.4*(e-.5):i<2.5?.34+.4*(e-.5):i<3.5?1.:i<4.5?.3+.4*(e-.5):-.36+.4*(e-.5),y=i<.5||i>2.5&&i<3.5?0.:(i<2.5?-1.:1.)*(.035+.15*a*a);return vec2(x,y+(h1(vec2(s,12.))-.5)*.62*(x*x-.35));}
- if(k<.76){float j=floor(i*.5);if(i-2.*j>.5){float j2=mod(j+1.,3.);float t0=(j+(h1(vec2(s,j*3.4+3.))-.5)*.62)*2.0944,t1=(j2+(h1(vec2(s,j2*3.4+3.))-.5)*.62)*2.0944;vec2 p=vec2(cos(t0),sin(t0)*.7)*(.35+.75*h1(vec2(s,j*4.6+31.))),q=vec2(cos(t1),sin(t1)*.7)*(.35+.75*h1(vec2(s,j2*4.6+31.)));vec2 d=q-p;return mix(p,q,.35+.3*a)+vec2(d.y,-d.x)*(e-.4)*.16;}
-  float t=(j+(a-.5)*.62)*2.0944;return vec2(cos(t),sin(t)*.7)*(.35+.75*e);}
- float t=(i+(a-.5)*.8)*1.0472;return vec2(cos(t),sin(t)*.66)*(.42+.6*e);}
+vec2 rimP(float i,float s,float dc){vec2 r;float k=h1(vec2(s,11.)),a=h1(vec2(s,i*1.7+3.)),e=h1(vec2(s,i*2.3+31.));
+ if(dc>.5){float t=(i+(a-.5)*.7)*1.0472;r=vec2(cos(t),sin(t)*.86)*(.72+.34*e);}
+ else if(k<.42){float x=i<.5?-1.:i<1.5?-.42+.4*(e-.5):i<2.5?.34+.4*(e-.5):i<3.5?1.:i<4.5?.3+.4*(e-.5):-.36+.4*(e-.5),y=i<.5||i>2.5&&i<3.5?0.:(i<2.5?-1.:1.)*(.035+.15*a*a);r=vec2(x,y+(h1(vec2(s,12.))-.5)*.62*(x*x-.35));}
+ else if(k<.76){float j=floor(i*.5);if(i-2.*j>.5){float j2=mod(j+1.,3.);float t0=(j+(h1(vec2(s,j*3.4+3.))-.5)*.62)*2.0944,t1=(j2+(h1(vec2(s,j2*3.4+3.))-.5)*.62)*2.0944;vec2 p=vec2(cos(t0),sin(t0)*.7)*(.35+.75*h1(vec2(s,j*4.6+31.))),q=vec2(cos(t1),sin(t1)*.7)*(.35+.75*h1(vec2(s,j2*4.6+31.)));vec2 d=q-p;r=mix(p,q,.35+.3*a)+vec2(d.y,-d.x)*(e-.4)*.16;}
+  else{float t=(j+(a-.5)*.62)*2.0944;r=vec2(cos(t),sin(t)*.7)*(.35+.75*e);}}
+ else{float t=(i+(a-.5)*.8)*1.0472;r=vec2(cos(t),sin(t)*.66)*(.42+.6*e);}
+ return r;}
 /* q: corner as above, s: its number, sz: half its length, dc: a die of tempered glass */
 void shard(vec3 q,float s,float sz,float dc,out vec3 v,out vec3 n){vec2 p=rimP(q.x,s,dc);float th=dc>.5?sz*(.5+.3*h1(vec2(s,41.))):min(.0045+.0035*h1(vec2(s,42.)),sz*.12);
  v=vec3(p.x*sz,q.y*th,p.y*sz);if(dc>.5&&q.y>0.)v.xz*=.8+.2*h1(vec2(s,q.x+50.));

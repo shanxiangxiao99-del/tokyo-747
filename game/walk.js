@@ -58,6 +58,7 @@ const Pr = { on: 0, p: 1, f: 0, fog: 0, t: 0 },
       const o = new THREE.InstancedMesh(geo(k), new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide }), 60);
       o.frustumCulled = !1;
       o.castShadow = o.receiveShadow = !0;
+      o.setColorAt(0, COL('#ffffff'));
       o.count = 0;
       o.visible = !1;
       Jet.root.add(o);

@@ -1,5 +1,5 @@
 /* Tokyo: land, blocks, buildings, roads, rail, trees. Generated from real coastline, park, rail and road lines. */
-const City = { chunks: [], group: new THREE.Group(), prox: [], bridges: [] };
+const City = { chunks: [], flow: [], group: new THREE.Group(), prox: [], bridges: [] };
 const SC = 900,
   SN = 58,
   SX = -25600,
@@ -2269,22 +2269,41 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       City.grid[k] = [];
       sp.forEach((b, t) => {
         if (!b.length) return;
-        const r = inst(base, b),
-          m = new THREE.Mesh(r.g, mats[t]);
+        const r = inst(base, b);
         r.g.boundingSphere = new THREE.Sphere(V3(cx, r.mx / 2, cz), Math.hypot(CH * 0.75, r.mx / 2) + 40);
-        City.group.add(m);
-        let z = null;
-        if (t) {
-          z = new THREE.Mesh(r.g, zm);
-          z.renderOrder = -4e5;
-          City.group.add(z);
-        }
-        City.chunks.push({ m, z, n: r.n, cx, cz, r });
+        City.chunks.push({ t, n: r.n, cx, cz, r, s: r.g.boundingSphere, d: 0 });
         City.grid[k].push(r);
         const q = new THREE.Mesh(r.g, hm);
         q.frustumCulled = !1;
         hs.add(q);
       });
+    });
+    /* what stands in sight is put together, nearest first, into one long list: the whole town is drawn in three calls instead of a thousand */
+    const dyn = (n, k) => {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k);
+      a.setUsage(THREE.DynamicDrawUsage);
+      return a;
+    };
+    [0, 1].forEach((t) => {
+      const L = City.chunks.filter((c) => c.t === t),
+        n = L.reduce((a, c) => a + c.n, 0),
+        at = { iA: dyn(n, 4), iB: dyn(n, 4), iY: dyn(n, 1) },
+        mk = (mat, ro) => {
+          const g = new THREE.InstancedBufferGeometry();
+          g.setAttribute('position', base.p);
+          g.setAttribute('normal', base.n);
+          g.setAttribute('aK', base.k);
+          g.setIndex(base.i);
+          for (const k in at) g.setAttribute(k, at[k]);
+          g.instanceCount = 0;
+          const m = new THREE.Mesh(g, mat);
+          m.frustumCulled = !1;
+          m.matrixAutoUpdate = !1;
+          m.renderOrder = ro;
+          City.group.add(m);
+          return g;
+        };
+      City.flow.push({ L, V: [], at, g: mk(mats[t], -2e5 + t), z: t ? mk(zm, -4e5) : null });
     });
     City.finish = () => {
       const r = inst(base, City.prox.flat()),
@@ -2424,19 +2443,99 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     City.ntrees = nt;
     bins.length = 0;
   };
-  City.lod = (cam) => {
-    const L = G.q.lod;
+  /* house k of chunk r has gone (or come back): the same place in the long list */
+  City.mark = (r, k) => {
+    r.g.attributes.iA.needsUpdate = !0;
+    const o = r.fo;
+    if (o === undefined || o < 0 || k >= r.fn) return;
+    const a = City.flow[r.ft].at.iA;
+    for (let i = 0; i < 4; i++) a.array[(o + k) * 4 + i] = r.A[k * 4 + i];
+    a.addUpdateRange((o + k) * 4, 4);
+    a.needsUpdate = !0;
+  };
+  const wide = new THREE.PerspectiveCamera(),
+    fru = new THREE.Frustum(),
+    fM = new THREE.Matrix4(),
+    seen = { p: V3(1e9, 0, 0), q: new THREE.Quaternion(), f: 0, a: 0, l: 0 },
+    GOES = 70 /* m the camera may go, */,
+    TURNS = 0.12; /* and half the angle it may turn, before the list is made anew */
+  const gather = (cam) => {
+    const L = G.q.lod,
+      p = cam.position,
+      h = (cam.fov * DEG) / 2 + TURNS + 0.02,
+      w = Math.atan(Math.tan((cam.fov * DEG) / 2) * cam.aspect) + TURNS + 0.02;
+    seen.p.copy(p);
+    seen.q.copy(cam.quaternion);
+    seen.f = cam.fov;
+    seen.a = cam.aspect;
+    seen.l = L;
+    const all = h > 1.4 || w > 1.4;
+    if (!all) {
+      wide.fov = (h * 2) / DEG;
+      wide.aspect = Math.tan(w) / Math.tan(h);
+      wide.near = 1;
+      wide.far = cam.far;
+      wide.updateProjectionMatrix();
+      wide.position.copy(p);
+      wide.quaternion.copy(cam.quaternion);
+      wide.updateMatrixWorld();
+      fru.setFromProjectionMatrix(fM.multiplyMatrices(wide.projectionMatrix, wide.matrixWorldInverse));
+    }
+    for (const F of City.flow) {
+      const V = F.V;
+      V.length = 0;
+      for (const c of F.L) {
+        c.r.fo = -1;
+        c.d = Math.hypot(c.cx - p.x, c.cz - p.z);
+        if (!all) {
+          const s = c.s.radius;
+          c.s.radius = s + GOES;
+          const i = fru.intersectsSphere(c.s);
+          c.s.radius = s;
+          if (!i) continue;
+        }
+        V.push(c);
+      }
+      V.sort((a, b) => a.d - b.d);
+      let n = 0,
+        z = 0;
+      const { iA, iB, iY } = F.at,
+        A = iA.array,
+        B = iB.array,
+        Y = iY.array;
+      for (const c of V) {
+        const r = c.r,
+          k = c.d < L ? c.n : Math.ceil(c.n * mix(1, 0.28, ss(L, L + 7000, c.d))),
+          e = k === c.n;
+        A.set(e ? r.A : r.A.subarray(0, k * 4), n * 4);
+        B.set(e ? r.B : r.B.subarray(0, k * 4), n * 4);
+        Y.set(e ? r.Y : r.Y.subarray(0, k), n);
+        r.fo = n;
+        r.fn = k;
+        r.ft = c.t;
+        n += k;
+        if (c.d < 4200) z = n;
+      }
+      for (const a of [iA, iB, iY]) {
+        a.clearUpdateRanges();
+        a.addUpdateRange(0, n * a.itemSize);
+        a.needsUpdate = !0;
+      }
+      F.g.instanceCount = n;
+      if (F.z) F.z.instanceCount = z;
+    }
+  };
+  City.lod = (cam, c) => {
     City.farTrees.uNr0.value = G.q.trees;
     City.farTrees.uFr0.value = G.q.ftree + 900;
-    for (const c of City.chunks) {
-      const d = Math.hypot(c.cx - cam.x, c.cz - cam.z);
-      c.r.g.instanceCount = d < L ? c.n : Math.ceil(c.n * mix(1, 0.28, ss(L, L + 7000, d)));
-      c.m.renderOrder = -2e5 + Math.round(d);
-      if (c.z) {
-        c.z.visible = d < 4200;
-        c.z.renderOrder = -4e5 + Math.round(d);
-      }
-    }
+    if (
+      seen.p.distanceToSquared(cam) > GOES * GOES ||
+      Math.abs(seen.q.dot(c.quaternion)) < Math.cos(TURNS / 2) ||
+      c.fov > seen.f * 1.03 ||
+      Math.abs(c.aspect - seen.a) > 0.01 ||
+      seen.l !== G.q.lod
+    )
+      gather(c);
     for (const t of City.trees) {
       const d = Math.hypot(t.cx - cam.x, t.cz - cam.z, cam.y * 0.6) - 500;
       t.m.visible = d < G.q.trees;

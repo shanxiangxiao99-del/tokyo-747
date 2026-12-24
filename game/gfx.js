@@ -42,6 +42,12 @@ const Gx = { v: {} };
       localStorage.setItem('tk-gx', JSON.stringify(Gx.v));
     } catch {}
   };
+  /* a new size means new buffers of hundreds of megabytes: only once the slider has come to rest */
+  let tm = 0;
+  const later = () => {
+    clearTimeout(tm);
+    tm = setTimeout(() => Gx.size?.(), 450);
+  };
   let boxes = [];
   const draw = () => {
     for (const b of boxes) b();
@@ -83,7 +89,7 @@ const Gx = { v: {} };
         Gx.v[k] = i.value / 100;
         keep();
         Gx.apply();
-        if (k === 'res') Gx.size?.();
+        if (k === 'res') later();
         draw();
       };
       l.append(s, i, b);

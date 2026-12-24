@@ -41,6 +41,7 @@ const Fx = {};
   Fx.init = (r) => {
     R = r;
     R.autoClear = !1;
+    R.info.autoReset = !1;
     R.outputColorSpace = THREE.LinearSRGBColorSpace;
     Fx.noise();
     Fx.waves();
@@ -245,7 +246,7 @@ const float FAR=.9999999;
 `;
   Fx.REC = REC;
   /* what the scene is cleared to: close to the real sky and sea, so anti-aliased edges blend correctly */
-  const BGA = `vec3 bgA(vec3 rd,vec3 ro){if(rd.y>=0.)return skyL(rd);float t=min(-ro.y/min(rd.y,-1e-5),2e5);return aerial(skyL(normalize(vec3(rd.x,-rd.y*.6+.03,rd.z)))*.45,ro,ro+rd*t);}`;
+  const BGA = `vec3 bgA(vec3 rd,vec3 ro){vec3 r;if(rd.y>=0.)r=skyL(rd);else{float t=min(-ro.y/min(rd.y,-1e-5),2e5);r=aerial(skyL(normalize(vec3(rd.x,-rd.y*.6+.03,rd.z)))*.45,ro,ro+rd*t);}return r;}`;
   const VOL = `
 const float B0=1350.,B1=2750.;
 float hg(float c,float g){return(1.-g*g)/(12.566*pow(1.+g*g-2.*g*c,1.5));}
@@ -469,7 +470,7 @@ void main(){float z=TZ(vUv).r;vec4 A=TA(vUv);vec3 ro=uCam,w=wpos(vUv,z);float D=
   const gradeOptions = G.enhanced ? { d: { TK_DETAIL: 1, ...(G.level ? { AOC: 1 } : {}) } } : {};
   const fin = pass(
     REC +
-      `uniform sampler2D tB,tBl,tAE;uniform vec3 uCam,uSunC,uSun,uShk;uniform float uEx,uT,uMb,uHurt,uNt,uFl;uniform vec3 uSs,uLo,uHi;uniform vec2 uSc;uniform vec4 uOp,uOq;
+      `uniform sampler2D tB,tBl,tAE;uniform vec3 uCam,uSunC,uSun,uShk;uniform float uEx,uT,uMb,uMn,uHurt,uNt,uFl;uniform vec3 uSs,uLo,uHi;uniform vec2 uSc;uniform vec4 uOp,uOq;
 #define TB(p) textureLod(tB,p,0.)
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*v,0.,1.);}
@@ -481,7 +482,7 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
 #endif
   u-=d/max(r,1e-3)/ar*w*.0065*(1.-smoothstep(0.,1.4,uShk.z));}
  vec4 b=TB(u);vec3 c=b.rgb;float j=h1(gl_FragCoord.xy+fract(uT)*91.);
- if(uMb>0.&&b.a>.5){float z=TZ(u).r;vec4 q=uPV*vec4(wpos(u,min(z,.99999)),1.);
+ /* what is nearer than uMn flies along with the camera: a cabin and its people do not blur */if(uMb>0.&&b.a>.5&&(uMn<=0.||lz(TZ(u).r)>uMn)){float z=TZ(u).r;vec4 q=uPV*vec4(wpos(u,min(z,.99999)),1.);
 #ifdef TK_DETAIL
   vec2 v=q.w>1e-4?(u-(q.xy/q.w*.5+.5))*uMb*.68:vec2(0.);
   const float maxBlur=26.;
@@ -494,7 +495,7 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
   vec2 sc=clamp(uSs.xy,.001,.999);float vis=step(FAR,TZ(sc).r)*TC(sc).a*step(abs(uSs.x-.5),.5)*step(abs(uSs.y-.5),.5);vec2 o=.5-uSs.xy;vec3 f=vec3(0.);for(int i=1;i<5;i++){vec2 g=(u-(uSs.xy+o*(.55*float(i)+.25)))*ar;float R=.018+.022*float(i%3);float q=length(g);f+=(smoothstep(R,R*.86,q)*.5+smoothstep(R*.12,0.,abs(q-R))*.5)*(i%2==0?vec3(.4,.8,1.):vec3(1.,.6,.3));}c+=f*uSunC*vis*.004*uSs.z;}
 #ifdef AOC
  /* where things meet it is darker: twelve looks into the depth round every pixel, wide and narrow in turn */
- if(uOp.w>.01){float z=TZ(u).r;if(z<FAR){vec3 P=wpos(u,z);float D=lz(z);if(D<1600.){vec3 N=normalize(cross(dFdx(P),dFdy(P)));if(dot(N,uCam-P)<0.)N=-N;float a0=j*6.283,oc=0.,pr=uRes.y/D*.9;
+ if(uOp.w>.01&&uMn<=0.){float z=TZ(u).r;if(z<FAR){vec3 P=wpos(u,z);float D=lz(z);if(D<1600.){vec3 N=normalize(cross(dFdx(P),dFdy(P)));if(dot(N,uCam-P)<0.)N=-N;float a0=j*6.283,oc=0.,pr=uRes.y/D*.9;
   for(int i=uZ;i<12;i++){float f=(float(i)+.5+.4*j)/12.,an=a0+float(i)*2.4,R=mix(1.1,11.,f*f);vec2 d=vec2(cos(an),sin(an))*clamp(R*pr,2.,110.)/uRes;vec2 q=u+d;float zz=TZ(q).r;if(zz>=FAR)continue;vec3 v=wpos(q,zz)-P;float l=length(v);oc+=max(dot(v/max(l,.01),N)-.08,0.)*smoothstep(R*2.4+.6,R*.5,l);}
   float ao=1.-clamp(oc/12.*1.9*uOp.w,0.,.72);float lm=dot(c,vec3(.27,.6,.13))*uEx;c*=mix(1.,ao,smoothstep(1600.,600.,D)*mix(1.,.15,smoothstep(.6,2.2,lm)));}}}
 #endif
@@ -537,6 +538,7 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
       uSc: Fx.uSc,
       uEx: { value: 1 },
       uMb: { value: 0.5 },
+      uMn: { value: 0 },
       uShk: { value: V3() },
       uHurt: { value: 0 },
       uFl: { value: 0 },
@@ -1014,54 +1016,165 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       say(1 - left / n, (performance.now() - t0) / 1e3);
       if (left) await wait(60);
     }
-    /* one small draw each, a few per frame */
-    const T = rt(8, 8, { depthBuffer: !0 }),
+    /* one small draw each, into the same kind of picture as in the game. The next one starts when the card is through with this one:
+       many new programs at once keep it busy for so long that Windows takes it for dead, and that is what must never happen when a house is hit */
+    const T = rt(8, 8, { samples: G.q.msaa, depthBuffer: !0, depthTexture: new THREE.DepthTexture(8, 8, THREE.UnsignedIntType) }),
       gl = R.getContext(),
-      frame = () =>
+      ch = new MessageChannel(),
+      turn = () =>
         new Promise((r) => {
-          let d = 0;
-          const f = () => {
-            if (!d) {
-              d = 1;
-              r();
-            }
-          };
-          requestAnimationFrame(f);
-          setTimeout(f, 120);
-        });
+          ch.port1.onmessage = r;
+          ch.port2.postMessage(0);
+        }),
+      frame = async () => {
+        const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
+        const t = performance.now();
+        for (let i = 0; performance.now() - t < 20000; i++) {
+          if (i < 8) await turn();
+          else await wait(3);
+          if (!f || gl.isContextLost() || gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED) break;
+        }
+        gl.deleteSync(f);
+      };
     R.setRenderTarget(T);
     for (const q of s.children) {
       run(q.material, T);
-      gl.flush();
       await frame();
     }
+    /* the driver finishes a program for good when it is first used, once for every way its corners are stored. So everything there is gets drawn here,
+       what is still hidden too: the first look into the cabin or the first broken wing must not cost a third of a second */
+    const how = (o) => {
+      const A = o.geometry.attributes;
+      let s = o.isInstancedMesh ? (o.instanceColor ? 'c' : 'i') : '';
+      for (const k in A) s += k + (A[k].data || A[k]).array?.constructor.name + A[k].itemSize + (A[k].normalized ? 'n' : '');
+      return s;
+    };
     for (const [sc, cam] of sets) {
       const L = [],
+        P = [],
         M = new Map();
-      sc.traverseVisible((o) => {
-        if (o.isMesh || o.isPoints) L.push(o);
+      sc.traverse((o) => {
+        if (o.isMesh || o.isPoints || o.isLine) {
+          L.push(o, o.visible);
+          if ((o.geometry.index || o.geometry.attributes.position)?.count)
+            for (const m of [...[].concat(o.material), o.customDepthMaterial]) {
+              const k = m && m.uuid + how(o);
+              if (m && !M.has(k)) M.set(k, [o, m]);
+            }
+          o.visible = !1;
+        } else if (!o.visible && !o.isLight) {
+          P.push(o);
+          o.visible = !0;
+        }
       });
-      for (const o of L) {
-        const k = o.material.uuid;
-        (M.get(k) || M.set(k, []).get(k)).push(o);
-        o.visible = !1;
-      }
-      for (const l of M.values()) {
-        const o = l[0],
-          fc = o.frustumCulled;
+      let n = 0;
+      for (const [o, m] of M.values()) {
+        const fc = o.frustumCulled,
+          c = o.count,
+          om = o.material,
+          g = o.geometry,
+          ic = g.instanceCount;
         o.visible = !0;
         o.frustumCulled = !1;
+        if (m === o.customDepthMaterial) o.material = m;
+        if (c === 0) o.count = 1;
+        if (ic === 0) g.instanceCount = 1;
         R.setRenderTarget(T);
-        R.render(sc, cam);
+        try {
+          R.render(sc, cam);
+        } catch (e) {
+          Dg.ev?.('warm ' + e.message);
+        }
         o.visible = !1;
         o.frustumCulled = fc;
-        gl.flush();
+        o.material = om;
+        if (c === 0) o.count = 0;
+        if (ic === 0) g.instanceCount = 0;
         await frame();
+        say(1 + ++n / M.size, 9);
       }
-      for (const o of L) o.visible = !0;
+      for (let i = 0; i < L.length; i += 2) {
+        L[i].visible = L[i + 1];
+        for (const m of [].concat(L[i].material)) know(L[i], L[i].geometry, m, sc);
+        if (L[i].customDepthMaterial) know(L[i], L[i].geometry, L[i].customDepthMaterial, sc);
+      }
+      for (const o of P) o.visible = !1;
     }
     R.setRenderTarget(null);
     T.dispose();
+    learn = 0;
+  };
+  /* A program that is built in the middle of the game stops everything until the driver is through with it, and Windows ends a graphics process that
+     stops for too long. So a thing that needs a new one is left out of the picture until the driver reports it finished: it comes a moment later, and nothing stops */
+  const KN = new WeakMap(),
+    ASK = [],
+    NONE = [],
+    empty = new THREE.Scene();
+  let learn = 1;
+  Fx.late = [];
+  const kind = (o, g, m, s) =>
+      (o.isInstancedMesh ? (o.instanceColor ? 3 : 1) : 0) |
+      (o.isSkinnedMesh ? 4 : 0) |
+      (g.attributes.color?.itemSize === 4 ? 8 : 0) |
+      (g.attributes.tangent ? 16 : 0) |
+      (g.morphAttributes.position ? 32 : 0) |
+      (s && s.isScene ? 64 : 0) |
+      ((m.version & 0xffff) << 7),
+    know = (o, g, m, s) => {
+      let M = KN.get(m);
+      if (!M) KN.set(m, (M = new Map()));
+      M.set(kind(o, g, m, s), 2);
+    },
+    known = (o, g, m, s) => {
+      let M = KN.get(m);
+      if (!M) KN.set(m, (M = new Map()));
+      const k = kind(o, g, m, s),
+        v = M.get(k);
+      if (v === 2) return !0;
+      if (v === undefined) {
+        M.set(k, 1);
+        ASK.push([o, m, s, M, k]);
+        return !1;
+      }
+      if (v !== 1 && v.isReady()) {
+        M.set(k, 2);
+        return !0;
+      }
+      return !1;
+    };
+  Fx.arm = () => {
+    const raw = R.renderBufferDirect;
+    R.renderBufferDirect = (c, s, g, m, o, gr) => {
+      if (learn) know(o, g, m, s);
+      else if (o._km !== m || o._kv !== m.version || o._kc !== o.instanceColor) {
+        if (!known(o, g, m, s)) return;
+        o._km = m;
+        o._kv = m.version;
+        o._kc = o.instanceColor;
+      }
+      raw(c, s, g, m, o, gr);
+    };
+  };
+  const build = (cam) => {
+    while (ASK.length) {
+      const [o, m, s, M, k] = ASK.pop(),
+        om = o.material,
+        ch = o.children;
+      o.material = m;
+      o.children = NONE;
+      try {
+        R.compile(o, cam, s && s.isScene ? s : empty);
+      } catch (e) {
+        Dg.ev?.('build ' + e.message);
+      }
+      o.material = om;
+      o.children = ch;
+      const p = R.properties.get(m).currentProgram,
+        r = !p || p.isReady();
+      M.set(k, r ? 2 : p);
+      if (Fx.late.length < 40) Fx.late.push([G.t, r ? 1 : 0, m.name || m.type, o.name || o.parent?.name || o.type, k]);
+    }
   };
   const VP = M4(),
     PVP = M4();
@@ -1079,7 +1192,45 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       }
     R.setRenderTarget(o);
   };
+  /* how long the graphics card itself works on each part of a picture: one picture in twelve is measured, the diagnosis shows it */
+  const TQ = { x: 0, n: 0, on: 0, cur: 0, w: [] };
+  Fx.gpu = {};
+  const tq = (name) => {
+      if (!TQ.on) return;
+      const gl = R.getContext(),
+        X = TQ.x.TIME_ELAPSED_EXT;
+      if (TQ.cur) gl.endQuery(X);
+      TQ.cur = 0;
+      if (!name) return;
+      TQ.cur = gl.createQuery();
+      gl.beginQuery(X, TQ.cur);
+      TQ.w.push([name, TQ.cur]);
+    },
+    tqs = () => {
+      const gl = R.getContext();
+      if (!TQ.x) TQ.x = gl.getExtension('EXT_disjoint_timer_query_webgl2') || { no: 1 };
+      TQ.n++;
+      TQ.on = !TQ.x.no && TQ.n % 12 === 0 && TQ.w.length < 30;
+      if (TQ.x.no || TQ.n % 4 || !TQ.w.length || !gl.getQueryParameter(TQ.w[0][1], gl.QUERY_RESULT_AVAILABLE)) return;
+      const bad = gl.getParameter(TQ.x.GPU_DISJOINT_EXT);
+      while (TQ.w.length && gl.getQueryParameter(TQ.w[0][1], gl.QUERY_RESULT_AVAILABLE)) {
+        const [k, q] = TQ.w.shift(),
+          ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+        if (!bad && ms < 2000) Fx.gpu[k] = Fx.gpu[k] === undefined ? ms : mix(Fx.gpu[k], ms, 0.15);
+        gl.deleteQuery(q);
+      }
+    };
+  Fx.gpuText = () => {
+    const l = Object.entries(Fx.gpu);
+    return l.length ? '显卡 ' + l.reduce((a, e) => a + e[1], 0).toFixed(1) + 'ms = ' + l.map((e) => e[0] + ' ' + e[1].toFixed(2)).join('  ') : '';
+  };
   Fx.frame = (scene, cam, o) => {
+    if (ASK.length) build(cam);
+    Fx.calls = R.info.render.calls;
+    Fx.tris = R.info.render.triangles;
+    R.info.reset();
+    tqs();
+    tq('准备');
     Lv.water(R);
     const u = G.u;
     Fx.bakeShadow();
@@ -1102,10 +1253,12 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     F.uMoon.value = G.skyP.k === 'night' ? 1 : 0;
     F.uNear.value = o.near || 0;
     City.pix.value = (2 * Math.tan((cam.fov * DEG) / 2)) / Fx.H;
+    tq('主画面');
     R.setRenderTarget(A);
     R.setClearColor(0, 0);
     R.clear();
     R.render(scene, cam);
+    tq('云');
     run(cM, C);
     for (const v of Fx.vol)
       if (v.p.y > -900) {
@@ -1125,7 +1278,9 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       H1 = t;
     }
     F.tC.value = H0.texture;
+    tq('水和合成');
     run(wM, B);
+    tq('灯和粒子');
     if (Pl.points) {
       const q = Pl.points.material.uniforms;
       q.tD.value = F.tZ.value;
@@ -1160,6 +1315,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       over.uniforms.t.value = D.texture;
       run(over, B);
     }
+    tq('光晕');
     let s = B;
     for (let i = 0; i < BL.length; i++) {
       dn.uniforms.t.value = s.texture;
@@ -1196,6 +1352,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     f.tBl.value = BL[0].texture;
     f.uEx.value = G.expo * (o.ex || 1);
     f.uMb.value = cut ? 0 : (o.mb ?? 0.45);
+    f.uMn.value = o.mn || 0;
     f.uHurt.value = o.hurt || 0;
     f.uFl.value = o.flash || 0;
     if (o.shock) {
@@ -1214,10 +1371,12 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       sy,
       dt > 0.2 && !o.win && !G.skyP.rain && G.skyP.k !== 'night' && G.skyP.k !== 'blue' ? ss(0.2, 0.6, dt) : 0,
     );
+    tq('调色');
     run(fin, E);
     fxaa.uniforms.t.value = E.texture;
     fxaa.uniforms.e.value.set(1 / Fx.W, 1 / Fx.H);
     run(fxaa, null);
+    tq();
     PVP.copy(VP);
   };
 }

@@ -3919,7 +3919,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
     /* corner of a piece in the world: where the model stands, or where this piece has got to */
     PV = `attribute vec4 aN,aC;attribute vec2 aI;uniform highp sampler2D tB;uniform vec4 uO,uQ;
 vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
-bool piece(out vec3 p,out vec3 n,out float mv){int k=int(aI.x+.5)*2;ivec2 c=ivec2(k&127,k>>7);vec4 t=texelFetch(tB,c,0),q=uQ;vec3 o=uO.xyz;mv=0.;p=n=vec3(0.);if(t.w>.5){if(t.w>1.5)return false;o=t.xyz;q=texelFetch(tB,c+ivec2(1,0),0);mv=1.;}p=o+rq(position*uO.w,q);n=rq(aN.xyz,q);return true;}
+bool piece(out vec3 p,out vec3 n,out float mv){int k=int(aI.x+.5)*2;ivec2 c=ivec2(k&127,k>>7);vec4 t=texelFetch(tB,c,0),q=uQ;vec3 o=uO.xyz;mv=0.;if(t.w>.5){o=t.xyz;q=texelFetch(tB,c+ivec2(1,0),0);mv=1.;}p=o+rq(position*uO.w,q);n=rq(aN.xyz,q);return t.w<1.5;}
 `,
     VO = 'varying vec3 vC,vL,vM;varying float vA;flat varying vec4 vK;\n',
     /* the same for a model whose corners are packed: place in its box and number of the piece in four times sixteen bits */

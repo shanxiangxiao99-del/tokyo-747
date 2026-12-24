@@ -8,8 +8,8 @@
       load: '正在搭建东京',
       comp: '正在为你的显卡准备画面 {a}%，第一次要久一点，以后很快',
       gpu: '显卡程序被系统重启了，正在恢复',
-      gpu2: '显卡连续重启，已换成低一档画质',
-      gpu3: '显卡程序一直起不来。关掉其他用显卡的网页或游戏，再点这里重试。',
+      gpu3: '显卡程序被系统关掉了，正在自己恢复，不用重启 Chrome（{a} 秒）',
+      gpu4: 'Chrome 还没放行。按一下 F5 刷新网页就能继续，不用重启 Chrome',
       tour: '起飞环游',
       tour2: '从登机口出发，起飞，飞过地标再降落',
       land: '城市进近',
@@ -197,8 +197,8 @@
       load: 'Building Tokyo',
       comp: 'Preparing graphics for your GPU, {a}%. Only slow the first time',
       gpu: 'The graphics process was restarted. Recovering',
-      gpu2: 'It restarted again, so graphics went down one step',
-      gpu3: 'The graphics process will not start. Close other pages or games that use the GPU, then click here.',
+      gpu3: 'The graphics process was shut down. Recovering by itself, no need to restart Chrome ({a} s)',
+      gpu4: 'Chrome is still holding it back. Press F5 to reload the page; no need to restart Chrome',
       tour: 'Takeoff tour',
       tour2: 'From the gate, up past the landmarks, then land',
       land: 'City approach',
@@ -463,14 +463,34 @@
   const bar = (p) => {
     $('bar').firstChild.style.width = Math.round(p * 100) + '%';
   };
+  /* after a crash the browser keeps the graphics card away from a page for a while. Ask again and again, and start by itself as soon as it may */
+  const wake = () => {
+    let n = 0;
+    const may = () => {
+        const g = document.createElement('canvas').getContext('webgl2');
+        return !!g && !g.isContextLost();
+      },
+      tell = () => ($('loadT').textContent = n > 45 && (n / 6) & 1 ? L().gpu4 : fil(L().gpu3, { a: n }));
+    tell();
+    const t = setInterval(() => {
+      n++;
+      tell();
+      bar((n % 12) / 12);
+      if (n > 1 && n % (n < 30 ? 2 : 5) === 0 && may()) {
+        clearInterval(t);
+        location.reload();
+      }
+    }, 1000);
+    $('load').onclick = () => location.reload();
+  };
   const boot = async (st) => {
     try {
       R = new THREE.WebGLRenderer({ antialias: !1, powerPreference: 'high-performance', stencil: !1 });
       if (!R.capabilities.isWebGL2) throw 0;
     } catch {
       const k = +G.load('tk-lost', 0);
-      $('loadT').textContent = k ? L().gpu3 : L().nogl;
-      if (k) $('load').onclick = () => location.reload();
+      if (k) wake();
+      else $('loadT').textContent = L().nogl;
       return;
     }
     R.domElement.addEventListener('webglcontextlost', (e) => {
@@ -478,21 +498,15 @@
       gone = !0;
       const k = +G.load('tk-lost', 0) + 1;
       G.save('tk-lost', k);
-      const retry = new URL(location.href);
-      if (k === 2 || k === 3) {
-        const lower = Math.max(0, G.level - 1);
-        G.save('tk-q2', lower);
-        retry.searchParams.set('q', lower);
-      }
       Snd.mute();
       $('hud').hidden = $('menu').hidden = $('card').hidden = !0;
       $('load').hidden = !1;
       bar(0);
-      $('loadT').textContent = k < 2 ? L().gpu : k < 4 ? L().gpu2 : L().gpu3;
-      if (k < 4) setTimeout(() => location.replace(retry), 1600 + k * 1200);
+      $('loadT').textContent = L().gpu;
+      if (k < 4) setTimeout(() => location.reload(), 1600 + k * 1200);
       else {
-        G.save('tk-lost', 0);
-        $('load').onclick = () => location.reload();
+        G.save('tk-lost', 1);
+        wake();
       }
     });
     $('view').append(R.domElement);
@@ -514,6 +528,7 @@
     bar(0.78);
     await new Promise((r) => setTimeout(r));
     Fx.init(R);
+    Fx.arm();
     Fx.addBg(scene);
     scene.add(City.group);
     const jet = Jet.make();
@@ -596,8 +611,9 @@
         [Pit.scene, Pit.cam],
       ],
       (k, t) => {
-        bar(0.93 + 0.07 * k);
-        $('loadT').textContent = t > 6 ? fil(L().comp, { a: Math.round(k * 100) }) : L().load;
+        /* first the programs are built (0 to 1), then each is used once (1 to 2) */
+        bar(0.93 + 0.035 * k);
+        $('loadT').textContent = t > 6 ? fil(L().comp, { a: Math.round(k * 50) }) : L().load;
       },
     );
     bar(1);
@@ -981,7 +997,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24',
+    ver: '版本 24.1',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -4040,9 +4056,9 @@
           flap: S.flap,
           gear: S.gear,
           spoil: S.spd,
-          ail: S.ail,
+          ail: S.va ?? S.ail,
           ele: S.ele,
-          rud: S.rud,
+          rud: S.vr ?? S.rud,
           fx: S.fx,
           fa: S.fa,
           wheel: S.wheel,
@@ -4098,7 +4114,7 @@
     Nw.view(still() ? 0 : rdt);
     Rn.step(still() ? 0 : rdt * ts, rdt);
     if (Fx.scud) Fx.scud.material.uniforms.uSv.value.copy(S.alive ? S.vel : zero3);
-    City.lod(cam.position);
+    City.lod(cam.position, cam);
     Rf.step();
     Gd.step();
     const u = G.u;
@@ -4211,6 +4227,7 @@
       cut,
       near: S.alive && camI !== 1 && camI !== 2 && !Eye.on ? cam.position.distanceTo(S.pos) + 48 : 0,
       mb: ck ? 0.25 : S.wreck ? 0.25 : 0.45,
+      mn: S.alive && (Wk.on || camI === 2) ? 45 : 0,
       pit: ck ? Pit.scene : null,
       win: camI === 2 && S.alive && mode === 'fly' && !Dir.on && !G.fix && !Eye.on ? look.side || -1 : 0,
       lens: mode !== 'menu' && !hide,
@@ -4296,7 +4313,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.1  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
@@ -4349,6 +4366,7 @@
   G.pace = () => Eye.rate() ?? Rm.rate() ?? (slow < 0 ? 0.1 : SLOW[slow]);
   const frame = (now) => {
     if (gone) return;
+    const t0 = performance.now();
     G.now = now;
     if (last && !froze) Dg.frame((now - last) / 1000);
     if (pfOn && last) pfStep(now - last);
@@ -4362,8 +4380,12 @@
     if (Tl.to >= 0) Tl.run();
     else tick(dt, froze ? 0 : rdt);
     Tl.draw(rdt);
+    const t1 = performance.now();
     if (mode === 'fly') panels(rdt);
     render(rdt);
+    const t2 = performance.now();
+    G.cpuT = mix(G.cpuT || 5, t1 - t0, 0.05);
+    G.cpuR = mix(G.cpuR || 5, t2 - t1, 0.05);
     /* keep the frame rate up by trading resolution */
     G.rdt = mix(G.rdt || 0.016, rdt, 0.12);
     fps = mix(fps, 1 / rdt, 0.03);

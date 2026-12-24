@@ -58,6 +58,12 @@ const G = { q: {}, u: {}, t: 0 };
       /(4070|5070|4080|5080) Laptop/.test(n)
     )
       lv = 1;
+    /* version 24.0 lowered the picture by itself after a crash. Never again, and what it took is given back once */
+    if (!localStorage.getItem('tk-241')) {
+      localStorage.setItem('tk-241', '1');
+      localStorage.removeItem('tk-q2');
+      localStorage.removeItem('tk-lost');
+    }
     const kept = localStorage.getItem('tk-q2');
     if (kept !== null) lv = +kept;
   } catch {}
@@ -552,7 +558,7 @@ vec2 huv(vec2 p){return(p-HX)/HS;}
 vec2 bank(vec2 p){vec2 t=textureLod(tBk,huv(p),0.).rg;return vec2(t.x*255.-128.,min(t.y*2.,1.));}
 float beachK(vec2 p){return smoothstep(.52,.9,textureLod(tBk,huv(p),0.).g);}
 /* the mountain island: height above the sea, forest, village, cliffs; -99 outside of its square */
-vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;if(uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5,u.y),0.);u=(p-uIs2.xy)/uIs2.z;if(uIs2.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5+.5,u.y),0.);return vec4(-99.,0.,0.,0.);}
+vec4 isl4(vec2 p){vec4 r=vec4(-99.,0.,0.,0.);vec2 u=(p-uIs.xy)/uIs.z,v=(p-uIs2.xy)/uIs2.z;if(uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)r=textureLod(tIs,vec2(u.x*.5,u.y),0.);else if(uIs2.w>.5&&v.x>0.&&v.y>0.&&v.x<1.&&v.y<1.)r=textureLod(tIs,vec2(v.x*.5+.5,v.y),0.);return r;}
 vec3 skyL(vec3 d){float hz=length(d.xz)+1e-5;float a=acos(clamp(dot(d.xz/hz,normalize(uSun.xz)),-1.,1.))/PI;float e=sqrt(clamp(asin(clamp(d.y,0.,1.))/(PI*.5),0.,1.));vec3 c=TSK(vec2(a*(127./128.)+.5/128.,e*(95./96.)+.5/96.)).rgb;
   if(uNt>.3){/* the light of the town hangs in the air above it: warm and low, strongest over the towers */vec2 q=vec2(-900.,-3600.)-uCam.xz;float l=length(q),z=dot(d.xz/hz,q/max(l,1.)),y=max(d.y,0.),b=.38+.62*mix(1.,smoothstep(-.35,1.,z),smoothstep(1500.,9000.,l));c+=uNt*uNt*b*(vec3(.0047,.0043,.0034)*exp(-y*13.)+vec3(.0008,.0012,.0021)*exp(-y*3.4));}return c;}
 float odens(float a,float b,float H){float d=b-a;return abs(d)<4.?exp(-max(a,0.)/H):H*(exp(-max(a,0.)/H)-exp(-max(b,0.)/H))/d;}
@@ -605,7 +611,7 @@ const VH =
 vec3 qk(vec3 p){float h=p.y-4.;if(uWx.w<=0.||h<=.3)return p;h=min(h,460.);float t=uQk.z,ph=p.x*.0031+p.z*.0023,f=mix(5.2,1.75,smoothstep(12.,190.,h));p.xz+=uWx.w*(uQk.xy*sin(t*f+ph*2.)*h*h/(h+110.)*.0125+vec2(-uQk.y,uQk.x)*sin(t*f*.83+ph*3.+1.)*h*h/(h+110.)*.0065+uQk.xy*.07*sin(t*11.+ph*9.)*min(h*.2,1.));return p;}
 ` +
   `uniform sampler2D tIs;uniform vec4 uIs,uIs2;
-vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;if(uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5,u.y),0.);u=(p-uIs2.xy)/uIs2.z;if(uIs2.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5+.5,u.y),0.);return vec4(-99.,0.,0.,0.);}
+vec4 isl4(vec2 p){vec4 r=vec4(-99.,0.,0.,0.);vec2 u=(p-uIs.xy)/uIs.z,v=(p-uIs2.xy)/uIs2.z;if(uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)r=textureLod(tIs,vec2(u.x*.5,u.y),0.);else if(uIs2.w>.5&&v.x>0.&&v.y>0.&&v.x<1.&&v.y<1.)r=textureLod(tIs,vec2(v.x*.5+.5,v.y),0.);return r;}
 ` +
   `float seeY(vec2 p,float r,float m){if(uSee.w<.001)return 1e5;vec2 d=uSee.xz-uCam.xz;float L=max(length(d),1.);d/=L;vec2 q=p-uCam.xz;float t=dot(q,d),s=abs(q.x*d.y-q.y*d.x),E=L-m,u=clamp((t+r)/L,0.,1.),rc=mix(3.,34.,u),y=mix(uCam.y,uSee.y,u)-rc*.55,k=max(smoothstep(rc+r,rc+r+30.,s),max(smoothstep(E-r-14.,E-r+10.,t),smoothstep(-r,-r-20.,t)));return max(y,7.)+(k+1.-uSee.w)*700.;}
 `;
