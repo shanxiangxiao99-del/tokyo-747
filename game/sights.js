@@ -21,7 +21,7 @@ const Vs = {};
     cntower: [17500, -4650, 3.1, 4, 64],
     towerbridge: [1540, -4825, 0, 0, 0],
     eiffel: [7440, 2560, Math.PI / 4, 4, 118],
-    twins: [-130, -2790, 0.5, 4, 104],
+    twins: [-130, -2790, 0.5, 4, 130],
     wheel: [3420, 2150, 0.6, 4, 44],
   };
   /* how much larger than the model: a landmark has to stand out of a city of towers */
@@ -32,16 +32,20 @@ const Vs = {};
   }
   Vs.P0.eiffel[4] = 150;
   /* two round glass towers at the water's edge, joined by a bridge in the sky */
+  Vs.TK = 1.3;
+  Vs.TH = 1.1;
   Vs.before = () => {
     const [X, Z, A] = Vs.P0.twins,
       c = Math.cos(A),
-      s = Math.sin(A);
+      s = Math.sin(A),
+      K = Vs.TK,
+      H = Vs.TH;
     for (const e of [-1, 1]) {
-      const x = X + c * 40 * e,
-        z = Z + s * 40 * e,
+      const x = X + c * 40 * K * e,
+        z = Z + s * 40 * K * e,
         k = 4,
         t = Math.PI / 2 / k,
-        poly = (r, h, y, st, sd = 0.632 + e * 0.001) => {
+        poly = (r, h, y, st, sd = 0.631) => {
           for (let i = 0; i < k; i++) City.add(x, z, 2 * r * Math.sin(t), 2 * r * Math.cos(t), h, A + (i * Math.PI) / k, sd, st, GY + y);
         };
       let y = 0;
@@ -54,21 +58,21 @@ const Vs = {};
         [11, 16.4],
         [7, 12.3],
       ]) {
-        poly(r, h, y, 4);
-        y += h;
+        poly(r * K, h * H, y, 4);
+        y += h * H;
       }
-      City.add(x, z, 5, 5, 9, A, 0.4, 7, GY + y);
-      City.add(x, z, 2.4, 2.4, 24, A, 0.4, 7, GY + y + 9);
-      City.add(x, z, 1, 1, 18, A, 0.4, 7, GY + y + 33);
+      City.add(x, z, 6, 6, 11, A, 0.4, 7, GY + y);
+      City.add(x, z, 3, 3, 28, A, 0.4, 7, GY + y + 11);
+      City.add(x, z, 1.3, 1.3, 24, A, 0.4, 7, GY + y + 39);
       /* the round annex behind */
-      const ax = x - s * 34 + c * 6 * e,
-        az = z + c * 34 + s * 6 * e;
-      for (let i = 0; i < 3; i++) City.add(ax, az, 24 * Math.sin(Math.PI / 6), 24 * Math.cos(Math.PI / 6), 176.3, A + (i * Math.PI) / 3, 0.632, 4);
+      const ax = x + (-s * 34 + c * 6 * e) * K,
+        az = z + (c * 34 + s * 6 * e) * K;
+      for (let i = 0; i < 3; i++) City.add(ax, az, 24 * K * Math.sin(Math.PI / 6), 24 * K * Math.cos(Math.PI / 6), 176.3 * H, A + (i * Math.PI) / 3, 0.631, 4);
     }
-    City.add(X, Z, 34, 7, 8.2, A, 0.21, 4, GY + 168.1);
+    City.add(X, Z, 34 * K, 8.5, 8.2, A, 0.21, 4, GY + 168.1 * H);
     /* halls at their foot */
-    City.add(X, Z - 0, 150, 62, 20.5, A, 0.58, 4);
-    City.add(X + s * 48, Z - c * 48, 110, 30, 12.3, A, 0.58, 3);
+    City.add(X, Z, 150 * K, 62 * K, 20.5, A, 0.58, 4);
+    City.add(X + s * 47 * K, Z - c * 47 * K, 110 * K, 28 * K, 12.3, A, 0.58, 3);
   };
   /* plain road bridges on piers: from a to b, highest in the middle */
   const link = (a, b, top, e0, e1, half) => {
@@ -130,8 +134,8 @@ const Vs = {};
       f = (u, y, v = 0) => V3(X + Math.cos(A) * u - Math.sin(A) * v, GY + y, Z + Math.sin(A) * u + Math.cos(A) * v);
     for (const v of [-2.4, 2.4])
       for (const e of [-1, 1]) {
-        o.beam(f(e * 15.4, 131, v * 0.4), f(e * 1.2, 168, v), 0.9, '#b9bec2');
-        LT(...f(e * 40, 398, 0).toArray(), '#ff2a14', 6, 2, 1, 0.3 + e * 0.1);
+        o.beam(f(e * 15.4 * Vs.TK, 131 * Vs.TH, v * 0.4), f(e * 1.2, 168 * Vs.TH, v), 1.1, '#b9bec2');
+        LT(...f(e * 40 * Vs.TK, 389.5 * Vs.TH + 63, 0).toArray(), '#ff2a14', 6, 2, 1, 0.3 + e * 0.1);
       }
     /* the iron tower of Paris, two thirds bigger than life: four curved legs that meet above the second platform */
     {

@@ -767,12 +767,31 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             { s: 1, park: B, turn: -B.a - t, c: co },
           );
           if (it) E.it.push(k, it);
+          /* who works here sits at his place, a crash-test dummy */
+          if (it && SEAT[k] && Math.random() < 0.62) {
+            const d = Du.seat(t2.set(it.x, y + h + 0.56, it.z), q0.setFromAxisAngle(UP3, -B.a - t));
+            if (d) (E.men ??= []).push(d);
+          }
         }
       }
     Bd.dirty = 1;
     return !0;
   };
+  const SEAT = { chair: 1, stool: 1, dchair: 1 },
+    UP3 = V3(0, 1, 0);
   const spill = (E, B, vx, vy, vz, sp) => {
+    if (E.men) {
+      for (const d of E.men)
+        Du.toss(
+          d,
+          vx * (0.5 + Math.random() * 0.5) + rn() * sp,
+          vy * 0.6 + Math.random() * sp * 0.6,
+          vz * (0.5 + Math.random() * 0.5) + rn() * sp,
+          3 + sp * 0.2,
+          clamp((sp - 6) / 60, 0, 0.3),
+        );
+      E.men = null;
+    }
     for (let i = 0; i < E.it.length; i += 2) {
       const b = E.it[i + 1];
       if (b.own !== B || b.z0 !== 3) continue;
@@ -1044,6 +1063,15 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       const R = Of.room(B, g.i, g.l, Math.round(g.y0 / B.fh), B.su, B.sv, g.H1),
         dr = lite ? (far < 90 ? 0.5 : 0.78) : 0.2;
       for (const [k, u, h, v, t, co] of R) {
+        if (SEAT[k] && far < 200 && (Du.live || 0) < Bd.men && Math.random() < (lite ? 0.22 : 0.5)) {
+          const p = place(g.u0 + u, g.y0 + 0.9 + h, g.v0 + v);
+          Du.add(
+            t2.set(cx + p.x, cy + p.y, cz + p.z),
+            q0.setFromAxisAngle(UP3, -B.a - t),
+            V3(vx + rn() * sp, vy + Math.random() * sp * 0.6, vz + rn() * sp),
+            { k: 3 + sp * 0.2, w: 6, br: clamp((sp - 6) / 60, 0, 0.3) },
+          );
+        }
         if (Math.random() < dr || !Sh.k[k]) continue;
         const p = place(g.u0 + u, g.y0 + 0.3 + h, g.v0 + v);
         Sh.add(
@@ -1132,6 +1160,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   /* ---------- helpers on cells ---------- */
   const t0 = V3(),
     t1 = V3(),
+    t2 = V3(),
     ax = V3(),
     q0 = new THREE.Quaternion(),
     q1 = new THREE.Quaternion();
@@ -2550,6 +2579,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   let fc = 0;
   Bd.act = ACT0;
   Bd.shm = G.level > 1 ? 9500 : 5000;
+  Bd.men = G.level > 1 ? 150 : G.level ? 70 : 14;
   /* pieces that no longer matter stop being simulated when there are too many */
   const trim = () => {
     let k = act.length - Bd.act;
@@ -2752,7 +2782,35 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (x1 > x0) Fx.rebake?.(x0, z0, x1, z1);
   };
   Bd.room = roomLeft;
-  Bd.I = { PG, PN, pd, where0: (o) => o.set(gx0, gz0, PC2), piece, X, V, Q, W, H, ST, TY, MS, OWN, act, kill, loosen, spill, mid, mCell, layer, wake, heap, crush, shed, around, LIM };
+  Bd.I = {
+    PG,
+    PN,
+    pd,
+    where0: (o) => o.set(gx0, gz0, PC2),
+    piece,
+    X,
+    V,
+    Q,
+    W,
+    H,
+    ST,
+    TY,
+    MS,
+    OWN,
+    act,
+    kill,
+    loosen,
+    spill,
+    mid,
+    mCell,
+    layer,
+    wake,
+    heap,
+    crush,
+    shed,
+    around,
+    LIM,
+  };
   Bd.reset = () => {
     Bd.foc = null;
     Fw.reset();

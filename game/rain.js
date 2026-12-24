@@ -41,7 +41,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
      /* nothing falls inside the cabin, and standing still nothing falls under the wings and the belly */
      vec3 j=uJm*(p-uJp);if(uJk>0.&&abs(j.z)<37.){float r=j.x*j.x/13.7+(j.y-.4)*(j.y-.4)/21.;if(r<1.)vA=0.;float ax=abs(j.x),top=ax<3.4?0.:-1.9+(ax-3.4)*.1;if(uJk>1.&&j.y<top&&(ax<3.3||ax<31.&&j.z>-9.5+ax*.78&&j.z<8.5+ax*.36))vA=0.;}
      vec3 q=p+s*position.x*w+d*(position.y-.5)*L;vU=vec2(position.x,position.y);vP=q;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);vS=gl_Position;if(vA<.004)gl_Position=vec4(2.,2.,2.,1.);}`,
-        `varying vec2 vU;varying float vA;varying vec4 vS;varying vec3 vP;uniform sampler2D tZ;uniform vec2 uNF;void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));if(l<vS.w)discard;vec3 d=normalize(vP-uCam);vec3 c=skyL(normalize(vec3(d.x,.35+abs(d.y),d.z)))*1.25+dynL(vP,vec3(0.,1.,0.))*.18+vec3(1.,.72,.42)*.02*uNt*uNt*exp(-max(vP.y-8.,0.)/16.);float a=vA*(1.-vU.x*vU.x)*smoothstep(0.,.25,vU.y)*smoothstep(1.,.6,vU.y)*.62;gl_FragColor=vec4(c*a,a);}`,
+        `varying vec2 vU;varying float vA;varying vec4 vS;varying vec3 vP;uniform sampler2D tZ;uniform vec2 uNF;void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));if(l<vS.w)discard;vec3 d=normalize(vP-uCam);vec3 c=skyL(normalize(vec3(d.x,.35+abs(d.y),d.z)))*1.25+dynL(vP,vec3(0.,1.,0.))*.18+vec3(1.,.72,.42)*.02*uNt*uNt*exp(-max(vP.y-8.,0.)/16.);float a=vA*(1.-vU.x*vU.x)*smoothstep(0.,.25,vU.y)*smoothstep(1.,.6,vU.y)*.62;gl_FragColor=vec4(c*a,a*.3);}`,
         {
           tr: !0,
           dw: !1,
@@ -438,9 +438,125 @@ const Rn = { on: 0, fl: 0, a: 0 };
     Snd.play('boom', clamp(900 / (d + 900), 0.1, 0.6), 0.3, t + 0.7, 300);
     return V3(x, y, z);
   };
-  /* drops burst on the skin of the aircraft: a crown of fine spray that the wind tears off at once; behind wings and engines hangs a trail of it */
-  let ha = 0,
-    hb = 0;
+  /* drops burst on the skin of the aircraft: thousands of tiny crowns, each torn aft at once. Points are drawn by lot from the real skin, more of them where it faces the wind or the sky */
+  let mst = null,
+    mU = null;
+  const PN = ['fusF', 'fusM', 'fusA', 'wiL', 'woL', 'stL', 'wiR', 'woR', 'stR', 'fin', 'e1', 'e2', 'e3', 'e4'];
+  const mkMist = () => {
+    const T3 = [],
+      a = V3(),
+      b = V3(),
+      c = V3(),
+      n = V3(),
+      m = new THREE.Matrix4(),
+      inv = new THREE.Matrix4();
+    let sum = 0;
+    Jet.root.updateMatrixWorld(true);
+    inv.copy(Jet.root.matrixWorld).invert();
+    PN.forEach((k, pi) => {
+      Jet.parts[k]?.traverse((o) => {
+        if (!o.isMesh || !o.visible || !o.geometry.attributes.aDm) return;
+        const P = o.geometry.attributes.position,
+          I = o.geometry.index;
+        m.multiplyMatrices(inv, o.matrixWorld);
+        for (let i = 0; i < (I ? I.count : P.count); i += 3) {
+          const g = (q) => (I ? I.getX(i + q) : i + q);
+          a.fromBufferAttribute(P, g(0)).applyMatrix4(m);
+          b.fromBufferAttribute(P, g(1)).applyMatrix4(m);
+          c.fromBufferAttribute(P, g(2)).applyMatrix4(m);
+          n.copy(b).sub(a).cross(v1.copy(c).sub(a));
+          const A = n.length() / 2;
+          if (A < 1e-5) continue;
+          n.divideScalar(A * 2);
+          const w = A * (Math.max(0, -n.z) * 2.6 + Math.max(0, n.y) * 0.8 + (Math.abs(n.x) > 0.5 ? 0.12 : 0));
+          if (w <= 0) continue;
+          sum += w;
+          T3.push([sum, a.toArray(), b.toArray(), c.toArray(), n.toArray(), pi]);
+        }
+      });
+    });
+    if (!T3.length) return null;
+    const N = 16000,
+      A = new Float32Array(N * 4),
+      B = new Float32Array(N * 4);
+    for (let i = 0; i < N; i++) {
+      const u = Math.random() * sum;
+      let lo = 0,
+        hi = T3.length - 1;
+      while (lo < hi) {
+        const k = (lo + hi) >> 1;
+        if (T3[k][0] < u) lo = k + 1;
+        else hi = k;
+      }
+      const t = T3[lo];
+      let p = Math.random(),
+        q = Math.random();
+      if (p + q > 1) {
+        p = 1 - p;
+        q = 1 - q;
+      }
+      for (let k = 0; k < 3; k++) {
+        A[i * 4 + k] = t[1][k] + (t[2][k] - t[1][k]) * p + (t[3][k] - t[1][k]) * q;
+        B[i * 4 + k] = t[4][k];
+      }
+      A[i * 4 + 3] = Math.random();
+      B[i * 4 + 3] = t[5];
+    }
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('aA', new THREE.InstancedBufferAttribute(A, 4));
+    g.setAttribute('aB', new THREE.InstancedBufferAttribute(B, 4));
+    g.instanceCount = N;
+    mU = {
+      uJ: { value: new THREE.Matrix4() },
+      uOn: { value: new Float32Array(PN.length) },
+      uMs: { value: new THREE.Vector4() },
+      uPxR: City.pix,
+      tZ: Fx.U.tZ,
+      uNF: Fx.U.uNF,
+    };
+    const M = G.mat(
+      `attribute vec4 aA,aB;uniform mat4 uJ;uniform float uOn[${PN.length}];uniform vec4 uMs;uniform float uPxR;varying vec2 vU;varying float vA;varying vec4 vS;varying vec3 vP;
+    void main(){float t=uMs.x*(4.5+4.*fract(aA.w*37.1))+aA.w*19.,cy=floor(t),a=fract(t),h=fract(sin(cy*12.9898+aA.w*78.233)*43758.5453);
+     vec3 p=aA.xyz;p.y+=uMs.w*pow(max(abs(p.x)-3.2,0.)/29.,2.);float V=uMs.y;p+=aB.xyz*(.02+(.16+.3*h)*a)+vec3(0.,.12*a,1.)*V*(.012+.03*h)*a;
+     vec3 w=(uJ*vec4(p,1.)).xyz,d=normalize(mat3(uJ)*vec3(0.,.06,1.)),e=w-uCam;float D=length(e);vec3 s=normalize(cross(d,e/D)+1e-5),r=normalize(mix(cross(s,e/D),d,min(1.,V*.02)));
+     float wd=(.011+.032*a)*(.6+.9*h),q=max(wd,D*uPxR*.6),L=wd*1.2+V*.0034*(.35+a)*(.5+h);
+     vA=uOn[int(aB.w+.5)]*step(h,uMs.z)*min(1.,wd/q*1.5)*(1.-a)*(.35+.65*fract(h*57.))*smoothstep(0.,.08,a)*smoothstep(210.,40.,D);
+     vU=position.xy;vP=w+s*position.x*q+r*position.y*max(L,q);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);vS=gl_Position;if(vA<.004)gl_Position=vec4(2.,2.,2.,1.);}`,
+      `varying vec2 vU;varying float vA;varying vec4 vS;varying vec3 vP;uniform sampler2D tZ;uniform vec2 uNF;void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));if(l<vS.w-.22)discard;float a=vA*exp(-vU.x*vU.x*2.6)*smoothstep(1.,.2,abs(vU.y))*.6;if(a<.004)discard;vec3 c=skyL(vec3(0.,1.,0.))*1.5+dynL(vP,vec3(0.,1.,0.))*.3+vec3(1.,.74,.46)*.035*uNt*uNt;gl_FragColor=vec4(c*a,a*.55);}`,
+      { tr: !0, dw: !1, side: THREE.DoubleSide, u: mU },
+    );
+    M.depthTest = !1;
+    M.blending = THREE.CustomBlending;
+    M.blendSrc = THREE.OneFactor;
+    M.blendDst = THREE.OneMinusSrcAlphaFactor;
+    M.blendSrcAlpha = THREE.ZeroFactor;
+    M.blendDstAlpha = THREE.OneFactor;
+    M.blendEquation = THREE.AddEquation;
+    const o = new THREE.Mesh(g, M);
+    o.frustumCulled = !1;
+    o.renderOrder = 5;
+    Fx.pScene.add(o);
+    (Fx.extra ??= []).push(M);
+    return o;
+  };
+  const mist = (k, dt) => {
+    const on = k > 0 && S.alive && !Ar.in && G.cam.position.distanceTo(S.pos) < 230;
+    if (!on) {
+      if (mst) mst.visible = false;
+      return;
+    }
+    if (!mst) mst = mkMist();
+    if (!mst) return;
+    mst.visible = true;
+    mU.uJ.value.compose(S.pos, S.q, v1.set(1, 1, 1));
+    PN.forEach((p, i) => (mU.uOn.value[i] = Jet.parts[p] && Jet.parts[p].visible && Jet.parts[p].userData.on !== !1 ? 1 : 0));
+    const m = mU.uMs.value;
+    m.set((m.x + dt) % 500, S.V, clamp(0.25 + 0.4 * k, 0, 1), S.fx || 0);
+  };
+  /* behind wings and engines hangs a trail of fine spray */
+  let hb = 0;
   const hull = (dt, k, c) => {
     const D = c.distanceTo(S.pos);
     if (D > 260) return;
@@ -463,41 +579,6 @@ const Rn = { on: 0, fl: 0, a: 0 };
           du: 2,
         });
       };
-    ha += dt * 300 * Math.min(1.5, k) * near;
-    while (ha > 1) {
-      ha--;
-      if (Math.random() < 0.5) {
-        const a = rn() * 2.3,
-          z = -31 + Math.random() * 58;
-        put(
-          Math.sin(a) * 3.35,
-          0.4 + Math.cos(a) * (z < -8 ? 4.5 : 3.4),
-          z,
-          1,
-          0.1 + Math.random() * 0.12,
-          1.5 + V * 0.012,
-          0.1 + Math.random() * 0.14,
-          0.3,
-          4,
-          0.94,
-        );
-      } else {
-        const x = 3.4 + Math.random() * 27,
-          e = Math.random() < 0.5 ? -1 : 1;
-        put(
-          e * x,
-          -1.5 + (x - 3.4) * 0.1 + S.fx * Math.pow((x - 3.2) / 29, 2),
-          -9.5 + x * 0.78 + Math.random() * (12 - x * 0.3),
-          1,
-          0.1 + Math.random() * 0.14,
-          1.6 + V * 0.012,
-          0.1 + Math.random() * 0.14,
-          0.32,
-          4,
-          0.94,
-        );
-      }
-    }
     if (V > 40) {
       hb += dt * 70 * near;
       while (hb > 1) {
@@ -526,6 +607,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
     Rn.a += ((k ? 1 : 0) - Rn.a) * Math.min(1, rdt * 2);
     Dm.U.uWt.value = Rn.a > 0.01 ? Rn.a : 0;
     Dm.U.uTw.value = (Dm.U.uTw.value + dt * (0.35 + S.V / 45)) % 1000;
+    mist(k, dt);
     if (!k) {
       G.u.uBolt.value.z = 0;
       return;

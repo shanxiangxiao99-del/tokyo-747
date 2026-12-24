@@ -2,7 +2,7 @@
    a hard blow or a violent throw parts the joints and every limb goes its own way. Vinyl, steel balls and target marks: nothing else in there. */
 const Du = { L: [], n: 0 };
 {
-  const MAX = G.level > 1 ? 260 : G.level ? 120 : 40,
+  const MAX = G.level > 1 ? 340 : G.level ? 170 : 40,
     NP = 22,
     rn = () => Math.random() - 0.5,
     /* corners: 0 1 shoulders, 2 3 hips, 4 5 neck and crown, then for each limb its two ends */
@@ -233,6 +233,7 @@ const Du = { L: [], n: 0 };
     }
   };
   const v0 = V3(),
+    v3 = V3(),
     v1 = V3(),
     v2 = V3(),
     WHITE = new THREE.Color(1, 1, 1);
@@ -243,7 +244,10 @@ const Du = { L: [], n: 0 };
     if (!Du.M) return null;
     let d;
     if (Du.L.length < MAX) Du.L.push((d = { P: new Float32Array(NP * 3), O: new Float32Array(NP * 3), J: new Uint8Array(JT.length), U: new Float32Array(PARTS.length * 3) }));
-    else d = Du.L[(w = (w + 1) % MAX)];
+    else {
+      for (let k = 0; k < MAX; k++) if (!(d = Du.L[(w = (w + 1) % MAX)]).own) break;
+    }
+    d.own = 0;
     d.id = id++;
     d.t = 0;
     d.z = 0;
@@ -278,6 +282,35 @@ const Du = { L: [], n: 0 };
     if (o.br) for (let j = 0; j < JT.length; j++) if (Math.random() < o.br) off(d, j, 3 + k * 0.5);
     d.h = h;
     return d;
+  };
+  /* one who sits in a room that has been opened: he stays as he is until something throws him out (Du.toss) */
+  Du.seat = (p, q) => {
+    let n = 0;
+    for (const d of Du.L) if (d.own) n++;
+    if (!Du.M || n > MAX * 0.45) return null;
+    const d = Du.add(p, q, v3.set(0, 0, 0), { k: 0, w: 0 });
+    for (let i = 0; i < NP * 3; i++) d.O[i] = d.P[i];
+    d.z = 9;
+    d.own = 1;
+    return d;
+  };
+  Du.toss = (d, x, y, z, k = 4, br = 0) => {
+    if (!d || !d.own) return;
+    d.own = d.z = d.t = 0;
+    const h = d.h || 1 / 120,
+      wx = rn() * k,
+      wy = rn() * k,
+      wz = rn() * k;
+    for (let i = 0; i < NP; i++) {
+      const j = i * 3,
+        a = d.P[j] - d.P[0],
+        b = d.P[j + 1] - d.P[1],
+        c = d.P[j + 2] - d.P[2];
+      d.O[j] = d.P[j] - (x + wy * c - wz * b) * h;
+      d.O[j + 1] = d.P[j + 1] - (y + wz * a - wx * c) * h;
+      d.O[j + 2] = d.P[j + 2] - (z + wx * b - wy * a) * h;
+    }
+    if (br) for (let j = 0; j < JT.length; j++) if (Math.random() < br) off(d, j, 3 + k * 0.5);
   };
   /* a joint gives: the limb is thrown clear with a shower of small parts */
   const off = (d, j, k) => {
