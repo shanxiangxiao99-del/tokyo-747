@@ -212,6 +212,7 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
   Snd.at = (n, p, cam, v = 1, rate = 1) => {
     if (Snd.skip) return;
     const d = p.distanceTo(cam);
+    if (!isFinite(d * v * rate)) return;
     Snd.play(n, v * Math.min(1.25, 190 / (d + 90)), rate, Math.min(d / 343, 6), clamp(16000 - d * 8, 420, 16000));
   };
   /* one voice at a time: a more important one (pri) interrupts, a less important one is refused */

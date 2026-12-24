@@ -416,12 +416,12 @@ void main(){vec3 c=uCam,o=aP.xyz*uBx+uOf;float ph=aP.w*40.;o.xz+=vec2(sin(uT*1.3
  float h=textureLod(tHm,(p.xz+25076.)/49152.,0.).r;if(p.y<h||p.y<0.)vA=0.;
  vec3 d=normalize(uRv+vec3(0.,-1e-3,0.)),z=e/max(D,.01),s=normalize(cross(d,z)+1e-5),u=normalize(cross(z,s));vec3 q=p+s*position.x*ws+(L>ws?d:u)*position.y*(ws+L*.5);
  vU=position.xy;vP=q;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);vS=gl_Position;if(vA<.006)gl_Position=vec4(2.,2.,2.,1.);}`,
-      `varying vec2 vU;varying float vA,vR;varying vec4 vS;varying vec3 vP;${DZ}void main(){if(dz(vS)<0.)discard;float r=length(vU);float a=smoothstep(1.,.25,r)*vA*.92;if(a<.004)discard;vec3 c=uAmb*.26+uSide*.3+vec3(1.,.74,.45)*.034*uNt*uNt*exp(-max(vP.y-8.,0.)/18.)+dynL(vP,vec3(0.,1.,0.))*.3;gl_FragColor=vec4(c*a,a);}`,
+      `uniform float uTi;varying vec2 vU;varying float vA,vR;varying vec4 vS;varying vec3 vP;${DZ}void main(){if(dz(vS)<0.)discard;float r=length(vU);float a=smoothstep(1.,.25,r)*vA*.92;if(a<.004)discard;vec3 c=uAmb*.26+uSide*.3+vec3(1.,.74,.45)*.034*uNt*uNt*exp(-max(vP.y-8.,0.)/18.)+dynL(vP,vec3(0.,1.,0.))*.3;c=mix(c,(uAmb*.26+uSide*.3)*mix(vec3(.16,.14,.13),vec3(.42,.38,.35),vR),uTi);gl_FragColor=vec4(c*a,a);}`,
       {
         tr: !0,
         dw: !1,
         side: THREE.DoubleSide,
-        u: { uOf: { value: V3() }, uBx: { value: V3(64, 38, 64) }, uRv: { value: V3(0, -1, 0) }, uPxR: City.pix, uK: { value: 0 }, tHm: G.u.tHm, tZ: Fx.U.tZ, uNF: Fx.U.uNF },
+        u: { uOf: { value: V3() }, uBx: { value: V3(64, 38, 64) }, uRv: { value: V3(0, -1, 0) }, uPxR: City.pix, uK: { value: 0 }, uTi: { value: 0 }, tHm: G.u.tHm, tZ: Fx.U.tZ, uNF: Fx.U.uNF },
       },
     );
     over(m);
@@ -1474,7 +1474,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
       if (s) St.hit(s, V3(s.x, GY + (s.h - GY) * (0.15 + 0.4 * Math.random()), s.z), 5, V3(rn() * 24, -4, rn() * 24), 0.5);
     }
   };
-  const TG = { sn: 0, wi: 0, pw: 0, hw: 0, ro: 0, de: 0, hi: 0 };
+  const TG = { sn: 0, wi: 0, pw: 0, hw: 0, ro: 0, de: 0, hi: 0, as: 0 /* ash that falls like snow */ };
   let wh = 0;
   /* ================= the seven ================= */
   const K = {
@@ -1720,6 +1720,9 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
   Wd.SKY = SKY;
   Wd.PS = PS;
   Wd.TG = TG;
+  Wd.wind = (a) => (wh = a);
+  Wd.quakeFx = quakeFx;
+  Wd.MT = MT;
   Wd.wail = wail;
   Wd.alarm = alarm;
   Wd.audio = audio;
@@ -1845,7 +1848,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
         Wd.wait ||= 200 + Math.random() * 260;
         if ((Wd.wait -= dt) <= 0) {
           Wd.wait = 0;
-          const L = ['rain', 'snow', 'typhoon', 'tornado', 'quake', 'tsunami'].filter((k) => k !== Wd.last),
+          const L = ['rain', 'snow', 'typhoon', 'tornado', 'quake', 'tsunami', 'sand', 'fire', 'stars'].filter((k) => k !== Wd.last),
             k = (Wd.last = L[(Math.random() * L.length) | 0]);
           Wd.go(k, K[k].l);
         }
@@ -1877,7 +1880,8 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
     Cars.sl = 1 - 0.55 * UX.x - 0.6 * clamp(UX.w, 0, 1) - 0.4 * UV.z;
     /* flakes */
     const s = M.s.material.uniforms,
-      kS = ss(0, 0.06, TG.sn ? UX.x + 0.02 : 0) * TG.sn;
+      kS = Math.max(ss(0, 0.06, TG.sn ? UX.x + 0.02 : 0) * TG.sn, TG.as);
+    if (kS > 0) s.uTi.value = e(s.uTi.value, TG.as > 0 ? 1 : 0, 0.5);
     s.uK.value = e(s.uK.value, kS, 0.16);
     M.s.visible = s.uK.value > 0.01;
     Fx.air = M.s.visible || MT.length > 0;
@@ -1897,7 +1901,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
     if (Wd.on === 'tornado') j.uK.value = TO.z * 0.9;
     else if (!SE.on) {
       j.uMd.value = 0;
-      j.uK.value = Wd.on === 'typhoon' ? ss(0.35, 0.95, UV.z) : 0;
+      j.uK.value = Wd.on === 'typhoon' || Wd.on === 'sand' ? ss(0.35, 0.95, UV.z) : 0;
       M.j.visible = j.uK.value > 0.01;
       const o = j.uOf.value;
       o.x += UV.x * w * 44 * dt;
@@ -1970,7 +1974,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
         const k = e.key.toLowerCase(),
           c = G.ctx?.();
         if (k === 'j' && !c?.esc) flip(!open);
-        else if (open && k >= '1' && k <= '9' && k.length === 1 && Object.keys(K)[k - 1]) pick(Object.keys(K)[k - 1]);
+        else if (open && '1234567890-='.includes(k) && k && Object.keys(K)['1234567890-='.indexOf(k)]) pick(Object.keys(K)['1234567890-='.indexOf(k)]);
         else if (open && k === 'escape') flip(!1);
         else return;
         e.preventDefault();
@@ -2017,7 +2021,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
     box.setAttribute('aria-label', z ? '极端天气' : 'Extreme weather');
     box.innerHTML =
       Object.keys(K)
-        .map((k, i) => `<button data-w="${k}" aria-pressed="${Wd.on === k}">${svg(IC[k])}<span>${K[k].n[z ? 0 : 1]}</span><i>${i + 1}</i></button>`)
+        .map((k, i) => `<button data-w="${k}" aria-pressed="${Wd.on === k}">${svg(IC[k])}<span>${K[k].n[z ? 0 : 1]}</span><i>${'1234567890-='[i]}</i></button>`)
         .join('') +
       `<hr><button data-w="" ${Wd.on ? '' : 'style="opacity:.55"'}>${svg('M6 6l12 12M18 6 6 18')}<span>${z ? '恢复正常' : 'Clear'}</span></button><button class="au" aria-pressed="${Wd.auto}">${svg('M4 8h3c5 0 5 8 10 8h3M4 16h3c5 0 5-8 10-8h3M17.500 5.500 20 8l-2.500 2.500M17.500 13.500 20 16l-2.500 2.500')}<span>${z ? '随机灾害' : 'Surprises'}</span><u></u></button>`;
     for (const b of box.querySelectorAll('button'))

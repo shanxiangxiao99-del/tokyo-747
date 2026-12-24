@@ -824,3 +824,27 @@ kO13|N|They are holding hands back here. Strangers. All of them|后面的人都�
 kO14|F|My sister lives down there|我姐姐就住在下面|~
 kO15|C|We stay in the air as long as we can. Then we find a runway. Together|我们能飞多久就飞多久，然后一起找一条跑道
 kO16|B|Dawn base to everybody who can hear this. We still have a runway. The lights are on for you|曙光基地呼叫所有能听到的人。我们的跑道还在，灯给你们开着
+# the mountain
+vF1|D|All aircraft, Mount Fuji is erupting. I say again, Mount Fuji is erupting|所有飞机注意，富士山正在喷发！重复，富士山正在喷发！|!
+vF2|F|Look left. No, look at that. The whole top is gone|你看那边……天哪，整个山顶都没了|~
+vF3|C|Stay out of the ash. Ash turns to glass inside an engine|离火山灰远一点。灰进了发动机会化成玻璃
+vF4|D|Sakura 747, the shock is coming your way. About ten seconds|樱花 747，冲击波正朝你过来，大概十秒|!
+vF5|N|There is something falling on the wing. It looks like grey snow|机翼上在落东西，像灰色的雪
+vF6|F|Rocks! There are burning rocks coming down on the city!|石头！烧着的石头在往城里掉！|!
+# the wall of sand
+vS1|D|All stations, a sand storm is crossing the bay. It is more than one kilometre high|各台注意，沙尘暴正在穿过海湾，高度超过一千米|!
+vS2|F|That is not a cloud. That is a wall|那不是云，那是一堵墙|~
+vS3|C|Landing lights on. Eyes on the instruments. Forget the window|开着陆灯，看仪表，别看窗外了
+vS4|N|It is getting dark back here. In the middle of the day|后面变黑了，现在可是大白天
+vS5|D|Sakura 747, I can not see my own runway from up here|樱花 747，我在塔台上连自己的跑道都看不见
+# the city burns
+vB1|D|Attention all aircraft. Large fire in the city, and the wind is feeding it|所有飞机注意，市区发生大火，风还在助长火势|!
+vB2|F|It is jumping from block to block|火在一个街区一个街区地跳
+vB3|C|Hot air is rising over it. Expect to be thrown around|上面全是热气流，准备好颠簸
+vB4|N|You can smell the smoke in the cabin|客舱里都能闻到烟味了
+vB5|D|The fire brigade says they have lost the whole district|消防队说，整个街区都保不住了|~
+# falling stars
+vM1|D|All aircraft, objects entering the atmosphere. Many of them|所有飞机注意，有物体进入大气层，数量很多|!
+vM2|F|Make a wish. Actually, do not|许个愿吧……算了，别许了
+vM3|C|Keep moving. A moving target is hard to hit|别停，动着的目标最难打中
+vM4|N|One just went past the window!|刚才有一颗从窗户边飞过去了！|!

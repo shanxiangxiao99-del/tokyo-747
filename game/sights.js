@@ -693,16 +693,17 @@ const Vs = {};
     const m = new THREE.Mesh(
       g,
       G.mat(
-        VCOM + `attribute vec3 aQ;varying vec3 vQ;void main(){vP=position;vN=normal;vQ=aQ;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+        VCOM + `attribute vec3 aQ;varying vec3 vQ;uniform vec4 uVo;void main(){vP=position;vN=normal;vQ=aQ;/* the top is blown away */vP.y-=uVo.z*(520.+260.*sin(aQ.z*.03+position.x*.004))*smoothstep(1700.,350.,aQ.y);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
         VCOM +
-          `varying vec3 vQ;uniform vec2 uCt;void main(){vec3 n=normalize(vN);vec2 d=vP.xz-uCt;float r=vQ.y,h=vQ.x,a=atan(d.y,d.x);
+          `varying vec3 vQ;uniform vec2 uCt;uniform vec4 uVo;void main(){vec3 n=normalize(vN);vec2 d=vP.xz-uCt;float r=vQ.y,h=vQ.x,a=atan(d.y,d.x);
  vec2 e=d/max(r,1.);float s1=vn(vec2(e.x*23.+e.y*9.,e.y*23.-e.x*7.)+r*.00025),s2=vn(vec2(e.x*61.-e.y*21.,e.y*63.+e.x*17.)+r*.0005),s3=fb(d*.0021);
  float line=3050.+(s1-.5)*1500.+(s2-.5)*900.-vQ.z*3.2+(s3-.5)*500.;float sn=smoothstep(line-90.,line+210.,h);
  /* bare ribs show through the snow */sn*=1.-.75*smoothstep(.62,.8,s2)*smoothstep(4700.,3300.,h);
  vec3 rock=mix(vec3(.085,.062,.055),vec3(.16,.115,.1),s2)*(.75+.5*s3),wood=mix(vec3(.022,.04,.02),vec3(.05,.07,.032),s3);vec3 a0=mix(wood,rock,smoothstep(1500.,2500.,h+(s1-.5)*900.));a0=mix(a0,vec3(.84,.87,.92),sn);
  float nl=max(dot(n,uSun),0.);vec3 c=a0/PI*(uSunC*nl+uAmb*(.75+.5*n.y)+uSide*.6+bounce()*.15);c+=a0*sn*uAmb*.05;
+ if(uVo.y>0.){/* rivers of fire find the gullies; the snow round them is gone */float l1=vn(vec2(e.x*7.+3.,e.y*7.)+r*.00016),l2=vn(vec2(e.x*31.,e.y*31.+7.)+r*.0006),L=smoothstep(.56,.66,l1+.16*(l2-.5)+smoothstep(1900.,500.,r)*.3)*smoothstep(uVo.x,uVo.x*.72,r+900.*(l2-.5)),hot=.35+.65*vn(vec2(r*.006-uT*.5,a*70.));c=mix(c,c*.18,smoothstep(.44,.6,l1+smoothstep(2600.,700.,r)*.4)*smoothstep(uVo.x*1.3,uVo.x*.8,r));c+=vec3(1.,.19,.022)*L*hot*uVo.y+vec3(1.,.3,.05)*uVo.y*.9*smoothstep(900.,300.,r);}
  /* seen as through clear winter air, only its foot drowns in the haze over the plain */gl_FragColor=vec4(aerial(c,uCam,mix(uCam,vP,mix(1.15,.46,smoothstep(-40.,1500.,h)))),1.);}`,
-        { side: THREE.DoubleSide, u: { uCt: { value: new THREE.Vector2(X, Z) } } },
+        { side: THREE.DoubleSide, u: { uCt: { value: new THREE.Vector2(X, Z) }, uVo: { value: (Vs.vo = new THREE.Vector4(0, 0, 0, 0)) } } },
       ),
     );
     m.frustumCulled = !1;

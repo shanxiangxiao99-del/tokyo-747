@@ -335,6 +335,7 @@ const St = { S: [], B: [], D: [] };
   const HOT = new Set();
   /* something heavy strikes at p: members within r come off, the rest is checked */
   St.hit = (s, p, r, v, k = 1) => {
+    if (!isFinite(p.x + p.y + p.z + v.x + v.y + v.z)) return 0;
     const shed = s.kind === 'shed';
     if (shed) r = Math.max(r * 1.5, 6.5);
     const L = members(s),
