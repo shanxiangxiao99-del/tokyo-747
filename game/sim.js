@@ -115,6 +115,7 @@ const S = {
   S.ev = {};
   const ev = (k, ...a) => S.ev[k]?.(...a);
   S.sn = 0;
+  const OK = {};
   S.set = (x, y, z, h, v, o = {}) => {
     S.sn++;
     S.pos.set(x, y, z);
@@ -123,6 +124,11 @@ const S = {
     S.vel.copy(F).multiplyScalar(v);
     S.vel.y = v * Math.sin((o.path || 0) * DEG);
     S.w.set(0, 0, 0);
+    /* a fresh start: nothing of the flight before counts any more */
+    S.V = v;
+    OK.p = null;
+    if (S.Q !== S.Q) S.Q = 0;
+    if (S.T !== S.T) S.T = 0;
     S.thr = o.thr || 0;
     S.flap = o.flap || 0;
     S.flapSet = o.flapSet ?? 0;
@@ -360,7 +366,6 @@ const S = {
     lose(k, p, S.U.clone().multiplyScalar(S.g < 0 ? -1 : 1), S.vel, !0, 1);
   };
   S.bal = bal;
-  const OK = {};
   /* A turn asked for with A and D, flown the way a pilot flies it: the wing goes down first, the nose comes round after it, and let go it rolls out again.
      S.tb is the bank it is on its way to; it starts and stops softly, so the weight of the machine is felt. Gives the roll rate, or null when nobody asks for a turn */
   const turn = (dt, V, bank, lim, rate, om) => {

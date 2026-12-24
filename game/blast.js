@@ -262,6 +262,20 @@ const Bl = { fires: [] };
     Bl.L = Bl.L.filter((q) => !q.dead);
     for (const f of Bl.fires) {
       f.t += dt;
+      /* what burned there is gone: the fire falls with it and goes on burning on the heap */
+      if ((f.ck = (f.ck ?? Math.random() * 0.3) - dt) < 0) {
+        f.ck = 0.25;
+        const { x, y, z } = f.p,
+          g = Math.max(GY, Bd.pile(x, z));
+        f.vy ??= 0;
+        f.air = y > g + 2.5 && !Bd.where(x, y - 1.5, z) && !Bd.where(x + 3, y - 1, z) && !Bd.where(x - 3, y - 1, z) && !City.hit(x, y - 1.5, z) && !Br.at(x, y - 1.5, z);
+        f.g = g;
+      }
+      if (f.air) {
+        f.vy -= 9.81 * dt;
+        f.p.y += f.vy * dt;
+        if (f.p.y < f.g + 0.6) (f.p.y = f.g + 0.6), (f.air = false), (f.vy = 0);
+      } else f.vy = 0;
       f.n += dt * Math.min(16, 5 + f.s * 0.5) * (1 - ss(f.l * 0.6, f.l, f.t));
       while (f.n > 1) {
         f.n--;

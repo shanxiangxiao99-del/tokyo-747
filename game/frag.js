@@ -881,7 +881,15 @@ const Fg = { L: [], NP: 26, lit: 0 };
           });
         }
       }
-      if (P.z > 1) continue;
+      if (P.z > 1) {
+        /* it came to rest on something that has come down since: then it comes down as well */
+        if ((i + fr) % 24 || P.z > 2 || P.gone || P.ld || P.p.y < GY + 5) continue;
+        const { x, y, z } = P.p,
+          g = Math.max(Sh.floor(x, z), Sh.pile ? Sh.pile(x, z) : 0),
+          q = P.r + 1.2;
+        if (y < g + q || Bd.where(x, y - q, z) || City.hit(x, y - q, z) || Br.at(x, y - q, z) || Bd.where(x + 2, y - 0.5, z) || Bd.where(x - 2, y - 0.5, z)) continue;
+        P.z = P.top = P.t = 0;
+      }
       if (P.oil && !P.ld && P.t > P.oil && Bl.pop(P.p, P.v, clamp(0.45 + P.r * 0.4, 0.5, 1.25))) {
         P.oil = 0;
         P.fire = Math.max(P.fire, 2 + Math.random() * 4);

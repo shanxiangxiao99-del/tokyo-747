@@ -257,7 +257,9 @@ const Fw = { L: [], on: 0 };
         L = fp.filter((c) => cs[c]);
       for (const c of L) up[c % N] += W / L.length;
     }
-    let crit = 0;
+    let crit = 0,
+      worst = 0,
+      wj = -1;
     for (let j = ny - 1; j >= 0; j--) {
       /* a part that goes over as one carries itself */
       if (F.tp && j >= F.tp.j - 1) continue;
@@ -310,6 +312,7 @@ const Fw = { L: [], on: 0 };
         }
       }
       if (!n) {
+        if (!F.tp && tot > 0 && ny - j > 4) (worst = 99), (wj = j);
         up.fill(0, 0, N);
         continue;
       }
@@ -328,6 +331,20 @@ const Fw = { L: [], on: 0 };
       ix = Math.max(ix / n, 0.4);
       iz = Math.max(iz / n, 0.4);
       const av = tot / n;
+      /* not one room but the whole storey: what is above comes down as one */
+      if (!F.tp && ny - j > 4) {
+        let cap = 0;
+        for (let i = 0; i < N; i++)
+          if (al[i]) {
+            const c = o + i,
+              E = cs[c] === 2 ? B.el.get(c) : null;
+            cap += cp[c] * (cs[c] === 2 ? (E ? 0.2 + 0.8 * Math.min(1, E.e.length / Math.max(1, E.n0)) : 0.2) : 1);
+          }
+        if (tot > cap * 1.03 && tot / (cap + 1) > worst) {
+          worst = tot / (cap + 1);
+          wj = j;
+        }
+      }
       for (let i = 0; i < N; i++) {
         if (!al[i]) {
           up[i] = 0;
@@ -357,6 +374,15 @@ const Fw = { L: [], on: 0 };
       }
     }
     F.crit = crit;
+    if (wj >= 0) {
+      /* it groans for a moment, then it goes */
+      F.go = (F.go || 0) + dt * (worst > 3 ? 4 : 1);
+      if (F.go > (F.gw ??= 0.25 + 0.5 * Math.random())) {
+        const S = joined(F, wj);
+        if (S) release(F, wj, S);
+        else if (F.go > F.gw + 3.5) release(F, wj);
+      }
+    } else F.go = 0;
     if (F.dirty) refresh(F);
     /* what each corner still stands on: straight down, or held by the floor beside it for a room or two */
     const { sT } = F;
@@ -511,173 +537,489 @@ const Fw = { L: [], on: 0 };
     B.chk = 1;
     return n;
   };
-  /* ---------- a tower that is cut through goes over: everything above the cut turns as one body about the edge it still leans on, faster and faster,
-     slips off, and is ground up from the side that strikes first ---------- */
-  const TPL = [];
-  Fw.topple = (B, y, dx, dz, om) => {
-    const F = Fw.touch(B);
-    if (!F || F.tp || F.ny < 6) return 0;
-    let j0 = 0;
-    while (j0 < F.ny - 1 && B.y0 + B.ys[j0 + 1] < y + 1) j0++;
-    j0 = clamp(j0 + 1, 1, F.ny - 3);
-    const hy = B.y0 + B.ys[j0],
-      /* how far the edge on the falling side is from the middle */
-      r = Math.abs(B.c * dx + B.s * dz) * B.w * 0.5 + Math.abs(-B.s * dx + B.c * dz) * B.d * 0.5,
-      g = { L: [], H: V3(B.x + dx * r * 0.55, hy, B.z + dz * r * 0.55), dx, dz, a: 0, w: om, v: V3(), t: 0, slip: 0, hh: 0, ld: 0 },
-      take = (K, j) => {
-        K.tp = { j, g, R: K.P.slice(j * K.M * 3) };
-        K.up = 1;
-        K.live = 1;
-        K.dirty = 1;
-        weigh(K);
-        g.L.push(K);
-        g.hh = Math.max(g.hh, K.B.y0 + K.B.h - hy);
-        for (const T of tiers(K.B)) {
-          const Q = Fw.touch(T);
-          if (Q && !Q.tp) take(Q, 0);
+  /* ---------- the part above a storey that gives way: one body, not a cloud of rooms.
+     It rests on the rooms below it like a heavy table on brittle legs. Every room under its edge pushes back: at first with all the strength its columns have, then, once they
+     have buckled, with a quarter of it, until it is squeezed flat and the next one is reached. Where the legs are gone nothing pushes back, so it tips to that side by itself; the
+     storeys are crushed one after the other from the cut downwards, a slim one goes over the edge, a broad one comes down nearly upright, and a long one breaks in two on the way.
+     The ground, the houses beside it and its own stump push back in the same way, and are crushed in the same way. ---------- */
+  const TPL = [],
+    r0 = V3(),
+    r1 = V3(),
+    pp = V3(),
+    pv = V3(),
+    fF = V3(),
+    fT = V3(),
+    fu = V3(),
+    fc = V3(),
+    qd = new THREE.Quaternion();
+  const PEAK = 0.045,
+    HOLD = 0.15,
+    SOFT = 0.32,
+    LEFT = 0.46;
+  /* where a room stands in the untouched house: middle of its floor */
+  const home = (F, c, o, up = 0) => {
+    const { R, M, N, a, nx } = F,
+      j = (c / N) | 0,
+      i = c % N,
+      p = (j * M + ((i / nx) | 0) * a + (i % nx)) * 3,
+      q = p + (a + 1) * 3;
+    o.set((R[p] + R[q]) / 2, R[p + 1], (R[p + 2] + R[q + 2]) / 2);
+    if (up) o.y += (R[p + M * 3 + 1] - R[p + 1]) * up;
+    return o;
+  };
+  /* weight, middle and unwieldiness, anew whenever rooms are lost */
+  const balance = (g, first) => {
+    let m = 0,
+      n = 0,
+      x = 0,
+      y = 0,
+      z = 0,
+      y0 = 1e9,
+      y1 = -1e9;
+    const it = (fn) => {
+      for (const s of g.L)
+        for (let j = s.a; j < s.b; j++) {
+          const w = s.F.W[j];
+          for (let i = 0, c = j * s.F.N; i < s.F.N; i++, c++) {
+            const k = s.F.B.cs[c];
+            if (k) fn(home(s.F, c, r0, 0.5), k === 3 ? w * 0.4 : w, k);
+          }
         }
-      };
-    take(F, j0);
-    /* the storey of the cut: open where the blow came in, crushed where the weight now rests */
-    for (let i = 0; i < F.N; i++) {
-      const c = (j0 - 1) * F.N + i;
-      if (!B.cs[c]) continue;
-      const u = ((i % F.nx) + 0.5) / F.nx - 0.5,
-        v = (((i / F.nx) | 0) + 0.5) / F.nz - 0.5,
-        q = u * (B.c * dx + B.s * dz) * 2 + v * (-B.s * dx + B.c * dz) * 2;
-      if (q < -0.1) burst(F, c, 6);
-      else buckle(F, c);
-    }
-    Bd.dark(B, hy - 4);
-    TPL.push(g);
-    return 1;
-  };
-  const lean = (g, dt) => {
-    g.t += dt;
-    const H2 = Math.max(18, g.hh);
-    if (!g.slip) {
-      /* a rod on its edge; the crushed storey gives way under it all the while */
-      g.w += ((1.5 * 9.81) / H2) * Math.sin(Math.min(1.5, g.a + 0.035)) * dt;
-      g.a += g.w * dt;
-      if (g.sk === undefined) g.sk = 0;
-      if (g.sk < 3.4) {
-        const d = Math.min(3.4 - g.sk, dt * Math.min(6, 0.6 + g.t * 3));
-        g.sk += d;
-        g.H.y -= d;
-      }
-      if (g.a > 0.62 + 0.25 * Math.min(1, H2 / 90)) {
-        /* the edge breaks: from here it falls, still turning */
-        g.slip = 1;
-        g.v.set(g.dx, 0, g.dz).multiplyScalar(g.w * H2 * 0.12);
-      }
-    } else {
-      g.v.y -= 9.81 * dt * 0.92;
-      g.a += g.w * dt;
-      g.H.addScaledVector(g.v, dt);
-    }
-    if (g.t > 26) g.end = 1;
-    if (g.end || !g.L.some((F) => F.B.left > 0 && F.tp)) {
-      for (const F of g.L) if (F.tp) loose(F);
-      TPL.splice(TPL.indexOf(g), 1);
+      for (const f of g.R) fn(r0.copy(f.c), f.m, 1);
+    };
+    it((r, w, k) => {
+      m += w;
+      if (k !== 3) n++;
+      x += r.x * w;
+      y += r.y * w;
+      z += r.z * w;
+      if (r.y < y0) y0 = r.y;
+      if (r.y > y1) y1 = r.y;
+    });
+    g.n = n;
+    if (!(m > 0)) return;
+    x /= m;
+    y /= m;
+    z /= m;
+    let a = 0,
+      b = 0;
+    it((r, w) => {
+      const h = (r.x - x) ** 2 + (r.z - z) ** 2;
+      a += w * ((r.y - y) ** 2 + h / 2 + 4);
+      b += w * (h + 8);
+    });
+    g.m = m;
+    g.H = y1 - y0 + 4;
+    g.y0 = y0;
+    g.It = a;
+    g.Ia = b;
+    if (first) g.c.set(x, y, z);
+    else {
+      r1.set(x, y, z).sub(g.c);
+      g.c.add(r1);
+      r1.applyQuaternion(g.q);
+      g.p.add(r1);
+      g.v.add(r1.cross(pv.copy(g.w).negate()));
     }
   };
-  /* the body lets go of a house: what is left of it goes on by itself with the speed it had */
-  const loose = (F) => {
-    F.tp = null;
+  const mine = (g, F, c) => {
+    for (const s of g.L) if (s.F === F && c >= s.a * F.N && c < s.b * F.N) return 1;
+    return 0;
+  };
+  const span = (F) => {
+    /* which storeys of this house belong to a body now */
+    const L = TPL.flatMap((g) => g.L.filter((s) => s.F === F).map((s) => ((s.g = g), s)));
+    F.tp = L.length ? { j: Math.min(...L.map((s) => s.a)), L } : null;
     F.dirty = 1;
     weigh(F);
-    F.sT.fill(0, F.M);
-    if (F.free) F.free.fill(1);
   };
-  const stiff = (F, dt) => {
-    const { P, O, M } = F,
-      { j, g, R } = F.tp,
-      cs = Math.cos(g.a),
-      sn = Math.sin(g.a),
-      /* where it was one small step ago, so that everything thrown off has its true speed */
-      a1 = g.a - g.w * F.h,
-      c1 = Math.cos(a1),
-      s1 = Math.sin(a1),
-      { x: hx, y: hy, z: hz } = g.H,
-      ox = g.H0 ? 0 : 0;
-    g.H0 ??= V3(hx, hy + (g.sk || 0), hz);
-    void ox;
-    const { x: x0, y: y0, z: z0 } = g.H0;
-    for (let i = j * M, k = 0; i < F.n; i++, k += 3) {
-      const rx = R[k] - x0,
-        ry = R[k + 1] - y0,
-        rz = R[k + 2] - z0,
-        a = rx * g.dx + rz * g.dz,
-        qa = a * cs + ry * sn - a,
-        qb = a * c1 + ry * s1 - a,
-        o = i * 3;
-      P[o] = hx + rx + g.dx * qa;
-      P[o + 1] = hy + ry * cs - a * sn;
-      P[o + 2] = hz + rz + g.dz * qa;
-      O[o] = hx + rx + g.dx * qb - g.v.x * F.h;
-      O[o + 1] = hy + ry * c1 - a * s1 - g.v.y * F.h;
-      O[o + 2] = hz + rz + g.dz * qb - g.v.z * F.h;
+  const body = (L, R) => ({ L, R, c: V3(), p: V3(), v: V3(), q: new THREE.Quaternion(), w: V3(), t: 0, tb: 0, ma: 0, m: 1, n: 0, H: 1, It: 1, Ia: 1, brk: 0.26 + 0.3 * Math.random(), W: 20, qt: 0, sl: 0, ck: 0 });
+  /* storey j of F cannot carry what is above it any more */
+  /* a tower is often several shafts side by side: does the rest of it still hold this one? 0: it holds, else all that goes along */
+  const joined = (F, j) => {
+    const B = F.B,
+      y = B.y0 + B.ys[j + 1],
+      S = [];
+    let cap = 0,
+      load = 0;
+    const add = (K, a) => {
+      const N = K.N,
+        T = K.B;
+      for (let c = a * N; c < N * K.ny; c++) if (T.cs[c]) load += K.W[(c / N) | 0];
+      load += tierW(T);
+      for (let c = (a - 1) * N; c < a * N; c++) if (T.cs[c] && T.cs[c] !== 3 && !K.bk[c]) cap += K.cp[c] * (T.cs[c] === 2 ? 0.5 : 1);
+    };
+    add(F, j + 1);
+    for (const T of B.grp) {
+      if (T === B || !T.left || T.F?.tp || !Fw.can(T) || T.y0 > y - 1 || T.y0 + T.h < y + 3) continue;
+      const dx = T.x - B.x,
+        dz = T.z - B.z,
+        r = Math.max(T.w, T.d) / 2 + 1.6;
+      if (Math.abs(B.c * dx + B.s * dz) > B.w / 2 + r || Math.abs(-B.s * dx + B.c * dz) > B.d / 2 + r) continue;
+      const K = Fw.touch(T),
+        a = Bd.I.layer(T, y - T.y0);
+      if (!K || a < 1) continue;
+      S.push([K, a]);
+      add(K, a);
     }
-    grind(F, dt);
+    return cap > load * 1.12 ? 0 : S;
   };
-  /* what of it touches the ground or another house is ground up there; the house takes the blow */
-  const grind = (F, dt) => {
-    const { B, N, ny } = F,
-      g = F.tp.g,
-      cs = B.cs,
-      st = 3;
-    F.gi = ((F.gi || 0) + 1) % st;
-    let n = 0,
-      any = 0;
-    for (let c = F.tp.j * N + F.gi; c < N * ny; c += st) {
-      if (!cs[c]) continue;
-      any = 1;
-      const p = where(F, c, p1);
-      let hit = p.y < GY + 2.4;
-      if (!hit && edge(F, c) && p.y < 260) {
-        const q = City.hit(p.x, p.y, p.z);
-        if (q) {
-          hit = true;
-          g.ld -= 1;
-          if (G.t - (g.bt ?? -9) > 0.09) {
-            g.bt = G.t;
-            const v = speed(F, c, v0),
-              l = v.length() || 1;
-            Bd.blast(p.clone(), 9 + Math.min(9, l * 0.25), 12 + l * 0.9, v.clone().multiplyScalar(1 / l));
-          }
-        } else if (Bd.L.length) {
-          const w = Bd.where(p.x, p.y, p.z);
-          if (w && w.B !== B && !g.L.includes(w.B.F)) {
-            hit = true;
-            if (G.t - (g.bt ?? -9) > 0.12) {
-              g.bt = G.t;
-              const v = speed(F, c, v0),
-                l = v.length() || 1;
-              Bd.blast(p.clone(), 8 + Math.min(8, l * 0.2), 10 + l * 0.7, v.clone().multiplyScalar(1 / l));
+  const release = (F, j, S) => {
+    const B = F.B,
+      y = B.y0 + B.ys[j + 1],
+      L = [],
+      R = [],
+      up = (K, a) => {
+        if (K.tp || a >= K.ny) return;
+        L.push({ F: K, a, b: K.ny, lo: new Int16Array(K.N).fill(a) });
+        for (const T of tiers(K.B)) {
+          const Q = Fw.can(T) ? Fw.touch(T) : null;
+          if (Q) up(Q, 0);
+          else if (T.left) {
+            /* a lift house, a mast: rides along as it is */
+            const all = [];
+            for (let c = 0; c < T.cs.length; c++) if (T.cs[c]) all.push(c);
+            const f = all.length && Bd.I.group(T, all, null);
+            if (f) {
+              f.rd = 1;
+              R.push(f);
             }
           }
         }
-      }
-      if (hit) {
-        const e = clamp(3 + speed(F, c, v0).length() * 0.3, 3, 16);
-        if (n++ > 34) break;
-        if (Math.random() < 0.6) flat(F, c, e);
-        else burst(F, c, e);
+      };
+    up(F, j + 1);
+    if (!L.length) return null;
+    if (S) for (const [K, a] of S) up(K, a);
+    const g = body(L, R);
+    balance(g, 1);
+    if (g.n < 8) {
+      for (const f of R) f.rd = 0;
+      return null;
+    }
+    /* it begins with the way the skeleton was already moving */
+    let k = 0;
+    for (const s of L) {
+      const { P, O, R: Q, M, h, w } = s.F;
+      for (let i = (s.a + 1) * M; i < s.F.n; i += 3) {
+        if (!w[i]) continue;
+        const o = i * 3;
+        g.p.x += P[o] - Q[o];
+        g.p.y += P[o + 1] - Q[o + 1];
+        g.p.z += P[o + 2] - Q[o + 2];
+        g.v.x += (P[o] - O[o]) / h;
+        g.v.y += (P[o + 1] - O[o + 1]) / h;
+        g.v.z += (P[o + 2] - O[o + 2]) / h;
+        k++;
       }
     }
-    if (n) {
-      F.big += n;
-      /* every blow takes some of the fall out of it; lying down, it stops */
-      g.w *= Math.exp(-n * 0.0016);
-      g.v.multiplyScalar(Math.exp(-n * 0.004));
-      if (g.H.y < GY && g.slip) g.H.y = Math.max(g.H.y, GY - B.h);
-      if (g.a > 1.45) {
-        g.a = Math.min(g.a, 1.62);
-        g.lie = (g.lie || 0) + dt;
-        if (g.lie > 1.2) g.end = 1;
+    if (k) (g.p.divideScalar(k), g.v.divideScalar(k).clampLength(0, 4));
+    if (g.p.length() > 6) g.p.setLength(6);
+    g.p.add(g.c);
+    g.W = Math.min(B.w, B.d);
+    /* the blow of the aircraft is still in it, whichever of its shafts took it */
+    let h = F.hit;
+    for (const T of B.grp) if (T.F?.hit && (!h || T.F.hit.om > h.om)) h = T.F.hit;
+    if (h && G.t - h.t < 40) g.w.set(h.dz, 0, -h.dx).multiplyScalar(h.om * Math.min(1, 60 / g.H + 0.25));
+    TPL.push(g);
+    for (const s of L) {
+      s.F.up = s.F.live = 1;
+      span(s.F);
+      if (!s.F.fall) begin(s.F);
+      Bd.dark(s.F.B, y - 4);
+    }
+    return g;
+  };
+  Fw.bodies = TPL;
+  Fw.release = release;
+  /* what is at this place: 0 nothing, 1 the ground, 2 a room of a house (pT, pC) */
+  let pT = null,
+    pC = 0,
+    pY = 0;
+  const probe = (g, x, y, z, look) => {
+    if (y < GY) {
+      pY = GY;
+      pT = null;
+      return 1;
+    }
+    let w = Bd.where(x, y, z);
+    if (w && w.B.F && mine(g, w.B.F, w.c)) w = null;
+    if (!w && look && y < 700) {
+      const h = City.hit(x, y, z);
+      if (h?.b?.[7] && h.b[7] !== City.px && Bd.L.length < Bd.I.LIM) {
+        const T = Bd.smash(h.b, { x, y, z });
+        if (T) T.chk = 1;
+        w = Bd.where(x, y, z);
       }
     }
-    if (!any && F.tp) F.tp.none = 1;
+    if (!w) return 0;
+    pT = w.B;
+    pC = w.c;
+    pY = pT.y0 + pT.ys[((pC / (pT.nx * pT.nz)) | 0) + 1];
+    return 2;
+  };
+  const force = (x, y, z) => {
+    fF.x += x;
+    fF.y += y;
+    fF.z += z;
+    fT.x += r1.y * z - r1.z * y;
+    fT.y += r1.z * x - r1.x * z;
+    fT.z += r1.x * y - r1.y * x;
+  };
+  /* a room of what it lands on is squeezed flat; part of its weight goes along from now on */
+  const squash = (g, T, c, e) => {
+    const m = mCell(T, c) * 0.45;
+    if (T.F || Fw.can(T)) {
+      const K = Fw.touch(T);
+      if (K.tp && c >= K.tp.j * K.N) burst(K, c, e);
+      else flat(K, c, e);
+    } else Bd.I.crush(T, c, g.v.y, g.v.x, g.v.z);
+    const k = g.m / (g.m + m);
+    g.ma += m;
+    g.m += m;
+    g.v.multiplyScalar(k);
+  };
+  const contact = (g, h, first) => {
+    let N = 0;
+    for (const s of g.L) {
+      const { F, a, b, lo } = s,
+        { N: n, cp, bk } = F,
+        B = F.B,
+        cs = B.cs;
+      for (let i = 0; i < n; i++) {
+        let j = lo[i];
+        while (j < b && (!cs[j * n + i] || cs[j * n + i] === 3)) j++;
+        lo[i] = j;
+        if (j >= b) continue;
+        const c = j * n + i;
+        home(F, c, r1);
+        r1.sub(g.c).applyQuaternion(g.q);
+        pp.copy(r1).add(g.p);
+        const k = probe(g, pp.x, pp.y, pp.z, first && (first + i) % 3 === 0);
+        if (!k) continue;
+        const h0 = B.ys[j + 1] - B.ys[j],
+          T = pT,
+          tc = pC,
+          x = (pY - pp.y) / (k === 2 ? T.ys[((tc / (T.nx * T.nz)) | 0) + 1] - T.ys[(tc / (T.nx * T.nz)) | 0] : h0);
+        let cap = cp[c] * (cs[c] === 2 ? 0.5 : 1),
+          w = bk[c] ? 1 : 0;
+        if (k === 2) {
+          const q = T.F ? T.F.cp[tc] * (T.cs[tc] === 2 ? 0.45 : 1) : cap;
+          if (T.F?.bk[tc]) w = 1;
+          cap = Math.min(cap, q);
+        }
+        const f = w ? LEFT * 0.6 : x < PEAK ? x / PEAK : x < HOLD ? 1 : x < SOFT ? mix(1, LEFT, (x - HOLD) / (SOFT - HOLD)) : LEFT;
+        pv.copy(g.w).cross(r1).add(g.v);
+        let q = cap * 9.81 * f;
+        /* it does not spring back */
+        if (pv.y > 0.03) q *= 0.12;
+        const vh = Math.hypot(pv.x, pv.z),
+          mu = (0.55 * q) / (vh + 0.25);
+        force(-pv.x * mu, q, -pv.z * mu);
+        N += q;
+        g.ct++;
+        if (x > 0.64 && g.ev < 46) {
+          g.ev++;
+          const e = clamp(2 - pv.y * 0.32, 2.5, 12);
+          if (k === 2 && Math.random() < 0.68) squash(g, T, tc, e);
+          else burst(F, c, e);
+        }
+      }
+    }
+    return N;
+  };
+  /* the sides: only what sticks into the ground or into another house, a few at a time */
+  const sides = (g, dt) => {
+    const st = 5;
+    g.ck = (g.ck + 1) % st;
+    for (const s of g.L) {
+      const { F, a, b, lo } = s,
+        { N: n, cp } = F,
+        B = F.B,
+        cs = B.cs;
+      for (let c = a * n + ((g.ck + a) % st); c < b * n; c += st) {
+        if (!cs[c] || cs[c] === 3 || !edge(F, c) || ((c / n) | 0) === lo[c % n]) continue;
+        home(F, c, r1, 0.5);
+        r1.sub(g.c).applyQuaternion(g.q);
+        pp.copy(r1).add(g.p);
+        if (pp.y > 520) continue;
+        const k = probe(g, pp.x, pp.y - 1.2, pp.z, 1);
+        if (!k) continue;
+        const T = pT,
+          tc = pC;
+        pv.copy(g.w).cross(r1).add(g.v);
+        const sp = pv.length();
+        if (sp < 0.05) continue;
+        const q = Math.min(cp[c] * 9.81 * 0.45 * st, (g.m * sp) / dt / 60) / sp;
+        force(-pv.x * q, -pv.y * q + (k === 1 ? cp[c] * 2 : 0), -pv.z * q);
+        g.ct++;
+        const pr = Math.min(1, ((sp * dt * st) / 4) * 0.85),
+          e = clamp(2.5 + sp * 0.3, 3, 14);
+        if (k === 2 && Math.random() < pr) squash(g, T, tc, e);
+        if (Math.random() < pr * (k === 1 ? 1 : 0.55) && g.ev < 60) {
+          g.ev++;
+          burst(F, c, e);
+        }
+        if (sp > 6 && G.t - (g.bt ?? -9) > 0.14 && k === 2) {
+          g.bt = G.t;
+          Bd.blast(pp.clone(), 7 + Math.min(8, sp * 0.22), 8 + sp * 0.7, pv.clone().multiplyScalar(1 / sp));
+        }
+      }
+    }
+  };
+  /* a long one breaks where it bends most */
+  const snap = (g) => {
+    const y = g.y0 + g.H * (0.38 + 0.24 * Math.random()),
+      lo = [],
+      hi = [];
+    for (const s of g.L) {
+      const B = s.F.B;
+      let k = s.a;
+      while (k < s.b && B.y0 + B.ys[k + 1] < y) k++;
+      if (k <= s.a + 1) hi.push(s);
+      else if (k >= s.b - 2) lo.push(s);
+      else {
+        const N = s.F.N;
+        for (let i = 0; i < N; i++) if (B.cs[k * N + i]) burst(s.F, k * N + i, 5);
+        lo.push({ F: s.F, a: s.a, b: k, lo: s.lo });
+        hi.push({ F: s.F, a: k + 1, b: s.b, lo: new Int16Array(N).fill(k + 1) });
+      }
+    }
+    if (!lo.length || !hi.length) return;
+    TPL.splice(TPL.indexOf(g), 1);
+    for (const [L, k] of [[lo, 1.12], [hi, 0.72]]) {
+      const n = body(L, k < 1 ? g.R : []);
+      balance(n, 1);
+      if (!n.n) continue;
+      n.q.copy(g.q);
+      r1.copy(n.c).sub(g.c).applyQuaternion(g.q);
+      n.p.copy(g.p).add(r1);
+      n.v.copy(g.w).cross(r1).add(g.v);
+      n.w.copy(g.w).multiplyScalar(k);
+      n.W = g.W;
+      n.t = 1;
+      n.brk = n.H > n.W * 2.4 ? 0.5 + 0.5 * Math.random() : 9;
+      TPL.push(n);
+    }
+    for (const s of g.L) span(s.F);
+    noise('tear', pp.copy(g.p), 1.2, 0.4, 0);
+    noise('rubble', g.p, 1, 0.7, 0);
+  };
+  const bodyStep = (g, dt) => {
+    if (g.sl) {
+      if (!g.L.some((s) => s.F.wk)) return;
+      g.sl = 0;
+      g.qt = 0;
+    }
+    for (const s of g.L) s.F.wk = 0;
+    g.t += dt;
+    if ((g.tb -= dt) < 0) {
+      g.tb = 0.12;
+      const ma = g.ma;
+      balance(g);
+      if (g.n < 6) {
+        /* only crumbs left */
+        for (const s of g.L) for (let c = s.a * s.F.N; c < s.b * s.F.N; c++) if (s.F.B.cs[c] && s.F.B.cs[c] !== 3) burst(s.F, c, 3);
+        for (const f of g.R) ((f.rd = 0), f.v.copy(g.v), f.w.copy(g.w));
+        TPL.splice(TPL.indexOf(g), 1);
+        for (const s of g.L) span(s.F);
+        return;
+      }
+      g.m += ma;
+    }
+    const ns = Math.max(1, Math.ceil(dt * 110)),
+      h = dt / ns;
+    g.ev = 0;
+    g.ct = 0;
+    let push = 0;
+    for (let q = 0; q < ns; q++) {
+      fF.set(0, -g.m * 9.81, 0);
+      fT.set(0, 0, 0);
+      push += contact(g, h, q ? 0 : 1 + ((G.t * 60) | 0));
+      if (!q) {
+        /* what the sides meet acts the whole step */
+        const x = fF.clone(),
+          y = fT.clone();
+        fF.set(0, 0, 0);
+        fT.set(0, 0, 0);
+        sides(g, dt);
+        (g.sF ??= V3()).copy(fF);
+        (g.sT ??= V3()).copy(fT);
+        fF.copy(x);
+        fT.copy(y);
+      }
+      fF.add(g.sF);
+      fT.add(g.sT);
+      g.v.addScaledVector(fF, h / g.m);
+      /* air and dust have to get out of the way, storey after storey */
+      g.v.multiplyScalar(1 - Math.min(0.2, g.v.length() * 0.0042 * h));
+      fu.set(0, 1, 0).applyQuaternion(g.q);
+      const tu = fT.dot(fu);
+      g.w.addScaledVector(fT, (h * 1.7) / g.It);
+      g.w.addScaledVector(fu, tu * h * (1 / g.Ia - 1.7 / g.It));
+      g.w.multiplyScalar(1 - 0.12 * h);
+      const wu = g.w.dot(fu);
+      g.w.addScaledVector(fu, -wu * Math.min(1, h * 1.5));
+      if (g.w.lengthSq() > 1.7) g.w.setLength(1.3);
+      if (g.v.lengthSq() > 4900) g.v.setLength(70);
+      g.p.addScaledVector(g.v, h);
+      const l = g.w.length();
+      if (l > 1e-7) g.q.premultiply(qd.setFromAxisAngle(fc.copy(g.w).divideScalar(l), l * h)).normalize();
+    }
+    const an = Math.acos(clamp(fu.y, -1, 1));
+    g.an = an;
+    if (an > g.brk && g.H > g.W * 2.1 && g.n > 60) return snap(g);
+    /* it lies, or it still stands crooked: then it stays like that */
+    g.qt = g.ct && g.v.lengthSq() < 0.05 && g.w.lengthSq() < 0.0004 ? g.qt + dt : 0;
+    if (g.qt > 1.1) {
+      g.sl = 1;
+      g.v.set(0, 0, 0);
+      g.w.set(0, 0, 0);
+    }
+  };
+  /* the corners of its rooms go where it goes */
+  const M3 = new THREE.Matrix4();
+  const pose = (F) => {
+    const { P, O, R, M } = F;
+    for (const s of F.tp.L) {
+      const g = s.g,
+        e = M3.makeRotationFromQuaternion(g.q).elements,
+        { x: cx, y: cy, z: cz } = g.c,
+        { x: px, y: py, z: pz } = g.p,
+        { x: wx, y: wy, z: wz } = g.w,
+        { x: vx, y: vy, z: vz } = g.v,
+        h = F.h;
+      for (let i = s.a * M, m = (s.b + 1) * M; i < m; i++) {
+        const o = i * 3,
+          x = R[o] - cx,
+          y = R[o + 1] - cy,
+          z = R[o + 2] - cz,
+          a = e[0] * x + e[4] * y + e[8] * z,
+          b = e[1] * x + e[5] * y + e[9] * z,
+          c = e[2] * x + e[6] * y + e[10] * z;
+        P[o] = px + a;
+        P[o + 1] = py + b;
+        P[o + 2] = pz + c;
+        O[o] = P[o] - (vx + wy * c - wz * b) * h;
+        O[o + 1] = P[o + 1] - (vy + wz * a - wx * c) * h;
+        O[o + 2] = P[o + 2] - (vz + wx * b - wy * a) * h;
+      }
+    }
+  };
+  /* lift houses and masts on its roof */
+  const riders = (g) => {
+    for (const f of g.R) {
+      if (!f.rd) continue;
+      r1.copy(f.c).sub(g.c).applyQuaternion(g.q);
+      f.p.copy(g.p).add(r1);
+      f.q.copy(g.q);
+      f.v.copy(g.w).cross(r1).add(g.v);
+      f.w.copy(g.w);
+      Bd.I.pin(f);
+      if (f.p.y < GY + 6 || g.an > 1.2 || (g.sl && g.t > 1 && g.an > 0.4)) {
+        f.rd = 0;
+        f.t = 1;
+      }
+    }
   };
   /* a room comes apart into its floors, walls, columns and what stood in it */
   const burst = (Fw.burst = (F, c, e = 3) => {
@@ -729,7 +1071,7 @@ const Fw = { L: [], on: 0 };
       B.cs[c] = 0;
       B.id[c] = -1;
       B.left--;
-      heap(p.x, p.z, 1, (mCell(B, c) / 95) * 0.15, 15);
+      heap(p.x + rn() * 9, p.z + rn() * 9, 1, (mCell(B, c) / 95) * 0.17, 15);
     }
     B.chk = 1;
     B.fell = 1;
@@ -796,7 +1138,7 @@ const Fw = { L: [], on: 0 };
     B.cs[c] = n >= 0 ? 3 : 0;
     B.id[c] = n;
     if (n >= 0) Bd.at.iP.array[n * 4 + 1] = -99;
-    heap(p.x, p.z, 1, B.su * B.sv * 0.2, 13);
+    heap(p.x + rn() * 9, p.z + rn() * 9, 1, B.su * B.sv * 0.34, 15);
     const w = { x: vx, y: vy, z: vz },
       q = (LV > 1 ? 1 : 0.5) * (far < 500 ? 1 : 0.5);
     if (ed && was === 1 && far < 520 && ld < 0.95) {
@@ -1119,13 +1461,13 @@ const Fw = { L: [], on: 0 };
           Math.abs(Math.hypot(P[n2] - P[n0], P[n2 + 1] - P[n0 + 1], P[n2 + 2] - P[n0 + 2]) / B.sv - 1),
         );
       if (cs[c] !== 3) {
-        if (hr < 0.62 || (mv[c] && by < GY + 1.2 && vy < -2.5)) {
+        if (!(F.tp && j >= F.tp.j - 1) && (hr < 0.62 || (mv[c] && by < GY + 1.2 && vy < -2.5))) {
           const e = clamp(2 - vy * 0.42, 2, 13);
           if (Math.random() < 0.82 && wide < 0.4) flat(F, c, e);
           else burst(F, c, e);
           continue;
         }
-        if (wide > 0.3 || (sh > 0.75 && hr < 0.85)) {
+        if (!(F.tp && j >= F.tp.j) && (wide > (F.tp && j === F.tp.j - 1 ? 0.6 : 0.3) || (sh > (F.tp && j === F.tp.j - 1 ? 1.1 : 0.75) && hr < 0.85))) {
           burst(F, c, clamp(2 - vy * 0.42, 2, 15));
           continue;
         }
@@ -1187,7 +1529,7 @@ const Fw = { L: [], on: 0 };
         }
       }
       /* skin and corners come off while it moves */
-      if (mv[c] && Math.random() < dt * (0.004 + 0.0045 * Math.min(22, Math.abs(vy) + vh) + Math.max(0, wide - 0.06) * 2.4) * (edge(F, c) ? 1 : 0.3) * (F.tp && j >= F.tp.j ? 0.22 : 1)) {
+      if (mv[c] && Math.random() < dt * (0.004 + 0.0045 * Math.min(22, Math.abs(vy) + vh) + Math.max(0, wide - 0.06) * 2.4) * (edge(F, c) ? 1 : 0.3) * (F.tp && j >= F.tp.j ? 0.05 : 1)) {
         burst(F, c, 2.5 + Math.min(5, Math.abs(vy) * 0.2));
         continue;
       }
@@ -1198,7 +1540,12 @@ const Fw = { L: [], on: 0 };
         myy = (by + ty) / 2,
         mzz = (bz + tz) / 2;
       /* panes crack with the strain of the frame round them */
-      const cr = Math.min(1, wide * 7 + sh * 5 + (1 - Math.min(1, hr)) * 2.2 + (bk[c] ? 0.5 : 0));
+      let cr = Math.min(1, wide * 7 + sh * 5 + (1 - Math.min(1, hr)) * 2.2 + (bk[c] ? 0.5 : 0));
+      if (F.tp && j >= F.tp.j) {
+        /* it turns without being bent: only near the crushed end the panes go, and some here and there */
+        cr = 0;
+        for (const s of F.tp.L) if (j >= s.a && j < s.b) cr = clamp(0.95 - (j - s.lo[i]) * 0.16 - 0.35 * hs(c, 7), 0, 1);
+      }
       if (cs[c] === 1) {
         const n = B.id[c];
         if (n < 0) continue;
@@ -1370,7 +1717,8 @@ const Fw = { L: [], on: 0 };
   Fw.step = (dt) => {
     if (!Fw.L.length || !(dt > 0)) return;
     dt = Math.min(dt, 0.034);
-    for (const g of TPL) lean(g, dt);
+    for (const g of [...TPL]) bodyStep(g, dt);
+    for (const g of TPL) riders(g);
     let work = 0;
     /* a fixed share of every picture, whatever comes down: who had to wait goes first next time, with the time he missed */
     const T0 = performance.now(),
@@ -1396,7 +1744,10 @@ const Fw = { L: [], on: 0 };
       F.t += dt;
       F.gl = 10;
       if (F.base && !(F.tp && !F.tp.j)) foot(F);
-      if (F.dirty) refresh(F);
+      if (F.dirty) {
+        F.wk = 1;
+        refresh(F);
+      }
       F.at -= dt;
       if (F.at <= 0) {
         const e = 0.05;
@@ -1407,7 +1758,7 @@ const Fw = { L: [], on: 0 };
         /* does anything hang, move or creak at all? */
         let a = F.sp > 0.03 || F.crit > 0.02 ? 1 : 0;
         for (let i = F.M; i < F.n && !a; i++) if (F.w[i] && F.sT[i] < 1) a = 1;
-        F.live = a || F.tp ? 1 : 0;
+        F.live = a || F.tp?.L.some((s) => !s.g.sl) ? 1 : 0;
       }
       if (!F.live && !F.wob) {
         F.quiet += dt;
@@ -1419,7 +1770,7 @@ const Fw = { L: [], on: 0 };
       work += F.nc - F.j0 * F.per;
       if (F.wob > 0) F.wob = Math.max(0, F.wob - dt);
       const br = move(F, dt);
-      if (F.tp) stiff(F, dt);
+      if (F.tp) pose(F);
       if (br && F.nb) {
         const o = F.bp * 3;
         if (Math.random() < 0.6) Gt.burst('stone', { x: F.P[o], y: F.P[o + 1], z: F.P[o + 2] }, { x: 0, y: -1, z: 0 }, Math.min(60, br * 9), 4, { r: 2.5 });

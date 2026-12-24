@@ -96,8 +96,9 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     {vec2 g=uC2.z>.5?vRt.xz:vec2(atan(vRt.x,vRt.y-.2)*3.2,vRt.z);float n=fn2(g*1.1+uC0.w)*.6+fn2(g*3.7)*.28+fn2(g*11.)*.12;float lv=uC2.x+vFold*(.1+.36*clamp(abs(uC0.z)*1.4+uC1.w*.4,0.,1.));if(n<lv-.02)discard;float c0=crk(vE.x,vE.z,uK0),c1=crk(vE.y,vE.z,uK1),ck=min(c0,c1);if(ck<0.)discard;float kn=max(uK0.x*exp(-vE.x*.8)*step(c0,8.),uK1.x*exp(-vE.y*.8)*step(c1,8.)),hair=smoothstep(.02*kn,.004*kn,abs(fn2(g*vec2(2.1,1.5)+uC0.w*1.7)-.5))*step(.03,kn);float ed=max(1.-smoothstep(0.,.05,n-lv),1.-smoothstep(0.,.035,ck));diffuseColor.rgb*=1.-.85*hair;
      float br=uC2.y*(.6+.7*fn2(g*.7+9.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.43,.44),clamp(ed*step(.02,max(lv,max(uK0.x,uK1.x)))+vFold*.3*fn2(g*6.),0.,1.));
      if(!gl_FrontFacing){float fr=smoothstep(.46,.5,abs(fract(g.y/.52)-.5)),st=smoothstep(.44,.5,abs(fract(g.x/.24)-.5));vec3 pr=mix(vec3(.12,.142,.072),vec3(.175,.2,.105),fn2(g*2.));pr=mix(pr,vec3(.06,.07,.038),max(fr,st*.7));pr=mix(pr,vec3(.42,.42,.4)*(.75+.5*fn2(g*5.)),step(.62,fn2(g*.55+4.))*(1.-uC2.z)*.8);diffuseColor.rgb=pr;}
-     diffuseColor.rgb*=1.-.93*clamp(br,0.,1.);}`
-        : `diffuseColor.rgb*=1.-.9*clamp(uC2.y*.9,0.,1.);`
+     /* soot lies in patches: a burnt wreck is grey and brown and in places still white, never one black thing */
+     br*=.12+.88*smoothstep(.36,.7,fn2(g*.42+uC0.w*3.)*.7+fn2(g*1.9)*.3);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.3*clamp(uC2.y,0.,1.)),vec3(.05,.045,.041),.88*clamp(br,0.,1.));}`
+        : `{float sb=clamp(uC2.y*.9,0.,1.)*(.2+.8*smoothstep(.36,.7,fn2(vRt.xz*.9+vRt.y*.7)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.045,.041),.86*sb);}`
     }
 #ifdef FRG
     {float tj=fn2(vRt.xz*6.3+vRt.y*4.1)*.62+fn2(vRt.xz*19.+vRt.y*13.)*.38;if(uC2.z>-.5&&vEd>.62+.75*tj)discard;float e=smoothstep(.55,.97,vEd+(fn2(vRt.xz*5.+vRt.y*3.)-.5)*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.51,.52)*(.5+.6*fn2(vRt.xz*9.)),e*.85);}

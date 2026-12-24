@@ -336,6 +336,13 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     if (big) Bl.boom(p.clone(), 25, { v: v.clone().multiplyScalar(0.3) });
     Bd.blast(p, big ? 36 : 21, pow * 1.5, n);
     if (!big) Bd.poke(p, v, Math.min(330, v.length()), 2.6, 1);
+    /* columns go with it: a few hits at the same height and the whole tower comes down */
+    const w = Bd.where(p.x + n.x * 2, p.y, p.z + n.z * 2) || Bd.where(p.x, p.y, p.z) || Bd.where(p.x - n.x * 3, p.y - 3, p.z - n.z * 3);
+    if (w && Fw.can(w.B)) {
+      const l = Math.hypot(n.x, n.z) || 1;
+      Fw.fell(w.B, p.y, n.x / l, n.z / l, big ? 0.34 : 0.17, big ? 1.4 : 0.5);
+      if (w.B.F) w.B.F.hit = { t: G.t, dx: n.x / l, dz: n.z / l, om: big ? 0.05 : 0.04 };
+    }
     for (const o of [...Br.near(p.x, p.z, big ? 30 : 14)]) {
       const l = Math.hypot(o.cx - p.x, o.cy - p.y, o.cz - p.z) - o.cr;
       if (l > (big ? 20 : 9)) continue;

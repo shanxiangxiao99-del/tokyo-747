@@ -1466,7 +1466,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       if (hit < 0.12) continue;
       const push = clamp((v / 200) * 4.6 * (0.55 + 0.45 * hit), 0, 7);
       /* slim enough and cut deep enough: it goes over as one */
-      if (Fw.lean && Fw.can(B) && slim > 0.75 && hit > 0.3 && up > 24 && Fw.topple(B, y, dx, dz, clamp((v / 200) * (0.05 + 0.1 * hit) * 0.5 * Math.min(1.3, 70 / up + 0.35), 0.02, 0.09))) continue;
+      if (Fw.can(B)) {
+        const F = Fw.touch(B);
+        if (F) F.hit = { t: G.t, dx, dz, om: clamp((v / 200) * (0.035 + 0.1 * hit), 0.02, 0.13) };
+      }
       if (Fw.can(B)) Fw.fell(B, y, dx, dz, clamp(0.16 + 0.42 * hit * Math.min(1.25, 0.5 + slim * 0.5), 0.12, 0.66), push);
       /* whatever else belongs to the same tower and stands higher goes the same way */
       for (const T of Bd.L) {
@@ -2113,6 +2116,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   };
   const fallStep = (F, dt) => {
     const B = F.B;
+    /* it rides on a body of fall.js */
+    if (F.rd) return;
     F.t += dt;
     if (F.hold > 0) {
       if (F.t < F.hold) {
@@ -2872,6 +2877,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     crush,
     shed,
     around,
+    group,
+    pin,
     LIM,
   };
   Bd.reset = () => {
