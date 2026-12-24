@@ -935,7 +935,15 @@ const Sh = { k: {}, L: [] };
             b.f -= dt0 * 0.12;
             if (Sh.hot.length < 60) Sh.hot.push(b);
           }
-          if (all) wm(A, i * 16, b);
+          if (all) {
+            /* lies as it lay, where it lay: nothing to write */
+            const sg = b.x + b.y * 3.1 + b.z * 7.3 + b.a + b.c * 5.7 + b.s * 11.9;
+            if (b.sg !== sg || b.wi !== i) {
+              wm(A, i * 16, b);
+              b.sg = sg;
+              b.wi = i;
+            }
+          }
           continue;
         }
         live = !0;

@@ -354,6 +354,8 @@ void main(){vec2 e=1./vec2(textureSize(tR,0));vec4 c=textureLod(tR,vUv,0.),m1=ve
   for(int i=uZ;i<4;i++){if(uV[i].y<-900.)continue;vec2 q=sph(ro,rd,uV[i].xyz,uV[i].w*1.3);if(q.y>0.){t=max((q.x+q.y)*.5,10.);k=min(k,uVa[i].x<3.?.45:.78);}}
   if(uFl0.w>0.){vec3 a=(uFl0.xyz-ro)/rd,b=(uFl1.xyz-ro)/rd,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,0.)),t1=min(mx.x,min(mx.y,mx.z));if(t1>t0){t=mix(t0,t1,.45);k=min(k,uFl1.w);}}
   if(z<1.){float ln=lz(z);k=min(k,mix(.12,1.,smoothstep(90.,420.,ln)));}
+  /* where the earlier pictures help little (dust, fire, near things) the grain is taken out by the neighbours at the same distance: no squares */
+  float sm=1.-smoothstep(.45,.86,k);if(sm>.01&&c.a<.999){float l0=lz(min(z,.99999)),ws=0.;vec4 av=vec4(0.);for(int q=uZ;q<25;q++){vec2 oq=vec2(q%5-2,q/5-2);vec2 uq=vUv+oq*e;float l=lz(min(TZ(uq).r,.99999)),g=exp(-dot(oq,oq)*.22)/(.03+min(abs(l-l0)/min(l,l0),4.));vec4 s=textureLod(tR,uq,0.);s.rgb/=1.+s.rgb*.05;av+=s*g;ws+=g;}av/=ws;av.rgb/=max(1.-av.rgb*.05,vec3(1e-3));c=mix(c,av,sm);o=c;}
   vec4 p=uPV*vec4(ro+rd*t,1.);vec2 u=p.xy/p.w*.5+.5;if(p.w>0.&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.){vec4 h=textureLod(tH,u,0.);vec3 hc=h.rgb/(1.+h.rgb*.05);vec4 H=clamp(vec4(hc,h.a),m1-m2*1.4-.004,m1+m2*1.4+.004);H.rgb/=max(1.-H.rgb*.05,vec3(1e-3));o=mix(c,H,k);}}
  gl_FragColor=min(max(o,vec4(0.)),vec4(6e3,6e3,6e3,1.));}`,
       { ...F, tR: { value: null }, tH: { value: null }, uKeep: { value: 0 } },

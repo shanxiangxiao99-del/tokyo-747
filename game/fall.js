@@ -666,8 +666,20 @@ const Fw = { L: [], on: 0 };
     const { P, w, A, E, L0, T, ON, LM, nc } = F,
       fix = F.j0 * F.M;
     let br = 0;
-    for (let k = F.j0 * F.per; k < nc; k++) {
+    /* only what still holds: broken ones leave the list */
+    let K = F.lk;
+    if (!K || F.j0 < F.lj) {
+      K = F.lk ??= new Int32Array(nc);
+      F.ln = 0;
+      F.lj = F.j0;
+      for (let k = F.j0 * F.per; k < nc; k++) if (ON[k]) K[F.ln++] = k;
+    }
+    let keep = 0;
+    const n0 = F.ln;
+    for (let y = 0; y < n0; y++) {
+      const k = K[y];
       if (!ON[k]) continue;
+      K[keep++] = k;
       const i = A[k],
         j = E[k],
         t = T[k];
@@ -709,6 +721,7 @@ const Fw = { L: [], on: 0 };
       P[b + 1] -= dy * gb;
       P[b + 2] -= dz * gb;
     }
+    F.ln = keep;
     return br;
   };
   /* the foot of an upper tier goes where the roof below it goes */
@@ -771,7 +784,8 @@ const Fw = { L: [], on: 0 };
   };
   const move = (F, dt) => {
     const { P, O, w, s, sT, n, M, col, ON, B, L0, A } = F,
-      ns = clamp(Math.ceil(dt * (F.nc > 5000 ? 300 : 400)), 1, 7),
+      /* many towers at once: a little coarser rather than a stutter */
+      ns = clamp(Math.ceil(dt * Math.min(F.nc > 5000 ? 300 : 400, G.phys > 12 ? 130 : G.phys > 7 ? 190 : G.phys > 4 ? 260 : 400)), 1, 7),
       i0 = F.j0 ? (F.j0 + 1) * M : 0,
       h = dt / ns,
       r = h / F.h,

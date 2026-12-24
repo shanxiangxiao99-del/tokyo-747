@@ -2456,7 +2456,14 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     let n = 0;
     for (const o of City.group.children) {
       const g = o.geometry;
-      if (!o.isMesh || o.frustumCulled || o.material.vertexShader !== City.svsV || g.isInstancedBufferGeometry || !g.attributes.position?.array?.length) continue;
+      /* pools of street things: an empty one is not sent at all */
+      if (o.isInstancedMesh && !o.frustumCulled && o.instanceMatrix.usage === THREE.DynamicDrawUsage) {
+        City.pools.push(o);
+        continue;
+      }
+      /* roads and lines lie where their corners are */
+      const rib = !o.isInstancedMesh && g?.attributes.aR && g.attributes.aS;
+      if (!o.isMesh || o.frustumCulled || (o.material.vertexShader !== City.svsV && !rib) || g.isInstancedBufferGeometry || !g.attributes.position?.array?.length) continue;
       g.computeBoundingSphere();
       if (!(g.boundingSphere.radius > 0)) continue;
       if (o.isInstancedMesh) {
@@ -2588,7 +2595,9 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       g.instanceCount = n;
     }
   };
+  City.pools = [];
   City.lod = (cam, c) => {
+    for (const o of City.pools) o.visible = o.count > 0;
     City.farTrees.uNr0.value = G.q.trees;
     City.farTrees.uFr0.value = G.q.ftree + 900;
     if (

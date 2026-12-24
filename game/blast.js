@@ -377,7 +377,7 @@ const Bl = { fires: [] };
       T: mix(3.6, 4.6, m),
       s: 0.1 * m,
       d: 0.05 * m,
-      f: mix(6.5, 15, m),
+      f: mix(4.6, 15, m),
       l: mix(0.13 + 0.07 * s, 0.2 + 0.16 * s, m),
       fn: (q, dt) => {
         P.addScaledVector(W, dt * 0.8);
@@ -435,7 +435,7 @@ const Bl = { fires: [] };
       const q = G.t - (Bl.nt ?? -99) > 12 ? (Bl.nb = 0) : Bl.nb;
       Bl.nt = G.t;
       Bl.nb = q + 1;
-      Bl.big(p.clone(), v.clone(), mix(0.45, 1.15, k) * Math.max(0.24, 0.8 * Math.pow(0.62, q)));
+      Bl.big(p.clone(), v.clone(), mix(0.45, 1.15, k) * Math.max(0.12, 0.66 * Math.pow(0.55, q)));
     }
   };
   /* floors and rubble that go on burning after the fireball: each fire looks for something to stand on */

@@ -221,7 +221,7 @@ void main(){float K=vS<0.?uK3.x:uK3.y;if(K<.01)discard;float u=vV.x,x=vV.y,xm=x*
  float n=vn(vec2(xm*.55+vV.z*3.,(zm-uSz)*.16+vS*9.))*.6+vn(vec2(xm*1.9,(zm-uSz)*.5+vV.z*7.))*.4,pu=.6+.55*vn(vec2(uK3.z*7.+vS*3.,x*3.));
  float pr=smoothstep(.0,.1,u-.06*vn(vec2(xm*.8,uK3.z*5.)))*smoothstep(mix(.7,1.45,K),mix(.25,.6,K),u);
  float a=K*pr*pu*smoothstep(.32-.3*K,.8-.25*K,n)*smoothstep(1.,.86,x)*smoothstep(0.,.05,x)*(1.-.5*vV.z);
- vec3 V=normalize(vP-uCam);float fw=pow(max(dot(V,uSun),0.),4.);vec3 c=vec3(.9)/PI*(uAmb*1.5+uSide*1.2+uSunC*(.55+1.1*fw)*sunVis(vP,vN));gl_FragColor=vec4(aerial(c,uCam,vP),clamp(a*.5,0.,.82));if(gl_FragColor.a<.005)discard;}`,
+ vec3 V=normalize(vP-uCam);float fw=pow(max(dot(V,uSun),0.),4.);vec3 c=vec3(.9)/PI*(uAmb*1.5+uSide*1.2+uSunC*(.55+1.1*fw)*sunVis(vP,vN));gl_FragColor=vec4(aerial(c,uCam,vP),clamp(a*.34*(.35+.9*pow(1.-abs(dot(V,normalize(vN))),1.3)),0.,.62));if(gl_FragColor.a<.005)discard;}`,
         { tr: !0, dw: !1, side: THREE.DoubleSide, u: U3 },
       ),
     );
@@ -261,14 +261,20 @@ void main(){float K=vS<0.?uK3.x:uK3.y;if(K<.01)discard;float u=vV.x,x=vV.y,xm=x*
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
     g.setAttribute('aV', new THREE.Float32BufferAttribute(a, 3));
     g.setIndex(I);
+    g.computeVertexNormals();
     U4 = { uK4: { value: 0 } };
     co = new THREE.Mesh(
       g,
       G.mat(
         City.shaders.VCOM +
-          `attribute vec3 aV;varying vec3 vV;void main(){vV=aV;vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;vN=vec3(0.,1.,0.);gl_Position=projectionMatrix*viewMatrix*p;}`,
+          `attribute vec3 aV;varying vec3 vV;void main(){vV=aV;vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*p;}`,
         City.shaders.VCOM +
-          `varying vec3 vV;uniform float uK4;void main(){float t=vV.y*6.28318,n=vn(vec2(cos(t)*2.6+vV.z*4.,sin(t)*2.6+uT*3.))*.55+vn(vec2(cos(t)*9.+vV.x*4.,sin(t)*9.-uT*11.))*.45;float a=uK4*smoothstep(.0,.12,vV.x)*smoothstep(1.,.35,vV.x+(n-.5)*.7)*(.35+.9*n)*.5;vec3 c=vec3(.9)/PI*(uAmb*1.5+uSide*1.2+uSunC*.6);gl_FragColor=vec4(aerial(c,uCam,vP),clamp(a,0.,.85));if(gl_FragColor.a<.005)discard;}`,
+          `varying vec3 vV;uniform float uK4;
+/* water that the shock squeezes out of the air. A thin shell: seen flat it is hardly there, seen along its skin it is white. It ends as if cut off, where the shock stands */
+void main(){float t=vV.y*6.28318,u=vV.x;vec3 V=normalize(vP-uCam),N=normalize(vN);float gz=pow(1.-abs(dot(V,N)),1.6);
+ float tk=floor(uT*24.),fl=.7+.3*h1(vec2(tk,3.)),n=vn(vec2(cos(t)*3.1+vV.z*7.,sin(t)*3.1+uT*5.))*.5+vn(vec2(cos(t)*11.+u*3.,sin(t)*11.-uT*17.))*.3+vn(vec2(t*26.,u*1.6-uT*9.))*.2;
+ float ed=.8+.1*(vn(vec2(cos(t)*4.+uT*6.,sin(t)*4.))-.5)*2.;float a=smoothstep(.06,.62,u)*(1.-smoothstep(ed-.015,ed+.02,u));a*=.25+.75*smoothstep(ed-.4,ed,u);
+ a*=uK4*fl*smoothstep(.22,.72,n)*(.06+1.1*gz)*(.75+.25*cos(t));float fw=pow(max(dot(V,uSun),0.),5.);vec3 c=vec3(.9)/PI*(uAmb*1.4+uSide*1.1+uSunC*(.45+1.3*fw));gl_FragColor=vec4(aerial(c,uCam,vP),clamp(a,0.,.7));if(gl_FragColor.a<.004)discard;}`,
         { tr: !0, dw: !1, side: THREE.DoubleSide, u: U4 },
       ),
     );

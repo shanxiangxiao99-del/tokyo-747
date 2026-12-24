@@ -501,7 +501,7 @@ const S = {
       om = V > 45 && !S.gnd ? (GR * Math.tan(clamp(bank, -1.1, 1.1))) / V : 0;
     t.set(0, -om, 0).applyQuaternion(qi);
     let p, q, r;
-    const tn = bad || !S.assist || (S.real && !S.gnd) ? null : turn(dt, V, bank, S.gta ? 1 : 0.5, S.gta ? 0.057 : 0.037, S.gta ? 1.6 : 1.15);
+    const tn = bad || !S.assist || (S.real && !S.gnd) ? null : turn(dt, V, bank, S.gta ? 1 : 0.5, S.gta ? 0.057 : 0.037, S.gta ? 1.4 : 1.05);
     const ctl = on('fin') ? 1 : 0.25,
       cE = (on('stL') ? 0.5 : 0) + (on('stR') ? 0.5 : 0);
     if (S.assist && S.gta && !S.gnd) {
@@ -523,7 +523,7 @@ const S = {
       p -= t.z;
       q += t.x;
       /* rolling into it, the nose first hangs back a little */
-      r = t.y - S.rud * (tn !== null ? 0.012 : 0.07) + (tn !== null ? p * 0.045 : 0) - be * 1.1;
+      r = t.y - S.rud * (tn !== null ? 0.03 : 0.07) + (tn !== null ? p * 0.012 : 0) - be * 1.1;
     } else if (S.real && !S.gnd) {
       /* the real thing: the surfaces only make it start to turn or pitch. It keeps the bank it has, sinks its nose in turns, yaws the wrong way first and swings from side to side */
       S.tr = clamp((S.tr || 0) + S.ele * dt * 0.08, -1, 1);
@@ -621,9 +621,9 @@ const S = {
       S.buf = 0;
     }
     /* what the hands do: wheel over, back to the middle once it rolls, a touch the other way to stop it */
-    const va = tn !== null ? clamp(S.ta * 0.42 + S.tv * 0.7, -1, 1) : S.ail,
+    const va = tn !== null ? clamp(S.ta * 0.16 + S.tv * 0.3, -0.45, 0.45) : S.ail,
       vr = tn !== null ? clamp(S.rud * 0.12 + S.ta * 0.12, -1, 1) : S.rud;
-    S.va = tn !== null || Math.abs((S.va || 0) - va) > 0.02 ? (S.va || 0) + clamp(va - (S.va || 0), -dt * 3.4, dt * 3.4) : va;
+    S.va = tn !== null || Math.abs((S.va || 0) - va) > 0.02 ? (S.va || 0) + clamp(va - (S.va || 0), -dt * 1.5, dt * 1.5) : va;
     S.vr = (S.vr || 0) + clamp(vr - (S.vr || 0), -dt * 2.6, dt * 2.6);
     const w = S.w,
       e = (S.gnd ? eff : Math.max(eff, 0.08)) * soft;

@@ -72,9 +72,14 @@ const G = { q: {}, u: {}, t: 0 };
   G.q = LV[G.level];
   G.enhanced = G.level > 0 && qs.get('look') !== 'original';
   /* how much smoke and dust: 0 almost none, 1 little, 2 as in real life */
-  G.SMK = [0.06, 0.32, 1];
+  G.SMK = [0.04, 0.14, 0.4];
   G.smkI = 0;
   try {
+    /* he asked for less smoke: everybody starts again at almost none */
+    if (!localStorage.getItem('tk-245')) {
+      localStorage.setItem('tk-245', '1');
+      localStorage.removeItem('tk-smk');
+    }
     G.smkI = Math.min(2, +(localStorage.getItem('tk-smk') ?? 0) || 0);
   } catch {}
   G.smk = G.SMK[G.smkI];

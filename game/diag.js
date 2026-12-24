@@ -141,12 +141,13 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
     L.push(`东京 747 诊断  ${d.ver}  ${t.toLocaleDateString('zh-CN')} ${t.toLocaleTimeString('en-US')}  ${d.gpu}`);
     L.push(`画面 ${d.q} ${Fx.W}×${Fx.H} 缩放${n3(d.scl)}  帧率 ${(1000 / av) | 0} 最慢1% ${(1000 / (a[Math.floor(n * 0.99)] || av)) | 0} 最卡 ${n1(a[n - 1] || 0)}ms  ${d.pf || ''}`);
     if (Fx.gpuText()) L.push(`${Fx.gpuText()}  处理器 计算 ${(G.cpuT || 0).toFixed(1)} 画 ${(G.cpuR || 0).toFixed(1)}ms  绘制 ${Fx.calls} 次 ${((Fx.tris || 0) / 1e6).toFixed(1)}百万面`);
+    if (G.loaded) L.push('加载秒数 ' + G.loaded);
     if (Fx.dearText()) L.push(Fx.dearText());
     L.push(`玩法 ${d.game}${S.gta ? ' GTA' : ''} 状态 ${d.mode} 天气 ${G.skyP?.k} 时间 ${n1(G.t)} 慢放 ${n3(d.ts)} 镜头 ${d.view}`);
     L.push(`飞机 ${S.wreck ? '已撞' : S.alive ? '在飞' : '停'} 位置 ${xyz(S.pos)} 速度 ${xyz(S.vel)} (${n1(S.V * 3.6)}公里/时) 朝向 ${n1(S.hdg())} 俯仰 ${n1(S.pitch())} 倾斜 ${n1(S.bank())} 油门 ${n3(S.thr)} 襟翼 ${n3(S.flap)} 轮 ${n3(S.gear)}`);
     if (d.snap) L.push(`重演起点 ${d.snap}`);
     if (S.impact) L.push(`撞点 ${xyz(S.impact.pt)} 撞速 ${xyz(S.impact.vel)} 撞后 ${n1(Wr.t || 0)}秒 ${d.crash || ''}`);
-    L.push(`镜头 ${xyz(c.position)} 方向 ${[...c.getWorldDirection(V3()).toArray()].map(n3).join(',')} 视角 ${n1(c.fov)}`);
+    L.push(`镜头 ${xyz(c.position)} 方向 ${[...c.getWorldDirection(V3()).toArray()].map(n3).join(',')} 视角 ${n1(c.fov)} 烟 ${G.smkI}`);
     let el = 0,
       ly = 0;
     for (const k in Sh.k)

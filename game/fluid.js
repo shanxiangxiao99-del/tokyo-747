@@ -181,7 +181,7 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
     float fo=smoothstep(.2,.7,h)*uSk.z,ds=so*.95+du*.5+fo;if(ds>.004){vec4 L=L3(tL,c*.5);float k=1.-exp(-ds*dt*.26);
      vec3 al=(vec3(.055,.05,.047)*so*1.15+vec3(.44,.405,.35)*du*.62)/max(so*1.15+du*.62,1e-3);
      vec3 li=al*(uSunC*L.r*ph*.42+uAmb*.6*L.g+uSide*.22*(.3+.7*L.g))+al*vec3(1.,.36,.08)*L.b*uFire*1.5+vec3(1.,.25,.04)*L.b*uFire*.03;
-     /* never white all over: the hottest is a deep yellow, with dark folds between */float he=h/(1.+max(h-.65,0.)*.95);vec3 em=heat(he)*pow(max(he-.1,0.),1.7)*uFire*.8*(.14+1.8*n*n)*(.42/uSk.z*.62+.38);C+=T*k*(li+em);T*=1.-k*(1.-.25*smoothstep(.5,1.4,h));if(T<.012)break;}
+     /* never white all over: the hottest is a deep yellow, with dark folds between */float he=h/(1.+max(h-.65,0.)*.95);vec3 em=heat(he)*pow(max(he-.1,0.),1.7)*uFire*.6*(.1+1.9*n*n)*(.42/uSk.z*.62+.38);C+=T*k*(li+em);T*=1.-k*(1.-.25*smoothstep(.5,1.4,h));if(T<.012)break;}
     t+=dt;}
    vec3 pm=ro+rd*(t0+min(len,60.));gl_FragColor=vec4(min(C,vec3(6e3)),T);}`,
       { ...U, uIVP: Fx.U.uIVP, tZ: Fx.U.tZ, uFire: Fx.U.uFire, uFr: Fx.U.uFr, uSub: { value: 0 } },
@@ -207,7 +207,8 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
   Fl.begin = (p, dir) => {
     if (!ps.see) return;
     const sm = G.smk;
-    U.uSk.value.set(mix(0.03, 0.5, sm), mix(2.7, 1, sm), mix(0.2, 0.42, sm));
+    /* with little smoke chosen: a flash that is gone in a second or two, thin enough to see the crash through it, and almost no soot */
+    U.uSk.value.set(mix(0.004, 0.5, sm), mix(3.9, 1, sm), mix(0.12, 0.42, sm));
     ps.see.uniforms.uSk = U.uSk;
     if (!made) make();
     const L = Fl.L;

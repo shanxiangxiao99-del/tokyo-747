@@ -1299,7 +1299,9 @@ const Jet = {
     }
     for (const g of A.spoil) {
       const u = g.userData,
-        q = clamp(s.spoil + Math.max(0, s.ail * u.k) * 0.5 * (s.spoil < 0.9 ? 1 : 0), 0, 1),
+        /* hydraulics take their time, no two panels are quite alike, and a light turn of the wheel leaves them flat */
+        want = clamp(s.spoil + Math.max(0, s.ail * u.k - 0.5) * 0.7 * (s.spoil < 0.9 ? 1 : 0), 0, 1),
+        q = (u.q = (u.q || 0) + clamp(want - (u.q || 0), -dt * (0.62 + (u.x % 0.23)), dt * (0.85 + (u.x % 0.31)))),
         e = q * q * (3 - 2 * q);
       g.position.y = u.y + fy(u.k * u.x);
       hq(g, -e * (u.x < 9 ? 0.78 : 0.98) - Math.abs(sk(g, 0.13)));

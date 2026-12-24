@@ -460,7 +460,9 @@
     ready = !1;
   const D = (G.D = { msg: [], eng: [], hdg: 0, x: 0, z: 0 });
   /* ================= start-up ================= */
+  const LG = (G.loadLog = []);
   const bar = (p) => {
+    if (LG.length < 60) LG.push(Math.round(p * 100) + ':' + (performance.now() / 1e3).toFixed(1));
     Fx.pen?.('加载 ' + Math.round(p * 100) + '%', 1);
     $('bar').firstChild.style.width = Math.round(p * 100) + '%';
   };
@@ -491,7 +493,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.4 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.5 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -532,7 +534,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.4 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.5 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -645,6 +647,7 @@
     Fx.bakeShadow(!0);
     Fx.envStep(S.pos, !0);
     scene.environment = Pit.scene.environment = Fx.envTex;
+    So.free();
     City.still();
     /* bolts and hinges throw no shadow that anyone can see */
     Jet.root.traverse((o) => {
@@ -659,11 +662,13 @@
       ],
       (k, t) => {
         /* first the programs are built (0 to 1), then each is used once (1 to 2) */
+        if (k >= 1 && !G.linked) G.linked = (performance.now() / 1e3).toFixed(1);
         bar(0.93 + 0.035 * k);
         $('loadT').textContent = t > 6 ? fil(L().comp, { a: Math.round(k * 50) }) : L().load;
       },
     );
     bar(1);
+    G.loaded = `建城 ${LG.filter((s) => +s.split(':')[0] < 94).join(' ')} 编译完 ${G.linked} 全好 ${(performance.now() / 1e3).toFixed(1)}`;
     ready = !0;
     for (const f of ['italic 600 40px Dash', '600 20px Dash', '700 20px B612']) document.fonts?.load(f).catch(() => {});
     $('load').hidden = !0;
@@ -1044,7 +1049,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.4',
+    ver: '版本 24.5',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -4360,7 +4365,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.4  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.5  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
@@ -4432,6 +4437,7 @@
     const t1 = performance.now();
     if (mode === 'fly') panels(rdt);
     render(rdt);
+    Bk.drawn();
     const t2 = performance.now();
     pen(`${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(1) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} 破楼${Bd.L.length} ${Fx.box.done}`, S.wreck && G.t - (S.hitT || 0) < 1.5);
     G.cpuT = mix(G.cpuT || 5, t1 - t0, 0.05);
@@ -4442,7 +4448,8 @@
     fT += rdt;
     if (fT > 3.5 && document.hasFocus()) {
       fT = 0;
-      if (fps < 32 && scl > 0.72) {
+      /* the best quality keeps every pixel, whatever happens */
+      if (G.level < 2 && fps < 26 && scl > 0.72) {
         scl = Math.max(0.72, scl * 0.88);
         size();
         cut = !0;

@@ -7,6 +7,9 @@ const So = {};
     N = HS / C;
   let W = null,
     W2 = null; /* the same for the wide coves: they need more room to die away */
+  /* the corners of the noise are kept: the coast asks for the same few again and again */
+  const LT = new Map(),
+    LN = 860;
   const n2 = (x, z, s) => {
     const i = Math.floor(x),
       j = Math.floor(z),
@@ -14,9 +17,23 @@ const So = {};
       v = z - j,
       a = u * u * (3 - 2 * u),
       b = v * v * (3 - 2 * v);
-    return (
-      mix(mix(hashI(i, j, s), hashI(i + 1, j, s), a), mix(hashI(i, j + 1, s), hashI(i + 1, j + 1, s), a), b) * 2 - 1
-    );
+    let T = LT.get(s);
+    if (!T) LT.set(s, (T = new Float32Array(LN * LN).fill(-1)));
+    const p = i + 420,
+      q = j + 420;
+    if (p < 0 || q < 0 || p > LN - 2 || q > LN - 2)
+      return mix(mix(hashI(i, j, s), hashI(i + 1, j, s), a), mix(hashI(i, j + 1, s), hashI(i + 1, j + 1, s), a), b) * 2 - 1;
+    const o = q * LN + p;
+    let A = T[o],
+      B = T[o + 1],
+      C2 = T[o + LN],
+      D2 = T[o + LN + 1];
+    if (A < 0) A = T[o] = hashI(i, j, s);
+    if (B < 0) B = T[o + 1] = hashI(i + 1, j, s);
+    if (C2 < 0) C2 = T[o + LN] = hashI(i, j + 1, s);
+    if (D2 < 0) D2 = T[o + LN + 1] = hashI(i + 1, j + 1, s);
+    const m0 = A + (B - A) * a;
+    return (m0 + (C2 + (D2 - C2) * a - m0) * b) * 2 - 1;
   };
   So.w = (x, z, W3) => {
     const A = W3 ? W2 : W;
@@ -70,6 +87,7 @@ const So = {};
     [6400, 1500, -160, 0, 330],
     [7500, 4000, -60, -150, 380],
   ];
+  So.free = () => LT.clear();
   So.make = (d, mask, MN) => {
     const st = HS / MN,
       per = Math.round(C / st);
