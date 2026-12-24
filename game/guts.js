@@ -4,8 +4,8 @@ const Gi = { U: { uGt: { value: 0 } }, L: [] };
 {
   const { sub, add, mul, crs, len, nrm, lp } = Hd.v;
   const c = (s, k = 1) => COL(s).multiplyScalar(k),
-    PR = [c('#8d9560'), c('#7f8852'), c('#99a06c')],
-    PD = c('#5f673c'),
+    PR = [c('#868c78'), c('#7a8170'), c('#92978a')],
+    PD = c('#5c6153'),
     AL = c('#a9aeb1'),
     AD = c('#7f868a'),
     BL = [c('#d3cbb2'), c('#c3bca6'), c('#dcd7c6'), c('#b9b6ab')],

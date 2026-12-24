@@ -674,7 +674,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
         d = nrm(sub(b, a)),
         L = len(sub(b, a)),
         up = nrm(sub([0, 1, 0], mul(d, d[1])));
-      h.mat('greenD', 1.25).plate(
+      h.mat('alu', 0.85).plate(
         a,
         d,
         up,
@@ -701,7 +701,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
       [0.08, 0.07],
       [0.5, 0.05],
     ])
-      h.mat('green').ext(Gr.IB(0.05, t), add(U(X0 + 0.02, v), [0, -t / 2, 0]), add(U(X1 - 0.02, v), [0, -t / 2, 0]), [0, 1, 0], { cap: 1 });
+      h.mat('grey', 0.75).ext(Gr.IB(0.05, t), add(U(X0 + 0.02, v), [0, -t / 2, 0]), add(U(X1 - 0.02, v), [0, -t / 2, 0]), [0, 1, 0], { cap: 1 });
     /* three hinges */
     for (const f of [0.08, 0.5, 0.92]) {
       const p = add(U(mix(X0, X1, f), 0.02), [0, -0.02, 0]);
@@ -714,7 +714,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
     for (const s of [-0.045, 0.045]) h.mat('strut').box(l[0] + s, l[1] + 0.02, l[2], 0.02, 0.12, 0.13, 0.25);
     h.mat('steel').cyl(add(l, [-0.08, -0.01, 0]), add(l, [0.08, -0.01, 0]), 0.024, 12);
     /* wires bonded to the frame, a line of red paint on the edge that sticks up */
-    h.mat('hydB').tube([U(xm - 0.12, 0.04), add(U(xm - 0.12, 0.25), [0, -0.05, 0]), add(U(xm - 0.1, 0.44), [0, -0.06, 0])], 0.009, 6);
+    h.mat('steel', 0.85).tube([U(xm - 0.12, 0.04), add(U(xm - 0.12, 0.25), [0, -0.05, 0]), add(U(xm - 0.1, 0.44), [0, -0.06, 0])], 0.009, 6);
     h.mat('white').word(0, add(T((X0 + X1) / 2, 0.16), [0, 0.003, 0]), [1, 0, 0], nrm(sub(T(X0, 0), T(X0, 0.3))), 0.42);
     const g = Hd.static(h.geo());
     g.userData.lug = V3(l[0] * k, l[1] - 0.01, l[2]);
@@ -750,8 +750,8 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
         16,
       );
       a.mat('alu').box(0, 0.07, 0.2, 0.09, 0.06, 0.2, 0.2);
-      a.mat('hydY').tube([[0.03, 0.09, 0.12], [0.07, 0.1, 0.0], [0.09, 0.05, -0.12]], 0.011, 6);
-      a.mat('hydB').tube([[-0.03, 0.09, 0.12], [-0.07, 0.1, 0.0], [-0.09, 0.05, -0.12]], 0.011, 6);
+      a.mat('steel').tube([[0.03, 0.09, 0.12], [0.07, 0.1, 0.0], [0.09, 0.05, -0.12]], 0.011, 6);
+      a.mat('steel', 0.8).tube([[-0.03, 0.09, 0.12], [-0.07, 0.1, 0.0], [-0.09, 0.05, -0.12]], 0.011, 6);
       a.mat('wireB').tube([[0, 0.1, 0.28], [0.04, 0.12, 0.1], [0.05, 0.08, -0.14]], 0.007, 5);
       b.mat('chrome').cyl(z(-0.62), z(-0.05), 0.026, 14);
       b.mat('steel').rev(
@@ -815,13 +815,13 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
     for (let i = 0; i < n; i++) {
       const a = mix(x0, x1, i / n),
         b = mix(x0, x1, (i + 1) / n);
-      h.mat('green').sheet(L(a, c0 - 0.004, 0), L(b, c0 - 0.004, 0), L(b, c0 - 0.004, 1), L(a, c0 - 0.004, 1));
-      h.mat('greenD').ext(Gr.Z7, L(a, c0 - 0.003, 0), L(a, c0 - 0.003, 1), [0, 0, 1], {});
+      h.mat('grey', 0.68).sheet(L(a, c0 - 0.004, 0), L(b, c0 - 0.004, 0), L(b, c0 - 0.004, 1), L(a, c0 - 0.004, 1));
+      h.mat('grey', 0.55).ext(Gr.Z7, L(a, c0 - 0.003, 0), L(a, c0 - 0.003, 1), [0, 0, 1], {});
       /* rib that carries the lip */
       const p = L(a, c0, 0.15),
         q = L(a, c0, 1),
         r = L(a, 0.878, 1);
-      h.mat('green', 0.9).face([p, r, q]);
+      h.mat('grey', 0.6).face([p, r, q]);
       h.face([p, q, r]);
     }
     const run = (t, u) => {
@@ -830,8 +830,8 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
       return P;
     };
     h.mat('steel').tube(run(0.42, 0.012), 0.022, 8);
-    h.mat('hydB').tube(run(0.62, 0.006), 0.011, 6);
-    h.mat('hydY').tube(run(0.7, 0.006), 0.011, 6);
+    h.mat('steel', 0.8).tube(run(0.62, 0.006), 0.011, 6);
+    h.mat('steel').tube(run(0.7, 0.006), 0.011, 6);
     h.mat('steel').tube(run(0.78, 0.006), 0.009, 6);
     h.loom(
       run(0.26, 0.007).map((p, i) => [p[0], p[1] + (i % 2) * 0.012, p[2]]),
@@ -862,20 +862,20 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
         return [x, a[1] - 0.006 - th(x, u) * (1 - t), a[2]];
       };
     h.fx = (p, q) => [q[1] > 0.6 ? 0.5 : 0.62, 0];
-    const S = (a, b, c, d) => h.mat('green').sheet(a, b, c, d);
+    const S = (a, b, c, d) => h.mat('grey', 0.68).sheet(a, b, c, d);
     for (let i = 0; i < n; i++) {
       const a = mix(x0, x1, i / n),
         b = mix(x0, x1, (i + 1) / n);
       S(L(a, c1, 0), L(b, c1, 0), L(b, c0, 0), L(a, c0, 0));
       S(L(b, c0, 0), L(a, c0, 0), L(a, c0, 1), L(b, c0, 1));
       S(L(a, c1, 0), L(b, c1, 0), L(b, c1, 1), L(a, c1, 1));
-      if (i) h.mat('greenD').ext(Gr.IB(0.045, 0.07), L(a, c0, 0), L(a, c1, 0), [0, 1, 0], {});
+      if (i) h.mat('grey', 0.55).ext(Gr.IB(0.045, 0.07), L(a, c0, 0), L(a, c1, 0), [0, 1, 0], {});
     }
     S(L(x0, c1, 0), L(x0, c0, 0), L(x0, c0, 1), L(x0, c1, 1));
     S(L(x1, c0, 0), L(x1, c1, 0), L(x1, c1, 1), L(x1, c0, 1));
     const m = (u, t) => [0.03, 0.35, 0.65, 0.97].map((f) => L(mix(x0, x1, f), mix(c0, c1, u), t));
-    h.mat('hydB').tube(m(0.24, 0.24), 0.012, 6);
-    h.mat('hydY').tube(m(0.3, 0.24), 0.012, 6);
+    h.mat('steel', 0.8).tube(m(0.24, 0.24), 0.012, 6);
+    h.mat('steel').tube(m(0.3, 0.24), 0.012, 6);
     h.loom(m(0.4, 0.22), 0.015, 5, { k: 4, n: 3 });
     for (const f of [0.5]) {
       const a = L(mix(x0, x1, f), mix(c0, c1, 0.08), 0.28);

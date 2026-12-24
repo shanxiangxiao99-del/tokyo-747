@@ -802,18 +802,21 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
       `flat varying vec4 vA,vB,vD;varying vec3 vW;varying vec4 vS;uniform sampler2D tZ,tC;uniform vec2 uNF;uniform float uHid,uFire;vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
  void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));vec3 d=vW-uCam;float D=length(d);d/=D;vec4 iq=vec4(-vB.xyz,vB.w);vec3 ro=rq(uCam-vA.xyz,iq),rd=rq(d,iq);float R=vA.w,L=vD.x,F=vD.y,sd=vD.z;
   vec3 a=(vec3(-1.8*R,-1.8*R,-1.1*R)-ro)/rd,b=(vec3(1.8*R,1.8*R,1.15*L)-ro)/rd,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,0.)),t1=min(min(mx.x,mx.y),min(mx.z,l*D/vS.w));if(t1<=t0)discard;
-  float dt=(t1-t0)/float(FS),j=h1(gl_FragCoord.xy+fract(uT*7.)*61.),al=0.;vec3 c=vec3(0.);
+  float dt=(t1-t0)/float(FS),j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(uT*60.)*5.588,vec2(.06711056,.00583715)))),al=0.;vec3 c=vec3(0.);
   for(int i=uZ;i<FS;i++){vec3 p=ro+rd*(t0+(float(i)+j)*dt);float s=clamp(p.z/L,0.,1.2),ru=uT*vD.w;
    vec4 n=T3(vec3(p.xy/R*.1+sd*3.7,p.z/R*.052-ru+sd));p.xy+=(vec2(n.b,n.r)-vec2(.57,.55))*R*(.6+2.2*s);
    float e=1.-length(p.xy)/(R*mix(1.15,.8,s));vec4 m=T3(vec3(p.xy/R*.21+sd*5.1,p.z/R*.085-ru*1.7)),k=T3(vec3(p.xy/R*.55-sd,p.z/R*.21-ru*3.1));
-   float f=e*1.05+.12+(m.b-.47)*2.8+(k.g-.48)*1.3-s*s*.85-s*.1+.12*F-smoothstep(0.,R,-p.z)*1.4;f=smoothstep(.02,.5,f);if(f<=0.)continue;
-   float T=clamp(f*(1.15-s*.75),0.,1.),w=dt/R;c+=(1.-al)*mix(vec3(1.,.15,.012),vec3(1.,.52,.15),smoothstep(.2,.95,T))*T*T*w*1.5;al+=(1.-al)*(1.-exp(-f*w*(.22+.5*s)));}
-  c*=1.25/(1.+dot(c,vec3(.45,.6,.3))*1.5);float h=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(c*uFire*(.24+.3*F)*h,al*.7*h);}`,
+   vec4 k2=T3(vec3(p.xy/R*.86+sd*2.3,p.z/R*.3-ru*4.3));
+   /* tongues: broad folds, torn by finer ones, the finest only at the rim. What is thin and far up is soot, not light */
+   float q=e*1.1+.1+(m.b-.47)*3.1+(k.g-.48)*1.9+(k2.g-.48)*.75-s*s*.95-s*.08+.12*F-smoothstep(0.,R,-p.z)*1.4,f=smoothstep(.03,.48,q);if(f<=0.)continue;
+   float T=clamp((q-.08)*.95*(1.2-s*.8),0.,1.25),w=dt/R;vec3 g=mix(vec3(.62,.045,.003),vec3(1.,.24,.028),smoothstep(.08,.42,T));g=mix(g,vec3(1.,.55,.17),smoothstep(.4,.8,T));g=mix(g,vec3(1.,.8,.46),smoothstep(.8,1.2,T));
+   c+=(1.-al)*g*T*T*(.35+1.2*T)*w*1.25;al+=(1.-al)*(1.-exp(-f*w*(.5+1.1*smoothstep(.45,.05,T))));}
+  c*=1.35/(1.+dot(c,vec3(.45,.6,.3))*.8);float h=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(c*uFire*(.24+.3*F)*h,al*.7*h);}`,
       {
         tr: !0,
         dw: !1,
         side: THREE.BackSide,
-        d: { FS: G.level > 1 ? 22 : G.level ? 16 : 10 },
+        d: { FS: G.level > 1 ? 30 : G.level ? 22 : 12 },
         u: { tZ: F.tZ, tC: F.tC, uHid: Fx.uHid, uNF: F.uNF, uFire: F.uFire },
       },
     );

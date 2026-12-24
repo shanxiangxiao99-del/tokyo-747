@@ -1251,7 +1251,43 @@ const Br = { L: [], C: [], n: 0, ev: null },
     o.cy = o.y + ry;
     o.cz = o.z + rz;
     o.cr = o.K.rad * o.s;
+    hook(o);
   };
+  /* who stands in which square of 128 m: thousands of splinters ask every picture what is there, and only the few that are near need to answer */
+  const GM = new Map(),
+    gk = (i, k) => (i + 4096) * 8192 + k + 4096,
+    unhook = (o) => {
+      if (!o.gc) return;
+      for (const c of o.gc) {
+        const L = GM.get(c),
+          i = L ? L.indexOf(o) : -1;
+        if (i >= 0) L.splice(i, 1);
+        if (L && !L.length) GM.delete(c);
+      }
+      o.gc = null;
+    },
+    hook = (o) => {
+      const R = o.cr + 0.5,
+        a = Math.floor((o.cx - R) / 128),
+        b = Math.floor((o.cx + R) / 128),
+        c = Math.floor((o.cz - R) / 128),
+        d = Math.floor((o.cz + R) / 128);
+      if (o.gc && o.ga === a && o.gb === b && o.gd === c && o.ge === d) return;
+      unhook(o);
+      o.ga = a;
+      o.gb = b;
+      o.gd = c;
+      o.ge = d;
+      o.gc = [];
+      for (let i = a; i <= b; i++)
+        for (let k = c; k <= d; k++) {
+          const q = gk(i, k);
+          let L = GM.get(q);
+          if (!L) GM.set(q, (L = []));
+          L.push(o);
+          o.gc.push(q);
+        }
+    };
   Br.move = (o, x, y, z, q) => {
     o.x = x;
     o.y = y;
@@ -1268,6 +1304,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
     const i = Br.L.indexOf(o);
     if (i < 0) return;
     Br.L.splice(i, 1);
+    unhook(o);
     Br.C = Br.C.filter((c) => c.o !== o);
     for (let k = nS; k--;) if (SO[k] === o) kill(k);
     if (o.me) {
@@ -1286,8 +1323,10 @@ const Br = { L: [], C: [], n: 0, ev: null },
   };
   /* what is there at this point of the world? Only what still stands counts */
   Br.at = (x, y, z) => {
-    for (let k = 0; k < Br.L.length; k++) {
-      const o = Br.L[k],
+    const L = GM.get(gk(Math.floor(x / 128), Math.floor(z / 128)));
+    if (!L) return null;
+    for (let k = 0; k < L.length; k++) {
+      const o = L[k],
         dx = x - o.cx,
         dy = y - o.cy,
         dz = z - o.cz,
@@ -4309,7 +4348,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
       o.me.frustumCulled = false;
       if (o.fm) o.fm.frustumCulled = false;
       if (o.gm) o.gm.frustumCulled = false;
-      Br.L.pop();
+      unhook(Br.L.pop());
       return o;
     });
     sun.t = new THREE.WebGLRenderTarget(SZ2, SZ2, {

@@ -90,7 +90,7 @@ void main(){vec2 s=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,s,0.).r,l=2.*uNF.x*uNF
     }
     /* clean air shows little, haze more, rain most */
     U.uK.value =
-      (0.00016 + 0.00016 * Math.min(1, wet) + 0.0002 * clamp((u.uHaze.value - 1) / 4, 0, 1)) * ss(0.2, 0.9, nt);
+      (0.00016 + 0.00016 * Math.min(1, wet) + 0.0002 * clamp((u.uHaze.value - 1) / 4, 0, 1)) * ss(0.2, 0.9, nt) * mix(0.3, 1, ss(0.6, 0.95, nt));
     U.uFr2.value = (U.uFr2.value + 0.618) % 1;
     o.forEach((m, i) => {
       m.visible = SP.w > 0 && !!lampOn(i) && U.uK.value > 1e-5;

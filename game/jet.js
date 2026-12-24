@@ -1304,7 +1304,7 @@ const Jet = {
     for (const g of A.spoil) {
       const u = g.userData,
         /* hydraulics take their time, no two panels are quite alike, and a light turn of the wheel leaves them flat */
-        want = clamp(s.spoil + Math.max(0, s.ail * u.k - 0.5) * 0.7 * (s.spoil < 0.9 ? 1 : 0), 0, 1),
+        want = clamp(s.spoil + Math.max(0, s.ail * u.k - 0.12) * 0.55 * (s.spoil < 0.9 ? 1 : 0), 0, 1),
         /* a valve opens, oil flows, the panel gathers way and is caught again before the stop */
         vm = want > (u.q || 0) ? 1.15 + (u.x % 0.31) : 0.8 + (u.x % 0.23),
         wv = clamp((want - (u.q || 0)) * 5.5, -vm, vm);
@@ -1331,7 +1331,17 @@ const Jet = {
     for (const g of A.ail) {
       const u = g.userData;
       g.position.y = u.y + fy(u.k * u.x);
-      hq(g, s.ail * u.k * -0.34 + s.flap * 0.12 + sk(g, 0.07));
+      hq(g, s.ail * u.k * -0.42 + s.flap * 0.12 + sk(g, 0.07));
+    }
+    {
+      /* the tail: elevators up when he pulls or holds a turn, the rudder leading into it. They follow the hands, but never jump */
+      const T = Dm.U.uTl.value,
+        gt = clamp(((S.g || 1) - 1) * 0.11, -0.12, 0.2) * (S.gnd ? 0 : 1),
+        e = clamp((s.ele || 0) * 0.36 + gt, -0.36, 0.42),
+        w = clamp((s.ail || 0) * 0.05, -0.05, 0.05),
+        m = Math.max(dt, 0) * 1.5,
+        to = (a, b) => a + clamp(b - a, -m, m);
+      T.set(to(T.x, e - w), to(T.y, e + w), to(T.z, clamp((s.rud || 0) * 0.42, -0.42, 0.42)), 0);
     }
     for (const g of A.slat) {
       g.position.set(0, -Math.min(1, s.flap * 2.2) * 0.42, -Math.min(1, s.flap * 2.2) * 0.5);

@@ -1513,7 +1513,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       B.chk = 1;
       Fw.push(B, p, dv, got);
       /* a heavy, fast blow: the part above the hole is shoved the way the aircraft flew and goes over on that side (lean) */
-      if (Bd.leanOn && sp > 55 && !B.hou && B.y0 + B.h - p.y > 7) {
+      if (sp > 55 && !B.hou && B.y0 + B.h - p.y > 7) {
         const l = (B.ln ??= { t: 0.32, x: 0, z: 0, y: 0, m: 0, n: 0 });
         if (!l.done) {
           l.x += dv.x * got;

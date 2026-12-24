@@ -22,11 +22,11 @@ const Fe = { x: 0, y: 0, z: 0, r: 0, yw: 0, g: 1, o: 0, red: 0 };
       Fe.o += (ss(4.2, 7.5, Fe.g) - Fe.o) * (1 - Math.exp(-dt * 2));
       Fe.red += (ss(-0.9, -2.6, Fe.g) - Fe.red) * (1 - Math.exp(-dt * 2));
     }
-    const s = on ? Fe.o.toFixed(2) + Fe.red.toFixed(2) : '';
+    /* no red ring round the picture: only the greying of a long hard pull is left, and that faint */
+    const s = on ? Fe.o.toFixed(2) : '';
     if (el && s !== sig) {
       sig = s;
-      el.style.opacity = on ? Math.min(0.92, Fe.o + Fe.red).toFixed(2) : 0;
-      el.className = Fe.red > Fe.o ? 'r' : '';
+      el.style.opacity = on ? Math.min(0.6, Fe.o * 0.6).toFixed(2) : 0;
       el.style.setProperty('--r', (62 - 34 * Fe.o).toFixed(0) + '%');
     }
     if (!on || !(dt > 0)) {

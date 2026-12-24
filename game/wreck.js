@@ -1015,6 +1015,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     }
     Jet.root.visible = !1;
     Wr.group.visible = !0;
+    Dm.U.uTl.value.set(0, 0, 0, 0);
     Wr.sync();
   };
   /* wounds from before: where a wing or the tail is missing the hull is already open */

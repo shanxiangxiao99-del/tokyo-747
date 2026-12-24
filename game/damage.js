@@ -280,7 +280,7 @@ const Dm = { HL: [], hA: 0, J: [], n: 0, open: 0, U: {}, in: null };
   Dm.VH = `#ifndef USE_INSTANCING
 attribute vec4 aDm;
 #endif
-varying vec4 vDm;varying vec3 vDp;varying float vDu;uniform sampler2D tDm;
+varying vec4 vDm;varying vec3 vDp;varying float vDu;uniform sampler2D tDm;uniform vec4 uTl;
 `;
   Dm.V = `#ifdef USE_INSTANCING
 vDm=vec4(-1.);vDp=vec3(0.);vDu=0.;
@@ -288,6 +288,15 @@ vDm=vec4(-1.);vDp=vec3(0.);vDu=0.;
 vDm=aDm;vDp=position;vDu=normal.y;
 #ifndef FRG
 {float dg=textureLod(tDm,aDm.xy,1.).g;transformed-=normal*dg*dg*.42;}
+/* elevators and rudder turn about their hinges. uTl: elevator left, right, rudder */
+if(aDm.y>=.75&&aDm.x<.75&&dot(uTl,uTl)>1e-7){float d,a;vec3 k;
+ if(aDm.x<.5){float x=aDm.z;d=x>2.05?aDm.w-1.4-(x-2.)*.8-.7*(7.8-(x-2.)*.567):0.;a=position.x<0.?uTl.x:uTl.y;k=vec3(0.,1.,0.);}
+ else{float y=aDm.w+2.,z=aDm.z+20.;d=y>4.3?z-(23.6+(y-4.2)*1.087)-.69*(11.7-(y-4.2)*.772):0.;a=uTl.z;k=vec3(1.,0.,0.);}
+ if(d>0.){transformed+=k*sin(a)*d;transformed.z-=(1.-cos(a))*d;
+#ifdef STANDARD
+ vNormal=normalize(vNormal+normalMatrix*vec3(0.,0.,-sin(a)*sign(dot(normal,k))));
+#endif
+}}
 #endif
 #endif`;
   Dm.FH = `varying vec4 vDm;varying vec3 vDp;varying float vDu;uniform sampler2D tDm;uniform float uWt,uTw,uVw,uNl;uniform vec4 uBq;vec3 pl(vec3 n,vec3 q,vec3 c){vec3 d=q-vDp;float r=dot(d,d);return c*(.06+.94*max(dot(n,d)*inversesqrt(r),0.))/(r+.35);}
@@ -325,6 +334,7 @@ dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
      grew into a program so large that it brought down the driver of some cards at the very moment of the crash */
   Dm.wire = (s, lin, lite) => {
     s.uniforms.tDm = Dm.U.tDm;
+    s.uniforms.uTl = Dm.U.uTl;
     s.uniforms.uWt = Dm.U.uWt;
     s.uniforms.uTw = Dm.U.uTw;
     s.uniforms.uVw = Dm.U.uVw;
@@ -382,6 +392,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
     Dm.U.tDm.value = tex;
   };
   Dm.U.tDm = { value: null };
+  Dm.U.uTl = { value: V4() };
   Dm.U.uWt = { value: 0 };
   Dm.U.uTw = { value: 0 };
   Dm.U.uVw = { value: 1 };

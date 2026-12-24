@@ -749,6 +749,22 @@ const Fg = { L: [], NP: 26, lit: 0 };
       if (P.fire > 0) {
         P.fire -= dt;
         lit++;
+        /* a thread of smoke, no more */
+        if (!P.ld && !P.gone && (P.sk = (P.sk || 0) - dt) < 0) {
+          P.sk = P.z > 1 ? 0.34 + Math.random() * 0.3 : 0.12 + Math.random() * 0.12;
+          Fx.emit({
+            p: P.p,
+            v: { x: P.v.x * 0.2 - 1.2, y: 2.6 + Math.random() * 1.4, z: P.v.z * 0.2 - 0.8 },
+            s: 0.35 + P.r * 0.25,
+            gs: 0.8,
+            type: 1,
+            life: 1.8 + Math.random() * 1.6,
+            a: 0.2,
+            c: [0.13, 0.125, 0.12],
+            drag: 0.6,
+            buoy: 1.4,
+          });
+        }
       }
       if (P.z > 1) continue;
       if (P.oil && !P.ld && P.t > P.oil && Bl.pop(P.p, P.v, clamp(0.45 + P.r * 0.4, 0.5, 1.25))) {
@@ -887,6 +903,8 @@ const Fg = { L: [], NP: 26, lit: 0 };
             P.z += h;
             if (P.z > 0.5) {
               P.z = 2;
+              /* what comes down burning goes on burning where it lies, on a roof as well as in the street */
+              if (P.fire > 0) P.fire = 9 + Math.random() * 16;
               /* what comes to rest standing up, or is still as big as a car, falls apart there; a few flat sheets stay */
               if (P.r > 0.95 && !Ct.on && (Math.random() < 0.72 || Math.abs(t0.copy(P.n).applyQuaternion(P.q).y) < 0.75)) {
                 scatter(P, 1);
@@ -957,7 +975,7 @@ const Fg = { L: [], NP: 26, lit: 0 };
       if (P.fire > 0 && !P.gone && !P.ld && n < 26) {
         n++;
         const k = Math.min(1, P.fire * 0.7);
-        Fx.fire(P.p.x, P.p.y + 0.2, P.p.z, 0.4 + P.r * 0.3, 1 + P.r * 1.1 * k, 0.4 + 0.6 * k, P.i * 0.37, P.v.x, P.v.y, P.v.z);
+        Fx.fire(P.p.x, P.p.y + 0.2, P.p.z, 0.3 + P.r * 0.22, 0.9 + P.r * 0.85 * k, 0.35 + 0.55 * k, P.i * 0.37, P.v.x, P.v.y, P.v.z);
       }
   });
 }

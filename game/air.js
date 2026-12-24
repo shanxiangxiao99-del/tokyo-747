@@ -203,9 +203,10 @@ float wet(vec3 q){float d=0.,x=abs(q.x),K=q.x<0.?uAk.x:uAk.y;
    float pf=.45+1.1*T3(vec3(q.x*.03+3.,uAt.y*.23,.3)).b;
    d+=K*pf*smoothstep(-.25,.12,h)*smoothstep(1.05,.2,h/H+(n-.5)*1.5)*smoothstep(-.02,.12,u-.05*n)*smoothstep(1.+.95*K,.45+.3*K,u+(n-.5)*.7)*smoothstep(33.,29.5,x)*smoothstep(2.7,4.6,x)*1.5;}}}
  if(uAk.z>.01){float r=length(vec2(q.x,(q.y-.2)*1.06));if(r>2.6&&r<30.){vec2 e=q.xy/r;
-  float n=T3(vec3(e*.3+.5,r*.012+q.z*.008-uAt.y*.21)).r*.62+T3(vec3(e*1.1+.2,r*.035+q.z*.02-uAt.y*.9)).g*.38;
-  float zr=11.5-r*r*.0085+(n-.5)*.7,zf=-9.+r*.66,R=(20.+2.6*sin(uAt.y*3.1))*(.8+.4*n);
-  float a=q.z-zf,b=zr-q.z;if(a>0.&&b>0.)d+=uAk.z*smoothstep(0.,5.,a)*smoothstep(0.,.35,b)*(.1+.95*exp(-b*.42))*smoothstep(R,R*.62,r)*smoothstep(2.9,5.2,r)*smoothstep(.2,.62,n)*1.25;}}
+  /* the same mist as over the wing, only wrapped round: soft folds that stream aft, thick near the wing, fraying outwards, gone at once behind the shock */
+  vec3 p=vec3(e*.62+r*.03,(q.z-uAt.x*.4)*.026);float n=T3(p).r*.55+T3(p*vec3(2.6,2.6,3.4)+.31).g*.45,m=T3(vec3(e*.21+4.,uAt.y*.19)).b;
+  float zr=11.-r*r*.0075+(n-.5)*1.6,zf=-8.+r*.62+(m-.5)*7.,R=17.+9.*m,a=q.z-zf,b=zr-q.z;
+  if(a>0.&&b>0.)d+=uAk.z*(.45+1.1*m)*smoothstep(0.,6.,a)*smoothstep(0.,.9,b)*(.16+.84*exp(-b*.27))*smoothstep(1.05,.15,(r-3.)/(R-3.)+(n-.5)*1.5)*smoothstep(2.8,4.6,r)*.72;}}
  return d;}
 /* the haze, asked where it would be had the aircraft not come: pushed out round the hull, turned round the two cores behind the tips */
 float flow(vec3 q){float hz=smoothstep(-37.,-29.,q.z)*smoothstep(44.,27.,q.z);vec2 p=q.xy-vec2(0.,.4);float r=length(p),bh=smoothstep(6.,34.,q.z);
@@ -213,7 +214,7 @@ float flow(vec3 q){float hz=smoothstep(-37.,-29.,q.z)*smoothstep(44.,27.,q.z);ve
  float sg=q.x<0.?-1.:1.;vec2 c=vec2(sg*(30.5-.02*max(q.z,0.)),1.4+uAt.z*.9-.022*max(q.z-18.,0.)),k=q.xy-c;float r2=dot(k,k),an=sg*bh*(q.z-6.)*.42*uAt.w/(r2*.22+1.6),cs=cos(an),sn=sin(an);
  vec2 k2=vec2(cs*k.x-sn*k.y,sn*k.x+cs*k.y);p=mix(p,c+k2-vec2(0.,.4),bh*smoothstep(16.,5.,sqrt(r2)));
  float z=q.z-uAt.x;float a=T3(vec3(p*.052,z*.0052)).r*.55+T3(vec3(p*.19+.4,z*.011)).g*.45;
- float w=exp(-max(r-4.,0.)*.085)*.8+bh*exp(-r2*.03)*1.5;
+ /* close to the aircraft only: along the hull and in the cores behind the tips */float w=exp(-max(r-3.6,0.)*.24)*.7+bh*exp(-r2*.12)*1.2;
  return smoothstep(.56,.9,a)*w*smoothstep(uBl.z,uBl.z+12.,q.z)*smoothstep(uBh.z,uBh.z-30.,q.z);}
 void main(){float z=TZ(vUv).r;vec3 rw=uCam,w=wpos(vUv,z);float D=length(w-rw);vec3 dw=(w-rw)/D;if(z>=FAR)D=1e9;if(dw.y<0.)D=min(D,-rw.y/dw.y);
  vec3 ro=(uJI*vec4(rw,1.)).xyz,rd=mat3(uJI)*dw,sd=mat3(uJI)*uSun;vec3 iv=1./(rd+vec3(1e-6));
@@ -333,14 +334,14 @@ void main(){vec2 e=1./vec2(textureSize(tR,0));float l0=lz(min(TZ(vUv).r,.99999))
       Snd.sonic?.();
     }
     if (V < 318) thru = 0;
-    kh += ((alive && LV > 0 ? ss(70, 170, V) * (0.35 + 0.35 * hum + 0.5 * clamp((g - 1.3) / 2, 0, 1) + 0.6 * (Sk.bo || 0) + 0.9 * (Rn.on || 0)) : 0) - kh) * (1 - Math.exp(-dt * 2.5));
-    UA.uAk.value.set(kL, kR, kc, Ar.in ? 0 : kh);
+    kh += ((alive && LV > 0 ? ss(70, 170, V) * (0.12 + 0.13 * hum + 0.45 * clamp((g - 1.3) / 2, 0, 1) + 0.6 * (Sk.bo || 0) + 0.12 * (Rn.on || 0)) : 0) - kh) * (1 - Math.exp(-dt * 2.5));
+    UA.uAk.value.set(Math.min(1, kL + kc * 0.7), Math.min(1, kR + kc * 0.7), kc, Ar.in ? 0 : kh);
     if (alive) {
       M0.compose(S.pos, S.q, v0.set(1, 1, 1));
       UA.uJI.value.copy(M0).invert();
       UA.uAt.value.set(dz, t % 1000, S.fx || 0, 0.35 + clamp((g - 0.6) * 0.8, 0, 1.6));
       UA.uBl.value.set(-44, -13, -46);
-      UA.uBh.value.set(44, 15, 92);
+      UA.uBh.value.set(44, 15, 66);
     }
     /* motes: they stand in the world, we move */
     const c = G.cam.position;

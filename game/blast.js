@@ -389,7 +389,7 @@ const Bl = { fires: [] };
         q.r += dt * mix(8 + 9 * s, 16 + 18 * s, m);
       },
     });
-    Bl.glow(P, 54 * s, 3.9);
+    Bl.glow(P, 46 * s, 3);
     Bl.sw = { p: p.clone(), t: 0, s: 30 * s };
     Bl.flash = Math.max(Bl.flash || 0, clamp((18 * s) / (p.distanceTo(G.cam.position) + 80), 0, 0.12));
     Bl.shake = Math.max(Bl.shake || 0, clamp((150 * s) / (p.distanceTo(G.cam.position) + 60), 0, 1.8));
@@ -434,9 +434,9 @@ const Bl = { fires: [] };
     if (Fl.on && Fl.has(P))
       Fl.add({
         p: P,
-        r: 1.7 + 1.5 * s,
+        r: 1.2 + 0.9 * s,
         v: W,
-        x: 9 + 6 * s,
+        x: 6 + 4 * s,
         T: 3.4,
         s: 0.04,
         d: 0.02,
@@ -445,7 +445,7 @@ const Bl = { fires: [] };
         fn: (q, dt) => {
           P.addScaledVector(W, dt);
           W.multiplyScalar(Math.exp(-dt * 3));
-          q.r += dt * (7 + 6 * s);
+          q.r += dt * (4 + 4 * s);
         },
       });
     const e = Fx.emit;
@@ -466,7 +466,7 @@ const Bl = { fires: [] };
         streak: 0.04,
       });
     }
-    Bl.glow(P, 17 * s, 3);
+    Bl.glow(P, 9 * s, 1.3);
     Snd.at('boom', P, G.cam.position, 0.42 * s, 1.35 + Math.random() * 0.5);
     return !0;
   };
@@ -609,7 +609,7 @@ const Bl = { fires: [] };
     for (let i = PP.length - 1; i >= 0; i--) {
       const q = PP[i],
         dt = clamp(G.t - (q.g ?? G.t), 0, 0.1),
-        f = q.t / 0.45;
+        f = q.t / 0.55;
       q.g = G.t;
       q.t += dt;
       if (f >= 1 || q.t < 0) {
@@ -617,8 +617,8 @@ const Bl = { fires: [] };
         continue;
       }
       if (!Fl.on) q.P.addScaledVector(q.W, dt * 0.6);
-      const r = q.s * (1.6 + 4.2 * Math.sqrt(f)),
-        a = Math.min(1, (1 - f) * 1.8);
+      const r = q.s * (0.9 + 1.9 * Math.sqrt(f)),
+        a = Math.min(1, (1 - f) * 1.6);
       for (let n = 0; n < 3; n++) Fx.fire(q.P.x + Math.cos(q.k + n * 2.1) * r * 0.4, q.P.y - r * 0.4, q.P.z + Math.sin(q.k + n * 2.1) * r * 0.4, r * 0.8, r * 1.7, a, q.k + n * 0.37, q.W.x, q.W.y, q.W.z);
     }
     /* scraps that fly burning */ for (const q of scrap)

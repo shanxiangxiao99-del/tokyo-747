@@ -349,7 +349,7 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
     U.tL.value = L0.texture;
     Fx.run(ps.see, C0);
     Fx.U.uFl0.value.set(Fl.o.x, Fl.o.y, Fl.o.z, 1);
-    Fx.U.uFl1.value.set(Fl.o.x + Fl.L, Fl.o.y + Fl.H, Fl.o.z + Fl.L, 0.62);
+    Fx.U.uFl1.value.set(Fl.o.x + Fl.L, Fl.o.y + Fl.H, Fl.o.z + Fl.L, 0.5);
     R.setRenderTarget(o);
   };
   Fl.dbg = () => ({ S0, V, L0, U, ps });

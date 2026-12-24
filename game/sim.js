@@ -376,6 +376,7 @@ const S = {
     }
     const want = S.rud * Math.min(lim, Math.atan((rate * V) / GR));
     S.ta = om * om * (want - S.tb) - 1.86 * om * S.tv;
+    S.tw = want - S.tb;
     S.tv += S.ta * dt;
     S.tb += S.tv * dt;
     if (Math.abs(S.rud) < 0.02 && Math.abs(S.tb) < 0.006 && Math.abs(S.tv) < 0.006 && Math.abs(bank) < 0.02) S.tn = 0;
@@ -501,7 +502,7 @@ const S = {
       om = V > 45 && !S.gnd ? (GR * Math.tan(clamp(bank, -1.1, 1.1))) / V : 0;
     t.set(0, -om, 0).applyQuaternion(qi);
     let p, q, r;
-    const tn = bad || !S.assist || (S.real && !S.gnd) ? null : turn(dt, V, bank, S.gta ? 1 : 0.5, S.gta ? 0.057 : 0.037, S.gta ? 1.4 : 1.05);
+    const tn = bad || !S.assist || (S.real && !S.gnd) ? null : turn(dt, V, bank, S.gta ? 0.7 : 0.5, S.gta ? 0.048 : 0.037, S.gta ? 1.3 : 1.05);
     const ctl = on('fin') ? 1 : 0.25,
       cE = (on('stL') ? 0.5 : 0) + (on('stR') ? 0.5 : 0);
     if (S.assist && S.gta && !S.gnd) {
@@ -621,9 +622,9 @@ const S = {
       S.buf = 0;
     }
     /* what the hands do: wheel over, back to the middle once it rolls, a touch the other way to stop it */
-    const va = tn !== null ? clamp(S.ta * 0.16 + S.tv * 0.3, -0.45, 0.45) : S.ail,
-      vr = tn !== null ? clamp(S.rud * 0.12 + S.ta * 0.12, -1, 1) : S.rud;
-    S.va = tn !== null || Math.abs((S.va || 0) - va) > 0.02 ? (S.va || 0) + clamp(va - (S.va || 0), -dt * 1.5, dt * 1.5) : va;
+    const va = tn !== null ? /* seen from behind: down goes one, up the other, the moment the key is pressed, and a little stays while it turns */ clamp((S.tw || 0) * 1.5 + S.rud * 0.16, -0.85, 0.85) : S.ail,
+      vr = tn !== null ? clamp(S.rud * 0.42 + S.ta * 0.12, -1, 1) : S.rud;
+    S.va = tn !== null || Math.abs((S.va || 0) - va) > 0.02 ? (S.va || 0) + clamp(va - (S.va || 0), -dt * 3.2, dt * 3.2) : va;
     S.vr = (S.vr || 0) + clamp(vr - (S.vr || 0), -dt * 2.6, dt * 2.6);
     const w = S.w,
       e = (S.gnd ? eff : Math.max(eff, 0.08)) * soft;
