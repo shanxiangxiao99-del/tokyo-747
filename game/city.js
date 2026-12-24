@@ -376,7 +376,7 @@ void main(){
 #ifdef TK_SURFACE
  if(uWx.x>0.){/* traffic keeps its tracks open and turns the rest to slush */SNK=1.-.42*tarmac-.5*trk;float sl=tarmac*uWx.x*smoothstep(.35,.7,FB(p,.31)+.2);a=mix(a,vec3(.42,.43,.44)*(.6+.5*VN(p,1.9)),sl*.55*(1.-.6*trk));}
 #endif
- if(uWet>0.){vec3 V=normalize(vP-uCam);float pu=smoothstep(.52,.6,FB(p,.11)+(VN(p,.7)-.5)*.08)*step(cl,1.5)+.5*step(4.5,cl);a*=mix(1.,mix(.6,.38,pu),uWet);vec3 R=vec3(V.x,-V.y,V.z);if(px<.09&&uWet>.5){R.xz+=rip(p)*.34*pu*smoothstep(.09,.02,px);R=normalize(R);}{vec2 j=h2(gl_FragCoord.xy+fract(uT*3.1)*37.);float w=mix(1.,.16,pu);R.y*=1.+(j.x-.35)*.9*w;R.xz+=(j.yx-.5)*.05*w+(vec2(VN(p,1.3),VN(p+31.,1.7))-.5)*.035;R=normalize(R);}vec3 rf=px<.6?wref(vP,R):skyL(R);em+=rf*(.02+.98*pow(1.-max(-V.y,0.),4.))*mix(.42,.95,pu)*uWet*mix(ao,1.,.5);}
+ if(uWet>0.){vec3 V=normalize(vP-uCam);float pu=smoothstep(.52,.6,FB(p,.11)+(VN(p,.7)-.5)*.08)*step(cl,1.5)+.5*step(4.5,cl);a*=mix(1.,mix(.6,.38,pu),uWet);vec3 R=vec3(V.x,-V.y,V.z);if(px<.09&&uWet>.5){R.xz+=rip(p)*.34*pu*smoothstep(.09,.02,px);R=normalize(R);}{vec2 j=h2(gl_FragCoord.xy+fract(uT*3.1)*37.);float w=mix(1.,.16,pu)*.45;R.y*=1.+(j.x-.35)*.9*w;R.xz+=(j.yx-.5)*.05*w+(vec2(VN(p,1.3),VN(p+31.,1.7))-.5)*.035;R=normalize(R);}vec3 rf=px<.6?wref(vP,R):skyL(R);em+=rf*(.02+.98*pow(1.-max(-V.y,0.),4.))*mix(.42,.95,pu)*uWet*mix(ao,1.,.5)*(1.-.9*smoothstep(.0,.03,a.g-max(a.r,a.b)));}
 #ifdef TK_SURFACE
  vec3 bump=normalize(vec3(soil.g*.24,1.,-soil.b*.24));
  if(uWx.w>0.){/* long waves run through the ground: seen by the light on them */float s=dot(p,uQk.xy)/70.-uQk.z*4.6;bump=normalize(bump+vec3(uQk.x,0.,uQk.y)*(cos(s)+.5*cos(s*2.3+p.x*.01))*.3*uWx.w);}

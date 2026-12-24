@@ -695,6 +695,7 @@
     look.x = look.y = 0;
     Bl.clear();
     Po.clear();
+    Vs.calm();
     Ash.clear();
     Fl.stop();
     Bd.reset();
@@ -789,6 +790,7 @@
     mode = 'menu';
     Bl.clear();
     Po.clear();
+    Vs.calm();
     Ash.clear();
     Fl.stop();
     Bd.reset();
@@ -1240,6 +1242,7 @@
     }
     Bl.clear();
     Po.clear();
+    Vs.calm();
     Ash.clear();
     Fl.stop();
     Bd.reset();

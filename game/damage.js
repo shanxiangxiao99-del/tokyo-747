@@ -333,7 +333,7 @@ dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
-if(uNl>.02&&vDm.x>0.&&gl_FrontFacing){float s=vDp.z+33.,y=vDp.y;vec2 w=vec2(9.);float id=0.;if(abs(y-.42)<.3&&s>4.7&&s<61.&&abs(vDp.x)>2.){id=floor((s-4.9)/.508+.5);float c=4.9+id*.508;if(min(min(abs(c-8.6),abs(c-17.8)),min(min(abs(c-28.4),abs(c-41.8)),abs(c-57.2)))>.95)w=vec2(s-c,y-.42);}else if(abs(y-3.62)<.3&&s>8.2&&s<22.6){id=floor((s-8.4)/.508+.5)+200.;float c=8.4+(id-200.)*.508;if(abs(c-14.8)>.9)w=vec2(s-c,y-3.62);}
+if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33.,y=vDp.y;vec2 w=vec2(9.);float id=0.;if(abs(y-.42)<.3&&s>4.7&&s<61.&&abs(vDp.x)>2.){id=floor((s-4.9)/.508+.5);float c=4.9+id*.508;if(min(min(abs(c-8.6),abs(c-17.8)),min(min(abs(c-28.4),abs(c-41.8)),abs(c-57.2)))>.95)w=vec2(s-c,y-.42);}else if(abs(y-3.62)<.3&&s>8.2&&s<22.6){id=floor((s-8.4)/.508+.5)+200.;float c=8.4+(id-200.)*.508;if(abs(c-14.8)>.9)w=vec2(s-c,y-3.62);}
  vec2 q=abs(w)/vec2(.118,.176);float in1=smoothstep(1.12,.85,pow(q.x,3.2)+pow(q.y,3.2)),h=fract(sin(id*12.99+sign(vDp.x)*7.)*437.5),shd=h<.24?step(w.y,-.05-.12*fract(h*31.)):1.;totalEmissiveRadiance+=vec3(1.,.72,.42)*in1*shd*(.5+.7*fract(h*17.))*uNl;}`,
         )
         .replace(

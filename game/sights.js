@@ -24,6 +24,13 @@ const Vs = {};
     twins: [-130, -2790, 0.5, 4, 104],
     wheel: [3420, 2150, 0.6, 4, 44],
   };
+  /* how much larger than the model: a landmark has to stand out of a city of towers */
+  Vs.SC = { castle: 1.5, liberty: 1.45, tiananmen: 1.45, clock: 1.75, arch: 1.8, pearl: 1.12, cntower: 1.1 };
+  for (const k in Vs.SC) {
+    Vs.P0[k][4] = Math.round(Vs.P0[k][4] * (1 + (Vs.SC[k] - 1) * 0.85));
+    Vs.P0[k][5] = Vs.SC[k];
+  }
+  Vs.P0.eiffel[4] = 150;
   /* two round glass towers at the water's edge, joined by a bridge in the sky */
   Vs.before = () => {
     const [X, Z, A] = Vs.P0.twins,
@@ -98,8 +105,7 @@ const Vs = {};
     cut.push(n);
     ref.W = St.way(rm, p, sd, y, half, cut, { road: 1, way });
     St.reg(pl.build(), () => ({ kind: 'pier', W: ref.W }));
-    for (let i = 1; i < n; i += 2)
-      for (const q of [-1, 1]) Pl.LT(p[i][0] - Math.sin(an) * q * half * 0.95, y[i] + 8.5, p[i][1] + Math.cos(an) * q * half * 0.95, '#ffc98a', 4, 1.2, 9);
+    for (let i = 1; i < n; i += 2) for (const q of [-1, 1]) Pl.LT(p[i][0] - Math.sin(an) * q * half * 0.95, y[i] + 8.5, p[i][1] + Math.cos(an) * q * half * 0.95, '#ffc98a', 4, 1.2, 9);
   };
   Vs.roads = () => {
     link([Vs.LK[0][0], Vs.LK[1][0]], [Vs.LK[0][1], Vs.LK[1][1]], 27, 4.5, 4.5, 11.5);
@@ -127,11 +133,11 @@ const Vs = {};
         o.beam(f(e * 15.4, 131, v * 0.4), f(e * 1.2, 168, v), 0.9, '#b9bec2');
         LT(...f(e * 40, 398, 0).toArray(), '#ff2a14', 6, 2, 1, 0.3 + e * 0.1);
       }
-    /* the iron tower of Paris, a quarter bigger than life: four curved legs that meet above the second platform */
+    /* the iron tower of Paris, two thirds bigger than life: four curved legs that meet above the second platform */
     {
       o.grp('eif');
       const [ex, ez, ea] = Vs.P0.eiffel,
-        K = 1.25,
+        K = 1.68,
         /* outer edge of a leg and its width at a height */
         ro = (y) => (y < 57 ? mix(62.5, 35.5, Math.pow(y / 57, 0.86)) : y < 115 ? mix(35.5, 20.2, Math.pow((y - 57) / 58, 0.9)) : mix(20.2, 5, Math.pow((y - 115) / 161, 0.62))),
         lw = (y) => (y < 57 ? mix(25, 17.5, y / 57) : y < 115 ? mix(17.5, 13, (y - 57) / 58) : mix(13, 0, 1)),
@@ -313,7 +319,6 @@ const Vs = {};
       }
     St.reg(o.build('#ffdcb0', 0, 0.09), (g) => (g === 'whl' || g === 'eif' ? { towers: [{}] } : {}));
     Vs.roads();
-
   };
   Vs.clear = (x, z, m = 0) => {
     if (Math.abs(z - 2560) < 52 && x > 7440 && x < 8560) return !0;
@@ -454,8 +459,7 @@ const Vs = {};
         bx(t, y + h / 2 - 0.8, 0, w * 0.9, 1.6, HW * 2 - 2.6, red);
         bx(t, y - h / 2 + 0.6, 0, w * 0.82, 1.2, HW * 2 - 2.6, red);
         for (let i = -5; i <= 5; i++) bx(t, y - 0.2, i * 2.05, w * 0.78, h - 2.6, 0.75, red3);
-        for (const sd of [-1, 1])
-          for (let k = 0; k < 3; k++) bx(t, y - h / 2 - 1 - k * 2, sd * (HW - 2.8 + k * 0.85), w * 0.66, 2, 3.4 - k * 1.1, red);
+        for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) bx(t, y - h / 2 - 1 - k * 2, sd * (HW - 2.8 + k * 0.85), w * 0.66, 2, 3.4 - k * 1.1, red);
       }
       /* below the road: crossed braces */
       for (const [a, b] of [
@@ -603,8 +607,7 @@ const Vs = {};
       },
     });
     /* the legs count as height, the deck does not: rays along the water have to pass under it */
-    for (const t of T)
-      for (const q of [-1, 1]) City.soft(P(t, 0, q * (HW + 2.2)).x, P(t, 0, q * (HW + 2.2)).z, 11, 9, TOP, an, -2);
+    for (const t of T) for (const q of [-1, 1]) City.soft(P(t, 0, q * (HW + 2.2)).x, P(t, 0, q * (HW + 2.2)).z, 11, 9, TOP, an, -2);
     Vs.P = P;
     Vs.yd = yd;
   };
@@ -675,8 +678,7 @@ const Vs = {};
     const m = new THREE.Mesh(
       g,
       G.mat(
-        VCOM +
-          `attribute vec3 aQ;varying vec3 vQ;void main(){vP=position;vN=normal;vQ=aQ;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+        VCOM + `attribute vec3 aQ;varying vec3 vQ;void main(){vP=position;vN=normal;vQ=aQ;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
         VCOM +
           `varying vec3 vQ;uniform vec2 uCt;void main(){vec3 n=normalize(vN);vec2 d=vP.xz-uCt;float r=vQ.y,h=vQ.x,a=atan(d.y,d.x);
  vec2 e=d/max(r,1.);float s1=vn(vec2(e.x*23.+e.y*9.,e.y*23.-e.x*7.)+r*.00025),s2=vn(vec2(e.x*61.-e.y*21.,e.y*63.+e.x*17.)+r*.0005),s3=fb(d*.0021);
@@ -806,9 +808,7 @@ const Vs = {};
       g = v - j,
       o = j * I.n + i,
       H = I.H;
-    return f + g < 1
-      ? H[o] + (H[o + 1] - H[o]) * f + (H[o + I.n] - H[o]) * g
-      : H[o + I.n + 1] + (H[o + I.n] - H[o + I.n + 1]) * (1 - f) + (H[o + 1] - H[o + I.n + 1]) * (1 - g);
+    return f + g < 1 ? H[o] + (H[o + 1] - H[o]) * f + (H[o + I.n] - H[o]) * g : H[o + I.n + 1] + (H[o + I.n] - H[o + I.n + 1]) * (1 - f) + (H[o + 1] - H[o + I.n + 1]) * (1 - g);
   };
   Vs.on = (x, z) => (!!I.H && inI(x, z)) || (!!J.H && inF(J, x, z));
   const up1 = V3(0, 1, 0);
@@ -1116,29 +1116,31 @@ const Vs = {};
     await Lm.ready();
     for (const k in Vs.P0) {
       if (!Lm.K[k]) continue;
+      /* and in more pieces than anything else */
+      Lm.fine = k === 'torii' ? 1 : G.level > 1 ? 1.75 : G.level ? 1.35 : 1;
       Vs.M[k] = Lm.K[k].build();
+      Lm.fine = 1;
       await new Promise((r) => setTimeout(r));
     }
   };
   /* model to map: a turns from x towards z */
   const put = (q, x, z) => {
-    const c = Math.cos(q[2]),
-      s = Math.sin(q[2]);
+    const m = q[5] || 1,
+      c = Math.cos(q[2]) * m,
+      s = Math.sin(q[2]) * m;
     return [q[0] + c * x - s * z, q[1] + s * x + c * z];
   };
   /* the island the statue stands on is land for whatever falls there */
   Vs.isles = (mask, MN) => {
     const q = Vs.P0.liberty,
       k = HS / MN,
-      r = 79;
+      r = 79 * (q[5] || 1);
     for (let j = Math.floor((q[1] - r - HX) / k); j <= (q[1] + r - HX) / k; j++)
-      for (let i = Math.floor((q[0] - r - HX) / k); i <= (q[0] + r - HX) / k; i++)
-        if (Math.hypot(HX + (i + 0.5) * k - q[0], HX + (j + 0.5) * k - q[1]) < r) mask[j * MN + i] = 2;
+      for (let i = Math.floor((q[0] - r - HX) / k); i <= (q[0] + r - HX) / k; i++) if (Math.hypot(HX + (i + 0.5) * k - q[0], HX + (j + 0.5) * k - q[1]) < r) mask[j * MN + i] = 2;
   };
   Vs.gardens = (out) => {
     for (let x = 7580; x < 8490; x += 12)
-      for (const e of [-1, 1])
-        for (const w of [54, 66]) out.push([x + hashI(x, w, 1) * 2, 2560 + e * w, 9 + 3 * hashI(x, w, e + 4), 3.4, hashI(x, w, e + 7) * 0.7 + (w < 60 ? 2 : 0)]);
+      for (const e of [-1, 1]) for (const w of [54, 66]) out.push([x + hashI(x, w, 1) * 2, 2560 + e * w, 9 + 3 * hashI(x, w, e + 4), 3.4, hashI(x, w, e + 7) * 0.7 + (w < 60 ? 2 : 0)]);
     for (const k in Vs.M)
       for (const [x, z, h, r] of Vs.M[k].trees || []) {
         const p = put(Vs.P0[k], x, z);
@@ -1152,21 +1154,21 @@ const Vs = {};
         c = new THREE.Color();
       for (const [x, y, z, r, g, b, s, k2 = 9, ph = 0] of Lm.K[k].emit || []) {
         const p = put(q, x, z);
-        Pl.LT(p[0], q[3] + y, p[1], '#' + c.setRGB(r, g, b).getHexString(), s * 3, 0.7 + s * 0.25, k2, ph);
+        Pl.LT(p[0], q[3] + y * (q[5] || 1), p[1], '#' + c.setRGB(r, g, b).getHexString(), s * 3, 0.7 + s * 0.25, k2, ph);
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(Vs.M[k].far.p, 3));
       const m = new THREE.Mesh(
         g,
         new THREE.ShaderMaterial({
-          vertexShader:
-            'varying float y;void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;y=p.y;gl_Position=vec4((p.x+25076.)/49152.*2.-1.,(p.z+25076.)/49152.*2.-1.,1.-2.*(y+20.)/720.,1.);}',
+          vertexShader: 'varying float y;void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;y=p.y;gl_Position=vec4((p.x+25076.)/49152.*2.-1.,(p.z+25076.)/49152.*2.-1.,1.-2.*(y+20.)/720.,1.);}',
           fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(max(y,0.),0.,0.,1.);}',
           side: THREE.DoubleSide,
         }),
       );
       m.position.set(q[0], q[3], q[1]);
       m.rotation.y = -q[2];
+      m.scale.setScalar(q[5] || 1);
       m.updateMatrixWorld();
       m.frustumCulled = !1;
       City.hScene.add(m);
@@ -1183,6 +1185,7 @@ const Vs = {};
         y: q[3],
         z: q[1],
         a: q[2],
+        s: q[5] || 1,
         id: k,
         flood: { r: f[0], g: f[1], b: f[2] },
       });
@@ -1215,9 +1218,101 @@ const Vs = {};
     pr = V3(),
     pu = V3();
   Vs.nb = 0;
+  /* a landmark does not simply break where it is hit. The blow runs through it like a wave: glass and stone beside the way burst into hundreds of
+     chips, whole blocks are thrown out of the far side, further off it cracks and drops pieces for seconds */
+  const WV = [];
+  let wt = 0;
+  const wp = V3(),
+    wq = new THREE.Quaternion(),
+    wd = V3();
+  Vs.burst = (o, p, v) => {
+    const sp = v.length();
+    if (sp < 30) return;
+    const K = o.K;
+    wq.set(o.qx, o.qy, o.qz, o.qw);
+    WV.length = 0;
+    wt = 0;
+    const far = 26 + sp * 0.16;
+    for (let i = 0; i < K.n; i++) {
+      if (o.st[i]) continue;
+      wp.set(K.c[i * 3], K.c[i * 3 + 1], K.c[i * 3 + 2])
+        .multiplyScalar(o.s)
+        .applyQuaternion(wq);
+      const X = o.x + wp.x - p.x,
+        Y = o.y + wp.y - p.y,
+        Z = o.z + wp.z - p.z,
+        al = clamp((X * v.x + Y * v.y + Z * v.z) / sp, 0, 60),
+        dx = X - (v.x / sp) * al,
+        dy = Y - (v.y / sp) * al,
+        dz = Z - (v.z / sp) * al,
+        d = Math.hypot(dx, dy, dz);
+      let k = 0;
+      if (K.kd[i] === 7) k = Math.random() < clamp(1.5 - d / (far * 2.4), 0, 1) ? 1 : 0;
+      else if (d < far && !K.fix[i]) {
+        const c = clamp(1.25 - d / far, 0, 1);
+        if (Math.random() < c * 0.85) k = Math.random() < 0.66 ? 2 : 3;
+      }
+      if (k) WV.push([al / sp + d / 210 + Math.random() * 0.1 + (d > 14 ? Math.random() * 0.5 : 0), o, i, k, dx, dy, dz, d, sp, v.x / sp, v.y / sp, v.z / sp]);
+    }
+    WV.sort((a, b) => b[0] - a[0]);
+    /* and what one hears and feels of it */
+    Bl.shake = Math.max(Bl.shake || 0, 1.7);
+    const c = G.cam.position;
+    Snd.at('impact', p, c, 1.3, 0.62);
+    Snd.at('boom', p, c, 1.1, 0.55);
+    Snd.at('crush', p, c, 1.2, 0.7);
+    setTimeout(() => Snd.at('rubble', p, G.cam.position, 1.2, 0.7), 260);
+    setTimeout(() => Snd.at('tear', p, G.cam.position, 1, 0.55), 420);
+    Bl.glow(p, 14);
+    for (let i = 0; i < 26; i++)
+      Ash.puff(
+        p.x + (Math.random() - 0.5) * 16,
+        p.y + (Math.random() - 0.5) * 16,
+        p.z + (Math.random() - 0.5) * 16,
+        (v.x / sp) * (8 + Math.random() * 34) + (Math.random() - 0.5) * 26,
+        (Math.random() - 0.3) * 16,
+        (v.z / sp) * (8 + Math.random() * 34) + (Math.random() - 0.5) * 26,
+        4 + Math.random() * 4,
+        7,
+        2.6 + Math.random() * 2.6,
+        0.4,
+        1.3,
+        0.1,
+      );
+  };
+  const wave = (dt) => {
+    if (!WV.length || !(dt > 0)) return;
+    wt += dt;
+    const M = G.level > 1 ? 64 : 36;
+    for (let n = 0; n < M && WV.length && WV.at(-1)[0] < wt; n++) {
+      const [, o, i, k, dx, dy, dz, d, sp, vx, vy, vz] = WV.pop();
+      if (o.st[i]) continue;
+      const near = clamp(1.25 - d / 40, 0.16, 1),
+        l = Math.max(d, 0.5);
+      wd.set((dx / l) * 0.75 + vx * 0.55 * near, (dy / l) * 0.6 + vy * 0.3 + 0.22, (dz / l) * 0.75 + vz * 0.55 * near).normalize();
+      if (k === 1) Br.shatter(o, i, wd.x, wd.y, wd.z, 8 + sp * 0.3 * near, G.level > 1 ? 44 : 24, 0.8, 0.5);
+      else if (k === 2) Br.shatter(o, i, wd.x, wd.y, wd.z, 9 + sp * 0.36 * near, G.level > 1 ? 78 : 44, 0.72, 0.85);
+      else {
+        const e = 6 + sp * 0.17 * near * (0.6 + 0.8 * Math.random());
+        Br.fling(o, i, wd.x * e, wd.y * e * 1.15, wd.z * e, 3);
+      }
+      if (n % 9 === 0 && k !== 1)
+        Ash.puff(o.x + K3(o, i, 0), o.y + K3(o, i, 1), o.z + K3(o, i, 2), wd.x * 12, wd.y * 7, wd.z * 12, 3.5 + Math.random() * 3, 6, 2.4 + Math.random() * 2, 0.34, 1.2, 0.05);
+    }
+  };
+  const K3 = (o, i, a) => {
+    wp.set(o.K.c[i * 3], o.K.c[i * 3 + 1], o.K.c[i * 3 + 2])
+      .multiplyScalar(o.s)
+      .applyQuaternion(wq.set(o.qx, o.qy, o.qz, o.qw));
+    return wp.getComponent(a);
+  };
+  Vs.calm = () => {
+    WV.length = 0;
+  };
   Vs.step = (dt) => {
     if (!Br.L.length || !(dt > 0)) return;
-    const w = S.alive ? S.pos : (Wr.focus ? Wr.focus(pc) || pc : S.pos);
+    wave(dt);
+    const w = S.alive ? S.pos : Wr.focus ? Wr.focus(pc) || pc : S.pos;
     Vs.nb = Br.near(w.x, w.z, 190).length;
     if (!Vs.nb || !S.alive || Rd.on || (S.gnd && S.V < 2)) return;
     let low = 1e9;
@@ -1227,8 +1322,14 @@ const Vs = {};
     for (let i = n - 1; i >= 0; i--)
       for (const c of CP) {
         if (c.k !== 'f' && !Jet.parts[c.k].userData.on) continue;
-        pa.copy(c.a).applyQuaternion(S.q).add(S.pos).addScaledVector(S.vel, (-dt * i) / n);
-        pb.copy(c.b).applyQuaternion(S.q).add(S.pos).addScaledVector(S.vel, (-dt * i) / n);
+        pa.copy(c.a)
+          .applyQuaternion(S.q)
+          .add(S.pos)
+          .addScaledVector(S.vel, (-dt * i) / n);
+        pb.copy(c.b)
+          .applyQuaternion(S.q)
+          .add(S.pos)
+          .addScaledVector(S.vel, (-dt * i) / n);
         const m = Math.ceil(pa.distanceTo(pb) / 2);
         pr.copy(S.R || pr.set(1, 0, 0).applyQuaternion(S.q));
         pu.set(0, 1, 0).applyQuaternion(S.q);
@@ -1254,7 +1355,7 @@ const Vs = {};
             } else if (H) {
               /* it goes on through the building, whatever becomes of the aircraft */
               Br.bore(o, pt, S.vel, 4.6, 2.4e5);
-              o.K.o.burst?.(o, pt, S.vel);
+              (o.K.o.burst || Vs.burst)(o, pt, S.vel);
               S.wreckNow(pt, nr, S.V, 'bld');
               return;
             } else {
