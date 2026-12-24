@@ -22,6 +22,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#md{display:inline-flex;gap:2px;pointer-events:auto}#md button{min-width:0;padding:4px 7px;font-size:15px;line-height:1;opacity:.45;filter:grayscale(.7)}#md button.on{opacity:1;filter:none}
 </style>
 </head>
 <body>
@@ -89,7 +90,7 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 </style>
 <div id="gv" aria-hidden="true"></div><div id="hurt" aria-hidden="true"></div><i id="ping" hidden></i>
 <div id="perf" hidden><pre></pre><button></button></div>
-<div id="bar3"><label class="vol" id="vol" hidden><span data-k="vol"></span><input type="range" min="0" max="100" step="1" aria-label="音量"><b></b></label><button id="dgb" hidden></button><button id="hold" hidden></button><button id="slow" hidden></button></div><div id="tl" hidden><button id="tlP" aria-label="暂停"></button><div id="tlB" role="slider" aria-label="重播进度"><i></i><u></u><b></b></div><span id="tlT"></span></div><p id="ice" hidden></p><div id="shot" hidden><img alt=""><span></span></div>
+<div id="bar3"><label class="vol" id="vol" hidden><span data-k="vol"></span><input type="range" min="0" max="100" step="1" aria-label="音量"><b></b></label><span id="md" role="group" hidden><button data-m="mad">😡</button><button data-m="calm">🙂</button><button data-m="silent">🤐</button></span><button id="dgb" hidden></button><button id="hold" hidden></button><button id="slow" hidden></button></div><div id="tl" hidden><button id="tlP" aria-label="暂停"></button><div id="tlB" role="slider" aria-label="重播进度"><i></i><u></u><b></b></div><span id="tlT"></span></div><p id="ice" hidden></p><div id="shot" hidden><img alt=""><span></span></div>
 <div id="hud" hidden>
   <div id="task" aria-live="polite"></div><div id="warn" hidden></div><div id="toast" style="opacity:0"></div>
   <div id="mark" hidden><b></b><span></span></div>
@@ -105,7 +106,7 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
   <button class="go" id="m_test"><b data-k="test"></b><span data-k="test2"></span></button>
   <label class="vol m"><span data-k="vol"></span><input type="range" min="0" max="100" step="1" aria-label="音量"><b></b></label>
   <div class="opts"><button id="oAp"></button><button id="oGate"></button></div>
-  <div class="opts"><button id="oQ"></button><button id="oLook"></button><button id="oSky"></button><button id="oAst"></button><button id="oSmk"></button><button id="oTrb"></button><button id="oSnd"></button><button id="oAtc"></button><button id="oPf"></button><button id="oGx"></button><button id="oLang"></button></div>
+  <div class="opts"><button id="oQ"></button><button id="oLook"></button><button id="oSky"></button><button id="oAst"></button><button id="oSmk"></button><button id="oTrb"></button><button id="oSnd"></button><button id="oAtc"></button><button id="oFtr"></button><button id="oPf"></button><button id="oGx"></button><button id="oLang"></button></div>
   <div id="gx" hidden></div>
   <p id="note"></p><div id="keys"></div><p id="ver">声音素材：FilmCow 音效库，ESC-50 数据集（freesound.org 录音，CC BY-NC）。塔台语音：Kokoro 82M（Apache 2.0）合成</p>
 </div></div>
@@ -189,6 +190,10 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 <script src="burst.js"></script>
 <script src="guests.js"></script>
 <script src="fleet.js"></script>
+<script src="f22.js"></script>
+<script src="f22b.js"></script>
+<script src="f22fx.js"></script>
+<script src="f22ai.js"></script>
 <script src="rain.js"></script>
 <script src="wild.js"></script>
 <script src="news.js"></script>

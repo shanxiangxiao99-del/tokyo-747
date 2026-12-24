@@ -586,7 +586,7 @@ void main(){vec2 u=vUv;float z=TZ(u).r;if(z>=FAR)discard;float D=lz(z);if(D>1600
   /* ---------- many pictures make one: every picture is taken a fraction of a pixel to the side, and what the last ones showed at the same place of the world is carried along.
      A window or a lamp smaller than a pixel then has its true share of it in every picture, instead of flashing up in one and missing in the next ---------- */
   const taa = pass(
-    `uniform sampler2D tB,tQ,tZ;uniform mat4 uIVP,uPV,uJp,uJi;uniform vec2 uRes,uNF;uniform float uK,uEx,uOn,uHz;uniform vec4 uAct;
+    `uniform sampler2D tB,tQ,tZ;uniform mat4 uIVP,uPV,uJp,uJi,uEp[2],uEi[2];uniform vec2 uEn;uniform vec2 uRes,uNF;uniform float uK,uEx,uOn,uHz;uniform vec4 uAct;
 #define TZ(p) textureLod(tZ,p,0.).r
 #define FAR .9999999
 vec3 wpos(vec2 u,float z){vec4 c=uIVP*vec4(u*2.-1.,z*2.-1.,1.);return c.xyz/c.w;}
@@ -607,6 +607,10 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
  vec4 H=old(h);float want=p.w;bool jet=false;
  /* the aircraft and what is in it fly along: they were elsewhere in the world a moment ago */
  if(uOn>.5&&L<400.){vec3 l=(uJi*vec4(w,1.)).xyz;if(abs(l.x)<36.&&l.y>-7.&&l.y<16.&&abs(l.z)<42.){vec4 pj=uJp*vec4(l,1.);vec2 hj=vUv+(pj.xy/pj.w*.5+.5-uc);vec4 G2=old(hj);if(abs(G2.a-pj.w)/pj.w+dot(abs(G2.rgb-m1),vec3(.5))<abs(H.a-want)/want+dot(abs(H.rgb-m1),vec3(.5))){H=G2;h=hj;want=pj.w;jet=true;}}}
+#define ESC(i,on) if(on>.5&&L<900.&&!jet){vec3 l=(uEi[i]*vec4(w,1.)).xyz;if(abs(l.x)<7.6&&abs(l.y-.8)<4.2&&abs(l.z)<11.5){vec4 pj=uEp[i]*vec4(l,1.);vec2 hj=vUv+(pj.xy/pj.w*.5+.5-uc);H=old(hj);h=hj;want=pj.w;jet=true;}}
+ /* and so do the two fighters */
+ ESC(0,uEn.x)
+ ESC(1,uEn.y)
  vec3 hc=H.rgb;/* it must lie within what is round here now; far off, where single lamps come and go, it is trusted more */
  /* where things are breaking nothing is where it was: there the past is worth little, or falling pieces turn into ghosts */float ac=uAct.w>0.&&z<FAR?smoothstep(uAct.w,uAct.w*.8,length(w-uAct.xyz)):0.;
  float far=jet?0.:smoothstep(180.,700.,L)*(1.-ac),g=mix(1.15,1.7,far)*(1.-.3*ac);vec3 a=max(m1-m2*g,mn-far*.02),b=min(m1+m2*g,mx+far*.02);vec3 k=clamp(hc,a,b);hc=mix(k,hc,far*.62);
@@ -618,7 +622,7 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
  float mv=length((h-vUv)*uRes),/* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more */al=mix(uHz,max(uHz,.2),smoothstep(.25,9.,mv)*(1.-far*.35));al=mix(al,.42,ac);
  if(ok<.5||uK<.5){al=1.;/* nothing to go by yet: the neighbours lend a hand */c=mix(c,m1,uK*.12);}
  vec3 r=mix(hc,c,al);{/* the cubic may overshoot: never brighter than the brightest thing here */float t=max(max(mx.r,max(mx.g,mx.b)),max(c.r,max(c.g,c.b))),u2=max(r.r,max(r.g,r.b));if(u2>t)r*=t/max(u2,1e-4);}gl_FragColor=vec4(min(r,vec3(.998)),z>=FAR?uNF.y:L);}`,
-    { tB: { value: null }, tQ: { value: null }, tZ: F.tZ, uIVP: F.uIVP, uPV: F.uPV, uJp: { value: M4() }, uJi: { value: M4() }, uRes: F.uRes, uNF: F.uNF, uK: { value: 0 }, uEx: { value: 1 }, uOn: { value: 0 }, uHz: { value: 0.09 }, uAct: { value: V4() } },
+    { tB: { value: null }, tQ: { value: null }, tZ: F.tZ, uIVP: F.uIVP, uPV: F.uPV, uJp: { value: M4() }, uJi: { value: M4() }, uEp: { value: [M4(), M4()] }, uEi: { value: [M4(), M4()] }, uEn: { value: new THREE.Vector2() }, uRes: F.uRes, uNF: F.uNF, uK: { value: 0 }, uEx: { value: 1 }, uOn: { value: 0 }, uHz: { value: 0.09 }, uAct: { value: V4() } },
   );
   /* back into the picture, light as it was; what the picture keeps in its fourth channel stays */
   const tab = pass(
@@ -1345,6 +1349,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     PVP = M4(),
     PJ = M4(),
     JT = M4(),
+    EW = [],
     JW = { m: M4(), on: !1 },
     hal = (i, b) => {
       let f = 1,
@@ -1545,7 +1550,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       );
     }
     const nf = fillF(cam.position);
-    if (nf) {
+    if (nf || Fx.vN) {
       R.setRenderTarget(B);
       R.render(Fx.fScene, cam);
     }
@@ -1599,6 +1604,22 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         q.uJp.value.multiplyMatrices(F.uPV.value, JW.m);
         JW.m.copy(J.matrixWorld);
       }
+      for (const i of [0, 1]) {
+        const e = Fx.esc?.[i],
+          k = i ? 'y' : 'x';
+        if (e) {
+          EW[i] ??= M4();
+          if (!EW[i].on || cut) EW[i].copy(e);
+          q.uEi.value[i].copy(e).invert();
+          q.uEp.value[i].multiplyMatrices(F.uPV.value, EW[i]);
+          EW[i].copy(e);
+          q.uEn.value[k] = EW[i].on ? 1 : 0;
+          EW[i].on = 1;
+        } else {
+          q.uEn.value[k] = 0;
+          if (EW[i]) EW[i].on = 0;
+        }
+      }
       q.uOn.value = on && JW.on ? 1 : 0;
       JW.on = on;
       run(taa, Q1);
@@ -1612,7 +1633,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     }
     Fx.uHid.value = Fl.on ? 0.93 : 0;
     {
-      if (Fx.parts.length || Rn.on || Fx.air) {
+      if (Fx.parts.length || Rn.on || Fx.air || Rx.tm.visible) {
         Fx.fillParts(cam.position);
         R.setRenderTarget(B);
         R.render(Fx.pScene, cam);

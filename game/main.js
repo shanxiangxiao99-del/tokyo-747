@@ -50,7 +50,9 @@
         ['C', '按住向后看'],
         ['1 2 3 4', '其他视角'],
         ['T', '慢动作'],
-        ['G F', '起落架、襟翼（平时自动）'],
+        ['F', '热焰弹'],
+        ['U', '叫战斗机来'],
+        ['G J', '起落架、襟翼（平时自动）'],
         ['空格 B', '落地后刹车反推 / 减速板'],
         ['X', '发动机灭火'],
         ['L H', '换时间 / 隐藏界面'],
@@ -448,6 +450,7 @@
     $('oTrb').textContent = t.trb + '：' + (Tb.on ? t.on : t.off);
     $('oSnd').textContent = t.snd + '：' + (Snd.on ? t.on : t.off);
     $('oAtc').textContent = (lang === 'zh' ? '塔台：' : 'Tower: ') + (Atc.on ? t.on : t.off);
+    $('oFtr').textContent = (lang === 'zh' ? '战斗机：' : 'Fighters: ') + (Ic.on ? t.on : t.off);
     $('oLang').textContent = t.lang;
     $('keys').replaceChildren(...t.keys.flatMap(([a, b]) => [el('b', '', a), el('span', '', b)]));
   };
@@ -638,6 +641,8 @@
     Ar.init();
     Lv.init();
     size();
+    Rx.init();
+    Ic.prep();
     Rn.init();
     Rn.sky();
     Wd.init();
@@ -822,6 +827,7 @@
     Tw.reset();
     Br.reset();
     Wd.reset();
+    Ic.reset();
     Nw.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
@@ -919,6 +925,7 @@
     Tw.reset();
     Br.reset();
     Wd.reset();
+    Ic.reset();
     Nw.reset();
     Wr.stop();
     (Jet.reset(), Ld.reset(), Fu.reset());
@@ -966,7 +973,7 @@
       h.classList.toggle('on', on);
       $('ice').hidden = !froze;
       $('ice').textContent = L().ice;
-      $('vol').hidden = $('dgb').hidden = h.hidden;
+      $('vol').hidden = $('dgb').hidden = $('md').hidden = h.hidden;
       $('dgb').textContent = L().dgb;
     }
     document.body.style.cursor = mode === 'fly' && hide ? 'none' : '';
@@ -2068,7 +2075,7 @@
       if (S.gearSet < 0.5) step = 'flap';
     }
     if (step === 'flap') {
-      s = S.real ? (lang === 'zh' ? '加速，按 [F] 把襟翼收到 0' : 'Accelerate, [F] until flaps are up') : t.flap;
+      s = S.real ? (lang === 'zh' ? '加速，按 [J] 把襟翼收到 0' : 'Accelerate, [J] until flaps are up') : t.flap;
       if (S.flapSet < 0.02) step = 'wp';
     }
     if ((step === 'flap' || step === 'wp') && game === 'tour') {
@@ -3352,7 +3359,9 @@
       return;
     }
     const f = [0, 0.17, 0.33, 0.67, 1];
-    if (k === 'f') {
+    if (k === 'f') Ic.flare();
+    else if (k === 'u') Ic.call();
+    else if (k === 'j') {
       let i = f.findIndex((q) => Math.abs(q - S.flapSet) < 0.02);
       i = (i + 1) % 5;
       S.flapSet = f[i];
@@ -3745,6 +3754,32 @@
     Snd.set(!Snd.on);
     words();
     volUI();
+  };
+  /* three faces: how the captain feels today */
+  const moods = () => {
+    const T = lang === 'zh' ? { mad: '火爆：谁说都顶回去', calm: '和平：没人打扰，随便看风景', silent: '沉默：不回答无线电' } : { mad: 'Mad: talks back', calm: 'Peace: nobody bothers you', silent: 'Silent: answers nobody' };
+    for (const b of $('md').children) {
+      b.classList.toggle('on', b.dataset.m === Atc.mood);
+      b.title = T[b.dataset.m];
+      b.setAttribute('aria-label', T[b.dataset.m]);
+      b.setAttribute('aria-pressed', b.dataset.m === Atc.mood);
+    }
+    return T;
+  };
+  for (const b of $('md').children)
+    b.onclick = () => {
+      Atc.mood = b.dataset.m;
+      G.save('tk-mood', Atc.mood);
+      toast(moods()[Atc.mood], 1.8);
+      if (Atc.mood === 'calm') Ic.peace();
+      b.blur();
+    };
+  moods();
+  $('oFtr').onclick = () => {
+    Ic.on = !Ic.on;
+    G.save('tk-ftr', Ic.on ? 1 : 0);
+    if (!Ic.on) Ic.leave('off');
+    words();
   };
   $('oAtc').onclick = () => {
     Atc.set(!Atc.on);
@@ -4212,6 +4247,9 @@
       Lv.step(dt, mode === 'fly' && !rep && game !== 'test');
       Wd.step(dt, mode === 'fly' && !rep && game !== 'test', !!rep);
       Nw.step(dt);
+      Ic.step(dt, mode === 'fly' && !rep && game !== 'test' && game !== 'land', !!rep);
+      Rx.step(dt);
+      Ic.dd = dt;
     } else if (Dir.on) {
       Bd.step(0);
       Sh.step(0);
@@ -4390,6 +4428,10 @@
     Du.draw();
     Gu.draw();
     Br.draw();
+    if (!Rx.ran) Rx.step(0);
+    Ic.show(still() ? 0 : Ic.dd || 0);
+    Rx.draw();
+    Ic.dd = 0;
     if (S.alive) {
       Jet.root.updateMatrix();
       Jet.root.matrixWorld.copy(Jet.root.matrix);

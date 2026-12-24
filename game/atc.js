@@ -375,6 +375,7 @@ Atc.T = {
       V: ['其他', 'Traffic', '#8d9aa3'],
       W: ['其他', 'Traffic', '#8d9aa3'],
       H: ['其他', 'Traffic', '#8d9aa3'],
+      M: ['战斗机', 'Fighter', '#a9c0d4'],
     },
     MI = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20],
     zh = () => document.documentElement.lang[0] === 'z',
@@ -557,8 +558,25 @@ Atc.T = {
   /* the captain is shouting to everybody: the warning computer holds its tongue */
   Atc.hot = () => !!cur && cur.pri >= 9 && cur.t > 0.2 && S.alive;
   /* list: transmissions that belong together, one after the other. pri: 9 mayday .. 1 chatter. wait: how long it may be held back, gap: silence before it */
+  /* how the captain feels, chosen by the player with the three faces at the top right.
+     mad: he answers back. calm: peace - whatever you fly, nobody complains and no fighter comes. silent: nobody answers the radio */
+  Atc.mood = G.load('tk-mood', 'mad');
+  const SCOLD = /^(lo\d|bg|k[A-Z]|km|bz|iv\d|ro\d|lp|sp\d|ci|wa|z[HLY]|nr|gp|lf[05]|bk\d|sn\d|bm|fa|hs2|gx|iP|iS)/,
+    MAD = ['iM1', 'iM2', 'iM4', 'iM6'],
+    keyOf = (x) => (Array.isArray(x) ? (typeof x[0] === 'string' ? x[0] : '') : x) || '',
+    who = (x) => Atc.T[keyOf(x)]?.[0] || '';
+  const mood = (L) => {
+    const k = keyOf(L[0]),
+      sc = SCOLD.test(k);
+    if (Atc.mood === 'calm') return sc ? [] : L;
+    if (Atc.mood === 'silent') return 'TDGAM'.includes(who(L[0]) || '-') ? L.filter((x, i) => !i || !'CF'.includes(who(x) || '-') || /^i/.test(keyOf(x))) : L;
+    if (sc && !/^i/.test(k) && L.length > 1 && who(L[1]) && 'CF'.includes(who(L[1])) && Math.random() < 0.5) return [L[0], MAD[(Math.random() * MAD.length) | 0], ...L.slice(2)];
+    return L;
+  };
   const talk = (list, o = {}) => {
     if (!Atc.on || !list[0]) return !1;
+    list = mood(list, o);
+    if (!list.length) return !1;
     const pri = o.pri ?? 4;
     /* only what is urgent cuts somebody short; everything else waits its turn */
     if (cur && pri > 5 && pri >= cur.pri + 3) {
@@ -570,7 +588,7 @@ Atc.T = {
     const ch = { t: now };
     for (const x of list) {
       /* a runway whose number nobody has recorded is left out */
-      if (!x || (typeof x === 'string' && x[0] === 'R' && !Atc.T[x])) continue;
+      if (!x || (typeof x === 'string' && (x[0] === 'R' || /^i[A-Z]/.test(x)) && !Atc.T[x])) continue;
       const [k, g] = Array.isArray(x) && typeof x[1] === 'number' ? x : [x, null];
       q.push({
         k,

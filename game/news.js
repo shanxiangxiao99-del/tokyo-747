@@ -355,6 +355,8 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
     } else iT = Math.max(iT, 9);
   };
   /* ---------- somebody reports something ---------- */
+  /* one headline from another part of the game, told once a flight */
+  Nw.tell = (k, z, e, p = 0) => F && bar && once(k, z, e, p);
   Nw.ev = (k, o = {}) => {
     if (!F || !bar) return;
     if (WX[k]) {
