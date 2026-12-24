@@ -1033,7 +1033,9 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         for (let i = 0; performance.now() - t < 20000; i++) {
           if (i < 8) await turn();
           else await wait(3);
-          if (!f || gl.isContextLost() || gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED) break;
+          /* it is dead: stay here, so that the recorder names the right one */
+          if (gl.isContextLost()) await new Promise(() => {});
+          if (!f || gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED) break;
         }
         gl.deleteSync(f);
       };
@@ -1060,8 +1062,11 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
           L.push(o, o.visible);
           if ((o.geometry.index || o.geometry.attributes.position)?.count)
             for (const m of [...[].concat(o.material), o.customDepthMaterial]) {
-              const k = m && m.uuid + how(o);
-              if (m && !M.has(k)) M.set(k, [o, m]);
+              if (!m) continue;
+              /* the same program with corners stored the same way: once is enough */
+              const h = '~' + how(o),
+                k = (R.properties.get(m).currentProgram?.id ?? m.uuid) + '|' + m.side + h;
+              if (!M.has(k)) M.set(k, [o, m, h]);
             }
           o.visible = !1;
         } else if (!o.visible && !o.isLight) {
@@ -1069,11 +1074,12 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
           o.visible = !0;
         }
       });
+      Fx.list = (Fx.list || []).concat([...M].map(([k, [o, m]]) => [o, m, idOf(m, k)]));
       let n = 0;
-      for (const [key, [o, m]] of M) {
+      for (const [key, [o, m, hw]] of M) {
         n++;
         /* what killed the graphics process last time is not touched again */
-        const id = idOf(m, key.slice(m.uuid.length));
+        const id = idOf(m, hw);
         if (BAD.has(id)) {
           SKIP.add(m);
           continue;
@@ -1081,7 +1087,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         /* what is hidden and very large would fill the memory for nothing */
         if (!L[L.indexOf(o) + 1] && bytes(o.geometry) > 6e6) continue;
         Fx.box.id = id;
-        G.save('tk-try', id);
+        G.save('tk-try2', id);
         const gp = Array.isArray(o.material) ? o.geometry.groups.find((q) => o.material[q.materialIndex] === m) : null,
           ds = o.geometry.drawRange.start,
           dc = o.geometry.drawRange.count;
@@ -1124,7 +1130,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     R.setRenderTarget(null);
     T.dispose();
     Fx.box.id = '';
-    G.save('tk-try', '');
+    G.save('tk-try2', '');
     Fx.box.at = '开场做完';
     learn = 0;
   };
@@ -1136,21 +1142,21 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     empty = new THREE.Scene();
   let learn = 1;
   const SKIP = new Set(),
-    BAD = new Set((G.load('tk-bad', '') || '').split(',').filter(Boolean)),
+    BAD = new Set((G.load('tk-bad2', '') || '').split(',').filter(Boolean)),
     idOf = (m, how) => {
       let h = 5381;
-      const t = (m.vertexShader || m.type) + (m.fragmentShader || '') + JSON.stringify(m.defines || {}) + how + m.side + m.transparent;
+      const t = (m.vertexShader || m.type) + (m.fragmentShader || m.customProgramCacheKey?.()) + JSON.stringify(m.defines || {}) + how + m.side + m.transparent;
       for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0;
       return h.toString(36);
     };
   Fx.bad = () => [...BAD];
   {
     /* the whole page died while it was busy with this one */
-    const t = G.load('tk-try', '');
+    const t = G.load('tk-try2', '');
     if (t) {
       BAD.add(t);
-      G.save('tk-bad', [...BAD].slice(-12).join(','));
-      G.save('tk-try', '');
+      G.save('tk-bad2', [...BAD].slice(-12).join(','));
+      G.save('tk-try2', '');
     }
   }
   const bytes = (g) => {

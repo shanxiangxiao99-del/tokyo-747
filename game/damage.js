@@ -300,7 +300,9 @@ vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
   Dm.F =
     Gr.cut +
     Jx.cut +
+    '/*J0*/' +
     Jx.F +
+    '/*J1*/' +
     `if(vDm.x>0.){vec4 dm=texture2D(tDm,vDm.xy);if(dm.r+dm.g+dm.b+dm.a>.006){vec2 q=vDm.zw;float n1=dmn(q*6.3),n2=dmn(q*21.),n3=dmn(q*67.),e=dm.r+((n1-.5)*.4+(n2-.5)*.27+(n3-.5)*.11)*smoothstep(.03,.4,dm.r);
  if(dm.r>.1&&e>.5)discard;
  dRim=smoothstep(.2,.44,e)*step(.1,dm.r);dScf=smoothstep(.3,.72,dm.b*(.5+dmn(q*vec2(2.6,38.))*.9+.25*(n3-.5)));
@@ -319,7 +321,9 @@ dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
   /* the lining behind the skin: torn a little wider, with white insulation at the rim */
   Dm.FL = `if(vDm.x>0.){vec4 dm=texture2D(tDm,vDm.xy);if(dm.r+dm.a>.006){vec2 q=vDm.zw;float n1=dmn(q*4.7+9.),n2=dmn(q*17.),e=dm.r+((n1-.5)*.6+(n2-.5)*.3)*smoothstep(.03,.4,dm.r);if(dm.r>.1&&e>.56)discard;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.74,.62)*(.7+.5*n2),smoothstep(.22,.42,e)*step(.1,dm.r));diffuseColor.rgb*=1.-.9*clamp(dm.a*(.5+.8*n1),0.,1.);}}`;
-  Dm.wire = (s, lin) => {
+  /* the skin of a wreck has its own cracks, folds and soot. With the seams, the water film and the lamps of the whole aircraft on top it
+     grew into a program so large that it brought down the driver of some cards at the very moment of the crash */
+  Dm.wire = (s, lin, lite) => {
     s.uniforms.tDm = Dm.U.tDm;
     s.uniforms.uWt = Dm.U.uWt;
     s.uniforms.uTw = Dm.U.uTw;
@@ -343,15 +347,15 @@ dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
     s.fragmentShader =
       Dm.FH +
       s.fragmentShader
-        .replace('#include <color_fragment>', '#include <color_fragment>\n' + Dm.F)
+        .replace('#include <color_fragment>', '#include <color_fragment>\n' + (lite ? Dm.F.replace(/\/\*J0\*\/[^]*\/\*J1\*\//, 'float jxH=0.,jxR=0.;') : Dm.F))
         .replace(
           '#include <metalnessmap_fragment>',
           '#include <metalnessmap_fragment>\n{float k=max(dRim,dScf);metalnessFactor=mix(metalnessFactor,.82,k);roughnessFactor=mix(roughnessFactor,.4,k);roughnessFactor=clamp(roughnessFactor+jxR,.05,1.);if(uWt>0.){/* a film of water */roughnessFactor=mix(roughnessFactor,.11,uWt*.8);}}',
         )
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + Dm.N)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (lite ? 'if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);' : Dm.N))
         /* at night the cabin shines out of its windows, the lamps in the tailplane light the fin */
         .replace(
-          '#include <emissivemap_fragment>',
+          lite ? '/**/' : '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
 if(uNl>.02&&vDm.x>0.&&gl_FrontFacing){/* what the lamps of the aircraft light on the aircraft itself */vec3 n=normalize(cross(dFdx(vDp),dFdy(vDp))),e=vec3(0.),R=vec3(1.,.05,.03);float sx=vDp.x<0.?-1.:1.;
  if(uBq.x>.001&&abs(vDp.x)<16.)e+=pl(n,vec3(0.,6.1,-8.),R*uBq.x)+pl(n,vec3(0.,-5.2,2.),R*uBq.x);

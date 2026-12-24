@@ -465,9 +465,9 @@ const Jet = {
             '#include <color_fragment>',
             '#include <color_fragment>\n{float l=vCx.x<0.?uClip.x:uClip.y;if(l<31.){float j=(fract(sin(floor(vCx.y*2.3)*12.99)*437.5)-.5)*1.5+(fract(sin(floor(vCx.y*8.)*7.3)*171.3)-.5)*.5,d=l+j-abs(vCx.x);if(d<0.)discard;diffuseColor.rgb=mix(vec3(.42,.43,.43),diffuseColor.rgb,smoothstep(.0,.22,d));}}',
           );
-      if (dm) Dm.wire(s, dm === 2);
+      if (dm) Dm.wire(s, dm === 2, m.userData.lite);
     };
-    m.customProgramCacheKey = () => 'j' + (flex ? 1 : 0) + (dm ? 'd' : '') + (m.defines?.WNG ? 'w' : '');
+    m.customProgramCacheKey = () => 'j' + (flex ? 1 : 0) + (dm ? 'd' : '') + (m.defines?.WNG ? 'w' : '') + (m.userData.lite ? 'l' : '');
     return m;
   };
   const PM = (o, f, d) => patch(new THREE.MeshPhysicalMaterial({ vertexColors: !0, ...o }), f, d),

@@ -55,7 +55,9 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     const old = m.onBeforeCompile,
       k = m.customProgramCacheKey?.() || '';
     c.onBeforeCompile = (s, r) => {
+      m.userData.lite = 1;
       old?.call(m, s, r);
+      m.userData.lite = 0;
       if (s.uniforms.uClip) s.uniforms.uClip = { value: new THREE.Vector2(99, 99) };
       s.uniforms.uCut = Wr.U.uCut;
       s.uniforms.uDm = b.u.uDm;
