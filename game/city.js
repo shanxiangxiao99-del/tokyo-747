@@ -41,7 +41,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
  float hB=min(iB.x,cy-iY);vec3 p=position,l,n=normal;vS=vec3(iB.z,iB.w,iB.y);float sd=iB.z*977.;
  float r3=h1(vec2(sd,3.)),r5=h1(vec2(sd,5.));bool al=z.x>=z.y;float rh=0.,hip=0.;
  if(iB.w<.5&&r3<.74){rh=min(z.x,z.y)*(.2+.13*r5);hip=r5<.45?min(z.x,z.y)*.5/max(z.x,z.y):0.;}
- vF=aK.y<.5?(n.x>.5?2.:n.x<-.5?3.:n.z>.5?0.:1.):aK.y<1.5?4.:aK.y<2.5?5.:6.;
+ vF=aK.y<.5?(n.x>.5?2.:n.x<-.5?3.:n.z>.5?0.:1.):aK.y<1.5?4.:aK.y<2.5?(hip>0.?4.:5.):6.;
  if(aK.y>2.5){if(iY>4.5){gl_Position=vec4(2.,2.,2.,1.);return;}l=vec3(p.x*(z.x+2.8),4.22,p.z*(z.y+2.8));vS.z=99.;}
  else{vec2 q=p.xz;if(aK.y>.5){/* the roof is modelled with its ridge along local x; swap when the house is deeper than wide */
    if(aK.x>.5)q.x*=1.-2.*hip;vec2 o=q*(rh>0.?1.+vec2(.7)/z:vec2(1.));if(!al&&rh>0.){o=vec2(-o.y,o.x);n=vec3(-n.z,n.y,n.x);}q=o;}
@@ -70,6 +70,7 @@ vec3 qtr(vec2 p,float r,vec3 a,float fl){float q=qid(p);
     VCOM +
     QTR +
     Surfaces.glsl +
+    Surfaces.mat +
     Sg.glsl +
     `
 ` +
@@ -104,8 +105,16 @@ void main(){
  if(vF>5.5){YARD}
  else if(vF>3.5&&vF<4.5){ /* roof */
   float px=pxy.x+pxy.y;
-  a=r1<.24?vec3(.15,.165,.195):r1<.42?vec3(.25,.17,.125):r1<.62?vec3(.085,.16,.31):r1<.8?vec3(.43,.165,.085):r1<.92?vec3(.4,.41,.41):vec3(.13,.25,.17);if(r2<.78)a=qtr(QC,r1,a,0.);bool al=vL.z>vL.w;float q=al?vL.y:vL.x,ru=al?vL.x:vL.y;
-  if(n.y<.995){a*=.8+.36*pul(q/.34,.62,px/.34);a*=.86+.22*pul(ru/.42,.7,px/.42)*smoothstep(1.,.2,px);a=mix(a,a*1.7+.03,1.-smoothstep(.16,.16+px,abs(q)));
+  a=r1<.24?vec3(.15,.165,.195):r1<.42?vec3(.25,.17,.125):r1<.62?vec3(.085,.16,.31):r1<.8?vec3(.43,.165,.085):r1<.92?vec3(.4,.41,.41):vec3(.13,.25,.17);if(r2<.78)a=qtr(QC,r1,a,0.);bool al=vL.z>vL.w;{/* on the hips the roof falls the other way */vec2 cn=vec2(cos(vS.z),sin(vS.z));if(n.y<.995)al=abs(dot(n.xz,vec2(-cn.y,cn.x)))>abs(dot(n.xz,cn));}float q=al?vL.y:vL.x,ru=al?vL.x:vL.y;
+  if(n.y<.995){
+#ifdef TK_MAT
+   /* real tiles, lying the way the roof falls */
+   {float wm=smoothstep(a.b*1.35,a.b*1.7,a.r),pt=1.-wm>.5?step(a.r*1.25,max(a.b,a.g)):0.,k=wm>.5?(r3<.5?0.:2.):pt>.5?3.:1.;vec3 kc;vec3 kn=scan(k,vec2(ru+r3*31.,abs(q)/n.y+r2*17.),k<.5?4.2:k<1.5?3.6:k<2.5?3.4:3.,px*.6,kc);float kl=dot(kc,vec3(.27,.6,.13)),La=dot(a,vec3(.27,.6,.13));
+    vec3 ka=a*mix(1.,kl,.92);if(wm>.5)ka=mix(ka,La*1.2*kc,.62);a=mix(ka,ka*(.8+.4*fb(vR*.35+sd)),1.);float cs=cos(vS.z),sn=sin(vS.z);vec3 Tn=al?vec3(cs,0.,sn):vec3(-sn,0.,cs),Dn=normalize(vec3(n.xz*n.y,-dot(n.xz,n.xz)).xzy);n=normalize(n+(Tn*kn.x-Dn*kn.y)*1.1*smoothstep(1.2,.1,px));}
+#else
+   a*=.8+.36*pul(q/.34,.62,px/.34);a*=.86+.22*pul(ru/.42,.7,px/.42)*smoothstep(1.,.2,px);
+#endif
+   a=mix(a,a*1.7+.03,1.-smoothstep(.16,.16+px,abs(q)));
    if(r4>.84&&n.z>0.&&abs(ru)<(al?vL.z:vL.w)*.36){float m=abs(abs(q)-(al?vL.w:vL.z)*.24);if(m<(al?vL.w:vL.z)*.17){a=mix(vec3(.018,.026,.055),vec3(.32),max(bar(fract(ru/1.05)*1.05-.52,.025,px),bar(fract(q/1.6)*1.6-.8,.025,px)));vec3 R=reflect(V,n);em+=skyL(vec3(R.x,max(R.y,.01),R.z))*.22;}}}
   else{ /* a flat roof on a house or a small works: felt or painted sheet, joints, machines, panels, a hatch */
    vec2 e=vL.zw*.5-abs(vL.xy);float ed=min(e.x,e.y);a=r1<.4?vec3(.4,.4,.385):r1<.6?vec3(.27,.285,.29):r1<.8?vec3(.52,.51,.48):r1<.92?vec3(.36,.3,.25):vec3(.2,.31,.25);if(r2<.7)a=qtr(QC,r1,a,1.);a*=.74+.46*FB(vR+sd*3.,.22)+.12*VN(vR,1.7);
@@ -277,6 +286,9 @@ void main(){
    vec4 stone=surfaceMap(tConcrete,vL.xy+vec2(r1,r3)*20.,roof?10.:6.,footprint);
    bool metal=!roof&&st>3.5&&st<4.5;/* glass towers are framed in aluminium, not stone */
    float weight=roof?.42:metal?.04:mix(.13,.34,step(.78,r4));
+#if defined(HOUSE)&&defined(TK_MAT)
+   if(!roof){vec3 kc,kn=scan(7.,vL.xy+vec2(r1,r3)*20.,3.4,footprint,kc);a*=mix(1.,dot(kc,vec3(.27,.6,.13)),.55);}
+#endif
    if(metal){vec3 R=reflect(V,n);float F=.1+.9*pow(1.-max(dot(-V,n),0.),5.);a*=.8;em+=skyL(vec3(R.x,max(R.y,.02),R.z))*F*(1.-w)*ao*(1.-soot);}
    a*=1.+(stone.r-1.)*weight;
    if(roof){
@@ -360,7 +372,7 @@ void main(){
     else if(bl<.72){wv=abs(f.y-bd*.34*sin(f.x/bw*3.14159*(bl<.56?1.:-1.)))*.8;wv=min(wv,abs(f.x+bw*.2*sin(f.y/bd*3.14159*2.))+step(f.y,0.)*9.);}
     else wv=min(min(abs(f.x),abs(f.y))+step(length(f),9.)*9.,abs(length(f)-9.));
     float pw=1.-smoothstep(1.5,1.5+max(.12,px),wv+(n1-.5)*.25);vec3 pc=bl<.5?mix(vec3(.36,.31,.235),vec3(.45,.4,.31),n1):mix(vec3(.4,.39,.36),vec3(.47,.455,.42),n1)*(1.-.22*max(bx(abs(fract(p.x/1.2)-.5)*1.2-.6,.02,px),bx(abs(fract(p.y/1.2)-.5)*1.2-.6,.02,px)));
-    float bd2=smoothstep(.6,.625,FB(p+57.,.032));vec3 bed=mix(vec3(.04,.075,.02),vec3(.095,.15,.04),n2);bed=mix(bed,(.5+.5*cos(6.28318*(floor(bl*7.)/7.+vec3(.02,.33,.67))))*.42,smoothstep(.56,.7,VN(p,1.7))*.55*step(.35,bl));gr=mix(gr,bed,bd2*(1.-pw));
+    float bd2=smoothstep(.6,.625,FB(p+57.,.032));vec3 bed=mix(vec3(.04,.075,.02),vec3(.095,.15,.04),n2);bed=mix(bed,(bl<.48?vec3(.36,.05,.06):bl<.6?vec3(.42,.31,.05):bl<.74?vec3(.4,.38,.36):bl<.87?vec3(.25,.11,.27):vec3(.42,.17,.21))*(.7+.6*n2),smoothstep(.56,.7,VN(p,1.7))*.55*step(.35,bl));gr=mix(gr,bed,bd2*(1.-pw));
     vec3 lw=mix(gr,pc,pw);
     /* paved squares: large light slabs in bands, with round beds of grass */
     vec2 t=l/vec2(1.8,.9);float row=floor(t.y);t.x+=.5*mod(row,2.);float h=h1(vec2(floor(t.x),row)),fd=smoothstep(.5,.12,px);vec3 pv=mix(mix(vec3(.43,.41,.375),vec3(.37,.375,.38),step(.5,bl)),vec3(.3,.285,.265),smoothstep(.4,.42,abs(fract(l.x/13.+.25)-.5))*.55);pv*=(.86+.26*n1)*(1.+fd*((h-.5)*.16-.3*max(bx(abs(fract(t.x)-.5)*1.8-.9,.012,px),bx(abs(fract(t.y)-.5)*.9-.45,.012,px))));

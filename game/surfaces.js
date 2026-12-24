@@ -69,6 +69,47 @@ const Surfaces = { count: 0 };
       return { normalMap, roughnessMap, normalScale: new THREE.Vector2(strength, strength) };
     };
   };
+  /* eight more scans in one array: colour relative to its mean (square root, a quarter), then normal xy and roughness.
+     0 clay tiles, 1 slates, 2 pantiles, 3 profiled sheet, 4 bark, 5 paving, 6 rock, 7 stucco */
+  const MATS = 8,
+    ms = G.level === 2 ? 1024 : 512;
+  if (G.enhanced) {
+    const t = new THREE.DataArrayTexture(new Uint8Array(4 * MATS * 2).fill(128), 1, 1, MATS * 2);
+    t.needsUpdate = true;
+    G.u.tMat = { value: t };
+  }
+  const mats = async () => {
+    const data = new Uint8Array(ms * ms * 4 * MATS * 2);
+    await Promise.all(
+      Array.from({ length: MATS * 2 }, async (_, i) => {
+        const im = new Image();
+        im.src = `textures/mat${i >> 1}${i & 1 ? 'n' : ''}.jpg`;
+        await im.decode();
+        const c = document.createElement('canvas');
+        c.width = c.height = ms;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(im, 0, 0, ms, ms);
+        data.set(g.getImageData(0, 0, ms, ms).data, i * ms * ms * 4);
+      }),
+    );
+    const t = new THREE.DataArrayTexture(data, ms, ms, MATS * 2);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = G.level === 2 ? 4 : 2;
+    t.needsUpdate = true;
+    G.u.tMat.value.dispose();
+    G.u.tMat.value = t;
+  };
+  Surfaces.mat = !G.enhanced
+    ? ''
+    : `
+#define TK_MAT
+uniform highp sampler2DArray tMat;
+/* layer, place in metres, metres per repeat, size of a pixel in metres. c: colour round its own mean; returns normal xy and roughness */
+vec3 scan(float k,vec2 p,float sp,float px,out vec3 c){float l=max(0.,log2(${ms}.*px/sp));vec2 q=p/sp;c=textureLod(tMat,vec3(q,k*2.),l).rgb;c*=c*4.;vec3 n=textureLod(tMat,vec3(q,k*2.+1.),l).rgb;return vec3((n.xy-128./255.)*2.,n.z);}
+`;
   Surfaces.load = async () => {
     if (!G.enhanced) return;
     const material = async (id, uniform) => {
@@ -86,6 +127,7 @@ const Surfaces = { count: 0 };
       material('concrete_floor_02', 'tConcrete'),
       material('grass_ground', 'tTurf'),
       material('blue_metal_plate'),
+      mats().catch((err) => console.warn('Using procedural roofs', err)),
     ]);
   };
   // R = diffuse luminance with baked occlusion, GB = tangent normal XY, A = roughness.

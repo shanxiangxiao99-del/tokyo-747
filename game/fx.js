@@ -287,7 +287,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
      // Stronger extinction through dense cores, skylight in the shade.
      float bs=exp(-od*1.75)*.82+exp(-od*.38)*.21;
      vec3 scatter=uAmb*vec3(.82,.94,1.12)*mix(.095,.44,h)+uSide*.12;
-     vec3 S=uSunC*bs*ph*pw*(1.94+.42*h)+scatter+uNt*uNt*vec3(.0145,.0096,.0058)*mix(1.,.16,smoothstep(0.,.55,h));
+     vec3 S=uSunC*bs*ph*pw*(1.94+.42*h)+scatter+uNt*uNt*mix(vec3(.0145,.0096,.0058),vec3(.0068,.0074,.0084),step(.5,uWet))*mix(1.,.16,smoothstep(0.,.55,h));
 #else
      float bs=exp(-od)*.72+exp(-od*.22)*.3;
      vec3 S=uSunC*bs*ph*pw*2.6+(uAmb*mix(.16,.42,h)+uSide*.17)+uNt*uNt*vec3(.0145,.0096,.0058)*mix(1.,.16,smoothstep(0.,.55,h));
@@ -298,8 +298,8 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
      float ex=d*.011*dt;float a=1.-exp(-ex);c+=Tc*a*S*.92;dm+=t*a*Tc;wm+=a*Tc;Tc*=1.-a;if(Tc<.015)break;}t+=dt*(d>.003?.6:1.);}
   if(wm>.001){float al=1.-Tc;vec3 p=ro+rd*(dm/wm);float fd=smoothstep(56000.,26000.,dm/wm);c=aerial(c/al,ro,p)*al*fd;Tc=mix(1.,Tc,fd);C+=T*c;T*=Tc;}}
  /* curtains of rain under the clouds */
- if(uWet>.5&&ro.y<B0){float te=min(min(D,15000.),rd.y>1e-4?(B0-ro.y)/rd.y:1e9),dt=te/9.,Tr=1.,t=dt*j;vec3 c=vec3(0.),b=uAmb*.11+uSide*.1+uNt*uNt*vec3(.0072,.0055,.0042);
-  for(int s=uZ;s<9;s++){vec3 p=ro+rd*t;vec2 q=p.xz+vec2(uT*6.+p.y*.35,p.y*.2);float r=smoothstep(.5,.74,T3(vec3(q/6100.,.83)).b*.7+T3(vec3(q/1500.,.31)).r*.35);if(r>0.){float a=1.-exp(-r*dt*.00034*mix(.7,1.2,p.y/B0));vec3 k=b;if(uBolt.z>0.){vec2 bq=p.xz-uBolt.xy;k+=vec3(.6,.72,1.)*uBolt.z*.3*exp(-dot(bq,bq)/(uBolt.w*uBolt.w));}c+=Tr*a*k;Tr*=1.-a;}t+=dt;}
+ if(uWet>.5&&ro.y<B0){float te=min(min(D,15000.),rd.y>1e-4?(B0-ro.y)/rd.y:1e9),dt=te/9.,Tr=1.,t=dt*j;vec3 c=vec3(0.),b=uAmb*.11+uSide*.1+uNt*uNt*mix(vec3(.0072,.0055,.0042),vec3(.0044,.0050,.0060),smoothstep(.84,.9,uCov));
+  for(int s=uZ;s<9;s++){vec3 p=ro+rd*t;vec2 q=p.xz+vec2(uT*6.+p.y*.35,p.y*.2);float r=smoothstep(.5,.74,T3(vec3(q/6100.,.83)).b*.7+T3(vec3(q/1500.,.31)).r*.35);if(r>0.){float a=1.-exp(-r*dt*mix(.00034,.0011,smoothstep(.84,.9,uCov))*mix(.7,1.2,p.y/B0));vec3 k=b;if(uBolt.z>0.){vec2 bq=p.xz-uBolt.xy;k+=vec3(.6,.72,1.)*uBolt.z*.3*exp(-dot(bq,bq)/(uBolt.w*uBolt.w));}c+=Tr*a*k;Tr*=1.-a;}t+=dt;}
   C=c+C*Tr;T*=Tr;}
  gl_FragColor=vec4(min(C,vec3(6e3)),T);}`,
       F,

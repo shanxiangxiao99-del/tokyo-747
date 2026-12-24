@@ -1057,6 +1057,18 @@ const Pl = { trains: [], lights: [], ships: [] };
           ship(q.x - q.nx * (L * 0.076 + 6.5), q.z - q.nz * (L * 0.076 + 6.5), q.ang + (i % 4 ? Math.PI : 0), L, 0, 0);
         }
       });
+      /* and in the basins */ So.dock.forEach((q, i) => {
+        const tx = -q.nz,
+          tz = q.nx;
+        for (const [f, sg] of [
+          [0.24, 1],
+          [0.62, -1],
+        ]) {
+          const L = Math.min(150 + ((i * 53 + f * 100) % 90), q.L * 0.42),
+            e = sg * (q.w / 2 - L * 0.076 - 5);
+          ship(q.x + q.nx * q.L * f + tx * e, q.z + q.nz * q.L * f + tz * e, Math.atan2(q.nz, q.nx) + (sg > 0 ? Math.PI : 0), L, [0, 1, 2][(i + (sg > 0)) % 3], 0);
+        }
+      });
       for (let i = 0; i < 150 && SH.length < 58; i++) {
         const u = R(),
           x = -1500 + R() * 13500,

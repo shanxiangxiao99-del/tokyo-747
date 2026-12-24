@@ -501,9 +501,14 @@ const Str = { F: [], n: 0, off: 0 };
     float sw=smoothstep(.15,1.,position.y)*iP.w*.019*(1.+iC.z*3.)*(.65+.55*sin(uT*.37+iP.x*.017+iP.z*.011));/* gusts wander over the town; every spray of leaves trembles by itself */if(aU.z>2.5){float fz=aU.z*61.;p+=iP.w*.0042*(1.+.8*sin(uT*.37+iP.x*.017+iP.z*.011))*vec3(sin(uT*4.1+fz)*aU.x,sin(uT*5.3+fz*1.7),cos(uT*3.7+fz*1.3)*aU.y);}p.xz+=sw*vec2(sin(uT*1.1+iP.x*.3)+.4*sin(uT*2.7+position.x*9.),cos(uT*.9+iP.z*.3)+.4*sin(uT*3.1+position.z*9.));if(uWv.z>0.){float h=max(p.y,0.),gu=.62+.3*sin(uT*1.9+iP.x*.021+iP.z*.013)+.16*sin(uT*7.3+iP.x);vec2 bd=uWv.xy*uWv.z*h*h/(iP.w+4.)*.62*gu+vec2(sin(uT*13.+position.x*17.+position.y*5.),cos(uT*11.+position.z*15.))*uWv.z*sw*9.;p.xz+=bd;p.y-=length(bd)*.28;}if(aU.z>2.9&&iC.w>.001&&fract(aU.z*7.3)<iC.w){gl_Position=vec4(2.,2.,2.,1.);return;}
     vP=iP.xyz+rq(p,iQ);vN=rq(n,iQ);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
         City.shaders.VCOM +
+          Surfaces.mat +
           `varying vec3 vU;varying float vH2;flat varying vec4 vI;
    void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a;float ao=1.,tr=0.;float px=max(length(fwidth(vU.xy)),1e-3);
-    if(vU.z<.5){a=mix(vec3(.13,.1,.075),vec3(.25,.21,.17),vn(vec2(vU.x*14.,vU.y*22.)))*(.7+.5*vn(vec2(vU.x*40.,vU.y*7.)));ao=.45+.55*smoothstep(.5,.1,vH2);}
+    if(vU.z<.5){a=mix(vec3(.13,.1,.075),vec3(.25,.21,.17),vn(vec2(vU.x*14.,vU.y*22.)))*(.7+.5*vn(vec2(vU.x*40.,vU.y*7.)));
+#ifdef TK_MAT
+     {vec3 kc,kn=scan(4.,vec2(vU.x*1.2+vI.y*3.,-vP.y),1.2,length(fwidth(vP)),kc);a=vec3(.17,.14,.112)*(.8+.4*vI.y)*kc;vec3 Tn=normalize(vec3(-n.z,0.,n.x)+1e-5);n=normalize(n+(Tn*kn.x+vec3(0.,1.,0.)*kn.y)*1.3);}
+#endif
+     ao=.45+.55*smoothstep(.5,.1,vH2);}
     else if(vU.z<2.5){a=mix(vec3(.1,.065,.04),vec3(.2,.14,.09),vn(vP.xz*6.+vP.y*5.));if(!gl_FrontFacing)n=-n;}
     else{/* a spray of leaves on every card; edge-on cards would only smear */{vec3 cn=cross(dFdx(vP),dFdy(vP));float gz=abs(dot(normalize(cn+1e-9),V));if(gz<.3+.12*fract(vU.z*5.7))discard;}vec2 q=vU.xy*2.2,c=floor(q);float cov=0.,sh=0.,sd=fract(vU.z)*40.;for(int j=uZ;j<9;j++){vec2 o=vec2(float(j%3)-1.,float(j/3)-1.),k=c+o;vec2 r=h2(k+sd);vec2 d=q-k-r;float an=h1(k+sd+5.)*6.28;d=vec2(cos(an)*d.x-sin(an)*d.y,sin(an)*d.x+cos(an)*d.y);float l=length(d*vec2(1.,2.1))-.5;float e=1.-smoothstep(-px*2.,px*2.,l);if(e>cov){cov=e;sh=h1(k+sd+9.);}}
      cov*=smoothstep(1.02,.86,length(vU.xy));if(cov<mix(.5,.32,smoothstep(.2,.8,px)))discard;float r=vI.y;vec3 g=r>1.5?mix(vec3(.5,.25,.32),vec3(.74,.53,.58),sh):r<.55?mix(vec3(.05,.085,.022),vec3(.1,.135,.035),sh):r<.8?mix(vec3(.075,.1,.03),vec3(.14,.16,.045),sh):r<.93?mix(vec3(.03,.06,.028),vec3(.06,.095,.04),sh):mix(vec3(.22,.1,.02),vec3(.33,.19,.04),sh);a=g*1.25;ao=mix(.38,1.,smoothstep(.3,.95,vH2))*(.75+.25*sh);n=normalize(n+(vec3(sh,h1(c+sd),fract(sh*7.))-.5)*.9);tr=1.;}

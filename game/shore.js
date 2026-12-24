@@ -147,6 +147,57 @@ const So = {};
         z = HX + (((i / N) | 0) + 0.5) * C;
       W[i] = Math.max(ss(0.4, 3.2, W[i]), Bc.k(x, z) * 0.45);
     }
+    /* ---- the port: basins cut into the long wall, so that ships lie between the sheds. x, z near the wall, width, length ---- */
+    So.dock = [];
+    for (const [x, z, w, L] of [
+      [-470, 2660, 104, 760],
+      [360, 3960, 128, 980],
+      [560, 4520, 104, 620],
+      [-560, 2010, 84, 430],
+    ]) {
+      let best = null;
+      for (const g of d.land)
+        for (const r of g)
+          for (let i = 0; i < r.length; i += 2) {
+            const j = (i + 2) % r.length,
+              ux = r[j] - r[i],
+              uz = r[j + 1] - r[i + 1],
+              l2 = ux * ux + uz * uz;
+            if (!l2) continue;
+            const t = clamp(((x - r[i]) * ux + (z - r[i + 1]) * uz) / l2, 0, 1),
+              px = r[i] + ux * t,
+              pz = r[i + 1] + uz * t,
+              D = Math.hypot(px - x, pz - z);
+            if (!best || D < best.D) best = { D, r, i, px, pz, tx: ux / Math.sqrt(l2), tz: uz / Math.sqrt(l2) };
+          }
+      if (!best || best.D > 260) continue;
+      const { r, px, pz, tx, tz } = best;
+      let nx = -tz,
+        nz = tx;
+      if (City.cls(px + nx * 70, pz + nz * 70) <= 0) ((nx = -nx), (nz = -nz));
+      /* the outline: everything in the mouth goes, the basin comes in its place */
+      const h = w / 2,
+        P = (a, b) => [px + tx * a + nx * b, pz + tz * a + nz * b],
+        n = r.length / 2,
+        off2 = (k) => (r[k * 2] - px) * tx + (r[k * 2 + 1] - pz) * tz,
+        dep = (k) => (r[k * 2] - px) * nx + (r[k * 2 + 1] - pz) * nz,
+        o = [],
+        i0 = best.i / 2;
+      for (let q = 1; q <= n; q++) {
+        const k = (i0 + q) % n;
+        if (Math.abs(off2(k)) < h + 8 && Math.abs(dep(k)) < 90) continue;
+        o.push(r[k * 2], r[k * 2 + 1]);
+      }
+      o.push(...P(-h, 0), ...P(-h, L - 16), ...P(-h + 16, L), ...P(h - 16, L), ...P(h, L - 16), ...P(h, 0));
+      r.length = 0;
+      r.push(...o);
+      for (let b = -60; b < L; b += st / 2)
+        for (let a = -h; a <= h; a += st / 2) {
+          const [X, Z] = P(a, b);
+          mask[(((Z - HX) / st) | 0) * MN + (((X - HX) / st) | 0)] = 0;
+        }
+      So.dock.push({ x: px, z: pz, nx, nz, w, L });
+    }
     /* ---- the outlines ---- */
     for (const g of d.land)
       for (let k = 0; k < g.length; k++) {
@@ -355,7 +406,13 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(length(fwidth(p))*.7,1e-
         q,
         G.mat(
           `${VC}attribute vec4 iA;varying float vR;void main(){vec3 d=position;float D=distance(uCam.xz,iA.xy);if(D>2600.){gl_Position=vec4(2.,2.,2.,1.);return;}float k=.72+.5*h1(floor(d.xy*9.+iA.w*77.)+floor(d.z*9.));vec3 p=d*k*vec3(1.25,.72,1.);float a=iA.w*40.,c=cos(a),s=sin(a);p.xz=vec2(c*p.x-s*p.z,s*p.x+c*p.z);vP=vec3(iA.x,.55+.5*sin(iA.w*50.),iA.y)+p*iA.z;vR=iA.w;vN=d;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
-          `${VC}varying float vR;void main(){vec3 dx=dFdx(vP),dy=dFdy(vP),n=normalize(cross(dx,dy));if(dot(n,vP-uCam)>0.)n=-n;float px=max(length(fwidth(vP.xz)),1e-3);gL=log2(px);vec3 q=vP*.7;float a1=T3(q*.31).g,b1=T3(q*1.1).b;vec3 a=mix(vec3(.11,.105,.098),vec3(.3,.285,.26),a1*.6+b1*.4)*(.8+.4*vR);a=mix(a,vec3(.05,.06,.035),smoothstep(1.,.2,vP.y)*.7);n=normalize(n+(vec3(a1,b1,T3(q*1.7).r)-.5)*.7);float ao=skyAO(vP,vec3(0.,1.,0.))*(.55+.45*smoothstep(-.2,1.6,vP.y)),sv=sunVis(vP,n);vec3 c=litv(a,vP,n,ao,sv);gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
+          `${VC}${Surfaces.mat}varying float vR;void main(){vec3 dx=dFdx(vP),dy=dFdy(vP),n=normalize(cross(dx,dy));if(dot(n,vP-uCam)>0.)n=-n;float px=max(length(fwidth(vP.xz)),1e-3);gL=log2(px);vec3 q=vP*.7;float a1=T3(q*.31).g,b1=T3(q*1.1).b;vec3 a=mix(vec3(.11,.105,.098),vec3(.3,.285,.26),a1*.6+b1*.4)*(.8+.4*vR);a=mix(a,vec3(.05,.06,.035),smoothstep(1.,.2,vP.y)*.7);
+#ifdef TK_MAT
+ {vec3 w=abs(n),kc,kn;vec2 uv=w.y>max(w.x,w.z)?vP.xz:w.x>w.z?vP.zy:vP.xy;kn=scan(6.,uv+vR*9.,2.6,px,kc);a*=mix(vec3(1.),kc,.7)*1.25;n=normalize(n+(w.y>max(w.x,w.z)?vec3(kn.x,0.,-kn.y):w.x>w.z?vec3(0.,kn.y,kn.x):vec3(kn.x,kn.y,0.))*1.1);}
+#else
+ n=normalize(n+(vec3(a1,b1,T3(q*1.7).r)-.5)*.7);
+#endif
+ float ao=skyAO(vP,vec3(0.,1.,0.))*(.55+.45*smoothstep(-.2,1.6,vP.y)),sv=sunVis(vP,n);vec3 c=litv(a,vP,n,ao,sv);gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
           { side: THREE.DoubleSide },
         ),
       );
