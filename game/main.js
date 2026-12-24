@@ -438,6 +438,8 @@
     $('oAst').textContent = t.ctl + '：' + t.ctls[S.gta ? 0 : 1];
     $('oSmk').textContent = t.smk + '：' + t.smks[G.smkI];
     $('oPf').textContent = (lang === 'zh' ? '性能数据：' : 'Stats: ') + (pfOn ? t.on : t.off);
+    $('oGx').textContent = $('escGx').textContent = lang === 'zh' ? '画质细调' : 'Picture settings';
+    if (!$('gx').hidden) Gx.panel($('gx'), lang !== 'zh');
     $('oTrb').textContent = t.trb + '：' + (Tb.on ? t.on : t.off);
     $('oSnd').textContent = t.snd + '：' + (Snd.on ? t.on : t.off);
     $('oAtc').textContent = (lang === 'zh' ? '塔台：' : 'Tower: ') + (Atc.on ? t.on : t.off);
@@ -616,14 +618,14 @@
     requestAnimationFrame(frame);
   };
   let scl = 1;
-  const size = () => {
+  const size = (Gx.size = () => {
     const w = innerWidth,
       h = innerHeight;
-    Fx.size(w, h, Math.min(devicePixelRatio || 1, G.q.dpr) * scl);
+    Fx.size(w, h, Math.min(devicePixelRatio || 1, G.q.dpr) * scl * Gx.v.res);
     cam.aspect = Pit.cam.aspect = w / h;
     cam.updateProjectionMatrix();
     Pit.cam.updateProjectionMatrix();
-  };
+  });
   /* ================= modes ================= */
   let step = '',
     clock = 0,
@@ -3487,6 +3489,21 @@
   };
   $('oQ').onclick = () => {
     const l = (G.level + 1) % 3;
+    G.save('tk-q2', l);
+    const u = new URL(location.href);
+    u.searchParams.set('q', l);
+    reloadGraphics(u);
+  };
+  $('oGx').onclick = () => {
+    $('gx').hidden = !$('gx').hidden;
+    if (!$('gx').hidden) Gx.panel($('gx'), lang !== 'zh');
+  };
+  $('escGx').onclick = () => {
+    const p = $('gx2');
+    p.hidden = !p.hidden;
+    if (!p.hidden) Gx.panel(p, lang !== 'zh');
+  };
+  Gx.level = (l) => {
     G.save('tk-q2', l);
     const u = new URL(location.href);
     u.searchParams.set('q', l);

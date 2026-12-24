@@ -1041,7 +1041,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
           lo = l.sg > 0 ? -s1 : s0,
           hi = l.sg > 0 ? -s0 : s1;
         for (let c = Math.floor((lo - tt * l.v) / PD) - 1; c <= Math.floor((hi - tt * l.v) / PD) + 1; c++) {
-          if (h1(c, l.id) > l.dens) continue;
+          if (h1(c, l.id) > l.dens * G.u.uOp.value.x) continue;
           const al = c * PD + PD / 2 + (h1(c, l.id + 7) - 0.5) * 9 + tt * l.v;
           if (al < lo || al > hi) continue;
           const s = l.sg > 0 ? -al : al;
@@ -1066,7 +1066,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
         lo = Math.max(l.t0, tc - R) + l.a0,
         hi = Math.min(l.t1, tc + R) + l.a0;
       for (let c = Math.floor((lo - tt * l.v) / PD) - 1; c <= Math.floor((hi - tt * l.v) / PD) + 1; c++) {
-        if (h1(c, l.id) > l.dens) continue;
+        if (h1(c, l.id) > l.dens * G.u.uOp.value.x) continue;
         const al = c * PD + PD / 2 + (h1(c, l.id + 7) - 0.5) * 9 + tt * l.v;
         if (al < lo || al > hi) continue;
         const t = al - l.a0,
@@ -1151,15 +1151,19 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
       });
     });
     /* the car parks of the mall: the nearest become real, the others stay where they stand (p.ml: one of them, p.tk: it is real now) */
-    const ML = typeof Ml !== 'undefined' ? Ml.round(x, z, Math.min(R, 120), Math.min(q0 > 1 ? 260 : 150, MAXD - Cars.D.length)) : [];
+    const ML =
+      typeof Ml !== 'undefined'
+        ? Ml.round(x, z, Math.min(R, 120), Math.min(q0 > 1 ? 260 : 150, MAXD - Cars.D.length))
+        : [];
     for (const p of [...ML, ...Rf.cars.filter((p) => !p.ml)]) {
       if (Math.hypot(p[0] - x, p[1] - z) > R || Cars.D.length >= MAXD) continue;
       let old = 0;
       if (p.ml) Ml.take(p);
-      else for (let i = 0; i < nc - 1; i++) {
-        const o = Cars.C[i];
-        if (Math.hypot(p[0] - o.x, p[1] - o.z) < o.R) old = 1;
-      }
+      else
+        for (let i = 0; i < nc - 1; i++) {
+          const o = Cars.C[i];
+          if (Math.hypot(p[0] - o.x, p[1] - o.z) < o.R) old = 1;
+        }
       if (old) continue;
       const k = pk(p[3]),
         t = T[k],
@@ -1698,7 +1702,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
     if (!RN) return;
     const crash = S.wreck && S.impact;
     Cars.k = crash ? Math.max(0, Cars.k - dt / 2.6) : Math.min(1, Cars.k + dt * 0.5);
-    Cars.TT += dt * Cars.k * (Cars.sl || 1) /* snow, a quake: slower */;
+    Cars.TT += dt * Cars.k * (Cars.sl || 1); /* snow, a quake: slower */
     G.u.uTT.value = Cars.TT;
     if (crash && Wr.on && !Cars.off) {
       Wr.focus(lp);

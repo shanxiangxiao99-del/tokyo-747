@@ -9,8 +9,12 @@ const SC = 900,
   const GCAR = `
 float bx(float d,float h,float px){return clamp((h+px*.5-abs(d))/px,0.,1.)*min(1.,2.*h/px);}
 /* one lane of traffic: s metres along the driving direction, l metres off the lane centre */
+/* from high up the cars run together into streams: white where they come, red where they go, thick and thin, slow and fast */
+vec3 stream(float s,float id,float px,vec2 dir,float busy){if(uNt<.05)return vec3(0.);float v=mix(8.,17.,h1(vec2(id,5.))),x=s-uTT*v,c=floor(x/27.),r=h1(vec2(c,id+3.)),d=(fract(x/27.)-.5)*27.,jam=smoothstep(.35,.75,vn(vec2(s*.004+uTT*.01,id)));
+ float on=step(r,busy*(.55+.7*jam)*uOp.x),w=2.2+px*.8,g=exp(-d*d/(w*w)),av=busy*.17*uOp.x;float k=mix(on*g,av,smoothstep(9.,26.,px));vec2 vd=normalize(uCam.xz-vP.xz);float f=dot(vd,dir);
+ return mix(vec3(1.,.035,.012)*.75,vec3(1.,.9,.72)*1.15,smoothstep(-.22,.22,f))*k*uNt*uNt*PWR;}
 void lane(float s,float l,float id,float dens,float sp,float px,vec2 dir,inout vec3 alb,inout vec3 em){
-  float v=sp*mix(.85,1.15,h1(vec2(id,3.))),x=s-uTT*v,P=21.,c=floor(x/P),r=h1(vec2(c,id));if(r>dens)return;
+  float v=sp*mix(.85,1.15,h1(vec2(id,3.))),x=s-uTT*v,P=21.,c=floor(x/P),r=h1(vec2(c,id));if(r>dens*uOp.x)return;
   float dx=(fract(x/P)-.5)*P-(h1(vec2(c,id+7.))-.5)*9.,q=h1(vec2(c,id+13.));
   /* close to the camera, and around a crash, the cars are real */
   vec2 cc=vP.xz-dir*dx;if(distance(cc,uNr.xy)<uNr.z)return;
@@ -361,7 +365,7 @@ void main(){
     float xm=fract(al/190.)*190.;mk+=bx(xm-95.,2.,px)*step(px,.9)*step(.5,fract(e/.9));mk+=bx(xm-91.5,.25,px);
     as=mix(as,vec3(.55),clamp(mk,0.,1.)*.8);vec3 ae=vec3(0.);
     if(px<9.){float li=floor(e/3.5);if(li<3.)lane(al,fract(e/3.5)*3.5-1.75,li+r*97.,li<.5?.42:.6,11.,px,dir,as,ae);}
-    ae=mix(ae,vec3(1.,.55,.28)*.02*uNt,smoothstep(3.,9.,px));
+    /* and seen from the air */if(px>1.4){float li=min(floor(e/3.5),2.);ae=mix(ae,stream(al,li+r*97.,px,dir,li<.5?.6:.85)*(1.-smoothstep(10.,10.6+px,e)),smoothstep(1.4,3.2,px))*min(1.,24./px);}
     a=mix(a,as,ar);em+=ae*ar;{float lx=e-floor(e/3.5)*3.5-1.75;trk=ar*step(e,10.5)*(1.-smoothstep(.2,.42+px,abs(abs(lx)-.82)));}
     vec2 sl=vec2(fract(al/32.)*32.-16.,e-12.);float lk=h1(floor(s.xy)+r);vec3 lc=lk<.5?vec3(1.,.62,.3):lk<.82?vec3(1.,.8,.55):vec3(.8,.92,1.);float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*lc*uNt*uNt*(mix(1.05*exp(-dot(sl,sl)/40.),.24,smoothstep(5.,16.,px))+.17*exp(-dot(sl,sl)/260.)+.012)*(1.+1.5*smoothstep(4.,16.,px))*min(1.,30./px)+lc*.9*uNt*uNt*exp(-dot(sl,sl)/max(.3,px*px))*min(1.,.5/px);
    }else{vec2 w=vec2(fract((rd.x<rd.y?l.y:l.x)/38.)*38.-19.,lr);float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));float sa=rd.x<rd.y?l.y:l.x,lh=h1(vec2(floor(sa/38.),r*91.)+bi);em+=a*gn*mix(vec3(1.,.68,.38),vec3(1.,.85,.64),step(.7,lh))*uNt*uNt*((.62*exp(-dot(w,w)/17.)+.1*exp(-dot(w,w)/120.))*(1.-lo)*step(.16,lh)+.012*lo+.0065);}
@@ -510,7 +514,7 @@ void main(){vec3 n=normalize(vN),a=vC,V=normalize(vP-uCam);if(!gl_FrontFacing)n=
     `varying vec4 vRd;varying float vS2;
 void main(){vec3 n=normalize(vN),a=vec3(.36,.36,.35),em=vec3(0.);float s=vS2,t=vRd.x,W=vRd.y,px=max(length(fwidth(vP.xz))*.7,1e-3);
  if(n.y>.6){float e=abs(t);if(e<W-.7){a=vec3(.075,.076,.08)*(.85+.3*fb(vP.xz*.15))*(1.-.4*uWet);float mk=bx(e-.55,.09,px)+bx(e-W+1.2,.09,px)+bx(e-4.15,.08,px)*bx(fract(s/14.)*14.-3.,3.,px);a=mix(a,vec3(.6),clamp(mk,0.,1.)*.8);if(e<.4)a=vec3(.33);
-  vec2 dir=normalize(vRd.zw)*(t>0.?-1.:1.);float al=t>0.?-s:s;if(px<9.&&e>.6){float li=floor((e-.6)/3.55);if(li<2.)lane(al,fract((e-.6)/3.55)*3.55-1.77,li+(t>0.?40.:11.),.55,19.,px,dir,a,em);}else em+=vec3(1.,.6,.3)*.02*uNt;
+  vec2 dir=normalize(vRd.zw)*(t>0.?-1.:1.);float al=t>0.?-s:s;if(px<9.&&e>.6){float li=floor((e-.6)/3.55);if(li<2.)lane(al,fract((e-.6)/3.55)*3.55-1.77,li+(t>0.?40.:11.),.55,19.,px,dir,a,em);}if(px>1.4&&e>.6)em+=stream(al,(t>0.?40.:11.)+floor(min(e,6.)/3.55),px,dir,.9)*smoothstep(1.4,3.2,px)*min(1.,24./px);
   vec2 sl=vec2(fract(s/36.)*36.-18.,e-W+1.);em+=a*vec3(1.,.72,.42)*uNt*uNt*(3.6*exp(-dot(sl,sl)/64.)+.14)+vec3(1.,.8,.55)*1.1*uNt*uNt*exp(-dot(sl,sl)/max(.2,px*px))*min(1.,.4/px);}}
  else a*=.8+.25*step(.1,fract(s/20.));
 #ifdef TK_SURFACE

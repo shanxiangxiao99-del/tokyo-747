@@ -280,8 +280,8 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uFr,vec2(.06711056,.00583715))));
  vec3 C=vec3(0.);float T=1.;
  float t0=(B0-ro.y)/rd.y,t1=(B1-ro.y)/rd.y;if(t0>t1){float k=t0;t0=t1;t1=k;}if(abs(rd.y)<1e-4){t0=ro.y>B0&&ro.y<B1?0.:1e9;t1=6e4;}t0=max(t0,0.);t1=min(min(t1,D),t0+34000.);
- if(t1>t0&&t0<52000.&&T>.02){float mu=dot(rd,uSun),ph=mix(hg(mu,.72),hg(mu,-.18),.45)*2.6+.05;float dt=min((t1-t0)/float(CS),420.),t=t0+dt*j;vec3 c=vec3(0.);float Tc=1.,dm=0.,wm=0.;
-  for(int s=uZ;s<CS;s++){vec3 p=ro+rd*t;if(t>t1)break;float d=cd(p,true);if(d>.003){float od=0.,l=60.;vec3 q=p;if(uSunC.g>1e-6)for(int k=uZ;k<5;k++){q+=uSun*l;od+=cd(q,k<2)*l;l*=1.55;}od*=.0058;
+ if(t1>t0&&t0<52000.&&T>.02){float mu=dot(rd,uSun),ph=mix(hg(mu,.72),hg(mu,-.18),.45)*2.6+.05;float cn=float(CS)*uOp.z,dt=min((t1-t0)/cn,420.),t=t0+dt*j;vec3 c=vec3(0.);float Tc=1.,dm=0.,wm=0.;
+  for(int s=uZ;s<CS;s++){vec3 p=ro+rd*t;if(t>t1||float(s)>=cn)break;float d=cd(p,true);if(d>.003){float od=0.,l=60.;vec3 q=p;if(uSunC.g>1e-6)for(int k=uZ;k<5;k++){q+=uSun*l;od+=cd(q,k<2)*l;l*=1.55;}od*=.0058;
      float h=(p.y-B0)/(B1-B0);float pw=1.-.55*exp(-d*6.);
 #ifdef TK_ATMOSPHERE
      // Stronger extinction through dense cores, skylight in the shade.
@@ -399,8 +399,8 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
    foam=max(foam,clamp(max(max(lip*1.25,tr)*br,run*en)*(.62+.6*vn(p.xz*1.4+uT*.3))*mix(1.,.35+1.1*smoothstep(.36,.62,vn(p.xz*vec2(1.1,.5)+uT*.12)*.65+vn(p.xz*2.7)*.35),smoothstep(700.,120.,tw)*smoothstep(3.,20.,D)),0.,1.));}}
  vec3 N=normalize(vec3(-s.x,1.,-s.y));float ndv=max(dot(-rd,N),.015);vec3 R=reflect(rd,N);R.y=abs(R.y)+.055*(1.-ndv)*(1.-ndv);R=normalize(R);float Fr=.02+.98*pow(1.-ndv,5.)*.86;
  vec3 ref=skyL(R);float hit=0.;
- {float m=max(3.,tw*.012);vec3 rr=normalize(vec3(R.x,max(R.y,.012),R.z));for(int i=uZ;i<SSR;i++){vec3 y=p+rr*m;vec4 k=uVP*vec4(y,1.);if(k.w<=0.)break;vec2 u=k.xy/k.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float zz=TZ(u).r;float l=lz(zz);if(k.w>l&&zz<FAR){if(k.w-l<m*.16+9.&&wpos(u,zz).y>.3){hit=smoothstep(0.,.07,min(min(u.x,1.-u.x),min(u.y,1.-u.y)));ref=mix(ref,TA(u).rgb,hit);}break;}m*=1.17;if(m>9000.)break;}
-  if(hit<.5&&tw<16000.){float h=traceCity(p,rr,5200.,TRC);if(h>0.){vec3 y=p+rr*h;ref=mix(aerial(cityHit(y,rr),p,y),ref,hit);hit=1.;}}
+ {float m=max(3.,tw*.012);vec3 rr=normalize(vec3(R.x,max(R.y,.012),R.z));if(uOp.y>.01)for(int i=uZ;i<int(float(SSR)*uOp.y);i++){vec3 y=p+rr*m;vec4 k=uVP*vec4(y,1.);if(k.w<=0.)break;vec2 u=k.xy/k.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float zz=TZ(u).r;float l=lz(zz);if(k.w>l&&zz<FAR){if(k.w-l<m*.16+9.&&wpos(u,zz).y>.3){hit=smoothstep(0.,.07,min(min(u.x,1.-u.x),min(u.y,1.-u.y)));ref=mix(ref,TA(u).rgb,hit);}break;}m*=1.17;if(m>9000.)break;}
+  if(hit<.5&&tw<16000.*uOp.y){float h=traceCity(p,rr,5200.,int(float(TRC)*min(1.,.4+.6*uOp.y)));if(h>0.){vec3 y=p+rr*h;ref=mix(aerial(cityHit(y,rr),p,y),ref,hit);hit=1.;}}
 #ifdef TK_ATMOSPHERE
   // Reuse the resolved cloud layer when the reflection points into visible
   // sky. Fade at screen edges and keep buildings and boat wakes in front.
@@ -469,7 +469,7 @@ void main(){float z=TZ(vUv).r;vec4 A=TA(vUv);vec3 ro=uCam,w=wpos(vUv,z);float D=
   const gradeOptions = G.enhanced ? { d: { TK_DETAIL: 1, ...(G.level ? { AOC: 1 } : {}) } } : {};
   const fin = pass(
     REC +
-      `uniform sampler2D tB,tBl,tAE;uniform vec3 uCam,uSunC,uSun,uShk;uniform float uEx,uT,uMb,uHurt,uNt,uFl;uniform vec3 uSs,uLo,uHi;uniform vec2 uSc;
+      `uniform sampler2D tB,tBl,tAE;uniform vec3 uCam,uSunC,uSun,uShk;uniform float uEx,uT,uMb,uHurt,uNt,uFl;uniform vec3 uSs,uLo,uHi;uniform vec2 uSc;uniform vec4 uOp,uOq;
 #define TB(p) textureLod(tB,p,0.)
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*v,0.,1.);}
@@ -494,15 +494,15 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
   vec2 sc=clamp(uSs.xy,.001,.999);float vis=step(FAR,TZ(sc).r)*TC(sc).a*step(abs(uSs.x-.5),.5)*step(abs(uSs.y-.5),.5);vec2 o=.5-uSs.xy;vec3 f=vec3(0.);for(int i=1;i<5;i++){vec2 g=(u-(uSs.xy+o*(.55*float(i)+.25)))*ar;float R=.018+.022*float(i%3);float q=length(g);f+=(smoothstep(R,R*.86,q)*.5+smoothstep(R*.12,0.,abs(q-R))*.5)*(i%2==0?vec3(.4,.8,1.):vec3(1.,.6,.3));}c+=f*uSunC*vis*.004*uSs.z;}
 #ifdef AOC
  /* where things meet it is darker: twelve looks into the depth round every pixel, wide and narrow in turn */
- {float z=TZ(u).r;if(z<FAR){vec3 P=wpos(u,z);float D=lz(z);if(D<1600.){vec3 N=normalize(cross(dFdx(P),dFdy(P)));if(dot(N,uCam-P)<0.)N=-N;float a0=j*6.283,oc=0.,pr=uRes.y/D*.9;
+ if(uOp.w>.01){float z=TZ(u).r;if(z<FAR){vec3 P=wpos(u,z);float D=lz(z);if(D<1600.){vec3 N=normalize(cross(dFdx(P),dFdy(P)));if(dot(N,uCam-P)<0.)N=-N;float a0=j*6.283,oc=0.,pr=uRes.y/D*.9;
   for(int i=uZ;i<12;i++){float f=(float(i)+.5+.4*j)/12.,an=a0+float(i)*2.4,R=mix(1.1,11.,f*f);vec2 d=vec2(cos(an),sin(an))*clamp(R*pr,2.,110.)/uRes;vec2 q=u+d;float zz=TZ(q).r;if(zz>=FAR)continue;vec3 v=wpos(q,zz)-P;float l=length(v);oc+=max(dot(v/max(l,.01),N)-.08,0.)*smoothstep(R*2.4+.6,R*.5,l);}
-  float ao=1.-clamp(oc/12.*1.9,0.,.72);float lm=dot(c,vec3(.27,.6,.13))*uEx;c*=mix(1.,ao,smoothstep(1600.,600.,D)*mix(1.,.15,smoothstep(.6,2.2,lm)));}}}
+  float ao=1.-clamp(oc/12.*1.9*uOp.w,0.,.72);float lm=dot(c,vec3(.27,.6,.13))*uEx;c*=mix(1.,ao,smoothstep(1600.,600.,D)*mix(1.,.15,smoothstep(.6,2.2,lm)));}}}
 #endif
  float glow=.05+.05*uNt;
 #ifdef TK_DETAIL
  glow*=.78;
 #endif
- c=mix(c,textureLod(tBl,u,0.).rgb,glow);float ad=textureLod(tAE,vec2(.5),0.).r;c*=uEx*ad*mix(vec3(1.),vec3(1.17,1.,.79),smoothstep(1.,3.2,ad)*.85);c+=vec3(1.,.86,.66)*uFl;
+ c=mix(c,textureLod(tBl,u,0.).rgb,min(glow*uOq.x,.4));float ad=textureLod(tAE,vec2(.5),0.).r;c*=uEx*uOq.y*ad*mix(vec3(1.),vec3(1.17,1.,.79),smoothstep(1.,3.2,ad)*.85);c+=vec3(1.,.86,.66)*uFl;
  vec2 q=(u-.5)*vec2(ar.x*.62,1.);c*=1.-.4*smoothstep(.25,1.05,length(q)*1.25);if(uHurt>0.)c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.,.55,.5),uHurt*smoothstep(.2,.75,length(q)));else if(uHurt<0.)c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*.06,-uHurt*smoothstep(.12,.8,length(q)));
 #ifdef TK_DETAIL
  // Restore a little pre-curve chroma where ACES rolls colored lights toward white.
@@ -513,7 +513,7 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
  c=mix(c,tint,.19*smoothstep(1.,5.,peak));
  float L=dot(c,vec3(.2126,.7152,.0722));
  /* a sunny day has colour in it: pale tones gain most, light leans warm, shade leans blue, and the dark parts open up a little */
- {float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sa=(mx-mn)/max(mx,1e-3);c=mix(vec3(L),c,1.08+uSc.x+.24*(1.-sa));/* every hour has its own colours: cool in the shade, warm in the light *//* what is blue by itself, sky and sea, stays blue */c*=mix(mix(uLo,uHi,smoothstep(.015,.42,L)),vec3(1.),.85*smoothstep(1.08,1.5,c.b/max(c.r,1e-3)));}
+ {float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sa=(mx-mn)/max(mx,1e-3);c=mix(vec3(L),c,(1.08+uSc.x+.24*(1.-sa))*uOq.z);/* every hour has its own colours: cool in the shade, warm in the light *//* what is blue by itself, sky and sea, stays blue */c*=mix(mix(uLo,uHi,smoothstep(.015,.42,L)),vec3(1.),.85*smoothstep(1.08,1.5,c.b/max(c.r,1e-3)));}
  c=pow(clamp(c,0.,1.),vec3(1./2.2));c+=.17*(1.-.6*uNt)*c*(1.-c)*(1.-c);
  c=mix(c,c*c*(3.-2.*c),.12+uSc.y);
  c+=(j-.5)*.0075*(1.-L*.6);
@@ -530,6 +530,8 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
       uSun: G.u.uSun,
       uT: G.u.uT,
       uNt: G.u.uNt,
+      uOp: G.u.uOp,
+      uOq: G.u.uOq,
       uLo: Fx.uLo,
       uHi: Fx.uHi,
       uSc: Fx.uSc,

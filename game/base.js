@@ -463,6 +463,9 @@ Object.assign(G.u, {
   uSd: { value: V4(0, 0, -1, 0) },
   /* where the aircraft is, 1 while it flies */
   uJt: { value: V4(0, 9e5, 0, 0) },
+  /* the player's own picture settings (gfx.js): traffic, reflections, clouds, contact shadows; bloom, brightness, colour, haze */
+  uOp: { value: V4(1, 1, 1, 1) },
+  uOq: { value: V4(1, 1, 1, 1) },
   uImp: { value: Array.from({ length: 10 }, () => V4(0, -9999, 0, 1)) },
   uImT: { value: new Float32Array(10).fill(-1e4) },
   uSpare: { value: 0 },
@@ -527,7 +530,7 @@ uniform vec3 uRf;uniform vec4 uGd,uWx,uWv,uQk;
 float PWR=1.;/* 0 where the lamps are out */
 #define GDT .008
 #define DUG(p) if(uGd.w>.5){vec2 gq=((p)-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;}}
-uniform vec4 uL[4],uSp,uSd,uJt;uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[10];
+uniform vec4 uL[4],uSp,uSd,uJt,uOp,uOq;uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[10];
 #define T3(p) textureLod(tN3,p,0.)
 #define TSK(p) textureLod(uSky,p,0.)
 #define TSH(p) textureLod(tSh,p,0.)
@@ -551,9 +554,9 @@ float beachK(vec2 p){return smoothstep(.52,.9,textureLod(tBk,huv(p),0.).g);}
 /* the mountain island: height above the sea, forest, village, cliffs; -99 outside of its square */
 vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;if(uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5,u.y),0.);u=(p-uIs2.xy)/uIs2.z;if(uIs2.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5+.5,u.y),0.);return vec4(-99.,0.,0.,0.);}
 vec3 skyL(vec3 d){float hz=length(d.xz)+1e-5;float a=acos(clamp(dot(d.xz/hz,normalize(uSun.xz)),-1.,1.))/PI;float e=sqrt(clamp(asin(clamp(d.y,0.,1.))/(PI*.5),0.,1.));vec3 c=TSK(vec2(a*(127./128.)+.5/128.,e*(95./96.)+.5/96.)).rgb;
-  if(uNt>.3){/* the light of the town hangs in the air above it: warm and low, strongest over the towers */vec2 q=vec2(-900.,-3600.)-uCam.xz;float l=length(q),z=dot(d.xz/hz,q/max(l,1.)),y=max(d.y,0.),b=.38+.62*mix(1.,smoothstep(-.35,1.,z),smoothstep(1500.,9000.,l));c+=uNt*uNt*b*(vec3(.0092,.0054,.0028)*exp(-y*11.)+vec3(.0021,.0018,.0022)*exp(-y*3.4));}return c;}
+  if(uNt>.3){/* the light of the town hangs in the air above it: warm and low, strongest over the towers */vec2 q=vec2(-900.,-3600.)-uCam.xz;float l=length(q),z=dot(d.xz/hz,q/max(l,1.)),y=max(d.y,0.),b=.38+.62*mix(1.,smoothstep(-.35,1.,z),smoothstep(1500.,9000.,l));c+=uNt*uNt*b*(vec3(.0062,.0039,.0025)*exp(-y*13.)+vec3(.0010,.0011,.0019)*exp(-y*3.4));}return c;}
 float odens(float a,float b,float H){float d=b-a;return abs(d)<4.?exp(-max(a,0.)/H):H*(exp(-max(a,0.)/H)-exp(-max(b,0.)/H))/d;}
-vec3 airT(vec3 ro,vec3 p){float L=length(p-ro);return exp(-L*(vec3(5.802,13.558,33.1)*1e-6*odens(ro.y,p.y,8000.)+4.4e-6*uHaze*odens(ro.y,p.y,1200.)));}
+vec3 airT(vec3 ro,vec3 p){float L=length(p-ro);return exp(-L*(vec3(5.802,13.558,33.1)*1e-6*odens(ro.y,p.y,8000.)+4.4e-6*uHaze*uOq.w*odens(ro.y,p.y,1200.)));}
 vec3 aerial(vec3 c,vec3 ro,vec3 p){vec3 d=p-ro;float L=length(d);vec3 T=airT(ro,p);d/=L;vec3 S=skyL(normalize(vec3(d.x,max(d.y,.003),d.z)));
   /* by night the first kilometres of air are blue-grey, only the far ones take the glow of the horizon */if(uNt>.3)S=mix(S,vec3(.0046,.0062,.0104)*(uNt*uNt),.72*exp(-3.2*(1.-T.g)));
   /* what is far loses colour before it is gone */float f=1.-T.g;c=mix(c,vec3(dot(c,vec3(.27,.6,.13))),.45*f*f);return c*T+S*(1.-T);}
