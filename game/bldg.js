@@ -1429,6 +1429,34 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   /* ---------- wreckage ploughing through ---------- */
   const dv = V3();
   let glT = 0;
+  Bd.lean = new Set();
+  const leanStep = (dt) => {
+    for (const B of Bd.lean) {
+      const l = B.ln;
+      if ((l.t -= dt) > 0) continue;
+      l.done = 1;
+      Bd.lean.delete(B);
+      if (!B.left) continue;
+      const y = l.y / l.m,
+        v = Math.hypot(l.x, l.z) / l.m || 1,
+        dx = l.x / l.m / v,
+        dz = l.z / l.m / v,
+        /* how much of the storey was hit, and what is above it: a slim tower goes over, a broad block only sags forward */
+        up = B.y0 + B.h - y,
+        slim = clamp(up / Math.max(8, Math.abs(B.c * dx + B.s * dz) * B.w + Math.abs(-B.s * dx + B.c * dz) * B.d), 0.2, 2.2),
+        hit = clamp(l.n / Math.max(5, B.nx * B.nz * 0.35), 0, 1);
+      if (hit < 0.12) continue;
+      const push = clamp((v / 200) * 4.6 * (0.55 + 0.45 * hit), 0, 7);
+      if (Fw.can(B)) Fw.fell(B, y, dx, dz, clamp(0.16 + 0.42 * hit * Math.min(1.25, 0.5 + slim * 0.5), 0.12, 0.66), push);
+      /* whatever else belongs to the same tower and stands higher goes the same way */
+      for (const T of Bd.L) {
+        if (T === B || T.ln || !T.left || T.y0 < y - 4 || T.y0 < GY + 6) continue;
+        if (Math.hypot(T.x - B.x, T.z - B.z) > Math.max(B.w, B.d) * 0.6 + 4) continue;
+        T.ln = { done: 1 };
+        if (Fw.can(T)) Fw.fell(T, T.y0 + 1, dx, dz, 0.3, push * 1.15);
+      }
+    }
+  };
   Bd.strike = (p, b, R) => {
     /* called for every contact point of the airframe */
     let w = Bd.where(p.x, p.y, p.z);
@@ -1484,6 +1512,18 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       around(B, c);
       B.chk = 1;
       Fw.push(B, p, dv, got);
+      /* a heavy, fast blow: the part above the hole is shoved the way the aircraft flew and goes over on that side (lean) */
+      if (Bd.leanOn && sp > 55 && !B.hou && B.y0 + B.h - p.y > 7) {
+        const l = (B.ln ??= { t: 0.32, x: 0, z: 0, y: 0, m: 0, n: 0 });
+        if (!l.done) {
+          l.x += dv.x * got;
+          l.z += dv.z * got;
+          l.y += p.y * got;
+          l.m += got;
+          l.n++;
+          Bd.lean.add(B);
+        }
+      }
       B.hitV = Math.max(B.hitV || 0, sp);
       /* the momentum of what is carried along comes out of the whole aircraft behind this point: a jumbo at speed goes in one side and out of the other */
       const M = Wr.asm(b),
@@ -2609,6 +2649,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
   };
   Bd.step = (dt) => {
+    if (Bd.lean.size && dt > 0) leanStep(dt);
     if (!Bd.L.length) {
       Bd.waves.length = 0;
       return;
@@ -2812,6 +2853,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     LIM,
   };
   Bd.reset = () => {
+    Bd.lean.clear();
     Bd.foc = null;
     Fw.reset();
     hung.clear();

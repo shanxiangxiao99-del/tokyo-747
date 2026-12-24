@@ -6,6 +6,8 @@ const Bl = { fires: [] };
     ii = 0;
   const rn = () => Math.random() - 0.5;
   Bl.clear = () => {
+    PP.length = 0;
+    Bl.pn = 0;
     Bl.next = [];
     Bl.burn = [];
     Sh.clear();
@@ -387,13 +389,13 @@ const Bl = { fires: [] };
         q.r += dt * mix(8 + 9 * s, 16 + 18 * s, m);
       },
     });
-    Bl.glow(P, 46 * s, 3.4);
+    Bl.glow(P, 54 * s, 3.9);
     Bl.sw = { p: p.clone(), t: 0, s: 30 * s };
     Bl.flash = Math.max(Bl.flash || 0, clamp((18 * s) / (p.distanceTo(G.cam.position) + 80), 0, 0.12));
     Bl.shake = Math.max(Bl.shake || 0, clamp((150 * s) / (p.distanceTo(G.cam.position) + 60), 0, 1.8));
     Bl.mark(p, 30 * s);
     const e = Fx.emit;
-    for (let i = 0; i < 110 * s; i++) {
+    for (let i = 0; i < 160 * s; i++) {
       const a = Math.random() * TAU,
         u = Math.random(),
         q = 20 + Math.random() * 70 * s;
@@ -414,8 +416,59 @@ const Bl = { fires: [] };
       });
     }
     Snd.at('boom', p, G.cam.position, 0.9 + s * 0.4, 0.8 + Math.random() * 0.3);
-    Bd.blast(p, 11 + 8 * s, 30 + 14 * s, v.lengthSq() > 400 ? v.clone().normalize() : null);
+    Bd.blast(p, 15 + 13 * s, 34 + 18 * s, v.lengthSq() > 400 ? v.clone().normalize() : null);
     Bl.light(p, (3 + 6 * s) | 0, 8 + 7 * s, 26);
+  };
+  /* a rest of fuel in a torn piece goes off: a quick small ball of fire, sparks, a crack. s about 0.5 to 1.2 */
+  Bl.pn = 0;
+  const PP = [];
+  Bl.pop = (p, v, s = 0.8) => {
+    if (G.t - (Bl.pt ?? -9) > 14 || G.t < (Bl.pt ?? 0)) Bl.pn = 0;
+    if (G.t - (Bl.pt ?? -9) < 0.09 && G.t >= (Bl.pt ?? 0)) return !1;
+    if (Bl.pn > 22) return !1;
+    Bl.pt = G.t;
+    Bl.pn++;
+    const P = p.clone(),
+      W = v.clone().multiplyScalar(0.55);
+    W.y += 3;
+    if (Fl.on && Fl.has(P))
+      Fl.add({
+        p: P,
+        r: 1.7 + 1.5 * s,
+        v: W,
+        x: 9 + 6 * s,
+        T: 3.4,
+        s: 0.04,
+        d: 0.02,
+        f: 5.5,
+        l: 0.1 + 0.05 * s,
+        fn: (q, dt) => {
+          P.addScaledVector(W, dt);
+          W.multiplyScalar(Math.exp(-dt * 3));
+          q.r += dt * (7 + 6 * s);
+        },
+      });
+    const e = Fx.emit;
+    PP.push({ P, W, s, t: 0, k: Math.random() * 9 });
+    for (let i = 0; i < 26 * s; i++) {
+      const a = Math.random() * TAU,
+        u = Math.random() * 1.6 - 0.6,
+        q = 9 + Math.random() * 26 * s;
+      e({
+        p,
+        v: V3(Math.cos(a) * q + W.x, u * q + 4 + W.y, Math.sin(a) * q + W.z),
+        s: 0.06 + Math.random() * 0.09,
+        type: 2,
+        life: 0.6 + Math.random() * 1.5,
+        a: 1.5,
+        c: [1, 0.55 + Math.random() * 0.25, 0.18],
+        drag: 0.5,
+        streak: 0.04,
+      });
+    }
+    Bl.glow(P, 17 * s, 3);
+    Snd.at('boom', P, G.cam.position, 0.42 * s, 1.35 + Math.random() * 0.5);
+    return !0;
   };
   let gi = 0;
   Bl.glow = (p, s, l = 3) => {
@@ -435,7 +488,7 @@ const Bl = { fires: [] };
       const q = G.t - (Bl.nt ?? -99) > 12 ? (Bl.nb = 0) : Bl.nb;
       Bl.nt = G.t;
       Bl.nb = q + 1;
-      Bl.big(p.clone(), v.clone(), mix(0.45, 1.15, k) * Math.max(0.12, 0.66 * Math.pow(0.55, q)));
+      Bl.big(p.clone(), v.clone(), mix(0.45, 1.15, k) * Math.max(0.16, 0.9 * Math.pow(0.62, q)));
     }
   };
   /* floors and rubble that go on burning after the fireball: each fire looks for something to stand on */
@@ -553,6 +606,21 @@ const Bl = { fires: [] };
             );
           }
         }
+    for (let i = PP.length - 1; i >= 0; i--) {
+      const q = PP[i],
+        dt = clamp(G.t - (q.g ?? G.t), 0, 0.1),
+        f = q.t / 0.45;
+      q.g = G.t;
+      q.t += dt;
+      if (f >= 1 || q.t < 0) {
+        PP.splice(i, 1);
+        continue;
+      }
+      if (!Fl.on) q.P.addScaledVector(q.W, dt * 0.6);
+      const r = q.s * (1.6 + 4.2 * Math.sqrt(f)),
+        a = Math.min(1, (1 - f) * 1.8);
+      for (let n = 0; n < 3; n++) Fx.fire(q.P.x + Math.cos(q.k + n * 2.1) * r * 0.4, q.P.y - r * 0.4, q.P.z + Math.sin(q.k + n * 2.1) * r * 0.4, r * 0.8, r * 1.7, a, q.k + n * 0.37, q.W.x, q.W.y, q.W.z);
+    }
     /* scraps that fly burning */ for (const q of scrap)
       if (q.f && q.s && q.t < 9)
         Fx.fire(

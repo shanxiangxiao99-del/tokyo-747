@@ -152,7 +152,7 @@ void main(){
    if(bk>0.&&bk<1.5&&hb<bk*bk*1.9)pg=pane(fm,hf,bc,h1(c+sd+71.)*97.,clamp(bk*.95,.05,1.),bel,max(pxy.x,pxy.y),ptl);}
   if(w>.002){float cr=h1(c+sd*.71);vec3 N2=normalize(n+vec3(ptl,ptl.x)+(vec3(h2(c+sd),cr)-.5)*.02);vec3 R=reflect(V,N2);float F=mix(.06,1.,pow(1.-max(dot(-V,n),0.),5.));vec3 env=mix(vec3(.12)/PI*(uSide*1.3+uSunC*.12),skyL(vec3(R.x,max(R.y,.01),R.z)),R.y<0.?.2:clamp(ao*1.25,0.,1.));env+=uSunC*sv*pow(max(dot(R,uSun),0.),2600.)*90.;
    vec3 inn=mix(vec3(.03,.032,.034)*(uSide+uAmb)*.35*(.5+cr),vec3(.33,.32,.3)/PI*(uSide*1.3+uSunC*max(dot(n,uSun),0.)*sv*.5)*.6,step(.5,h1(c+sd+31.))*.8*step(abs(fract(q.x*2.)-.5),.2+.3*cr));
-   float p=clamp(.5*min(.4+1.5*r2*r3,1.15),0.,.9),li=mix(p*.85,step(1.-p,cr),nr)*uNt*.2*(.55+.9*h1(c+sd+17.));gc=env*F+inn*(1.-F)+mix(vec3(1.,.66,.36),vec3(1.,.88,.7),h1(c+sd+5.))*li;gc=mix(gc,inn*.6+uSide*.012,pg.x)+crackL(pg,uSide*1.3/PI,sv,max(dot(R,uSun),0.));gc*=1.-soot;}
+   float p=clamp(.5*min(.4+1.5*r2*r3,1.15),0.,.9),li=mix(p*.85,step(1.-p,cr),nr)*uNt*.2*mix(1.,.55+.9*h1(c+sd+17.),nr);gc=env*F+inn*(1.-F)+mix(vec3(1.,.66,.36),vec3(1.,.88,.7),mix(.5,h1(c+sd+5.),nr))*li;gc=mix(gc,inn*.6+uSide*.012,pg.x)+crackL(pg,uSide*1.3/PI,sv,max(dot(R,uSun),0.));gc*=1.-soot;}
  }
 #else
  if(vF>5.5){YARD}
@@ -226,8 +226,8 @@ void main(){
    inn*=1.-.6*dt*smoothstep(hf.y-.45,hf.y,fm.y)*(1.-gl);
    float bh=0.;if(st>1.5){bh=h1(c+sd+29.)*step(mix(.42,.72,rk),h1(c+sd+23.))*mix(1.,.6,rk);inn=mix(inn,mix(vec3(.46,.44,.4),vec3(.36,.38,.4),r4)/PI*(uSide*1.3+uSunC*max(dot(n,uSun),0.)*sv*.5)*(.72+.28*pul(fm.y/.09,.6,pxy.y/.09)),.7*dt*step(hf.y*(1.-1.7*bh),fm.y));}
    /* lights on: per room in homes, per floor in offices, with a ray-cast room behind near windows */
-   float oc=min(.25+1.8*r2*r3,1.15);float p=clamp((st<1.5?.5:mix(.74,.2,step(.46,cf)))*oc,0.,.86),nr2=smoothstep(1.5,.35,max(px.x/5.,px.y/3.)),gh=h1(floor(c/vec2(5.,3.))+sd*1.7),on=mix(p*.8*mix(1.,gh*gh*2.7,nr2),step(1.-p,st<1.5?cr:mix(cr,cf,.62)),nr);
-   /* homes: warm lamps of every kind, here and there the blue of a television */float tv=st<1.5?step(.955,h1(c+sd+71.)):0.;vec3 lc=st<1.5?mix(mix(vec3(1.,.57,.27),vec3(1.,.83,.6),pow(h1(c+sd+5.),1.5)),vec3(.42,.6,1.)*(.62+.38*sin(uT*(5.+3.*r2)+sin(uT*2.3)*3.+r1*40.)),tv):mix(mix(vec3(1.,.7,.4),vec3(1.,.83,.6),r3),vec3(.8,.91,1.),step(.6,r4));float li=on*uNt*(st<1.5?.17:.22)*(.55+.9*h1(c+sd+17.));
+   float oc=min(.25+1.8*r2*r3,1.15);float p=clamp((st<1.5?.5:mix(.74,.2,step(.46,cf)))*oc,0.,.86),nr2=smoothstep(.95,.3,max(px.x/5.,px.y/3.)),gh=h1(floor(c/vec2(5.,3.))+sd*1.7),on=mix(p*.8*mix(1.,gh*gh*2.7,nr2),step(1.-p,st<1.5?cr:mix(cr,cf,.62)),nr);
+   /* homes: warm lamps of every kind, here and there the blue of a television */float tv=st<1.5?step(.955,h1(c+sd+71.))*nr:0.;vec3 lc=st<1.5?mix(mix(vec3(1.,.57,.27),vec3(1.,.83,.6),mix(.4,pow(h1(c+sd+5.),1.5),nr)),vec3(.42,.6,1.)*(.62+.38*sin(uT*(5.+3.*r2)+sin(uT*2.3)*3.+r1*40.)),tv):mix(mix(vec3(1.,.7,.4),vec3(1.,.83,.6),r3),vec3(.8,.91,1.),step(.6,r4));float li=on*uNt*(st<1.5?.17:.22)*mix(1.,.55+.9*h1(c+sd+17.),nr);
    if(D<900.&&li>0.&&gr<.5&&rk<.99){vec3 T=normalize(cross(vec3(0,1,0),n));vec3 d=vec3(dot(V,T),V.y,max(-dot(V,n),.02));if(dot(dpx,T)*dux<0.)d.x=-d.x;vec3 P0=vec3(fract(q.x*.5)*bw*2.,fract(q.y)*fh,0.),S=vec3(bw*2.,fh,5.5);vec3 t3=vec3(((d.x>0.?S.x:0.)-P0.x)/d.x,((d.y>0.?S.y:0.)-P0.y)/d.y,S.z/d.z);float t=min(t3.x,min(t3.y,t3.z));vec3 hp=P0+d*t;
      float sh=t==t3.y?(d.y>0.?.9+2.4*step(abs(fract(hp.x/2.4)-.5),.09):.34):t==t3.z?.75-.3*step(hp.y,1.1)*step(.4,h1(floor(hp.xx*1.3)+c)):.5;li*=mix(sh,1.,smoothstep(500.,900.,D))/(1.+t*.05);}
    if(gr>.5){li=uNt*.24*step(.45,ur);lc=mix(vec3(1.,.8,.55),vec3(.95,.97,1.),h1(vec2(uc,sd+6.)));}

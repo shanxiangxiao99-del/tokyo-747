@@ -62,7 +62,7 @@
         ['- +', '音量'],
         [
           '撞完或暂停时',
-          '像无人机一样飞：W A S D 走，↑ ↓ 升降，← → 转向，按住鼠标转头，滚轮前进，Shift 加速，什么都能穿过去。1 到 9 换机位，K 截图',
+          '像幽灵一样飞：W A S D 走，E 上升，Q 下降，← → 转向，按住鼠标转头，滚轮前进，Shift 加速，什么都能穿过去。1 到 9 换机位，K 截图',
         ],
         ['Z', '一键诊断：截图和数据自动复制，贴给 Claude'],
       ],
@@ -251,7 +251,7 @@
         ['- +', 'Volume'],
         [
           'Crashed or paused',
-          'Fly like a drone: W A S D, up and down arrows climb, left and right turn, drag to look, wheel forward, Shift faster. It goes through everything. 1 to 9 other views, K picture',
+          'Fly like a ghost: W A S D, E up, Q down, left and right turn, drag to look, wheel forward, Shift faster. It goes through everything. 1 to 9 other views, K picture',
         ],
         ['Z', 'Report: picture and data on the clipboard'],
       ],
@@ -493,7 +493,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.5 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.6 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -534,7 +534,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.5 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.6 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -648,6 +648,9 @@
     Fx.envStep(S.pos, !0);
     scene.environment = Pit.scene.environment = Fx.envTex;
     So.free();
+    /* what is seen on the first walk through the cabin or behind the first hole is made now, not in the middle of the flight */
+    Dm.prep();
+    Cw.make();
     City.still();
     /* bolts and hinges throw no shadow that anyone can see */
     Jet.root.traverse((o) => {
@@ -761,7 +764,7 @@
     mode = 'fly';
     rep = null;
     hist.length = 0;
-    setSlow(G.slowKeep || 0);
+    setSlow(0);
     clock = wpI = seen = stopT = lostN = fireT = 0;
     said = {};
     ts = 1;
@@ -1049,7 +1052,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.5',
+    ver: '版本 24.6',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -1063,7 +1066,7 @@
         ? '机长重播'
         : Dir.on
           ? Dr.on && !Dir.tr
-            ? '无人机'
+            ? '幽灵'
             : Dir.tr
               ? ['', '楼里', '街上', '楼顶'][Dir.i] || '架子'
               : '环绕 ' + (ANG[angI] || '自由') + ' 半径' + Math.round(Orb.R)
@@ -1945,7 +1948,7 @@
             ? ' · 按住 [Shift] 快进 · [回车] 直接上跑道'
             : ' · hold [Shift] to go faster · [Enter] straight to the runway'),
       );
-      $('task').hidden = !1;
+      $('task').hidden = !S.real;
       return;
     }
     if (step === 'thr') {
@@ -2064,6 +2067,8 @@
       stopT += dt;
       if (stopT > 1) finish();
     } else stopT = 0;
+    /* no hints on the screen; only the realistic mode keeps them */
+    if (!S.real) s = '';
     Hud.rich($('task'), s);
     $('task').hidden = !s;
   };
@@ -2425,7 +2430,7 @@
       k = (a, b) => (K[a] ? 1 : 0) - (K[b] ? 1 : 0),
       f = k('w', 's'),
       s = k('d', 'a'),
-      u = (K.e || K.ArrowUp || K[' '] ? 1 : 0) - (K.q || K.ArrowDown ? 1 : 0),
+      u = (K.e || K.ArrowUp ? 1 : 0) - (K.q || K.ArrowDown ? 1 : 0),
       t = k('ArrowLeft', 'ArrowRight');
     Dr.y += t * dt * 1.5;
     const e = 1 - Math.exp(-dt * (look.on ? 38 : 16));
@@ -2436,7 +2441,9 @@
     const h = Math.max(4, q.p.y - Math.max(City.ground(q.p.x, q.p.z), 0)),
       o = S.wreck ? Wr.focus(d2) : S.pos,
       far = Math.min(h * 1.4, q.p.distanceTo(o)),
-      sp = clamp(9 + far * 0.62, 11, 420) * (K.Shift ? 3 : 1);
+      /* inside a house, a room or the aircraft: at walking pace, so that one can look at things */
+      hull = !S.wreck && S.alive && q.p.distanceTo(S.pos) < 38,
+      sp = q.w || hull ? (K.Shift ? 14 : 4.5) : clamp(9 + far * 0.62, 11, 420) * (K.Shift ? 3 : 1);
     d1.set(s, 0, -f).applyQuaternion(c.quaternion);
     d1.y += u;
     if (d1.lengthSq() > 1e-6) d1.normalize().multiplyScalar(sp);
@@ -4278,7 +4285,7 @@
     Fx.frame(scene, cam, {
       cut,
       near: S.alive && camI !== 1 && camI !== 2 && !Eye.on ? cam.position.distanceTo(S.pos) + 48 : 0,
-      mb: ck ? 0.25 : S.wreck ? 0.25 : 0.45,
+      mb: (ck || S.wreck ? 0.25 : 0.4) * (G.skyP.k === 'night' ? 0.4 : 1),
       mn: S.alive && (Wk.on || camI === 2) ? 45 : 0,
       pit: ck ? Pit.scene : null,
       win: camI === 2 && S.alive && mode === 'fly' && !Dir.on && !G.fix && !Eye.on ? look.side || -1 : 0,
@@ -4365,7 +4372,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.5  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.6  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

@@ -33,10 +33,12 @@ void main(){vec2 s=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,s,0.).r,l=2.*uNF.x*uNF
  if(q<0.||cv<0.){float h=b*b-4.*a*q;if(h<=0.)discard;h=sqrt(h);float x=(-b-h)/(2.*a),y=(-b+h)/(2.*a),m=min(x,y),n=max(x,y);t0=m>0.&&cv+m*dv>0.?m:n;if(t0<0.||cv+t0*dv<0.)discard;}
  if(t0>=t1)discard;
  float sum=0.,j=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))+uFr2));
- for(int i=uZ;i<14;i++){float f=(float(i)+j)/14.,t=mix(t0,t1,f);vec3 w=c+rd*t;float r2=dot(w,w),k=dot(w,uD)*inversesqrt(r2);k=exp((k-1.)*210.)+.03*exp((k-1.)*34.);
-  vec3 W=uCam+rd*t;float n=T3(W*.021+vec3(uT*.05,0.,0.)).r;sum+=k/(r2+26.)*(.55+.9*n)*smoothstep(${L}.,${L * 0.45}.,sqrt(r2));}
+ /* steps close together where the ray passes the lamp, wide apart far from it: no grain */
+ float tc=-dot(c,rd),dd=sqrt(max(dot(c,c)-tc*tc,0.)+26.),g0=atan((t0-tc)/dd),g1=atan((t1-tc)/dd);
+ for(int i=uZ;i<18;i++){float f=(float(i)+j)/18.,tt=tan(mix(g0,g1,f)),t=tc+dd*tt,wt=dd*(1.+tt*tt)*(g1-g0);vec3 w=c+rd*t;float r2=dot(w,w),k=dot(w,uD)*inversesqrt(r2);k=exp((k-1.)*210.)+.03*exp((k-1.)*34.);
+  vec3 W=uCam+rd*t;float n=T3(W*.021+vec3(uT*.05,0.,0.)).r;sum+=wt*k/(r2+26.)*(.55+.9*n)*smoothstep(${L}.,${L * 0.45}.,sqrt(r2));}
  float ph=.35+1.9*pow(max(dot(-rd,uD),0.),5.)+.25*max(dot(rd,uD),0.);
- float v=sum/14.*(t1-t0)*uI*uK*ph;gl_FragColor=vec4(vec3(1.,.95,.86)*v,0.);}`,
+ float v=sum/18.*uI*uK*ph;gl_FragColor=vec4(vec3(1.,.95,.86)*v,0.);}`,
           { tr: !0, dw: !1, side: THREE.BackSide, u },
         );
       m.depthTest = !1;

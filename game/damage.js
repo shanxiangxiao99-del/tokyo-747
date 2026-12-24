@@ -1045,8 +1045,12 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
     petals();
   };
   let inn = null;
-  const inner = () => {
-    const on = S.alive && (Dm.open > 0 || Wk.on) && !Ct.on && !Wr.on;
+  Dm.prep = () => {
+    inner(1);
+    if (inn) inn.visible = !1;
+  };
+  const inner = (pre) => {
+    const on = pre === 1 || S.alive && (Dm.open > 0 || Wk.on) && !Ct.on && !Wr.on;
     if (!on) {
       if (inn) inn.visible = !1;
       return;

@@ -1,6 +1,6 @@
 /* Real pieces. Every part of the airframe is cut in advance into ragged plates that keep their own paint, windows, frames and floor.
    While it is whole they are not drawn; when a part bursts each plate flies on by itself, turns over in the wind, strikes and comes to rest. */
-const Fg = { L: [], NP: 26 };
+const Fg = { L: [], NP: 26, lit: 0 };
 {
   const HI = G.level > 0 && G.vu >= 1000,
     NP = (Fg.NP = HI ? 48 : 26),
@@ -533,6 +533,8 @@ const Fg = { L: [], NP: 26 };
       k = o.k ?? 9;
     let L = null,
       c = 0;
+    /* one clump in three stays together: a whole length of hull or wing that tumbles on as one */
+    const big = Math.random() < (o.big ?? 0.36) ? 3.2 + Math.random() * 3 : 1;
     for (const P of F.all) {
       if (P.gi !== gi || !P.att) continue;
       P.att = 0;
@@ -545,15 +547,19 @@ const Fg = { L: [], NP: 26 };
       P.ch = null;
       P.gone = 0;
       /* how long this plate holds before it goes to pieces itself: the bigger, the shorter */
-      P.cr = P.r > 0.62 ? (0.1 + Math.random() * Math.random() * 2.4) * clamp(1.9 / P.r, 0.5, 2.2) : 99;
+      P.cr = P.r > 0.62 && (big === 1 || Math.random() < 0.3) ? (0.1 + Math.random() * Math.random() * 2.4) * clamp(1.9 / P.r, 0.5, 2.2) : 99;
       P.ka = (1.225 * 1.25 * P.A * P.fl) / (2 * P.m);
       P.kd = (1.225 * (0.1 + 0.55 * (1 - P.fl)) * Math.min(P.A, P.r * P.r * 2)) / (2 * P.m);
-      P.fire = o.fire && Math.random() < o.fire ? 2 + Math.random() * 6 : 0;
+      /* some carry burning fuel along, most do not */
+      P.fire = P.r > 0.45 && Fg.lit < 26 && Math.random() < Math.max(o.fire || 0, Wr.on ? 0.16 : 0) ? 2.5 + Math.random() * 6.5 : 0;
+      if (P.fire) Fg.lit++;
+      /* here and there a rest of fuel sits in it and goes off on the way down or when it strikes */
+      P.oil = Wr.on && !Ct.on && P.r > 0.55 && Math.random() < (b.fuel0 || b.wi !== undefined ? 0.3 : 0.12) ? 0.35 + Math.random() * 3.4 : 0;
       Fg.L.push(P);
       if (L) {
         P.ld = L;
         (L.ch ??= []).push(P);
-        P.ts = (o.sp ?? 1) * (0.12 + Math.random() * Math.random() * 1.9);
+        P.ts = (o.sp ?? 1) * big * (0.12 + Math.random() * Math.random() * 1.9);
         continue;
       }
       L = P;
@@ -600,12 +606,14 @@ const Fg = { L: [], NP: 26 };
     L.ch.splice(L.ch.indexOf(P), 1);
     /* threads of insulation, rivets and wire where it gave */
     if (Gt.n !== undefined) {
-      Gt.burst('skin', P.p, P.v, 10, 4, { r: P.r });
-      if (P.a0) Gt.burst('fluff', P.p, P.v, 5, 3, { r: P.r });
+      Gt.burst('skin', P.p, P.v, 17, 5, { r: P.r });
+      if (P.a0) Gt.burst('fluff', P.p, P.v, 8, 3, { r: P.r });
     }
   };
   const scatter = (P, k) => {
-    while (P.ch && P.ch.length) part(P.ch[0], k);
+    for (let n = P.ch ? P.ch.length : 0; n > 0 && P.ch.length; n--)
+      if (P.ch[0].ld === P) part(P.ch[0], k);
+      else P.ch.shift();
   };
   /* the part begins to come apart but still flies as one: from now on it is drawn from its pieces. e: 0 from the front (or inner) end, 1 from the rear (outer) end */
   Fg.open = (b, e) => {
@@ -652,9 +660,10 @@ const Fg = { L: [], NP: 26 };
   /* the wind works its way in from every open end */
   Fg.tear = (b, dt) => {
     const F = b.fg,
-      V = b.v.length(),
-      go = Math.pow(clamp((V - 9) / 120, 0, 1.5), 1.2) + (b.hit !== undefined && V > 12 ? 0.12 : 0) + (Wr.hard && Wr.t0 !== undefined ? 0.3 : 0);
+      V = b.v.length();
+    let go = Math.pow(clamp((V - 9) / 120, 0, 1.5), 1.2) + (b.hit !== undefined && V > 12 ? 0.12 : 0) + (Wr.hard && Wr.t0 !== undefined ? 0.3 : 0);
     if (go <= 0.001) return;
+    if (b.tough) go *= 0.09;
     F.tm = (F.tm || 0) - dt;
     if (F.tm <= 0) {
       /* it goes in jerks */
@@ -733,11 +742,20 @@ const Fg = { L: [], NP: 26 };
     fr++;
     const n = Math.max(1, Math.min(4, Math.ceil(dt / 0.017))),
       h = dt / n;
-    let live = 0;
+    let live = 0,
+      lit = 0;
     for (let i = 0; i < Fg.L.length; i++) {
       const P = Fg.L[i];
-      if (P.fire > 0) P.fire -= dt;
+      if (P.fire > 0) {
+        P.fire -= dt;
+        lit++;
+      }
       if (P.z > 1) continue;
+      if (P.oil && !P.ld && P.t > P.oil && Bl.pop(P.p, P.v, clamp(0.45 + P.r * 0.4, 0.5, 1.25))) {
+        P.oil = 0;
+        P.fire = Math.max(P.fire, 2 + Math.random() * 4);
+        if (P.r > 0.9 && Math.random() < 0.5) P.cr = 0;
+      }
       if (P.ld) {
         /* riding on another */
         P.t += dt;
@@ -854,6 +872,7 @@ const Fg = { L: [], NP: 26 };
           P.w.multiplyScalar(Math.exp(-h * (1.2 + tc)));
           if (hv > 7 && P.t - P.h > 0.2) {
             P.h = P.t;
+            if (P.oil && Bl.pop(P.p, P.v, clamp(0.45 + P.r * 0.4, 0.5, 1.25))) P.oil = 0;
             if (P.ch?.length && hv > 5) scatter(P, 2 + hv * 0.25);
             if (P.r > 0.55 && hv > 8 && Math.random() < hv * 0.05) P.cr = 0;
             const a = Math.min(70, P.A * hv * 0.5);
@@ -884,6 +903,7 @@ const Fg = { L: [], NP: 26 };
       mat(P);
       if (P.ch) for (const C of P.ch) C.b.fg.U[C.i].copy(P.b.fg.U[P.i]);
     }
+    Fg.lit = lit;
     Fg.live = live;
     if (fr % 3 === 0)
       for (let i = 0; i < 6; i++) {
@@ -905,7 +925,7 @@ const Fg = { L: [], NP: 26 };
   };
   Fg.reset = () => {
     Fg.L.length = 0;
-    Fg.live = 0;
+    Fg.live = Fg.lit = 0;
     for (const b of Wr.B)
       if (b.fg) {
         b.fg.on = 0;

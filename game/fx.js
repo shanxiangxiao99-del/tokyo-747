@@ -469,7 +469,7 @@ void main(){float z=TZ(vUv).r;vec4 A=TA(vUv);vec3 ro=uCam,w=wpos(vUv,z);float D=
   Fx.uLo = { value: V3(1, 1, 1) };
   Fx.uHi = { value: V3(1, 1, 1) };
   Fx.uSc = { value: new THREE.Vector2(0, 0) };
-  const gradeOptions = G.enhanced ? { d: { TK_DETAIL: 1, ...(G.level ? { AOC: 1 } : {}) } } : {};
+  const gradeOptions = { d: { ...(G.enhanced ? { TK_DETAIL: 1 } : {}), ...(G.enhanced && G.level ? { AOC: 1 } : {}), ...(G.q.msaa ? { MSA: 1, CRISP: 1 } : {}) } };
   const fin = pass(
     REC +
       `uniform sampler2D tB,tBl,tAE;uniform vec3 uCam,uSunC,uSun,uShk;uniform float uEx,uT,uMb,uMn,uHurt,uNt,uFl;uniform vec3 uSs,uLo,uHi;uniform vec2 uSc;uniform vec4 uOp,uOq;
@@ -484,6 +484,11 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
 #endif
   u-=d/max(r,1e-3)/ar*w*.0065*(1.-smoothstep(0.,1.4,uShk.z));}
  vec4 b=TB(u);vec3 c=b.rgb;float j=h1(gl_FragCoord.xy+fract(uT)*91.);
+ /* crisp without halos: every pixel stands out against its four neighbours by as much as there is room for */
+#ifdef CRISP
+ if(uHurt<.05){vec2 e=1./uRes;vec3 k0=c/(1.+c),k1=TB(u+vec2(e.x,0.)).rgb,k2=TB(u-vec2(e.x,0.)).rgb,k3=TB(u+vec2(0.,e.y)).rgb,k4=TB(u-vec2(0.,e.y)).rgb;k1/=1.+k1;k2/=1.+k2;k3/=1.+k3;k4/=1.+k4;
+  vec3 mn=min(k0,min(min(k1,k2),min(k3,k4))),mx=max(k0,max(max(k1,k2),max(k3,k4)));vec3 am=-.1*sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));vec3 o=clamp((k0+(k1+k2+k3+k4)*am)/(1.+4.*am),0.,.9995);c=o/(1.-o);}
+#endif
  /* what is nearer than uMn flies along with the camera: a cabin and its people do not blur */if(uMb>0.&&b.a>.5&&(uMn<=0.||lz(TZ(u).r)>uMn)){float z=TZ(u).r;vec4 q=uPV*vec4(wpos(u,min(z,.99999)),1.);
 #ifdef TK_DETAIL
   vec2 v=q.w>1e-4?(u-(q.xy/q.w*.5+.5))*uMb*.68:vec2(0.);
@@ -570,7 +575,12 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
 float l(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float lz(vec2 p){float z=textureLod(tZ,p,0.).r;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));}
 void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-1)*e),lz(vUv+vec2(-1,1)*e),lz(vUv+e));float mn=min(min(d.x,d.y),min(d.z,d.w)),mx=max(max(d.x,d.y),max(d.z,d.w));
- if(mx>mn*1.03){float a=l(TT(vUv+vec2(-1,-1)*e)),b=l(TT(vUv+vec2(1,-1)*e)),c=l(TT(vUv+vec2(-1,1)*e)),f=l(TT(vUv+e)),M=l(m);float mi=min(M,min(min(a,b),min(c,f))),ma=max(M,max(max(a,b),max(c,f)));vec2 q=vec2(-((a+b)-(c+f)),(a+c)-(b+f));float r=max((a+b+c+f)*.03125,.0078);float k=1./(min(abs(q.x),abs(q.y))+r);q=clamp(q*k,-6.,6.)*e;vec3 A=.5*(TT(vUv+q*(-.16667))+TT(vUv+q*.16667)),B=A*.5+.25*(TT(vUv-q*.5)+TT(vUv+q*.5));float x=l(B);o=x<mi||x>ma?A:B;}
+ if(mx>mn*1.03){float a=l(TT(vUv+vec2(-1,-1)*e)),b=l(TT(vUv+vec2(1,-1)*e)),c=l(TT(vUv+vec2(-1,1)*e)),f=l(TT(vUv+e)),M=l(m);float mi=min(M,min(min(a,b),min(c,f))),ma=max(M,max(max(a,b),max(c,f)));vec2 q=vec2(-((a+b)-(c+f)),(a+c)-(b+f));float r=max((a+b+c+f)*.03125,.0078);float k=1./(min(abs(q.x),abs(q.y))+r);q=clamp(q*k,-6.,6.)*e;vec3 A=.5*(TT(vUv+q*(-.16667))+TT(vUv+q*.16667)),B=A*.5+.25*(TT(vUv-q*.5)+TT(vUv+q*.5));float x=l(B);o=x<mi||x>ma?A:B;
+#ifdef MSA
+ /* the card has already smoothed the edges: far off, where every pixel is an edge, more of it would only blur the town */
+ o=mix(m,o,mix(.55,.12,smoothstep(150.,900.,mn)));
+#endif
+ }
 #ifdef TK_DETAIL
  // Sharpen luminance, backing off at silhouettes and strong light/dark transitions.
  vec2 dx=vec2(e.x,0.),dy=vec2(0.,e.y);
@@ -1229,7 +1239,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       const p = R.properties.get(m).currentProgram,
         r = !p || p.isReady();
       M.set(k, r ? 2 : p);
-      if (Fx.late.length < 40) Fx.late.push([G.t, r ? 1 : 0, m.name || m.type, o.name || o.parent?.name || o.type, k]);
+      if (Fx.late.length < 40) Fx.late.push([G.t, r ? 1 : 0, m.name || m.type, o.name || o.parent?.name || o.type, k, G.dbg ? [o.id, Object.keys(o.geometry.attributes).join(), m.customProgramCacheKey?.().slice(0, 60), m.version, m.uuid.slice(0, 6), o.geometry.instanceCount, bytes(o.geometry)] : 0]);
     }
   };
   const VP = M4(),
@@ -1386,7 +1396,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       H0 = H1;
       H1 = t;
     }
-    F.tC.value = H0.texture;
+    F.tC.value = Ar.draw(R, H0.texture, cut);
     tq('水和合成');
     run(wM, B);
     tq('灯和粒子');

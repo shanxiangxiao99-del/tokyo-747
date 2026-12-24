@@ -434,6 +434,30 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     s.start(t, Math.random());
     s.stop(t + 1.05);
   };
+  /* the two shocks of an aircraft through the sound barrier, nose and tail: a double blow, then the rolling echo from the city */
+  Snd.sonic = () => {
+    if (!ac) return;
+    for (const [at, v] of [
+      [0, 1.15],
+      [0.17, 1],
+    ]) {
+      Snd.play('boom', v * 0.9, 0.62, at, 420);
+      Snd.play('impact', v * 0.55, 0.55, at, 900);
+      const t = ac.currentTime + at,
+        o = ac.createOscillator(),
+        g = ac.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(74, t);
+      o.frequency.exponentialRampToValueAtTime(24, t + 0.32);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(v * 0.95, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.42);
+      o.connect(g).connect(bang);
+      o.start(t);
+      o.stop(t + 0.45);
+    }
+    for (let i = 0; i < 3; i++) Snd.play('boom', 0.2 - i * 0.05, 0.45, 0.9 + i * 0.8 + Math.random() * 0.4, 230 - i * 50);
+  };
   /* short noises made by people and loose things: filtered noise, or a voice built from a gliding saw */
   const puff = (f0, f1, v, d, q = 1.2, at = 0) => {
     if (!ac) return;

@@ -208,7 +208,7 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
     if (!ps.see) return;
     const sm = G.smk;
     /* with little smoke chosen: a flash that is gone in a second or two, thin enough to see the crash through it, and almost no soot */
-    U.uSk.value.set(mix(0.004, 0.5, sm), mix(3.9, 1, sm), mix(0.12, 0.42, sm));
+    U.uSk.value.set(mix(0.022, 0.5, sm), mix(3.3, 1, sm), mix(0.13, 0.42, sm));
     ps.see.uniforms.uSk = U.uSk;
     if (!made) make();
     const L = Fl.L;

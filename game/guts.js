@@ -112,6 +112,13 @@ const Gi = { U: { uGt: { value: 0 } }, L: [] };
       const t = ((i + 0.5) / ns) * TAU,
         d = 0.055 / 3.2;
       if (!full && a < 1) break;
+      /* none runs across the windows */
+      {
+        const y0 = at((a + b) / 2, t, 0.985)[1],
+          m = (a + b) / 2;
+        if (Math.abs(t - Math.PI / 2) < 1.4 || Math.abs(t - Math.PI * 1.5) < 1.4)
+          if ((y0 > 0.12 && y0 < 0.72 && m > 4 && m < 61.5) || (y0 > 3.3 && y0 < 3.95 && m > 7.5 && m < 23.5)) continue;
+      }
       const n = 2;
       for (let j = 0; j < n; j++) {
         const s0 = mix(a, b, j / n),

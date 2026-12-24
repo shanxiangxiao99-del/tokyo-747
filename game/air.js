@@ -8,7 +8,7 @@ const Ar = { gust: 0, sway: 0, k: 0 };
     q0 = new THREE.Quaternion(),
     LV = G.level;
   /* ---------- 1. motes: a box of points that stand still in the world while we rush through them ---------- */
-  const NM = LV > 1 ? 520 : LV ? 260 : 90,
+  const NM = LV > 1 ? 420 : LV ? 220 : 80,
     BX = V3(130, 90, 130);
   let mo = null,
     U1;
@@ -31,7 +31,7 @@ void main(){vec3 p=mod(aP.xyz*uBx+uOf,uBx)-.5*uBx+uCam;
  /* the flow goes round the aircraft: pushed aside by the hull, swept down behind the wing and rolled up at the tips */
  vec3 j=uJm*(p-uJp);float hz=smoothstep(-44.,-30.,j.z)*smoothstep(150.,36.,j.z);float rr=length(j.xy);p+=transpose(uJm)*vec3(j.xy/max(rr,.5)*3.6*exp(-rr*.14),0.)*hz;
  float bh=smoothstep(4.,40.,j.z)*smoothstep(260.,60.,j.z),sg=sign(j.x);vec2 tp=vec2(j.x-sg*27.,j.y-1.+j.z*.03);float tr=length(tp),an=bh*sg*34./(tr*tr*.35+16.)*(j.z*.03);float c=cos(an),s=sin(an);vec2 nt=vec2(c*tp.x-s*tp.y,s*tp.x+c*tp.y)-tp;p+=transpose(uJm)*vec3(nt*smoothstep(26.,4.,tr),0.);
- float sp=length(uRv);vec3 d=uRv/max(sp,.1);float L=clamp(sp*.021,.2,7.)*(.5+aP.w);vec3 e=p-uCam;float D=length(e);vec3 sd=normalize(cross(d,e/max(D,.01))+1e-5);
+ float sp=length(uRv);vec3 d=uRv/max(sp,.1);float L=clamp(sp*.0075,.12,2.)*(.5+aP.w);vec3 e=p-uCam;float D=length(e);vec3 sd=normalize(cross(d,e/max(D,.01))+1e-5);
  float w=.014+.04*aP.w*aP.w,mw=D*uPxR*.7,f=min(1.,w/mw);w=max(w,mw);vec3 bf=abs(e)/(.5*uBx);float ed=max(bf.x,max(bf.y,bf.z));
  vA=uK*f*smoothstep(1.,.72,ed)*smoothstep(2.,9.,D)*(.35+.65*aP.w);if(p.y<5.||abs(j.z)<37.&&rr<4.4)vA=0.;
  vU=position.xy;vP=p+sd*position.x*w+d*position.y*L;vN=vec3(0.,1.,0.);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(vA<.003)gl_Position=vec4(2.,2.,2.,1.);}`,
@@ -171,123 +171,119 @@ void main(){float e=vA.y,th=asin(clamp(e,-1.,1.)),s=vA.z,ag=vA.w;float tw=s*mix(
       if (vis) r.g.attributes.position.needsUpdate = r.g.attributes.aA.needsUpdate = !0;
     }
   };
-  /* ---------- 3. the veil over the wing: some thin sheets of cloud that live only in the low pressure above it ---------- */
-  let ve = null,
-    U3;
-  const mkVeil = () => {
-    const { lin, wy, foil, wt } = Jet.lib2 || {},
-      W = Jet.wing,
-      p = [],
-      a = [],
-      I = [],
-      nx = 26,
-      nz = 14,
-      nl = LV > 1 ? 5 : 3;
-    void lin;
-    void wy;
-    void foil;
-    void wt;
-    for (const sg of [-1, 1])
-      for (let l = 0; l < nl; l++) {
-        const o = p.length / 3;
-        for (let i = 0; i <= nx; i++)
-          for (let j = 0; j <= nz; j++) {
-            const x = mix(3.4, 32.2, i / nx),
-              u = mix(0.02, 1.5, j / nz),
-              c = W.C(x),
-              /* bulging most over the front third, thinning behind the wing */ h = 0.16 + (0.1 + 0.95 * (l / Math.max(1, nl - 1))) * Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.8) * (0.35 + 0.075 * c);
-            p.push(sg * x, W.Y(x) + 0.06 * c * Math.max(0, 1 - u) + h - 0.35 * Math.max(0, u - 1) * c * 0.2, W.LE(x) + u * c);
-            a.push(u, i / nx, l / Math.max(1, nl - 1), c);
-          }
-        for (let i = 0; i < nx; i++)
-          for (let j = 0; j < nz; j++) {
-            const q = o + i * (nz + 1) + j;
-            I.push(q, q + nz + 1, q + 1, q + 1, q + nz + 1, q + nz + 2);
-          }
-      }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    g.setAttribute('aV', new THREE.Float32BufferAttribute(a, 4));
-    g.setIndex(I);
-    U3 = { uK3: { value: V4() }, uFx: { value: 0 }, uFa: { value: 0 }, uSz: { value: 0 } };
-    ve = new THREE.Mesh(
-      g,
-      G.mat(
-        City.shaders.VCOM +
-          `attribute vec4 aV;uniform float uFx,uFa;varying vec4 vV;varying float vS;void main(){vV=aV;vS=sign(position.x);vec3 q=position;float t=max(0.,(abs(q.x)-3.2)/29.);q.y+=(uFx+vS*uFa)*t*t;vec4 p=modelMatrix*vec4(q,1.);vP=p.xyz;vN=mat3(modelMatrix)*vec3(0.,1.,0.);gl_Position=projectionMatrix*viewMatrix*p;}`,
-        City.shaders.VCOM +
-          `varying vec4 vV;varying float vS;uniform vec4 uK3;uniform float uSz;/* left, right, clock, how much of the span */
-void main(){float K=vS<0.?uK3.x:uK3.y;if(K<.01)discard;float u=vV.x,x=vV.y,xm=x*29.,zm=u*vV.w;
- float n=vn(vec2(xm*.55+vV.z*3.,(zm-uSz)*.16+vS*9.))*.6+vn(vec2(xm*1.9,(zm-uSz)*.5+vV.z*7.))*.4,pu=.6+.55*vn(vec2(uK3.z*7.+vS*3.,x*3.));
- float pr=smoothstep(.0,.1,u-.06*vn(vec2(xm*.8,uK3.z*5.)))*smoothstep(mix(.7,1.45,K),mix(.25,.6,K),u);
- float a=K*pr*pu*smoothstep(.32-.3*K,.8-.25*K,n)*smoothstep(1.,.86,x)*smoothstep(0.,.05,x)*(1.-.5*vV.z);
- vec3 V=normalize(vP-uCam);float fw=pow(max(dot(V,uSun),0.),4.);vec3 c=vec3(.9)/PI*(uAmb*1.5+uSide*1.2+uSunC*(.55+1.1*fw)*sunVis(vP,vN));gl_FragColor=vec4(aerial(c,uCam,vP),clamp(a*.34*(.35+.9*pow(1.-abs(dot(V,normalize(vN))),1.3)),0.,.62));if(gl_FragColor.a<.005)discard;}`,
-        { tr: !0, dw: !1, side: THREE.DoubleSide, u: U3 },
-      ),
+  /* ---------- 3. the air made visible: a small volume that flies with the aircraft and is marched through like a cloud.
+     Water comes out where the pressure drops: over a wing pulled hard, in the disc behind the shock near the speed of sound; thin haze shows how the stream parts round the hull and winds up behind the tips ---------- */
+  let am = null,
+    fm = null,
+    cm2 = null,
+    T0,
+    T1,
+    T2,
+    T3t,
+    UA;
+  const mkVol = () => {
+    const W = Jet.wing;
+    UA = {
+      uJI: { value: new THREE.Matrix4() },
+      uAk: { value: V4() },
+      uAt: { value: V4() },
+      uBl: { value: V3() },
+      uBh: { value: V3() },
+      uWg: { value: [0, 8, 16, 24, 32.2].map((x) => V3(W.LE(Math.max(2.8, x)), W.C(Math.max(2.8, x)), W.Y(Math.max(2.8, x)))) },
+    };
+    am = Fx.pass(
+      Fx.REC +
+        `uniform mat4 uJI;uniform vec4 uAk,uAt;uniform vec3 uBl,uBh,uWg[5];
+vec3 wg(float x){float f=clamp(x/8.,0.,3.999);int i=int(f);return mix(uWg[i],uWg[i+1],f-float(i));}
+float wet(vec3 q){float d=0.,x=abs(q.x),K=q.x<0.?uAk.x:uAk.y;
+ if(K>.01&&x>2.7&&x<33.){vec3 w=wg(x);float u=(q.z-w.x)/w.y;if(u>-.04&&u<2.){float t=max(x-3.2,0.)/29.,c=clamp(u,0.,1.);
+  float h=q.y-w.z-uAt.z*t*t-w.y*(.2*c*(1.-c)+.01)+max(u-1.,0.)*w.y*.1;
+  float H=w.y*(.035+.17*K)*smoothstep(-.03,.3,u)*(1.-.75*smoothstep(.5+.4*K,1.+.9*K,u))+.12;
+  if(h>-.5&&h<H*1.7){vec3 p=vec3(q.x*.075,q.y*.11,(q.z-uAt.x*.4)*.03);float n=T3(p).r*.55+T3(p*vec3(3.1,3.3,3.7)+.31).g*.45;
+   float pf=.45+1.1*T3(vec3(q.x*.03+3.,uAt.y*.23,.3)).b;
+   d+=K*pf*smoothstep(-.25,.12,h)*smoothstep(1.05,.2,h/H+(n-.5)*1.5)*smoothstep(-.02,.12,u-.05*n)*smoothstep(1.+.95*K,.45+.3*K,u+(n-.5)*.7)*smoothstep(33.,29.5,x)*smoothstep(2.7,4.6,x)*1.5;}}}
+ if(uAk.z>.01){float r=length(vec2(q.x,(q.y-.2)*1.06));if(r>2.6&&r<30.){vec2 e=q.xy/r;
+  float n=T3(vec3(e*.3+.5,r*.012+q.z*.008-uAt.y*.21)).r*.62+T3(vec3(e*1.1+.2,r*.035+q.z*.02-uAt.y*.9)).g*.38;
+  float zr=11.5-r*r*.0085+(n-.5)*.7,zf=-9.+r*.66,R=(20.+2.6*sin(uAt.y*3.1))*(.8+.4*n);
+  float a=q.z-zf,b=zr-q.z;if(a>0.&&b>0.)d+=uAk.z*smoothstep(0.,5.,a)*smoothstep(0.,.35,b)*(.1+.95*exp(-b*.42))*smoothstep(R,R*.62,r)*smoothstep(2.9,5.2,r)*smoothstep(.2,.62,n)*1.25;}}
+ return d;}
+/* the haze, asked where it would be had the aircraft not come: pushed out round the hull, turned round the two cores behind the tips */
+float flow(vec3 q){float hz=smoothstep(-37.,-29.,q.z)*smoothstep(44.,27.,q.z);vec2 p=q.xy-vec2(0.,.4);float r=length(p),bh=smoothstep(6.,34.,q.z);
+ p*=sqrt(max(r*r-11.5*hz,0.))/max(r,.1);
+ float sg=q.x<0.?-1.:1.;vec2 c=vec2(sg*(30.5-.02*max(q.z,0.)),1.4+uAt.z*.9-.022*max(q.z-18.,0.)),k=q.xy-c;float r2=dot(k,k),an=sg*bh*(q.z-6.)*.42*uAt.w/(r2*.22+1.6),cs=cos(an),sn=sin(an);
+ vec2 k2=vec2(cs*k.x-sn*k.y,sn*k.x+cs*k.y);p=mix(p,c+k2-vec2(0.,.4),bh*smoothstep(16.,5.,sqrt(r2)));
+ float z=q.z-uAt.x;float a=T3(vec3(p*.052,z*.0052)).r*.55+T3(vec3(p*.19+.4,z*.011)).g*.45;
+ float w=exp(-max(r-4.,0.)*.085)*.8+bh*exp(-r2*.03)*1.5;
+ return smoothstep(.56,.9,a)*w*smoothstep(uBl.z,uBl.z+12.,q.z)*smoothstep(uBh.z,uBh.z-30.,q.z);}
+void main(){float z=TZ(vUv).r;vec3 rw=uCam,w=wpos(vUv,z);float D=length(w-rw);vec3 dw=(w-rw)/D;if(z>=FAR)D=1e9;if(dw.y<0.)D=min(D,-rw.y/dw.y);
+ vec3 ro=(uJI*vec4(rw,1.)).xyz,rd=mat3(uJI)*dw,sd=mat3(uJI)*uSun;vec3 iv=1./(rd+vec3(1e-6));
+ float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uFr,vec2(.06711056,.00583715))));vec3 C=vec3(0.);float T=1.;
+ float mu=max(dot(dw,uSun),0.),fw=.42+1.35*pow(mu,5.);vec3 sky=(uAmb*1.35+uSide*1.05)*.9/PI,sn=uSunC*fw*.9/PI;
+ if(uAk.w>.004){vec3 a=(uBl-ro)*iv,b=(uBh-ro)*iv,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,1.5)),t1=min(min(mx.x,min(mx.y,mx.z)),D);
+  if(t1>t0){float dt=(t1-t0)/float(HST),t=t0+dt*j,s=0.;for(int i=uZ;i<HST;i++){s+=flow(ro+rd*t)*smoothstep(2.,16.,t);t+=dt;}float k=1.-exp(-s*dt*uAk.w*.05);C+=k*(sky+sn*.75);T*=1.-k;}}
+ if(uAk.x+uAk.y+uAk.z>.02){vec3 lo=uAk.z>.01?vec3(-34.,-25.,-10.):vec3(-33.5,-3.5,-11.),hi=uAk.z>.01?vec3(34.,25.,34.):vec3(33.5,7.5+uAt.z,37.);vec3 a=(lo-ro)*iv,b=(hi-ro)*iv,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,.5)),t1=min(min(mx.x,min(mx.y,mx.z)),D);
+  if(t1>t0){float dt=max((t1-t0)/float(VS),.22),t=t0+dt*j;for(int i=uZ;i<VS;i++){if(t>t1)break;vec3 p=ro+rd*t;float d=wet(p);if(d>.004){float o=wet(p+sd*.7)*.9+wet(p+sd*2.4)*1.8,k=1.-exp(-d*dt*.75);C+=T*k*(sky*(.55+.45*exp(-d*.5))+sn*(exp(-o*.8)*.92+.08));T*=1.-k;if(T<.02)break;}t+=dt;}}}
+ if(T>.997)discard;gl_FragColor=vec4(aerial(C/max(1.-T,1e-3),uCam,uCam+dw*min(D,90.))*(1.-T),T);}`,
+      { ...Fx.U, ...UA },
+      { g: !0, d: { VS: LV > 1 ? 42 : LV ? 30 : 18, HST: LV > 1 ? 18 : 12 } },
     );
-    ve.frustumCulled = !1;
-    ve.renderOrder = 7;
-    ve.visible = !1;
-    G.scene.add(ve);
+    /* the grain is taken out by the neighbours at the same distance, then by the picture before: the air flies with us, so it stands still on the screen */
+    fm = Fx.pass(
+      Fx.REC +
+        `uniform sampler2D tR,tH;uniform float uKeep;
+void main(){vec2 e=1./vec2(textureSize(tR,0));float l0=lz(min(TZ(vUv).r,.99999)),ws=0.;vec4 a=vec4(0.),lo=vec4(1e9),hi=vec4(-1e9);
+ for(int q=uZ;q<25;q++){vec2 o=vec2(q%5-2,q/5-2),u=vUv+o*e;float l=lz(min(TZ(u).r,.99999)),g=exp(-dot(o,o)*.2)/(.03+min(abs(l-l0)/min(l,l0),4.));vec4 s=textureLod(tR,u,0.);if(max(abs(o.x),abs(o.y))<1.5){lo=min(lo,s);hi=max(hi,s);}a+=s*g;ws+=g;}
+ a/=ws;vec4 h=clamp(textureLod(tH,vUv,0.),lo,hi);gl_FragColor=mix(a,h,uKeep);}`,
+      { ...Fx.U, tR: { value: null }, tH: { value: null }, uKeep: { value: 0 } },
+      { g: !0 },
+    );
+    cm2 = Fx.pass(`uniform sampler2D tR,tH;void main(){vec4 c=textureLod(tR,vUv,0.),a=textureLod(tH,vUv,0.);gl_FragColor=vec4(c.rgb*a.a+a.rgb,c.a*a.a);}`, {
+      tR: { value: null },
+      tH: { value: null },
+    });
   };
-  /* ---------- 4. close to the speed of sound: the disc of cloud that opens behind the shock ---------- */
-  let co = null,
-    U4;
-  const mkCone = () => {
-    const p = [],
-      a = [],
-      I = [],
-      n = 72,
-      m = 12,
-      nl = 3;
-    for (let l = 0; l < nl; l++) {
-      const o = p.length / 3;
-      for (let i = 0; i <= n; i++)
-        for (let j = 0; j <= m; j++) {
-          const t = (i / n) * TAU,
-            u = j / m,
-            r = 3.3 + u * (21 + l * 2.5),
-            z = -4 + l * 0.8 + Math.pow(u, 1.35) * (15 + l * 2);
-          p.push(Math.sin(t) * r, 0.3 + Math.cos(t) * r * 0.92, z);
-          a.push(u, i / n, l / 2);
-        }
-      for (let i = 0; i < n; i++)
-        for (let j = 0; j < m; j++) {
-          const q = o + i * (m + 1) + j;
-          I.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2);
-        }
+  /* c: the clouds as they are; gives back what is to be laid over the picture */
+  let keep = 0;
+  Ar.U = () => UA;
+  Ar.draw = (R, c, cut) => {
+    const k = UA.uAk.value;
+    if (!am || k.x + k.y + k.z + k.w < 0.008 || G.airOff) {
+      keep = 0;
+      return c;
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    g.setAttribute('aV', new THREE.Float32BufferAttribute(a, 3));
-    g.setIndex(I);
-    g.computeVertexNormals();
-    U4 = { uK4: { value: 0 } };
-    co = new THREE.Mesh(
-      g,
-      G.mat(
-        City.shaders.VCOM +
-          `attribute vec3 aV;varying vec3 vV;void main(){vV=aV;vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*p;}`,
-        City.shaders.VCOM +
-          `varying vec3 vV;uniform float uK4;
-/* water that the shock squeezes out of the air. A thin shell: seen flat it is hardly there, seen along its skin it is white. It ends as if cut off, where the shock stands */
-void main(){float t=vV.y*6.28318,u=vV.x;vec3 V=normalize(vP-uCam),N=normalize(vN);float gz=pow(1.-abs(dot(V,N)),1.6);
- float tk=floor(uT*24.),fl=.7+.3*h1(vec2(tk,3.)),n=vn(vec2(cos(t)*3.1+vV.z*7.,sin(t)*3.1+uT*5.))*.5+vn(vec2(cos(t)*11.+u*3.,sin(t)*11.-uT*17.))*.3+vn(vec2(t*26.,u*1.6-uT*9.))*.2;
- float ed=.8+.1*(vn(vec2(cos(t)*4.+uT*6.,sin(t)*4.))-.5)*2.;float a=smoothstep(.06,.62,u)*(1.-smoothstep(ed-.015,ed+.02,u));a*=.25+.75*smoothstep(ed-.4,ed,u);
- a*=uK4*fl*smoothstep(.22,.72,n)*(.06+1.1*gz)*(.75+.25*cos(t));float fw=pow(max(dot(V,uSun),0.),5.);vec3 c=vec3(.9)/PI*(uAmb*1.4+uSide*1.1+uSunC*(.45+1.3*fw));gl_FragColor=vec4(aerial(c,uCam,vP),clamp(a,0.,.7));if(gl_FragColor.a<.004)discard;}`,
-        { tr: !0, dw: !1, side: THREE.DoubleSide, u: U4 },
-      ),
-    );
-    co.frustumCulled = !1;
-    co.renderOrder = 7;
-    co.visible = !1;
-    G.scene.add(co);
+    const w = c.image.width,
+      h = c.image.height;
+    if (!T0 || T0.width !== w || T0.height !== h) {
+      for (const t of [T0, T1, T2, T3t]) t?.dispose();
+      T0 = Fx.rt(w, h);
+      T1 = Fx.rt(w, h);
+      T2 = Fx.rt(w, h);
+      T3t = Fx.rt(w, h);
+      keep = 0;
+    }
+    if (cut) keep = 0;
+    R.setRenderTarget(T0);
+    R.setClearColor(0, 1);
+    R.clear();
+    R.setClearColor(0, 0);
+    Fx.run(am, T0);
+    fm.uniforms.tR.value = T0.texture;
+    fm.uniforms.tH.value = T2.texture;
+    fm.uniforms.uKeep.value = keep;
+    Fx.run(fm, T1);
+    const t = T1;
+    T1 = T2;
+    T2 = t;
+    keep = 0.62;
+    cm2.uniforms.tR.value = c;
+    cm2.uniforms.tH.value = T2.texture;
+    Fx.run(cm2, T3t);
+    return T3t.texture;
   };
   Ar.init = () => {
     mkMotes();
     mkRib();
-    mkVeil();
-    mkCone();
+    mkVol();
   };
   /* ---------- every picture ---------- */
   const lp = V3(),
@@ -297,7 +293,11 @@ void main(){float t=vV.y*6.28318,u=vV.x;vec3 V=normalize(vP-uCam),N=normalize(vN
     kR = 0,
     kc = 0,
     dz = 0,
-    was = 0;
+    was = 0,
+    kh = 0,
+    bang = 0,
+    thru = 0;
+  const M0 = new THREE.Matrix4();
   Ar.step = (dt, on) => {
     if (!mo) return;
     const alive = S.alive && Jet.root.visible,
@@ -320,23 +320,27 @@ void main(){float t=vV.y*6.28318,u=vV.x;vec3 V=normalize(vP-uCam),N=normalize(vN
       a = 1 - Math.exp(-dt * 9);
     kL += ((air && Jet.parts.wiL.userData.on ? clamp(lo * (1 + as), 0, 1) : 0) - kL) * a;
     kR += ((air && Jet.parts.wiR.userData.on ? clamp(lo * (1 - as), 0, 1) : 0) - kR) * a;
-    dz = (dz + V * dt * 0.8) % 4096;
-    ve.visible = (kL > 0.015 || kR > 0.015) && alive;
-    if (ve.visible) {
-      ve.position.copy(S.pos);
-      ve.quaternion.copy(S.q);
-      U3.uK3.value.set(kL, kR, t % 1000, 0);
-      U3.uFx.value = S.fx;
-      U3.uFa.value = S.fa || 0;
-      U3.uSz.value = dz;
+    dz = (dz + V * dt) % 40000;
+    const kk = air ? ss(284, 312, V) * (1 - ss(340, 358, V)) * (0.6 + 0.5 * Ar.gust) * clamp(hum, 0.55, 1) : 0;
+    kc += (kk + bang * 0.8 - kc) * (1 - Math.exp(-dt * (kk > kc ? 5 : 9)));
+    bang = Math.max(0, bang - dt * 1.6);
+    /* through the wall: one hard blow, the cloud bursts open and is gone */
+    if (air && V > 339 && !thru) {
+      thru = 1;
+      bang = 1;
+      Ar.boom = G.t;
+      Bl.shake = Math.max(Bl.shake || 0, 0.9);
+      Snd.sonic?.();
     }
-    const kk = air ? ss(286, 312, V) * (1 - ss(338, 356, V)) * (0.55 + 0.6 * Ar.gust) * clamp(hum, 0.5, 1) : 0;
-    kc += (kk - kc) * (1 - Math.exp(-dt * 7));
-    co.visible = kc > 0.02;
-    if (co.visible) {
-      co.position.copy(S.pos);
-      co.quaternion.copy(S.q);
-      U4.uK4.value = kc;
+    if (V < 318) thru = 0;
+    kh += ((alive && LV > 0 ? ss(70, 170, V) * (0.35 + 0.35 * hum + 0.5 * clamp((g - 1.3) / 2, 0, 1) + 0.6 * (Sk.bo || 0) + 0.9 * (Rn.on || 0)) : 0) - kh) * (1 - Math.exp(-dt * 2.5));
+    UA.uAk.value.set(kL, kR, kc, Ar.in ? 0 : kh);
+    if (alive) {
+      M0.compose(S.pos, S.q, v0.set(1, 1, 1));
+      UA.uJI.value.copy(M0).invert();
+      UA.uAt.value.set(dz, t % 1000, S.fx || 0, 0.35 + clamp((g - 0.6) * 0.8, 0, 1.6));
+      UA.uBl.value.set(-44, -13, -46);
+      UA.uBh.value.set(44, 15, 92);
     }
     /* motes: they stand in the world, we move */
     const c = G.cam.position;
@@ -351,7 +355,7 @@ void main(){float t=vV.y*6.28318,u=vV.x;vec3 V=normalize(vP-uCam),N=normalize(vN
     U1.uRv.value.lerp(cv, dt > 0 ? 0.4 : 0);
     U1.uOf.value.set(-(c.x % BX.x), -(c.y % BX.y), -(c.z % BX.z));
     const low = 1 - ss(250, 900, c.y);
-    U1.uK.value = ss(60, 230, sp) * (0.2 + 0.26 * low + 0.3 * (Sk.bo || 0) + 0.12 * clamp((g - 1.5) / 3, 0, 1) + (Rn.on ? -0.1 : 0)) * inside * (alive || Wr.on ? 1 : 0);
+    U1.uK.value = ss(60, 230, sp) * (0.1 + 0.18 * low + 0.3 * (Sk.bo || 0) + 0.12 * clamp((g - 1.5) / 3, 0, 1) + (Rn.on ? -0.1 : 0)) * inside * (alive || Wr.on ? 1 : 0);
     U1.uJp.value.copy(S.pos);
     q0.copy(S.q).invert();
     U1.uJm.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q0));
@@ -362,7 +366,7 @@ void main(){float t=vV.y*6.28318,u=vV.x;vec3 V=normalize(vP-uCam),N=normalize(vN
   Ar.reset = () => {
     for (const r of rib) r.n = 0;
     was = 0;
-    kL = kR = kc = 0;
+    kL = kR = kc = kh = bang = 0;
     cv.set(0, 0, 0);
   };
 }

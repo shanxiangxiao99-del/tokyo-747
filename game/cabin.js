@@ -151,7 +151,7 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
                 return [w + c * h * g, wy + e * v * g];
               };
             const o = [cs + c * r * hs, wy + (e > 0 ? 0.3 : 0.285) * clamp(e * r, -1, 1)],
-              g1 = f(0.158, 0.232),
+              g1 = f(0.182, 0.262),
               g2 = f(0.128, 0.188);
             O.push(P(o[0], o[1]));
             I.push(P(g1[0], g1[1], -0.012));
@@ -163,7 +163,7 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
             quad(I[i], I[j], Q[j], Q[i], RV, -sd);
           }
           const h = R(),
-            dn = h < 0.5 ? 0.04 : h < 0.72 ? 0.13 : h < 0.86 ? 0.24 : 0.375;
+            dn = h < 0.8 ? 0.025 : h < 0.93 ? 0.09 : 0.2;
           const yb = wy + 0.2,
             y2 = yb - dn,
             D = (z, y) => [sd * X(w + z, y, 0.968), y, w + z + Z0];

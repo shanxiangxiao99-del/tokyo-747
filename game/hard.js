@@ -9,14 +9,14 @@ const Hd = {};
   };
   Hd.C = {};
   for (const [k, c, r, m] of [
-    ['green', '#8a9158', 0.62, 0.05],
-    ['greenD', '#5d6a3c', 0.66, 0.05],
+    ['green', '#868b64', 0.62, 0.05],
+    ['greenD', '#5f684a', 0.66, 0.05],
     ['white', '#dfe2df', 0.42, 0],
     ['cream', '#d3d2c4', 0.5, 0],
     ['grey', '#a9afb2', 0.45, 0.1],
     ['belly', '#a9afb3', 0.42, 0],
     ['bellyN', '#b5bbbf', 0.4, 0],
-    ['wingP', '#a3a9ad', 0.45, 0.3],
+    ['wingP', '#c4cbd0', 0.42, 0.42],
     ['strut', '#c9cdce', 0.36, 0.12],
     ['alu', '#b9bdbf', 0.38, 0.85],
     ['aluD', '#82878a', 0.5, 0.8],

@@ -468,9 +468,9 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
     return [x, Gr.wsk(x, z, up), z];
   };
   /* k: side, o: where the group stands. Returns three meshes that can move against each other */
-  Jx.flap = (k, x0, x1, c0, o) => {
+  Jx.flap = (k, x0, x1, c0, o, ail) => {
     const { lin } = Jet.lib,
-      R = [
+      R = ail ? [[0, 1, 1]] : [
         [0, 0.24, 0.5],
         [0.21, 0.74, 0.9],
         [0.71, 1, 1],
@@ -493,7 +493,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
             U = sk(x, Math.min(u, 0.999), 1),
             D = sk(x, Math.min(u, 0.999), 0);
           /* the part under the lip of the wing lies a little lower */
-          const lip = Math.max(0, 0.885 - u) > 0 ? 0.014 : -0.004,
+          const lip = !ail && Math.max(0, 0.885 - u) > 0 ? 0.014 : -0.004,
             thin = q === b && b < 1 ? 0.5 : 1;
           const y = mix(D[1] - 0.004, U[1] - lip, 0.5 + (t - 0.5) * thin);
           r.push([x - o.x * k, y - o.y, U[2] - o.z]);
@@ -551,12 +551,244 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
           for (const w of [-0.24, 0.0])
             h.mat('steel').cyl([q[0] - 0.07, q[1] - 0.1, q[2] + w], [q[0] + 0.07, q[1] - 0.1, q[2] + w], 0.045, 10);
         }
+      if (ail) {
+        /* trailing edge strip, the trim plate, hinge arms that reach into the wing, the rods that move it, wicks */
+        for (let i = 0; i < n; i++) {
+          const A = rows[i][0],
+            B = rows[i + 1][0];
+          h.mat('steel').block(
+            lp(A, B, 0.5),
+            [(B[0] - A[0]) / 2, (B[1] - A[1]) / 2, (B[2] - A[2]) / 2],
+            [0, 0.007, 0],
+            [0, 0, 0.03],
+            0,
+          );
+        }
+        const hg = Math.max(2, Math.round((x1 - x0) / 1.9));
+        for (let i = 0; i <= hg; i++) {
+          const x = mix(x0 + 0.12, x1 - 0.12, i / hg),
+            q = sk(x, c0, 0),
+            c = [x - o.x * k, q[1] - o.y + 0.07, q[2] - o.z];
+          h.mat('strut').plate(
+            c,
+            [0, 0, 1],
+            [0, 1, 0],
+            [
+              [-0.2, -0.05],
+              [-0.2, 0.05],
+              [0.1, 0.06],
+              [0.1, -0.06],
+            ],
+            [],
+            0.035,
+          );
+          h.mat('steel').cyl(add(c, [-0.05, 0, -0.03]), add(c, [0.05, 0, -0.03]), 0.022, 10);
+        }
+        for (const f of x1 - x0 > 4 ? [0.42, 0.56] : [0.5]) {
+          const x = mix(x0, x1, f),
+            q = sk(x, c0 + 0.02, 0),
+            c = [x - o.x * k, q[1] - o.y - 0.02, q[2] - o.z];
+          h.mat('grey').cyl(add(c, [0, 0.06, -0.34]), add(c, [0, 0.01, -0.02]), 0.042, 10);
+          h.mat('chrome').cyl(add(c, [0, 0.01, -0.03]), add(c, [0, -0.05, 0.3]), 0.02, 8);
+          h.mat('alu').rev(
+            add(c, [0, -0.02, -0.5]),
+            add(c, [0, -0.02, 0.5]),
+            [
+              [0, 0],
+              [0.18, 0.055],
+              [0.45, 0.085],
+              [0.75, 0.07],
+              [1.0, 0],
+            ],
+            14,
+            { smooth: true },
+          );
+        }
+      }
       const g = Hd.static(h.geo()),
         H = sk((x0 + x1) / 2, c0 + a * ch, 0);
       g.userData.h = V3(0, H[1] - o.y + 0.08, H[2] - o.z);
       out.push(g);
     }
     return out;
+  };
+  /* a spoiler: skin on top, a thin box of ribs and spars below it, three hinges in front, a rubber lip behind, the lug its ram takes hold of */
+  Jx.spoil = (k, x0, x1, c0, c1, o) => {
+    const h = new Hd.Hard(k),
+      n = Math.max(4, Math.round((x1 - x0) / 0.4)),
+      m = 5,
+      e = 0.014,
+      X0 = x0 + e,
+      X1 = x1 - e,
+      cm = (c0 + c1) / 2,
+      th = (v) => mix(0.05, 0.012, v),
+      T = (x, v, d = 0) => {
+        const a = sk(x, mix(c0 + 0.001, c1 - 0.001, v), 1);
+        return [x - o.x * k, a[1] - o.y + 0.004 - d, a[2] - o.z];
+      },
+      U = (x, v) => T(x, v, th(v));
+    h.mat('wingP').k = 6;
+    const id = [];
+    for (let i = 0; i <= n; i++) {
+      const x = mix(X0, X1, i / n),
+        r = [];
+      for (let j = 0; j <= m; j++) {
+        const v = j / m,
+          N = nrm(
+            crs(sub(T(x, Math.min(1, v + 0.1)), T(x, Math.max(0, v - 0.1))), sub(T(x + 0.1, v), T(x - 0.1, v))),
+          ),
+          p = T(x, v);
+        r.push(h.v(p, N[1] < 0 ? mul(N, -1) : N, p[0], p[2]));
+      }
+      id.push(r);
+    }
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++) h.q(id[i][j], id[i][j + 1], id[i + 1][j + 1], id[i + 1][j]);
+    h.k = 0;
+    /* the four edges */
+    h.mat('alu', 0.92);
+    for (let j = 0; j < m; j++) {
+      const a = j / m,
+        b = (j + 1) / m;
+      h.face([T(X0, a), U(X0, a), U(X0, b), T(X0, b)]);
+      h.face([T(X1, b), U(X1, b), U(X1, a), T(X1, a)]);
+    }
+    for (let i = 0; i < n; i++) {
+      const a = mix(X0, X1, i / n),
+        b = mix(X0, X1, (i + 1) / n);
+      h.face([T(a, 0), T(b, 0), U(b, 0), U(a, 0)]);
+      h.face([T(b, 1), T(a, 1), U(a, 1), U(b, 1)]);
+      /* inner skin, a sheet with its rivets */
+      h.mat('white', 0.86).sheet(U(a, 0), U(b, 0), U(b, 1), U(a, 1));
+      h.mat('alu', 0.92);
+      /* the rubber lip */
+      const p = lp(U(a, 1), T(b, 1), 0.5);
+      h.mat('rubber').block(add(p, [0, 0, 0.012]), mul(sub(T(b, 1), T(a, 1)), 0.5), [0, 0.007, 0], [0, 0, 0.022], 0);
+      h.mat('alu', 0.92);
+    }
+    /* ribs fore and aft, thinning towards the back, with holes; two spars across */
+    for (let i = 0; i <= n; i++) {
+      const x = mix(X0 + 0.03, X1 - 0.03, i / n),
+        a = U(x, 0.06),
+        b = U(x, 0.94),
+        d = nrm(sub(b, a)),
+        L = len(sub(b, a)),
+        up = nrm(sub([0, 1, 0], mul(d, d[1])));
+      h.mat('greenD', 1.25).plate(
+        a,
+        d,
+        up,
+        [
+          [0, 0],
+          [L, 0],
+          [L, -0.012],
+          [L * 0.55, -0.05],
+          [0.05, -0.075],
+          [0, -0.05],
+        ],
+        L > 0.7
+          ? [0.2, 0.42].map((f) =>
+              Array.from({ length: 8 }, (_, q) => [
+                L * f + Math.cos((q * TAU) / 8) * 0.045,
+                -0.03 + Math.sin((q * TAU) / 8) * 0.015,
+              ]),
+            )
+          : [],
+        0.008,
+      );
+    }
+    for (const [v, t] of [
+      [0.08, 0.07],
+      [0.5, 0.05],
+    ])
+      h.mat('green').ext(Gr.IB(0.05, t), add(U(X0 + 0.02, v), [0, -t / 2, 0]), add(U(X1 - 0.02, v), [0, -t / 2, 0]), [0, 1, 0], { cap: 1 });
+    /* three hinges */
+    for (const f of [0.08, 0.5, 0.92]) {
+      const p = add(U(mix(X0, X1, f), 0.02), [0, -0.02, 0]);
+      for (const s of [-0.035, 0.035]) h.mat('strut').box(p[0] + s, p[1] - 0.01, p[2] + 0.03, 0.016, 0.09, 0.15, 0.2);
+      h.mat('steel').cyl(add(p, [-0.07, -0.02, 0]), add(p, [0.07, -0.02, 0]), 0.018, 10);
+    }
+    /* the lug */
+    const xm = mix(X0, X1, 0.5),
+      l = add(U(xm, 0.5), [0, -0.075, 0]);
+    for (const s of [-0.045, 0.045]) h.mat('strut').box(l[0] + s, l[1] + 0.02, l[2], 0.02, 0.12, 0.13, 0.25);
+    h.mat('steel').cyl(add(l, [-0.08, -0.01, 0]), add(l, [0.08, -0.01, 0]), 0.024, 12);
+    /* wires bonded to the frame, a line of red paint on the edge that sticks up */
+    h.mat('hydB').tube([U(xm - 0.12, 0.04), add(U(xm - 0.12, 0.25), [0, -0.05, 0]), add(U(xm - 0.1, 0.44), [0, -0.06, 0])], 0.009, 6);
+    h.mat('white').word(0, add(T((X0 + X1) / 2, 0.16), [0, 0.003, 0]), [1, 0, 0], nrm(sub(T(X0, 0), T(X0, 0.3))), 0.42);
+    const g = Hd.static(h.geo());
+    g.userData.lug = V3(l[0] * k, l[1] - 0.01, l[2]);
+    /* where the foot of the ram stands in the wing */
+    const u = mix(c0, c1, 0.08),
+      t = sk(xm, u, 1),
+      deep = Math.min(0.3, (t[1] - sk(xm, u, 0)[1]) * 0.62);
+    g.userData.foot = V3(xm * k, t[1] - deep * 0.72, t[2]);
+    void cm;
+    return g;
+  };
+  /* its ram in two pieces that slide in each other; both point along +z */
+  const ramG = {};
+  Jx.ram = () => {
+    if (!ramG.a) {
+      const a = new Hd.Hard(1),
+        b = new Hd.Hard(1),
+        z = (v) => [0, 0, v];
+      a.mat('steel').cyl([-0.06, 0, 0], [0.06, 0, 0], 0.03, 12);
+      a.mat('grey').rev(
+        z(-0.04),
+        z(0.6),
+        [
+          [0, 0],
+          [0, 0.045],
+          [0.05, 0.06],
+          [0.44, 0.06],
+          [0.45, 0.068],
+          [0.5, 0.068],
+          [0.51, 0.04],
+          [0.52, 0],
+        ],
+        16,
+      );
+      a.mat('alu').box(0, 0.07, 0.2, 0.09, 0.06, 0.2, 0.2);
+      a.mat('hydY').tube([[0.03, 0.09, 0.12], [0.07, 0.1, 0.0], [0.09, 0.05, -0.12]], 0.011, 6);
+      a.mat('hydB').tube([[-0.03, 0.09, 0.12], [-0.07, 0.1, 0.0], [-0.09, 0.05, -0.12]], 0.011, 6);
+      a.mat('wireB').tube([[0, 0.1, 0.28], [0.04, 0.12, 0.1], [0.05, 0.08, -0.14]], 0.007, 5);
+      b.mat('chrome').cyl(z(-0.62), z(-0.05), 0.026, 14);
+      b.mat('steel').rev(
+        z(-0.1),
+        z(0.1),
+        [
+          [0, 0.026],
+          [0.02, 0.038],
+          [0.06, 0.038],
+          [0.07, 0],
+        ],
+        12,
+      );
+      b.mat('steel').cyl([-0.03, 0, 0], [0.03, 0, 0], 0.045, 16);
+      ramG.a = a.geo();
+      ramG.b = b.geo();
+    }
+    return [ramG.a, ramG.b].map((g) => {
+      const o = Hd.static(g);
+      o.castShadow = false;
+      return o;
+    });
+  };
+  const rA = V3(),
+    rB = V3(),
+    rZ = new THREE.Vector3(0, 0, 1);
+  /* g: the panel, already turned; dy: how far the wing has bent there */
+  Jx.ramSet = (g, dy) => {
+    const u = g.userData;
+    rA.copy(u.foot);
+    rA.y += dy;
+    rB.copy(u.lug).applyQuaternion(g.quaternion).add(g.position);
+    u.ram[0].position.copy(rA);
+    u.ram[1].position.copy(rB);
+    rB.sub(rA).normalize();
+    u.ram[0].quaternion.setFromUnitVectors(rZ, rB);
+    u.ram[1].quaternion.copy(u.ram[0].quaternion);
   };
   /* f: how far out; c: chord of the wing there */
   const q0 = V3();
@@ -645,12 +877,11 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
     h.mat('hydB').tube(m(0.24, 0.24), 0.012, 6);
     h.mat('hydY').tube(m(0.3, 0.24), 0.012, 6);
     h.loom(m(0.4, 0.22), 0.015, 5, { k: 4, n: 3 });
-    for (const f of [0.3, 0.7]) {
-      const a = L(mix(x0, x1, f), mix(c0, c1, 0.12), 0.35),
-        b = L(mix(x0, x1, f), mix(c0, c1, 0.56), 0.72);
-      h.mat('strut').box(a[0], a[1], a[2], 0.16, 0.1, 0.12);
-      h.mat('grey').cyl(a, lp(a, b, 0.62), 0.045, 10);
-      h.mat('chrome').cyl(lp(a, b, 0.6), b, 0.022, 8);
+    for (const f of [0.5]) {
+      const a = L(mix(x0, x1, f), mix(c0, c1, 0.08), 0.28);
+      for (const s of [-0.075, 0.075]) h.mat('strut').box(a[0] + s, a[1] - 0.02, a[2], 0.024, 0.14, 0.16, 0.2);
+      h.mat('aluD').box(a[0] + 0.32, a[1] - 0.02, a[2] + 0.12, 0.2, 0.09, 0.16, 0.15);
+      h.mat('steel').word(1, [a[0] + 0.32, a[1] + 0.028, a[2] + 0.12], [1, 0, 0], [0, 0, -1], 0.12);
       h.pipe(
         [add(a, [0.05, 0.03, 0.1]), add(a, [0.12, 0.05, 0.12]), L(a[0] + 0.14, mix(c0, c1, 0.25), 0.24)],
         0.009,

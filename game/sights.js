@@ -30,7 +30,7 @@ const Vs = {};
     wheel: [3420, 2150, 0.6, 4, 44],
   };
   /* how much larger than the model: a landmark has to stand out of a city of towers */
-  Vs.SC = { castle: 1.5, liberty: 1.45, tiananmen: 1.45, clock: 1.75, arch: 1.8, pearl: 1.12, cntower: 1.1 };
+  Vs.SC = { castle: 1.5, liberty: 2.9, tiananmen: 1.45, clock: 1.75, arch: 1.8, pearl: 1.12, cntower: 1.1 };
   for (const k in Vs.SC) {
     Vs.P0[k][4] = Math.round(Vs.P0[k][4] * (1 + (Vs.SC[k] - 1) * 0.85));
     Vs.P0[k][5] = Vs.SC[k];
@@ -1198,7 +1198,7 @@ const Vs = {};
       const q = Vs.P0[k],
         f = FL[k] || FL.arch;
       const big = k.startsWith('mall') ? { lit: 0.25, span: 13, spill: Ml.spill, burst: Ml.burst } : {};
-      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, store: 1, lod: k === 'liberty' ? 1300 : 900, ...big }), {
+      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, store: 1, lod: k === 'liberty' ? 1900 : 900, ...big }), {
         x: q[0],
         y: q[3],
         z: q[1],

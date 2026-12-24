@@ -904,6 +904,11 @@ const Jet = {
         if (kind === 'flap') {
           g.userData.el = Jx.flap(k, x0, x1, c0, O0);
           g.add(...g.userData.el);
+        } else if (kind === 'ail') g.add(...Jx.flap(k, x0, x1, c0, O0, 1));
+        else if (top) {
+          const o = Jx.spoil(k, x0, x1, c0, c1, O0);
+          g.add(o);
+          Object.assign(g.userData, { lug: o.userData.lug, foot: o.userData.foot });
         } else {
           const g2 = ge.toNonIndexed();
           g2.computeVertexNormals();
@@ -916,19 +921,13 @@ const Jet = {
           );
         }
         if (top) {
-          /* actuator rods under the panel, and the bay it uncovers */ for (const f of [0.3, 0.7]) {
-            const x = mix(x0, x1, f),
-              a = at(x, mix(c0, c1, 0.55), !0)
-                .sub(O0)
-                .add(V3(0, -0.09, 0));
-            const r = add(g, new THREE.CylinderGeometry(0.035, 0.035, 0.5, 8), M.strut);
-            r.position.copy(a).add(V3(0, -0.16, -0.12));
-            r.rotation.x = 0.7;
-          }
+          /* the bay it uncovers, and the ram that lifts it */
           const w = new THREE.Group();
           w.add(Jx.well(k, [x0, x1, c0, c1]));
           pt.add(w);
           g.userData.bay = w;
+          g.userData.ram = Jx.ram();
+          pt.add(...g.userData.ram);
         }
         g.position.copy(O0);
         Object.assign(g.userData, {
@@ -1289,24 +1288,45 @@ const Jet = {
       hq = (g, a) => g.quaternion.setFromAxisAngle(g.userData.ax, a);
     for (const g of A.flap) {
       const u = g.userData,
-        f = s.flap;
+        /* on its rails: first out to the rear, then down; the slots open towards the end. The screws of the inner pair run a little behind */
+        f = clamp(s.flap * 1.04 - (u.x < 12 ? 0.04 : 0) * (1 - s.flap), 0, 1),
+        out = 1 - Math.pow(1 - f, 1.7),
+        dn = f * (0.42 + 0.58 * f),
+        air = f * clamp((S.V || 0) / 90, 0, 1.4);
       g.position
-        .set(u.k * u.x, u.y + fy(u.k * u.x) - f * 0.05 * u.c, u.z)
-        .addScaledVector(u.dn, -f * 0.12 * u.c * u.k * u.k);
-      g.position.z = u.z + f * 0.12 * u.c;
-      hq(g, f * 0.66 + sk(g, 0.09));
-      Jx.slots(u.el, f, u.c, u.ax);
+        .set(u.k * u.x, u.y + fy(u.k * u.x) - (out * 0.4 + dn * 0.6) * 0.05 * u.c, u.z)
+        .addScaledVector(u.dn, -(out * 0.35 + dn * 0.65) * 0.12 * u.c);
+      g.position.z = u.z + out * 0.12 * u.c;
+      /* the air shakes them a little, each at its own beat */
+      hq(g, dn * 0.66 + sk(g, 0.09) + Math.sin(G.t * (17 + u.i * 2.3) + u.i * 1.7) * 0.0035 * air);
+      Jx.slots(u.el, dn, u.c, u.ax);
     }
     for (const g of A.spoil) {
       const u = g.userData,
         /* hydraulics take their time, no two panels are quite alike, and a light turn of the wheel leaves them flat */
         want = clamp(s.spoil + Math.max(0, s.ail * u.k - 0.5) * 0.7 * (s.spoil < 0.9 ? 1 : 0), 0, 1),
-        q = (u.q = (u.q || 0) + clamp(want - (u.q || 0), -dt * (0.62 + (u.x % 0.23)), dt * (0.85 + (u.x % 0.31)))),
-        e = q * q * (3 - 2 * q);
+        /* a valve opens, oil flows, the panel gathers way and is caught again before the stop */
+        vm = want > (u.q || 0) ? 1.15 + (u.x % 0.31) : 0.8 + (u.x % 0.23),
+        wv = clamp((want - (u.q || 0)) * 5.5, -vm, vm);
+      u.v = (u.v || 0) + clamp(wv - (u.v || 0), -dt * 7, dt * 7);
+      const q = (u.q = clamp((u.q || 0) + u.v * dt, 0, 1)),
+        /* in the stream it trembles, the more the faster and the further it stands up */
+        bf =
+          q > 0.02
+            ? Math.sin(G.t * (23 + u.i * 3.1) + u.i * 2.2) *
+              Math.sin(G.t * (3.7 + u.i * 0.4) + u.i) *
+              0.011 *
+              q *
+              clamp((S.V || 0) / 130, 0, 1.5)
+            : 0,
+        e = q + bf;
       g.position.y = u.y + fy(u.k * u.x);
       hq(g, -e * (u.x < 9 ? 0.78 : 0.98) - Math.abs(sk(g, 0.13)));
       u.bay.position.y = fy(u.k * u.x);
       u.bay.visible = q > 0.01 || !g.visible;
+      const on = q > 0.01 && g.visible && !g.userData.off;
+      if (on) Jx.ramSet(g, fy(u.k * u.x));
+      u.ram[0].visible = u.ram[1].visible = on;
     }
     for (const g of A.ail) {
       const u = g.userData;

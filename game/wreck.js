@@ -977,6 +977,9 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         : [];
     for (const b of Wr.B) {
       b.u.uC0.value.w = b.i * 3.7 + 1 + (vr ? Math.random() * 40 : 0);
+      /* some lengths of hull, a wing, the tail hold and fall as what they are; and some of them trail fire */
+      b.tough = vr && Math.random() < (b.hull ? 0.4 : 0.5) ? 1 : 0;
+      b.flame = vr && Math.random() < (b.wi !== undefined ? 0.7 : 0.4) ? 1 : 0;
       b.ig = vr && Math.random() < 0.3 ? 0.5 + Math.random() * 2.6 : 0.05 + Math.random() * 0.12;
       /* the fuller the tanks, the bigger the fire */ if (vr)
         b.fuel0 = b.fuel * (0.35 + Math.random() * 0.9) * clamp(0.25 + Fu.level() * 1.2, 0.12, 1.4);
@@ -1092,6 +1095,12 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     }
     if (j.cut) Ct.spill(p, v, 4);
     Wr.ev('snap', p, v, j);
+    if (Wr.hard)
+      for (const c of [a, b])
+        if (c.flame) {
+          c.flame = 0;
+          c.fire = Math.max(c.fire, 7 + Math.random() * 15);
+        }
     /* the wind gets in at every break */
     if ((v.lengthSq() > 900 || (Wr.hard && Wr.t0 !== undefined)) && !Ct.on) {
       if (j.cut) {
@@ -1365,8 +1374,8 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       b.ig = 0;
       Wr.ev('fuel', p.clone(), b.v.clone(), b, 1);
     }
-    Fg.burst(b, { at: p, k: clamp(4 + s * 0.13, 5, 24), n: ins ? null : n, fire: b.lit ? 0.45 : 0.1 });
-    Gt.burst('skin', p, b.v, 420, 7 + s * 0.12, { r: b.hull ? 5 : 3, n: ins ? null : n });
+    Fg.burst(b, { at: p, k: clamp(4 + s * 0.13, 5, 24), n: ins ? null : n, fire: b.lit || b.fire > 0 ? 0.5 : 0.14, big: b.tough ? 0.75 : 0.36 });
+    Gt.burst('skin', p, b.v, 620, 7 + s * 0.12, { r: b.hull ? 5 : 3, n: ins ? null : n });
     Gt.burst(b.hull ? 'fluff' : 'dark', p, b.v, b.hull ? 260 : 120, 6 + s * 0.08, { r: 4 });
   };
   /* a part that has been torn away bit by bit lets go of its neighbours */
@@ -1609,7 +1618,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       e += 0.5 * b.m * s;
       if (s < 0.6 && b.w.lengthSq() < 0.08 && Wr.t > 1.5) b.rest += dt;
       else if (b.rest < 1.4) b.rest = 0;
-      if (b.wing && b.tear > 0.47 && s > 500) {
+      if (b.wing && !b.tough && b.tear > 0.47 && s > 500) {
         Wr.shatter(b, t0.copy(b.p), t1.copy(b.v).normalize().negate(), b.v);
         continue;
       }

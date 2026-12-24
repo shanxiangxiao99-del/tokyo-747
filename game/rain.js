@@ -6,8 +6,8 @@ const Rn = { on: 0, fl: 0, a: 0 };
     v1 = V3(),
     v2 = V3(),
     q0 = new THREE.Quaternion(),
-    NS = G.level > 1 ? 20000 : G.level ? 11000 : 2000 /* all of them only in a cloudburst */,
-    BOX = V3(48, 30, 48),
+    NS = G.level > 1 ? 26000 : G.level ? 13000 : 2400 /* all of them only in a cloudburst */,
+    BOX = V3(76, 40, 76),
     m4 = new THREE.Matrix4();
   let st,
     gl,
@@ -36,12 +36,16 @@ const Rn = { on: 0, fl: 0, a: 0 };
       g.instanceCount = NS;
       const m = G.mat(
         `attribute vec4 aP;uniform vec3 uOf,uBx,uRv;uniform float uPxR,uEx,uK,uJk;uniform vec3 uJp;uniform mat3 uJm;uniform sampler2D tHm;varying vec2 vU;varying float vA;varying vec4 vS;varying vec3 vP;
-    void main(){vec3 c=uCam,p=mod(aP.xyz*uBx+uOf-c,uBx)-.5*uBx+c;vec3 rv=uRv;float sp=length(rv);vec3 d=rv/max(sp,.1);float L=clamp(sp*uEx,.12,2.4)*(.7+.6*aP.w);vec3 e=p-c;float D=length(e);vec3 s=normalize(cross(d,e/max(D,.01))+1e-5);float w=max(.0032+.0034*aP.w,D*uPxR*.55);vA=min(1.,(.0032+.0034*aP.w)/w*2.1)*smoothstep(.5*uBx.x,.32*uBx.x,D)*smoothstep(.9,2.2,D)*uK;
+    void main(){vec3 c=uCam,p0=aP.xyz*uBx+uOf-c,n=floor(p0/uBx);
+     /* every time a drop leaves the box and comes in again on the other side it is another drop in another place: nothing ever plays twice */
+     p0+=vec3(fract(sin(dot(n.yz,vec2(12.99,78.23))+aP.w*91.7)*43758.5),fract(sin(dot(n.xz,vec2(39.35,11.13))+aP.w*57.3)*24634.6),fract(sin(dot(n.xy,vec2(73.16,52.23))+aP.w*31.1)*35791.1))*uBx;
+     vec3 p=mod(p0,uBx)-.5*uBx+c;vec3 rv=uRv;float sp=length(rv);vec3 d=rv/max(sp,.1);float L=clamp(sp*uEx,.1,1.5)*(.6+.8*fract(aP.w*7.3));vec3 e=p-c;float D=length(e);vec3 s=normalize(cross(d,e/max(D,.01))+1e-5);float w0=.0011+.0024*aP.w*aP.w*aP.w,w=max(w0,D*uPxR*.5);/* right before the eye it is out of focus */float bl=.018*smoothstep(7.,1.,D);w+=bl;
+     /* it comes in sheets, thick and thin, and is lost in its own mist further off */float sh=smoothstep(.2,.8,vn(p.xz*.027+vec2(uT*.11,-uT*.07)));vA=min(1.,w0/w*2.6)*smoothstep(.5*uBx.x,.22*uBx.x,D)*smoothstep(.8,3.,D)*uK*(.35+1.1*sh);
      vec2 u=(p.xz-vec2(-25076.))/49152.;float h=textureLod(tHm,u,0.).r;if(p.y<h||p.y<0.)vA=0.;
      /* nothing falls inside the cabin, and standing still nothing falls under the wings and the belly */
      vec3 j=uJm*(p-uJp);if(uJk>0.&&abs(j.z)<37.){float r=j.x*j.x/13.7+(j.y-.4)*(j.y-.4)/21.;if(r<1.)vA=0.;float ax=abs(j.x),top=ax<3.4?0.:-1.9+(ax-3.4)*.1;if(uJk>1.&&j.y<top&&(ax<3.3||ax<31.&&j.z>-9.5+ax*.78&&j.z<8.5+ax*.36))vA=0.;}
      vec3 q=p+s*position.x*w+d*(position.y-.5)*L;vU=vec2(position.x,position.y);vP=q;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);vS=gl_Position;if(vA<.004)gl_Position=vec4(2.,2.,2.,1.);}`,
-        `varying vec2 vU;varying float vA;varying vec4 vS;varying vec3 vP;uniform sampler2D tZ;uniform vec2 uNF;void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));if(l<vS.w)discard;vec3 d=normalize(vP-uCam);vec3 c=skyL(normalize(vec3(d.x,.35+abs(d.y),d.z)))*1.25+dynL(vP,vec3(0.,1.,0.))*.18+vec3(1.,.72,.42)*.02*uNt*uNt*exp(-max(vP.y-8.,0.)/16.);float a=vA*(1.-vU.x*vU.x)*smoothstep(0.,.25,vU.y)*smoothstep(1.,.6,vU.y)*.62;gl_FragColor=vec4(c*a,a*.3);}`,
+        `varying vec2 vU;varying float vA;varying vec4 vS;varying vec3 vP;uniform sampler2D tZ;uniform vec2 uNF;void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));if(l<vS.w)discard;vec3 d=normalize(vP-uCam);vec3 c=skyL(normalize(vec3(d.x,.35+abs(d.y),d.z)))*1.25+dynL(vP,vec3(0.,1.,0.))*.18+vec3(1.,.72,.42)*.02*uNt*uNt*exp(-max(vP.y-8.,0.)/16.);float a=vA*(1.-vU.x*vU.x)*smoothstep(0.,.25,vU.y)*smoothstep(1.,.6,vU.y)*.5;gl_FragColor=vec4(c*a,a*.3);}`,
         {
           tr: !0,
           dw: !1,
@@ -635,9 +639,9 @@ const Rn = { on: 0, fl: 0, a: 0 };
       .set(wx, fall, wz)
       .multiplyScalar(ts)
       .sub(Rn.cv || v0.set(0, 0, 0));
-    U.uEx.value = 0.026;
+    U.uEx.value = 0.0135;
     st.geometry.instanceCount = (NS * clamp(0.3 + k * 0.36, 0.5, 1)) | 0;
-    U.uK.value = k * (Ar.in ? 1 : 1.75);
+    U.uK.value = k * (Ar.in ? 1 : 1.25);
     U.uJk.value = S.alive ? (S.V < 22 ? 2 : 1) : 0;
     if (S.alive) {
       U.uJp.value.copy(S.pos);
