@@ -3,7 +3,7 @@ const Pr = { on: 0, p: 1, f: 0, fog: 0, t: 0 },
   Wk = { on: 0, p: null, d: 1, yaw: 0, pit: 0, bob: 0, say: null };
 {
   const F1 = -0.62,
-    F2 = 2.55,
+    F2 = 2.2,
     Z0 = -33,
     DOORS = [17.8, 28.4, 41.8, 57.2],
     N = 220;

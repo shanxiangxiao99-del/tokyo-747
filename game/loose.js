@@ -1364,14 +1364,14 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
       T = Gr.LEG[b.gear].T;
     for (let i = 0; i < nw; i++)
       out(
-        L.set(T[0] + (i & 1 ? 0.55 : -0.55), -5.3, T[2] + (i < 2 ? -0.7 : 0.7) * (b.gear ? 1 : 0)),
+        L.set(T[0] + (i & 1 ? 0.55 : -0.55), -4.75, T[2] + (i < 2 ? -0.7 : 0.7) * (b.gear ? 1 : 0)),
         Math.random() < 0.75 ? 'whl' : 'tyr',
         11,
         { s: 1, w: 16, burn: 0 },
       );
-    for (let i = 0; i < nw; i++) out(L.set(T[0] + rn(), -5.2, T[2] + rn()), 'brk', 9, { s: 1, w: 9, burn: 0 });
-    for (let i = 0; i < 2; i++) out(L.set(T[0], -3.4 - i, T[2]), 'stt', 6, { s: 0.9 + 0.3 * i, w: 5, burn: 0 });
-    for (let i = 0; i < 2; i++) out(L.set(T[0], -4.6, T[2] + 0.3), 'lnk', 8, { s: 1, w: 9, burn: 0 });
+    for (let i = 0; i < nw; i++) out(L.set(T[0] + rn(), -4.65, T[2] + rn()), 'brk', 9, { s: 1, w: 9, burn: 0 });
+    for (let i = 0; i < 2; i++) out(L.set(T[0], -2.85 - i, T[2]), 'stt', 6, { s: 0.9 + 0.3 * i, w: 5, burn: 0 });
+    for (let i = 0; i < 2; i++) out(L.set(T[0], -4.05, T[2] + 0.3), 'lnk', 8, { s: 1, w: 9, burn: 0 });
     for (let i = 0; i < 3; i++)
       out(L.set(T[0] + rn(), -3 - i * 0.4, T[2] + rn()), 'ram', 8, { s: 1 + Math.random() * 0.5, w: 8, burn: 0 });
     Lo.mix('gear', p, v, 12, 9, { r: 1.2 });

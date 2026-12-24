@@ -176,7 +176,7 @@ const Dm = { HL: [], hA: 0, J: [], n: 0, open: 0, U: {}, in: null };
       v3.fromBufferAttribute(P, at(i + 2)).sub(c);
       vol += v1.dot(v2.cross(v3));
     }
-    const old = vol < 0;
+    const old = vol < 0 && !g.userData.ok;
     if (old) turn(g);
     /* and the light must fall on it from outside: until now the hull was lit as if the sun shone from below */
     const N = g.attributes.normal;
@@ -291,7 +291,7 @@ vDm=aDm;vDp=position;vDu=normal.y;
 /* elevators and rudder turn about their hinges. uTl: elevator left, right, rudder */
 if(aDm.y>=.75&&aDm.x<.75&&dot(uTl,uTl)>1e-7){float d,a;vec3 k;
  if(aDm.x<.5){float x=aDm.z;d=x>2.115&&x<10.715&&abs(x-6.115)>.018?aDm.w-1.4-(x-2.)*.8-.7*(7.8-(x-2.)*.567):0.;a=position.x<0.?uTl.x:uTl.y;k=vec3(0.,1.,0.);}
- else{float y=aDm.w+2.,z=aDm.z+20.;d=y>4.375&&y<13.095&&abs(y-8.615)>.018?z-(23.6+(y-4.2)*1.087)-.7*(11.7-(y-4.2)*.772):0.;a=uTl.z;k=vec3(1.,0.,0.);}
+ else{float y=aDm.w+2.,z=aDm.z+20.;d=y>4.375&&y<13.095&&abs(y-8.615)>.018?z-(23.5+(y-4.2)*1.18)-.7*(11.36-(y-4.2)*.767):0.;a=uTl.z;k=vec3(1.,0.,0.);}
  if(d>0.){transformed+=k*sin(a)*d;transformed.z-=(1.-cos(a))*d;
 #ifdef STANDARD
  vNormal=normalize(vNormal+normalMatrix*vec3(0.,0.,-sin(a)*sign(dot(normal,k))));
@@ -308,7 +308,7 @@ vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
   /* sk: paint (1) or something under it (0) */
   Dm.F =
     `if(vDm.y>=.75&&vDm.x>0.&&vDm.x<.75){/* tail: bare metal along the front edge, the gap at the hinge, the joints between the halves, a dark rubber lip in front of it, black wicks at the end */
- float c0,l,sp,s0,s1,sm;if(vDm.x<.5){sp=vDm.z;c0=7.8-(sp-2.)*.567;l=vDm.w-1.4-(sp-2.)*.8;s0=2.115;s1=10.715;sm=6.115;}else{sp=vDm.w+2.;c0=11.7-(sp-4.2)*.772;l=vDm.z-3.6-(sp-4.2)*1.087;s0=4.375;s1=13.095;sm=8.615;}
+ float c0,l,sp,s0,s1,sm;if(vDm.x<.5){sp=vDm.z;c0=7.8-(sp-2.)*.567;l=vDm.w-1.4-(sp-2.)*.8;s0=2.115;s1=10.715;sm=6.115;}else{sp=vDm.w+2.;c0=11.36-(sp-4.2)*.767;l=vDm.z-3.5-(sp-4.2)*1.18;s0=4.375;s1=13.095;sm=8.615;}
  float d=l-.7*c0,aw=fwidth(d)+.002,as=fwidth(sp)+.002,in1=step(s0-.03,sp)*step(sp,s1+.03);
  float ln=(1.-smoothstep(.014,.014+aw,abs(d)))*in1;ln=max(ln,step(-.01,d)*(1.-smoothstep(.012,.012+as,min(min(abs(sp-s0),abs(sp-s1)),abs(sp-sm)))));
  float rb=smoothstep(-.09-aw,-.09,d)*step(d,0.)*in1;diffuseColor.rgb*=1.-.3*rb;
@@ -331,7 +331,7 @@ vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
  float so=clamp(dm.a*(.5+.8*n1),0.,1.);diffuseColor.rgb*=1.-.94*so;dRim*=1.-so;
  float dg=texture2D(tDm,vDm.xy,2.).g;dg*=dg;dHgt=-dg*.42+min(dg*3.,.5)*(.035*(n1-.5)+.012*(n2-.5))+dRim*.03*(n2-.3)+dScf*.0025*n3;}}
  #ifndef SKIN
- if(!gl_FrontFacing&&vDm.x>0.&&vDm.y<.499){/* from inside one looks out of the windows */float s=vDp.z+33.,y=vDp.y;vec2 w=vec2(9.);if(abs(y-.42)<.3&&s>4.7&&s<61.){float c=4.9+floor((s-4.9)/.508+.5)*.508;if(min(min(abs(c-8.6),abs(c-17.8)),min(min(abs(c-28.4),abs(c-41.8)),abs(c-57.2)))>.95)w=vec2(s-c,y-.42);}else if(abs(y-3.62)<.3&&s>8.2&&s<22.6){float c=8.4+floor((s-8.4)/.508+.5)*.508;if(abs(c-14.8)>.9)w=vec2(s-c,y-3.62);}vec2 q=abs(w)/vec2(.128,.188);if(pow(q.x,3.2)+pow(q.y,3.2)<1.)discard;}
+ if(!gl_FrontFacing&&vDm.x>0.&&vDm.y<.499){/* from inside one looks out of the windows */float s=vDp.z+33.,y=vDp.y;vec2 w=vec2(9.);if(abs(y-.42)<.3&&s>4.7&&s<61.){float c=4.9+floor((s-4.9)/.508+.5)*.508;if(min(min(abs(c-8.6),abs(c-17.8)),min(min(abs(c-28.4),abs(c-41.8)),abs(c-57.2)))>.95)w=vec2(s-c,y-.42);}else if(abs(y-3.12)<.3&&s>8.2&&s<22.6){float c=8.4+floor((s-8.4)/.508+.5)*.508;if(abs(c-14.8)>.9)w=vec2(s-c,y-3.12);}vec2 q=abs(w)/vec2(.128,.188);if(pow(q.x,3.2)+pow(q.y,3.2)<1.)discard;}
  #endif
  if(!gl_FrontFacing&&vDm.x>0.){vec2 g=vDm.zw;float fr=smoothstep(.45,.49,abs(fract(g.x/.508)-.5)),st=smoothstep(.43,.49,abs(fract(g.y/.24)-.5));vec3 pr=mix(vec3(.12,.142,.072),vec3(.175,.2,.105),dmn(g*2.));diffuseColor.rgb=mix(pr,vec3(.06,.07,.038),max(fr,st*.7));}`;
   Dm.N = `if(uWt>0.){/* water that the wind drives aft in threads, and drops that stand between them */float k=vDp.z,s=vDu>.5?vDp.x:atan(vDp.x,vDp.y)*3.3;float l=s*2.3,i=floor(l),f=fract(l)-.5+.22*sin(k*1.7+i*3.)+.12*sin(k*5.1+i);float r=fract(sin(i*91.7)*437.6),w=fract(k*.22-uTw*(.5+r)*uVw+r*9.),q=smoothstep(.0,.08,w)*smoothstep(1.,.25,w);float th=smoothstep(.13,.02,abs(f))*q*step(.35,r);vec2 g=vec2(s,k)*7.,c=floor(g);float b=fract(sin(dot(c,vec2(12.9,78.2))+floor(uTw*3.+dmn(c)*9.))*43758.5);float dr=smoothstep(.42,.1,length(fract(g)-.5))*step(.72,b);dHgt+=(th*.011+dr*.006)*uWt*smoothstep(90.,14.,length(vViewPosition));}
@@ -381,7 +381,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing){/* what the lamps of the aircraft light on
  if(abs(vDp.x)>14.){e+=pl(n,vec3(sx*33.1,1.9,18.1),(sx<0.?vec3(1.,.07,.04):vec3(.05,1.,.32))*uBq.z);if(uBq.y>0.)e+=pl(n,vec3(sx*33.1,2.1,19.),vec3(.9,.95,1.)*uBq.y);}
  else if(uBq.w>.001&&vDp.z<14.)e+=pl(n,vec3(sx*4.6,-1.5,-11.),vec3(1.,.93,.82)*uBq.w);
  totalEmissiveRadiance+=diffuseColor.rgb*e;}
-if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33.,y=vDp.y;vec2 w=vec2(9.);float id=0.;if(abs(y-.42)<.3&&s>4.7&&s<61.&&abs(vDp.x)>2.){id=floor((s-4.9)/.508+.5);float c=4.9+id*.508;if(min(min(abs(c-8.6),abs(c-17.8)),min(min(abs(c-28.4),abs(c-41.8)),abs(c-57.2)))>.95)w=vec2(s-c,y-.42);}else if(abs(y-3.62)<.3&&s>8.2&&s<22.6){id=floor((s-8.4)/.508+.5)+200.;float c=8.4+(id-200.)*.508;if(abs(c-14.8)>.9)w=vec2(s-c,y-3.62);}
+if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33.,y=vDp.y;vec2 w=vec2(9.);float id=0.;if(abs(y-.42)<.3&&s>4.7&&s<61.&&abs(vDp.x)>2.){id=floor((s-4.9)/.508+.5);float c=4.9+id*.508;if(min(min(abs(c-8.6),abs(c-17.8)),min(min(abs(c-28.4),abs(c-41.8)),abs(c-57.2)))>.95)w=vec2(s-c,y-.42);}else if(abs(y-3.12)<.3&&s>8.2&&s<22.6){id=floor((s-8.4)/.508+.5)+200.;float c=8.4+(id-200.)*.508;if(abs(c-14.8)>.9)w=vec2(s-c,y-3.12);}
  vec2 q=abs(w)/vec2(.118,.176);float in1=smoothstep(1.12,.85,pow(q.x,3.2)+pow(q.y,3.2)),h=fract(sin(id*12.99+sign(vDp.x)*7.)*437.5),shd=h<.24?step(w.y,-.05-.12*fract(h*31.)):1.;totalEmissiveRadiance+=vec3(1.,.72,.42)*in1*shd*(.5+.7*fract(h*17.))*uNl;}`,
         )
         .replace(

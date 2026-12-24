@@ -789,6 +789,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
       r.p.set(m.p, o);
       r.n.set(m.n, o);
       r.c.set(m.c, o);
+      if (m.k) (r.k ??= new Uint8Array(n / 3).fill(255)).set(m.k, o / 3);
       o += m.p.length;
     }
     return r;
@@ -10471,8 +10472,8 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           };
         for (let i = 0; i < L.n; i++) {
           if (lite) {
-            const m = new Mesh('glass'),
-              Q = (a, b, d, e, col) => (sg > 0 ? m.quad(a, b, d, e, col) : m.quad(e, d, b, a, col)),
+            const m = new Mesh('glass').as(3),
+              Q = (a, b, d, e, col, k = 3) => (m.as(k), sg > 0 ? m.quad(a, b, d, e, col) : m.quad(e, d, b, a, col)),
               K = S.fsub;
             for (let k = 0; k < K; k++)
               for (const [a, b, col] of [
@@ -10485,6 +10486,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
                   V(i, (k + 1) / K, y0 + b),
                   V(i, k / K, y0 + b),
                   belt ? mul(ST, 0.6) : col,
+                  a && !belt && !crown && !S.sheet?.(i, k, z) ? 7 : 3,
                 );
                 if (crown) {
                   const n = out(i, (k + 0.5) / K, y0);

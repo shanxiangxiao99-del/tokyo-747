@@ -5,10 +5,12 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
   const { sub, add, mul, crs, len, nrm, lp } = Hd.v,
     AX = -5.68 /* axle, strut fully out */,
     WR = 0.6225,
-    A30 = Math.PI / 6;
+    A30 = Math.PI / 6,
+    /* all of it was drawn for a hull that hung lower: the whole gear, bays and doors stand this much higher in the aircraft */
+    DY = (Gr.DY = 0.55);
   /* where each leg turns, its axis, how far, how far the bogie tilts in the air */
   const LEG = [
-    { T: [0, -2.72, -25.2], n: [1, 0, 0], a: 1.6, tilt: 0 },
+    { T: [0, -2.72, -25.2], n: [1, 0, 0], a: 1.78, tilt: 0 },
     { T: [-1.9, -2.2, 3.35], n: [1, 0, 0], a: 1.55, tilt: 0.12 },
     { T: [1.9, -2.2, 3.35], n: [1, 0, 0], a: 1.55, tilt: 0.12 },
     { T: [-5.5, -1.75, -0.1], n: [Math.sin(A30), 0, Math.cos(A30)], a: 1.52, tilt: 0.92 },
@@ -18,7 +20,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
   /* ---------- the belly: hull and wing fairing in one skin ---------- */
   const yc = (s) => (Jet.lib.cub(Jet.lib.TM, s) + Jet.lib.cub(Jet.lib.TB, s)) / 2;
   const fair = (z) => ss(-14, -8.6, z) * (1 - ss(7.4, 14, z));
-  const belly = (Gr.belly = (z, th) => {
+  Gr.belly = (z, th) => {
     const s = clamp(z + 33, 0.02, 70.2),
       p = Jet.sect(s, th),
       f = fair(z);
@@ -29,11 +31,16 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       r = Math.hypot(x, y),
       sn = Math.abs(x) / r,
       cs = Math.abs(y) / r,
-      rb = Math.pow(Math.pow(sn / 3.66, 3.6) + Math.pow(cs / 4.16, 3.6), -1 / 3.6),
+      rb = Math.pow(Math.pow(sn / 3.66, 3.6) + Math.pow(cs / 3.8, 3.6), -1 / 3.6),
       k = f * ss(-0.35, -1.7, p[1]);
     const q = 1 + (Math.max(0, rb - r) * k) / r;
     return [x * q, c + y * q];
-  });
+  };
+  /* in the measure of the gear */
+  const belly = (z, th) => {
+    const p = Gr.belly(z, th);
+    return [p[0], p[1] - DY];
+  };
   const thOf = (x, z) => {
     let a = Math.PI,
       b = Math.PI / 2 + 0.25;
@@ -43,9 +50,10 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     }
     return (a + b) / 2;
   };
-  Gr.under = (x, z) => belly(z, thOf(Math.abs(x), z))[1];
+  const under = (x, z) => belly(z, thOf(Math.abs(x), z))[1];
+  Gr.under = (x, z) => under(x, z) + DY;
   /* wing skin, up or down, at a place */
-  const wsk = (x, z, up) => {
+  const wskA = (x, z, up) => {
     const { lin, wy, wt, foil } = Jet.lib,
       c = lin(Math.max(2.4, x), 2),
       u = clamp((z - lin(Math.max(2.4, x), 1)) / c, 0.001, 1);
@@ -56,14 +64,15 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       (u - 0.25) * c * Math.tan(mix(2.5, -1.5, x / 32) * DEG)
     );
   };
+  const wsk = (x, z, up) => wskA(x, z, up) - DY;
   /* the openings, for the paint of hull, fairing and wing. vDp: place in aircraft axes */
-  Gr.cut = `{vec3 gq=vec3(abs(vDp.x),vDp.yz);if(gq.y<-1.05){
+  Gr.cut = `{vec3 gq=vec3(abs(vDp.x),vDp.y-.55,vDp.z);if(gq.y<-1.05){
  if(gq.x<.74&&gq.z>-28.9&&gq.z<-24.5)discard;
  if(gq.z>-3.06&&gq.z<4.02){
   if(gq.x>.42&&gq.x<2.76&&gq.z>-.98&&gq.z<3.92&&gq.y<-3.)discard;
   if(gq.x>.42&&gq.z<-1.08&&gq.y<-2.44+.12*step(3.3,gq.x)&&gq.x<3.75)discard;
 #ifdef WNG
-  if(gq.y<-1.2&&pow(gq.x/3.6,3.6)+pow(abs(gq.y+.25)/4.1,3.6)<1.)discard;float e=gq.x/3.25,k=(gq.y+.25)/3.65;if(e*e+k*k<.97||(gq.x<3.62&&gq.y<-1.75&&gq.z<-1.08))discard;
+  if(gq.y<-1.2&&pow(gq.x/3.6,3.6)+pow(abs(gq.y+.475)/3.75,3.6)<1.)discard;float e=gq.x/3.25,k=(gq.y+.475)/3.38;if(e*e+k*k<.97||(gq.x<3.62&&gq.y<-1.75&&gq.z<-1.08))discard;
   vec2 w=gq.xz-vec2(5.5,-.1);float al=dot(w,vec2(-.866,-.5)),pe=dot(w,vec2(-.5,.866));if(gq.y<-1.75+(gq.x-5.5)*.1&&al>-.6&&al<2.32&&abs(pe)<.46)discard;
 #endif
  }}}
@@ -1443,7 +1452,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     brake(F, [-0.08, 0, 0], 1, 11);
     lay(h, F);
   };
-  Object.assign(Gr, { lug, brace, tubeBrace, slab, lamp, wsk, thOf });
+  Object.assign(Gr, { lug, brace, tubeBrace, slab, lamp, wsk: wskA, thOf });
   /* ---------- the doors ---------- */
   const DOOR = (Gr.DOOR = []);
   /* x0..x1 across (or up round the side, w: by angle), z0..z1 along; hg: hinge at x0 (0) or x1 (1) */
@@ -1662,11 +1671,11 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
   const bulk = (h, z, f, xm, top, n) => {
     const O = [
       [0, top],
-      [0, Gr.under(0.01, z) + 0.05],
+      [0, under(0.01, z) + 0.05],
     ];
     for (let i = 1; i <= 9; i++) {
       const x = (xm * i) / 9;
-      let y = Gr.under(x, z) + 0.05;
+      let y = under(x, z) + 0.05;
       if (i > 5 && y > -2.5) y = Math.min(y, -2.5);
       O.push([x, y]);
     }
@@ -1676,7 +1685,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       const x = 0.02 + (xm * i) / n;
       h.mat('green', 0.85 + (i % 3) * 0.06).ext(
         Z7,
-        [x, Gr.under(Math.min(x, xm - 0.02), z) + 0.06, z + f * 0.005],
+        [x, under(Math.min(x, xm - 0.02), z) + 0.06, z + f * 0.005],
         [x, top, z + f * 0.005],
         [0, 0, f],
         {},
@@ -1684,7 +1693,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     }
     for (const y of [-1.7, -2.5, -3.3]) {
       let x = xm;
-      while (x > 0.5 && Gr.under(x, z) > y - 0.06) x -= 0.1;
+      while (x > 0.5 && under(x, z) > y - 0.06) x -= 0.1;
       h.mat('green', 0.9).ext(
         [
           [-0.02, 0],
@@ -1764,7 +1773,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
   /* everything inside the big bay, right half; the left half is its mirror with other fittings */
   const mainBay = (h, sd) => {
     const R = RNG(40 + sd),
-      top = -0.88,
+      top = -1.32,
       L = [
         [0.7, -1.15, -2.2, 0.55],
         [2.4, -1.2, 0.6, 0.55],
@@ -1800,7 +1809,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     bulk(h, z0, 1, 3.55, top, 10);
     bulk(h, z1, -1, 3.12, top, 9);
     /* side: frames of the hull with stringers, down to where the wing comes in */
-    const ys = [top, -1.35, -1.85, -2.35, -2.8, -3.3, -3.75, -4.15];
+    const ys = [top, -1.55, -1.9, -2.35, -2.8, -3.3, -3.75, -4.15];
     for (let i = 0; i < 7; i++)
       for (let j = 0; j < 6; j++) {
         const a = mix(-0.98, z1, j / 6),
@@ -1869,16 +1878,16 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       for (let i = 0; i < n; i++) {
         const u = mix(a, b, i / n),
           v = mix(a, b, (i + 1) / n);
-        h.ext(IB(w, d), [u, Gr.under(u, z) + 0.03, z], [v, Gr.under(v, z) + 0.03, z], [0, 1, 0], {});
+        h.ext(IB(w, d), [u, under(u, z) + 0.03, z], [v, under(v, z) + 0.03, z], [0, 1, 0], {});
       }
     };
     rim(-1.03, 0.4, 3.3, 0.08, 0.16);
-    h.ext(IB(0.1, 0.14), [2.95, Gr.under(2.95, -1) + 0.1, -1.03], [2.95, top, -1.03], [-1, 0, 0], {});
+    h.ext(IB(0.1, 0.14), [2.95, under(2.95, -1) + 0.1, -1.03], [2.95, top, -1.03], [-1, 0, 0], {});
     /* edges of the openings */
     h.mat('greenD');
     rim(z0 + 0.05, 0.4, 3.3, 0.08, 0.1);
     rim(3.96, 0.4, 2.8, 0.06, 0.1);
-    h.ext(IB(0.09, 0.12), [2.8, Gr.under(2.8, 0) + 0.05, -1], [2.8, Gr.under(2.8, 3) + 0.05, 3.95], [0, 1, 0], {});
+    h.ext(IB(0.09, 0.12), [2.8, under(2.8, 0) + 0.05, -1], [2.8, under(2.8, 3) + 0.05, 3.95], [0, 1, 0], {});
     /* ---- plumbing: a bank of pipes along the roof, down the walls, across the front ---- */
     const co = ['steel', 'hydB', 'steel', 'hydY', 'hydG', 'steel', 'hydB', 'steel', 'hydY'],
       ba = ['hydB', 'yellow', 'red', 'green'];
@@ -2348,7 +2357,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       h.mat('green', 0.88).ext(IB(0.06, 0.12), [-hw, top, z], [hw, top, z], [0, -1, 0], {});
     for (const x of [-0.45, 0, 0.45])
       h.mat('green', 0.8).ext(IB(0.04, 0.07), [x, top, z0], [x, top, z1], [0, -1, 0], {});
-    const yb = (z) => Gr.under(0.74, z) + 0.02;
+    const yb = (z) => under(0.74, z) + 0.02;
     for (const s of [-1, 1]) {
       const n = 9;
       for (let i = 0; i < n; i++) {
@@ -2594,7 +2603,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
         f(h, L, B, lo);
         nt += lo ? 0 : h.tris;
         const o = put(g, h.geo(true), [L.T[0], (L.T[1] - 6) / 2, L.T[2]], 5, lo ? 'far' : 'near');
-        o.position.set(-L.T[0], -L.T[1], -L.T[2]);
+        o.position.set(-L.T[0], DY - L.T[1], -L.T[2]);
         o.userData.leg = i;
         o.castShadow = !!lo;
         o.userData.lite = lo;
@@ -2645,7 +2654,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
         r = w === 'fusF' ? 3 : 6.5;
       for (const lo of [0, 1])
         for (const h of hs[lo])
-          ((nt += lo ? 0 : h.tris), (put(P[w], h.geo(true), c, r, lo ? 'doorF' : 'door').userData.lite = lo));
+          ((nt += lo ? 0 : h.tris), ((e) => ((e.position.y = DY), (e.userData.lite = lo)))(put(P[w], h.geo(true), c, r, lo ? 'doorF' : 'door')));
     }
     /* the doors on the wing legs move with them, but they are still seen when the legs are in: they close the slots in the wings */
     for (const s of [1, -1])
@@ -2656,13 +2665,31 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
         h.b = LEG[s > 0 ? 4 : 3].B.leg;
         strutDoor(h, 5.5, -0.1, [q, 0, -c], [c, 0, q], lo);
         nt += lo ? 0 : h.tris;
-        put(P[s > 0 ? 'wiR' : 'wiL'], h.geo(true), [s * 4.6, -3, -0.4], 3.4, lo ? 'doorF' : 'door').userData.lite = lo;
+        const e = put(P[s > 0 ? 'wiR' : 'wiL'], h.geo(true), [s * 4.6, -3, -0.4], 3.4, lo ? 'doorF' : 'door');
+        e.position.y = DY;
+        e.userData.lite = lo;
       }
     /* bays */
     const st = (p, h) => {
       nt += h.tris;
-      const o = Hd.static(h.geo());
+      const ge = h.geo();
+      if (p !== 'wiL' && p !== 'wiR') {
+        /* nothing of a bay may stand out of the skin */
+        const V = ge.attributes.position;
+        for (let i = 0; i < V.count; i++) {
+          const z = V.getZ(i);
+          let x = V.getX(i);
+          if (p === 'fusF') {
+            const w = belly(z, Math.PI * 0.62)[0] - 0.05;
+            if (Math.abs(x) > w) V.setX(i, (x = Math.sign(x) * w));
+          }
+          const y = under(Math.min(Math.abs(x), 3.4), z) + 0.035;
+          if (V.getY(i) < y) V.setY(i, y);
+        }
+      }
+      const o = Hd.static(ge);
       o.castShadow = false;
+      o.position.y = DY;
       P[p].add(o);
       MESH.bay.push(o);
     };
@@ -2691,8 +2718,8 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
         o.userData.lite = 1;
         MESH.dark.push(o);
       };
-      dk('fusF', 0, -2.7, -26.7, 1.62, 1.9, 4.5);
-      dk('fusM', 0, -2.55, 0.48, 6.2, 3.3, 7.06);
+      dk('fusF', 0, -1.75, -26.7, 1.62, 1.1, 4.5);
+      dk('fusM', 0, -2.15, 0.48, 6.2, 2.7, 7.06);
     }
     Gr.tris = nt;
     Gr.cnt = {};
@@ -2751,7 +2778,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
       let c = 0,
         t = L.tilt;
       if (s.gear > 0.5 && hy < GY + 60) {
-        q1.set(L.T[0], AX - WR, L.T[2]).applyQuaternion(Q);
+        q1.set(L.T[0], AX - WR + DY, L.T[2]).applyQuaternion(Q);
         const gap = hy + q1.y - (Gr.floor ? Gr.floor(root.position.x + q1.x, root.position.z + q1.z) : GY);
         /* the tyres give way too: a hand's breadth under the weight, much more when it comes down hard */
         const sq = clamp(Math.min(0.06, -gap * 0.3) + Math.max(0, Gr.hit || 0) * (i ? 1 : 0.6), 0, 0.19) * (gap < 0 ? 1 : 0);
@@ -2770,7 +2797,7 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     {
       const U = Hd.U.uGp.value;
       q1.set(0, 1, 0).applyQuaternion(QI.copy(Q).invert());
-      U.set(q1.x, q1.y, q1.z, hy - (Gr.floor ? Gr.floor(root.position.x, root.position.z) : GY));
+      U.set(q1.x, q1.y, q1.z, hy - (Gr.floor ? Gr.floor(root.position.x, root.position.z) : GY) + DY);
       Hd.U.uSq.value = Gr.sq;
     }
     const st = clamp(

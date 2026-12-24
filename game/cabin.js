@@ -3,7 +3,7 @@
 const Cab = { on: 0, br: 0, seen: 0, S: null };
 {
   const F1 = -0.62,
-    F2 = 2.55,
+    F2 = 2.2,
     DOORS = [8.6, 17.8, 28.4, 41.8, 57.2],
     PIT = 0.508,
     NB = 32;
@@ -31,7 +31,7 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
   const near = (s) => DOORS.some((d) => Math.abs(d - s) < 0.95);
   const WN = [];
   for (let s = 4.9; s < 61; s += PIT) if (!near(s)) WN.push([s, 0.42, 0]);
-  for (let s = 8.4; s < 22.6; s += PIT) if (Math.abs(s - 14.8) > 0.9) WN.push([s, 3.62, 1]);
+  for (let s = 8.4; s < 22.6; s += PIT) if (Math.abs(s - 14.8) > 0.9) WN.push([s, 3.12, 1]);
   /* normals shared where the surface goes on, kept apart at real edges */
   const crease = (g, c = 0.6) => {
     const P = g.attributes.position,
@@ -117,7 +117,7 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
       void s;
       for (const sd of [-1, 1]) {
         /* upstairs the hull closes in overhead: the lining keeps clear of the frames */
-        const P = (q, y, d = 0) => [sd * (X(q, up ? y + Math.max(0, y - 3.2) * 0.17 : y) - d), y, q + Z0];
+        const P = (q, y, d = 0) => [sd * (X(q, up ? y + Math.max(0, y - 2.75) * 0.17 : y) - d), y, q + Z0];
         const wall = (p, q, y0, yy, n, c) => {
           for (let i = 0; i < n; i++) {
             const u = mix(y0, yy, i / n),
@@ -173,7 +173,7 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
       }
     };
     storey(F1, 0.42, 2.0, 8, 59.5, 0);
-    storey(F2, 3.62, 4.62, 7.4, 23.4, 1);
+    storey(F2, 3.12, 4.18, 7.4, 23.4, 1);
     /* walls where a cabin ends: the flight deck door, a curtain at the stairs, the galley wall right aft */
     const bulk = (s, y0, y1, dir, col, door) => {
       if (s < a || s >= b) return;
@@ -188,14 +188,14 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
       for (const [x, y, w, h, t, c] of door) m.box(x, y0 + y, z + dir * t, w, h, 0.03, c);
     };
     const WD = cl('#8a6a4b');
-    bulk(7.25, F2, 4.62, 1, L2, [
+    bulk(7.25, F2, 4.18, 1, L2, [
       [0, 0.98, 0.78, 1.96, 0.02, LN],
       [0, 0.98, 0.7, 1.88, 0.035, L2],
       [0.26, 0.98, 0.05, 0.14, 0.07, SD],
       [0, 1.55, 0.05, 0.05, 0.055, GP],
       [0.52, 1.25, 0.13, 0.2, 0.03, GP],
     ]);
-    bulk(23.1, F2, 4.62, -1, L2, [
+    bulk(23.1, F2, 4.18, -1, L2, [
       [0, 0.98, 0.9, 1.94, 0.02, cl('#5b2233')],
       ...[-0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36].map((x, i) => [x, 0.98, 0.05, 1.92, 0.035, cl(i % 2 ? '#6b2a3d' : '#4c1b2a')]),
       [0, 2.0, 0.5, 0.09, 0.04, GN],
@@ -392,28 +392,28 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
     /* upstairs: one aisle, small bins, a lower ceiling */
     rows(7.8, 22.4, 1.02, (z0, z1, g0, g1) => {
       const s = (z0 + z1) / 2 - Z0;
-      const w = Math.min(X(z0 - Z0, 4.2), X(z1 - Z0, 4.2)),
-        t = Math.min(X(z0 - Z0, 4.42), X(z1 - Z0, 4.42));
+      const w = Math.min(X(z0 - Z0, 3.78), X(z1 - Z0, 3.78)),
+        t = Math.min(X(z0 - Z0, 4.), X(z1 - Z0, 4.));
       if (Math.abs(s - 14.8) < 0.7) {
-        m.quad([-t, 4.6, z1], [-t, 4.6, z0], [t, 4.6, z0], [t, 4.6, z1], LN);
-        for (const x of [-0.6, 0.6]) m.cyl(x, 4.594, (z0 + z1) / 2, 0.055, 0.012, 9, LT, 'y');
+        m.quad([-t, 4.18, z1], [-t, 4.18, z0], [t, 4.18, z0], [t, 4.18, z1], LN);
+        for (const x of [-0.6, 0.6]) m.cyl(x, 4.174, (z0 + z1) / 2, 0.055, 0.012, 9, LT, 'y');
         return;
       }
       for (const sd of [-1, 1]) {
         const pr = [
-          [w, 4.14],
-          [w - 0.4, 4.12],
-          [w - 0.55, 4.18],
-          [w - 0.6, 4.3],
-          [w - 0.56, 4.44],
-          [w - 0.42, 4.56],
-          [t, 4.6],
+          [w, 3.72],
+          [w - 0.4, 3.7],
+          [w - 0.55, 3.76],
+          [w - 0.6, 3.88],
+          [w - 0.56, 4.02],
+          [w - 0.42, 4.14],
+          [t, 4.18],
         ];
         loft(pr, z0 + g0, z1 - g1, BN, sd);
-        if (z1 - z0 > 0.55) psu(sd * (w - 0.22), 4.105, z0, z1, 1);
-        m.box(sd * (w - 0.62), 4.6, (z0 + z1) / 2, 0.05, 0.02, z1 - z0, LC);
+        if (z1 - z0 > 0.55) psu(sd * (w - 0.22), 3.685, z0, z1, 1);
+        m.box(sd * (w - 0.62), 4.18, (z0 + z1) / 2, 0.05, 0.02, z1 - z0, LC);
       }
-      m.quad([-(t - 0.2), 4.63, z1], [-(t - 0.2), 4.63, z0], [t - 0.2, 4.63, z0], [t - 0.2, 4.63, z1], LN);
+      m.quad([-(t - 0.2), 4.21, z1], [-(t - 0.2), 4.21, z0], [t - 0.2, 4.21, z0], [t - 0.2, 4.21, z1], LN);
     });
   };
   /* ---------- a seat: 0 near, 1 far. Floor point at the origin, facing -z ---------- */

@@ -23,7 +23,7 @@
       q: '画质',
       qs: ['低', '高', '极致'],
       sky: '时间',
-      skies: ['黄昏', '正午', '蓝调', '夜晚', '雨天', '雷雨夜'],
+      skies: ['黄昏', '正午', '蓝调', '夜晚', '雨天', '雷雨夜', '下雪', '雪夜'],
       apt: '机场',
       gt: '起飞',
       gts: ['从登机口开始', '直接上跑道'],
@@ -212,7 +212,7 @@
       q: 'Graphics',
       qs: ['Low', 'High', 'Ultra'],
       sky: 'Time',
-      skies: ['Sunset', 'Noon', 'Blue hour', 'Night', 'Rain', 'Night storm'],
+      skies: ['Sunset', 'Noon', 'Blue hour', 'Night', 'Rain', 'Night storm', 'Snow', 'Snowy night'],
       apt: 'Airport',
       gt: 'Take-off',
       gts: ['from the gate', 'on the runway'],
@@ -399,7 +399,12 @@
   S.assist = !0;
   S.gta = G.load('tk-gta', '1') === '1';
   S.real = !S.gta;
-  let skyI = clamp(+G.load('tk-sky', 0) | 0, 0, 5);
+  let skyI = clamp(+G.load('tk-sky', 0) | 0, 0, 7);
+  /* the last two are snow, by day and by night: skies of wild.js, and it lies on everything */
+  const skyN = (i) => {
+    Wd.pick = i > 5;
+    return i < 6 ? i : G.sky.presets.findIndex((p) => p.k === (i === 6 ? 'snow' : 'snowN'));
+  };
   /* where one starts and lands: 0 Haneda, 1 Los Angeles, 2 Toronto */
   let apI = clamp(+G.load('tk-ap', 0) | 0, 0, Ax.all.length - 1),
     gateOn = G.load('tk-gate', '1') === '1';
@@ -493,7 +498,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.13 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.14 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -534,7 +539,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.13 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.14 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -557,7 +562,7 @@
     G.scene = scene = new THREE.Scene();
     G.cam = cam = new THREE.PerspectiveCamera(48, 1, 4, 130000);
     if (st?.sky !== undefined) skyI = st.sky;
-    G.setSky(skyI);
+    G.setSky(skyN(skyI));
     Pl.before();
     Pl.terminals();
     const [tr] = await Promise.all([City.load(bar), Surfaces.load(), Cab.load(), Fk.load(), Lm.ready()]);
@@ -1080,7 +1085,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.13',
+    ver: '版本 24.14',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -1214,6 +1219,12 @@
       const n = Math.max(0, hist.length - 12);
       S.snap = hist.length ? hist[n] : null;
       S.lead = hist.slice(Math.max(0, n - 66), n + 1);
+      /* the way it really took in the last second, up to the very moment: a replay follows it, whatever the hands did meanwhile */
+      S.path = hist.slice(n).map((h) => ({ t: h.t, p: h.p, v: h.v, q: h.q, w: h.w, k: h.k }));
+      if (S.impact?.vel && S.path.length) {
+        const h = S.path.at(-1);
+        if (G.t - h.t > 0.004) S.path.push({ t: G.t, p: S.pos.clone(), v: S.impact.vel.clone(), q: S.q.clone(), w: h.w, k: h.k });
+      }
       S.hitT = G.t;
       Tl.b = S.snap ? S.snap.t : G.t;
       Tl.hit = G.t - Tl.b;
@@ -1225,6 +1236,35 @@
       Dk.begin(why === 'tipL' || why === 'tipR' ? 'bld' : why, S.impact ? S.impact.v : S.V);
       Eye.hit();
     }
+  };
+  const track = () => {
+    const L = S.path;
+    if (!L || L.length < 2 || !S.snap) return;
+    const t = S.snap.t + Tl.now();
+    if (t >= L.at(-1).t + 0.05) return;
+    let i = 0;
+    while (i < L.length - 2 && L[i + 1].t <= t) i++;
+    const a = L[i],
+      b = L[i + 1],
+      h = Math.max(1e-3, b.t - a.t),
+      k = clamp((t - a.t) / h, 0, 1.5),
+      m = Math.min(1, k);
+    if (k <= 1) {
+      /* through both places with the speed it had there */
+      const k2 = k * k,
+        k3 = k2 * k;
+      S.pos
+        .copy(a.p)
+        .multiplyScalar(2 * k3 - 3 * k2 + 1)
+        .addScaledVector(a.v, (k3 - 2 * k2 + k) * h)
+        .addScaledVector(b.p, -2 * k3 + 3 * k2)
+        .addScaledVector(b.v, (k3 - k2) * h);
+    } else S.pos.copy(b.p).addScaledVector(b.v, (k - 1) * h);
+    S.vel.copy(a.v).lerp(b.v, m);
+    S.q.copy(a.q).slerp(b.q, m);
+    S.w.copy(a.w).lerp(b.w, m);
+    for (const c of ['ail', 'ele', 'rud', 'fx']) S[c] = mix(a.k[c], b.k[c], m);
+    S.basis();
   };
   const keep = () => {
     const o = { t: G.t, p: S.pos.clone(), v: S.vel.clone(), q: S.q.clone(), w: S.w.clone(), k: {} };
@@ -1816,7 +1856,7 @@
       }
       const v = clamp(S.V / 75, 0, 1.2) * b.k;
       for (const sx of [-1, 1]) {
-        bq.set(b.x + sx * 0.56, -5.9, b.z)
+        bq.set(b.x + sx * 0.56, -5.35, b.z)
           .applyQuaternion(S.q)
           .add(S.pos);
         const l = (b['l' + sx] ??= [bq.x, bq.z]);
@@ -2270,7 +2310,7 @@
         near = 0.35;
         fov = clamp(66 * zoom, 30, 82);
         tmp
-          .set(-0.53 + hv.x + h.p.x, 4.08 + hv.y + h.p.y, -26.9 + h.p.z)
+          .set(-0.53 + hv.x + h.p.x, 3.42 + hv.y + h.p.y, -26.9 + h.p.z)
           .sub(b.c)
           .applyQuaternion(b.q)
           .add(b.p);
@@ -2290,7 +2330,7 @@
       hv.y += ((1 - clamp(S.g || 1, 0.2, 2.2)) * 0.03 - hv.y) * Math.min(1, dt * 5);
       hv.x += (-S.ail * 0.012 - hv.x) * Math.min(1, dt * 4);
       tmp
-        .set(-0.53 + hv.x + Fe.x, 4.08 + hv.y + tk.y * 0.55 + Fe.y, -26.9 + clamp(acS * 0.012, -0.05, 0.07) + Fe.z)
+        .set(-0.53 + hv.x + Fe.x, 3.42 + hv.y + tk.y * 0.55 + Fe.y, -26.9 + clamp(acS * 0.012, -0.05, 0.07) + Fe.z)
         .applyQuaternion(S.q)
         .add(S.pos);
       c.position.copy(tmp);
@@ -3402,10 +3442,10 @@
   };
   const zero3 = V3();
   const nextSky = () => {
-    skyI = (skyI + 1) % 6;
+    skyI = (skyI + 1) % 8;
     G.save('tk-sky', skyI);
-    G.setSky(skyI);
-    Wd.sky(skyI);
+    G.setSky(skyN(skyI));
+    Wd.sky(skyN(skyI));
     Fx.bakeShadow();
     Fx.envStep(S.pos, !0);
     cut = !0;
@@ -3949,7 +3989,7 @@
   const instruments = (dt) => {
     D.kt = S.V * 1.9438;
     D.alt = (S.pos.y - 6) * 3.281;
-    D.ra = Math.max(0, S.pos.y - 5.9 - City.top(S.pos.x, S.pos.z));
+    D.ra = Math.max(0, S.pos.y - 5.35 - City.top(S.pos.x, S.pos.z));
     D.vs = S.vel.y * 196.85;
     D.bank = S.bank();
     D.pitch = S.pitch();
@@ -4089,6 +4129,7 @@
           S.step(H);
           acc -= H;
         }
+        if (rep && S.alive && !Eye.lead) track();
         if (S.alive && !Rd.on) S.collide(dt);
         if (S.alive) Dm.feel(dt);
       }
@@ -4452,7 +4493,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.13  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.14  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

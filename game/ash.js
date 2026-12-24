@@ -8,7 +8,7 @@ const Ash = { n: 0 };
       [0.49, 0.47, 0.43],
       [0.38, 0.37, 0.355],
     ],
-    MAX = G.level > 1 ? 900 : G.level ? 640 : 260;
+    MAX = G.level > 1 ? 420 : G.level ? 320 : 160;
   const puff = (x, y, z, vx, vy, vz, s, gs, life, a, drag, buoy = 0.25) => {
     if (Ash.n >= MAX) return;
     Fx.emit({
@@ -16,8 +16,9 @@ const Ash = { n: 0 };
       v: { x: vx, y: vy, z: vz },
       s,
       gs,
-      life,
-      a,
+      life: life * 0.8,
+      /* thin: the more of it hangs there, the thinner every new one, or it closes up into a wall */
+      a: a * 0.4 * (1 - 0.55 * Math.min(1, Ash.n / MAX)),
       drag,
       buoy,
       type: 0,

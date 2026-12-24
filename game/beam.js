@@ -35,10 +35,10 @@ void main(){vec2 s=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,s,0.).r,l=2.*uNF.x*uNF
  float sum=0.,j=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))+uFr2));
  /* steps close together where the ray passes the lamp, wide apart far from it: no grain */
  float tc=-dot(c,rd),dd=sqrt(max(dot(c,c)-tc*tc,0.)+26.),g0=atan((t0-tc)/dd),g1=atan((t1-tc)/dd);
- for(int i=uZ;i<18;i++){float f=(float(i)+j)/18.,tt=tan(mix(g0,g1,f)),t=tc+dd*tt,wt=dd*(1.+tt*tt)*(g1-g0);vec3 w=c+rd*t;float r2=dot(w,w),k=dot(w,uD)*inversesqrt(r2);k=exp((k-1.)*210.)+.03*exp((k-1.)*34.);
-  vec3 W=uCam+rd*t;float n=T3(W*.021+vec3(uT*.05,0.,0.)).r;sum+=wt*k/(r2+26.)*(.55+.9*n)*smoothstep(${L}.,${L * 0.45}.,sqrt(r2));}
+ for(int i=uZ;i<18;i++){float f=(float(i)+j)/18.,tt=tan(mix(g0,g1,f)),t=tc+dd*tt,wt=dd*(1.+tt*tt)*(g1-g0);vec3 w=c+rd*t;float r2=dot(w,w),k=dot(w,uD)*inversesqrt(r2);k=exp((k-1.)*460.)+.006*exp((k-1.)*60.);
+  vec3 W=uCam+rd*t;float n=T3(W*.021+vec3(uT*.05,0.,0.)).r,dr=T3(vec3(W.x*.41,W.y*.035+uT*1.1,W.z*.41)).g;/* drops flash as they fall through it */sum+=wt*k/(r2+190.)*(.35+1.1*n)*mix(1.,.25+2.6*smoothstep(.56,.8,dr),min(uWet,1.)*.7*smoothstep(9000.,300.,r2))*smoothstep(${L}.,${L * 0.45}.,sqrt(r2));}
  float ph=.35+1.9*pow(max(dot(-rd,uD),0.),5.)+.25*max(dot(rd,uD),0.);
- float v=sum/18.*uI*uK*ph;gl_FragColor=vec4(vec3(1.,.95,.86)*v,0.);}`,
+ float v=sum/18.*uI*uK*ph;gl_FragColor=vec4(vec3(1.,.84,.62)*v,0.);}`,
           { tr: !0, dw: !1, side: THREE.BackSide, u },
         );
       m.depthTest = !1;
@@ -57,7 +57,7 @@ void main(){vec2 s=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,s,0.).r,l=2.*uNF.x*uNF
   const LP = [
     [-4.2, -1.7, -9.6, 'wiL'],
     [4.2, -1.7, -9.6, 'wiR'],
-    [0, -4.4, -25.8, 'fusF'],
+    [0, -3.85, -25.8, 'fusF'],
   ];
   /* on: the aircraft flies and the lamps burn; ra: height over the ground */
   Bm.step = (dt, on, ra) => {
@@ -90,7 +90,7 @@ void main(){vec2 s=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,s,0.).r,l=2.*uNF.x*uNF
     }
     /* clean air shows little, haze more, rain most */
     U.uK.value =
-      (0.00016 + 0.00016 * Math.min(1, wet) + 0.0002 * clamp((u.uHaze.value - 1) / 4, 0, 1)) * ss(0.2, 0.9, nt) * mix(0.3, 1, ss(0.6, 0.95, nt));
+      1.7 * (0.00016 + 0.00012 * Math.min(1, wet) + 0.0002 * clamp((u.uHaze.value - 1) / 4, 0, 1)) * ss(0.2, 0.9, nt) * mix(0.3, 1, ss(0.6, 0.95, nt));
     U.uFr2.value = (U.uFr2.value + 0.618) % 1;
     o.forEach((m, i) => {
       m.visible = SP.w > 0 && !!lampOn(i) && U.uK.value > 1e-5;

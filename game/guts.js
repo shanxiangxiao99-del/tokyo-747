@@ -16,7 +16,7 @@ const Gi = { U: { uGt: { value: 0 } }, L: [] };
     OR = c('#c9682a'),
     TI = c('#8f8577'),
     F1 = -0.62,
-    F2 = 2.55;
+    F2 = 2.2;
   /* pipe or wire of n sides */
   const tube = (m, P, r, n, col) => {
     let x = null,

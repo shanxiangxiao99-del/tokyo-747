@@ -1719,6 +1719,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
   Wd.K = K;
   /* ================= on and off ================= */
   const rest = () => {
+    Wd.was = 0;
     for (const k in TG) TG[k] = 0;
   };
   Wd.go = (k, l) => {
@@ -1842,6 +1843,14 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
     }
     if (MT.length || M.m.visible) stones(dt);
     const e = (v, t, r) => v + clamp(t - v, -dt * r * 1.6, dt * r);
+    /* snow picked as the time of day: it has been falling for hours */
+    if (!Wd.on && !Wd.pick !== !Wd.was) {
+      Wd.was = Wd.pick;
+      TG.sn = Wd.pick ? 1 : 0;
+      TG.wi = Wd.pick ? 0.07 : 0;
+      TG.hw = Wd.pick ? 0.03 : 0;
+      if (Wd.pick) UX.x = Math.max(UX.x, 0.88);
+    }
     UX.x = e(UX.x, TG.sn, TG.sn ? 0.022 : 0.03);
     UX.y = e(UX.y, TG.pw, 0.09);
     UV.z = e(UV.z, TG.wi, 0.14);

@@ -22,7 +22,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
    if(vDu<=0.&&u>.17&&u<.6){float b=x/.7,k=u<.33?.25:u<.48?.405:.55;vec2 o=vec2((fract(b)-.5)*.7,(u-k)*C);float e=length(o*vec2(1.,.55))-.13;L=max(L,JL(abs(e),.0035));float n=atan(o.x,o.y*.55);V=max(V,step(abs(e+.018),.012)*smoothstep(.0,.35,cos(n*18.)));}
   }}
  else if(vDm.x<.5){/* tailplane */float x=q.x,LE=x<2.?mix(.4,1.4,(x-.6)/1.4):1.4+(x-2.)*.8,C=7.8-(x-2.)*.567,u=(q.y-LE)/C;float a=x/1.5,da=abs(fract(a+.5)-.5)*1.5,m=min(min(abs(u-.12),abs(u-.4)),9.)*C,el=abs(u-.7)*C;L=max(max(JL(da,.003),JL(m,.003)),JL(el,.012)*1.4);V=max(JR(da-.026,q.y,.034,.0065),JR(m-.026,x,.034,.0065));cell=vec2(floor(a)+80.,floor(u*4.));}
- else if(vDm.x<.75){/* fin with rudder, split in two */float y=q.y+2.,z=q.x+20.,LE=y<4.2?mix(20.6,23.6,(y-2.6)/1.6):mix(23.6,33.6,(y-4.2)/9.2),C=y<4.2?mix(14.6,11.7,(y-2.6)/1.6):mix(11.7,4.6,(y-4.2)/9.2),u=(z-LE)/C;float a=y/1.55,da=abs(fract(a+.5)-.5)*1.55,m=min(abs(u-.1),abs(u-.38))*C,el=abs(u-.69)*C;L=max(max(JL(da,.003)*step(u,.69),JL(m,.003)),max(JL(el,.012),JL(abs(y-8.),.012)*step(.69,u))*1.4);V=max(JR(da-.026,z,.034,.0065)*step(u,.69),JR(m-.026,y,.034,.0065));cell=vec2(floor(a)+120.,floor(u*4.));}
+ else if(vDm.x<.75){/* fin with rudder, split in two */float y=q.y+2.,z=q.x+20.,LE=y<4.2?mix(20.6,23.5,(y-3.45)/.75):mix(23.5,34.95,(y-4.2)/9.7),C=y<4.2?mix(13.97,11.36,(y-3.45)/.75):mix(11.36,3.92,(y-4.2)/9.7),u=(z-LE)/C;float a=y/1.55,da=abs(fract(a+.5)-.5)*1.55,m=min(abs(u-.1),abs(u-.38))*C,el=abs(u-.69)*C;L=max(max(JL(da,.003)*step(u,.69),JL(m,.003)),max(JL(el,.012),JL(abs(y-8.),.012)*step(.69,u))*1.4);V=max(JR(da-.026,z,.034,.0065)*step(u,.69),JR(m-.026,y,.034,.0065));cell=vec2(floor(a)+120.,floor(u*4.));}
  else{/* cowlings: inlet, fan doors, reverser; hinges on top, latches below */float t=q.x,z=q.y,m=min(min(abs(z-1.62),abs(z-3.1)),abs(z-4.78)),b=min(abs(t-4.24),min(abs(t-.18),abs(t-8.3)))+step(z,1.62)*9.;L=max(JL(m,.0045),JL(b,.0045));V=max(JR(m-.03,t,.036,.0065),JR(b-.03,z,.036,.0065));
   {vec2 o=vec2(t-4.24,(fract(z/.52)-.5)*.52);float e=max(abs(o.x)-.075,abs(o.y)-.035);if(z>1.75&&z<4.7){L=max(L,JL(abs(e),.003));if(e<0.)jxR-=.12;}}
   {vec2 o=abs(vec2(t-2.6,z-2.5))-vec2(.16,.12);float e=max(o.x,o.y);L=max(L,JL(abs(e),.003));}cell=vec2(floor(z*.6)+160.,floor(t));}
@@ -210,9 +210,9 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
           const [p, n] = on(q, a);
           return add([p[0] * s, p[1], p[2]], [n[0] * s, n[1], n[2]], 0.03);
         };
-        h.mat('black').tube([f(3.72, 0.5), f(3.95, 0.36), f(4.2, 0.24)], 0.011, 5);
-        h.tube([f(3.92, 0.12), f(4.2, 0.24), f(4.5, 0.38)], 0.008, 4);
-        h.mat('dark').cyl(f(3.7, 0.5), add(f(3.7, 0.5), [0, 0.03, -0.02]), 0.03, 8);
+        h.mat('black').tube([f(4.58, 0.52), f(4.82, 0.42), f(5.08, 0.3)], 0.011, 5);
+        h.tube([f(4.84, 0.14), f(5.08, 0.3), f(5.3, 0.48)], 0.008, 4);
+        h.mat('dark').cyl(f(4.56, 0.53), add(f(4.56, 0.53), [0, 0.03, -0.02]), 0.03, 8);
       }
       G2(12.4, 0.0, (p, n) => blade(h, p, n, 0.42));
       G2(19.2, 0.0, (p, n) => blade(h, p, n, 0.32));
@@ -280,8 +280,8 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
         });
       /* exhaust of the small turbine in the tail with its inlet door, tail lamp */
       h.mat('hot').rev(
-        [0, 1.55, 37.05],
-        [0, 1.55, 37.75],
+        [0, 2.72, 36.95],
+        [0, 2.72, 37.5],
         [
           [0, 0.24],
           [0.3, 0.26],
@@ -294,8 +294,8 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
         { smooth: 0.8 },
       );
       h.mat('black').rev(
-        [0, 1.55, 37.3],
-        [0, 1.55, 38],
+        [0, 2.72, 37.3],
+        [0, 2.72, 37.8],
         [
           [0, 0.17],
           [0, 0],
@@ -312,7 +312,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
           mul(n, 0.008),
         );
       });
-      dome(h, [0, 1.86, 37.2], [0, 0.4, 0.92], 0.05, 'glass', 0.8);
+      dome(h, [0, 3.06, 37.16], [0, 0.4, 0.92], 0.05, 'glass', 0.8);
       G2(62, Math.PI, (p, n) => {
         h.mat('dark').block(add(p, n, 0.05), [0.11, 0, 0], [0, 0.07, 0.03], [0, -0.02, 0.4]);
       });
@@ -348,7 +348,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
       TE = (x) => [x, wy(x) - 0.75 * lin(x, 2) * Math.tan(mix(2.5, -1.5, x / 32) * DEG) - 0.02, lin(x, 1) + lin(x, 2)];
     for (let x = 23; x < 31.4; x += 0.95) if (x > a && x < b) wick(h, TE(x), nrm([0.25, 0, 1]));
     if (k) {
-      for (let i = 0; i < 3; i++) wick(h, [32.2 + i * 0.36, 1.56 + i * 0.72, 19.15 + i * 0.42], [0, 0, 1], 0.2);
+      for (let i = 0; i < 3; i++) wick(h, [31.98 + i * 0.2, 1.75 + i * 0.6, 19.62 + i * 0.36], [0, 0, 1], 0.2);
       /* lamps in the tip */
       const y = wy(31.6);
       h.mat('glass').rev(
@@ -523,7 +523,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
       }
       /* carriage and links on the underside of the main part */
       if (a > 0.2 && a < 0.5)
-        for (const x of [6.2, 9.8, 15, 19.6]) {
+        for (const x of [6.1, 8.9, 14.2, 17.7]) {
           if (x < x0 || x > x1) continue;
           const p = sk(x, c0 + 0.3 * ch, 0),
             q = [x - o.x * k, p[1] - o.y - 0.08, p[2] - o.z];
@@ -842,7 +842,7 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
       const p = L(mix(x0, x1, i / n) + 0.06, c0 + 0.004, 0.55);
       h.mat('blue').box(p[0], p[1], p[2], 0.02, 0.16, 0.05);
     }
-    for (const x of [6.2, 9.8, 15, 19.6]) {
+    for (const x of [6.1, 8.9, 14.2, 17.7]) {
       if (x < x0 || x > x1) continue;
       const p = L(x, c0 + 0.014, 0.42);
       h.mat('aluD').box(p[0], p[1], p[2], 0.2, 0.15, 0.16, 0.1);
@@ -1299,14 +1299,14 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
         ],
         24,
       );
-      Jx.gG = h.geo();
+      Jx.gG = Jet.pod(h.geo(), -2.05);
       h = new Hd.Hard();
       core(h);
-      Jx.gC = h.geo();
+      Jx.gC = Jet.pod(h.geo());
       for (const q of [0, 1]) {
         h = new Hd.Hard();
         pod(h, q);
-        Jx['gP' + q] = h.geo();
+        Jx['gP' + q] = Jet.pod(h.geo());
       }
     }
     at(Jx.gG, 'near').position.z = z - 2.05;
@@ -1347,8 +1347,8 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
       h = new Hd.Hard(k);
       for (const x of [3.2, 5.6, 8])
         h.mat('wingP').rev(
-          [x, 1.38 + x * 0.12, 27.4 + (x - 2) * 0.8 + (7.8 - (x - 2) * 0.567) * 0.55],
-          [x, 1.42 + x * 0.12, 27.4 + (x - 2) * 0.8 + (7.8 - (x - 2) * 0.567) * 0.76],
+          [x, 1.78 + x * 0.133, 27.4 + (x - 2) * 0.8 + (7.8 - (x - 2) * 0.567) * 0.55],
+          [x, 1.82 + x * 0.133, 27.4 + (x - 2) * 0.8 + (7.8 - (x - 2) * 0.567) * 0.76],
           [
             [0, 0],
             [0.3, 0.07],

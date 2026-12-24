@@ -506,7 +506,7 @@ const Hud = {};
     g.fillStyle = bo ? '#ff9a55' : 'rgba(255,255,255,.7)';
     g.fillText(bo ? t.bo : t.th + ' ' + Math.round(clamp(na, 0, 1.1) * 100) + '%', X, Y - 74);
     /* height, with an arrow while it climbs or sinks */
-    const h = Math.round(Math.max(0, S.pos.y - 5.9 - GY));
+    const h = Math.round(Math.max(0, S.pos.y - 5.35 - GY));
     g.font = N(42);
     g.fillStyle = '#fff';
     const s = h.toLocaleString('en-US'),

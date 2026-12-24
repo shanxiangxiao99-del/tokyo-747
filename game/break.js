@@ -846,7 +846,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
         nk[i * 4 + j] = m.n[i * 3 + j] * 127;
         cl[i * 4 + j] = Math.sqrt(m.c[i * 3 + j]) * 255;
       }
-      nk[i * 4 + 3] = k;
+      nk[i * 4 + 3] = m.k && m.k[i] < 128 ? m.k[i] : k;
       cl[i * 4 + 3] = m.a ? m.a[i] * 255 : 255;
     }
     const g = new THREE.BufferGeometry();
@@ -4015,7 +4015,13 @@ void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(
   float s=T3(vec3(q.x*.43,q.y*.03,q.z*.43)).b,w=T3(vec3(q.x*1.3,q.y*.09,q.z*1.3)+.4).b;a*=1.+.14*hv+.55*(t0.b-.5)+.7*(t1.b-.5)*f1+.3*(t2.g-.55)*f2;float dk=smoothstep(.5,.7,s)*.5+smoothstep(.54,.7,w)*.35*f1;a=mix(a,a*vec3(.42,.42,.36),dk*(1.-.6*abs(up)));a=mix(a,a*vec3(1.22,1.24,1.2),smoothstep(.56,.72,t1.g*.5+t0.b*.5)*.5);
   n=normalize(n+(vec3(t2.g,t2.r,t2.b)-vec3(.55,.4,.5))*.12*f2+(t3.grb-.5)*.07*f3);mt=.12;gl=.55;ro=.56+.2*(t1.b-.5);}
  else if(k<6.5){a*=1.+.25*(t1.b-.5)*f1;mt=1.;gl=1.;ro=.26+.18*t1.g;n=normalize(n+(t1.grb-.5)*.06*f1+(t2.grb-.5)*.05*f2);}
- else if(k<7.5){a*=.5;gl=1.;ro=.04;n=normalize(n+(t0.grb-.5)*.012);}
+ else if(k<7.5){a*=.5;gl=1.;ro=.04;
+  /* at night one looks into the storeys behind the glass: rooms with their lamps under the ceiling, some dark, some still at work */
+  if(uNt>.05&&vK.w<.9&&abs(n.y)<.55&&q.y>3.){vec2 t=normalize(vec2(-n.z,n.x)+1e-5);float h=dot(q.xz,t),fy=q.y/4.8,fl=floor(fy),y=fract(fy)*4.8,of=floor(h/7.2+h1(vec2(fl,3.))*4.),r=h1(vec2(of+fl*17.3,fl*3.1+floor(n.x*5.+.5)*7.7)),lit=step(.4,r);
+   vec3 d=vec3(dot(V.xz,t),V.y,max(-dot(V,n),.06));float tc=(d.y>0.?4.35-y:-y)/(abs(d.y)<1e-3?1e-3:d.y),tb=6.5/d.z,T=min(max(tc,0.),tb);vec3 p=vec3(h,y,0.)+d*T;float w=h1(vec2(of*3.7,fl)),al=smoothstep(.12,.5,px*.5);
+   float lamp=tc<tb?(d.y>0.?.55+2.6*(smoothstep(.42,.3,abs(fract(p.z/2.4)-.5))*smoothstep(.46,.4,abs(fract(p.x/1.8)-.5))):.3):.42+.38*step(.35,h1(floor(vec2(p.x/1.3,of))))*smoothstep(4.6,1.,p.y);
+   lamp=mix(lamp,.72,al)*(.5+.75*w);float cells=mix(lit,.6,smoothstep(1.2,4.,px));vec3 tone=mix(vec3(1.,.76,.5),vec3(.86,.93,1.),step(.62,h1(vec2(fl,of*1.3))));em+=tone*lamp*cells*(1.-vK.w)*uNt*uNt*.085;}
+  n=normalize(n+(t0.grb-.5)*.012);}
  else if(k<8.5){float s=T3(vec3(q.x*.9,q.y*.9,q.z*7.)).g;a*=1.+.25*(t1.b-.5)*f1+.22*(s-.55)*f2;mt=.45;gl=.6;ro=.42;}
  else if(k<9.5){gl=.92;ro=.13;
 #ifdef PAINT
