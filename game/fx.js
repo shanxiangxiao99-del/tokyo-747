@@ -507,7 +507,7 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
  c=mix(c,tint,.19*smoothstep(1.,5.,peak));
  float L=dot(c,vec3(.2126,.7152,.0722));
  /* a sunny day has colour in it: pale tones gain most, light leans warm, shade leans blue, and the dark parts open up a little */
- {float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sa=(mx-mn)/max(mx,1e-3);c=mix(vec3(L),c,1.08+uSc.x+.24*(1.-sa));/* every hour has its own colours: cool in the shade, warm in the light */c*=mix(uLo,uHi,smoothstep(.015,.42,L));}
+ {float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sa=(mx-mn)/max(mx,1e-3);c=mix(vec3(L),c,1.08+uSc.x+.24*(1.-sa));/* every hour has its own colours: cool in the shade, warm in the light *//* what is blue by itself, sky and sea, stays blue */c*=mix(mix(uLo,uHi,smoothstep(.015,.42,L)),vec3(1.),.85*smoothstep(1.08,1.5,c.b/max(c.r,1e-3)));}
  c=pow(clamp(c,0.,1.),vec3(1./2.2));c+=.17*(1.-.6*uNt)*c*(1.-c)*(1.-c);
  c=mix(c,c*c*(3.-2.*c),.12+uSc.y);
  c+=(j-.5)*.0075*(1.-L*.6);

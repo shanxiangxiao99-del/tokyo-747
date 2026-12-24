@@ -455,6 +455,8 @@ Object.assign(G.u, {
   /* the landing lights (beam.js): where they are and how strong, which way they shine */
   uSp: { value: V4(0, 0, 0, 0) },
   uSd: { value: V4(0, 0, -1, 0) },
+  /* where the aircraft is, 1 while it flies */
+  uJt: { value: V4(0, 9e5, 0, 0) },
   uImp: { value: Array.from({ length: 10 }, () => V4(0, -9999, 0, 1)) },
   uImT: { value: new Float32Array(10).fill(-1e4) },
   uSpare: { value: 0 },
@@ -519,7 +521,7 @@ uniform vec3 uRf;uniform vec4 uGd,uWx,uWv,uQk;
 float PWR=1.;/* 0 where the lamps are out */
 #define GDT .008
 #define DUG(p) if(uGd.w>.5){vec2 gq=((p)-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;}}
-uniform vec4 uL[4],uSp,uSd;uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[10];
+uniform vec4 uL[4],uSp,uSd,uJt;uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[10];
 #define T3(p) textureLod(tN3,p,0.)
 #define TSK(p) textureLod(uSky,p,0.)
 #define TSH(p) textureLod(tSh,p,0.)

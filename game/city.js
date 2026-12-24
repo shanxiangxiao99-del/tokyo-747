@@ -307,12 +307,12 @@ void main(){
 #ifdef TK_SURFACE
  float tarmac=0.;
 #endif
- if(cl>1.5&&cl<2.5){vec2 pr=vec2(p.x*.829-p.y*.559,p.x*.559+p.y*.829);float g1=FB(pr,.42),g2=VN(pr*1.7+p.yx*.31,2.3),tuft=smoothstep(.45,.8,FB(p.yx,.16));a=mix(vec3(.066,.118,.026),vec3(.135,.19,.05),mid);a=mix(a,vec3(.185,.195,.075),smoothstep(.5,.75,FB(pr,.018))*.55);a*=.62+.5*g1+.26*g2;a*=mix(1.,.72,tuft*.6);
+ if(cl>1.5&&cl<2.5){vec2 pr=vec2(p.x*.829-p.y*.559,p.x*.559+p.y*.829);float g1=FB(pr,.42),g2=VN(pr*1.7+p.yx*.31,2.3),tuft=smoothstep(.45,.8,FB(p.yx,.16));a=mix(vec3(.066,.1,.036),vec3(.13,.165,.064),mid);a=mix(a,vec3(.185,.19,.095),smoothstep(.5,.75,FB(pr,.018))*.55);a*=.62+.5*g1+.26*g2;a*=mix(1.,.72,tuft*.6);
   /* worn paths and bare patches with soft, trodden edges */ float bare=FB(p+9./.012,.012)+(g1-.5)*.05;a=mix(a,mix(vec3(.21,.175,.12),vec3(.31,.27,.2),g1)*(.85+.3*g2),smoothstep(.612,.664,bare));{float w1=abs(FB(pr+700.,.0052)-.5);float pth=1.-smoothstep(.0045,.0075,w1+(g1-.5)*.0022);a=mix(a,mix(vec3(.25,.21,.155),vec3(.34,.3,.235),g1)*(.88+.24*g2),pth);}
   /* river-bank ball fields */ {vec2 c=floor(p/135.);float h=h1(c+5.);if(h<.34&&p.x>-20000.){vec2 f=(fract(p/135.)-.5)*135.;float an=floor(h*40.)*1.5708;f=vec2(cos(an)*f.x-sin(an)*f.y,sin(an)*f.x+cos(an)*f.y)+vec2(28.);float R=length(f);if(f.x>-6.&&f.y>-6.&&R<78.){a=mix(vec3(.12,.16,.055),vec3(.16,.2,.07),step(.5,fract((f.x+f.y)/9.)));if(R<40.)a=vec3(.36,.27,.17);vec2 dm=f-vec2(14.);if(max(abs(dm.x),abs(dm.y))<12.)a=vec3(.13,.17,.06);a=mix(a,vec3(.6),(bx(f.x,.08,px)*step(0.,f.y)+bx(f.y,.08,px)*step(0.,f.x))*.8);}}}}
  else if(cl>2.5&&cl<3.5){a=mix(vec3(.12,.14,.05),vec3(.2,.2,.09),mid);}
  else{
-  vec4 s;float e;vec2 nb;cellOf(p,s,e,nb);float r=s.w,bw=84.+58.*fract(r*7.13),bd=60.+32.*fract(r*13.7);float c=cos(s.z),q=sin(s.z);vec2 d=p-s.xy,l=vec2(c*d.x+q*d.y,-q*d.x+c*d.y);l+=vec2(10.*sin(l.y/88.+r*20.),8.*sin(l.x/112.+r*31.))*smoothstep(70.,210.,length(l));
+  vec4 s;float e;vec2 nb;cellOf(p,s,e,nb);float fl0=floor(s.z/12.566371+.5),lv0=floor(fl0*.5),nos=fl0-2.*lv0,r=s.w,bw=84.+58.*fract(r*7.13),bd=60.+32.*fract(r*13.7);float c=cos(s.z),q=sin(s.z);vec2 d=p-s.xy,l=vec2(c*d.x+q*d.y,-q*d.x+c*d.y);l+=vec2(10.*sin(l.y/88.+r*20.),8.*sin(l.x/112.+r*31.))*smoothstep(70.,210.,length(l));
   vec2 g=vec2(l.x/bw,l.y/bd),f=(fract(g)-.5)*vec2(bw,bd);vec2 rd=vec2(bw,bd)*.5-abs(f);float lr=min(rd.x,rd.y);
   float lo=smoothstep(5.,14.,px);
   a=cl>4.5?mix(vec3(.31,.3,.285),vec3(.2,.2,.2),mid):vec3(.27,.265,.24);
@@ -322,7 +322,7 @@ void main(){
    if(gh<.32&&bh<.3){k=vec3(.125,.127,.132)*(.75+.5*n1);float ro=abs(abs(gf.y)-5.7);k=mix(k,vec3(.5),bx(fract(gf.x/2.6)*2.6-1.3,.06,px)*step(ro,2.5)*.8);k=mix(k,vec3(.5),bx(ro-2.5,.05,px)*step(5.7,abs(gf.y))*.7);k*=1.-.45*smoothstep(.62,.8,FB(p+31.,.6))*step(ro,2.5);k=mix(k,vec3(.42,.41,.39),bx(ro-1.75,.09,px)*step(5.7,abs(gf.y))*bx(fract(gf.x/2.6+.5)*2.6-1.3,.85,px));}
    else{
     /* grass as in the parks, a gravel or stone path that wanders through it, planting beds in soft shapes */
-    vec3 gr=mix(vec3(.062,.112,.025),vec3(.13,.185,.05),mid)*(.62+.5*n1+.26*n2);gr=mix(gr,vec3(.18,.19,.075),smoothstep(.55,.78,FB(p,.021))*.45);
+    vec3 gr=mix(vec3(.066,.098,.036),vec3(.128,.158,.066),mid)*(.62+.5*n1+.26*n2);gr=mix(gr,vec3(.18,.19,.075),smoothstep(.55,.78,FB(p,.021))*.45);
     /* laid out per block: a loop with a round place in the middle, a curved diagonal, or a cross of walks */
     vec2 hb=vec2(bw,bd)*.5-13.;float wv=1e3;if(bl<.4){float q1=length(f/hb),q2=(q1-1.)*q1/max(length(f/(hb*hb)),1e-4);wv=min(abs(q2),min(abs(abs(length(f)-7.5)),abs(f.y)+step(length(f),7.5)*9.));}
     else if(bl<.72){wv=abs(f.y-bd*.34*sin(f.x/bw*3.14159*(bl<.56?1.:-1.)))*.8;wv=min(wv,abs(f.x+bw*.2*sin(f.y/bd*3.14159*2.))+step(f.y,0.)*9.);}
@@ -333,12 +333,17 @@ void main(){
     /* paved squares: large light slabs in bands, with round beds of grass */
     vec2 t=l/vec2(1.8,.9);float row=floor(t.y);t.x+=.5*mod(row,2.);float h=h1(vec2(floor(t.x),row)),fd=smoothstep(.5,.12,px);vec3 pv=mix(mix(vec3(.43,.41,.375),vec3(.37,.375,.38),step(.5,bl)),vec3(.3,.285,.265),smoothstep(.4,.42,abs(fract(l.x/13.+.25)-.5))*.55);pv*=(.86+.26*n1)*(1.+fd*((h-.5)*.16-.3*max(bx(abs(fract(t.x)-.5)*1.8-.9,.012,px),bx(abs(fract(t.y)-.5)*.9-.45,.012,px))));
     float rb=length((fract(l/vec2(26.,22.))-.5)*vec2(26.,22.))-5.2;pv=mix(pv,vec3(.5,.49,.46),smoothstep(.5+px,.5,abs(rb)));pv=mix(pv,gr,smoothstep(.1,-.1-px,rb));
-    k=mix(lw,pv,step(.72,bh));
+    /* three kinds of squares: bands with round beds, setts with long planters, dark slabs with rings of light stone */
+    float g3=fract(sin(dot(floor(l/.9),vec2(12.99,78.23)))*437.5),fd2=smoothstep(.7,.2,px);
+    if(bl>=.74){float R=length(f),rg=bx(fract(R/9.)*9.-4.5,.55,px);pv=mix(vec3(.17,.17,.175),vec3(.225,.215,.2),n1)*(1.+fd2*(g3-.5)*.22);pv=mix(pv,vec3(.42,.4,.36)*(.85+.3*n1),max(rg,bx(abs(f.x)-abs(f.y),.5,px))*.8);}
+    else if(bl>=.4){pv=mix(vec3(.27,.25,.225),vec3(.33,.32,.3),n1)*(1.+fd2*(g3-.5)*.26);float dg=bx(fract((l.x+l.y)/13.)*13.-6.5,.35,px);pv=mix(pv,vec3(.15,.15,.155),dg*.7);float pv1=abs((fract(l.y/19.)-.5)*19.),pu=step(fract(l.x/34.),.68);float pb=(1.-smoothstep(1.5,1.5+px,pv1))*pu;pv=mix(pv,vec3(.4,.385,.35),(1.-smoothstep(1.9,1.9+px,pv1))*pu);pv=mix(pv,mix(gr,bed,.6),pb);}
+    else pv*=.74;
+    float top=lv0<.5?.66:lv0<1.5?.5:lv0<2.5?.4:.34;k=mix(lw,pv,max(step(top,bh),step(bh,.3)*step(.5,lv0)));
    }
    a=mix(k,a,lo*.4);}
   float road=1.-smoothstep(4.1,4.1+px,lr);vec3 ra=vec3(.13,.13,.132)*(.85+.3*mid);if(px<1.2){float ln=rd.x<rd.y?l.y:l.x;ra=mix(ra,vec3(.5),bx(lr-3.65,.06,px)*.55);ra=mix(ra,vec3(.4,.4,.38),step(abs(max(rd.x,rd.y)-4.6),1.1)*step(.5,fract(ln*0.+lr*1.1))*.5*smoothstep(1.2,.4,px));}
   vec2 bi=floor(g);
-  if(r>.3&&cl<1.5&&abs(l.x)<bw&&abs(l.y)<bd){ /* school: sandy sports ground with a painted track, and a pool */
+  if(r>.3&&nos<.5&&cl<1.5&&abs(l.x)<bw&&abs(l.y)<bd){ /* school: sandy sports ground with a painted track, and a pool */
    vec2 q2=l/vec2(bw,bd);a=mix(vec3(.42,.35,.25),vec3(.36,.3,.21),FB(p,.05))*(.9+.2*VN(p,.8));vec2 k=l-vec2(0.,bd*.12);vec2 ab=vec2(bw*.62,bd*.5);float R=min(ab.x,ab.y);float td=length(max(abs(k)-(ab-R),0.))-R;for(int i=0;i<4;i++)a=mix(a,vec3(.68),bx(td+1.2*float(i),.05,px)*.7);
    a=mix(a,vec3(.3,.29,.27),smoothstep(.42,.4,abs(q2.y+.86)));vec2 po=l-vec2(bw*.74,-bd*.46);if(abs(po.x)<12.5&&abs(po.y)<6.){a=vec3(.05,.27,.36);a=mix(a,vec3(.6),bx(fract(po.y/2.)*2.-1.,.1,px)*.6);}else if(abs(po.x)<15.&&abs(po.y)<8.5)a=vec3(.5,.52,.5);
    road*=step(.93,max(abs(q2.x),abs(q2.y)));}
@@ -525,7 +530,7 @@ void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z){gl_Position=vec4(2.,2.,2.
  if(position.y>4.){p=vec3(position.x*iA.z*.024,4.+(position.y-5.)*iA.z*.42,position.z*iA.z*.024);n=normal;vC=vec3(.12,.095,.07);vH=vec2(-1.,.6);}
  else{vec3 d=normalize(position),L0=vec3(0.,1.,0.);float q=.56;for(int i=0;i<8;i++){vec2 h=h2(vec2(float(i)*3.7+iS*57.,iS*131.+float(i)));float y=clamp(1.08-1.7*(float(i)+.35)/8.,-1.,1.),t=float(i)*2.4+h.x*1.7,m=sqrt(max(0.,1.-y*y));vec3 L=vec3(m*cos(t),y,m*sin(t));float b=mix(.5,.8+.36*h.y,smoothstep(.5,.97,dot(d,L)));if(b>q){q=b;L0=L;}}
   p=d*q;n=normalize(p-L0*.4);vH=vec2(clamp(p.y*.5+.5,0.,1.),smoothstep(.54,.95,q));p.y=.5+p.y*(p.y<0.?.36:.5);p*=vec3(iA.w*1.04,iA.z,iA.w*1.04);p.y+=4.+iA.z*.12;}
- vec2 bend=vec2(0.);if(uWv.z>0.){float h=max(p.y-4.,0.),gu=.62+.3*sin(uT*1.9+iA.x*.021+iA.y*.013)+.16*sin(uT*7.3+iA.x);bend=uWv.xy*uWv.z*h*h/(iA.z+4.)*.62*gu+vec2(sin(uT*11.+p.y*2.+iS*9.),cos(uT*9.+p.x*2.))*uWv.z*h*.022;}
+ vec2 bend=vec2(sin(uT*1.1+iA.x*.3),cos(uT*.9+iA.y*.3))*max(p.y-4.,0.)*.016*(.65+.55*sin(uT*.37+iA.x*.017+iA.y*.011));if(uWv.z>0.){float h=max(p.y-4.,0.),gu=.62+.3*sin(uT*1.9+iA.x*.021+iA.y*.013)+.16*sin(uT*7.3+iA.x);bend=uWv.xy*uWv.z*h*h/(iA.z+4.)*.62*gu+bend+vec2(sin(uT*11.+p.y*2.+iS*9.),cos(uT*9.+p.x*2.))*uWv.z*h*.022;}
  vP=vec3(c*p.x-s*p.z+iA.x+bend.x,p.y+gy-length(bend)*.28,s*p.x+c*p.z+iA.y+bend.y);vN=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);
  gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const tfs =
@@ -756,13 +761,14 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   City.seeds = seeds;
   const seedTex = new THREE.DataTexture(seeds, SN, SN, THREE.RGBAFormat, THREE.FloatType);
   seedTex.needsUpdate = !0;
-  G.u.tSeed.value = seedTex;
+  G.u.tSeed.value = City.seedTex = seedTex;
   /* the street grid of one district, for everything that wants to stand or walk in it */
   City.plan = (si, sj) => {
     const o = (sj * SN + si) * 4,
       X = seeds[o],
       Z = seeds[o + 1],
-      A = seeds[o + 2],
+      fl = Math.floor(seeds[o + 2] / (4 * Math.PI) + 0.5),
+      A = seeds[o + 2] - fl * 4 * Math.PI,
       r = seeds[o + 3],
       fr = (v) => v - Math.floor(v),
       bw = 84 + 58 * fr(r * 7.13),
@@ -810,6 +816,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       bw,
       bd,
       nb,
+      ns: fl & 1,
+      lvl: fl >> 1,
       warp,
       edge: (x, z) => {
         let e = 1e9;
@@ -1535,7 +1543,10 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           Mv = Math.ceil(1000 / bd);
         const cc = City.cls(X, Z),
           [tc] = field(X, Z);
+        /* how much of a town centre it is, 0 to 3; written into the seeds, in whole turns of the angle, for the ground shader and green.js */
+        const lvl = tc > 0.5 ? 3 : tc > 0.25 ? 2 : tc > 0.09 ? 1 : 0;
         const school =
+            tc < 0.3 &&
             r > 0.3 &&
             cc === 1 &&
             [
@@ -1545,6 +1556,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
               [-1, 1],
             ].every((k) => City.cls(X + c * k[0] * bw - s * k[1] * bd, Z + s * k[0] * bw + c * k[1] * bd) === 1),
           danchi = !school && r < 0.27 && r > 0.21 && tc < 0.12 && dc > 8200;
+        seeds[o + 2] = A + 4 * Math.PI * ((school ? 0 : 1) + lvl * 2);
         if (school && dc < rad) {
           const pt = (u, v) => [X + c * u - s * v, Z + s * u + c * v],
             h = 13 + R() * 3;
@@ -1643,8 +1655,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
               e0 > 18
             ) {
               const bk = hashI(Math.floor((lx + 4000) / 118), Math.floor((lz + 4000) / 104), (r * 997) | 0);
-              if (bk < 0.27) {
-                const m = bk < 0.17 ? 9 : 5;
+              if (bk < 0.13) {
+                const m = bk < 0.09 ? 9 : 5;
                 for (let i = 0; i < m; i++) {
                   const q = warp(lx + (R() - 0.5) * bw * 0.96, lz + (R() - 0.5) * bd * 0.96);
                   plant(X + q[0], Z + q[1]);
@@ -1985,6 +1997,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       }
     say(0.66);
     await breathe();
+    City.seedTex.needsUpdate = !0;
     /* rows along the avenues, gardens, squares */
     City.gn = [];
     await Gn.make(

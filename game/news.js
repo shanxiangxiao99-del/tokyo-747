@@ -32,6 +32,7 @@ const Nw = { on: 1, L: [] };
     bamboo: ['竹节塔', 'the Bamboo Tower'],
     bullet: ['子弹楼', 'the Bullet'],
     sail: ['风帆酒店', 'the Sail Hotel'],
+    orb: ['大圆球剧场', 'the Ball'],
     cntower: ['加拿大塔', 'the great concrete tower'],
     towerbridge: ['双塔桥', 'the bascule bridge'],
     mall: ['清风谷购物中心', 'Seifu Valley mall'],

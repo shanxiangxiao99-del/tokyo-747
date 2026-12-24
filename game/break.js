@@ -35,7 +35,23 @@ const Br = { L: [], C: [], n: 0, ev: null },
   };
   const KL = Object.values(KD),
     /* joules to break a square metre of joint */
-    TG = KL.map((k) => (k[0] === 7 ? 1.5e3 : k[0] === 1 ? 1.6e4 : k[0] === 0 ? 4e4 : k[0] === 19 ? 6e4 : k[0] > 14 ? 1.2e4 : k[0] === 2 ? 5e4 : k[0] === 12 ? 1e4 : 1.3e5));
+    TG = KL.map((k) =>
+      k[0] === 7
+        ? 1.5e3
+        : k[0] === 1
+          ? 1.6e4
+          : k[0] === 0
+            ? 4e4
+            : k[0] === 19
+              ? 6e4
+              : k[0] > 14
+                ? 1.2e4
+                : k[0] === 2
+                  ? 5e4
+                  : k[0] === 12
+                    ? 1e4
+                    : 1.3e5,
+    );
   Br.KD = KD;
   /* ---------- turning a vector by a quaternion without making anything ---------- */
   let rx = 0,
@@ -181,7 +197,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
       ix = new Uint16Array(V * 2),
       ts = new Int32Array(n + 1) /* first triangle of each piece */,
       us = new Int32Array(n + 1) /* first corner of each piece */,
-      te = new Int32Array(n) /* end of those that bear */;
+      te = new Int32Array(n); /* end of those that bear */
     /* corners, each once per piece */
     let big = 0;
     for (const m of P) big = Math.max(big, m.p.length / 3);
@@ -249,7 +265,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
         L = p.length,
         kd = KD[m.kind] || KD.stone,
         aux = m.x || null,
-        kv = m.k || null /* a piece may show several materials: numbers per corner */;
+        kv = m.k || null; /* a piece may show several materials: numbers per corner */
       ts[i] = t;
       us[i] = nu;
       pos.set(p, t * 9);
@@ -459,7 +475,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
       for (let k = 0, u = 0; k < cn && nc < 44; k++) {
         /* in no order, so that a few of them already cover the place */
         u = us[i] + ((k * 7919) % cn);
-        if (ux[u] < bx[0] || ux[u] > bx[3] || uy[u] < bx[1] || uy[u] > bx[4] || uz[u] < bx[2] || uz[u] > bx[5]) continue;
+        if (ux[u] < bx[0] || ux[u] > bx[3] || uy[u] < bx[1] || uy[u] > bx[4] || uz[u] < bx[2] || uz[u] > bx[5])
+          continue;
         cs[nc++] = u;
       }
       if (!nc) return 0;
@@ -599,7 +616,13 @@ const Br = { L: [], C: [], n: 0, ev: null },
       if (lean.has(pa[q])) {
         /* a few points say where, not how much: as large as their boxes allow */
         const d = [0, 1, 2]
-          .map((e) => Math.max(0.05, Math.min(Kc[i * 3 + e] + Kh[i * 3 + e], Kc[j * 3 + e] + Kh[j * 3 + e]) - Math.max(Kc[i * 3 + e] - Kh[i * 3 + e], Kc[j * 3 + e] - Kh[j * 3 + e])))
+          .map((e) =>
+            Math.max(
+              0.05,
+              Math.min(Kc[i * 3 + e] + Kh[i * 3 + e], Kc[j * 3 + e] + Kh[j * 3 + e]) -
+                Math.max(Kc[i * 3 + e] - Kh[i * 3 + e], Kc[j * 3 + e] - Kh[j * 3 + e]),
+            ),
+          )
           .sort((a, b) => b - a);
         A = Math.max(A, d[0] * d[1] * 0.3);
       }
@@ -627,7 +650,13 @@ const Br = { L: [], C: [], n: 0, ev: null },
         for (let j = 0; j < n; j++) {
           if (find(j) === a) continue;
           const d = far(i, j);
-          if (d < 4) Q.push([Math.max(0, d) + 0.02 * Math.hypot(Kc[i * 3] - Kc[j * 3], Kc[i * 3 + 1] - Kc[j * 3 + 1], Kc[i * 3 + 2] - Kc[j * 3 + 2]), i, j]);
+          if (d < 4)
+            Q.push([
+              Math.max(0, d) +
+                0.02 * Math.hypot(Kc[i * 3] - Kc[j * 3], Kc[i * 3 + 1] - Kc[j * 3 + 1], Kc[i * 3 + 2] - Kc[j * 3 + 2]),
+              i,
+              j,
+            ]);
         }
       }
       Q.sort((a, b) => a[0] - b[0]);
@@ -719,7 +748,9 @@ const Br = { L: [], C: [], n: 0, ev: null },
         const i = K.ba[e],
           j = K.bb[e];
         K.bw[e] =
-          (g1[i] !== g1[j] ? 0.5 : g2[i] !== g2[j] ? 0.85 : 1.35) * (K.kd[i] !== K.kd[j] ? 0.8 : 1) * (0.72 + 0.56 * R());
+          (g1[i] !== g1[j] ? 0.5 : g2[i] !== g2[j] ? 0.85 : 1.35) *
+          (K.kd[i] !== K.kd[j] ? 0.8 : 1) *
+          (0.72 + 0.56 * R());
       }
     }
     const t2 = performance.now();
@@ -756,7 +787,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
             }
           }
       }
-      for (let e = 0; e < nb; e++) K.cp[e] = 1.9 * K.fl[e] + 3.5e-3 * K.bA[e] * Math.min(KL[K.kd[K.ba[e]]][2], KL[K.kd[K.bb[e]]][2]);
+      for (let e = 0; e < nb; e++)
+        K.cp[e] = 1.9 * K.fl[e] + 3.5e-3 * K.bA[e] * Math.min(KL[K.kd[K.ba[e]]][2], KL[K.kd[K.bb[e]]][2]);
     }
     /* drawing */
     const gm = (K.geo = new THREE.BufferGeometry());
@@ -899,7 +931,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
         nx /= l;
         ny /= l;
         nz /= l;
-        const m = Math.max(bx * bx + by * by + bz * bz, cx * cx + cy * cy + cz * cz, (bx - cx) ** 2 + (by - cy) ** 2 + (bz - cz) ** 2),
+        const m = Math.max(
+            bx * bx + by * by + bz * bz,
+            cx * cx + cy * cy + cz * cz,
+            (bx - cx) ** 2 + (by - cy) ** 2 + (bz - cz) ** 2,
+          ),
           k = Math.min(40, Math.ceil(Math.sqrt(m) / (g * 0.8))),
           A = l / 2 / (k * k);
         for (let u = 0; u < k; u++)
@@ -955,7 +991,14 @@ const Br = { L: [], C: [], n: 0, ev: null },
         s = Math.sqrt(1 - y * y);
       dir.push(Math.cos(a) * s, y, Math.sin(a) * s);
     }
-    const full = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < N[0] && y < N[1] && z < N[2] && gh[(((y | 0) * N[2] + (z | 0)) * N[0] + (x | 0)) | 0] >= 0,
+    const full = (x, y, z) =>
+        x >= 0 &&
+        y >= 0 &&
+        z >= 0 &&
+        x < N[0] &&
+        y < N[1] &&
+        z < N[2] &&
+        gh[(((y | 0) * N[2] + (z | 0)) * N[0] + (x | 0)) | 0] >= 0,
       at = (i, j, k) => {
         const q = (j * D + k) * W + i;
         let v = F[q];
@@ -985,7 +1028,14 @@ const Br = { L: [], C: [], n: 0, ev: null },
       /* the second half of a square has two corners of the first */
       let same = 0;
       for (let k = 2; k < 6 && k <= i; k++)
-        if (pos[o - k * 3] === px && pos[o - k * 3 + 1] === py && pos[o - k * 3 + 2] === pz && nk[q - k * 4] === nk[q] && nk[q - k * 4 + 1] === nk[q + 1] && nk[q - k * 4 + 2] === nk[q + 2]) {
+        if (
+          pos[o - k * 3] === px &&
+          pos[o - k * 3 + 1] === py &&
+          pos[o - k * 3 + 2] === pz &&
+          nk[q - k * 4] === nk[q] &&
+          nk[q - k * 4 + 1] === nk[q + 1] &&
+          nk[q - k * 4 + 2] === nk[q + 2]
+        ) {
           same = k;
           break;
         }
@@ -1219,7 +1269,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
     if (i < 0) return;
     Br.L.splice(i, 1);
     Br.C = Br.C.filter((c) => c.o !== o);
-    for (let k = nS; k--; ) if (SO[k] === o) kill(k);
+    for (let k = nS; k--;) if (SO[k] === o) kill(k);
     if (o.me) {
       G.scene.remove(o.me);
       if (o.fm) G.scene.remove(o.fm);
@@ -1298,7 +1348,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
     let best = y - dn,
       r = -1;
     const m = seen();
-    for (let j = Math.min(N[1] - 1, Math.floor((y + up - lo[1]) / g)), j1 = Math.max(0, Math.floor((y - dn - lo[1]) / g)); j >= j1; j--)
+    for (
+      let j = Math.min(N[1] - 1, Math.floor((y + up - lo[1]) / g)), j1 = Math.max(0, Math.floor((y - dn - lo[1]) / g));
+      j >= j1;
+      j--
+    )
       for (let e = gh[(j * N[2] + k) * N[0] + i]; e >= 0; e = gx[e]) {
         const p = gp[e];
         if (mark[p] === m || o.st[p]) continue;
@@ -1343,7 +1397,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
     Gu.reset?.();
     nS = 0;
     hk.fill(-1);
-    for (let i = Br.L.length; i--; ) if (Br.L[i].tmp) Br.drop(Br.L[i]);
+    for (let i = Br.L.length; i--;) if (Br.L[i].tmp) Br.drop(Br.L[i]);
     for (const o of Br.L) {
       o.air = 0;
       if (!o.hit) continue;
@@ -1395,7 +1449,24 @@ const Br = { L: [], C: [], n: 0, ev: null },
         j = i * 8,
         q = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1,
         m = clamp(5 + vol * 5 + r * 5, 5, 60) * (nS > MS * 0.6 ? 0.6 : 1);
-      if (D[j + 4] ** 2 + D[j + 5] ** 2 + D[j + 6] ** 2 + D[j + 7] ** 2 > 0.5) Bu.chips(o, i, m, D[j], D[j + 1], D[j + 2], D[j + 4], D[j + 5], D[j + 6], D[j + 7], vx / q, vy / q, vz / q, q * 0.7, 0.3 + 3 / (q + 4));
+      if (D[j + 4] ** 2 + D[j + 5] ** 2 + D[j + 6] ** 2 + D[j + 7] ** 2 > 0.5)
+        Bu.chips(
+          o,
+          i,
+          m,
+          D[j],
+          D[j + 1],
+          D[j + 2],
+          D[j + 4],
+          D[j + 5],
+          D[j + 6],
+          D[j + 7],
+          vx / q,
+          vy / q,
+          vz / q,
+          q * 0.7,
+          0.3 + 3 / (q + 4),
+        );
       else Bu.chips(o, i, m, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, vx / q, vy / q, vz / q, q * 0.7, 0.3 + 3 / (q + 4));
     }
     P0.set(x, y, z);
@@ -1403,11 +1474,14 @@ const Br = { L: [], C: [], n: 0, ev: null },
     const sp = 2 + Math.sqrt(vx * vx + vy * vy + vz * vz) * 0.16 * e,
       b = G.t !== bT ? ((bT = G.t), (bN = 0)) : bN;
     bN++;
-    if (b < 26) Gt.burst?.(k[5], P0, P1, clamp(20 + vol * 60, 14, 220), sp, { r: r * 1.1, s: clamp(0.7 + r * 0.25, 0.7, 2.4) });
+    if (b < 26)
+      Gt.burst?.(k[5], P0, P1, clamp(20 + vol * 60, 14, 220), sp, { r: r * 1.1, s: clamp(0.7 + r * 0.25, 0.7, 2.4) });
     if (b < 14 && r > 0.6) {
       C0.setRGB(K.col[i * 3], K.col[i * 3 + 1], K.col[i * 3 + 2]);
-      if (k[0] < 2 || k[0] === 12) Sh.rubble?.(P0, P1, clamp(Math.round(vol * 1.5), 1, 7), sp * 0.6, clamp(r * 0.42, 0.35, 1.5), { r, c: C0 });
-      else if (k[5] === 'skin') Sh.skin?.(P0, P1, clamp(Math.round(r * 1.4), 1, 5), sp, clamp(r * 0.4, 0.4, 1.2), { r, c: C0 });
+      if (k[0] < 2 || k[0] === 12)
+        Sh.rubble?.(P0, P1, clamp(Math.round(vol * 1.5), 1, 7), sp * 0.6, clamp(r * 0.42, 0.35, 1.5), { r, c: C0 });
+      else if (k[5] === 'skin')
+        Sh.skin?.(P0, P1, clamp(Math.round(r * 1.4), 1, 5), sp, clamp(r * 0.4, 0.4, 1.2), { r, c: C0 });
     }
   };
   let bT = -1,
@@ -1544,7 +1618,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
     return k;
   };
   const stepS = (dt) => {
-    for (let k = nS; k--; ) {
+    for (let k = nS; k--;) {
       const o = SO[k],
         i = SI[k],
         K = o.K,
@@ -1610,7 +1684,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
       if (n8 === 0 || fast || SF[k] < -98) SF[k] = floor(x, z);
       let g = SF[k];
       /* a building or something else that still stands in the way */
-      if (sp > 2.5 && ((k + fr) % (sp > 30 ? 2 : 5) === 0) && y < 700) {
+      if (sp > 2.5 && (k + fr) % (sp > 30 ? 2 : 5) === 0 && y < 700) {
         const h = Br.at(x, y, z);
         if (h && ST[k] > 0.12) {
           const vn = vx * h.nx + vy * h.ny + vz * h.nz;
@@ -1724,7 +1798,16 @@ const Br = { L: [], C: [], n: 0, ev: null },
               kill(k);
               continue;
             }
-            if (r > 0.8) say(r > 1.6 ? kd[8] : 'rubble', x, y, z, clamp(top * r * 0.012, 0.08, 0.6), 0.9 + Math.random() * 0.4, 0.14);
+            if (r > 0.8)
+              say(
+                r > 1.6 ? kd[8] : 'rubble',
+                x,
+                y,
+                z,
+                clamp(top * r * 0.012, 0.08, 0.6),
+                0.9 + Math.random() * 0.4,
+                0.14,
+              );
           }
           /* the more corners it lies on, the sooner it is quiet */
           const v2 = vx * vx + vy * vy + vz * vz,
@@ -1882,8 +1965,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
         lc += K.lf[i] * z;
       }
     }
-    for (let e = 0; e < 3; e++)
-      if (A[e * 4] > 0) for (let k = 1; k < 4; k++) A[e * 4 + k] *= s / A[e * 4];
+    for (let e = 0; e < 3; e++) if (A[e * 4] > 0) for (let k = 1; k < 4; k++) A[e * 4 + k] *= s / A[e * 4];
     c.L = L;
     c.la = L ? (la / L) * s : 0;
     c.lb = L ? (lb / L) * s : 0;
@@ -2007,7 +2089,21 @@ const Br = { L: [], C: [], n: 0, ev: null },
     c.chg = 1;
     o.ow[i] = 0;
     for (let a = K.as[i]; a < K.as[i + 1]; a++) o.bh[K.al[a]] = 0;
-    return loose(o, i, fx, fy, fz, c.a, c.b, c.c, c.d, vx * f + rn() * s, vy * f + Math.random() * up, vz * f + rn() * s, w);
+    return loose(
+      o,
+      i,
+      fx,
+      fy,
+      fz,
+      c.a,
+      c.b,
+      c.c,
+      c.d,
+      vx * f + rn() * s,
+      vy * f + Math.random() * up,
+      vz * f + rn() * s,
+      w,
+    );
   };
   const seen = () => {
     if (++sN > 1e9) {
@@ -2264,7 +2360,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
         P1.set(c.pdx * 2, -1, c.pdz * 2);
         Gt.burst?.(KL[c.pk][5], P0, P1, 26, 2.5, { r: c.pr * 0.8 });
       }
-      if (c.t < c.pin && Math.random() < dt * 3) say(c.pk > 1 ? 'tear' : 'crush', c.px, c.py, c.pz, 0.5, 0.5 + Math.random() * 0.25, 0.3);
+      if (c.t < c.pin && Math.random() < dt * 3)
+        say(c.pk > 1 ? 'tear' : 'crush', c.px, c.py, c.pz, 0.5, 0.5 + Math.random() * 0.25, 0.3);
       if (c.t > (c.gn || 0)) {
         /* the edge it turns on is crushed bit by bit */
         c.gn = c.t + 0.1 + Math.random() * 0.12;
@@ -2293,11 +2390,16 @@ const Br = { L: [], C: [], n: 0, ev: null },
               kill(j);
             }
           }
-        for (let k = c.n, m = 0; k-- && m < 2 && c.n > 8; ) {
+        for (let k = c.n, m = 0; k-- && m < 2 && c.n > 8;) {
           const i = id[k];
           if (Math.abs(K.c[i * 3 + 1] - c.ly) * s > c.R) continue;
           rot((K.c[i * 3] - c.lx) * s, (K.c[i * 3 + 1] - c.ly) * s, (K.c[i * 3 + 2] - c.lz) * s, c.a, c.b, c.c, c.d);
-          if ((c.x + rx - c.px) ** 2 + (c.y + ry - c.py) ** 2 + (c.z + rz - c.pz) ** 2 > (c.pr + 0.6 + K.r[i] * s * 0.5) ** 2 || Math.random() < 0.6) continue;
+          if (
+            (c.x + rx - c.px) ** 2 + (c.y + ry - c.py) ** 2 + (c.z + rz - c.pz) ** 2 >
+              (c.pr + 0.6 + K.r[i] * s * 0.5) ** 2 ||
+            Math.random() < 0.6
+          )
+            continue;
           const j = shed(c, k, 0.4, 2, 2);
           m++;
           if (j >= 0 && Math.random() < 0.6) {
@@ -2331,7 +2433,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
           by = r01 * vx + r11 * vy + r21 * vz,
           bz = r02 * vx + r12 * vy + r22 * vz,
           q = 0.6 * sp * s * s,
-          lim = (c.m * 60) / sp /* never more than about 6 g */;
+          lim = (c.m * 60) / sp; /* never more than about 6 g */
         let X = 0,
           Y = 0,
           Z = 0,
@@ -2406,13 +2508,15 @@ const Br = { L: [], C: [], n: 0, ev: null },
     /* ---------- who touches what ---------- */
     nk = 0;
     const sp = Math.sqrt(vx * vx + vy * vy + vz * vz) + Math.sqrt(wx * wx + wy * wy + wz * wz) * c.R * 0.6,
-      /* on the mountain the ground is higher */ hill = typeof Vs !== 'undefined' && Vs.on?.(c.x, c.z) ? Vs.h(c.x, c.z) + c.R * 0.8 + 20 : 0,
+      /* on the mountain the ground is higher */ hill =
+        typeof Vs !== 'undefined' && Vs.on?.(c.x, c.z) ? Vs.h(c.x, c.z) + c.R * 0.8 + 20 : 0,
       low = c.y - c.R < Math.max(hill, GY + 26),
       free = c.t > 0.45 && !c.pin;
     let mate = null;
     if (free && !c.air) {
       /* the stump it came from, or anything else that stands here */
-      for (const q of Br.L) if (!q.air && (q.cx - c.x) ** 2 + (q.cy - c.y) ** 2 + (q.cz - c.z) ** 2 < (q.cr + c.R) ** 2) mate = q;
+      for (const q of Br.L)
+        if (!q.air && (q.cx - c.x) ** 2 + (q.cy - c.y) ** 2 + (q.cz - c.z) ** 2 < (q.cr + c.R) ** 2) mate = q;
     }
     let wet = 0;
     for (let k = 0; k < c.n; k++) {
@@ -2458,7 +2562,17 @@ const Br = { L: [], C: [], n: 0, ev: null },
             const u = K.pt[e0 + e * 3] * s + x,
               v = K.pt[e0 + e * 3 + 1] * s + y,
               w = K.pt[e0 + e * 3 + 2] * s + z;
-            touch(i, r00 * u + r01 * v + r02 * w, r10 * u + r11 * v + r12 * w, r20 * u + r21 * v + r22 * w, 0, 1, 0, f ? d2 : d1, Jm);
+            touch(
+              i,
+              r00 * u + r01 * v + r02 * w,
+              r10 * u + r11 * v + r12 * w,
+              r20 * u + r21 * v + r22 * w,
+              0,
+              1,
+              0,
+              f ? d2 : d1,
+              Jm,
+            );
           }
         }
       }
@@ -2477,7 +2591,12 @@ const Br = { L: [], C: [], n: 0, ev: null },
             res.nz * 0.6,
             0.25,
             /* looked at every sixth time, so six times as hard */
-            6 * Math.min(KL[K.kd[i]][2] * Math.min(K.ca[i], 6), KL[mate.K.kd[j]][2] * Math.min(mate.K.ca[j], 6)) * s * s * dt * 0.6,
+            6 *
+              Math.min(KL[K.kd[i]][2] * Math.min(K.ca[i], 6), KL[mate.K.kd[j]][2] * Math.min(mate.K.ca[j], 6)) *
+              s *
+              s *
+              dt *
+              0.6,
             mate,
             j,
           );
@@ -2487,7 +2606,18 @@ const Br = { L: [], C: [], n: 0, ev: null },
         const h = City.hit(X, Y - hy * 0.6, Z);
         if (h) {
           const mm = sp > 6 ? Bd.poke?.(P0.set(X, Y, Z), P1.set(vx, vy, vz), sp, 1.7, c.m > 8e4 ? 1 : 0) || 0 : 0;
-          if (h.b[4] - Y < 3 && vy < 0 && !mm) touch(i, X - c.x, Y - hy - c.y, Z - c.z, 0, 1, 0, 0.2, 6 * KL[K.kd[i]][2] * Math.min(K.ca[i], 6) * s * s * dt * 0.6);
+          if (h.b[4] - Y < 3 && vy < 0 && !mm)
+            touch(
+              i,
+              X - c.x,
+              Y - hy - c.y,
+              Z - c.z,
+              0,
+              1,
+              0,
+              0.2,
+              6 * KL[K.kd[i]][2] * Math.min(K.ca[i], 6) * s * s * dt * 0.6,
+            );
           else {
             const f = mm ? Math.min(0.06, mm / (mm + c.m)) : 0.05;
             vx *= 1 - f;
@@ -2503,7 +2633,9 @@ const Br = { L: [], C: [], n: 0, ev: null },
       const f = wet / c.n;
       if (!c.wet) {
         c.wet = 1;
-        if (vy < -4) for (let k = 0; k < 4; k++) splash(c.x + rn() * c.R, c.z + rn() * c.R, Math.min(6, c.R * 0.3)), (sT.sp = -9);
+        if (vy < -4)
+          for (let k = 0; k < 4; k++)
+            (splash(c.x + rn() * c.R, c.z + rn() * c.R, Math.min(6, c.R * 0.3)), (sT.sp = -9));
       }
       const k = Math.exp(-dt * 2.2 * f);
       vx *= k;
@@ -2603,7 +2735,15 @@ const Br = { L: [], C: [], n: 0, ev: null },
           if (kD[k] > 0.12 + h * 0.3 || kO[k]) lose[nl++] = kP[k];
           /* work done on what it struck: the force it could bear over the depth of a piece */
           if (kO[k] && kE[k] > 3 && kO[k].st[kI[k]] === 0)
-            knock(kO[k], kI[k], Math.min((kM[k] / (6 * dt)) * h * 0.8, 0.5 * c.m * kE[k] ** 2), Math.min(c.m, K.m[kP[k]] * 12), vx, vy, vz);
+            knock(
+              kO[k],
+              kI[k],
+              Math.min((kM[k] / (6 * dt)) * h * 0.8, 0.5 * c.m * kE[k] ** 2),
+              Math.min(c.m, K.m[kP[k]] * 12),
+              vx,
+              vy,
+              vz,
+            );
         }
       }
       c.hx = jx / J;
@@ -2620,12 +2760,24 @@ const Br = { L: [], C: [], n: 0, ev: null },
           c.ct = c.t + 0.2;
           G.onThud?.(P0.set(X, Y, Z), hard, c.m * 0.1, clamp(c.R * 0.25, 2, 9));
           Br.dust(X, Y + 1, Z, 3 + c.R * 0.3, 2);
-          Bl.shake = Math.max(Bl.shake || 0, clamp((c.m * hard * 2.4e-7 * 260) / (P0.distanceTo(G.cam.position) + 60), 0, 0.7));
+          Bl.shake = Math.max(
+            Bl.shake || 0,
+            clamp((c.m * hard * 2.4e-7 * 260) / (P0.distanceTo(G.cam.position) + 60), 0, 0.7),
+          );
           Br.ev?.('land', P0, hard, o, kP[0]);
           if (hard > 9 && c.m > 3e4 && pits-- > 0) {
             /* it breaks the street, and a bridge that it comes down on */
-            if (typeof Gd !== 'undefined' && Gd.crater && Y < GY + 4) Gd.crater(P0.set(X, GY + 0.5, Z), clamp(c.R * 0.22, 1.2, 5), clamp(hard * 0.022, 0.2, 0.9), P1.set(vx * 0.2, 0, vz * 0.2));
-            if (typeof St !== 'undefined' && St.near) St.near(X, Z, c.R * 0.5, (q) => St.hit(q, V3(X, Y, Z), clamp(c.R * 0.25, 1.2, 4), V3(vx, -hard, vz), 0.6));
+            if (typeof Gd !== 'undefined' && Gd.crater && Y < GY + 4)
+              Gd.crater(
+                P0.set(X, GY + 0.5, Z),
+                clamp(c.R * 0.22, 1.2, 5),
+                clamp(hard * 0.022, 0.2, 0.9),
+                P1.set(vx * 0.2, 0, vz * 0.2),
+              );
+            if (typeof St !== 'undefined' && St.near)
+              St.near(X, Z, c.R * 0.5, (q) =>
+                St.hit(q, V3(X, Y, Z), clamp(c.R * 0.25, 1.2, 4), V3(vx, -hard, vz), 0.6),
+              );
           }
         }
       }
@@ -2912,15 +3064,16 @@ const Br = { L: [], C: [], n: 0, ev: null },
   /* crumble the pieces of a lump round a point */
   const bite = (c, x, y, z, r) => {
     const { o, K } = c;
-    for (let k = c.n; k-- && c.n > 3; ) {
+    for (let k = c.n; k-- && c.n > 3;) {
       const i = c.id[k];
       rot((K.c[i * 3] - c.lx) * o.s, (K.c[i * 3 + 1] - c.ly) * o.s, (K.c[i * 3 + 2] - c.lz) * o.s, c.a, c.b, c.c, c.d);
-      if ((c.x + rx - x) ** 2 + (c.y + ry - y) ** 2 + (c.z + rz - z) ** 2 < (r + K.r[i] * o.s * 0.4) ** 2) shed(c, k, 0.7, 1.5, 2);
+      if ((c.x + rx - x) ** 2 + (c.y + ry - y) ** 2 + (c.z + rz - z) ** 2 < (r + K.r[i] * o.s * 0.4) ** 2)
+        shed(c, k, 0.7, 1.5, 2);
     }
   };
   /* ================= blows ================= */
   /* pieces of o (standing, or of lump c) within r of a point come off, joints further out crack. k: how hard */
-  let lastM = 0 /* what the last blow tore out */;
+  let lastM = 0; /* what the last blow tore out */
   const blow = (o, c, x, y, z, r, vx, vy, vz, k, by = -1) => {
     const K = o.K,
       s = o.s,
@@ -3023,7 +3176,11 @@ const Br = { L: [], C: [], n: 0, ev: null },
     for (const s0 of list) {
       if (mark[s0] !== m) continue;
       if (fast) {
-        const l = Math.hypot(Math.max(0, Math.abs(K.c[s0 * 3] - X) - h[s0 * 3] * 0.5), Math.max(0, Math.abs(K.c[s0 * 3 + 1] - Y) - h[s0 * 3 + 1] * 0.5), Math.max(0, Math.abs(K.c[s0 * 3 + 2] - Z) - h[s0 * 3 + 2] * 0.5)),
+        const l = Math.hypot(
+            Math.max(0, Math.abs(K.c[s0 * 3] - X) - h[s0 * 3] * 0.5),
+            Math.max(0, Math.abs(K.c[s0 * 3 + 1] - Y) - h[s0 * 3 + 1] * 0.5),
+            Math.max(0, Math.abs(K.c[s0 * 3 + 2] - Z) - h[s0 * 3 + 2] * 0.5),
+          ),
           vol = K.vol[s0] * s ** 3,
           tough = KL[kd[s0]][3] > 70 ? 0.55 : 1;
         if (Math.random() < (l < R * 0.6 || K.r[s0] * s > 4 ? 0.94 : 0.5) * tough) {
@@ -3047,7 +3204,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
           continue;
         }
         /* the others lose a corner or two */
-        if (K.r[s0] * s > 0.7) Bu.chips(o, s0, clamp(5 + vol * 3, 5, 24), tx, ty, tz, a, b, cc, d, ix, iy, iz, sp * 0.6, 0.5);
+        if (K.r[s0] * s > 0.7)
+          Bu.chips(o, s0, clamp(5 + vol * 3, 5, 24), tx, ty, tz, a, b, cc, d, ix, iy, iz, sp * 0.6, 0.5);
       }
       /* one handful */
       let u = 0,
@@ -3069,7 +3227,10 @@ const Br = { L: [], C: [], n: 0, ev: null },
           que[z0++] = j;
         }
       }
-      const f = (0.22 + 0.62 * clamp(1 - near / (R + 0.5), 0, 1)) * (0.7 + Math.random() * 0.5) * clamp(3e4 / (mm * s ** 3 + 3e4) + 0.25, 0.25, 1),
+      const f =
+          (0.22 + 0.62 * clamp(1 - near / (R + 0.5), 0, 1)) *
+          (0.7 + Math.random() * 0.5) *
+          clamp(3e4 / (mm * s ** 3 + 3e4) + 0.25, 0.25, 1),
         i = que[0],
         j = sp * 0.13;
       /* outwards a little, from the middle of the blow */
@@ -3099,7 +3260,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
       const px = c ? bx + (vx - bx) * f : vx * f,
         py = c ? by2 + (vy - by2) * f : vy * f,
         pz = c ? bz + (vz - bz) * f : vz * f;
-      if (z0 > 1) lump(o, que.slice(0, z0), z0, tx, ty, tz, a, b, cc, d, px + ux, py + uy, pz + uz, rn() * 2, rn() * 2, rn() * 2);
+      if (z0 > 1)
+        lump(o, que.slice(0, z0), z0, tx, ty, tz, a, b, cc, d, px + ux, py + uy, pz + uz, rn() * 2, rn() * 2, rn() * 2);
       else loose(o, i, tx, ty, tz, a, b, cc, d, px + ux, py + uy, pz + uz, 2 + sp * 0.08);
       got++;
     }
@@ -3153,7 +3315,21 @@ const Br = { L: [], C: [], n: 0, ev: null },
     for (let q = as[i]; q < as[i + 1]; q++) if (o.bh[al[q]] > 0 && !o.st[ba[al[q]] ^ bb[al[q]] ^ i]) held = 1;
     if (!held && !K.fix[i]) {
       const f = mh / (mh + K.m[i] * o.s ** 3);
-      loose(o, i, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, vx * f * 0.6 + rn(), Math.max(vy * f * 0.6, -4), vz * f * 0.6 + rn(), 1.5);
+      loose(
+        o,
+        i,
+        o.x,
+        o.y,
+        o.z,
+        o.qx,
+        o.qy,
+        o.qz,
+        o.qw,
+        vx * f * 0.6 + rn(),
+        Math.max(vy * f * 0.6, -4),
+        vz * f * 0.6 + rn(),
+        1.5,
+      );
       Br.ev?.('hit', P0.set(o.cx, o.cy, o.cz), 0, o, i);
     }
     o.chk = Math.max(o.chk, 1);
@@ -3162,7 +3338,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
   Br.hit = (o, p, r, v, k = 1) => {
     let t = 0;
     if (!o.air) t = blow(o, null, p.x, p.y, p.z, r, v.x, v.y, v.z, k);
-    for (let q = Br.C.length; q--; ) {
+    for (let q = Br.C.length; q--;) {
       const c = Br.C[q];
       if (c.o === o && !c.dead && (c.x - p.x) ** 2 + (c.y - p.y) ** 2 + (c.z - p.z) ** 2 < (c.R + r) ** 2) {
         t += blow(o, c, p.x, p.y, p.z, r, v.x, v.y, v.z, k);
@@ -3177,7 +3353,21 @@ const Br = { L: [], C: [], n: 0, ev: null },
         D = o.D;
       rot(o.K.c[i * 3] * o.s, o.K.c[i * 3 + 1] * o.s, o.K.c[i * 3 + 2] * o.s, D[j + 4], D[j + 5], D[j + 6], D[j + 7]);
       if ((D[j] + rx - p.x) ** 2 + (D[j + 1] + ry - p.y) ** 2 + (D[j + 2] + rz - p.z) ** 2 > r * r) continue;
-      loose(o, i, D[j], D[j + 1], D[j + 2], D[j + 4], D[j + 5], D[j + 6], D[j + 7], v.x * 0.3 + rn() * 4, Math.abs(v.y) * 0.2 + Math.random() * 5, v.z * 0.3 + rn() * 4, 3);
+      loose(
+        o,
+        i,
+        D[j],
+        D[j + 1],
+        D[j + 2],
+        D[j + 4],
+        D[j + 5],
+        D[j + 6],
+        D[j + 7],
+        v.x * 0.3 + rn() * 4,
+        Math.abs(v.y) * 0.2 + Math.random() * 5,
+        v.z * 0.3 + rn() * 4,
+        3,
+      );
       t++;
     }
     if (o.K.o.span) o.bay = Math.min(4, (o.bay || 0) + t * 0.05);
@@ -3199,7 +3389,28 @@ const Br = { L: [], C: [], n: 0, ev: null },
     if (o.st[i] || o.air) return 0;
     unjoin(o, i);
     /* a part of it only drops where it was */
-    if (n > 20) Bu.chips(o, i, (n *= 0.62) * 0.6, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, ux, uy * 0.3, uz, Math.min(sp, 5), 1, 0, 0, 0, big);
+    if (n > 20)
+      Bu.chips(
+        o,
+        i,
+        (n *= 0.62) * 0.6,
+        o.x,
+        o.y,
+        o.z,
+        o.qx,
+        o.qy,
+        o.qz,
+        o.qw,
+        ux,
+        uy * 0.3,
+        uz,
+        Math.min(sp, 5),
+        1,
+        0,
+        0,
+        0,
+        big,
+      );
     Bu.chips(o, i, n, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, ux, uy, uz, sp, cone, 0, 0, 0, big);
     gone(o, i);
     return 1;
@@ -3215,10 +3426,27 @@ const Br = { L: [], C: [], n: 0, ev: null },
   Br.bore = (o, p, v, r, M) => {
     const sp = v.length();
     if (sp < 25 || BQ.length > 5) return;
-    BQ.push({ o, x: p.x, y: p.y, z: p.z, ux: v.x / sp, uy: v.y / sp, uz: v.z / sp, v0: sp, v: sp, r, M, m: 0, s: 0, n: 0, em: 0, in: 1 });
+    BQ.push({
+      o,
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      ux: v.x / sp,
+      uy: v.y / sp,
+      uz: v.z / sp,
+      v0: sp,
+      v: sp,
+      r,
+      M,
+      m: 0,
+      s: 0,
+      n: 0,
+      em: 0,
+      in: 1,
+    });
   };
   const bore = (dt) => {
-    for (let q = BQ.length; q--; ) {
+    for (let q = BQ.length; q--;) {
       const b = BQ[q];
       b.s += b.v * dt;
       let g = 0;
@@ -3232,7 +3460,21 @@ const Br = { L: [], C: [], n: 0, ev: null },
           /* a house of several models: it goes on in the next one */
           nx = b.em > 1 && b.o.K.o.span ? Br.at(x, y, z)?.o : null;
         if (nx && nx !== b.o && nx.K.o.span) b.o = nx;
-        const k = b.o.air ? 0 : blow(b.o, null, x + rn() * 1.4, y + rn() * 1.4, z + rn() * 1.4, r, b.ux * b.v, b.uy * b.v, b.uz * b.v, 0.75, 1);
+        const k = b.o.air
+          ? 0
+          : blow(
+              b.o,
+              null,
+              x + rn() * 1.4,
+              y + rn() * 1.4,
+              z + rn() * 1.4,
+              r,
+              b.ux * b.v,
+              b.uy * b.v,
+              b.uz * b.v,
+              0.75,
+              1,
+            );
         if (k) {
           /* most of what is in the way is thrown aside or ground up, only part of it is carried along */
           b.m += lastM * 0.22;
@@ -3252,7 +3494,9 @@ const Br = { L: [], C: [], n: 0, ev: null },
     for (const o of [...Br.near(p.x, p.z, r)]) {
       const d = Math.max(0, Math.hypot(o.cx - p.x, o.cy - p.y, o.cz - p.z) - o.cr);
       if (d > r) continue;
-      P1.set(o.cx - p.x, Math.max(0, o.cy - p.y) * 0.5 + 6, o.cz - p.z).normalize().multiplyScalar(34);
+      P1.set(o.cx - p.x, Math.max(0, o.cy - p.y) * 0.5 + 6, o.cz - p.z)
+        .normalize()
+        .multiplyScalar(34);
       Br.hit(o, V3(p.x, p.y, p.z), r * 0.4, V3(P1.x, P1.y, P1.z), k);
     }
   };
@@ -3270,7 +3514,24 @@ const Br = { L: [], C: [], n: 0, ev: null },
       }
     o.w0 = s * o.s ** 3 * GR;
     o.v0 = Math.max(40, v.length());
-    return lump(o, ids.slice(0, n), n, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, v.x, v.y, v.z, w?.x || 0, w?.y || 0, w?.z || 0);
+    return lump(
+      o,
+      ids.slice(0, n),
+      n,
+      o.x,
+      o.y,
+      o.z,
+      o.qx,
+      o.qy,
+      o.qz,
+      o.qw,
+      v.x,
+      v.y,
+      v.z,
+      w?.x || 0,
+      w?.y || 0,
+      w?.z || 0,
+    );
   };
   /* torn open at p: k 1 a wing tip, 3 cut in two */
   Br.tear = (o, p, k = 1) => {
@@ -3286,7 +3547,18 @@ const Br = { L: [], C: [], n: 0, ev: null },
       }
     if (!b) return 0;
     P1.set(b.vx, b.vy, b.vz);
-    const t = blow(o, b, p.x, p.y, p.z, 0.7 + k * 0.9, P1.x + rn() * 12 * k, P1.y + rn() * 12 * k, P1.z + rn() * 12 * k, 0.5 + k * 0.4);
+    const t = blow(
+      o,
+      b,
+      p.x,
+      p.y,
+      p.z,
+      0.7 + k * 0.9,
+      P1.x + rn() * 12 * k,
+      P1.y + rn() * 12 * k,
+      P1.z + rn() * 12 * k,
+      0.5 + k * 0.4,
+    );
     if (b.chg && b.n > 1 && !split(b)) props(b);
     return t;
   };
@@ -3295,7 +3567,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
   Br.cut = (o, at, k = 1, rag = 0) => {
     const { nb, ba, bb, c } = o.K,
       p = Math.random() * 6.3,
-      side = (i) => c[i * 3 + 2] - at - rag * (Math.sin(c[i * 3] * 1.1 + p) + Math.sin(c[i * 3 + 1] * 1.5 + p * 2)) * 0.5;
+      side = (i) =>
+        c[i * 3 + 2] - at - rag * (Math.sin(c[i * 3] * 1.1 + p) + Math.sin(c[i * 3 + 1] * 1.5 + p * 2)) * 0.5;
     for (let e = 0; e < nb; e++) {
       if (o.bh[e] <= 0 || side(ba[e]) * side(bb[e]) > 0) continue;
       o.bh[e] = Math.random() < k ? 0 : o.bh[e] * 0.35;
@@ -3354,7 +3627,24 @@ const Br = { L: [], C: [], n: 0, ev: null },
       }
       cut++;
       const f = 0.32 * clamp((o.jm || 0) / (M + (o.jm || 1)), 0.01, 0.8),
-        c = lump(o, que.slice(0, w), w, o.x, o.y, o.z, o.qx, o.qy, o.qz, o.qw, (o.jx || 0) * f, (o.jy || 0) * f * 0.5, (o.jz || 0) * f, 0, 0, 0);
+        c = lump(
+          o,
+          que.slice(0, w),
+          w,
+          o.x,
+          o.y,
+          o.z,
+          o.qx,
+          o.qy,
+          o.qz,
+          o.qw,
+          (o.jx || 0) * f,
+          (o.jy || 0) * f * 0.5,
+          (o.jz || 0) * f,
+          0,
+          0,
+          0,
+        );
       if (c) {
         /* struck off its centre it turns as well */
         const x = o.wx - c.x,
@@ -3438,7 +3728,10 @@ const Br = { L: [], C: [], n: 0, ev: null },
         }
         if (mark[j] === m) continue;
         /* a wide low house does not lose its whole roof at once: only the bays round the weak one go */
-        if (K.o.span && Math.hypot(C[j * 3] - C[b * 3], C[j * 3 + 2] - C[b * 3 + 2]) > K.o.span * (0.75 + 0.5 * h01(j))) {
+        if (
+          K.o.span &&
+          Math.hypot(C[j * 3] - C[b * 3], C[j * 3 + 2] - C[b * 3 + 2]) > K.o.span * (0.75 + 0.5 * h01(j))
+        ) {
           o.bh[e] = 0;
           o.hu[i] = o.hu[j] = 1;
           continue;
@@ -3530,7 +3823,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
       pz /= w;
       for (let k = 0; k < cut.length; k += 3) {
         const e = cut[k] * 3;
-        if (bc[e] * gx + bc[e + 1] * gy + bc[e + 2] * gz >= far - (far - lo) * 0.3 - 0.05) pr = Math.max(pr, Math.hypot(bc[e] - px, bc[e + 2] - pz));
+        if (bc[e] * gx + bc[e + 1] * gy + bc[e + 2] * gz >= far - (far - lo) * 0.3 - 0.05)
+          pr = Math.max(pr, Math.hypot(bc[e] - px, bc[e + 2] - pz));
       }
     } else {
       px = sx;
@@ -3567,7 +3861,9 @@ const Br = { L: [], C: [], n: 0, ev: null },
     c.sk = clamp((u - 1.3) * 0.55, 0, 5.5) * clamp(c.R / 14, 0.3, 1);
     c.kk = clamp(Math.sqrt((hh * o.s) / 16), 1, 3.4);
     /* tall things lean a long way before the last edge crumbles, squat ones slide off early */
-    c.pa = clamp(0.3 + (0.5 * hh * o.s) / (c.pr * 3 + 4), 0.4, 1.05) * (0.85 + Math.random() * 0.3) + (Math.abs(ny) < 0.5 ? 0.4 : 0);
+    c.pa =
+      clamp(0.3 + (0.5 * hh * o.s) / (c.pr * 3 + 4), 0.4, 1.05) * (0.85 + Math.random() * 0.3) +
+      (Math.abs(ny) < 0.5 ? 0.4 : 0);
     /* the more it is asked to carry, the sooner it goes */
     c.pin = clamp(1.5 / u, 0.16, 1.1) * (0.6 + Math.min(1, c.R / 14)) + 0.05;
     say(c.pk > 1 ? 'tear' : 'crunch', c.px, c.py, c.pz, 0.9, 0.55, 0.05);
@@ -3600,8 +3896,10 @@ const Br = { L: [], C: [], n: 0, ev: null },
       if (Br.C.length) {
         for (let k = 0, m = Br.C.length; k < m; k++) if (!Br.C[k].dead) stepL(Br.C[k], h);
         let k = 0;
-        for (const c of Br.C) if (!c.dead) Br.C[k++] = c;
-          else if (c.wet) for (let j = 0; j < c.n; j++) if (c.o.ow[c.id[j]] === c.k && c.o.st[c.id[j]] === 1) gone(c.o, c.id[j]);
+        for (const c of Br.C)
+          if (!c.dead) Br.C[k++] = c;
+          else if (c.wet)
+            for (let j = 0; j < c.n; j++) if (c.o.ow[c.id[j]] === c.k && c.o.st[c.id[j]] === 1) gone(c.o, c.id[j]);
         Br.C.length = k;
       }
     }
@@ -3630,8 +3928,26 @@ float sunB(vec3 p,vec3 n){if(uSunC.g<1e-6)return 0.;float s=1.;vec3 q=p;
  return s*cloudSh(p);}
 `;
   /* one look for everything that breaks; paint(...) dresses the outside of aircraft */
+  /* what the ball of lights shows (land.js, orb) */
+  const ORB = `/* the great screen: d looks out from the middle of the ball, c is that middle. It shows one thing after another, and when an aircraft comes close it is frightened */
+vec3 orbC(vec3 d,vec3 c,float px){float t=uT/11.,i=mod(floor(t),7.),f=fract(t);vec3 F=uCam-c;F.y=clamp(F.y,-.2*length(F.xz),.45*length(F.xz));F=normalize(F);vec3 X=normalize(cross(vec3(0.,1.,0.),F)),Y=cross(F,X);vec2 p=vec2(dot(d,X),dot(d,Y));float z=dot(d,F),fear=smoothstep(1500.,700.,length(uJt.xyz-c))*uJt.w;
+ vec3 o=vec3(0.);float la=asin(clamp(d.y,-1.,1.)),lo=atan(d.z,d.x);
+ if(fear>.02)i=7.;
+ if(i<.5){/* an eye that looks about */vec2 g=vec2(.34*sin(floor(uT*.7)*2.4),.16*cos(floor(uT*.7)*3.1));float r=length(p-g),a=atan(p.y-g.y,p.x-g.x);o=vec3(.86,.84,.82)*(1.-.35*smoothstep(.3,1.,length(p)));float v=smoothstep(.5,.62,VN(vec2(a*9.,r*3.)*3.,1.))*smoothstep(.45,.95,r);o=mix(o,vec3(.75,.16,.12),v*.6);
+  float ir=smoothstep(.47,.44,r);vec3 ic=mix(vec3(.04,.3,.42),vec3(.35,.75,.55),smoothstep(.42,.18,r))*(.6+.8*VN(vec2(a*14.,r*1.4)*3.,1.));ic*=smoothstep(.47,.4,r);o=mix(o,ic,ir);o*=smoothstep(.17+.03*sin(uT),.2+.03*sin(uT),r);o+=smoothstep(.09,.05,length(p-g-vec2(-.13,.15)))*.9;float b=smoothstep(.93,1.,sin(uT*1.15))*1.3,ld=abs(p.y)-(1.-b)*(1.05-p.x*p.x*.55);o=mix(o,vec3(.62,.32,.22)*(.7+.3*p.y),smoothstep(0.,.03,ld));if(z<0.)o=vec3(.5,.24,.16);}
+ else if(i<1.5){/* the moon */vec3 q=d*1.7;float n=T3(q*.11).b,m=T3(q*.35+.2).g,k=T3(q*.9).g;o=vec3(.78,.77,.72)*(.35+.75*smoothstep(.36,.62,n))*(.75+.5*m)*(.85+.3*k);o*=.25+.85*smoothstep(-.35,.6,dot(d,normalize(X*.5+Y*.35+F)));}
+ else if(i<2.5){/* the earth turns */float a=uT*.12;vec3 q=vec3(cos(a)*d.x-sin(a)*d.z,d.y,sin(a)*d.x+cos(a)*d.z);float n=T3(q*.17+.13).b*.7+T3(q*.5+.4).b*.3,w=T3(q*.3+vec3(uT*.0016,.6,.2)).b*.6+T3(q*.9+.1).b*.4;o=mix(vec3(.01,.09,.32),vec3(.02,.3,.5),smoothstep(.36,.5,n));o=mix(o,mix(vec3(.08,.28,.06),vec3(.5,.42,.2),smoothstep(.55,.66,n)),smoothstep(.5,.52,n));o=mix(o,vec3(.9),smoothstep(.82,.9,abs(d.y)+.1*(n-.5)));o=mix(o,vec3(.95),smoothstep(.52,.66,w)*.9);}
+ else if(i<3.5){/* petals in the wind */o=mix(vec3(.22,.03,.2),vec3(.04,.02,.16),smoothstep(-.5,.9,d.y));for(int k=0;k<4;k++){float s=5.+float(k)*2.5;vec2 g=vec2(lo*s+uT*(.35+.1*float(k))+sin(la*4.+uT*.6)*.5,la*s+uT*(.55-.07*float(k)))+float(k)*7.3,j=floor(g),q=fract(g)-.5;vec2 h=h2(j);q-=(h-.5)*.5;float a=h.x*6.28+uT*(h.y-.3)*1.6;q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;q.y*=1.7;float r=length(q)*(1.+.35*abs(q.x)*4.);o=mix(o,mix(vec3(1.,.45,.62),vec3(1.,.82,.88),h.y),smoothstep(.24,.2,r)*step(.3,h.x+h.y*.4));}}
+ else if(i<4.5){/* the sea seen from below */vec2 q=vec2(lo*3.,la*4.);float n=abs(VN(q*2.+uT*.35,1.)-VN(q*2.6-uT*.3+9.,1.)),m=pow(1.-min(n*2.2,1.),6.);o=mix(vec3(0.,.05,.16),vec3(.02,.4,.55),smoothstep(-.6,1.,d.y+.15*sin(lo*3.+uT*.5)))+vec3(.5,.95,1.)*m*(.15+.75*smoothstep(-.3,.9,d.y));}
+ else if(i<5.5){/* fire */float n=T3(vec3(d.x*.9,d.y*.7-uT*.085,d.z*.9)*.45).b,m=T3(vec3(d.x*2.,d.y*1.4-uT*.21,d.z*2.)*.5+.3).b,h=n*.65+m*.45-(d.y+.6)*.16;o=vec3(1.6,.42,.05)*smoothstep(.36,.58,h)+vec3(1.,.75,.25)*smoothstep(.52,.68,h);}
+ else{/* a round yellow face; it winks at whoever looks, or sees what comes */bool sc=fear>.02;vec3 yl=mix(vec3(1.,.56,.03),vec3(1.,.8,.12),smoothstep(-.8,.7,p.y));if(sc)yl=mix(yl,mix(vec3(.12,.3,.95),vec3(1.,.8,.12),smoothstep(.75,-.1,p.y)),.8*fear);o=yl;if(z>0.){float wk=sc?0.:step(.86,sin(uT*.9));vec2 L=p-vec2(-.3,.22),R=p-vec2(.3,.22);if(sc){vec3 J=normalize(uJt.xyz-c);vec2 g=vec2(dot(J,X),dot(J,Y))*.07;float e=min(length(L),length(R));o=mix(o,vec3(1.),smoothstep(.2,.185,e));o=mix(o,vec3(.03),smoothstep(.075,.06,min(length(L-g),length(R-g))));float mo=length((p-vec2(.012*sin(uT*37.),-.38))*vec2(1.,.8));o=mix(o,vec3(.2,.03,.02),smoothstep(.21,.195,mo));o=mix(o,vec3(.95),smoothstep(.02,.0,abs(p.y+.24)-.02)*smoothstep(.13,.12,abs(p.x)));}
+   else{L.y*=.62;float e=length(L),e2=mix(length(R*vec2(1.,.62)),abs(length(R*vec2(.9,1.2)-vec2(0.,-.03))-.11)+step(R.y,-.02),wk);o=mix(o,vec3(.1,.04,.0),max(smoothstep(.095,.08,e),smoothstep(mix(.095,.035,wk),mix(.08,.025,wk),e2)));float r=length(p-vec2(0.,.05));o=mix(o,vec3(.22,.05,.0),smoothstep(.035,.022,abs(r-.52))*smoothstep(-.12,-.18,p.y+.02));}}}
+ /* wiped away from one side to the other */if(i<6.5){float w=smoothstep(.94,1.,f)-smoothstep(.06,0.,f);o*=1.-smoothstep(.0,.9,abs(w))*step(.3,VN(vec2(lo*9.,la*9.)+uT,1.));}
+ /* rows of lights, close by */float fd=smoothstep(.12,.02,px);if(fd>0.){vec2 g=abs(fract(vec2(lo*cos(la),la)*150.)-.5);o*=mix(1.,smoothstep(.45,.2,length(g))*2.1,fd);}
+ return o;}
+`;
   Br.frag = (paint = '') => `${VCOM}${VO}${SUN}uniform vec4 uFl;vec3 gx,gy;
-${paint}
+${paint ? '' : ORB}${paint}
 void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(0.),q=vL;float D=length(V);V/=D;
 #ifdef TWO
  if(!gl_FrontFacing)n=-n;
@@ -3668,7 +3984,8 @@ void main(){gx=dFdx(vL);gy=dFdy(vL);vec3 n=normalize(vN),V=vP-uCam,a=vC,em=vec3(
  else if(k>17.5&&k<18.5){/* bands of light whose colour changes and climbs */a*=.3;gl=.5;ro=.3;em=(.5+.5*cos(6.2832*(vL.y*.003-uT*.045+vec3(0.,.33,.67))))*(1.-vK.w)*uNt*uNt*.75;}
  else if(k<17.5){/* milky glass, lit from behind at night */gl=.9;ro=.12;em=a*(1.-vK.w)*uNt*uNt*.16;}
  else{a*=1.+.4*(t2.g-.55)*f2;mt=.6;gl=.6;ro=.38;}
- if(k>19.5){mt=0.;gl=.3;ro=.5;if(k<20.5){em+=vC*(uNt*uNt*.9+.3);}else if(k>22.5){/* 23 polished stone in tiles, 24 a wall clad in stone */float cl=step(23.5,k);vec2 ts=mix(vec2(.9),vec2(1.6,.8),cl),g=(abs(vM.y)>.6?q.xz:abs(vM.x)>.6?q.zy:q.xy)/ts;g.x+=cl*.5*mod(floor(g.y),2.);vec2 e=(.5-abs(fract(g)-.5))*ts;float fd=smoothstep(.4,.05,px);a=vC*(1.+fd*(h1(floor(g))-.5)*.12+.16*(t1.b-.5)*f1+.12*(t2.g-.55)*f2);a*=1.-.32*fd*smoothstep(.007+px,.002,min(e.x,e.y));gl=.9;ro=.17+.1*t1.g;if(cl>.5){gl=.2;ro=.72;a*=1.-.1*smoothstep(.55,.75,T3(vec3(q.x*.4,q.y*.03,q.z*.4)).b);}else em+=a*(vec3(1.,.9,.74)*dot(uAmb,vec3(.3))+vec3(1.,.8,.55)*uNt*uNt*.13)*smoothstep(1.02,.6,vA);}else if(k>21.5){a=vC*(1.+.1*(t1.b-.5)*f1+.08*(t2.g-.55)*f2);gl=.35;ro=.45;}else{vec2 g=abs(vM.y)>.6?q.xz:abs(vM.x)>.6?q.zy:q.xy;float ln=step(.3,fract(g.y*7.))*step(.28,h1(floor(g*vec2(4.,7.))));a=vC*.3;em+=vC*(.18+.5*ln*step(.5,abs(vM.x)+abs(vM.z)))*(.35+uNt*.3);}}
+ if(k>24.5){${paint ? '' : `vec3 c=vP-vL+vec3(0.,41.,0.),d=normalize(vL-vec3(0.,41.,0.));vec3 o=orbC(d,c,px);float fl=vK.w>.5?step(.55,h1(vec2(floor(uT*17.),vK.y*91.)))*.5:1.;a=vec3(.04);mt=0.;gl=.25;ro=.4;em=o*fl*PWR*mix(1.6*dot(uAmb+uSunC*.12,vec3(.33)),.62,uNt);`}}
+ else if(k>19.5){mt=0.;gl=.3;ro=.5;if(k<20.5){em+=vC*(uNt*uNt*.9+.3);}else if(k>22.5){/* 23 polished stone in tiles, 24 a wall clad in stone */float cl=step(23.5,k);vec2 ts=mix(vec2(.9),vec2(1.6,.8),cl),g=(abs(vM.y)>.6?q.xz:abs(vM.x)>.6?q.zy:q.xy)/ts;g.x+=cl*.5*mod(floor(g.y),2.);vec2 e=(.5-abs(fract(g)-.5))*ts;float fd=smoothstep(.4,.05,px);a=vC*(1.+fd*(h1(floor(g))-.5)*.12+.16*(t1.b-.5)*f1+.12*(t2.g-.55)*f2);a*=1.-.32*fd*smoothstep(.007+px,.002,min(e.x,e.y));gl=.9;ro=.17+.1*t1.g;if(cl>.5){gl=.2;ro=.72;a*=1.-.1*smoothstep(.55,.75,T3(vec3(q.x*.4,q.y*.03,q.z*.4)).b);}else em+=a*(vec3(1.,.9,.74)*dot(uAmb,vec3(.3))+vec3(1.,.8,.55)*uNt*uNt*.13)*smoothstep(1.02,.6,vA);}else if(k>21.5){a=vC*(1.+.1*(t1.b-.5)*f1+.08*(t2.g-.55)*f2);gl=.35;ro=.45;}else{vec2 g=abs(vM.y)>.6?q.xz:abs(vM.x)>.6?q.zy:q.xy;float ln=step(.3,fract(g.y*7.))*step(.28,h1(floor(g*vec2(4.,7.))));a=vC*.3;em+=vC*(.18+.5*ln*step(.5,abs(vM.x)+abs(vM.z)))*(.35+uNt*.3);}}
  /* rooms have their own light */{float in0=smoothstep(.62,.42,vA)*(1.-vK.w)*step(.5,abs(k-9.))*step(k,19.5)*step(uRb.w,.5)*(k>15.5&&k<18.5?0.:1.);em+=a*in0*(uAmb*.11+vec3(1.,.8,.55)*uNt*uNt*.07);if(uRb.w>.2)em+=a*in0*(vec3(1.,.9,.76)*dot(uAmb,vec3(.5))+vec3(1.,.8,.55)*uNt*uNt*.17);}
  float so=burnt(vP);a*=1.-.92*so;mt*=1.-so;gl*=1.-so;em*=1.-so;if(uWet>0.){a*=1.-.3*uWet*(1.-mt);gl=mix(gl,1.,uWet*.5);ro=mix(ro,.22,uWet*.45*max(up,.3));}
  float ao=vA,sv=sunB(vP,n),ins=0.;
@@ -3743,7 +4060,10 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
     m.boundingSphere = new THREE.Sphere(V3(), 1);
     if (o.K.geoG && !(a.paint || o.K.o.paint)) {
       const v = l.m.vertexShader.slice(l.m.vertexShader.indexOf(VCOM)).replace('||abs(aN.w*127.-7.)<.5', ''),
-        g = (o.gm = new THREE.Mesh(o.K.geoG, G.mat(v, Br.frag(''), { u: l.u, d: { OWN: 1, GLS: 1 }, tr: true, dw: false })));
+        g = (o.gm = new THREE.Mesh(
+          o.K.geoG,
+          G.mat(v, Br.frag(''), { u: l.u, d: { OWN: 1, GLS: 1 }, tr: true, dw: false }),
+        ));
       g.material.blending = THREE.CustomBlending;
       g.material.blendSrc = THREE.OneFactor;
       g.material.blendDst = THREE.OneMinusSrcAlphaFactor;
@@ -3753,7 +4073,14 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
       G.scene.add(g);
     }
     if (o.K.farG) {
-      const f = (o.fm = new THREE.Mesh(o.K.farG, G.mat(l.m.vertexShader.slice(l.m.vertexShader.indexOf(VCOM)).replace('||abs(aN.w*127.-7.)<.5', ''), Br.frag(''), { u: { ...l.u, tB: { value: one } }, d: { FARV: 1 } })));
+      const f = (o.fm = new THREE.Mesh(
+        o.K.farG,
+        G.mat(
+          l.m.vertexShader.slice(l.m.vertexShader.indexOf(VCOM)).replace('||abs(aN.w*127.-7.)<.5', ''),
+          Br.frag(''),
+          { u: { ...l.u, tB: { value: one } }, d: { FARV: 1 } },
+        ),
+      ));
       f.matrixAutoUpdate = false;
       f.boundingSphere = m.boundingSphere;
       G.scene.add(f);
@@ -3766,7 +4093,44 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
     one = new THREE.DataTexture(new Float32Array(16), 2, 2, THREE.RGBAFormat, THREE.FloatType);
     one.needsUpdate = true;
     const T = (x) => ({
-        p: new Float32Array([x, 0, 0, x + 0.1, 0, 0, x, 0.1, 0, x, 0, 0, x, 0.1, 0, x, 0, 0.1, x, 0, 0, x, 0, 0.1, x + 0.1, 0, 0, x + 0.1, 0, 0, x, 0, 0.1, x, 0.1, 0]),
+        p: new Float32Array([
+          x,
+          0,
+          0,
+          x + 0.1,
+          0,
+          0,
+          x,
+          0.1,
+          0,
+          x,
+          0,
+          0,
+          x,
+          0.1,
+          0,
+          x,
+          0,
+          0.1,
+          x,
+          0,
+          0,
+          x,
+          0,
+          0.1,
+          x + 0.1,
+          0,
+          0,
+          x + 0.1,
+          0,
+          0,
+          x,
+          0,
+          0.1,
+          x,
+          0.1,
+          0,
+        ]),
         n: new Float32Array(36).fill(0.577),
         c: new Float32Array(36).fill(0.5),
         kind: 'stone',
@@ -3850,7 +4214,8 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
   Br.draw = () => {
     Bu.draw();
     if (Br.D) {
-      if (Br.D[0].me.visible && G.t > 0) for (const o of Br.D) {
+      if (Br.D[0].me.visible && G.t > 0)
+        for (const o of Br.D) {
           o.me.visible = o.fm.visible = false;
           if (o.gm) o.gm.visible = false;
         }

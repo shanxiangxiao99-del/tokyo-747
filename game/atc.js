@@ -845,6 +845,7 @@ Atc.T = {
     m('bamboo', V.bamboo, 190, 520, ['kWa', 'kGa'], ['kWp']);
     m('bullet', V.bullet, 180, 266, ['kWa', 'kGa'], ['kWp']);
     m('sail', V.sail, 180, 330, ['kGa'], ['kWp']);
+    m('orb', V.orb, 190, 116, ['kGa'], ['kGn']);
     m('twins', V.twins, 190, 450, ['kWa', 'kGa'], ['kWp']);
     m('towerbridge', V.towerbridge, 170, 75, ['kGa'], ['kDp']);
     m('opera', V.opera, 180, 75, ['kGa'], ['kOp']);

@@ -17,6 +17,8 @@ const Gn = { n: 0 };
   };
   const hs = (a, b) => fr(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453);
   /* bins: the houses by chunk, nine numbers each. add(x, z, height, radius, seed) */
+  /* above this number a block is paved; the ground shader has the same table */
+  Gn.top = [0.66, 0.5, 0.4, 0.34];
   Gn.make = async (bins, add, breathe) => {
     const SN = 58,
       thin = G.level > 1 ? 1 : G.level ? 0.8 : 0.3;
@@ -41,7 +43,67 @@ const Gn = { n: 0 };
         }
       return false;
     };
+    /* the core of a town has no lawns between its towers: shops, offices and small blocks of flats line the streets, the rest is paved */
+    let nb = 0;
+    const lots = (g, key, p, q) => {
+      const { X, Z, bw, bd, r } = g,
+        s = key * 11 + p * 37 + q * 53;
+      for (const sv of [-1, 1]) {
+        let u = -bw / 2 + 6 + 5 * hs(s, sv + 2),
+          i = 0;
+        while (u < bw / 2 - 14) {
+          const o = s + sv * 101 + i++ * 7,
+            w = 12 + 15 * hs(o, 1),
+            d = 11 + 11 * hs(o, 2);
+          if (u + w > bw / 2 - 5.5) break;
+          const cu = (p + 0.5) * bw + u + w / 2,
+            cv = (q + 0.5) * bd + sv * (bd / 2 - 6.6 - d / 2);
+          u += w + (hs(o, 3) < 0.3 ? 5 + 8 * hs(o, 4) : 0.4);
+          if (hs(o, 5) > [0, 0.42, 0.62, 0.72][g.lvl]) continue;
+          const a = g.warp(cu, cv),
+            x = X + a[0],
+            z = Z + a[1],
+            an = g.A + a[2];
+          if (g.edge(a[0], a[1]) < 17 + w * 0.6 || !free(x, z)) continue;
+          const c = Math.cos(an),
+            t = Math.sin(an);
+          let ok = 1;
+          for (let k = 0; k < 16 && ok; k++) {
+            const e = ((k & 3) / 3 - 0.5) * w,
+              f = ((k >> 2) / 3 - 0.5) * d,
+              xx = x + c * e - t * f,
+              zz = z + t * e + c * f;
+            if (City.cls(xx, zz) !== 1 || boxed(xx, zz, 1.6)) ok = 0;
+          }
+          if (!ok) continue;
+          for (const k of City.keep) if ((x - k[0]) ** 2 + (z - k[1]) ** 2 < (k[2] + 8) ** 2) ok = 0;
+          if (!ok) continue;
+          const v = hs(o, 6),
+            h = [0, 9, 12, 14][g.lvl] + v * v * [0, 16, 28, 44][g.lvl],
+            m = hs(o, 8);
+          City.add(x, z, w, d, h, an, hs(o, 9), m < 0.3 ? 1 : m < 0.62 ? 2 : m < 0.86 ? 3 : 4);
+          nb++;
+          if (h > 16 && hs(o, 10) < 0.6) City.add(x + c * w * 0.2, z + t * w * 0.2, 4.4, 3.6, 3, an, 0.4, 7, GY + h);
+        }
+      }
+    };
     const free = (x, z) => City.cls(x, z) === 1 && !City.bare?.(x, z, 3) && !Vs.clear(x, z);
+    for (let sj = 0; sj < SN; sj++) {
+      if (sj % 8 === 0) await breathe();
+      for (let si = 0; si < SN; si++) {
+        const g = City.plan(si, sj);
+        if (!g || !g.lvl) continue;
+        const Mu = Math.ceil(620 / g.bw),
+          Mv = Math.ceil(620 / g.bd);
+        for (let q = -Mv; q < Mv; q++)
+          for (let p = -Mu; p < Mu; p++) {
+            if (!g.ns && p >= -1 && p < 1 && q >= -1 && q < 1) continue;
+            const m = g.warp((p + 0.5) * g.bw, (q + 0.5) * g.bd);
+            if (g.edge(m[0], m[1]) > 12) lots(g, sj * SN + si, p, q);
+          }
+      }
+    }
+    Gn.nb = nb;
     let n = 0;
     for (let sj = 0; sj < SN; sj++) {
       if (sj % 6 === 0) await breathe();
@@ -71,11 +133,14 @@ const Gn = { n: 0 };
             k > 0 ? (t1 = Math.min(t1, t)) : (t0 = Math.max(t0, t));
           }
           if (t1 - t0 < 20) continue;
+          /* not every avenue has trees */
+          if (hs(Math.round((X + e[0] * e[2]) / 30) + 9, Math.round((Z + e[1] * e[2]) / 30)) > (g.lvl ? 0.85 : 0.5))
+            continue;
           /* one avenue in five is planted with cherries */
           const ch = hs(Math.round((X + e[0] * e[2]) / 30), Math.round((Z + e[1] * e[2]) / 30)) < 0.18;
           let i = 0;
           for (let t = t0 + 9; t < t1 - 6; t += 8, i++) {
-            if (i % 4 === 0 || hs(key + i, e[2]) > 0.8 * thin + 0.05) continue;
+            if (i % 4 === 0 || hs(key + i, e[2]) > 0.74 * thin + 0.05) continue;
             const x = ox + dx * t,
               z = oz + dz * t;
             if (!free(x, z)) continue;
@@ -107,19 +172,32 @@ const Gn = { n: 0 };
                 n++;
               },
               s = key * 7 + p * 31 + q * 57;
-            if (bh > 0.72) {
+            const bl = h1(p * 1.7 + Math.floor(r * 419), q * 1.7 + Math.floor(r * 419));
+            if (bh > Gn.top[g.lvl] && bl < 0.4) {
               /* a paved square: one in each round bed */
               for (let a = Math.floor((p * bw) / 26); a <= Math.ceil(((p + 1) * bw) / 26); a++)
                 for (let b = Math.floor((q * bd) / 22); b <= Math.ceil(((q + 1) * bd) / 22); b++) {
                   const u = (a + 0.5) * 26,
                     v = (b + 0.5) * 22;
                   if (u < p * bw + 7 || u > (p + 1) * bw - 7 || v < q * bd + 7 || v > (q + 1) * bd - 7) continue;
+                  if (hs(a * 5, b * 3) > 0.7) continue;
                   put(u, v, 7 + 3 * hs(a, b), 3.6 + 1.2 * hs(b, a), hs(a * 3, b) * 0.9);
                 }
               continue;
             }
+            if (bh > Gn.top[g.lvl]) {
+              /* long planters */
+              if (bl < 0.74)
+                for (let b = Math.floor((q * bd) / 19); b <= Math.ceil(((q + 1) * bd) / 19); b++)
+                  for (let u = p * bw + 11; u < (p + 1) * bw - 9; u += 9.5) {
+                    const v = (b + 0.5) * 19;
+                    if (v < q * bd + 8 || v > (q + 1) * bd - 8 || fr(u / 34) > 0.68 || hs(u, b) > 0.62) continue;
+                    put(u, v, 5 + 2.5 * hs(u, b + 3), 2.3 + hs(u, b + 5), hs(u, b + 7) * 0.9);
+                  }
+              continue;
+            }
             /* hedgerows of the lots, then groups on the lawn */
-            const N = Math.round(((bw * bd) / (bh < 0.3 ? 620 : 380)) * leafy * thin);
+            const N = Math.round(((bw * bd) / (bh < 0.3 ? 1500 : 820)) * leafy * thin);
             const sak = hs(s, 3) < 0.13;
             for (let i = 0; i < N; i++) {
               const rim = hs(s + i, 11) < 0.55,

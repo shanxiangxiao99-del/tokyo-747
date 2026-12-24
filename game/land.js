@@ -11397,6 +11397,317 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
     }
   }
   /*</glass>*/
+  /*<orb>*/
+
+  /* ================= The ball: a hall for twelve thousand under a sphere of lights, 146 m across. The skin is one screen (material 25 of break.js)
+     on a lattice of steel; inside a second dome, a bowl of seats, foyers in four storeys ================= */
+  {
+    const RR = 73,
+      CY = 41,
+      ri = RR - 0.7,
+      Y0 = 0.4,
+      e0 = Math.asin((Y0 - CY) / RR),
+      sp = (r, e, a) => [r * Math.cos(e) * Math.cos(a), CY + r * Math.sin(e), r * Math.cos(e) * Math.sin(a)],
+      RI = 15 /* rings */,
+      el = (i) => mix(e0, Math.PI / 2, i / RI),
+      cnt = (i) => Math.max(5, Math.round((48 * Math.cos(el(i + 0.5))) / Math.cos(0.1)));
+    const EM = [];
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU;
+      EM.push([86 * Math.cos(a), 5, 86 * Math.sin(a), 1, 0.8, 0.55, 2.4]);
+    }
+    EM.push([0, CY + RR + 2, 0, 1, 0.06, 0.04, 3]);
+    Lm.K.orb = {
+      w: 180,
+      d: 180,
+      h: Math.ceil(CY + RR),
+      base: 'ground',
+      flood: false,
+      emit: EM,
+      build() {
+        const R = [],
+          far = [];
+        const skin = (e1, e2, a1, a2, ne, na, thick) => {
+          const m = new Mesh('metal').as(25),
+            c = [0.05, 0.05, 0.06];
+          for (let i = 0; i < ne; i++)
+            for (let j = 0; j < na; j++) {
+              const p = mix(e1, e2, i / ne),
+                q = mix(e1, e2, (i + 1) / ne),
+                u = mix(a1, a2, j / na),
+                v = mix(a1, a2, (j + 1) / na);
+              m.as(25).quad(sp(RR, p, u), sp(RR, q, u), sp(RR, q, v), sp(RR, p, v), c);
+              if (thick) m.as(3).quad(sp(ri, p, v), sp(ri, q, v), sp(ri, q, u), sp(ri, p, u), [0.16, 0.17, 0.18]);
+            }
+          if (thick) {
+            m.as(3);
+            const k = [0.3, 0.31, 0.32];
+            for (let j = 0; j < na; j++) {
+              const u = mix(a1, a2, j / na),
+                v = mix(a1, a2, (j + 1) / na);
+              m.quad(sp(RR, e1, u), sp(RR, e1, v), sp(ri, e1, v), sp(ri, e1, u), k);
+              m.quad(sp(ri, e2, u), sp(ri, e2, v), sp(RR, e2, v), sp(RR, e2, u), k);
+            }
+            for (let i = 0; i < ne; i++) {
+              const p = mix(e1, e2, i / ne),
+                q = mix(e1, e2, (i + 1) / ne);
+              m.quad(sp(ri, p, a1), sp(ri, q, a1), sp(RR, q, a1), sp(RR, p, a1), k);
+              m.quad(sp(RR, p, a2), sp(RR, q, a2), sp(ri, q, a2), sp(ri, p, a2), k);
+            }
+          }
+          return m;
+        };
+        for (let i = 0; i < RI; i++) {
+          const n = cnt(i);
+          for (let j = 0; j < n; j++) {
+            R.push(named(skin(el(i), el(i + 1), (j / n) * TAU, ((j + 1) / n) * TAU, 3, 3, true), 'screen', false));
+            far.push(skin(el(i), el(i + 1), (j / n) * TAU, ((j + 1) / n) * TAU, 1, 2, false).end());
+          }
+        }
+        /* the lattice behind it */
+        const ST = [0.5, 0.52, 0.54],
+          rs = ri - 0.75,
+          N = 24;
+        for (let i = 0; i < RI - 1; i++)
+          for (let j = 0; j < N; j++) {
+            const o = (i % 2) * 0.5,
+              a = ((j + o) / N) * TAU,
+              e = (0.5 / N) * TAU,
+              p = sp(rs, el(i), a);
+            if (i > RI - 5 && j % 2) continue;
+            const m = new Mesh('steel')
+              .bar(p, sp(rs, el(i + 1), a + e), 1, 1, ST)
+              .bar(p, sp(rs, el(i + 1), a - e), 1, 1, ST);
+            R.push(named(m, 'lattice', i === 0));
+          }
+        /* foyers between the shells: slabs with a glass front inwards, people at the bars */
+        for (let f = 0; f < 5; f++) {
+          const y = Y0 + f * 9.5,
+            r1 = Math.sqrt(Math.max(1, rs * rs - (y + 0.3 - CY) ** 2)) - 0.9,
+            r0 = 46 + f * 1.6,
+            K = 14;
+          if (r1 < r0 + 2) continue;
+          for (let j = 0; j < K; j++) {
+            const m = new Mesh('stone').as(19),
+              w = new Mesh('wood').as(2),
+              Q = 3,
+              at = (r, t, h) => [r * Math.cos(t), h, r * Math.sin(t)];
+            for (let q = 0; q < Q; q++) {
+              const u = ((j + q / Q) / K) * TAU,
+                v = ((j + (q + 1) / Q) / K) * TAU;
+              m.as(13).quad(
+                at(r0, u, y),
+                at(r0, v, y),
+                at(r1, v, y),
+                at(r1, u, y),
+                f % 2 ? [0.3, 0.12, 0.13] : [0.42, 0.36, 0.28],
+              );
+              m.as(16).quad(
+                at(r1, u, y - 0.7),
+                at(r1, v, y - 0.7),
+                at(r0, v, y - 0.7),
+                at(r0, u, y - 0.7),
+                [0.8, 0.7, 0.52],
+              );
+              m.as(19).quad(at(r0, v, y - 0.7), at(r0, v, y), at(r0, u, y), at(r0, u, y - 0.7), [0.5, 0.49, 0.46]);
+              m.quad(at(r1, u, y - 0.7), at(r1, u, y), at(r1, v, y), at(r1, v, y - 0.7), [0.5, 0.49, 0.46]);
+            }
+            for (const s of [0, 1]) {
+              const t = ((j + s) / K) * TAU;
+              if (s) m.quad(at(r0, t, y - 0.7), at(r1, t, y - 0.7), at(r1, t, y), at(r0, t, y), [0.45, 0.44, 0.42]);
+              else m.quad(at(r1, t, y - 0.7), at(r0, t, y - 0.7), at(r0, t, y), at(r1, t, y), [0.45, 0.44, 0.42]);
+            }
+            const t = ((j + 0.5) / K) * TAU,
+              rm = (r0 + r1) / 2,
+              c = at(rm, t, y);
+            if (f < 4) m.as(15).bar(at(r0 + 1.4, t, y), at(r0 + 1.4 + 1.6, t, y + 8.8), 1.3, 1.3, [0.62, 0.61, 0.58]);
+            if (r1 - r0 > 6) {
+              thing(
+                'wood',
+                '',
+                c[0],
+                y,
+                c[2],
+                t,
+                [
+                  [0, 0.55, 0, 1.1, 1.1, 5, [0.3, 0.16, 0.1]],
+                  [0, 1.13, 0, 1.3, 0.07, 5.2, [0.75, 0.72, 0.66]],
+                  [2.2, 0.4, 2.4, 0.8, 0.8, 0.8, [0.55, 0.12, 0.12]],
+                  [2.2, 0.4, -2.4, 0.8, 0.8, 0.8, [0.14, 0.2, 0.34]],
+                ],
+                w,
+              );
+              for (const [px, pz, k] of [
+                [1.3, 1, 4],
+                [1.3, -1.2, 4],
+                [-1.3, 0, 1],
+                [3, 3.6, 1],
+              ])
+                if (hashI(j, f, k + ((px * 10) | 0)) < 0.7) who(c[0], y, c[2], t, px, pz, Math.PI, k);
+              if (j % 2) PP.push([c[0], y, c[2] + 0.01, t + Math.PI / 2, 2, 6]);
+            }
+            R.push(named(m, 'floors', f === 0, w));
+          }
+        }
+        /* the bowl: three banks of seats, each cut in blocks, everybody at his place */
+        const SEC = 18,
+          B = [
+            [16, 2, 28, 7.5],
+            [29, 11.5, 38, 18.5],
+            [38.5, 22, 45.6, 29.5],
+          ];
+        B.forEach(([a0, h0, a1, h1], b) => {
+          for (let j = 0; j < SEC; j++) {
+            const t0 = ((j + 0.03) / SEC) * TAU,
+              t1 = ((j + 0.97) / SEC) * TAU,
+              rows = 7,
+              m = new Mesh('stone').as(15),
+              d = new Mesh('wood').as(2),
+              at = (r, t, h) => [r * Math.cos(t), h, r * Math.sin(t)],
+              stage = Math.cos(((j + 0.5) / SEC) * TAU) > 0.55 && b < 2;
+            if (stage) continue;
+            const cu = b === 1 ? [0.36, 0.05, 0.07] : [0.1, 0.12, 0.2];
+            for (let i = 0; i < rows; i++) {
+              const r0 = mix(a0, a1, i / rows),
+                r1 = mix(a0, a1, (i + 1) / rows),
+                y = mix(h0, h1, i / (rows - 1)),
+                yn = i ? mix(h0, h1, (i - 1) / (rows - 1)) : y - 0.6,
+                g = [0.36, 0.35, 0.34],
+                tm = (t0 + t1) / 2;
+              for (const [u, v] of [
+                [t0, tm],
+                [tm, t1],
+              ]) {
+                m.quad(at(r0, u, y), at(r0, v, y), at(r1, v, y), at(r1, u, y), g);
+                m.quad(at(r0, v, yn), at(r0, v, y), at(r0, u, y), at(r0, u, yn), mul(g, 0.8));
+              }
+              /* seats: one long bench of backs and cushions, dummies on two in five */
+              const S = Math.max(3, Math.round((r0 * (t1 - t0)) / 1.15));
+              for (let s = 0; s < S; s++) {
+                const t = mix(t0, t1, (s + 0.5) / S),
+                  r = mix(r0, r1, 0.45),
+                  e = [Math.cos(t), 0, Math.sin(t)],
+                  q = [-Math.sin(t), 0, Math.cos(t)],
+                  p = at(r, t, y);
+                d.box([p[0], y + 0.42, p[2]], mul(e, 0.24), [0, 0.05, 0], mul(q, 0.24), cu);
+                d.box([p[0] + e[0] * 0.27, y + 0.75, p[2] + e[2] * 0.27], mul(e, 0.04), [0, 0.36, 0], mul(q, 0.24), cu);
+                if (hashI(j * 9 + i, s, b) < 0.3) PP.push([p[0], y, p[2], t + Math.PI, 0, 0]);
+              }
+            }
+            /* underside and ends close it */
+            const lo = h0 - 1.6,
+              hi = h1 - 1.4;
+            for (const [u, v] of [
+              [t0, (t0 + t1) / 2],
+              [(t0 + t1) / 2, t1],
+            ]) {
+              m.quad(at(a1, u, hi), at(a1, v, hi), at(a0, v, lo), at(a0, u, lo), [0.3, 0.29, 0.28]);
+              m.quad(at(a1, u, hi), at(a1, u, h1), at(a1, v, h1), at(a1, v, hi), [0.4, 0.39, 0.37]);
+              m.quad(at(a0, v, lo), at(a0, v, h0), at(a0, u, h0), at(a0, u, lo), [0.4, 0.39, 0.37]);
+            }
+            m.quad(at(a0, t0, lo), at(a0, t0, h0), at(a1, t0, h1), at(a1, t0, hi), [0.36, 0.35, 0.33]);
+            m.quad(at(a1, t1, hi), at(a1, t1, h1), at(a0, t1, h0), at(a0, t1, lo), [0.36, 0.35, 0.33]);
+            /* what carries it */
+            const tm = (t0 + t1) / 2;
+            m.bar(at(a1 - 0.6, tm, Y0), at(a1 - 0.6, tm, h1 - 1), 1.4, 1.4, [0.55, 0.54, 0.5]);
+            if (b) m.bar(at(a0 + 1, tm, Y0), at(a0 + 1, tm, h0), 1.1, 1.1, [0.55, 0.54, 0.5]);
+            R.push(named(m, 'floors', true, d));
+          }
+        });
+        /* the dome over the bowl, a screen as well */
+        const ds = 50,
+          DI = 7;
+        for (let i = 0; i < DI; i++) {
+          const f0 = mix(0.12, Math.PI / 2, i / DI),
+            f1 = mix(0.12, Math.PI / 2, (i + 1) / DI),
+            n = Math.max(4, Math.round(16 * Math.cos((f0 + f1) / 2)));
+          for (let j = 0; j < n; j++) {
+            const m = new Mesh('metal'),
+              K = 2,
+              at = (r, f, t) => [
+                r * Math.cos(f) * Math.cos(t),
+                30 + (r - 8) * Math.sin(f),
+                r * Math.cos(f) * Math.sin(t),
+              ];
+            for (let q = 0; q < K; q++) {
+              const u = ((j + q / K) / n) * TAU,
+                v = ((j + (q + 1) / K) / n) * TAU;
+              m.as(25).quad(at(ds, f0, v), at(ds, f1, v), at(ds, f1, u), at(ds, f0, u), [0.05, 0.05, 0.07]);
+              m.as(3).quad(
+                at(ds + 0.6, f0, u),
+                at(ds + 0.6, f1, u),
+                at(ds + 0.6, f1, v),
+                at(ds + 0.6, f0, v),
+                [0.24, 0.25, 0.26],
+              );
+              m.quad(at(ds, f0, u), at(ds + 0.6, f0, u), at(ds + 0.6, f0, v), at(ds, f0, v), ST);
+              m.quad(at(ds, f1, v), at(ds + 0.6, f1, v), at(ds + 0.6, f1, u), at(ds, f1, u), ST);
+            }
+            /* hangers up to the lattice */
+            const t = ((j + 0.5) / n) * TAU,
+              p = at(ds + 0.4, (f0 + f1) / 2, t),
+              c = unit([p[0], p[1] - CY, p[2]]),
+              far1 = Math.min(rs - 0.4, 200);
+            m.as(4).bar(p, [c[0] * far1, CY + c[1] * far1, c[2] * far1], 0.7, 0.7, ST);
+            R.push(named(m, 'dome', false));
+          }
+        }
+        /* stage with its towers of loudspeakers, a singer and a band */
+        {
+          const m = new Mesh('stone').as(2);
+          m.lathe(
+            27,
+            0,
+            [
+              [13, Y0],
+              [13, 2],
+              [0.01, 2.01],
+            ],
+            24,
+            [0.1, 0.09, 0.09],
+          );
+          R.push(named(m, 'stage', true));
+          for (const s of [-1, 1]) {
+            const w = new Mesh('wood').as(11);
+            for (let i = 0; i < 6; i++)
+              w.bx(31, 3.2 + i * 2.1, s * 13.5, 2, 1.9, 3, i % 2 ? [0.05, 0.05, 0.055] : [0.08, 0.08, 0.085]);
+            R.push(named(w, 'speakers', false));
+          }
+          for (const [x, z] of [
+            [21, 0],
+            [26, 4],
+            [26, -4],
+            [30, 1.5],
+            [31, -5],
+          ])
+            PP.push([x, 2.02, z, Math.PI, 4, 0]);
+        }
+        /* round steps at the foot */
+        for (const lite of [0, 1]) {
+          const m = new Mesh('stone', true).lathe(
+            0,
+            0,
+            [
+              [88, -0.5],
+              [88, 0.12],
+              [82, 0.14],
+              [82, 0.28],
+              [77, 0.3],
+              [77, Y0],
+              [0.01, Y0 + 0.01],
+            ],
+            lite ? 24 : 64,
+            (i) => mul([0.46, 0.44, 0.41], i % 2 ? 1 : 0.82),
+          );
+          if (lite) far.push(m.end());
+          else R.push(named(m, 'plinth', true));
+        }
+        return { pieces: R, far: join(far), trees: [] };
+      },
+    };
+  }
+  /*</orb>*/
+
   /*<cn>*/
 
   /* ================= The great concrete tower: 553 m. Three legs that run into a six-sided shaft, glass lifts in the niches between them,

@@ -453,13 +453,13 @@ const Str = { F: [], n: 0, off: 0 };
           I.push(p, p + 1, p + k + 1, p + 1, p + k + 2, p + k + 1);
         }
     }
-    const nl = q0 > 1 ? 210 : 120;
+    const nl = q0 > 1 ? 460 : 270;
     for (let i = 0; i < nl; i++) {
       const t = tips[(R() * tips.length) | 0],
-        c = V3(t.x + (R() - 0.5) * 0.2, t.y + (R() - 0.5) * 0.16, t.z + (R() - 0.5) * 0.2);
+        c = V3(t.x + (R() - 0.5) * 0.23, t.y + (R() - 0.5) * 0.19, t.z + (R() - 0.5) * 0.23);
       if (c.y < 0.26) c.y = 0.26 + R() * 0.1;
       const o = P.length / 3,
-        s = 0.062 + 0.05 * R(),
+        s = 0.045 + 0.042 * R(),
         ax = V3(R() - 0.5, R() - 0.2, R() - 0.5).normalize(),
         u = V3(R() - 0.5, R() - 0.5, R() - 0.5)
           .cross(ax)
@@ -498,7 +498,7 @@ const Str = { F: [], n: 0, off: 0 };
         City.shaders.VCOM +
           `attribute vec3 aU;attribute vec4 iP,iQ,iC;varying vec3 vU;varying float vH2;flat varying vec4 vI;vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
    void main(){vec3 p=position*vec3(iC.x*1.9,iP.w,iC.x*1.9),n=normal;if(aU.z<.5){p.xz=position.xz*iP.w;}vU=aU;vI=iC;vH2=position.y;float a=iC.y*6.28,c=cos(a),s=sin(a);p.xz=vec2(c*p.x-s*p.z,s*p.x+c*p.z);n.xz=vec2(c*n.x-s*n.z,s*n.x+c*n.z);
-    float sw=smoothstep(.15,1.,position.y)*iP.w*.012*(1.+iC.z*3.);p.xz+=sw*vec2(sin(uT*1.1+iP.x*.3)+.4*sin(uT*2.7+position.x*9.),cos(uT*.9+iP.z*.3)+.4*sin(uT*3.1+position.z*9.));if(uWv.z>0.){float h=max(p.y,0.),gu=.62+.3*sin(uT*1.9+iP.x*.021+iP.z*.013)+.16*sin(uT*7.3+iP.x);vec2 bd=uWv.xy*uWv.z*h*h/(iP.w+4.)*.62*gu+vec2(sin(uT*13.+position.x*17.+position.y*5.),cos(uT*11.+position.z*15.))*uWv.z*sw*9.;p.xz+=bd;p.y-=length(bd)*.28;}if(aU.z>2.9&&iC.w>.001&&fract(aU.z*7.3)<iC.w){gl_Position=vec4(2.,2.,2.,1.);return;}
+    float sw=smoothstep(.15,1.,position.y)*iP.w*.019*(1.+iC.z*3.)*(.65+.55*sin(uT*.37+iP.x*.017+iP.z*.011));/* gusts wander over the town; every spray of leaves trembles by itself */if(aU.z>2.5){float fz=aU.z*61.;p+=iP.w*.0042*(1.+.8*sin(uT*.37+iP.x*.017+iP.z*.011))*vec3(sin(uT*4.1+fz)*aU.x,sin(uT*5.3+fz*1.7),cos(uT*3.7+fz*1.3)*aU.y);}p.xz+=sw*vec2(sin(uT*1.1+iP.x*.3)+.4*sin(uT*2.7+position.x*9.),cos(uT*.9+iP.z*.3)+.4*sin(uT*3.1+position.z*9.));if(uWv.z>0.){float h=max(p.y,0.),gu=.62+.3*sin(uT*1.9+iP.x*.021+iP.z*.013)+.16*sin(uT*7.3+iP.x);vec2 bd=uWv.xy*uWv.z*h*h/(iP.w+4.)*.62*gu+vec2(sin(uT*13.+position.x*17.+position.y*5.),cos(uT*11.+position.z*15.))*uWv.z*sw*9.;p.xz+=bd;p.y-=length(bd)*.28;}if(aU.z>2.9&&iC.w>.001&&fract(aU.z*7.3)<iC.w){gl_Position=vec4(2.,2.,2.,1.);return;}
     vP=iP.xyz+rq(p,iQ);vN=rq(n,iQ);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
         City.shaders.VCOM +
           `varying vec3 vU;varying float vH2;flat varying vec4 vI;
