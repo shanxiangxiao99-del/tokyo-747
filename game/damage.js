@@ -290,8 +290,8 @@ vDm=aDm;vDp=position;vDu=normal.y;
 {float dg=textureLod(tDm,aDm.xy,1.).g;transformed-=normal*dg*dg*.42;}
 /* elevators and rudder turn about their hinges. uTl: elevator left, right, rudder */
 if(aDm.y>=.75&&aDm.x<.75&&dot(uTl,uTl)>1e-7){float d,a;vec3 k;
- if(aDm.x<.5){float x=aDm.z;d=x>2.05?aDm.w-1.4-(x-2.)*.8-.7*(7.8-(x-2.)*.567):0.;a=position.x<0.?uTl.x:uTl.y;k=vec3(0.,1.,0.);}
- else{float y=aDm.w+2.,z=aDm.z+20.;d=y>4.3?z-(23.6+(y-4.2)*1.087)-.69*(11.7-(y-4.2)*.772):0.;a=uTl.z;k=vec3(1.,0.,0.);}
+ if(aDm.x<.5){float x=aDm.z;d=x>2.115&&x<10.715?aDm.w-1.4-(x-2.)*.8-.7*(7.8-(x-2.)*.567):0.;a=position.x<0.?uTl.x:uTl.y;k=vec3(0.,1.,0.);}
+ else{float y=aDm.w+2.,z=aDm.z+20.;d=y>4.375&&y<13.095?z-(23.6+(y-4.2)*1.087)-.7*(11.7-(y-4.2)*.772):0.;a=uTl.z;k=vec3(1.,0.,0.);}
  if(d>0.){transformed+=k*sin(a)*d;transformed.z-=(1.-cos(a))*d;
 #ifdef STANDARD
  vNormal=normalize(vNormal+normalMatrix*vec3(0.,0.,-sin(a)*sign(dot(normal,k))));

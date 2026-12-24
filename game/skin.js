@@ -1345,11 +1345,10 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
       put('wo' + s, h, 1);
       /* tail: wicks and hinge covers of the elevator */
       h = new Hd.Hard(k);
-      for (let x = 4; x < 11; x += 0.9) wick(h, [x, 1.55 + x * 0.12, 35.2 + (x - 2) * 0.233], [0, 0, 1], 0.2);
       for (const x of [3.2, 5.6, 8])
         h.mat('wingP').rev(
           [x, 1.38 + x * 0.12, 27.4 + (x - 2) * 0.8 + (7.8 - (x - 2) * 0.567) * 0.55],
-          [x, 1.42 + x * 0.12, 27.4 + (x - 2) * 0.8 + (7.8 - (x - 2) * 0.567) * 0.93],
+          [x, 1.42 + x * 0.12, 27.4 + (x - 2) * 0.8 + (7.8 - (x - 2) * 0.567) * 0.76],
           [
             [0, 0],
             [0.3, 0.07],
@@ -1362,8 +1361,6 @@ float jxH=0.,jxR=0.;if(vDm.x>0.){vec2 q=vDm.zw,fq=fwidth(q);float fw=max(fq.x,fq
       put('st' + s, h);
     }
     const h = new Hd.Hard();
-    for (let y = 6; y < 13.4; y += 1) wick(h, [0, y, 35.3 + (y - 4.2) * 0.315], [0, 0, 1], 0.2);
-    put('fin', h);
     Jx.tris = nt;
   };
   /* every picture: what is too small to be seen from there is left out */

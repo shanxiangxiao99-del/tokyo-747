@@ -25,7 +25,7 @@ const G = { q: {}, u: {}, t: 0 };
       cs: 44,
       trees: 2300,
       ftree: 9500,
-      msaa: 4,
+      msaa: 2,
       dpr: 1.25,
       bl: 6,
     },

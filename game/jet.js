@@ -672,8 +672,24 @@ const Jet = {
         5 * t * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1015 * x ** 4),
       NP = 17,
       xs = Array.from({ length: NP }, (_, i) => 0.5 - 0.5 * Math.cos((i / (NP - 1)) * Math.PI));
-    const surf = (st, sg, v0 = 0, v1 = 1) => {
-      const p = [],
+    const XS = xs,
+      /* the same, with a sharp fold where a surface behind it turns */
+      XH = [...xs.filter((x) => Math.abs(x - 0.7) > 0.03), 0.692, 0.7, 0.708].sort((a, b) => a - b),
+      /* rows between given ones: enough for the surface to bend along its hinge, and a cut at both of its ends */
+      rows = (st, k, at) =>
+        [...new Set([...st.map((q) => q[0]), ...at])]
+          .sort((a, b) => a - b)
+          .map((v) => {
+            let i = 0;
+            while (i < st.length - 2 && st[i + 1][0] < v) i++;
+            const a = st[i],
+              b = st[i + 1],
+              t = (v - a[0]) / (b[0] - a[0]);
+            return a.map((q, n) => mix(q, b[n], t));
+          });
+    const surf = (st, sg, v0 = 0, v1 = 1, xs = XS) => {
+      const NP = xs.length,
+        p = [],
         u = [],
         I = [],
         n = st.length,
@@ -990,12 +1006,19 @@ const Jet = {
       add(
         P['st' + s],
         surf(
-          [
-            [0.6, -6.8 + 33.6 - 0.4, 8.6],
-            [2, 27.4, 7.8],
-            [11, 34.6, 2.7],
-          ].map((q) => ({ x: q[0], z: q[1], c: q[2], y: 1.55 + q[0] * 0.12, t: 0.1 })),
+          rows(
+            [
+              [0.6, -6.8 + 33.6 - 0.4, 8.6],
+              [2, 27.4, 7.8],
+              [11, 34.6, 2.7],
+            ],
+            0,
+            [2.1, 2.13, 3.5, 5, 6.5, 8, 9.5, 10.7, 10.73],
+          ).map((q) => ({ x: q[0], z: q[1], c: q[2], y: 1.55 + q[0] * 0.12, t: 0.1 })),
           k,
+          0,
+          1,
+          XH,
         ),
         M.wingS,
       );
@@ -1007,12 +1030,19 @@ const Jet = {
       P.fin,
       (() => {
         const g = surf(
-          [
-            [2.6, 20.6, 14.6],
-            [4.2, 23.6, 11.7],
-            [13.4, 33.6, 4.6],
-          ].map((q) => ({ x: 0, y: q[0], z: q[1], c: q[2], t: 0.1, v: 1 })),
+          rows(
+            [
+              [2.6, 20.6, 14.6],
+              [4.2, 23.6, 11.7],
+              [13.4, 33.6, 4.6],
+            ],
+            0,
+            [4.36, 4.39, 6, 7.8, 9.5, 11.2, 13.08, 13.11],
+          ).map((q) => ({ x: 0, y: q[0], z: q[1], c: q[2], t: 0.1, v: 1 })),
           1,
+          0,
+          1,
+          XH,
         );
         const p = g.attributes.position,
           u = g.attributes.uv;
@@ -1346,11 +1376,11 @@ const Jet = {
       /* the tail: elevators up when he pulls or holds a turn, the rudder leading into it. They follow the hands, but never jump */
       const T = Dm.U.uTl.value,
         gt = clamp(((S.g || 1) - 1) * 0.11, -0.12, 0.2) * (S.gnd ? 0 : 1),
-        e = clamp((s.ele || 0) * 0.46 + gt, -0.4, 0.5),
+        e = clamp((s.ele || 0) * 0.44 + gt, -0.38, 0.5),
         w = clamp((s.ail || 0) * 0.05, -0.05, 0.05),
-        m = Math.max(dt, 0) * 1.5,
+        m = Math.max(dt, 0) * 1.7,
         to = (a, b) => a + clamp(b - a, -m, m);
-      T.set(to(T.x, e - w), to(T.y, e + w), to(T.z, clamp((s.rud || 0) * 0.42, -0.42, 0.42)), 0);
+      T.set(to(T.x, e - w), to(T.y, e + w), to(T.z, clamp((s.rud || 0) * 0.46, -0.46, 0.46)), 0);
     }
     for (const g of A.slat) {
       g.position.set(0, -Math.min(1, s.flap * 2.2) * 0.42, -Math.min(1, s.flap * 2.2) * 0.5);

@@ -176,12 +176,15 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
    for(int i=uZ;i<VS;i++){if(t>t1)break;vec3 p=ro+rd*t,c=(p-uO.xyz)/uO.w;vec4 s=S3(tS,c);if(s.r+s.g+s.b<.012){t+=dt*1.5;continue;}
     vec3 v=S3(tV,c).xyz;c-=v*uSub/uO.w;s=S3(tS,c);
     /* fine structure below the grid size rides on the flow in two overlapping phases */
-    vec3 q0=p-v*(f0-.5)*1.1,q1=p-v*(f1-.5)*1.1;float n0=T3(q0*.034).r*.42+T3(q0*.093+.3).g*.34+T3(q0*.27+.7).g*.24,n1=T3(q1*.034+.37).r*.42+T3(q1*.093+.61).g*.34+T3(q1*.27+.1).g*.24,n=mix(n1,n0,w0);
-    float er=(1.-n)*1.75-.42;float so=max(s.g-er*.42*smoothstep(1.6,.1,s.g),0.)*(.55+n),du=max(s.b-er*.3*smoothstep(1.3,.1,s.b),0.)*(.6+.8*n),h=max(s.r+(n-.52)*.95*smoothstep(.05,.45,s.r),0.);
+    /* never carried further than a few metres: a fast blast would draw the pattern out into fur */
+    vec3 vv=v*min(1.,11./max(length(v),.01));vec3 q0=p-vv*(f0-.5)*1.1,q1=p-vv*(f1-.5)*1.1;vec4 a0=T3(q0*.034),b0=T3(q0*.093+.3),a1=T3(q1*.034+.37),b1=T3(q1*.093+.61);
+    /* folds within folds: the large ones bend the small ones */float n0=a0.r*.4+b0.g*.34+T3(q0*.23+.7+b0.rgb*.22).r*.26,n1=a1.r*.4+b1.g*.34+T3(q1*.23+.1+b1.rgb*.22).r*.26,n=mix(n1,n0,w0);
+    float fi=T3(p*.71-vv*(f0-.5)*.3).g*w0+T3(p*.71+.41-vv*(f1-.5)*.3).g*(1.-w0);n+=(fi-.5)*.3*smoothstep(260.,40.,t);
+    float er=(1.-n)*1.75-.42;float so=max(s.g-er*.42*smoothstep(1.6,.1,s.g),0.)*(.55+n),du=max(s.b-er*.3*smoothstep(1.3,.1,s.b),0.)*(.6+.8*n),h=max(s.r+(n-.52)*1.35*smoothstep(.05,.45,s.r),0.);
     float fo=smoothstep(.2,.7,h)*uSk.z,ds=so*.95+du*.5+fo;if(ds>.004){vec4 L=L3(tL,c*.5);float k=1.-exp(-ds*dt*.26);
      vec3 al=(vec3(.055,.05,.047)*so*1.15+vec3(.44,.405,.35)*du*.62)/max(so*1.15+du*.62,1e-3);
      vec3 li=al*(uSunC*L.r*ph*.42+uAmb*.6*L.g+uSide*.22*(.3+.7*L.g))+al*vec3(1.,.36,.08)*L.b*uFire*1.5+vec3(1.,.25,.04)*L.b*uFire*.03;
-     /* never white all over: the hottest is a deep yellow, with dark folds between */float he=h/(1.+max(h-.65,0.)*.95);vec3 em=heat(he)*pow(max(he-.1,0.),1.7)*uFire*.6*(.1+1.9*n*n)*(.42/uSk.z*.62+.38);C+=T*k*(li+em);T*=1.-k*(1.-.25*smoothstep(.5,1.4,h));if(T<.012)break;}
+     /* never white all over: the hottest is a deep yellow, with dark folds between */float he=h/(1.+max(h-.6,0.)*1.25);float cr=smoothstep(.3,.78,n);vec3 em=heat(he*(.62+.5*cr))*pow(max(he-.1,0.),1.7)*uFire*.52*(.035+1.75*cr*cr)*(.42/uSk.z*.62+.38);C+=T*k*(li+em);T*=1.-k*(1.-.25*smoothstep(.5,1.4,h));if(T<.012)break;}
     t+=dt;}
    vec3 pm=ro+rd*(t0+min(len,60.));gl_FragColor=vec4(min(C,vec3(6e3)),T);}`,
       { ...U, uIVP: Fx.U.uIVP, tZ: Fx.U.tZ, uFire: Fx.U.uFire, uFr: Fx.U.uFr, uSub: { value: 0 } },
