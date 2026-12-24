@@ -59,6 +59,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #map{position:fixed;left:18px;bottom:18px;width:clamp(140px,12.5vw,240px);height:auto;filter:drop-shadow(0 2px 8px #0007)}
 #dial{position:fixed;right:8px;bottom:2px;width:clamp(240px,21.5vw,420px);height:auto}
 #inst{position:fixed;right:22px;bottom:22px;width:clamp(270px,31vw,470px);height:auto;filter:drop-shadow(0 3px 12px #0008)}#inst{bottom:calc(10px + clamp(240px,21.5vw,420px)*.632)!important}
+#gau{position:fixed;right:calc(clamp(240px,21.5vw,420px) - 6px);bottom:14px;width:clamp(200px,18vw,350px);height:auto;filter:drop-shadow(0 2px 8px #0006)}#gau.jet{right:16px;bottom:16px;width:clamp(330px,29vw,560px)}#gau[hidden]{display:none}
 #state{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:18px;align-items:center;padding:7px 16px;background:var(--glass);border-radius:4px;font-size:15px;white-space:nowrap}
 #state .g{color:#5dff86}#state .a{color:#ffb84a}#state span:empty{display:none}
 #tb{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:220px;height:3px;background:#ffffff40}#thr{display:block;height:100%;background:var(--red)}
@@ -94,11 +95,11 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 <div id="hud" hidden>
   <div id="task" aria-live="polite"></div><div id="warn" hidden></div><div id="toast" style="opacity:0"></div>
   <div id="mark" hidden><b></b><span></span></div>
-  <canvas id="map" width="600" height="438"></canvas><canvas id="dial" width="760" height="480"></canvas><canvas id="inst" width="960" height="560"></canvas>
+  <canvas id="map" width="600" height="438"></canvas><canvas id="dial" width="760" height="480"></canvas><canvas id="inst" width="960" height="560"></canvas><canvas id="gau" width="640" height="300" hidden></canvas>
 </div>
 <div id="menu" hidden><div>
   <h1 data-k="title">东京 747</h1><p class="sub" data-k="sub"></p>
-  <div id="new"><b>版本 24.18</b><ul><li><b>你自己开 F-22</b>：菜单里选“开 F-22”。空格机炮，E 导弹，X 炸弹，Q 换目标，F 热焰弹，Shift 加力，V 换视角（第三个是站在马路上看它飞过）</li><li><b>锁定的声音</b>：被雷达扫到、被锁定、导弹来了，都不一样；你锁别人也有自己的声音</li><li><b>战斗机</b>：一左一右、一前一后，会互相掩护，会飞到你面前亮出导弹</li><li><b>😡 暴怒</b>：只警告一次，马上开火</li><li><b>重播</b>：能看到是谁打的、撞了谁</li></ul></div>
+  <div id="new"><b>版本 24.19</b><ul><li><b>真仪表</b>：747 有地平仪、四台发动机、襟翼档位、五组起落架；F-22 是另一套，雷达、过载、尾喷口、弹舱里还剩什么</li><li><b>你自己开 F-22</b>：菜单里选“开 F-22”。空格机炮，E 导弹，X 炸弹，Q 换目标，F 热焰弹，Shift 加力，V 换视角（第三个是站在马路上看它飞过）</li><li><b>😡 暴怒</b>：只警告一次，马上开火。听到急促的声音就按 F</li></ul></div>
   <button class="go" id="m_tour"><b data-k="tour"></b><span data-k="tour2"></span></button>
   <button class="go" id="m_free"><b data-k="free"></b><span data-k="free2"></span></button>
   <button class="go" id="m_land"><b data-k="land"></b><span data-k="land2"></span></button>
@@ -197,6 +198,7 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 <script src="f22tone.js"></script>
 <script src="f22ai.js"></script>
 <script src="f22play.js"></script>
+<script src="gauge.js"></script>
 <script src="rain.js"></script>
 <script src="wild.js"></script>
 <script src="news.js"></script>

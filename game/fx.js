@@ -295,8 +295,12 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uFr,vec2(.06711056,.00583715))));
  vec3 C=vec3(0.);float T=1.;
  float t0=(B0-ro.y)/rd.y,t1=(B1-ro.y)/rd.y;if(t0>t1){float k=t0;t0=t1;t1=k;}if(abs(rd.y)<1e-4){t0=ro.y>B0&&ro.y<B1?0.:1e9;t1=6e4;}t0=max(t0,0.);t1=min(min(t1,D),t0+34000.);
- if(t1>t0&&t0<52000.&&T>.02){float mu=dot(rd,uSun),ph=mix(hg(mu,.72),hg(mu,-.18),.45)*2.6+.05;float cn=float(CS)*uOp.z,dt=min((t1-t0)/cn,420.),t=t0+dt*j;vec3 c=vec3(0.);float Tc=1.,dm=0.,wm=0.;
-  for(int s=uZ;s<CS;s++){vec3 p=ro+rd*t;if(t>t1||float(s)>=cn)break;float d=cd(p,true);if(d>.003){float od=0.,l=60.;vec3 q=p;if(uSunC.g>1e-6)for(int k=uZ;k<5;k++){q+=uSun*l;od+=cd(q,k<2)*l;l*=1.55;}od*=.0058;
+ if(t1>t0&&t0<52000.&&T>.02){float mu=dot(rd,uSun),ph=mix(hg(mu,.72),hg(mu,-.18),.45)*2.6+.05;float cn=float(CS)*1.7*uOp.z,dt,t=t0;vec3 c=vec3(0.);float Tc=1.,dm=0.,wm=0.;
+  /* long steps through clear air with the cheap shape only; at the edge of a cloud one step back, and through it with short ones. So the grain is as small as the short steps */
+  float big=max((t1-t0)/(cn*.62),70.),fin=max(big*.24,38.);int in_=0;t+=big*j;
+  for(int s=uZ;s<CS*17/10;s++){if(t>t1||float(s)>=cn)break;vec3 p=ro+rd*t;
+   if(in_==0){if(cd(p,false)>.002){in_=4;t=max(t-big,t0)+fin*j;}else t+=big;continue;}
+   dt=fin*(1.+t*.00002);float d=cd(p,true);if(d>.003){in_=4;float od=0.,l=60.;vec3 q=p;if(uSunC.g>1e-6)for(int k=uZ;k<5;k++){q+=uSun*l;od+=cd(q,k<2)*l;l*=1.55;}od*=.0058;
      float h=(p.y-B0)/(B1-B0);float pw=1.-.55*exp(-d*6.);
 #ifdef TK_ATMOSPHERE
      // Stronger extinction through dense cores, skylight in the shade.
@@ -310,7 +314,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
      /* rain clouds hang in bulges and folds; lightning lights them up from inside */
      if(uWet>.5||uCov>.86){vec2 q1=p.xz+vec2(uT*6.,0.),q2=vec2(q1.x*.79+q1.y*.61,q1.y*.79-q1.x*.61);float bg=T3(vec3(q1.x/6700.,p.y/2600.,q1.y/6100.)).r*.45+T3(vec3(q2.x/2310.,p.y/1900.+.4,q2.y/2510.)).r*.55,b2=T3(vec3(q2.y/830.,p.y/700.,q1.x/790.)).g;S*=mix(.2,1.75,smoothstep(.28,.78,bg*.78+b2*.27))*mix(1.25,.7,h);}
      if(uBolt.z>0.){vec2 bq=p.xz-uBolt.xy;S+=vec3(.66,.78,1.)*uBolt.z*exp(-dot(bq,bq)/(uBolt.w*uBolt.w))*(.25+.75*d)*(1.1-h*.6);}
-     float ex=d*.011*dt;float a=1.-exp(-ex);c+=Tc*a*S*.92;dm+=t*a*Tc;wm+=a*Tc;Tc*=1.-a;if(Tc<.015)break;}t+=dt*(d>.003?.6:1.);}
+     float ex=d*.011*dt;float a=1.-exp(-ex);c+=Tc*a*S*.92;dm+=t*a*Tc;wm+=a*Tc;Tc*=1.-a;if(Tc<.015)break;}else if(cd(p,false)<=.002)in_--;t+=dt;if(in_==0)t+=big*.3;}
   if(wm>.001){float al=1.-Tc;vec3 p=ro+rd*(dm/wm);float fd=smoothstep(56000.,26000.,dm/wm);c=aerial(c/al,ro,p)*al*fd;Tc=mix(1.,Tc,fd);C+=T*c;T*=Tc;}}
  /* curtains of rain under the clouds */
  if(uWet>.5&&ro.y<B0){float te=min(min(D,15000.),rd.y>1e-4?(B0-ro.y)/rd.y:1e9),dt=te/9.,Tr=1.,t=dt*j;vec3 c=vec3(0.),b=uAmb*.11+uSide*.1+uNt*uNt*mix(vec3(.0072,.0055,.0042),vec3(.0044,.0050,.0060),smoothstep(.84,.9,uCov));
@@ -364,6 +368,8 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         VOL +
         `uniform sampler2D tR,tH;uniform float uKeep;
 void main(){vec2 e=1./vec2(textureSize(tR,0));vec4 c=textureLod(tR,vUv,0.),m1=vec4(0.),m2=vec4(0.);for(int q=uZ;q<9;q++){vec4 s=textureLod(tR,vUv+vec2(q%3-1,q/3-1)*e,0.);s.rgb/=1.+s.rgb*.05;m1+=s;m2+=s*s;}m1/=9.;m2=sqrt(max(m2/9.-m1*m1,0.));
+ /* in the open sky every picture is worked out with a little help from its neighbours: they looked at other depths */
+ if(TZ(vUv).r>=FAR&&uV[0].y<-900.&&uFl0.w<=0.){vec4 g=vec4(0.);for(int q=uZ;q<9;q++){int x=q%3-1,y=q/3-1;vec4 s=textureLod(tR,vUv+vec2(x,y)*e,0.);s.rgb/=1.+s.rgb*.05;g+=s*(x==0?.5:.25)*(y==0?.5:.25);}g.rgb/=max(1.-g.rgb*.05,vec3(1e-3));c=mix(c,g,.7);}
  vec4 o=c;if(uKeep>0.){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,min(z,.99999));vec3 rd=normalize(w-ro);float t=rd.y>.0?clamp((1700.-ro.y)/max(rd.y,.03),400.,30000.):20000.;if(ro.y>B0&&ro.y<B1)t=1500.;float k=uKeep;
   for(int i=uZ;i<4;i++){if(uV[i].y<-900.)continue;vec2 q=sph(ro,rd,uV[i].xyz,uV[i].w*1.3);if(q.y>0.){t=max((q.x+q.y)*.5,10.);k=min(k,uVa[i].x<3.?.45:.78);}}
   if(uFl0.w>0.){vec3 a=(uFl0.xyz-ro)/rd,b=(uFl1.xyz-ro)/rd,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,0.)),t1=min(mx.x,min(mx.y,mx.z));if(t1>t0){t=mix(t0,t1,.45);k=min(k,uFl1.w);}}

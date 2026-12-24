@@ -812,16 +812,6 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
         if (q % 10 === 0) g.fillText(m % 90 ? String(m / 10).padStart(2, '0') : 'NESW'[m / 90], xx, hy - 9 * k);
       }
       line(x - 5 * k, hy + 17 * k, x, hy + 11 * k, x + 5 * k, hy + 17 * k);
-      /* what is left */
-      g.textAlign = 'left';
-      const lx = x + 210 * k,
-        ly = y + 62 * k,
-        wp = (zh ? ['机炮', '导弹', '炸弹', '热焰'] : ['GUN', 'MSL', 'BMB', 'FLR']).map((n, i) => [n, ['∞', Fj.msl, Fj.bmb, Ic.fl][i]]);
-      g.font = `600 ${13 * k}px "B612 Mono",ui-monospace,Consolas,monospace`;
-      wp.forEach(([n, v], i) => {
-        g.fillStyle = v === 0 ? RD : DIM;
-        g.fillText(`${n}  ${v}`, lx, ly + i * 17 * k);
-      });
       g.fillStyle = GR;
       if (Fj.hp < 3) {
         g.fillStyle = RD;

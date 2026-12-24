@@ -594,8 +594,6 @@ const Hud = {};
       g.fillText(a, 170, y);
       y += 26;
     };
-    if (D.gear > 0.03) tag(t.g + (D.gear > 0.97 ? '' : ' …'), D.gear > 0.97 ? '#7be596' : '#ffc35a');
-    if (D.flap > 0.02) tag(t.f + ' ' + Math.round(D.flap * 30) + '°', '#dfe7eb');
     if (D.spd > 0.05 || D.brk) tag(D.brk && D.gnd ? t.b : t.s, '#ffc35a');
     y = 150;
     for (const m of D.msg.slice(0, 3)) {

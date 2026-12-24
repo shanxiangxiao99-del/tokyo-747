@@ -459,7 +459,7 @@
     $('keys').replaceChildren(...t.keys.flatMap(([a, b]) => [el('b', '', a), el('span', '', b)]));
   };
   words();
-  const OSD = ['task', 'mark', 'map', 'dial', 'inst'];
+  const OSD = ['task', 'mark', 'map', 'dial', 'inst', 'gau'];
   let gone = !1,
     okT = 0,
     R,
@@ -505,7 +505,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.18 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.19 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -548,7 +548,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.18 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.19 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -1105,7 +1105,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.18',
+    ver: '版本 24.19',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -1143,7 +1143,7 @@
     crash: S.wreck ? '机体块 ' + Wr.B.filter((b) => b.on).length : '',
     canvas: R.domElement,
     shoot() {
-      cut = !0;
+      /* one more picture like all the others: a fresh start would show the grain that nobody sees while flying */
       render(0);
     },
     under,
@@ -3125,7 +3125,6 @@
   /* a picture of what is on the screen, without the panels */
   let shU = null;
   const shot = () => {
-    cut = !0;
     render(0);
     R.domElement.toBlob(async (b) => {
       if (!b) return;
@@ -4091,8 +4090,24 @@
     D.spd = S.spd;
     D.eng = Jet.eng.map((e) => ({ n1: e.n1, fire: e.fire > 0, on: e.on, lost: !e.p.userData.on }));
   };
+  let gaT = 0;
   const panels = (dt) => {
     if (game === 'test') return;
+    if ((gaT -= dt) <= 0) {
+      /* the small instruments: every picture up to sixty a second, or the horizon would jerk */
+      gaT = 0.015;
+      const c = $('gau'),
+        off = hide || S.wreck || !!rep || !S.alive || mode !== 'fly' || (Fj.on ? Fj.view === 2 || Fj.dead : camI === 1 || Eye.on || Wk.on);
+      c.hidden = !!off;
+      if (!off) {
+        const w = Fj.on ? 900 : 640;
+        if (c.width !== w) {
+          c.width = w;
+          c.classList.toggle('jet', !!Fj.on);
+        }
+        Gg[Fj.on ? 'raptor' : 'jumbo'](c, D, lang === 'zh');
+      }
+    }
     if (Fj.on) {
       if ((inT -= dt) > 0) return;
       inT = 0.05;
@@ -4617,7 +4632,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.18  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.19  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
