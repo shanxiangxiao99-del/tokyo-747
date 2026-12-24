@@ -274,7 +274,7 @@ float cd(vec3 p,bool hi){
  return clamp(d*3.4,0.,1.);
 }
 #else
-float cd(vec3 p,bool hi){float h=(p.y-B0)/(B1-B0);if(h<0.||h>1.)return 0.;vec3 q=p+vec3(uT*6.,0.,0.);float c=T3(vec3(q.xz/22000.,.37)).b,b=T3(vec3(q.x,q.y*1.25,q.z)/4200.).r;float pr=smoothstep(0.,.1,h)*smoothstep(1.,.25+.55*c,h);float d=(b*.8+c*.5)*mix(.86,1.,pr)*step(.001,pr)-(1.18-uCov)-(1.-pr)*.35;if(d<=0.)return 0.;if(hi){float e=T3(q/760.).g*.65+T3(q/210.).g*.35;d-=(1.-e)*.26*(1.-smoothstep(0.,.3,d));}return clamp(d*3.4,0.,1.);}
+float cd(vec3 p,bool hi){float h=(p.y-B0)/(B1-B0);if(h<0.||h>1.)return 0.;vec3 q=p+vec3(uT*6.,0.,0.);float c=T3(vec3(q.xz/22000.,.37)).b,b=T3(vec3(q.x,q.y*1.25,q.z)/4200.).r;float pr=smoothstep(0.,.1,h)*smoothstep(1.,.25+.55*c,h);float d=(b*.8+c*.5)*mix(.86,1.,pr)*step(.001,pr)-(1.18-uCov)-(1.-pr)*.35;/* no pillars: the billows change with height */if(d>-.12)d+=(T3(q/1450.).b-.5)*.34*smoothstep(.1,.45,h);if(d<=0.)return 0.;if(hi){float e=T3(q/760.).g*.65+T3(q/210.).g*.35;d-=(1.-e)*.26*(1.-smoothstep(0.,.3,d));}return clamp(d*3.4,0.,1.);}
 #endif
 void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);vec3 rd=(w-ro)/D;if(z>=FAR)D=1e9;if(rd.y<0.)D=min(D,-ro.y/rd.y);
  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uFr,vec2(.06711056,.00583715))));
@@ -611,7 +611,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
  void main(){vec2 u=vS.xy/vS.w*.5+.5;float hid=mix(1.,textureLod(tC,u,0.).a,uHid);float z=textureLod(tZ,u,0.).r;float l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));float r=length(vQ);float ty=vM.w;if(r>1.&&(ty<1.5||ty>2.5))discard;
   if(ty>1.5&&ty<2.5){float a=smoothstep(1.,.2,abs(vQ.x))*smoothstep(1.,.3,abs(vQ.y));if(l<vS.w)discard;gl_FragColor=vec4(vC.rgb*uFire*vC.a*a*mix(1.,hid,.6),0.);return;}
   if(ty>3.5){float a=exp(-r*r*5.)-.0067;if(l<vS.w-6.)discard;gl_FragColor=vec4(vC.rgb*uFire*vC.a*max(a,0.),0.);return;}
-  vec3 q=vec3(vQ*.32+vM.y*7.,vM.y*3.+vM.z*.22);float n=T3(q).r*.55+T3(q*2.7).g*.4+T3(q*6.1).g*.18;float d=smoothstep(0.,.45,(1.-r)*1.15+(n-.66)*1.45)*smoothstep(1.,.62,r+(T3(q*1.7+.4).g-.5)*.62);float a=vC.a*d*clamp((l-vS.w)/12.+.3,0.,1.)*hid;if(a<.003)discard;
+  vec3 q=vec3(vQ*.32+vM.y*7.,vM.y*3.+vM.z*.22);float n=T3(q).r*.55+T3(q*2.7).g*.4+T3(q*6.1).g*.18;float d=smoothstep(0.,.45,(1.-r)*1.15+(n-.66)*1.45)*smoothstep(1.,.62,r+(T3(q*1.7+.4).g-.5)*.62);float a=vC.a*d*(length(dFdx(vP))<1.6*length(dFdx(vQ))?smoothstep(-.3,.05,l-vS.w):clamp((l-vS.w)/12.+.3,0.,1.))*hid;if(a<.003)discard;
   vec3 V=normalize(vP-uCam),rt=normalize(cross(V,vec3(0,1,0))),up=cross(rt,V),N=normalize(rt*vQ.x*.8+up*vQ.y*.8-V*sqrt(max(1.-r*r,0.))+vec3(0.,(n-.6)*1.1,0.));
   float sv=sunVis(vP,vec3(0.));vec3 c=vC.rgb*(uSunC*sv*(.1+.19*max(dot(N,uSun)*.5+.5,0.)+.25*pow(max(dot(V,uSun),0.),6.)*(1.-a*.6))+(uAmb*(.13+.1*N.y)+uSide*.15)+dynL(vP,N)*.3+uNt*uNt*vec3(.021,.0155,.0105));
   if(ty>.5&&ty<1.5){float h=clamp((1.-vM.z*1.35)*(.25+.75*smoothstep(.42,.8,T3(q*3.3-.2).r*.6+n*.45))+(n-.6)*2.1-r*.45,0.,1.3);c+=mix(vec3(1.,.11,.01),vec3(1.,.62,.22),smoothstep(.3,1.,h))*pow(h,2.8)*uFire*1.8;}

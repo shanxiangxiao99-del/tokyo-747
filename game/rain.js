@@ -457,7 +457,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
           type: 0,
           life,
           a,
-          c: [1.25, 1.3, 1.4],
+          c: G.u.uNt.value > 0.5 ? [4.2, 4.1, 4] : [1.25, 1.3, 1.4],
           drag: 3,
           buoy: -3,
           du: 2,

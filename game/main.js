@@ -3570,9 +3570,9 @@
               : k === 2
                 ? 26
                 : D.ra < 900 || G.u.uNt.value > 0.5
-                  ? (30 + 90 * Math.pow(fr, 12)) * mix(0.1, 1, ss(0.1, 0.8, G.u.uNt.value))
+                  ? (0.8 + 119 * Math.pow(fr, 10)) * mix(0.1, 1, ss(0.1, 0.8, G.u.uNt.value))
                   : 0,
-          land ? mix(0.3, 0.62, ss(0.1, 0.8, G.u.uNt.value)) : k === 2 ? 0.3 : 0.2,
+          land ? mix(0.06, mix(0.3, 0.62, ss(0.1, 0.8, G.u.uNt.value)), ss(0.35, 0.9, fr)) : k === 2 ? 0.3 : 0.2,
           k === 2 ? 2 : k === 1 ? 1 : 0,
           k === 2 ? 0 : 0.4,
         ],

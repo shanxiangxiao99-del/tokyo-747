@@ -3832,9 +3832,23 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       const h = at(s, 32);
       box(h[0], h[1], 5, 3.4, 2.8, '#e8e4dc', 0, 1);
     };
-    const slope = (r, end, sd, k) => {
+    /* nothing that stands up may stand on or beside another runway */
+    const offRw = (r, d, v, m) => {
+      const x = r.a[0] + r.ux * d - r.uz * v,
+        z = r.a[1] + r.uz * d + r.ux * v;
+      return RW.every((q) => {
+        if (q === r) return true;
+        const X = x - q.a[0],
+          Z = z - q.a[1],
+          u = X * q.ux + Z * q.uz;
+        return u < -m * 2 || u > q.L + m * 2 || Math.abs(Z * q.ux - X * q.uz) > q.W / 2 + m;
+      });
+    };
+    const slope = (r, end, sd0, k) => {
       const d = end ? r.L - 330 : 330,
-        p = LC(r.a[0] + r.ux * d - r.uz * sd, r.a[1] + r.uz * d + r.ux * sd);
+        sd = [sd0, -sd0, sd0 * 1.3, -sd0 * 1.3].find((v) => offRw(r, d, v, 62));
+      if (!sd) return;
+      const p = LC(r.a[0] + r.ux * d - r.uz * sd, r.a[1] + r.uz * d + r.ux * sd);
       grp('s' + k);
       for (let i = 0; i < 6; i++) box(p[0], p[1], 0.55, 0.55, 2.9, i % 2 ? '#efece4' : '#d8431c', i * 2.9);
       for (const y of [4.6, 9.2, 13.8]) box(p[0] + (end ? 0.5 : -0.5), p[1], 0.4, 3, 0.5, '#efece4', y);
@@ -3918,6 +3932,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
               p = LC(x, z),
               t = Math.atan2(r.ux * rx + r.uz * rz, r.ux * ux + r.uz * uz),
               w = i === 10 ? 32 : 4.6;
+            if (!offRw(r, e ? r.L + i * 30 : -i * 30, 0, 8)) continue;
             grp('a' + r.n + e + i);
             for (const v of i === 10 ? [-12, 0, 12] : [0])
               box(
@@ -3939,8 +3954,9 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       for (const r of RW)
         for (const e of [0, 1]) {
           const d = e ? r.L - 330 : 330,
-            v = e ? 78 : -78,
-            p = LC(r.a[0] + r.ux * d - r.uz * v, r.a[1] + r.uz * d + r.ux * v);
+            v = [e ? 78 : -78, e ? -78 : 78].find((v) => offRw(r, d, v, 46));
+          if (!v) continue;
+          const p = LC(r.a[0] + r.ux * d - r.uz * v, r.a[1] + r.uz * d + r.ux * v);
           grp('n' + r.n + e);
           box(p[0], p[1], 0.18, 0.18, 6.4, '#e8e8e4', 0);
           for (let i = 0; i < 5; i++)
@@ -5082,7 +5098,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       });
     };
     const tumble = (dt) => {
-      for (let k = FLY.length; k--; ) {
+      for (let k = FLY.length; k--;) {
         const q = FLY[k];
         q.t += dt;
         q.vy -= 9.81 * dt;
@@ -5186,7 +5202,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       });
     };
     const running = (dt) => {
-      for (let k = RUN.length; k--; ) {
+      for (let k = RUN.length; k--;) {
         const q = RUN[k];
         q.c.run += dt;
         q.x += q.ux * q.v * dt;
@@ -5387,7 +5403,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       });
     };
     const felling = (dt) => {
-      for (let k = FELL.length; k--; ) {
+      for (let k = FELL.length; k--;) {
         const f = FELL[k];
         f.v += dt * 1.4;
         f.k = Math.min(1.5, f.k + f.v * dt);
@@ -5948,7 +5964,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           stepT(p, dt);
           if (p.on && !p.hit) set(p, dt);
         }
-        for (let i = LATE.length; i--; )
+        for (let i = LATE.length; i--;)
           if ((LATE[i][1] -= dt) < 0) {
             const [q, , p] = LATE.splice(i, 1)[0];
             wreckJet(q, p, V00, 0);
