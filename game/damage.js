@@ -116,9 +116,13 @@ const Dm = { HL: [], hA: 0, J: [], n: 0, open: 0, U: {}, in: null };
       : k.startsWith('fin')
         ? 'fin'
         : k[0] === 'w'
-          ? (k[1] === 'L' || k[2] === 'L' || x < 0 ? 'wL' : 'wR')
+          ? k[1] === 'L' || k[2] === 'L' || x < 0
+            ? 'wL'
+            : 'wR'
           : k[0] === 's'
-            ? (x < 0 || k[2] === 'L' || k[1] === 'L' ? 'sL' : 'sR')
+            ? x < 0 || k[2] === 'L' || k[1] === 'L'
+              ? 'sL'
+              : 'sR'
             : /^e[1-4]$/.test(k)
               ? k
               : null;
@@ -267,7 +271,9 @@ const Dm = { HL: [], hA: 0, J: [], n: 0, open: 0, U: {}, in: null };
       });
   };
   Dm.tagWreck = () => {
-    for (const b of Wr.B) for (const o of b.meshes || []) if (o.material.userData?.dm || o === b.meshes[0]) Dm.tag(o.geometry, Dm.key(b.k, b.c.x));
+    for (const b of Wr.B)
+      for (const o of b.meshes || [])
+        if (o.material.userData?.dm || o === b.meshes[0]) Dm.tag(o.geometry, Dm.key(b.k, b.c.x));
     for (const b of Wr.B) if (b.inn) b.hull ? Dm.lin(b.inn.geometry) : b.wi !== undefined && Dm.flat(b.inn.geometry);
   };
   /* ---------- what the paint does with it ---------- */
@@ -284,13 +290,18 @@ vDm=aDm;vDp=position;vDu=normal.y;
 {float dg=textureLod(tDm,aDm.xy,1.).g;transformed-=normal*dg*dg*.42;}
 #endif
 #endif`;
-  Dm.FH = `varying vec4 vDm;varying vec3 vDp;varying float vDu;uniform sampler2D tDm;uniform float uWt,uTw,uVw,uNl;float dRim=0.,dScf=0.,dHgt=0.;
+  Dm.FH = `varying vec4 vDm;varying vec3 vDp;varying float vDu;uniform sampler2D tDm;uniform float uWt,uTw,uVw,uNl;uniform vec4 uBq;vec3 pl(vec3 n,vec3 q,vec3 c){vec3 d=q-vDp;float r=dot(d,d);return c*(.06+.94*max(dot(n,d)*inversesqrt(r),0.))/(r+.35);}
+float dRim=0.,dScf=0.,dHgt=0.;
 float dmh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float dmn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(dmh(i),dmh(i+vec2(1,0)),f.x),mix(dmh(i+vec2(0,1)),dmh(i+vec2(1,1)),f.x),f.y);}
 vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);return normalize(abs(det)*N-sign(det)*(dFdx(h)*r1+dFdy(h)*r2));}
 `;
   /* sk: paint (1) or something under it (0) */
-  Dm.F = Gr.cut + Jx.cut + Jx.F + `if(vDm.x>0.){vec4 dm=texture2D(tDm,vDm.xy);if(dm.r+dm.g+dm.b+dm.a>.006){vec2 q=vDm.zw;float n1=dmn(q*6.3),n2=dmn(q*21.),n3=dmn(q*67.),e=dm.r+((n1-.5)*.4+(n2-.5)*.27+(n3-.5)*.11)*smoothstep(.03,.4,dm.r);
+  Dm.F =
+    Gr.cut +
+    Jx.cut +
+    Jx.F +
+    `if(vDm.x>0.){vec4 dm=texture2D(tDm,vDm.xy);if(dm.r+dm.g+dm.b+dm.a>.006){vec2 q=vDm.zw;float n1=dmn(q*6.3),n2=dmn(q*21.),n3=dmn(q*67.),e=dm.r+((n1-.5)*.4+(n2-.5)*.27+(n3-.5)*.11)*smoothstep(.03,.4,dm.r);
  if(dm.r>.1&&e>.5)discard;
  dRim=smoothstep(.2,.44,e)*step(.1,dm.r);dScf=smoothstep(.3,.72,dm.b*(.5+dmn(q*vec2(2.6,38.))*.9+.25*(n3-.5)));
  vec3 al=vec3(.5,.51,.52)*(.66+.6*n2),pr=vec3(.34,.38,.16)*(.75+.5*n2);
@@ -314,10 +325,19 @@ dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
     s.uniforms.uTw = Dm.U.uTw;
     s.uniforms.uVw = Dm.U.uVw;
     s.uniforms.uNl = Dm.U.uNl;
+    s.uniforms.uBq = Dm.U.uBq;
     s.vertexShader = Dm.VH + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + Dm.V);
     if (lin) {
       s.uniforms.uLit = Dm.U.uLit;
-      s.fragmentShader = Dm.FH + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + Dm.FL).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uLit;').replace('void main() {', 'uniform float uLit;\nvoid main() {');
+      s.fragmentShader =
+        Dm.FH +
+        s.fragmentShader
+          .replace('#include <color_fragment>', '#include <color_fragment>\n' + Dm.FL)
+          .replace(
+            '#include <emissivemap_fragment>',
+            '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uLit;',
+          )
+          .replace('void main() {', 'uniform float uLit;\nvoid main() {');
       return;
     }
     s.fragmentShader =
@@ -333,6 +353,11 @@ dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
+if(uNl>.02&&vDm.x>0.&&gl_FrontFacing){/* what the lamps of the aircraft light on the aircraft itself */vec3 n=normalize(cross(dFdx(vDp),dFdy(vDp))),e=vec3(0.),R=vec3(1.,.05,.03);float sx=vDp.x<0.?-1.:1.;
+ if(uBq.x>.001&&abs(vDp.x)<16.)e+=pl(n,vec3(0.,6.1,-8.),R*uBq.x)+pl(n,vec3(0.,-5.2,2.),R*uBq.x);
+ if(abs(vDp.x)>14.){e+=pl(n,vec3(sx*33.1,1.9,18.1),(sx<0.?vec3(1.,.07,.04):vec3(.05,1.,.32))*uBq.z);if(uBq.y>0.)e+=pl(n,vec3(sx*33.1,2.1,19.),vec3(.9,.95,1.)*uBq.y);}
+ else if(uBq.w>.001&&vDp.z<14.)e+=pl(n,vec3(sx*4.6,-1.5,-11.),vec3(1.,.93,.82)*uBq.w);
+ totalEmissiveRadiance+=diffuseColor.rgb*e;}
 if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33.,y=vDp.y;vec2 w=vec2(9.);float id=0.;if(abs(y-.42)<.3&&s>4.7&&s<61.&&abs(vDp.x)>2.){id=floor((s-4.9)/.508+.5);float c=4.9+id*.508;if(min(min(abs(c-8.6),abs(c-17.8)),min(min(abs(c-28.4),abs(c-41.8)),abs(c-57.2)))>.95)w=vec2(s-c,y-.42);}else if(abs(y-3.62)<.3&&s>8.2&&s<22.6){id=floor((s-8.4)/.508+.5)+200.;float c=8.4+(id-200.)*.508;if(abs(c-14.8)>.9)w=vec2(s-c,y-3.62);}
  vec2 q=abs(w)/vec2(.118,.176);float in1=smoothstep(1.12,.85,pow(q.x,3.2)+pow(q.y,3.2)),h=fract(sin(id*12.99+sign(vDp.x)*7.)*437.5),shd=h<.24?step(w.y,-.05-.12*fract(h*31.)):1.;totalEmissiveRadiance+=vec3(1.,.72,.42)*in1*shd*(.5+.7*fract(h*17.))*uNl;}`,
         )
@@ -357,6 +382,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
   Dm.U.uTw = { value: 0 };
   Dm.U.uVw = { value: 1 };
   Dm.U.uNl = { value: 0 };
+  Dm.U.uBq = { value: new THREE.Vector4() };
   Dm.U.uLit = { value: 0 };
   /* only the squares that changed go to the graphics card */
   Dm.flush = (R) => {
@@ -487,7 +513,11 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
           n = NT[((((my * 41 + sd * 37) | 0) & 255) << 8) + (((mx * 41 + sd * 59) | 0) & 255)],
           n2 = NT[((((my * 113 + sd * 17) | 0) & 255) << 8) + (((mx * 113 + sd * 23) | 0) & 255)],
           /* it tears along frames and stringers */ c = hashI(Math.floor(mx / 0.508), Math.floor(my / 0.24), sd),
-          e = di / (r * (0.46 + 0.62 * n + 0.22 * n2 + 0.32 * c) * (L2 > 0 ? 0.6 + 0.8 * Math.sin(Math.PI * clamp(t * 0.86 + 0.07, 0, 1)) : 1)),
+          e =
+            di /
+            (r *
+              (0.46 + 0.62 * n + 0.22 * n2 + 0.32 * c) *
+              (L2 > 0 ? 0.6 + 0.8 * Math.sin(Math.PI * clamp(t * 0.86 + 0.07, 0, 1)) : 1)),
           i = ((yy + yb) * W + x) * 4;
         if (h) {
           const v = clamp((1.3 - e) / 0.6, 0, 1) * 255 * h;
@@ -501,7 +531,9 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
                 PK[w + 1] = my;
               }
               if (hull) hs += ar * (3.3 / Math.max(1, q.R));
-              if (hull) HC[clamp(Math.floor(mx * 2), 0, 140) * 24 + (((((my / 3.3 / TAU) * 24) | 0) % 24) + 24) % 24] += ar * (3.3 / Math.max(1, q.R));
+              if (hull)
+                HC[clamp(Math.floor(mx * 2), 0, 140) * 24 + ((((((my / 3.3 / TAU) * 24) | 0) % 24) + 24) % 24)] +=
+                  ar * (3.3 / Math.max(1, q.R));
               else if (wi >= 0) {
                 const C = lib().lin(clamp(mx, 2.4, 31.6), 2),
                   u = my / C;
@@ -514,7 +546,10 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
         if (d) {
           const w = di / r,
             z = 1 - di / m,
-            v = Math.sqrt(d * Math.exp(-w * w * 0.95) * (0.82 + 0.36 * n) * z * z * (3 - 2 * z)) * 255 + Math.random() - 0.5;
+            v =
+              Math.sqrt(d * Math.exp(-w * w * 0.95) * (0.82 + 0.36 * n) * z * z * (3 - 2 * z)) * 255 +
+              Math.random() -
+              0.5;
           if (v > A[i + 1]) A[i + 1] = v;
         }
         if (b) {
@@ -590,7 +625,10 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
     }
     g.computeVertexNormals();
     const h = g.toNonIndexed();
-    h.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(h.attributes.position.count * 3).fill(1), 3));
+    h.setAttribute(
+      'color',
+      new THREE.Float32BufferAttribute(new Float32Array(h.attributes.position.count * 3).fill(1), 3),
+    );
     h.setAttribute('iU', new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4));
     pm = new THREE.InstancedMesh(h, Sh.k.s0.m.material, NP);
     pm.setColorAt(0, COL('#ffffff'));
@@ -613,7 +651,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
         rr = r * (0.8 + Math.random() * 0.3),
         kx = Math.cos(a) * rr + ex * t,
         ky = Math.sin(a) * rr + ey * t;
-      back(q.k, q.mx + kx, (q.my + ky * (q.k === 'hull' ? 3.3 / q.R : 1)), v0);
+      back(q.k, q.mx + kx, q.my + ky * (q.k === 'hull' ? 3.3 / q.R : 1), v0);
       back(q.k, q.mx + ex * t, q.my + ey * t, v1);
       norm(q.k, q.mx + kx, q.my + ky, v2);
       v3.copy(v1).sub(v0);
@@ -626,13 +664,16 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
       const l = r * (0.22 + Math.random() * 0.4),
         w = r * (0.24 + Math.random() * 0.34),
         P = PT[pi] || (PT[pi] = { m: new THREE.Matrix4() });
-      P.m.makeBasis(v3, v4, v2).scale(v1.set(w, l, l)).setPosition(v0);
+      P.m
+        .makeBasis(v3, v4, v2)
+        .scale(v1.set(w, l, l))
+        .setPosition(v0);
       P.k = q.k;
       P.x = q.mx + kx;
       P.y = q.my;
       const U = pm.geometry.attributes.iU,
         hu = q.k === 'hull';
-      U.setXYZW(pi, hu ? P.x / LEN : 0.3, hu ? 1 - ((q.my + ky) / 3.3 / TAU) : 0.9, w, 0);
+      U.setXYZW(pi, hu ? P.x / LEN : 0.3, hu ? 1 - (q.my + ky) / 3.3 / TAU : 0.9, w, 0);
       U.needsUpdate = !0;
       pm.setColorAt(pi, hu ? WT : GR);
       pm.instanceColor.needsUpdate = !0;
@@ -663,7 +704,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
   Dm.hit = (k, p, r, o = {}) => {
     if (!A || !k) return 0;
     const q = loc(k, p.x, p.y, p.z);
-    o.sd ??= (sdN = (sdN * 48271 + 11) % 65521);
+    o.sd ??= sdN = (sdN * 48271 + 11) % 65521;
     Dm.J.length = Dm.n;
     Dm.J.push([k, p.x, p.y, p.z, r, { h: o.h, d: o.d, b: o.b, a: o.a, ex: o.ex, ey: o.ey, sd: o.sd }]);
     Dm.n++;
@@ -677,7 +718,8 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
     return ar;
   };
   /* the skin that was there: pieces with the very paint of the place, stuffing, ribs, crumbs */
-  const toW = (c, l, o) => (c ? o.copy(l).sub(c.c).applyQuaternion(c.q).add(c.p) : o.copy(l).applyQuaternion(S.q).add(S.pos));
+  const toW = (c, l, o) =>
+    c ? o.copy(l).sub(c.c).applyQuaternion(c.q).add(c.p) : o.copy(l).applyQuaternion(S.q).add(S.pos);
   const fly = (q, ar, o) => {
     const c = o.c,
       n = Math.min(PK.length / 2, Math.ceil(ar * 5 + Math.random() * 1.4), 22),
@@ -740,7 +782,14 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
         }
         if (!k) continue;
         const a = Math.pow(Math.random(), 2.4);
-        Dm.hit(k, v1.set(x, y, z), 0.05 + a * (o.r || 0.3), { h: 1, d: 0.04 + a * 0.12, b: 0.5, a: o.a ?? 0.35, k: 4, v: o.v });
+        Dm.hit(k, v1.set(x, y, z), 0.05 + a * (o.r || 0.3), {
+          h: 1,
+          d: 0.04 + a * 0.12,
+          b: 0.5,
+          a: o.a ?? 0.35,
+          k: 4,
+          v: o.v,
+        });
         c++;
         break;
       }
@@ -761,12 +810,31 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
       for (let x = 3.6; x < 33.1; x += 1.05) {
         const c = lib().lin(Math.min(x, 31.6), 2),
           pk = (x < 16.4 ? 'wi' : 'wo') + (g < 0 ? 'L' : 'R');
-        for (const u of [0, 0.3, 0.65, 1]) add(g < 0 ? 'wL' : 'wR', pk, g * x, lib().wy(x) + Math.max(0, x - 31.6) * 1.2, LE(x) + u * c * (x > 31.6 ? 0.5 : 1));
+        for (const u of [0, 0.3, 0.65, 1])
+          add(
+            g < 0 ? 'wL' : 'wR',
+            pk,
+            g * x,
+            lib().wy(x) + Math.max(0, x - 31.6) * 1.2,
+            LE(x) + u * c * (x > 31.6 ? 0.5 : 1),
+          );
       }
-    for (const g of [-1, 1]) for (let x = 1.5; x < 11; x += 1.3) for (const u of [0.05, 0.5, 0.95]) add(g < 0 ? 'sL' : 'sR', g < 0 ? 'stL' : 'stR', g * x, 2 + x * 0.12, 27.4 + x * 0.62 + u * (8 - x * 0.45));
-    for (let y = 4; y < 14; y += 1.25) for (const u of [0.05, 0.5, 0.95]) add('fin', 'fin', 0, y, 23 + (y - 3) * 0.92 + u * (11.5 - (y - 3) * 0.7));
+    for (const g of [-1, 1])
+      for (let x = 1.5; x < 11; x += 1.3)
+        for (const u of [0.05, 0.5, 0.95])
+          add(g < 0 ? 'sL' : 'sR', g < 0 ? 'stL' : 'stR', g * x, 2 + x * 0.12, 27.4 + x * 0.62 + u * (8 - x * 0.45));
+    for (let y = 4; y < 14; y += 1.25)
+      for (const u of [0.05, 0.5, 0.95]) add('fin', 'fin', 0, y, 23 + (y - 3) * 0.92 + u * (11.5 - (y - 3) * 0.7));
     Jet.eng.forEach((e, i) => {
-      for (const z of [-3, 0]) for (let a = 0; a < 6; a++) add('e' + (i + 1), 'e' + (i + 1), e.x + Math.sin(a * 1.047) * 1.45, e.y + Math.cos(a * 1.047) * 1.45, e.z + z);
+      for (const z of [-3, 0])
+        for (let a = 0; a < 6; a++)
+          add(
+            'e' + (i + 1),
+            'e' + (i + 1),
+            e.x + Math.sin(a * 1.047) * 1.45,
+            e.y + Math.cos(a * 1.047) * 1.45,
+            e.z + z,
+          );
     });
   };
   let nT = 0;
@@ -776,7 +844,15 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
     /* anything near at all? */
     if ((nT -= dt) > 0) return;
     let nr = 0;
-    for (const [x, z] of [[0, 0], [0, -32], [0, 34], [-30, 14], [30, 14], [-15, 0], [15, 0]]) {
+    for (const [x, z] of [
+      [0, 0],
+      [0, -32],
+      [0, 34],
+      [-30, 14],
+      [30, 14],
+      [-15, 0],
+      [15, 0],
+    ]) {
       v0.set(x, 0, z).applyQuaternion(S.q).add(S.pos);
       if (City.top(v0.x, v0.z) > v0.y - 14) nr = 1;
     }
@@ -813,7 +889,12 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
       const l = (0.6 + Math.random() * 1.7) * sp;
       if (f.k === 'hull') {
         ex = clamp(rel.z / 120, -1, 1) * l;
-        ey = -clamp((rel.x * Math.cos(Math.atan2(p.x, p.y + 0.25)) - rel.y * Math.sin(Math.atan2(p.x, p.y + 0.25))) / 120, -1, 1) * l;
+        ey =
+          -clamp(
+            (rel.x * Math.cos(Math.atan2(p.x, p.y + 0.25)) - rel.y * Math.sin(Math.atan2(p.x, p.y + 0.25))) / 120,
+            -1,
+            1,
+          ) * l;
       } else if (f.k[0] === 'w' || f.k[0] === 's') ey = clamp(rel.z / 120, -1, 1) * l * 0.7;
       else if (f.k === 'fin') ex = clamp(rel.z / 120, -1, 1) * l;
       Dm.hit(f.k, p, r, { h: Math.random() < 0.82 ? 1 : 0, d: 0.12 + 0.3 * Math.random() * sp, b: 0.95, ex, ey, k: 9 });
@@ -838,7 +919,9 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
         const b = Dm.box(i, x),
           /* the nearer the root, the more it has to carry */ need = 0.86 - 0.16 * (g - 1) * (1 - x / 40);
         if (b > Math.max(0.35, need)) {
-          const pt = V3((i ? 1 : -1) * x, lib().wy(x), LE(x) + 3).applyQuaternion(S.q).add(S.pos);
+          const pt = V3((i ? 1 : -1) * x, lib().wy(x), LE(x) + 3)
+            .applyQuaternion(S.q)
+            .add(S.pos);
           if (x > 17.2) S.clip(i, x, pt, V3(0, 1, 0));
           else S.lose?.(x < 16.4 ? kI : kO, pt, V3(0, 1, 0), S.vel);
           break;
@@ -916,13 +999,25 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
           let M = null;
           if (fl) {
             const k = P.k,
-              n = k === 'hull' ? (P.x < 24 ? 'fusF' : P.x < 48 ? 'fusM' : 'fusA') : k[0] === 'w' ? (P.x < 16.4 ? 'wi' : 'wo') + k[1] : k[0] === 's' ? 'st' + k[1] : k,
+              n =
+                k === 'hull'
+                  ? P.x < 24
+                    ? 'fusF'
+                    : P.x < 48
+                      ? 'fusM'
+                      : 'fusA'
+                  : k[0] === 'w'
+                    ? (P.x < 16.4 ? 'wi' : 'wo') + k[1]
+                    : k[0] === 's'
+                      ? 'st' + k[1]
+                      : k,
               p = Jet.parts[n];
             if (p && p.userData.on && p.visible && !(k[0] === 'w' && P.x > S.cut[k === 'wL' ? 0 : 1])) {
               M = Jet.root.matrixWorld;
               if (k[0] === 'w') {
                 ma.copy(P.m);
-                ma.elements[13] += (S.fx + (k === 'wL' ? -1 : 1) * (S.fa || 0)) * Math.pow(Math.max(P.x - 3.2, 0) / 29, 2);
+                ma.elements[13] +=
+                  (S.fx + (k === 'wL' ? -1 : 1) * (S.fa || 0)) * Math.pow(Math.max(P.x - 3.2, 0) / 29, 2);
                 ma.premultiply(M).toArray(a, i * 16);
                 continue;
               }

@@ -3,9 +3,9 @@ const G = { q: {}, u: {}, t: 0 };
 {
   const qs = new URLSearchParams(location.search);
   const LV = [
-    { n: 'test', hm: 2048, lod: 3200, rad: 7500, cloud: 0.33, cs: 30, trees: 1500, msaa: 0, dpr: 1, bl: 5 },
-    { n: 'high', hm: 4096, lod: 7000, rad: 20000, cloud: 0.4, cs: 44, trees: 3200, msaa: 4, dpr: 1.25, bl: 6 },
-    { n: 'ultra', hm: 8192, lod: 11000, rad: 23500, cloud: 0.5, cs: 64, trees: 5500, msaa: 4, dpr: 2, bl: 7 },
+    { n: 'test', hm: 2048, lod: 3200, rad: 7500, cloud: 0.33, cs: 30, trees: 1100, ftree: 4500, msaa: 0, dpr: 1, bl: 5 },
+    { n: 'high', hm: 4096, lod: 7000, rad: 20000, cloud: 0.4, cs: 44, trees: 2300, ftree: 9500, msaa: 4, dpr: 1.25, bl: 6 },
+    { n: 'ultra', hm: 8192, lod: 11000, rad: 23500, cloud: 0.5, cs: 64, trees: 4000, ftree: 15000, msaa: 4, dpr: 2, bl: 7 },
   ];
   // Cards with a lot of memory start at the very best picture, everything else at High: Ultra alone needs more than 8 GB. Explicit presets and saved choices win.
   let lv = 2;
@@ -329,6 +329,9 @@ Object.assign(G.u, {
   uPsOn: { value: 0 },
   uL: { value: Array.from({ length: 4 }, () => V4(0, -9999, 0, 1)) },
   uLc: { value: Array.from({ length: 4 }, () => V3()) },
+  /* the landing lights (beam.js): where they are and how strong, which way they shine */
+  uSp: { value: V4(0, 0, 0, 0) },
+  uSd: { value: V4(0, 0, -1, 0) },
   uImp: { value: Array.from({ length: 10 }, () => V4(0, -9999, 0, 1)) },
   uImT: { value: new Float32Array(10).fill(-1e4) },
   uSpare: { value: 0 },
@@ -387,7 +390,7 @@ uniform vec3 uRf;uniform vec4 uGd,uWx,uWv,uQk;
 float PWR=1.;/* 0 where the lamps are out */
 #define GDT .008
 #define DUG(p) if(uGd.w>.5){vec2 gq=((p)-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;}}
-uniform vec4 uL[4];uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[10];
+uniform vec4 uL[4],uSp,uSd;uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[10];
 #define T3(p) textureLod(tN3,p,0.)
 #define TSK(p) textureLod(uSky,p,0.)
 #define TSH(p) textureLod(tSh,p,0.)
@@ -421,7 +424,9 @@ float sunVis(vec3 p,vec3 n){
   return s*cloudSh(p);}
 float skyAO(vec3 p,vec3 n){vec2 u=huv(p.xz+n.xz*7.);float a=textureLod(tHm,u,2.5).r,b=textureLod(tHm,u,4.).r,c=textureLod(tHm,u,6.).r;
   /* even at the foot of tall towers some sky and a lot of light off the opposite walls arrives */return .46+.54/(1.+max(0.,a-p.y)/20.+max(0.,b-p.y)/38.+max(0.,c-p.y)/100.);}
-vec3 dynL(vec3 p,vec3 n){vec3 s=vec3(0.);for(int i=uZ;i<4;i++){vec3 d=uL[i].xyz-p;float r=dot(d,d);s+=uLc[i]*(.25+.75*max(dot(n,d)*inversesqrt(r+1.),0.))/(r+uL[i].w*uL[i].w);}return s;}
+vec3 dynL(vec3 p,vec3 n){vec3 s=vec3(0.);
+ if(uSp.w>0.){vec3 d=p-uSp.xyz;float z=dot(d,uSd.xyz);if(z>0.){float r2=dot(d,d),r=sqrt(r2),q=1.-z/r;if(q<.2)s+=vec3(1.,.95,.86)*uSp.w*(exp(-q*78.)+.045*exp(-q*13.))*(.22+.78*max(-dot(n,d)/r,0.))/(r2+7000.)*exp(-r*.00045);}}
+ for(int i=uZ;i<4;i++){vec3 d=uL[i].xyz-p;float r=dot(d,d);s+=uLc[i]*(.25+.75*max(dot(n,d)*inversesqrt(r+1.),0.))/(r+uL[i].w*uL[i].w);}return s;}
 vec3 bounce(){return .16*(uSunC*max(uSun.y,0.)+uAmb);}
 /* fresh snow: lies on whatever looks up and has nothing above it */
 float SNK=1.;

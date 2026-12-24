@@ -154,9 +154,8 @@ const Str = { F: [], n: 0, off: 0 };
             z = c.oz + dz * t;
           if (!ok(x, z)) continue;
           if (i % 4 === 0) pr('lamp', x, z, yaw);
-          else if (hs(key + i, e[2]) < 0.62)
-            P.trees.push([x, z, 5.5 + hs(i, key) * 3.4, 2 + hs(i, key + 4) * 1.1, hs(i * 3.1, key)]);
-          else if (hs(i, 7 + key) < 0.22) pr('vend', x + e[0] * -3.1, z + e[1] * -3.1, yaw);
+          /* the trees between them come from green.js */
+          else if (hs(key + i, e[2]) > 0.85 && hs(i, 7 + key) < 0.4) pr('vend', x + e[0] * -3.1, z + e[1] * -3.1, yaw);
         }
         for (const t of [c.t0 + 3, c.t1 - 3]) {
           const x = c.ox + dx * t,

@@ -1,0 +1,166 @@
+/* The green of the city, as one sees it from the air: rows along every avenue, trees in the lawns, squares and yards of the blocks.
+   Positions follow the street plan (City.plan) and the pattern of the ground shader in city.js, houses are left free.
+   Far away a tree is one quad that always faces the camera. */
+const Gn = { n: 0 };
+{
+  const fr = (v) => v - Math.floor(v);
+  /* h1 of the shaders */
+  const h1 = (x, y) => {
+    let a = fr(x * 0.1031),
+      b = fr(y * 0.1031),
+      c = fr(x * 0.1031);
+    const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33);
+    a += d;
+    b += d;
+    c += d;
+    return fr((a + b) * c);
+  };
+  const hs = (a, b) => fr(Math.sin(a * 12.9898 + b * 78.233) * 43758.5453);
+  /* bins: the houses by chunk, nine numbers each. add(x, z, height, radius, seed) */
+  Gn.make = async (bins, add, breathe) => {
+    const SN = 58,
+      thin = G.level > 1 ? 1 : G.level ? 0.8 : 0.3;
+    const boxed = (x, z, m) => {
+      const i0 = ((x - 45 - HX) / CH) | 0,
+        i1 = ((x + 45 - HX) / CH) | 0,
+        j0 = ((z - 45 - HX) / CH) | 0,
+        j1 = ((z + 45 - HX) / CH) | 0;
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++) {
+          const B = bins[j * CN + i];
+          if (!B) continue;
+          for (let k = 0; k < B.length; k += 9) {
+            const dx = x - B[k],
+              dz = z - B[k + 1];
+            if (dx > 90 || dx < -90 || dz > 90 || dz < -90) continue;
+            const c = Math.cos(B[k + 5]),
+              s = Math.sin(B[k + 5]);
+            if (Math.abs(c * dx + s * dz) < B[k + 2] / 2 + m && Math.abs(-s * dx + c * dz) < B[k + 3] / 2 + m)
+              return true;
+          }
+        }
+      return false;
+    };
+    const free = (x, z) => City.cls(x, z) === 1 && !City.bare?.(x, z, 3) && !Vs.clear(x, z);
+    let n = 0;
+    for (let sj = 0; sj < SN; sj++) {
+      if (sj % 6 === 0) await breathe();
+      for (let si = 0; si < SN; si++) {
+        const g = City.plan(si, sj);
+        if (!g) continue;
+        const { X, Z, r, bw, bd } = g,
+          key = sj * SN + si;
+        /* along the avenues: the same places as in street.js */
+        for (const e of g.nb) {
+          const dx = e[1],
+            dz = -e[0],
+            el = 11.5,
+            ox = X + e[0] * (e[2] - el),
+            oz = Z + e[1] * (e[2] - el);
+          let t0 = -1e9,
+            t1 = 1e9;
+          for (const f of g.nb) {
+            if (f === e) continue;
+            const c = f[2] - el - ((ox - X) * f[0] + (oz - Z) * f[1]),
+              k = dx * f[0] + dz * f[1];
+            if (Math.abs(k) < 1e-6) {
+              if (c < 0) t1 = -1e9;
+              continue;
+            }
+            const t = c / k;
+            k > 0 ? (t1 = Math.min(t1, t)) : (t0 = Math.max(t0, t));
+          }
+          if (t1 - t0 < 20) continue;
+          /* one avenue in five is planted with cherries */
+          const ch = hs(Math.round((X + e[0] * e[2]) / 30), Math.round((Z + e[1] * e[2]) / 30)) < 0.18;
+          let i = 0;
+          for (let t = t0 + 9; t < t1 - 6; t += 8, i++) {
+            if (i % 4 === 0 || hs(key + i, e[2]) > 0.8 * thin + 0.05) continue;
+            const x = ox + dx * t,
+              z = oz + dz * t;
+            if (!free(x, z)) continue;
+            add(
+              x,
+              z,
+              (ch ? 5 : 6.2) + hs(i, key) * 3.4,
+              (ch ? 2.7 : 2.4) + hs(i, key + 4) * 1.2,
+              (ch ? 2 : 0) + hs(i * 3.1, key) * 0.99,
+            );
+            n++;
+          }
+        }
+        /* and in the blocks */
+        const Mu = Math.ceil(700 / bw),
+          Mv = Math.ceil(700 / bd),
+          leafy = 0.55 + 0.75 * hs(si * 1.7, sj * 2.3);
+        for (let q = -Mv; q < Mv; q++)
+          for (let p = -Mu; p < Mu; p++) {
+            const m = g.warp((p + 0.5) * bw, (q + 0.5) * bd);
+            if (g.edge(m[0], m[1]) < 8 || City.cls(X + m[0], Z + m[1]) !== 1) continue;
+            const bh = h1(p + Math.floor(r * 613), q + Math.floor(r * 613)),
+              put = (u, v, h, R, sd) => {
+                const w = g.warp(u, v),
+                  x = X + w[0],
+                  z = Z + w[1];
+                if (g.edge(w[0], w[1]) < 16 || !free(x, z) || boxed(x, z, R * 0.55)) return;
+                add(x, z, h, R, sd);
+                n++;
+              },
+              s = key * 7 + p * 31 + q * 57;
+            if (bh > 0.72) {
+              /* a paved square: one in each round bed */
+              for (let a = Math.floor((p * bw) / 26); a <= Math.ceil(((p + 1) * bw) / 26); a++)
+                for (let b = Math.floor((q * bd) / 22); b <= Math.ceil(((q + 1) * bd) / 22); b++) {
+                  const u = (a + 0.5) * 26,
+                    v = (b + 0.5) * 22;
+                  if (u < p * bw + 7 || u > (p + 1) * bw - 7 || v < q * bd + 7 || v > (q + 1) * bd - 7) continue;
+                  put(u, v, 7 + 3 * hs(a, b), 3.6 + 1.2 * hs(b, a), hs(a * 3, b) * 0.9);
+                }
+              continue;
+            }
+            /* hedgerows of the lots, then groups on the lawn */
+            const N = Math.round(((bw * bd) / (bh < 0.3 ? 620 : 380)) * leafy * thin);
+            const sak = hs(s, 3) < 0.13;
+            for (let i = 0; i < N; i++) {
+              const rim = hs(s + i, 11) < 0.55,
+                a = hs(s + i, 5),
+                b = hs(s + i, 7);
+              let u = a,
+                v = b;
+              if (rim) {
+                const w = hs(s + i, 13);
+                if (w < 0.3) u = 6.5 / bw;
+                else if (w < 0.6) u = 1 - 6.5 / bw;
+                else if (w < 0.8) v = 6.5 / bd;
+                else v = 1 - 6.5 / bd;
+              }
+              const big = hs(s + i, 17);
+              put(
+                (p + clamp(u, 0.06, 0.94)) * bw,
+                (q + clamp(v, 0.08, 0.92)) * bd,
+                sak ? 5.5 + big * 3 : 5 + big * 6.5,
+                sak ? 3 + big * 1.8 : 2.4 + big * 2.6,
+                (sak ? 2 : 0) + hs(s + i, 19) * 0.99,
+              );
+            }
+          }
+      }
+    }
+    Gn.n = n;
+  };
+  /* the far trees */
+  Gn.far = () => {
+    const VC = City.shaders.VCOM;
+    return G.mat(
+      `${VC}attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vQ;varying float vR;uniform vec4 uTr;uniform float uNr0,uFr0;
+void main(){vec3 b=vec3(iA.x,max(isl4(iA.xy).r,4.),iA.y);float D=distance(b,uCam),f=fract(iS*7.31+iA.x*.013);
+ /* they thin out with the distance, those that stay grow a little */float k=smoothstep(uFr0,uNr0*1.2,D);if(D<uNr0||D>uFr0||f>.35+.65*k){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float h=iA.z*.54,w=iA.w*(1.12+.45*(1.-k)),r=h1(vec2(iS*91.,3.));vec3 e=normalize(b-uCam),s=normalize(vec3(-e.z,0.,e.x)),u=normalize(cross(s,e));if(u.y<0.)u=-u;
+ vC=iS>1.5?mix(vec3(.62,.36,.43),vec3(.78,.6,.64),r):r<.55?vec3(.082,.122,.032):r<.8?vec3(.118,.145,.042):r<.93?vec3(.05,.088,.038):vec3(.3,.15,.032);
+ vQ=position.xy;vR=f;vec3 c=b+vec3(0.,iA.z*.62,0.);vP=c+s*position.x*w+u*position.y*mix(h,w,min(1.,abs(e.y)*1.2));vN=normalize(s*position.x*.75+u*position.y*.75-e*.55);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+      `${VC}varying vec3 vC;varying vec2 vQ;varying float vR;void main(){float a=atan(vQ.y,vQ.x),r=length(vQ);if(r>.8+.13*sin(a*5.+vR*40.)+.07*sin(a*11.+vR*90.))discard;vec3 n=normalize(vN);
+ float sv=sunVis(vP,vec3(0.,1.,0.)),ao=(.42+.58*smoothstep(-.9,.7,vQ.y))*skyAO(vP,vec3(0.,1.,0.));vec3 al=vC*(.72+.5*vn(vP.xz*.9+vP.y));vec3 c=litv(al,vP,n,ao,sv*(.55+.45*smoothstep(-.8,.4,vQ.y)));c+=al*vec3(1.1,1.2,.45)*uSunC*sv*.04;gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
+      { side: THREE.DoubleSide, u: { uNr0: { value: 0 }, uFr0: { value: 1 } } },
+    );
+  };
+}

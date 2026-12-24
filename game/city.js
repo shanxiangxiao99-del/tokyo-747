@@ -57,9 +57,13 @@ void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
     Surfaces.glsl +
     Sg.glsl +
     `
-`+Rm.shat+`
+` +
+    Rm.shat +
+    `
 #ifndef HOUSE
-`+Rm.glsl+`
+` +
+    Rm.glsl +
+    `
 #endif
 varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;uniform vec4 uNeon[8];
 #ifdef PIECE
@@ -937,7 +941,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           const a = r[k],
             c = r[(k + 1) % r.length],
             l = a.distanceTo(c);
-          if (l < 0.5 || (Math.abs(a.x) > 19990 && Math.abs(a.x - c.x) < 1) || (Math.abs(a.y) > 19990 && Math.abs(a.y - c.y) < 1) || Math.abs(a.x) > 40000 || Math.abs(a.y) > 40000)
+          if (
+            l < 0.5 ||
+            (Math.abs(a.x) > 19990 && Math.abs(a.x - c.x) < 1) ||
+            (Math.abs(a.y) > 19990 && Math.abs(a.y - c.y) < 1) ||
+            Math.abs(a.x) > 40000 ||
+            Math.abs(a.y) > 40000
+          )
             continue;
           /* no wall where a beach runs down into the water */
           if (Ax.sandy?.(a.x, a.y) && Ax.sandy(c.x, c.y)) continue;
@@ -1471,7 +1481,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           r = seeds[o + 3];
         /* houses reach as far as the middle's own circle, and stand round every airport out there */
         let dc = Math.hypot(X - cx0, Z - cz0);
-        for (const A of Ax.all || []) dc = Math.min(dc, Math.hypot(X - A.o[0], Z - A.o[1]) + rad - (G.level ? 6200 : 3500));
+        for (const A of Ax.all || [])
+          dc = Math.min(dc, Math.hypot(X - A.o[0], Z - A.o[1]) + rad - (G.level ? 6200 : 3500));
         if (dc > rad + 900) continue;
         const nb = [];
         for (let j = -2; j <= 2; j++)
@@ -1974,6 +1985,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       }
     say(0.66);
     await breathe();
+    /* rows along the avenues, gardens, squares */
+    City.gn = [];
+    await Gn.make(
+      bins,
+      (x, z, h, r, sd) => (City.gn[(((z - HX) / CH) | 0) * CN + (((x - HX) / CH) | 0)] ??= []).push(x, z, h, r, sd),
+      breathe,
+    );
     return trees;
   };
   /* ================= meshes ================= */
@@ -2178,7 +2196,11 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         bare = City.bare?.(x, z, 4);
       const park = City.cls(x, z) === 2,
         /* cherry trees: rows along the water, groves in the parks */ wet =
-          park && (City.cls(x + 34, z) === 0 || City.cls(x - 34, z) === 0 || City.cls(x, z + 34) === 0 || City.cls(x, z - 34) === 0),
+          park &&
+          (City.cls(x + 34, z) === 0 ||
+            City.cls(x - 34, z) === 0 ||
+            City.cls(x, z + 34) === 0 ||
+            City.cls(x, z - 34) === 0),
         gr = hashI(Math.floor(x / 95), Math.floor(z / 95), 61),
         sa = R() < (wet || Vs.clear(x, z, 70) ? 0.8 : park ? (gr < 0.3 ? 0.85 : 0.06) : 0.07);
       (bare ? [] : (tb[b * CN + a] ??= [])).push(
@@ -2225,9 +2247,26 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       (tb[b * CN + a] ??= []).push(x, z, h, r, sd);
     }
     City.gard.length = 0;
+    City.gn?.forEach((a, k) => {
+      const t = (tb[k] ??= []);
+      for (const v of a) t.push(v);
+    });
+    City.gn = null;
+    const fm = Gn.far(),
+      fq0 = new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3);
+    City.farTrees = fm.uniforms;
     tb.forEach((a, k) => {
-      const n = a.length / 5,
-        A = new Float32Array(n * 4),
+      const n = a.length / 5;
+      /* in no order, so that any share of them is spread over the whole chunk */
+      for (let i = n - 1; i > 0; i--) {
+        const j = (R() * (i + 1)) | 0;
+        for (let q = 0; q < 5; q++) {
+          const t = a[i * 5 + q];
+          a[i * 5 + q] = a[j * 5 + q];
+          a[j * 5 + q] = t;
+        }
+      }
+      const A = new Float32Array(n * 4),
         S = new Float32Array(n);
       for (let i = 0; i < n; i++) {
         A.set(a.slice(i * 5, i * 5 + 4), i * 4);
@@ -2262,13 +2301,25 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const sh = new THREE.Mesh(q, tq);
       sh.renderOrder = 5;
       City.group.add(sh);
-      City.trees.push({ m, g, g1, sh, cx, cz, n });
+      const fg = new THREE.InstancedBufferGeometry();
+      fg.setAttribute('position', fq0);
+      fg.setIndex([0, 1, 2, 0, 2, 3]);
+      fg.setAttribute('iA', iA);
+      fg.setAttribute('iS', iS);
+      fg.instanceCount = n;
+      fg.boundingSphere = g.boundingSphere;
+      const f = new THREE.Mesh(fg, fm);
+      f.visible = !1;
+      City.group.add(f);
+      City.trees.push({ m, g, g1, sh, f, cx, cz, n });
     });
     City.ntrees = nt;
     bins.length = 0;
   };
   City.lod = (cam) => {
     const L = G.q.lod;
+    City.farTrees.uNr0.value = G.q.trees;
+    City.farTrees.uFr0.value = G.q.ftree + 900;
     for (const c of City.chunks) {
       const d = Math.hypot(c.cx - cam.x, c.cz - cam.z);
       c.r.g.instanceCount = d < L ? c.n : Math.ceil(c.n * mix(1, 0.28, ss(L, L + 7000, d)));
@@ -2281,6 +2332,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     for (const t of City.trees) {
       const d = Math.hypot(t.cx - cam.x, t.cz - cam.z, cam.y * 0.6) - 500;
       t.m.visible = d < G.q.trees;
+      t.f.visible = !t.m.visible && d < G.q.ftree;
       t.sh.visible = d < 1100 && cam.y < 900;
       t.m.geometry = d < 900 ? t.g : t.g1;
       t.m.geometry.instanceCount = Math.ceil(t.n * (1 - 0.6 * ss(G.q.trees * 0.4, G.q.trees, d)));

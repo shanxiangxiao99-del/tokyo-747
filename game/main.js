@@ -3561,6 +3561,7 @@
       cv.copy(cam.position)
         .sub(land ? S.pos : lampT)
         .normalize();
+      if (!(cv.lengthSq() > 0.5)) cv.copy(S.F).negate();
       const fr = land ? Math.max(0, cv.dot(S.F)) : 1;
       let nv = 1;
       if (k === 0) {
@@ -3574,15 +3575,16 @@
           k === 0
             ? nv * (i === 2 ? 0.8 : 1.5) * (0.35 + 0.65 * nn)
             : k === 1
-              ? 5
+              ? 9
               : k === 2
-                ? 26
-                : D.ra < 900 || G.u.uNt.value > 0.5
-                  ? (0.8 + 119 * Math.pow(fr, 10)) * mix(0.1, 1, ss(0.1, 0.8, G.u.uNt.value))
-                  : 0,
-          land ? mix(0.06, mix(0.3, 0.62, ss(0.1, 0.8, G.u.uNt.value)), ss(0.35, 0.9, fr)) : k === 2 ? 0.3 : 0.2,
-          k === 2 ? 2 : k === 1 ? 1 : 0,
-          k === 2 ? 0 : 0.4,
+                ? 40
+                : fr < 0.02
+                  ? 0
+                  : (0.5 * fr + 150 * Math.pow(fr, 14)) * mix(0.1, 1, ss(0.1, 0.8, nn)),
+          /* from behind nothing of it is to be seen, straight ahead it blinds */
+          land ? mix(0.12, 2.6, ss(0.55, 0.995, fr)) : k === 0 ? 0.2 : 1.1,
+          k === 2 ? 14 : k === 1 ? 13 : land ? 12 : 0,
+          0,
         ],
         i * 4,
       );
@@ -3711,23 +3713,8 @@
         drag: 1.3,
       });
     }
-    /* landing lights wash the ground ahead */
-    const u = G.u.uL.value[3],
-      uc = G.u.uLc.value[3];
-    if (on && G.u.uNt.value > 0.3 && D.ra < 190 && mode !== 'menu') {
-      lampT
-        .copy(S.F)
-        .setY(0)
-        .normalize()
-        .multiplyScalar(52 + D.ra * 1.6)
-        .add(S.pos);
-      u.set(lampT.x, GY + 16 + D.ra * 0.12, lampT.z, 14);
-      const I = (620 / G.expo) * (1 - D.ra / 190);
-      uc.set(I, I * 0.95, I * 0.86);
-    } else {
-      u.y = -9999;
-      uc.set(0, 0, 0);
-    }
+    /* the landing lights: what they light, and their shafts in haze and rain */
+    Bm.step(dt, on && mode !== 'menu' && !Ar.in, D.ra);
   };
   /* burning engine: a sheet of fire round the back of the cowling that the wind draws out into a long torn tongue, licking over the wing,
      with a bright root where the fuel comes out. It never stands still: it is ripped off, dies back, and flares again */
@@ -4105,6 +4092,11 @@
     sun.shadow.camera.updateProjectionMatrix();
     sun.color.setRGB(...u.uSunC.value.toArray());
     Dm.U.uNl.value = u.uNt.value > 0.2 ? (u.uNt.value * 1.1) / G.expo : 0;
+    {
+      const [b, q] = Bm.pulse(u.uT.value),
+        k = Dm.U.uNl.value;
+      Dm.U.uBq.value.set(b * k * 7, q * k * 60, k * 0.8, k * Bm.on * 5);
+    }
     hemi.color.setRGB(...u.uAmb.value.toArray());
     hemi.groundColor.setRGB(...u.uSide.value.toArray()).multiplyScalar(0.7);
     hemi.intensity = 0.5;
