@@ -604,6 +604,256 @@ const Ft = { L: [], H: [], T: [], n: 0 };
       ck: [2.1, 0.32, 1.02, 0],
       cap: 6,
     },
+    /* two full decks, the biggest thing in the sky */
+    {
+      k: 'mega',
+      sh: 2,
+      L: 72.7,
+      D: 8.4,
+      W: 7.14,
+      mass: 460e3,
+      gy: -6.95,
+      wing: [
+        [1.7, -2.7, -18.4, 20, 0.14, 0, 3],
+        [3.55, -2.35, -16.6, 17.8, 0.135, 0, 2.6],
+        [13.5, -0.7, -7.6, 10.6, 0.11, 0, 1.2],
+        [24.5, 1.1, 0.7, 7, 0.098, 0, 0],
+        [36.4, 3.05, 9.9, 3.7, 0.09, 0, -1.4],
+        [38.5, 3.5, 11.8, 2.6, 0.09, 0, -1.7],
+        [39.5, 3.85, 13.2, 1.5, 0.085, 0, -2],
+        [39.95, 4.1, 14.4, 0.5, 0.08, 0, -2],
+      ],
+      stab: [
+        [0.5, 1.2, 22.6, 11, 0.1, 0, 0],
+        [2.2, 1.42, 24.2, 9.8, 0.1, 0, 0],
+        [14.2, 2.95, 33.2, 3.5, 0.09, 0, 0],
+        [15.1, 3.08, 34.2, 2.3, 0.08, 0, 0],
+      ],
+      fin: [
+        [0, 3.2, 13.2, 17.6, 0.06, 90, 0],
+        [0, 4.5, 17.4, 13.8, 0.085, 90, 0],
+        [0, 5.8, 19, 12.6, 0.095, 90, 0],
+        [0, 15.4, 27.8, 5.3, 0.085, 90, 0],
+        [0, 16.1, 28.6, 4.2, 0.08, 90, 0],
+      ],
+      eng: [
+        [-25.7, -1.75, -3.6, 5.6, 1.8, 1.45],
+        [-14.9, -3.45, -12.2, 5.6, 1.8, 1.45],
+        [14.9, -3.45, -12.2, 5.6, 1.8, 1.45],
+        [25.7, -1.75, -3.6, 5.6, 1.8, 1.45],
+      ],
+      belly: [-19.5, 10, 0.5],
+      gear: [
+        { x: 0, z: -28.6, r: 0.62, w: 0.44, n: 1, tr: 0.5, y0: -3 },
+        { x: -6.2, z: -0.6, r: 0.7, w: 0.5, n: 2, tr: 0.62, y0: -2.2, bs: 0.85 },
+        { x: 6.2, z: -0.6, r: 0.7, w: 0.5, n: 2, tr: 0.62, y0: -2.2, bs: 0.85 },
+        { x: -2.6, z: 2.9, r: 0.7, w: 0.5, n: 3, tr: 0.62, y0: -3.2, bs: 1.7 },
+        { x: 2.6, z: 2.9, r: 0.7, w: 0.5, n: 3, tr: 0.62, y0: -3.2, bs: 1.7 },
+      ],
+      door: [7.4, 20.5, 43.5, 56],
+      win: [8.6, 59, -0.32, 0.533, 0.13, 0.19, 0.1],
+      win2: [9.4, 55, 2.32],
+      ck: [5.1, 0.5, 1.7, 0],
+      cap: 9,
+    },
+    /* long and thin, four small engines */
+    {
+      k: 'quad',
+      sh: 0,
+      L: 75.3,
+      D: 5.64,
+      W: 5.64,
+      mass: 255e3,
+      gy: -5.35,
+      wing: [
+        [1.2, -1.7, -14.6, 14.6, 0.14, 0, 3.2],
+        [2.85, -1.45, -13.1, 13, 0.137, 0, 2.8],
+        [10.2, -0.45, -7.4, 8.1, 0.112, 0, 1.3],
+        [19.8, 0.85, -0.6, 5.5, 0.1, 0, 0.2],
+        [29.6, 2.2, 6.6, 2.9, 0.095, 0, -1.2],
+        [30.4, 2.45, 7.3, 2.6, 0.09, 24, -1.4],
+        [31.0, 2.95, 8.2, 2.1, 0.085, 52, -1.4],
+        [31.6, 4.2, 9.8, 1.0, 0.08, 74, -1.4],
+      ],
+      stab: [
+        [0.4, 0.9, 27.4, 7.4, 0.11, 0, 0],
+        [1.6, 1.04, 28.4, 6.6, 0.105, 0, 0],
+        [9.9, 2.0, 34.4, 2.5, 0.09, 0, 0],
+        [10.5, 2.08, 35.1, 1.6, 0.08, 0, 0],
+      ],
+      fin: [
+        [0, 2.1, 19.6, 13, 0.06, 90, 0],
+        [0, 3.1, 23, 10, 0.085, 90, 0],
+        [0, 4.1, 24.3, 9, 0.1, 90, 0],
+        [0, 11.1, 31, 3.9, 0.09, 90, 0],
+        [0, 11.7, 31.8, 3, 0.08, 90, 0],
+      ],
+      eng: [
+        [-19.4, -1.75, -3.7, 4.4, 1.42, 1.14],
+        [-9.3, -2.75, -11.5, 4.4, 1.42, 1.14],
+        [9.3, -2.75, -11.5, 4.4, 1.42, 1.14],
+        [19.4, -1.75, -3.7, 4.4, 1.42, 1.14],
+      ],
+      belly: [-17, 8, 0.45],
+      gear: [
+        { x: 0, z: -31.4, r: 0.52, w: 0.36, n: 1, tr: 0.42, y0: -2.2 },
+        { x: -5.3, z: 1.2, r: 0.7, w: 0.5, n: 2, tr: 0.7, y0: -1.5, bs: 0.95 },
+        { x: 5.3, z: 1.2, r: 0.7, w: 0.5, n: 2, tr: 0.7, y0: -1.5, bs: 0.95 },
+        { x: 0, z: 2.2, r: 0.62, w: 0.46, n: 2, tr: 0.5, y0: -2.4, bs: 0.8 },
+      ],
+      door: [5.4, 19, 49, 63.5],
+      win: [6.9, 64, 0.55, 0.533, 0.13, 0.19, 0.1],
+      ck: [3.4, 0.55, 1.55, 0],
+      sat: 0.36,
+      cap: 9,
+    },
+    /* the third engine sits in the root of the fin */
+    {
+      k: 'tri',
+      sh: 0,
+      L: 61,
+      D: 6.02,
+      W: 6.02,
+      mass: 200e3,
+      gy: -5.6,
+      wing: [
+        [1.3, -1.8, -11, 14, 0.14, 0, 3.4],
+        [3.05, -1.55, -9.6, 12.2, 0.138, 0, 3],
+        [9.8, -0.6, -4.6, 7.9, 0.112, 0, 1.3],
+        [17.2, 0.45, 0.9, 5.3, 0.1, 0, 0.2],
+        [24.4, 1.45, 6.3, 2.8, 0.095, 0, -1.2],
+        [24.9, 1.75, 6.9, 2.5, 0.09, 30, -1.4],
+        [25.3, 2.4, 7.7, 1.9, 0.085, 62, -1.4],
+        [25.75, 3.7, 9.1, 0.9, 0.08, 76, -1.4],
+      ],
+      stab: [
+        [0.4, 0.75, 20.8, 6.6, 0.11, 0, 0],
+        [1.5, 0.9, 21.7, 5.9, 0.105, 0, 0],
+        [8.4, 1.8, 26.6, 2.5, 0.09, 0, 0],
+        [9, 1.88, 27.3, 1.6, 0.08, 0, 0],
+      ],
+      fin: [
+        [0, 2.3, 17.6, 9.6, 0.09, 90, 0],
+        [0, 5.7, 19.6, 8.4, 0.11, 90, 0],
+        [0, 6.4, 20.1, 8, 0.11, 90, 0],
+        [0, 11, 24.4, 3.9, 0.09, 90, 0],
+        [0, 11.6, 25.1, 3, 0.08, 90, 0],
+      ],
+      eng: [
+        [-8.9, -2.75, -8.9, 5.0, 1.55, 1.24],
+        [8.9, -2.75, -8.9, 5.0, 1.55, 1.24],
+        [0, 4.35, 16.4, 11.6, 1.5, 1.24],
+      ],
+      belly: [-13, 8, 0.45],
+      gear: [
+        { x: 0, z: -24.6, r: 0.52, w: 0.36, n: 1, tr: 0.42, y0: -2.3 },
+        { x: -5.3, z: 1.6, r: 0.68, w: 0.5, n: 2, tr: 0.68, y0: -1.6, bs: 0.85 },
+        { x: 5.3, z: 1.6, r: 0.68, w: 0.5, n: 2, tr: 0.68, y0: -1.6, bs: 0.85 },
+      ],
+      door: [5.8, 15.5, 38, 50],
+      win: [7.4, 51, 0.6, 0.533, 0.13, 0.19, 0.1],
+      ck: [3.6, 0.6, 1.62, 0],
+      cap: 9,
+    },
+    /* the grey one with the high wing, that belongs to Dawn Base */
+    {
+      k: 'lift',
+      sh: 4,
+      L: 53,
+      D: 6.9,
+      W: 6.8,
+      mass: 195e3,
+      gy: -4.6,
+      wing: [
+        [0.6, 2.9, -11.4, 13.2, 0.14, 0, 2.6],
+        [3.0, 2.85, -10, 11.8, 0.135, 0, 2.4],
+        [10, 2.45, -5.4, 8.2, 0.115, 0, 1.2],
+        [17.4, 1.95, -0.5, 5.6, 0.105, 0, 0.2],
+        [24.2, 1.5, 4.1, 3.4, 0.1, 0, -1],
+        [24.7, 1.6, 4.6, 3.1, 0.09, 30, -1],
+        [25.1, 2.1, 5.2, 2.5, 0.085, 62, -1],
+        [25.6, 3.7, 6.7, 1.1, 0.08, 76, -1],
+      ],
+      stab: [
+        [0.05, 12.2, 21.2, 5.6, 0.1, 0, 0],
+        [0.7, 12.2, 21.5, 5.4, 0.1, 0, 0],
+        [9.2, 11.8, 26.2, 2.4, 0.09, 0, 0],
+        [9.8, 11.75, 26.8, 1.6, 0.08, 0, 0],
+      ],
+      fin: [
+        [0, 2.4, 12.6, 11.6, 0.07, 90, 0],
+        [0, 3.6, 15, 9.6, 0.1, 90, 0],
+        [0, 4.8, 15.8, 9, 0.11, 90, 0],
+        [0, 11.6, 21, 6.2, 0.1, 90, 0],
+        [0, 12.1, 21.3, 5.9, 0.095, 90, 0],
+      ],
+      eng: [
+        [-14.2, -0.35, -7.6, 5.0, 1.36, 1.08],
+        [-7.6, 0.05, -12, 5.0, 1.36, 1.08],
+        [7.6, 0.05, -12, 5.0, 1.36, 1.08],
+        [14.2, -0.35, -7.6, 5.0, 1.36, 1.08],
+      ],
+      bullet: 1,
+      pods: [3.5, -2.1, -0.6, 6.6, 1.05],
+      gear: [
+        { x: 0, z: -18.2, r: 0.5, w: 0.36, n: 1, tr: 0.4, y0: -2.6 },
+        { x: -4.1, z: -1.6, r: 0.62, w: 0.5, n: 2, tr: 0.6, y0: -2.2, bs: 1.3 },
+        { x: 4.1, z: -1.6, r: 0.62, w: 0.5, n: 2, tr: 0.6, y0: -2.2, bs: 1.3 },
+      ],
+      door: [7.6, 0, 0, 0],
+      win: [13, 13.4, 0.9, 6, 0.14, 0.19, 0.12],
+      ck: [3.6, 0.8, 2.1, 0],
+      cap: 7,
+    },
+    /* the white needle: faster than its own noise, in its time */
+    {
+      k: 'delta',
+      sh: 3,
+      L: 61.6,
+      D: 3.3,
+      W: 2.9,
+      mass: 120e3,
+      gy: -5.3,
+      nose: 2.6,
+      wing: [
+        [0.6, -1.15, -15.5, 38.4, 0.03, 0, 1],
+        [1.45, -1.12, -11, 33.8, 0.032, 0, 1],
+        [3.6, -1.05, 0.2, 22.5, 0.034, 0, 0.6],
+        [6.6, -0.98, 7.6, 14.8, 0.034, 0, 0],
+        [10.2, -0.92, 13.2, 8.7, 0.034, 0, 0],
+        [12.1, -0.9, 17.4, 4.1, 0.034, 0, 0],
+        [12.65, -0.9, 19.6, 1.7, 0.034, 0, 0],
+        [12.8, -0.9, 20.6, 0.6, 0.034, 0, 0],
+      ],
+      stab: [
+        [0.05, -0.2, 27.2, 1.2, 0.08, 0, 0],
+        [0.15, -0.2, 27.3, 1.1, 0.08, 0, 0],
+        [0.3, -0.2, 27.4, 1, 0.08, 0, 0],
+        [0.36, -0.2, 27.5, 0.8, 0.08, 0, 0],
+      ],
+      fin: [
+        [0, 0.9, 12.4, 14.6, 0.03, 90, 0],
+        [0, 1.8, 15.2, 11.9, 0.035, 90, 0],
+        [0, 3.2, 18, 9.3, 0.035, 90, 0],
+        [0, 6.4, 22.4, 4.8, 0.035, 90, 0],
+        [0, 6.9, 23.1, 3.9, 0.035, 90, 0],
+      ],
+      eng: [
+        [-6.15, -1.95, 9.8, 11, 0.78, 0.62],
+        [-4.5, -1.95, 9.8, 11, 0.78, 0.62],
+        [4.5, -1.95, 9.8, 11, 0.78, 0.62],
+        [6.15, -1.95, 9.8, 11, 0.78, 0.62],
+      ],
+      gear: [
+        { x: 0, z: -14.4, r: 0.4, w: 0.27, n: 1, tr: 0.3, y0: -1.2 },
+        { x: -3.8, z: 3.6, r: 0.6, w: 0.4, n: 2, tr: 0.34, y0: -1.3, bs: 0.8 },
+        { x: 3.8, z: 3.6, r: 0.6, w: 0.4, n: 2, tr: 0.34, y0: -1.3, bs: 0.8 },
+      ],
+      door: [9.4, 24.5, 0, 0],
+      win: [11, 45, 0.42, 0.7, 0.085, 0.12, 0.07],
+      ck: [7.6, 0.45, 0.98, 0],
+      cap: 6,
+    },
   ];
   Ft.T = TY;
   /* ---------- hull: tables, then points by distance and angle ---------- */
@@ -1190,7 +1440,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
       flapM(m, T, s, lo);
     }
     wingM(m, T.F1, 1, FIN, 0, lo ? 4 : 16, { us: kn(T.F1, 7), cm: 0 });
-    if (T.rear || T.props) {
+    if (T.rear || T.props || T.bullet) {
       /* bullet where fin and tailplane meet */
       const [x, y, z, c] = T.stab[0];
       m.x = PLAIN;
@@ -2800,6 +3050,16 @@ const Ft = { L: [], H: [], T: [], n: 0 };
     ['JADE PACIFIC', '#f0f2ef', '#0b5a41', '#5bb58c', '#0b5a41'],
     ['AURELIA', '#2a1836', '#1a0e24', '#d2a544', '#dcb968'],
   ];
+  /* and seven more; they borrow the pattern of one of the first six (two further on), but no colour and no sign */
+  const LW = [
+    ['SORA JET', '#f4f5f3', '#d93a6e', '#2b3a67', '#2b3a67'],
+    ['GULFSTAR', '#f3efe6', '#7c1433', '#b8934a', '#7c1433'],
+    ['POLARIS', '#e7edf1', '#12467e', '#d8322a', '#12467e'],
+    ['TITAN FREIGHT', '#e2b62e', '#1d1d1f', '#c8321f', '#1d1d1f'],
+    ['VERDE SUR', '#f1f2ea', '#2c7440', '#f0b323', '#2c7440'],
+    ['NOCTURNE', '#1b1d22', '#0c0d10', '#8f9aa8', '#c9d1da'],
+    ['DAWN AIRLIFT', '#7b8388', '#6d757a', '#646c71', '#40474c'],
+  ];
   const HV = [
     ['CITY NEWS', '#eceeed', '#174f9e', '#e23b2e', '#174f9e'],
     ['FIRE RESCUE', '#f3f1ec', '#b8201a', '#f2c230', '#b8201a'],
@@ -2812,11 +3072,11 @@ const Ft = { L: [], H: [], T: [], n: 0 };
   let tFt = null;
   const atlas = () => {
     const c = document.createElement('canvas');
-    c.width = 1024;
+    c.width = 2048;
     c.height = 2048;
     const g = c.getContext('2d');
     g.fillStyle = '#000';
-    g.fillRect(0, 0, 1024, 2048);
+    g.fillRect(0, 0, 2048, 2048);
     g.fillStyle = g.strokeStyle = '#fff';
     g.textBaseline = 'middle';
     LV.forEach((l, i) => {
@@ -2834,10 +3094,16 @@ const Ft = { L: [], H: [], T: [], n: 0 };
       g.font = '800 72px Arial, Helvetica, sans-serif';
       g.fillText(l[0], 6, 1024 + i * 96 + 50, 1010);
     });
+    LW.forEach((l, i) => {
+      g.font = `${[800, 500, 700, 900, 600, 400, 700][i]} ${i === 3 ? 74 : 80}px ${['Verdana', 'Georgia', 'Arial', 'Arial Black, Arial', 'Helvetica', 'Georgia', 'Arial'][i]}, sans-serif`;
+      if ('letterSpacing' in g) g.letterSpacing = ['0px', '10px', '8px', '0px', '3px', '14px', '6px'][i];
+      g.fillText(l[0], 1030, i * 96 + 50, 1000);
+    });
+    if ('letterSpacing' in g) g.letterSpacing = '1px';
     /* the signs on the fins, 170 wide */
     const at = (i, f) => {
       g.save();
-      g.translate(i * 170 + 85, 912);
+      g.translate((i > 5 ? 1024 + (i - 6) * 146 + 85 - 12 : i * 170 + 85), 912);
       g.beginPath();
       f();
       g.restore();
@@ -2902,6 +3168,73 @@ const Ft = { L: [], H: [], T: [], n: 0 };
       g.arc(34, -10, 13, 0, TAU);
       g.fill();
     });
+    /* the seven further ones: a bird of two strokes, a falling star, an arrow to the north, a T in a ring, a leaf, a moon behind bars, three rays */
+    at(6, () => {
+      g.lineWidth = 13;
+      for (const [y, w] of [[-14, 58], [20, 40]]) {
+        g.beginPath();
+        g.moveTo(-w, y - 18);
+        g.quadraticCurveTo(-w * 0.35, y - 16, 0, y + 14);
+        g.quadraticCurveTo(w * 0.35, y - 16, w, y - 18);
+        g.stroke();
+      }
+    });
+    at(7, () => {
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * TAU,
+          r = k % 2 ? 18 : 44;
+        g.lineTo(14 + Math.sin(a) * r, -14 - Math.cos(a) * r);
+      }
+      g.fill();
+      g.lineWidth = 7;
+      for (const d of [0, 18, 36]) {
+        g.beginPath();
+        g.moveTo(-14 - d * 0.3, 6 + d * 0.9);
+        g.lineTo(-58 + d * 0.5, 44 + d * 0.6);
+        g.stroke();
+      }
+    });
+    at(8, () => {
+      g.moveTo(0, -66);
+      g.lineTo(38, 58);
+      g.lineTo(0, 34);
+      g.lineTo(-38, 58);
+      g.fill();
+    });
+    at(9, () => {
+      g.lineWidth = 11;
+      g.arc(0, 0, 54, 0, TAU);
+      g.stroke();
+      g.fillRect(-32, -32, 64, 16);
+      g.fillRect(-9, -32, 18, 66);
+    });
+    at(10, () => {
+      g.moveTo(-34, 56);
+      g.quadraticCurveTo(-60, -40, 40, -60);
+      g.quadraticCurveTo(58, 40, -34, 56);
+      g.fill();
+    });
+    at(11, () => {
+      g.arc(0, 0, 54, 0, TAU);
+      g.fill();
+      g.globalCompositeOperation = 'destination-out';
+      g.beginPath();
+      for (const y of [4, 24, 44]) g.rect(-70, y, 140, 8);
+      g.fill();
+      g.globalCompositeOperation = 'source-over';
+    });
+    at(12, () => {
+      g.lineWidth = 12;
+      for (const a of [-0.6, 0, 0.6]) {
+        g.beginPath();
+        g.moveTo(Math.sin(a) * 26, 30 - Math.cos(a) * 26);
+        g.lineTo(Math.sin(a) * 84, 30 - Math.cos(a) * 84);
+        g.stroke();
+      }
+      g.beginPath();
+      g.arc(0, 42, 20, PI, 0);
+      g.fill();
+    });
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.NoColorSpace;
     t.flipY = false;
@@ -2912,7 +3245,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
   };
   /* what the corner shader hands on, and the paint itself. a is what the corner carries: a colour, or for wings and engines the place
      along the chord and the span */
-  const PV = `uniform vec3 uLv[48];flat varying vec4 vI;flat varying vec3 vB0,vB1,vB2,vB3,vSl;
+  const PV = `uniform vec3 uLv[76];flat varying vec4 vI;flat varying vec3 vB0,vB1,vB2,vB3,vSl;
 void dressV(vec4 i,vec4 q){vI=i;int k=int(i.x+.5)*4;vB0=uLv[k];vB1=uLv[k+1];vB2=uLv[k+2];vB3=uLv[k+3];q.xyz=-q.xyz;vec3 s=uSunQ;vSl=s+2.*cross(q.xyz,cross(q.xyz,s)+q.w*s);}
 `;
   /* the floodlights over the aprons of the airport */
@@ -2925,8 +3258,10 @@ float ins(float d,float px){return clamp(.5-d/px,0.,1.);}
 float lin(float d,float w,float px){return clamp((w-abs(d))/px+.5,0.,1.)*min(1.,2.*w/px);}
 /* u, v: place in the field, o, e: field in the atlas, w: its size in metres. Read along the slope, so it stays sharp when seen from the front */
 float ink(vec2 v,vec2 o,vec2 e,vec2 w,float sd){vec2 k=e/w*vec2(sd,-1.),a=vec2(gx.z,gx.y)*k,b=vec2(gy.z,gy.y)*k;float i=textureGrad(tFt,o+v*e,a,b).r,s=clamp(.13+length(max(abs(a),abs(b)))*90.,.13,.5);return smoothstep(.5-s,.5+s,i*1.06);}
+/* which of the six patterns, and where the name stands in the atlas */
+float pat(){return vI.x>11.5?mod(floor(vI.x+.5)-10.,6.):vI.x;}
 /* the pattern of the hull: t from nose to tail, h height in hulls */
-vec3 coat(vec3 q,float t,float h,float px){float li=vI.x,D=uTy.y,L=uTy.x*2.;vec3 a=vB0;
+vec3 coat(vec3 q,float t,float h,float px){float li=pat(),D=uTy.y,L=uTy.x*2.;vec3 a=vB0;
  if(li<.5){float d=q.z-(.2*L+q.y*1.05-.13*L*pow(max(.12-h,0.)*1.6,1.7));a=mix(a,vB2,ins(abs(d+.03*L)-.008*L,px));a=mix(a,vB1,ins(-d,px));}
  else if(li<1.5){float b=-.2+1.05*pow(max(t-.6,0.)*2.5,1.7),d=(h-b)*D;a=mix(a,vB2,ins(abs(d-.035*D)-.012*D,px));a=mix(a,vB1,ins(d,px));}
  else if(li<2.5){float c=-.13+.85*pow(max(t-.62,0.)*2.63,2.),d=(h-c)*D;a=mix(a,vB1,ins(abs(d)-.05*D,px));a=mix(a,vB2,ins(abs(d-.085*D)-.016*D,px));a=mix(a,vB1,ins(-(q.z-(.33*L+q.y*.9)),px));}
@@ -2948,12 +3283,12 @@ void paintH(vec3 q,vec3 m,float k,float px,inout vec3 a,inout float ro,inout flo
    float side=step(.55,x);float w=min(min(w1,w2),max(min(min(w3,w4),w5),-side+.5));g=ins(w,px)*step(z,2.);fr=ins(abs(w-.035)-.02,px)*step(z,2.);
    float d1=bxr(vec2(z+.62,y-.0),vec2(.6,.98),.14),d2=bxr(vec2(z-.64,y-.0),vec2(.6,.96),.1);ln=max(lin(d1,.009,px),lin(d2,.009,px))*side;ln=max(ln,ins(bxr(vec2(z+.2,y+.28),vec2(.08,.025),.02),px)*side);ln=max(ln,lin(z-2.5,.006,px));ln=max(ln,lin(z-4.4,.006,px)*.6);
    /* cooling grilles on the cowling */if(y>1.32&&z>.4&&z<1.6){float s=step(.5,fract(z*11.));a=mix(a,vec3(.02),.75*s*fine*step(.3,x));}
-   float H=.36,W=H*10.667,u=(z-2.05)/W;if(q.x>0.)u=1.-u;vec2 v=vec2(u,(.82+H*.5-y)/H);H=.34;if(v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.&&x>.08)a=mix(a,z>4.4?vB0:vB3,ink(v,vec2(0.,(1024.+floor(vI.x-5.5)*96.)/2048.),vec2(1.,.046875),vec2(W,H),q.x<0.?1.:-1.));
+   float H=.36,W=H*10.667,u=(z-2.05)/W;if(q.x>0.)u=1.-u;vec2 v=vec2(u,(.82+H*.5-y)/H);H=.34;if(v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.&&x>.08)a=mix(a,z>4.4?vB0:vB3,ink(v,vec2(0.,(1024.+floor(vI.x-5.5)*96.)/2048.),vec2(.5,.046875),vec2(W,H),q.x<0.?1.:-1.));
   }else{float d=y+.62;a=mix(a,vB1,ins(abs(d-.55)-.42,px)*step(-6.4,z+0.*y));a=mix(a,vB1,ins(-(z-4.4-.6*(y-1.5)),px)*step(1.25,y));a=mix(a,vB1,step(y,2.4)*step(1.22,y)*step(z,0.));
    float w1=max(max(-.42-y,y-.72),max(-7.98-z,z+6.45+.35*(y)));w1=max(w1,.05-x);w1=max(w1,.045-abs(x-.62));float w2=max(max(-1.02-y,y+.56),max(-7.8-z,z+7.0));w2=max(w2,.12-x);float w3=bxr(vec2(z+5.95,y-.12),vec2(.36,.42),.1);
    float f=(z+3.55)/1.72,i=floor(f+.5);float w4=length(vec2((f-i)*1.72,y-.32))-.235;w4=max(w4,max(-.5-i,i-4.5));float side=step(.8,x);float w=min(min(w1,w2),max(min(w3,w4),.5-side));g=ins(w,px);fr=ins(abs(w-.04)-.024,px);
    float d1=bxr(vec2(z+4.75,y+.12),vec2(.44,.92),.1)*step(0.,q.x)+9.*step(q.x,0.);ln=lin(d1,.012,px);ln=max(ln,lin(fract(z/1.9+.2)*1.9-.95,.006,px)*.5);ln=max(ln,lin(y-1.0,.005,px)*.5*side);ln=max(ln,lin(z-5.2,.01,px)*step(y,.9));
-   float H=.62,W=H*10.667,u=(z+3.1)/W;if(q.x>0.)u=1.-u;vec2 v=vec2(u,(-.12+H*.5-y)/H);if(v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.&&side>.5)a=mix(a,vB3,ink(v,vec2(0.,(1024.+floor(vI.x-5.5)*96.)/2048.),vec2(1.,.046875),vec2(W,H),q.x<0.?1.:-1.));}
+   float H=.62,W=H*10.667,u=(z+3.1)/W;if(q.x>0.)u=1.-u;vec2 v=vec2(u,(-.12+H*.5-y)/H);if(v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.&&side>.5)a=mix(a,vB3,ink(v,vec2(0.,(1024.+floor(vI.x-5.5)*96.)/2048.),vec2(.5,.046875),vec2(W,H),q.x<0.?1.:-1.));}
   a*=1.-.75*ln*fine;a*=1.-.16*smoothstep(-.3,-1.1,y)*T3(q*vec3(.9,.9,.2)).b;a=mix(a,vec3(.03),fr*.8*(1.-g));
   a=mix(a,vec3(.014,.018,.022),g);ro=mix(ro,.03,g);gl=mix(gl,1.,g);em+=vec3(.6,.8,1.)*g*uNt*uNt*.02;
  }else{a=c*c;if(k>4.5&&k<5.5){a=vec3(.7);mt=.9;ro=.2;}else if(k>6.5&&k<7.5){ro=1.;gl=0.;}else if(k>7.5&&k<8.5){mt=.85;ro=.45;}else if(k>8.5&&k<9.5){ro=.85;gl=.12;}else if(k>9.5&&k<10.5){mt=.3;ro=.38;}else if(k>11.5&&k<12.5){gl=1.;ro=.05;em+=a*uNt*.25;}else{ro=.35;gl=.6;}}
@@ -2976,7 +3311,7 @@ void paint(vec3 q,vec3 m,vec2 id,float px,float D0,inout vec3 a,inout float ro,i
   /* skin joints, belly dirt, the radome */
   float jt=lin(fract(s/2.67+.4)*2.67-1.335,.006,px)*.5+lin(abs(h)-.31,.005,px)*.35;jt=max(jt,lin(s-uTw.z*.0-.24*D,.007,px)*.8);a*=1.-.4*jt*fine;
   a*=1.-(.1+.5*gr)*smoothstep(-.12,-.46,h)*(.5+.5*T3(vec3(q.x*.9,q.y*.9,q.z*.045)).b);a*=1.+.03*gr;ro+=.05*gr;
-  float cab=step(3.5,abs(vI.x-3.)+4.*step(3.5,ty)-.0*ty);cab=vI.x>2.5&&vI.x<3.5&&ty<2.5?0.:1.;
+  float cab=(abs(vI.x-3.)<.5||abs(vI.x-15.)<.5)&&ty<2.5||ty>3.5&&vI.x>17.5?0.:1.;
   /* cabin windows */
   float dz=1e3;for(int i=uZ;i<4;i++){float d=i==0?uDr.x:i==1?uDr.y:i==2?uDr.z:uDr.w;if(d>0.&&abs(s-d)<abs(dz))dz=s-d;}
   for(int u=uZ;u<2;u++){float wy=u==0?uTy.w:uTz.w,z0=u==0?uTz.x:uTu.x,z1=u==0?uTz.y:uTu.y;if(wy<-50.||s<z0||s>z1||abs(q.y-wy)>.5||(u==0&&abs(dz)<.86))continue;
@@ -2990,16 +3325,16 @@ void paint(vec3 q,vec3 m,vec2 id,float px,float D0,inout vec3 a,inout float ro,i
   /* cargo doors low on the right side */
   if(sd<0.&&ty<2.5){for(int i=uZ;i<2;i++){float z=i==0?.2*L:.72*L;float d=bxr(vec2(s-z,q.y+.27*D),vec2(.22*D,.14*D),.12);a=mix(a,a*.45,lin(d,.012,px)*.8);}}
   /* lettering: read from the nose on the left side, towards it on the right */
-  if(uTu.w>0.){float H=uTu.w,W=H*10.667,u=(s-uTu.z)/W;if(sd<0.)u=1.-u;vec2 v=vec2(u,(uEm.w+H*.5-q.y)/H);if(v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.)a=mix(a,vB3,ink(v,vec2(0.,floor(vI.x+.5)*.046875),vec2(1.,.046875),vec2(W,H),sd));}
-  {float H=clamp(D*.085,.22,.46),W=H*5.33,z0=ty>2.5&&ty<3.5?.56*L:.775*L,u=(s-z0)/W,y=(ty>2.5?.02:.2)*D;if(sd<0.)u=1.-u;vec2 v=vec2(u,(y+H*.5-q.y)/H);if(v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.){float r=floor(mod(vI.x*2.+floor(vI.y*8.)*2.+.5,16.));vec2 o=vec2(mod(r,4.)*.25,(576.+floor(r*.25)*48.)/2048.);vec3 ic=dot(a,vec3(.33))>.25?vec3(.03):vec3(.8);a=mix(a,ic,ink(v,o,vec2(.25,.0234375),vec2(W,H),sd));}}
+  if(uTu.w>0.){float H=uTu.w,W=H*10.667,u=(s-uTu.z)/W;if(sd<0.)u=1.-u;vec2 v=vec2(u,(uEm.w+H*.5-q.y)/H);if(v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.)a=mix(a,vB3,ink(v,vI.x>11.5?vec2(.5,floor(vI.x-11.5)*.046875):vec2(0.,floor(vI.x+.5)*.046875),vec2(.5,.046875),vec2(W,H),sd));}
+  {float H=clamp(D*.085,.22,.46),W=H*5.33,z0=ty>2.5&&ty<3.5?.56*L:.775*L,u=(s-z0)/W,y=(ty>2.5?.02:.2)*D;if(sd<0.)u=1.-u;vec2 v=vec2(u,(y+H*.5-q.y)/H);if(v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.){float r=floor(mod(vI.x*2.+floor(vI.y*8.)*2.+.5,16.));vec2 o=vec2(mod(r,4.)*.125,(576.+floor(r*.25)*48.)/2048.);vec3 ic=dot(a,vec3(.33))>.25?vec3(.03):vec3(.8);a=mix(a,ic,ink(v,o,vec2(.125,.0234375),vec2(W,H),sd));}}
   /* flight deck: panes round the nose, posts between them, on some a dark mask round it all */
   if(s<uCk.x+2.6&&q.y>uCk.y-.5){float x=abs(q.x),r=length(vec2(x,uCk.x-s)),ph=atan(x,uCk.x-s),lo=uCk.y-.03*D*ph,hi=uCk.z-.035*D*ph*ph,e=1.62;
    float dd=max(max(lo-q.y,q.y-hi),(ph-e)*r);float ps=min(min(abs(ph)*r,abs(ph-.60)*r),abs(ph-1.12)*r)-.032;float g=ins(dd,px)*ins(-ps,px);
    if(uCk.w>.5)a=mix(a,vec3(.012),ins(max(max(lo-.1-q.y,q.y-hi-.12),(ph-e-.22)*r-(q.y-lo)*.35),px));
    a=mix(a,a*.35,ins(abs(dd)-.02,px)*(1.-uCk.w)*.8);a=mix(a,vec3(.015,.019,.024),g);ro=mix(ro,.03,g);gl=mix(gl,1.,g);em+=vec3(.5,.75,1.)*g*uNt*uNt*.02;}
  }else if(k<1.5||k>10.5&&k<11.5||k>2.5&&k<3.5){ /* ---------- wing, tailplane: c = chord, span, upper side */
-  float w=fwidth(c.x)*.7+1e-4,v=fwidth(c.y)*.7+1e-4,up=step(.5,c.b),x=c.x,y=c.y;a=mix(vec3(.4,.41,.42),vec3(.47,.48,.49),1.-up);if(vI.x>4.5)a*=.8;
-  if(k>2.5&&k<3.5)a=vI.x>4.5?vB0*1.2:vec3(.68,.69,.7);
+  float w=fwidth(c.x)*.7+1e-4,v=fwidth(c.y)*.7+1e-4,up=step(.5,c.b),x=c.x,y=c.y;a=mix(vec3(.4,.41,.42),vec3(.47,.48,.49),1.-up);float lp=pat();if(lp>4.5&&vI.x<11.5||vI.x>16.5&&vI.x<17.5)a*=.8;if(vI.x>17.5)a=vB0*(.92+.1*up);
+  if(k>2.5&&k<3.5)a=lp>4.5||vI.x>16.5?vB0*1.1:vec3(.68,.69,.7);
   float ln=0.;if(k<1.5){float hg=.725;ln=max(lin(x-hg,.0012,w),lin(x-.115,.0009,w)*.8);float rear=step(hg,x);for(int i=uZ;i<6;i++){float e=i==0?.09:i==1?.31:i==2?.34:i==3?.63:i==4?.645:.86;ln=max(ln,lin(y-e,.0007,v)*rear);}
    float sp=step(.6,x)*step(x,hg)*up*step(.12,y)*step(y,.64);ln=max(ln,sp*max(lin(fract(y*16.)-.5,.012,v*16.),lin(x-.6,.001,w)));ln=max(ln,lin(fract(y*9.)-.5,.006,v*9.)*step(x,.115)*.8);
    ln=max(ln,.35*max(lin(x-.38,.0008,w),lin(fract(y*11.)-.5,.006,v*11.)*step(.115,x)*step(x,.6)));
@@ -3010,15 +3345,15 @@ void paint(vec3 q,vec3 m,vec2 id,float px,float D0,inout vec3 a,inout float ro,i
   /* bare front edge */float le=ins((x-.028)/w*px,px);a=mix(a,vec3(.72,.73,.75),le);mt=mix(mt,.92,le);ro=mix(ro+.1,.2,le);gl=mix(.75,1.,le);
   if(k<1.5&&y>uEm.z){float tp=smoothstep(uEm.z,uEm.z+.012,y);a=mix(a,vB1,tp*(1.-le));}
  }else if(k<2.5){ /* ---------- fin */
-  float w=fwidth(c.x)*.7+1e-4;float li=vI.x;a=vB1;float d=q.z-q.y*1.05;
+  float w=fwidth(c.x)*.7+1e-4;float li=pat();a=vB1;float d=q.z-q.y*1.05;
   if(li>.5&&li<1.5)a=mix(vB1,vB0,smoothstep(.55,1.,c.y)*.0+smoothstep(.62,.64,c.x+c.y*.35)*.9);if(li>1.5&&li<2.5)a=mix(vB1,vB2,smoothstep(-.01,.01,c.x-.62+.3*c.y));
   if(li>3.5&&li<4.5)a=mix(a,vB2,step(.5,fract(c.x*2.1-c.y*.8+.15))*step(c.x,.62)*.8);
-  vec2 e=(vec2(q.z,q.y)-uEm.xy)/(uTw.w<-.5?1.:D*.42);if(q.x>0.)e.x=-e.x;e=e*.5+.5;e.y=1.-e.y;if(e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.){a=mix(a,li>4.5?vB2:vec3(.92),ink(e,vec2(floor(li+.5)*170./1024.,827./2048.),vec2(170./1024.,170./2048.),vec2(D*.84),q.x>0.?-1.:1.));}
+  vec2 e=(vec2(q.z,q.y)-uEm.xy)/(uTw.w<-.5?1.:D*.42);if(q.x>0.)e.x=-e.x;e=e*.5+.5;e.y=1.-e.y;if(e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.){a=mix(a,li>4.5?vB2:vec3(.92),ink(e,vI.x>11.5?vec2(.5+(floor(vI.x-11.5)*146.-12.)/2048.,827./2048.):vec2(floor(li+.5)*170./2048.,827./2048.),vec2(170./2048.,170./2048.),vec2(D*.84),q.x>0.?-1.:1.));}
   float ln=max(lin(c.x-.67,.0016,w),lin(c.x-.09,.001,w)*.6);ln=max(ln,lin(c.y-.52,.0012,fwidth(c.y)*.7+1e-4)*step(.67,c.x));a*=1.-.6*ln*smoothstep(.12,.03,px);
   float le=ins((c.x-.03)/w*px,px);a=mix(a,vec3(.7),le);mt=mix(mt,.9,le);ro=mix(ro,.22,le);
  }else if(k<4.5||k>14.5&&k<15.5){ /* ---------- engine cowls, pylon */
-  float w=fwidth(c.x)*.7+1e-4,v=fwidth(c.y)*.7+1e-4;a=vI.x<.5||vI.x>3.5?vB1:vI.x<1.5?vec3(.52,.54,.55):vI.x<2.5?vB0:vB0;if(k>5.)a=vec3(.6,.61,.62);
-  if(vI.x>1.5&&vI.x<2.5&&k<5.)a=mix(a,vB1,ins(abs(c.x-.3)*30.-1.2,w*30.));
+  float w=fwidth(c.x)*.7+1e-4,v=fwidth(c.y)*.7+1e-4;{float lp=pat();a=lp<.5||lp>3.5?vB1:lp<1.5?vec3(.52,.54,.55):vB0;}if(k>5.)a=vec3(.6,.61,.62);
+  if(pat()>1.5&&pat()<2.5&&k<5.)a=mix(a,vB1,ins(abs(c.x-.3)*30.-1.2,w*30.));
   float ln=max(lin(c.x-.16,.002,w),lin(c.x-.5,.002,w));ln=max(ln,lin(abs(c.y-.5),.0009,v)*1.);if(k>5.)ln*=.3;a*=1.-.6*ln*smoothstep(.1,.02,px);a*=1.-.35*smoothstep(.82,1.,c.x)*(k<5.?1.:.4);
   /* warning ring round the intake */a=mix(a,vec3(.55,.03,.02),lin(c.x-.075,.004,w)*(k<5.?.7:0.));
  }else if(k<5.5){a=vec3(.74,.75,.77);mt=.95;ro=.16;gl=1.;}
@@ -3036,7 +3371,7 @@ void paint(vec3 q,vec3 m,vec2 id,float px,float D0,inout vec3 a,inout float ro,i
   const AU = Ax.uni || {};
   /* per type and per livery: the numbers the paint needs */
   const paintU = (T) => {
-    const i = TY.indexOf(T),
+    const i = T.sh ?? TY.indexOf(T),
       w = T.wing,
       sw = [w[1], w[2], w[3], w[4], w[Math.min(5, w.length - 1)]].map((s) => V4(s[0], s[1], s[2], s[3])),
       f = T.fin.at(-3),
@@ -3087,7 +3422,7 @@ ${PV}void main(){float g=floor(aI.y/32.+.01);vec3 p=position,n=aN.xyz;
   });
   const make = () => {
     tFt = atlas();
-    lvU.value = [...LV, ...HV].flatMap((l) => l.slice(1).map((c) => {
+    lvU.value = [...LV, ...HV, ...LW].flatMap((l) => l.slice(1).map((c) => {
       const q = COL(c);
       return V3(q.r, q.g, q.b);
     }));
@@ -3239,7 +3574,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     extras();
   };
   /* ================= traffic ================= */
-  const NA = 16,
+  const NA = 26,
     NH = 7,
     E0 = new THREE.Euler(),
     V0 = V3(),
@@ -3254,7 +3589,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     return q[1] ? { x: r.b[0], z: r.b[1], ux: -r.ux, uz: -r.uz, L: r.L } : { x: r.a[0], z: r.a[1], ux: r.ux, uz: r.uz, L: r.L };
   };
   /* speed over the threshold, to lift off, in the climb */
-  const SP = { wide: [72, 80, 125], narrow: [69, 76, 122], jumbo: [77, 86, 128], biz: [63, 66, 128], prop: [57, 58, 92] };
+  const SP = { wide: [72, 80, 125], narrow: [69, 76, 122], jumbo: [77, 86, 128], biz: [63, 66, 128], prop: [57, 58, 92], mega: [73, 84, 126], quad: [74, 84, 124], tri: [79, 87, 130], lift: [60, 66, 108], delta: [83, 100, 150] };
   const plane1 = (i) => ({
     i,
     T: TY[0],
@@ -3301,6 +3636,9 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     ...Array.from({ length: 9 }, () => [0, 0, 'free']),
     /* crossing */ [3, 5, 'cru'], [4, 4, 'cru'], [1, 3, 'cru'], [0, 1, 'cru'],
     /* circling */ [0, 2, 'hold'], [1, 5, 'hold'], [4, 1, 'hold'],
+    /* and the rest of the sky: the fourth number is how high */
+    [5, 13, 'cru', 1010], [8, 18, 'cru', 900], [6, 14, 'cru', 2080], [7, 15, 'cru', 1130], [9, 12, 'cru', 3300],
+    [5, 17, 'cru', 2420], [0, 16, 'cru', 960], [1, 12, 'cru', 1060], [2, 3, 'cru', 2700], [8, 18, 'cru', 2000],
   ];
   const face = (p) => {
       E0.set(p.pi, -p.h, -p.ro, 'YXZ');
@@ -3359,7 +3697,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       p.z = Math.sin(a) * R + 3500;
       p.tx = Math.cos(b) * 19000 + 1200;
       p.tz = Math.sin(b) * 19000 + 3500;
-      p.y = p.ty = [2250, 930, 2900, 2550][p.i % 4] + rn() * 40; /* clear of those who circle: 1250 to 1900 */
+      p.y = p.ty = (c[3] ?? [2250, 930, 2900, 2550][p.i % 4]) + rn() * 40; /* clear of those who circle: 1250 to 1900 */
       p.h = Math.atan2(p.tx - p.x, -(p.tz - p.z));
       if (!first && seen(p.x, p.y, p.z)) return void (p.w = 4);
     } else {
@@ -3419,7 +3757,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       x = r.a[0] + r.ux * s - r.uz * e * 5200,
       z = r.a[1] + r.uz * s + r.ux * e * 5200;
     if (last < -46000 || seen(x, GY + 1450, z)) return null;
-    Object.assign(f, { T: p.T, lv: [0, 1, 2, 4, 5][(Math.random() * 5) | 0], sd: Math.random(), m: 'app', r: p.r, to: p, w: 0, o: null, vis: 1, x, z, y: GY + 1450, vs: 0, ro: 0, pi: 0.03, av: 0, fl: 0, ge: 0, s });
+    Object.assign(f, { T: p.T, lv: [0, 1, 2, 4, 5, 12, 13, 14, 16, 17][(Math.random() * 10) | 0], sd: Math.random(), m: 'app', r: p.r, to: p, w: 0, o: null, vis: 1, x, z, y: GY + 1450, vs: 0, ro: 0, pi: 0.03, av: 0, fl: 0, ge: 0, s });
     f.v = SP[p.T.k][2] * 0.88;
     f.h = Math.atan2(r.ux, -r.uz) - e * 1.1;
     face(f);
@@ -3950,6 +4288,15 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       if (T.B) c.wy += (Math.random() < 0.5 ? -1 : 1) * (1.6 + Math.random() * 1.8); /* nothing holds it against its own rotor any more */
     }
     spark(P, V3().copy(U).lerp(own, 0.5), 60, 3);
+    if (air && e > 0.5) {
+      /* what is inside comes out where it was opened: skin, frames, blankets, looms, bags, a few seats */
+      const q = V3().copy(U).lerp(own, 0.55),
+        k = Math.min(1.6, e * 0.55) * (T.D > 5 ? 1 : 0.55);
+      Sh.skin?.(P, q, Math.round(30 * k), 16, 0.8, { r: T.D * 0.6 });
+      for (const [n, c] of a === 'hull' ? [['rib', 16], ['insul', 22], ['liner', 20], ['cable', 9], ['bag', 18], ['seat', T.k === 'lift' ? 0 : 14], ['glass', 30]] : [['rib', 20], ['beam', 8], ['cable', 6]])
+        if (c) Sh.bits?.(n, P, q, Math.round(c * k), 15, { r: T.D * 0.55, fire: 0.06 });
+      Gt.burst?.('skin', P, q, 700, 26, { r: T.D * 0.6 });
+    }
     if (air) {
       fuel(P, V3().copy(U).lerp(own, 0.6), a[0] === 'w' ? 26 : 9, 5);
       mist.push({ o, i: near(o, P, a[0] === 'w' ? 'wing' : null), t: a[0] === 'w' ? 5 : 1.5 });

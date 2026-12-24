@@ -1052,10 +1052,10 @@ void main(){vec3 n=normalize(vN),a=vec3(.4,.392,.37),em=vec3(0.);float s=vS2,t=v
     geoOf = (k) => (GEO[k] ??= [model(KIND[k][3]), model(KIND[k][3], 1)]);
   /* the type for a stand: chosen by where it is, the same every time */
   const typeOf = (s) => {
-    const [wide, narrow, jumbo, biz, prop] = Ft.T,
+    const [wide, narrow, jumbo, biz, prop, , quad, tri] = Ft.T,
       h = hashI(s.a | 0, s.b | 0, 9);
     if (s.kind) return { wide, narrow, jumbo, biz, prop }[s.kind];
-    return s.w ? (h < (s.cargo ? 0.5 : 0.24) ? jumbo : wide) : s.pier ? narrow : h < 0.5 ? biz : prop;
+    return s.w ? (s.cargo ? (h < 0.4 ? jumbo : h < 0.75 ? tri : wide) : h < 0.18 ? jumbo : h < 0.38 ? quad : h < 0.56 ? tri : wide) : s.pier ? narrow : h < 0.5 ? biz : prop;
   };
   const jM = new THREE.Matrix4(),
     jQ = new THREE.Quaternion(),
@@ -4050,7 +4050,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
           x = p[0],
           z = p[1],
           /* two sheds in three belong to the freight line */
-          lv = s.cargo && hashI(s.a | 0, 5) < 0.7 ? 3 : (s.liv ?? 0) % 6;
+          lv = s.cargo && hashI(s.a | 0, 5) < 0.7 ? 3 : [0, 1, 2, 3, 4, 5, 12, 13, 14, 16, 17][((s.liv ?? 0) + (hashI(s.b | 0, 6) < 0.5 ? 6 : 0)) % 11];
         A.planes.push({
           ax: 1,
           T: s.T,
@@ -4524,7 +4524,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
         }
         p.ga = p.hit = 0;
         p.o = null;
-        p.lv = [0, 1, 2, 4, 5][(p.i * 3 + 1) % 5];
+        p.lv = [0, 12, 1, 13, 2, 14, 4, 16, 5, 17][(p.i * 3 + 1) % 10];
         p.sd = (p.i * 0.37 + 0.2) % 1;
         go(p, st, s);
         p.v = st === 'in' ? (p.s < 15500 ? 72 : 9) : 0;
