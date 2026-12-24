@@ -3496,7 +3496,10 @@
   };
   $('oGx').onclick = () => {
     $('gx').hidden = !$('gx').hidden;
-    if (!$('gx').hidden) Gx.panel($('gx'), lang !== 'zh');
+    if (!$('gx').hidden) {
+      Gx.panel($('gx'), lang !== 'zh');
+      $('gx').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
   };
   $('escGx').onclick = () => {
     const p = $('gx2');
