@@ -157,6 +157,9 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
     L.push(
       `数量 破楼 ${Bd.L.length} 正在倒 ${Bd.L.reduce((q, B) => q + B.falls.filter((f) => !f.done).length, 0)} 飞块 ${Bd.busy} 站块 ${Bd.stand} 碎片飞 ${Sh.live} 碎片躺 ${ly}(高处${el}) 细屑 ${Gt.n} 火 ${Bl.fires.length} 伤 ${Dm.J?.length || 0}`,
     );
+    const bb = G.load('tk-bb', '');
+    if (bb) L.push('上次崩溃 ' + bb);
+    if (Fx.bad().length) L.push('跳过的画面程序 ' + Fx.bad().join(' '));
     if (Fx.late.length)
       L.push(`后来才准备的画面程序 ${Fx.late.length} 个：${Fx.late.slice(-6).map((e) => n1(e[0]) + ' ' + e[2] + (e[1] ? '' : '（临时编译）')).join('、')}`);
     const au = look();

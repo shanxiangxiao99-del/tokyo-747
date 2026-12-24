@@ -1016,9 +1016,9 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       say(1 - left / n, (performance.now() - t0) / 1e3);
       if (left) await wait(60);
     }
-    /* one small draw each, into the same kind of picture as in the game. The next one starts when the card is through with this one:
+    /* one small draw each. The next one starts when the card is through with this one:
        many new programs at once keep it busy for so long that Windows takes it for dead, and that is what must never happen when a house is hit */
-    const T = rt(8, 8, { samples: G.q.msaa, depthBuffer: !0, depthTexture: new THREE.DepthTexture(8, 8, THREE.UnsignedIntType) }),
+    const T = rt(8, 8, { depthBuffer: !0 }),
       gl = R.getContext(),
       ch = new MessageChannel(),
       turn = () =>
@@ -1039,6 +1039,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       };
     R.setRenderTarget(T);
     for (const q of s.children) {
+      Fx.box.at = '开场第一轮 ' + s.children.indexOf(q) + ' ' + idOf(q.material, '') + ' ' + (q.material.fragmentShader || '').length;
       run(q.material, T);
       await frame();
     }
@@ -1069,7 +1070,21 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         }
       });
       let n = 0;
-      for (const [o, m] of M.values()) {
+      for (const [key, [o, m]] of M) {
+        n++;
+        /* what killed the graphics process last time is not touched again */
+        const id = idOf(m, key.slice(m.uuid.length));
+        if (BAD.has(id)) {
+          SKIP.add(m);
+          continue;
+        }
+        /* what is hidden and very large would fill the memory for nothing */
+        if (!L[L.indexOf(o) + 1] && bytes(o.geometry) > 6e6) continue;
+        Fx.box.id = id;
+        G.save('tk-try', id);
+        const gp = Array.isArray(o.material) ? o.geometry.groups.find((q) => o.material[q.materialIndex] === m) : null,
+          ds = o.geometry.drawRange.start,
+          dc = o.geometry.drawRange.count;
         const fc = o.frustumCulled,
           c = o.count,
           om = o.material,
@@ -1077,9 +1092,13 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
           ic = g.instanceCount;
         o.visible = !0;
         o.frustumCulled = !1;
+        /* one triangle is enough */
+        g.setDrawRange(gp ? gp.start : ds, o.isPoints ? 1 : 3);
         if (m === o.customDepthMaterial) o.material = m;
         if (c === 0) o.count = 1;
         if (ic === 0) g.instanceCount = 1;
+        Fx.box.at = '开场第二轮 ' + n + '/' + M.size + ' ' + id + ' ' + (bytes(g) / 1e6).toFixed(1) + 'MB ' + (m.name || m.type) + ' ' + ((g.index || g.attributes.position).count / 1e3).toFixed(0) + 'k×' + (o.count ?? ic ?? 1);
+        Fx.pen?.(Fx.box.at, 1);
         R.setRenderTarget(T);
         try {
           R.render(sc, cam);
@@ -1088,11 +1107,12 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         }
         o.visible = !1;
         o.frustumCulled = fc;
+        g.setDrawRange(ds, dc);
         o.material = om;
         if (c === 0) o.count = 0;
         if (ic === 0) g.instanceCount = 0;
         await frame();
-        say(1 + ++n / M.size, 9);
+        say(1 + n / M.size, 9);
       }
       for (let i = 0; i < L.length; i += 2) {
         L[i].visible = L[i + 1];
@@ -1103,6 +1123,9 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     }
     R.setRenderTarget(null);
     T.dispose();
+    Fx.box.id = '';
+    G.save('tk-try', '');
+    Fx.box.at = '开场做完';
     learn = 0;
   };
   /* A program that is built in the middle of the game stops everything until the driver is through with it, and Windows ends a graphics process that
@@ -1112,6 +1135,29 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     NONE = [],
     empty = new THREE.Scene();
   let learn = 1;
+  const SKIP = new Set(),
+    BAD = new Set((G.load('tk-bad', '') || '').split(',').filter(Boolean)),
+    idOf = (m, how) => {
+      let h = 5381;
+      const t = (m.vertexShader || m.type) + (m.fragmentShader || '') + JSON.stringify(m.defines || {}) + how + m.side + m.transparent;
+      for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0;
+      return h.toString(36);
+    };
+  Fx.bad = () => [...BAD];
+  {
+    /* the whole page died while it was busy with this one */
+    const t = G.load('tk-try', '');
+    if (t) {
+      BAD.add(t);
+      G.save('tk-bad', [...BAD].slice(-12).join(','));
+      G.save('tk-try', '');
+    }
+  }
+  const bytes = (g) => {
+    let n = g.index?.array?.byteLength || 0;
+    for (const k in g.attributes) n += (g.attributes[k].data || g.attributes[k]).array?.byteLength || 0;
+    return n;
+  };
   Fx.late = [];
   const kind = (o, g, m, s) =>
       (o.isInstancedMesh ? (o.instanceColor ? 3 : 1) : 0) |
@@ -1146,6 +1192,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
   Fx.arm = () => {
     const raw = R.renderBufferDirect;
     R.renderBufferDirect = (c, s, g, m, o, gr) => {
+      if (SKIP.size && SKIP.has(m)) return;
       if (learn) know(o, g, m, s);
       else if (o._km !== m || o._kv !== m.version || o._kc !== o.instanceColor) {
         if (!known(o, g, m, s)) return;
@@ -1195,7 +1242,33 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
   /* how long the graphics card itself works on each part of a picture: one picture in twelve is measured, the diagnosis shows it */
   const TQ = { x: 0, n: 0, on: 0, cur: 0, w: [] };
   Fx.gpu = {};
+  /* the flight recorder: what the card has been told to do and what it has finished. If the graphics process dies, the first thing not finished is what it died of */
+  const FQ = [];
+  Fx.box = { done: '', at: '', log: [], slow: [0, ''], hit: 0 };
+  Fx.mark = (name) => {
+    const gl = R.getContext();
+    Fx.box.at = name;
+    if (FQ.length > 60 || gl.isContextLost()) return;
+    const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (f) FQ.push([name, f, performance.now()]);
+  };
+  Fx.poll = () => {
+    const gl = R.getContext();
+    while (FQ.length && !gl.isContextLost() && gl.getSyncParameter(FQ[0][1], gl.SYNC_STATUS) === gl.SIGNALED) {
+      const [n, f, t] = FQ.shift(),
+        ms = performance.now() - t;
+      gl.deleteSync(f);
+      Fx.box.done = n;
+      if (ms > Fx.box.slow[0]) Fx.box.slow = [ms, n];
+    }
+  };
+  Fx.boxText = (why) => {
+    const b = Fx.box,
+      t = performance.now();
+    return `${why || '没有说明'}｜没画完：${FQ.slice(0, 5).map((e) => e[0] + ' ' + ((t - e[2]) | 0) + 'ms').join('、') || '无'}｜画完的最后一步：${b.done}｜最慢 ${b.slow[1]} ${b.slow[0] | 0}ms｜最近 ${b.log.slice(-6).join(' ')}`;
+  };
   const tq = (name) => {
+      if (name) Fx.mark(name + '#' + (TQ.n % 1000));
       if (!TQ.on) return;
       const gl = R.getContext(),
         X = TQ.x.TIME_ELAPSED_EXT;
@@ -1225,6 +1298,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     return l.length ? '显卡 ' + l.reduce((a, e) => a + e[1], 0).toFixed(1) + 'ms = ' + l.map((e) => e[0] + ' ' + e[1].toFixed(2)).join('  ') : '';
   };
   Fx.frame = (scene, cam, o) => {
+    Fx.poll();
     if (ASK.length) build(cam);
     Fx.calls = R.info.render.calls;
     Fx.tris = R.info.render.triangles;

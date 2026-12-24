@@ -461,6 +461,7 @@
   const D = (G.D = { msg: [], eng: [], hdg: 0, x: 0, z: 0 });
   /* ================= start-up ================= */
   const bar = (p) => {
+    Fx.pen?.('加载 ' + Math.round(p * 100) + '%', 1);
     $('bar').firstChild.style.width = Math.round(p * 100) + '%';
   };
   /* after a crash the browser keeps the graphics card away from a page for a while. Ask again and again, and start by itself as soon as it may */
@@ -483,7 +484,35 @@
     }, 1000);
     $('load').onclick = () => location.reload();
   };
+  /* written down all the time, so that it is still there when the whole page dies */
+  let penT = 0;
+  const pen = (s, now) => {
+    const t = performance.now();
+    if (!now && t - penT < 700) return;
+    penT = t;
+    const m = performance.memory;
+    G.save('tk-cur', `24.2 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+  };
+  Fx.pen = pen;
+  addEventListener('pagehide', () => {
+    G.save('tk-cur', '');
+    G.save('tk-try', '');
+  });
+  const black = () => {
+    const cur = G.load('tk-cur', '');
+    if (cur) {
+      G.save('tk-bb', '网页整个死掉：' + cur);
+      if (!+G.load('tk-lost', 0)) G.save('tk-lost', 1);
+      G.save('tk-cur', '');
+    }
+    const t = G.load('tk-bb', '');
+    if (!t || !+G.load('tk-lost', 0)) return;
+    const o = $('loadB');
+    o.hidden = !1;
+    o.textContent = (lang === 'zh' ? '黑匣子（截图发给 Claude）：' : 'Flight recorder: ') + t;
+  };
   const boot = async (st) => {
+    black();
     try {
       R = new THREE.WebGLRenderer({ antialias: !1, powerPreference: 'high-performance', stencil: !1 });
       if (!R.capabilities.isWebGL2) throw 0;
@@ -498,6 +527,15 @@
       gone = !0;
       const k = +G.load('tk-lost', 0) + 1;
       G.save('tk-lost', k);
+      try {
+        const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
+        G.save(
+          'tk-bb',
+          `显卡程序死掉：24.2 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+        );
+        /* it died of one certain thing while loading: leave that out next time */
+        if (Fx.box.id) G.save('tk-bad', [...new Set([...Fx.bad(), Fx.box.id])].slice(-12).join(','));
+      } catch {}
       Snd.mute();
       $('hud').hidden = $('menu').hidden = $('card').hidden = !0;
       $('load').hidden = !1;
@@ -997,7 +1035,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.1',
+    ver: '版本 24.2',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -4313,7 +4351,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.1  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.2  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
@@ -4369,6 +4407,7 @@
     const t0 = performance.now();
     G.now = now;
     if (last && !froze) Dg.frame((now - last) / 1000);
+    if (last && now - last > 45) Fx.box.log.push(((now - last) | 0) + 'ms');
     if (pfOn && last) pfStep(now - last);
     requestAnimationFrame(frame);
     if (okT < 25 && (okT += 0.016) >= 25) G.save('tk-lost', 0);
@@ -4384,6 +4423,7 @@
     if (mode === 'fly') panels(rdt);
     render(rdt);
     const t2 = performance.now();
+    pen(`${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(1) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} 破楼${Bd.L.length} ${Fx.box.done}`, S.wreck && G.t - (S.hitT || 0) < 1.5);
     G.cpuT = mix(G.cpuT || 5, t1 - t0, 0.05);
     G.cpuR = mix(G.cpuR || 5, t2 - t1, 0.05);
     /* keep the frame rate up by trading resolution */

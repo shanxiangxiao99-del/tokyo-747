@@ -1148,6 +1148,7 @@ const S = {
     if (!S.alive) return;
     S.alive = !1;
     S.wreck = !0;
+    S.hitT = G.t;
     S.hitV = S.V;
     S.why = why;
     S.impact = {
