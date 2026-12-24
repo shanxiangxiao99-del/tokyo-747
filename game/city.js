@@ -2428,20 +2428,54 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const sh = new THREE.Mesh(q, tq);
       sh.renderOrder = 5;
       City.group.add(sh);
-      const fg = new THREE.InstancedBufferGeometry();
+      City.trees.push({ m, g, g1, sh, cx, cz, n, s: g.boundingSphere, d: 0, iA, iS });
+    });
+    {
+      /* the far ones of the whole town in one call */
+      const fg = new THREE.InstancedBufferGeometry(),
+        iA = dyn(nt, 4),
+        iS = dyn(nt, 1);
       fg.setAttribute('position', fq0);
       fg.setIndex([0, 1, 2, 0, 2, 3]);
       fg.setAttribute('iA', iA);
       fg.setAttribute('iS', iS);
-      fg.instanceCount = n;
-      fg.boundingSphere = g.boundingSphere;
+      fg.instanceCount = 0;
       const f = new THREE.Mesh(fg, fm);
-      f.visible = !1;
+      f.frustumCulled = !1;
+      f.matrixAutoUpdate = !1;
       City.group.add(f);
-      City.trees.push({ m, g, g1, sh, f, cx, cz, n });
-    });
+      City.wood = { g: fg, iA, iS, V: [] };
+    }
     City.ntrees = nt;
     bins.length = 0;
+  };
+  /* things that never move: a ball round each, so that what is out of sight is not sent to the card at all */
+  City.still = () => {
+    const s = new THREE.Sphere(),
+      m = new THREE.Matrix4();
+    let n = 0;
+    for (const o of City.group.children) {
+      const g = o.geometry;
+      if (!o.isMesh || o.frustumCulled || o.material.vertexShader !== City.svsV || g.isInstancedBufferGeometry || !g.attributes.position?.array?.length) continue;
+      g.computeBoundingSphere();
+      if (!(g.boundingSphere.radius > 0)) continue;
+      if (o.isInstancedMesh) {
+        const B = new THREE.Box3();
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, m);
+          s.copy(g.boundingSphere).applyMatrix4(m);
+          if (!isFinite(s.radius) || s.radius < 1e-6) continue;
+          B.expandByPoint(V3(s.center.x - s.radius, s.center.y - s.radius, s.center.z - s.radius));
+          B.expandByPoint(V3(s.center.x + s.radius, s.center.y + s.radius, s.center.z + s.radius));
+        }
+        if (B.isEmpty()) continue;
+        o.boundingSphere = B.getBoundingSphere(new THREE.Sphere());
+        o.boundingSphere.radius += 40;
+      } else g.boundingSphere.radius += 40;
+      o.frustumCulled = !0;
+      n++;
+    }
+    return (City.stillN = n);
   };
   /* house k of chunk r has gone (or come back): the same place in the long list */
   City.mark = (r, k) => {
@@ -2524,6 +2558,35 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       F.g.instanceCount = n;
       if (F.z) F.z.instanceCount = z;
     }
+    {
+      const { g, iA, iS, V } = City.wood;
+      V.length = 0;
+      for (const t of City.trees) {
+        t.d = Math.hypot(t.cx - p.x, t.cz - p.z, p.y * 0.6) - 500;
+        if (t.d < G.q.trees - GOES || t.d > G.q.ftree + GOES) continue;
+        if (!all) {
+          const s = t.s.radius;
+          t.s.radius = s + GOES;
+          const i = fru.intersectsSphere(t.s);
+          t.s.radius = s;
+          if (!i) continue;
+        }
+        V.push(t);
+      }
+      V.sort((a, b) => a.d - b.d);
+      let n = 0;
+      for (const t of V) {
+        iA.array.set(t.iA.array, n * 4);
+        iS.array.set(t.iS.array, n);
+        n += t.n;
+      }
+      for (const a of [iA, iS]) {
+        a.clearUpdateRanges();
+        a.addUpdateRange(0, n * a.itemSize);
+        a.needsUpdate = !0;
+      }
+      g.instanceCount = n;
+    }
   };
   City.lod = (cam, c) => {
     City.farTrees.uNr0.value = G.q.trees;
@@ -2539,7 +2602,6 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     for (const t of City.trees) {
       const d = Math.hypot(t.cx - cam.x, t.cz - cam.z, cam.y * 0.6) - 500;
       t.m.visible = d < G.q.trees;
-      t.f.visible = !t.m.visible && d < G.q.ftree;
       t.sh.visible = d < 1100 && cam.y < 900;
       t.m.geometry = d < 900 ? t.g : t.g1;
       t.m.geometry.instanceCount = Math.ceil(t.n * (1 - 0.6 * ss(G.q.trees * 0.4, G.q.trees, d)));
@@ -2724,5 +2786,6 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     return r;
   };
   City.shaders = { VCOM, GCAR, gvs, bfs, svs, sfs };
+  City.svsV = G.mat(svs, sfs).vertexShader;
   City.NEONu = { value: NEON };
 }

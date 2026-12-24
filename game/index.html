@@ -97,7 +97,7 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 </div>
 <div id="menu" hidden><div>
   <h1 data-k="title">东京 747</h1><p class="sub" data-k="sub"></p>
-  <div id="new"><b>版本 24.3</b> <span>12 月 23 日 更新，还在继续优化</span><ul><li><b>黑匣子</b>：显卡一旦被关掉，下次打开会写出崩溃前在画什么，并自动跳过那一样东西</li><li><b>修撞楼崩溃</b>：残骸外皮的画面程序太大，会弄死显卡驱动，已换成轻的；加载要准备的东西去掉重复；万一显卡被系统关掉，游戏会自己恢复，画质不会偷偷降低</li><li><b>更流畅</b>：整座城市从九百多次绘制合并成三次</li><li><b>A / D 真转弯</b>：先压翅膀，机头再跟过去，松手慢慢改平；客舱里不再有拖影和噪点</li><li><b>地图重做</b>：自然弯曲的海岸、圣塔莫尼卡海滩和码头、会发光的大球、环城高架和立交桥、霓虹闹市区、港口</li><li><b>城市的楼重做</b>：真实的瓦片屋顶和墙面，每个城区都不一样，更多摩天大楼，楼里有人</li><li><b>灯光重做</b>：飞机的灯真的照亮东西，晚上车流像光带，夜空和远处的空气更真实</li><li><b>三个机场</b>：羽田、洛杉矶、多伦多，可以从登机口开始</li><li><b>雷暴更凶</b>：乱流会拽飞机，闪电更近，雨打在机身上</li><li><b>撞击</b>：地标会一块一块碎开，家具、玻璃和假人飞出来；撞击前后的镜头和重播都重做</li><li><b>画面设置</b>：低、中、高、极致四档，还有十个滑块；更省显存</li><li><b>发现问题按 Z</b>，截图发给 Claude</li></ul></div>
+  <div id="new"><b>版本 24.4</b> <span>12 月 23 日 更新，还在继续优化</span><ul><li><b>全自动黑匣子</b>：每次撞击和崩溃的诊断（只有游戏和显卡的数据）自动发给 Claude，不用截图。显卡一旦被关掉，下次打开会写出崩溃前在画什么，并自动跳过那一样东西</li><li><b>修撞楼崩溃</b>：残骸外皮的画面程序太大，会弄死显卡驱动，已换成轻的；加载要准备的东西去掉重复；万一显卡被系统关掉，游戏会自己恢复，画质不会偷偷降低</li><li><b>更流畅</b>：整座城市从九百多次绘制合并成三次</li><li><b>A / D 真转弯</b>：先压翅膀，机头再跟过去，松手慢慢改平；客舱里不再有拖影和噪点</li><li><b>地图重做</b>：自然弯曲的海岸、圣塔莫尼卡海滩和码头、会发光的大球、环城高架和立交桥、霓虹闹市区、港口</li><li><b>城市的楼重做</b>：真实的瓦片屋顶和墙面，每个城区都不一样，更多摩天大楼，楼里有人</li><li><b>灯光重做</b>：飞机的灯真的照亮东西，晚上车流像光带，夜空和远处的空气更真实</li><li><b>三个机场</b>：羽田、洛杉矶、多伦多，可以从登机口开始</li><li><b>雷暴更凶</b>：乱流会拽飞机，闪电更近，雨打在机身上</li><li><b>撞击</b>：地标会一块一块碎开，家具、玻璃和假人飞出来；撞击前后的镜头和重播都重做</li><li><b>画面设置</b>：低、中、高、极致四档，还有十个滑块；更省显存</li><li><b>发现问题按 Z</b>，截图发给 Claude</li></ul></div>
   <button class="go" id="m_tour"><b data-k="tour"></b><span data-k="tour2"></span></button>
   <button class="go" id="m_free"><b data-k="free"></b><span data-k="free2"></span></button>
   <button class="go" id="m_land"><b data-k="land"></b><span data-k="land2"></span></button>
@@ -202,6 +202,7 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 <script src="lines.js"></script>
 <script src="warn.js"></script>
 <script src="diag.js"></script>
+<script src="box.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

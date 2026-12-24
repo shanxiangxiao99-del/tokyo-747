@@ -796,7 +796,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
    float e=1.-length(p.xy)/(R*mix(1.15,.8,s));vec4 m=T3(vec3(p.xy/R*.21+sd*5.1,p.z/R*.085-ru*1.7)),k=T3(vec3(p.xy/R*.55-sd,p.z/R*.21-ru*3.1));
    float f=e*1.05+.12+(m.b-.47)*2.8+(k.g-.48)*1.3-s*s*.85-s*.1+.12*F-smoothstep(0.,R,-p.z)*1.4;f=smoothstep(.02,.5,f);if(f<=0.)continue;
    float T=clamp(f*(1.15-s*.75),0.,1.),w=dt/R;c+=(1.-al)*mix(vec3(1.,.15,.012),vec3(1.,.52,.15),smoothstep(.2,.95,T))*T*T*w*1.5;al+=(1.-al)*(1.-exp(-f*w*(.22+.5*s)));}
-  c*=1.25/(1.+dot(c,vec3(.45,.6,.3))*1.5);float h=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(c*uFire*(.55+.6*F)*h,al*.55*h);}`,
+  c*=1.25/(1.+dot(c,vec3(.45,.6,.3))*1.5);float h=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(c*uFire*(.24+.3*F)*h,al*.7*h);}`,
       {
         tr: !0,
         dw: !1,
@@ -1199,6 +1199,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     const raw = R.renderBufferDirect;
     R.renderBufferDirect = (c, s, g, m, o, gr) => {
       if (SKIP.size && SKIP.has(m)) return;
+      if (TQ.deep) deep(m);
       if (learn) know(o, g, m, s);
       else if (o._km !== m || o._kv !== m.version || o._kc !== o.instanceColor) {
         if (!known(o, g, m, s)) return;
@@ -1274,7 +1275,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     return `${why || '没有说明'}｜没画完：${FQ.slice(0, 5).map((e) => e[0] + ' ' + ((t - e[2]) | 0) + 'ms').join('、') || '无'}｜画完的最后一步：${b.done}｜最慢 ${b.slow[1]} ${b.slow[0] | 0}ms｜最近 ${b.log.slice(-6).join(' ')}`;
   };
   const tq = (name) => {
-      if (name) Fx.mark(name + '#' + (TQ.n % 1000));
+      if (name && name[0] !== '=') Fx.mark(name + '#' + (TQ.n % 1000));
       if (!TQ.on) return;
       const gl = R.getContext(),
         X = TQ.x.TIME_ELAPSED_EXT;
@@ -1290,15 +1291,32 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       if (!TQ.x) TQ.x = gl.getExtension('EXT_disjoint_timer_query_webgl2') || { no: 1 };
       TQ.n++;
       TQ.on = !TQ.x.no && TQ.n % 12 === 0 && TQ.w.length < 30;
-      if (TQ.x.no || TQ.n % 4 || !TQ.w.length || !gl.getQueryParameter(TQ.w[0][1], gl.QUERY_RESULT_AVAILABLE)) return;
-      const bad = gl.getParameter(TQ.x.GPU_DISJOINT_EXT);
+      if (TQ.x.no || TQ.n % 4 || !TQ.w.length || !gl.getQueryParameter(TQ.w.at(-1)[1], gl.QUERY_RESULT_AVAILABLE)) return;
+      const bad = gl.getParameter(TQ.x.GPU_DISJOINT_EXT),
+        sum = {};
       while (TQ.w.length && gl.getQueryParameter(TQ.w[0][1], gl.QUERY_RESULT_AVAILABLE)) {
         const [k, q] = TQ.w.shift(),
           ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
-        if (!bad && ms < 2000) Fx.gpu[k] = Fx.gpu[k] === undefined ? ms : mix(Fx.gpu[k], ms, 0.15);
+        if (k[0] === '=') {
+          if (!bad && ms < 500) sum[k] = (sum[k] || 0) + ms;
+        } else if (!bad && ms < 2000) Fx.gpu[k] = Fx.gpu[k] === undefined ? ms : mix(Fx.gpu[k], ms, 0.15);
         gl.deleteQuery(q);
       }
+      for (const k in sum) Fx.dear[k.slice(1)] = Fx.dear[k.slice(1)] === undefined ? sum[k] : mix(Fx.dear[k.slice(1)], sum[k], 0.3);
     };
+  /* and once in a while every kind of thing in the main picture by itself: only this tells what is worth making cheaper on a real card */
+  Fx.dear = {};
+  let dm = null;
+  const deep = (m) => {
+    if (m === dm) return;
+    dm = m;
+    const i = MATS.indexOf(m);
+    tq('=' + (i < 0 ? m.type.slice(4, 8) + (m.name || m.id) : i));
+  };
+  Fx.dearText = () => {
+    const l = Object.entries(Fx.dear).sort((a, b) => b[1] - a[1]);
+    return l.length ? '分项 ' + l.slice(0, 14).map((e) => e[0] + ':' + e[1].toFixed(2)).join(' ') : '';
+  };
   Fx.gpuText = () => {
     const l = Object.entries(Fx.gpu);
     return l.length ? '显卡 ' + l.reduce((a, e) => a + e[1], 0).toFixed(1) + 'ms = ' + l.map((e) => e[0] + ' ' + e[1].toFixed(2)).join('  ') : '';
@@ -1334,10 +1352,19 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     F.uNear.value = o.near || 0;
     City.pix.value = (2 * Math.tan((cam.fov * DEG) / 2)) / Fx.H;
     tq('主画面');
+    TQ.deep = TQ.x && !TQ.x.no && TQ.n % 240 === 7 && !TQ.w.length;
+    if (TQ.deep) TQ.on = 1;
     R.setRenderTarget(A);
     R.setClearColor(0, 0);
     R.clear();
     R.render(scene, cam);
+    if (TQ.deep) {
+      TQ.deep = TQ.on = 0;
+      const gl = R.getContext();
+      if (TQ.cur) gl.endQuery(TQ.x.TIME_ELAPSED_EXT);
+      TQ.cur = 0;
+      dm = null;
+    }
     tq('云');
     run(cM, C);
     for (const v of Fx.vol)

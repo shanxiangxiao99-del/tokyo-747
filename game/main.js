@@ -491,7 +491,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.3 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.4 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -502,6 +502,7 @@
     const cur = G.load('tk-cur', '');
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
+      Bk.dead('网页整个死掉：' + cur, 0);
       if (!+G.load('tk-lost', 0)) G.save('tk-lost', 1);
       G.save('tk-cur', '');
     }
@@ -531,8 +532,9 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.3 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.4 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
+        Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
         if (Fx.box.id) G.save('tk-bad2', [...new Set([...Fx.bad(), Fx.box.id])].slice(-12).join(','));
       } catch {}
@@ -643,6 +645,13 @@
     Fx.bakeShadow(!0);
     Fx.envStep(S.pos, !0);
     scene.environment = Pit.scene.environment = Fx.envTex;
+    City.still();
+    /* bolts and hinges throw no shadow that anyone can see */
+    Jet.root.traverse((o) => {
+      if (!o.isMesh || !o.castShadow) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (o.geometry.boundingSphere.radius < 0.75) o.castShadow = !1;
+    });
     await Fx.warm(
       [
         [scene, cam],
@@ -1035,7 +1044,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.3',
+    ver: '版本 24.4',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -4351,7 +4360,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.3  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.4  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
@@ -4407,6 +4416,7 @@
     const t0 = performance.now();
     G.now = now;
     if (last && !froze) Dg.frame((now - last) / 1000);
+    if (last && mode === 'fly' && !still()) Bk.frame(now - last);
     if (last && now - last > 45) Fx.box.log.push(((now - last) | 0) + 'ms');
     if (pfOn && last) pfStep(now - last);
     requestAnimationFrame(frame);

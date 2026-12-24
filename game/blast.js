@@ -431,13 +431,18 @@ const Bl = { fires: [] };
       const k = clamp(b.fuel0 / 9, 0.12, 1);
       b.fuel0 = 0;
       b.fire = 30;
-      Bl.nb = (Bl.nb || 0) + 1;
-      Bl.big(p.clone(), v.clone(), mix(0.45, 1.15, k));
+      /* one fireball that is felt, then ever smaller ones: a dozen full ones on top of each other hid the crash behind a wall of fire */
+      const q = G.t - (Bl.nt ?? -99) > 12 ? (Bl.nb = 0) : Bl.nb;
+      Bl.nt = G.t;
+      Bl.nb = q + 1;
+      Bl.big(p.clone(), v.clone(), mix(0.45, 1.15, k) * Math.max(0.24, 0.8 * Math.pow(0.62, q)));
     }
   };
   /* floors and rubble that go on burning after the fireball: each fire looks for something to stand on */
   Bl.burn = [];
   const lightUp = (p, n, r, life) => {
+    n = Math.ceil(n * 0.45);
+    life *= 0.7;
     for (let i = 0; i < n * 3 && n > 0; i++) {
       const a = Math.random() * TAU,
         q = Math.sqrt(Math.random()) * r,
@@ -454,7 +459,7 @@ const Bl = { fires: [] };
         x,
         y,
         z,
-        r: 0.9 + Math.random() * 1.5,
+        r: 0.6 + Math.random() * 0.9,
         t: 0,
         l: life * (0.5 + Math.random() * 0.8),
         sd: Math.random(),
