@@ -698,7 +698,8 @@ const Bl = { fires: [] };
             gs: s * 2.2,
             type: 0,
             life: 2.4 + Math.random() * 2,
-            a,
+            /* a veil, not a wall: one has to see what tears */
+            a: a * 0.35,
             c,
             drag: 1.6,
           });
@@ -914,7 +915,7 @@ const Bl = { fires: [] };
           gs: 7,
           type: 0,
           life: 3 + Math.random() * 2,
-          a: 0.55,
+          a: 0.2,
           c: [0.42, 0.4, 0.37],
           drag: 1.3,
         });

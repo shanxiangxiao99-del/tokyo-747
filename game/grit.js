@@ -114,13 +114,19 @@ void main(){${FLY}
     }
   };
   /* k what it is, p from where, v speed carried along, n how many, sp how hard it is flung, o: r how wide the place is, s size, up lift */
+  const LQ = [];
   Gt.burst = (k, p, v, n, sp, o = {}) => {
     const q = K[k],
       gl = k === 'glass' || k === 'dice',
       P = gl ? PG : PS;
     if (!P.g || !q) return;
-    n = Math.round(n * (G.level > 1 ? 1 : G.level ? 0.55 : 0.2) * clamp(14 / (G.phys + 1), 0.35, 1));
-    if (n > P.bud) n = Math.max(P.bud, Math.min(n, 12));
+    if (!o.late) n = Math.round(n * (G.level > 1 ? 1 : G.level ? 0.55 : 0.2) * clamp(14 / (G.phys + 1), 0.35, 1));
+    /* what does not fit into this picture comes in one of the next: nothing is lost, and nothing stumbles */
+    if (n > P.bud) {
+      const m = Math.max(0, P.bud | 0);
+      if (LQ.length < 260) LQ.push([k, { x: p.x, y: p.y, z: p.z }, { x: v.x, y: v.y, z: v.z }, n - m, sp, { ...o, late: 1 }, G.t]);
+      n = m;
+    }
     if (n < 1) return;
     P.bud -= n;
     const [A, B, C, D] = P.a,
@@ -157,7 +163,10 @@ void main(){${FLY}
           F = h - vt * t + ((vy + vt) * (1 - E)) / kk,
           d = -vt + (vy + vt) * E;
         if (d > -0.2) t += 0.3;
-        else t = Math.max(0, t - F / d);
+        else {
+          t = Math.max(0, t - F / d);
+          if (Math.abs(F / d) < 0.01) break;
+        }
       }
       let E = Math.exp(-kk * t);
       if (q[0] > 7.5 && fl > 0) {
@@ -173,7 +182,10 @@ void main(){${FLY}
               F = h2 - vt * t + ((vy + vt) * (1 - e2)) / kk,
               d = -vt + (vy + vt) * e2;
             if (d > -0.2) t += 0.3;
-            else t = Math.max(0, t - F / d);
+            else {
+              t = Math.max(0, t - F / d);
+              if (Math.abs(F / d) < 0.01) break;
+            }
           }
           E = Math.exp(-kk * t);
         }
@@ -203,10 +215,21 @@ void main(){${FLY}
   };
   Gt.step = () => {
     if (!PS.g) return;
+    if (LQ.length) {
+      const L = LQ.splice(0, LQ.length);
+      for (const q of L) {
+        /* it has travelled on meanwhile; much too late means never */
+        const d = G.t - q[6];
+        if (d < 0 || d > 0.25) continue;
+        const nq = LQ.length;
+        Gt.burst(q[0], q[1], q[2], q[3], q[4], q[5]);
+        if (LQ.length > nq) LQ[LQ.length - 1][6] = q[6];
+      }
+    }
     Gs.step();
     Gt.u.value = (Fx.H * G.cam.projectionMatrix.elements[5]) / 2;
     for (const P of [PS, PG]) {
-      P.bud = P === PG ? FR * 1.4 : FR;
+      P.bud = (P === PG ? 1.4 : 1) * FR * 0.5;
       if (P.from < 0) continue;
       P.g.instanceCount = P.top;
       const N = P.n,

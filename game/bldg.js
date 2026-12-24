@@ -2621,8 +2621,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       s: H[i] * 1.5,
       gs: 6,
       type: 0,
-      life: 4 + Math.random() * 4,
-      a: 0.5,
+      life: 2.5 + Math.random() * 2,
+      a: 0.16,
       c: [0.47, 0.45, 0.41],
       drag: 1.2,
     });

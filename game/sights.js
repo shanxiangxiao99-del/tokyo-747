@@ -30,7 +30,7 @@ const Vs = {};
     wheel: [3420, 2150, 0.6, 4, 44],
   };
   /* how much larger than the model: a landmark has to stand out of a city of towers */
-  Vs.SC = { castle: 1.5, liberty: 2.9, tiananmen: 1.45, clock: 1.75, arch: 1.8, pearl: 1.12, cntower: 1.1 };
+  Vs.SC = { castle: 2.1, liberty: 3.4, tiananmen: 2.4, clock: 2.4, arch: 2.4, pearl: 1.8, cntower: 1.55, bamboo: 1.3, twist: 1.35, opener: 1.35, bullet: 1.4, sail: 1.4, orb: 1.35, needle: 1.1, opera: 1.35 };
   for (const k in Vs.SC) {
     Vs.P0[k][4] = Math.round(Vs.P0[k][4] * (1 + (Vs.SC[k] - 1) * 0.85));
     Vs.P0[k][5] = Vs.SC[k];

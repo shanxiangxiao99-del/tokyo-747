@@ -380,6 +380,9 @@ const Du = { L: [], n: 0 };
         if (sp > 9) blow(d, sp, -1);
       }
       let mv = 0;
+      /* a small figure far away does not need its joints worked out to the millimetre */
+      const cp = G.cam.position,
+        IT = (P[0] - cp.x) ** 2 + (P[1] - cp.y) ** 2 + (P[2] - cp.z) ** 2 > 6400 ? 2 : 4;
       for (let s = 0; s < n; s++) {
         const vx = (P[0] - O[0]) / h,
           vy = (P[1] - O[1]) / h,
@@ -397,7 +400,7 @@ const Du = { L: [], n: 0 };
           O[j + 1] = y;
           O[j + 2] = z;
         }
-        for (let it = 0; it < 4; it++) {
+        for (let it = 0; it < IT; it++) {
           for (const [a, b, L] of ROD) {
             const i = a * 3,
               j = b * 3,
