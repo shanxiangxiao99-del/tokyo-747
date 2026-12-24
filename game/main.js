@@ -493,7 +493,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.9 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.10 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -534,7 +534,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.9 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.10 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -1052,7 +1052,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.9',
+    ver: '版本 24.10',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -2143,6 +2143,17 @@
       sh = Bl.shake || 0;
     S.basis();
     c.up.set(0, 1, 0);
+    if (!!S.wreck !== HK.w) {
+      HK.w = !!S.wreck;
+      HK.t = performance.now();
+      HK.s.clear();
+      if (HK.w && !rep && !(Dir.on && Dr.on))
+        for (const k in K)
+          if (K[k] && k !== 'Shift') {
+            HK.s.add(k);
+            K[k] = !1;
+          }
+    }
     if (!(Dir.on && !Dir.tr) && !G.fix && G.u.uSee.value.w) G.u.uSee.value.w = 0;
     if (Dir.on && !G.fix) {
       if (dirOK()) {
@@ -2419,6 +2430,8 @@
     oC = V3();
   const orbBase = (o) => (Orb.f === 'w' ? aim(o) : Orb.f ? o.copy(Orb.f.p) : o.set(0, 0, 0));
   /* the drone: one's own eye in the air. It hangs on nothing, goes through everything and stays where it is left */
+  /* what was held down when it struck */
+  const HK = { w: !1, t: 0, s: new Set() };
   const Dr = { on: 0, v: V3(), y: 0, p: 0, Y: 0, P: 0, w: 0 };
   const dirFree = () => {
     if (Eye.on) {
@@ -3190,6 +3203,12 @@
           K[k] = !0;
           return;
         }
+        /* still held from flying, or a reflex in the moment of the crash: that was meant for the aircraft. The picture stays with it until a key is pressed anew */
+        if (S.wreck && !rep && !(Dir.on && Dr.on) && (HK.s.has(k) ? e.repeat : performance.now() - HK.t < 900)) {
+          HK.s.add(k);
+          return;
+        }
+        HK.s.delete(k);
         K[k] = !0;
         dirFree();
         return;
@@ -4390,7 +4409,7 @@
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.9  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.10  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
