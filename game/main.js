@@ -1452,7 +1452,7 @@
       }
       if (T < (rep ? 2.1 : 1.5) && Dk.alarm > 3 && !(Eye.nr & 2)) {
         Eye.nr |= 2;
-        Atc.play('bp', { pri: 9 });
+        Atc.play(['bp', 'mL8', 'mL13', 'mL6', 'mL1', 'mL5'][(Math.random() * 6) | 0], { pri: 9 });
       }
     }
     if (!still() && !Eye.bl && (T < 8 || Wr.air)) {
@@ -2631,6 +2631,31 @@
         O.T.y + Math.sin(e) * O.R,
         O.T.z + Math.sin(O.A) * Math.cos(e) * O.R,
       );
+      /* houses stay whole. Where one stands in the way the camera climbs over it, gently, and comes down again behind it.
+         Close up (one looks into a room) it goes where it is led */
+      {
+        let need = 0;
+        if (O.R > 38) {
+          for (let k = 7; k <= 20; k++) {
+            const t = k / 20,
+              x = mix(O.T.x, q.p.x, t),
+              z = mix(O.T.z, q.p.z, t),
+              h = City.top(x, z);
+            if (h > GY + 1) need = Math.max(need, (h + 5 - mix(O.T.y, q.p.y, t)) / t);
+          }
+          for (const [x, z] of [
+            [7, 0],
+            [-7, 0],
+            [0, 7],
+            [0, -7],
+          ])
+            need = Math.max(need, City.top(q.p.x + x, q.p.z + z) + 4 - q.p.y);
+          need = clamp(need, 0, O.R * 1.3 + 30);
+        }
+        O.need = need;
+        O.M = cut ? need : mix(O.M, need, 1 - Math.exp(-dt * (need > O.M ? 2.6 : 0.7)));
+        q.p.y += O.M;
+      }
       const g = Math.max(City.ground(q.p.x, q.p.z), 0) + 0.8;
       if (q.p.y < g) q.p.y = g;
       c.position.copy(q.p);
@@ -2643,11 +2668,6 @@
         );
       }
       c.lookAt(O.T);
-      /* what stands in between makes room by itself, so the camera never has to jump */
-      {
-        const u = G.u.uSee.value;
-        u.set(O.T.x, O.T.y, O.T.z, Math.min(1, u.w + (cut ? 1 : dt * 3.2)));
-      }
       q.fov = mix(q.fov, 50, 1 - Math.exp(-dt * 3));
       if (O.b > 0) {
         O.b = Math.max(0, O.b - dt * 3);
@@ -4073,6 +4093,7 @@
     );
     sun.shadow.camera.updateProjectionMatrix();
     sun.color.setRGB(...u.uSunC.value.toArray());
+    Dm.U.uNl.value = u.uNt.value > 0.2 ? (u.uNt.value * 1.1) / G.expo : 0;
     hemi.color.setRGB(...u.uAmb.value.toArray());
     hemi.groundColor.setRGB(...u.uSide.value.toArray()).multiplyScalar(0.7);
     hemi.intensity = 0.5;

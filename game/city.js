@@ -199,7 +199,7 @@ void main(){
    float bh=0.;if(st>1.5){bh=h1(c+sd+29.)*step(mix(.42,.72,rk),h1(c+sd+23.))*mix(1.,.6,rk);inn=mix(inn,mix(vec3(.46,.44,.4),vec3(.36,.38,.4),r4)/PI*(uSide*1.3+uSunC*max(dot(n,uSun),0.)*sv*.5)*(.72+.28*pul(fm.y/.09,.6,pxy.y/.09)),.7*dt*step(hf.y*(1.-1.7*bh),fm.y));}
    /* lights on: per room in homes, per floor in offices, with a ray-cast room behind near windows */
    float oc=min(.25+1.8*r2*r3,1.15);float p=clamp((st<1.5?.5:mix(.7,.28,step(.5,cf)))*oc,0.,.9),on=mix(p*.85,step(1.-p,st<1.5?cr:mix(cr,cf,.62)),nr);
-   vec3 lc=st<1.5?mix(vec3(1.,.66,.36),vec3(1.,.88,.7),h1(c+sd+5.)):mix(vec3(1.,.8,.55),vec3(.93,.96,1.),step(.62,r4));float li=on*uNt*(st<1.5?.17:.22)*(.55+.9*h1(c+sd+17.));
+   /* homes: warm lamps of every kind, here and there the blue of a television */float tv=st<1.5?step(.955,h1(c+sd+71.)):0.;vec3 lc=st<1.5?mix(mix(vec3(1.,.57,.27),vec3(1.,.83,.6),pow(h1(c+sd+5.),1.5)),vec3(.42,.6,1.)*(.62+.38*sin(uT*(5.+3.*r2)+sin(uT*2.3)*3.+r1*40.)),tv):mix(vec3(1.,.8,.55),vec3(.93,.96,1.),step(.62,r4));float li=on*uNt*(st<1.5?.17:.22)*(.55+.9*h1(c+sd+17.));
    if(D<900.&&li>0.&&gr<.5&&rk<.99){vec3 T=normalize(cross(vec3(0,1,0),n));vec3 d=vec3(dot(V,T),V.y,max(-dot(V,n),.02));if(dot(dpx,T)*dux<0.)d.x=-d.x;vec3 P0=vec3(fract(q.x*.5)*bw*2.,fract(q.y)*fh,0.),S=vec3(bw*2.,fh,5.5);vec3 t3=vec3(((d.x>0.?S.x:0.)-P0.x)/d.x,((d.y>0.?S.y:0.)-P0.y)/d.y,S.z/d.z);float t=min(t3.x,min(t3.y,t3.z));vec3 hp=P0+d*t;
      float sh=t==t3.y?(d.y>0.?.9+2.4*step(abs(fract(hp.x/2.4)-.5),.09):.34):t==t3.z?.75-.3*step(hp.y,1.1)*step(.4,h1(floor(hp.xx*1.3)+c)):.5;li*=mix(sh,1.,smoothstep(500.,900.,D))/(1.+t*.05);}
    if(gr>.5){li=uNt*.24*step(.45,ur);lc=mix(vec3(1.,.8,.55),vec3(.95,.97,1.),h1(vec2(uc,sd+6.)));}
@@ -225,8 +225,10 @@ void main(){
   /* towers with a lit crown: a line under the edge, light washing down, now and then the corners as well */
   if(uNt>.3&&vP.y>92.&&vL.w>12.&&st<5.5){float q0=h1(vec2(floor(sd*911.),71.));if(q0<.44){float tp=vL.w-v;vec3 k=q0<.2?vec3(1.,.83,.6):q0<.29?vec3(.4,.65,1.):q0<.38?vec3(.88,.95,1.):q0<.41?vec3(1.,.4,.18):vec3(.62,.42,1.);
    float ln=bar(tp-.8,.2,pxy.y)+.45*bar(tp-8.6,.12,pxy.y)+step(q0,.1)*.8*bar(abs(u)-vL.z*.5+.4,.16,pxy.x);em+=k*uNt*(1.25*min(ln,1.4)+.06*exp(-tp/8.)*(.4+.6*(1.-w)))*(1.-soot);}}
+  /* works and warehouses: lamps under the eaves that wash down the wall, one in four is out */
+  if(uNt>.05&&st>5.5&&st<6.5&&vF<3.5){float lu=floor(u/16.);vec2 q=vec2(fract(u/16.)*16.-8.,v-min(5.4,vL.w*.78));float lo1=step(.27,h1(vec2(lu,sd*31.+vF)));em+=mix(vec3(1.,.64,.33),vec3(.95,.95,.9),step(.72,h1(vec2(lu,sd+77.))))*(a*1.5*exp(-q.x*q.x/(3.+q.y*q.y*.7))*smoothstep(.25,-.3,q.y)*exp(q.y*.24)+2.6*exp(-dot(q,q)*22.))*uNt*lo1*(1.-soot);}
   /* neon districts */
-  if(st<5.5&&v<46.){float nz=0.;for(int i=uZ;i<8;i++)nz=max(nz,uNeon[i].w*(1.-length(vP.xz-uNeon[i].xy)/uNeon[i].z));if(nz>0.){vec2 g=vec2(u/5.2,v/7.),k=floor(g);if(h1(k+sd*.3+3.)<nz*step(3.,v)){vec2 f=fract(g);float b=step(.08,f.x)*step(f.x,.92)*step(.12,f.y)*step(f.y,.9);float ka=h1(k+sd+8.);vec3 nc=vivid(ka);nc=mix(vec3(dot(nc,vec3(.33)))*.8,nc,.12+.88*uNt);vec2 q=vec2((f.x-.5)*fs*5.2/4.1+.5,.5-(f.y-.51)*7./1.03);vec2 dq=vec2(.2439*fs,.9709);vec2 tx=sgg(32.+floor(h1(k+sd+21.)*31.99),q,vec2(dFdx(u)*dq.x,-dFdx(v)*dq.y),vec2(dFdy(u)*dq.x,-dFdy(v)*dq.y));float lt=max(tx.r,tx.g*.8);vec3 ink=dot(nc,vec3(.3,.6,.1))>.45?vec3(.03):vec3(1.);b*=step(vL.w,75.);vec3 bc=mix(nc,ink,lt);a=mix(a,bc*.45,b);w*=1.-b;em=mix(em,bc*uNt*(.75+.3*sin(uT*3.+ka*40.)*step(.85,ka)),b*(1.-soot));}}}
+  if(st<5.5&&v<46.){float nz=0.;for(int i=uZ;i<8;i++)nz=max(nz,uNeon[i].w*(1.-length(vP.xz-uNeon[i].xy)/uNeon[i].z));if(nz>0.){vec2 g=vec2(u/5.2,v/7.),k=floor(g);if(h1(k+sd*.3+3.)<nz*step(3.,v)){vec2 f=fract(g);float b=step(.08,f.x)*step(f.x,.92)*step(.12,f.y)*step(f.y,.9);float ka=h1(k+sd+8.);vec3 nc=vivid(ka);nc=mix(vec3(dot(nc,vec3(.33)))*.8,nc,.12+.88*uNt);vec2 q=vec2((f.x-.5)*fs*5.2/4.1+.5,.5-(f.y-.51)*7./1.03);vec2 dq=vec2(.2439*fs,.9709);vec2 tx=sgg(32.+floor(h1(k+sd+21.)*31.99),q,vec2(dFdx(u)*dq.x,-dFdx(v)*dq.y),vec2(dFdy(u)*dq.x,-dFdy(v)*dq.y));float lt=max(tx.r,tx.g*.8);vec3 ink=dot(nc,vec3(.3,.6,.1))>.45?vec3(.03):vec3(1.);b*=step(vL.w,75.);vec3 bc=mix(nc,ink,lt);a=mix(a,bc*.45,b);w*=1.-b;em=mix(em,bc*uNt*mix(.3,.62,smoothstep(.2,.7,max(nc.r,max(nc.g,nc.b))-min(nc.r,min(nc.g,nc.b)))),b*(1.-soot));}}}
  }
 #endif
 #ifdef PIECE
@@ -291,7 +293,7 @@ uniform vec4 uFa[NF],uFb;uniform int uFn;
 /* the ground splits (wild.js): distance to the nearest crack, less its half width. uFa: two points of a length, uFb: middle and reach of them all, half width */
 float rift(vec2 p){float d=99.;vec2 q=p+(vec2(vn(p*.11),vn(p.yx*.11+9.))-.5)*7.+(vec2(vn(p*.47),vn(p.yx*.47+5.))-.5)*2.2;for(int i=uZ;i<uFn;i++){vec2 a=uFa[i].xy,b=uFa[i].zw-a,e=q-a;float l=length(b),t=clamp(dot(e,b)/(l*l),0.,1.);d=min(d,length(e-b*t));}return d;}
 /* what a wet street mirrors: sky, house fronts, lit windows, signs */
-vec3 wref(vec3 p,vec3 R){vec3 c=skyL(R);float h=traceCity(p+vec3(0.,.3,0.),R,700.,WTR);if(h>0.){vec3 q=p+R*h,k=cityHit(q,R);float y=q.y-4.;if(y<30.){vec2 g=floor(vec2((q.x+q.z)/6.,y/3.2));float e=h1(g+floor(q.xz/26.)*3.);vec3 col=e<.22?vec3(1.,.1,.16):e<.42?vec3(.08,.5,1.):e<.62?vec3(1.,.62,.2):e<.8?vec3(.9,.9,1.):vec3(.75,.2,1.);k+=col*step(.5,h1(g+7.))*exp(-y/10.)*.26*uNt*uNt;}c=k;}return c;}
+vec3 wref(vec3 p,vec3 R){vec3 c=skyL(R);float h=traceCity(p+vec3(0.,.3,0.),R,700.,WTR);if(h>0.){vec3 q=p+R*h,k=cityHit(q,R);float y=q.y-4.;if(y<30.){vec2 g=floor(vec2((q.x+q.z)/6.,y/3.2));float e=h1(g+floor(q.xz/26.)*3.);vec3 col=e<.5?vec3(1.,.8,.55):e<.8?vec3(1.,.62,.3):e<.9?vec3(.95,.95,1.):e<.96?vec3(1.,.2,.1):vec3(.2,.55,1.);k+=col*step(.5,h1(g+7.))*exp(-y/10.)*.26*uNt*uNt;}c=k;}return c;}
 void main(){
  vec2 p=vP.xz;float dst=0.;if(uGd.w>.5){vec2 gq=(p-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;dst=gk.b;}}float D=length(vP-uCam),px=max(length(fwidth(p))*.7,1e-3);vec3 up=vec3(0,1,0),em=vec3(0.),a;gL=log2(px);
  vec2 jp=p+(vec2(VN(p,.21),vn(p*.21+50.))-.5)*9.;vec2 mu=huv(jp);float cl=mu.x>0.&&mu.y>0.&&mu.x<1.&&mu.y<1.?floor(TMK(mu).r*255.+.5):1.;
@@ -347,8 +349,8 @@ void main(){
     if(px<9.){float li=floor(e/3.5);if(li<3.)lane(al,fract(e/3.5)*3.5-1.75,li+r*97.,li<.5?.42:.6,11.,px,dir,as,ae);}
     ae=mix(ae,vec3(1.,.55,.28)*.02*uNt,smoothstep(3.,9.,px));
     a=mix(a,as,ar);em+=ae*ar;{float lx=e-floor(e/3.5)*3.5-1.75;trk=ar*step(e,10.5)*(1.-smoothstep(.2,.42+px,abs(abs(lx)-.82)));}
-    vec2 sl=vec2(fract(al/32.)*32.-16.,e-12.);vec3 lc=mix(vec3(1.,.74,.47),vec3(1.,.9,.76),step(.45,h1(floor(s.xy)+r)));float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*lc*uNt*uNt*(1.15*exp(-dot(sl,sl)/58.)+.3*exp(-dot(sl,sl)/300.)+.03)+lc*.9*uNt*uNt*exp(-dot(sl,sl)/max(.3,px*px))*min(1.,.5/px);
-   }else{vec2 w=vec2(fract((rd.x<rd.y?l.y:l.x)/38.)*38.-19.,lr);float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*vec3(1.,.84,.62)*uNt*uNt*((.95*exp(-dot(w,w)/26.)+.26*exp(-dot(w,w)/140.))*(1.-lo)+.04*lo+.026);}
+    vec2 sl=vec2(fract(al/32.)*32.-16.,e-12.);vec3 lc=mix(vec3(1.,.66,.36),vec3(1.,.83,.62),step(.6,h1(floor(s.xy)+r)));float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*lc*uNt*uNt*(1.05*exp(-dot(sl,sl)/40.)+.17*exp(-dot(sl,sl)/260.)+.012)+lc*.9*uNt*uNt*exp(-dot(sl,sl)/max(.3,px*px))*min(1.,.5/px);
+   }else{vec2 w=vec2(fract((rd.x<rd.y?l.y:l.x)/38.)*38.-19.,lr);float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));float sa=rd.x<rd.y?l.y:l.x,lh=h1(vec2(floor(sa/38.),r*91.)+bi);em+=a*gn*mix(vec3(1.,.68,.38),vec3(1.,.85,.64),step(.7,lh))*uNt*uNt*((.62*exp(-dot(w,w)/17.)+.1*exp(-dot(w,w)/120.))*(1.-lo)*step(.16,lh)+.012*lo+.0065);}
   }
   if(cl>3.5&&cl<4.5){float g1=FB(p,.33),g2=VN(p,2.7),wd=smoothstep(.5,.66,FB(p+41.,.055)+(g1-.5)*.25);a=mix(vec3(.14,.128,.115),vec3(.235,.22,.205),g1)*(.68+.62*g2)*(.75+.5*mid);a=mix(a,mix(vec3(.07,.1,.035),vec3(.2,.19,.09),g2)*(.7+.6*g1),wd*.85);}
 #ifdef TK_SURFACE

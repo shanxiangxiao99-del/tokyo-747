@@ -548,3 +548,54 @@ c47p|H|Tower, Police Three. Is there a speed limit for jumbos?|塔台，警用�
 c47t|T|There is now, Police Three|现在有了，警用三号
 c48p|H|Tower, Medic Five, on the way to the city. Again|塔台，救护五号，又要去市区了
 c48t|T|Medic Five, fly safe. It is busy down there|救护五号，注意安全，下面很忙
+# ---------- people, not machines: what they say to each other when it goes wrong (atc.js: feel) ----------
+mF1|C|No, no, no. Not today. Fire on the engine. Stay with me|不、不、不，别是今天。发动机着火了，跟紧我|!
+mF2|C|Okay. Breathe. We have trained for this|好，深呼吸，这个我们练过
+mF3|F|It is still burning. Captain, it is still burning!|还在烧，机长，它还在烧！|!
+mF4|C|I see it. Eyes on me. We are going to land this aircraft|我看到了。看着我，我们会把它落下来的
+mF5|C|Tell them in the back we will be down soon. Tell them gently|跟后面说，我们很快就落地。说得温柔一点
+mE1|C|Good God. It is gone. The whole engine is gone!|天哪，没了，整台发动机都没了！|!
+mE2|F|We have three left. She can fly on three|还有三台，三台也能飞
+mE3|C|Come on, old girl. Hold together for me|撑住啊，老伙计，再为我撑一会儿|~
+mE4|C|I have never needed you more, my friend|兄弟，我从来没这么需要你
+mE5|F|I am right here, Captain. What do you need?|我就在这儿，机长，你要我做什么？
+mW1|C|The wing! Oh no, the wing!|机翼！天哪，机翼！|!
+mW2|C|She is not listening to me any more!|它不听我的了！|!
+mW3|F|I am pulling as hard as I can!|我已经用尽全力在拉了！|!
+mW4|C|Help me. Both hands. Pull with me!|帮我，两只手，跟我一起拉！|!
+mW5|N|Captain, the people are holding hands back here|机长，后面的乘客都把手拉在一起了
+mW6|C|Tell them I am doing everything I can|告诉他们，我在尽全力|~
+mL1|C|I am sorry. I am so sorry, everyone|对不起……真的对不起，大家|~
+mL2|C|Tell my family I love them|告诉我的家人，我爱他们|~
+mL3|C|It has been an honour, my friend|能和你一起飞，是我的荣幸|~
+mL4|F|The honour was mine, Captain|是我的荣幸，机长|~
+mL5|C|Not like this. Come on. Come on!|别这样结束，快啊，快啊！|!
+mL6|C|Pull up! Pull up with me!|拉起来！跟我一起拉！|!
+mL8|C|Hold on! Everybody, hold on!|抓紧！大家都抓紧！|!
+mL9|C|My little girl has her birthday tomorrow|明天是我女儿的生日|~
+mL10|C|Look at all those lights. It is beautiful|你看这些灯，真美|~
+mL11|F|Captain, I am scared|机长，我怕|~
+mL12|C|Me too. I am right here with you|我也怕。我就在你旁边|~
+mL13|C|Heads down! Stay down!|低头！都低下头！|!
+mL14|F|I never called my mother back|我还没给我妈回电话|~
+mL15|C|You can call her tonight. Now pull!|今晚就打给她。现在，拉！|!
+mB1|F|Building! Building ahead!|楼！前面有楼！|!
+mB2|C|Oh no. There are people in there!|天哪，里面还有人！|!
+mB3|C|Turn! Turn! Come on, turn!|转啊！转啊！快转！|!
+mB4|F|Too close! We are too close!|太近了！太近了！|!
+mR1|C|Ha! Did you see that? We are still here|哈！你看到没有？我们还在
+mR2|F|My hands are shaking|我的手还在抖
+mR3|C|Mine too. Do not tell the passengers|我也是，别告诉乘客
+mS1|C|We are down. We are all going home|落地了，我们都能回家了|~
+mS2|F|I want to hug the ground|我想抱抱大地
+mS3|N|Captain, they are crying and clapping back here|机长，后面的人又哭又鼓掌
+mS4|T|Sakura 747, the whole tower is on its feet. Welcome home|樱花 747，整个塔台都站起来了，欢迎回家
+mT1|T|Sakura 747, I am with you. Everybody else is out of your way|樱花 747，我陪着你，其他飞机都让开了
+mT2|T|Sakura 747, take any runway you want. Just bring her back|樱花 747，哪条跑道都行，只要你把它带回来
+mT3|C|Thank you. Keep talking to me|谢谢，请一直跟我说话
+mT4|T|I am not going anywhere. How many people on board?|我哪儿也不去。机上多少人？
+mT5|C|Three hundred and twenty. Every one of them is going home|三百二十人，每一个都要回家
+mT6|T|Sakura 747, you are too low! Climb! Please climb!|樱花 747，太低了！爬升！求你爬升！|!
+mT7|C|We are trying. We are trying!|我们在努力，在努力！|!
+mT8|T|Please, Sakura 747. Answer me|求你了，樱花 747，回答我|~
+mT10|T|They were on their way home|他们本来正要回家|~

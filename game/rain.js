@@ -457,13 +457,13 @@ const Rn = { on: 0, fl: 0, a: 0 };
           type: 0,
           life,
           a,
-          c: [0.8, 0.85, 0.9],
+          c: [1.25, 1.3, 1.4],
           drag: 3,
           buoy: -3,
           du: 2,
         });
       };
-    ha += dt * 150 * Math.min(1.6, k) * near;
+    ha += dt * 300 * Math.min(1.5, k) * near;
     while (ha > 1) {
       ha--;
       if (Math.random() < 0.5) {

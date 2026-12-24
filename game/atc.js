@@ -926,7 +926,7 @@ Atc.T = {
       if (a === 'wi') {
         F.p.woL = F.p.woR = 1;
         F.em = 1;
-        if (cd('wi', 60)) talk(['wi'], { pri: 9, wait: 5, delay: 0.5 });
+        if (cd('wi', 60)) talk([any(['mW1', 'wi'], 30), any(['mW2', 'mW4'], 60)], { pri: 9, wait: 5, delay: 0.3 });
       } else if (a === 'tl') {
         if (cd('tl', 90)) mayday(['tl'], ['tlt']);
       } else if (cd(a, 90)) mayday([a], ['wgt', 'wgr']);
@@ -945,6 +945,7 @@ Atc.T = {
         o.f = 1;
         if (cd('fire', 40)) {
           const s = i < 2 ? 'fiL' : 'fiR';
+          talk([any(['mF1', 'mF2'], 60)], { pri: 9, wait: 4, delay: 0.5 });
           mayday(Math.random() < 0.4 ? ['mf'] : Math.random() < 0.4 ? ['j38', 'mf'] : [s, 'mf']);
           F.fire = 1;
         }
@@ -959,8 +960,12 @@ Atc.T = {
         if (air && F.new === now) F.eg = 1; /* it went with the wing */
         else if (air) {
           if (lost > 1 || F.eg) {
-            if (cd('el2', 12)) talk(['el2'], { pri: 8, wait: 8, delay: 0.7 });
-          } else mayday(['el1']);
+            if (cd('el2', 12)) talk(['el2', any(['mE4', 'mE3'], 60)], { pri: 8, wait: 8, delay: 0.7 });
+          } else {
+            talk(['mE1'], { pri: 9, wait: 3, delay: 0.25 });
+            mayday(['el1']);
+            talk(['mE2', any(['mE3', 'mE5'], 60)], { pri: 6, wait: 16, delay: 7 });
+          }
           F.eg = 1;
         }
         F.new = now;
@@ -973,6 +978,7 @@ Atc.T = {
     F.bu = burn && air ? (F.bu || 0) + dt : 0;
     if (F.bu > 7 && good()) {
       if (F.bu > 9 && !F.q.fr1) ((F.q.fr1 = 1), talk(['fr1', 'frr'], { pri: 7, wait: 6 }));
+      if (F.bu > 14 && !F.q.mF3) ((F.q.mF3 = 1), talk(['mF3', any(['mF4', 'mF5'], 60)], { pri: 6, wait: 8 }));
       if (F.bu > 20 && !F.q.j14) ((F.q.j14 = 1), talk(['j14', 'j14r'], { pri: 6, wait: 8 }));
       if (F.bu > 32 && !F.q.fr2) ((F.q.fr2 = 1), talk(['fr2'], { pri: 7, wait: 6 }));
     }
@@ -984,6 +990,7 @@ Atc.T = {
       talk(['gd'], { pri: 9, wait: 8, delay: 2.2 });
     if (air && F.em && vs < -9 && ra < Math.max(170, -vs * 6) && !L && V > 45 && cd('bp', 60))
       talk(['bp'], { pri: 9, wait: 3, delay: 0 });
+    feel(dt, air, vs, ra, V, L);
     /* a knock that broke nothing off */
     if (air && S.shake > 0.93 && !(F.sh > 0.93) && now - (F.new || -9) > 0.7 && V > 50 && cd('hit', 45)) {
       const b = City.top(p.x, p.z) > GY + 12 || ra < 120;
@@ -1741,6 +1748,61 @@ Atc.T = {
     }
     return inApt(p.x, p.z, hnd() ? 2600 : 0) ? 'x6a' : City.ground(p.x, p.z) < 1 ? (hnd() ? 'x6b' : 'x6w') : 'x6c';
   };
+  /* somebody sits in there: fear, comfort, last words, relief. Every line at most once in ten minutes, so that it never sounds like a machine */
+  const feel = (dt, air, vs, ra, V, L) => {
+    F.fk = (F.fk || 0) - dt;
+    if (F.fk > 0) return;
+    F.fk = 0.12;
+    if (!air) {
+      F.near = 0;
+      if (F.em && S.gnd && V < 4 && !F.q.safe) {
+        F.q.safe = 1;
+        talk([any(['mS1', 'mS2'], 300), 'mS4', 'mS3'], { pri: 7, wait: 20, delay: 2 });
+      }
+      return;
+    }
+    const night = G.u.uNt.value > 0.5,
+      T0 = V > 45 ? Math.min(S.ahead?.() ?? 99, vs < -8 ? ra / -vs : 99) : 99;
+    /* the tower stays with them */
+    if (F.em && now - (F.new || now) > 13 && good() && ra > 250 && T0 > 9) {
+      if (!F.q.mT1) ((F.q.mT1 = 1), talk([any(['mT1', 'mT2'], 60), 'mT3'], { pri: 6, wait: 14 }));
+      else if (!F.q.mT4 && now - F.new > 40) ((F.q.mT4 = 1), talk(['mT4', 'mT5'], { pri: 5, wait: 14 }));
+      else if (!F.q.mW5 && now - F.new > 70) ((F.q.mW5 = 1), talk(['mW5', 'mW6'], { pri: 5, wait: 14 }));
+    }
+    /* going down and not coming out of it */
+    if (F.em && vs < -14 && T0 > 4.5 && T0 < 16 && S.fail > 0.2 && cd('fall', 11)) {
+      const P2 = [
+        ['mL11', 'mL12'],
+        ['mL3', 'mL4'],
+        ['mL14', 'mL15'],
+        ['mW3', 'mW4'],
+        ['mL9'],
+        ['mL2'],
+        ['mL1'],
+        ...(night ? [['mL10']] : []),
+      ].filter((a) => !(now - (last[a[0]] ?? -1e9) < 600));
+      if (P2.length) talk(pick(P2), { pri: 9, wait: 2, delay: 0 });
+      return;
+    }
+    if (F.em && T0 < 5 && ra < 240 && vs < -9 && cd('mT6', 90))
+      return void talk(['mT6', 'mT7'], { pri: 8, wait: 1.5, delay: 0 });
+    /* the last two or three seconds */
+    if (T0 < 2.9 && T0 > 0.5 && now - (F.lw ?? -99) > 9 && (S.ahead?.() ?? 99) < 3.2) {
+      F.lw = now;
+      F.near = now;
+      const soft = F.em ? 0.45 : 0.16,
+        k =
+          Math.random() < soft
+            ? one(['mL1', 'mL2', 'mL3'], 600)
+            : one(['mB1', 'mB2', 'mB3', 'mB4', 'mL5', 'mL6', 'mL8', 'mL13'], 150);
+      if (k && Math.random() < 0.85) talk([k], { pri: 9, wait: 0.6, delay: 0 });
+    }
+    /* that was close */
+    if (F.near && T0 > 12 && now - F.near > 3.5) {
+      F.near = 0;
+      if (good() && cd('mR', 260)) talk(['mR1', 'mR2', 'mR3'], { pri: 5, wait: 6 });
+    }
+  };
   Atc.lost = (o = {}) => {
     if (!Atc.on || (F.lost && !o.force) || F.g === 'test') return;
     F.lost = 1;
@@ -1756,6 +1818,7 @@ Atc.T = {
         ['x7', 0.7],
         ['x8', 2.6],
         ['x9', 2.4],
+        ...(Math.random() < 0.6 ? [[any(['mT8', 'mT10'], 120), rnd(2.6, 3.6)]] : []),
       ],
       { pri: 9, wait: HUSH, delay: o.delay ?? 2.8 },
     );

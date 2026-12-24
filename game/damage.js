@@ -284,7 +284,7 @@ vDm=aDm;vDp=position;vDu=normal.y;
 {float dg=textureLod(tDm,aDm.xy,1.).g;transformed-=normal*dg*dg*.42;}
 #endif
 #endif`;
-  Dm.FH = `varying vec4 vDm;varying vec3 vDp;varying float vDu;uniform sampler2D tDm;uniform float uWt,uTw,uVw;float dRim=0.,dScf=0.,dHgt=0.;
+  Dm.FH = `varying vec4 vDm;varying vec3 vDp;varying float vDu;uniform sampler2D tDm;uniform float uWt,uTw,uVw,uNl;float dRim=0.,dScf=0.,dHgt=0.;
 float dmh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float dmn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(dmh(i),dmh(i+vec2(1,0)),f.x),mix(dmh(i+vec2(0,1)),dmh(i+vec2(1,1)),f.x),f.y);}
 vec3 dmb(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);return normalize(abs(det)*N-sign(det)*(dFdx(h)*r1+dFdy(h)*r2));}
@@ -313,6 +313,7 @@ dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
     s.uniforms.uWt = Dm.U.uWt;
     s.uniforms.uTw = Dm.U.uTw;
     s.uniforms.uVw = Dm.U.uVw;
+    s.uniforms.uNl = Dm.U.uNl;
     s.vertexShader = Dm.VH + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + Dm.V);
     if (lin) {
       s.uniforms.uLit = Dm.U.uLit;
@@ -328,6 +329,13 @@ dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
           '#include <metalnessmap_fragment>\n{float k=max(dRim,dScf);metalnessFactor=mix(metalnessFactor,.82,k);roughnessFactor=mix(roughnessFactor,.4,k);roughnessFactor=clamp(roughnessFactor+jxR,.05,1.);if(uWt>0.){/* a film of water */roughnessFactor=mix(roughnessFactor,.11,uWt*.8);}}',
         )
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + Dm.N)
+        /* at night the cabin shines out of its windows, the lamps in the tailplane light the fin */
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+if(uNl>.02&&vDm.x>0.&&gl_FrontFacing){float s=vDp.z+33.,y=vDp.y;vec2 w=vec2(9.);float id=0.;if(abs(y-.42)<.3&&s>4.7&&s<61.&&abs(vDp.x)>2.){id=floor((s-4.9)/.508+.5);float c=4.9+id*.508;if(min(min(abs(c-8.6),abs(c-17.8)),min(min(abs(c-28.4),abs(c-41.8)),abs(c-57.2)))>.95)w=vec2(s-c,y-.42);}else if(abs(y-3.62)<.3&&s>8.2&&s<22.6){id=floor((s-8.4)/.508+.5)+200.;float c=8.4+(id-200.)*.508;if(abs(c-14.8)>.9)w=vec2(s-c,y-3.62);}
+ vec2 q=abs(w)/vec2(.118,.176);float in1=smoothstep(1.12,.85,pow(q.x,3.2)+pow(q.y,3.2)),h=fract(sin(id*12.99+sign(vDp.x)*7.)*437.5),shd=h<.24?step(w.y,-.05-.12*fract(h*31.)):1.;totalEmissiveRadiance+=vec3(1.,.72,.42)*in1*shd*(.5+.7*fract(h*17.))*uNl;}`,
+        )
         .replace(
           '#include <lights_physical_fragment>',
           '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.-max(dRim,dScf);\n#endif',
@@ -348,6 +356,7 @@ dHgt+=jxH;if(dHgt!=0.)normal=dmb(normal,-vViewPosition,dHgt);`;
   Dm.U.uWt = { value: 0 };
   Dm.U.uTw = { value: 0 };
   Dm.U.uVw = { value: 1 };
+  Dm.U.uNl = { value: 0 };
   Dm.U.uLit = { value: 0 };
   /* only the squares that changed go to the graphics card */
   Dm.flush = (R) => {
