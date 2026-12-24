@@ -726,6 +726,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     Ic.fl = Math.max(Ic.fl, 6);
     phase('scramble');
     Ic.wait = now ? 4 : kind === 'rescue' ? 9 : 34;
+    Ic.sent = 0;
     Ic.heat = 0;
     Ic.plea = 0;
     if (kind === 'rescue') say(['iR1', 'iR1r'], { pri: 6 });
@@ -747,6 +748,12 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
   Ic.rails = (s, dt) => rails(s, dt);
   Ic.doors = (s, dt) => doors(s, dt);
   Ic.drop = (s, n, g) => drop(s, n, g);
+  /* they come from somewhere: off the runway of their base, if that is not too far from here */
+  const depart = (fast) => {
+    for (const k of [0, 1]) Db.start(k, fast);
+    Ic.sent = 1;
+    say(fast ? 'dB3' : any('dB1', 'dB2'), { pri: 7, wait: 12 });
+  };
   const enter = () => {
     /* from behind and above, with a lot of speed to spare */
     f.copy(S.vel).setY(0).normalize();
@@ -917,7 +924,48 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       if (Atc.mood === 'calm') leave('sent');
     },
     scramble() {
+      const near = !Fj.on && Db.near() < 15000 && (Ic.kind !== 'hunt' || Db.near() > 2500);
+      if (near && !Ic.sent) {
+        /* time enough to watch them roll out, or, when it burns, they stand on the runway already */
+        if (Ic.wait > 20 ? Ic.t > 4 : Ic.t > Math.min(Ic.wait, 3)) return depart(Ic.wait < 20);
+      }
+      if (Ic.sent) {
+        if (Ic.L.some((s) => s && !s.dead && !s.roll) && !Ic.L.some((s) => s && s.roll)) phase('climb');
+        else if (!Ic.L.some((s) => s && !s.dead)) leave('gone');
+        return;
+      }
       if (Ic.t > Ic.wait) enter();
+    },
+    /* on two pillars of fire to where he is */
+    climb(dt, A, B) {
+      if (!A && !B) return;
+      f.copy(S.vel).setY(0).normalize();
+      r.crossVectors(f, a.set(0, 1, 0));
+      if (!Ic.k) {
+        Ic.k = 1;
+        say(any(['dB7', 'dB8'], ['dB9', 'dB10']), { pri: 6, delay: 2 });
+      }
+      let n = 0;
+      for (const s of [A, B]) {
+        if (!s) continue;
+        const k = s.n ? 1 : -1;
+        s.want.copy(S.pos).addScaledVector(r, k * 90).addScaledVector(f, -1500 - s.n * 160);
+        s.want.y = Math.max(S.pos.y + 160 + s.n * 25, 420);
+        s.wv.copy(S.vel);
+        s.ff = null;
+        s.kp = 0.5;
+        s.kd = 1.3;
+        s.vmax = 430;
+        s.burn = 1;
+        s.look = 1;
+        if (s.p.distanceTo(S.pos) < 2700) n++;
+      }
+      /* he is faster than they are: then they were somewhere nearer already */
+      if (Ic.t > 65 && !n) return enter();
+      if (n >= (A && B ? 2 : 1) || Ic.t > 70) {
+        for (const s of [A, B]) if (s) s.vmax = 190;
+        phase(Ic.kind === 'hunt' ? 'hunt' : Ic.kind === 'warn' ? 'loom' : 'join');
+      }
     },
     /* one feels them before one sees them: a chirp in the warning receiver, a growl from behind, a shadow; then the first one slides over your head */
     loom(dt, A, B) {
@@ -1671,6 +1719,10 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
           s.xr = Math.sin(((s.rkT - s.rk) / 1.15) * TAU) * 0.62 * ss(0, 0.4, s.rk);
           if (s.rk <= 0) s.xr = 0;
         }
+        if (s.roll) {
+          Db.roll(s, dt);
+          continue;
+        }
         fly(s, dt);
         rails(s, dt);
         doors(s, dt);
@@ -1721,6 +1773,8 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     Ic.sound?.(dt);
   };
   Ic.reset = () => {
+    Db.reset();
+    Ic.sent = 0;
     for (const s of Ic.L) if (s) s.ac.g.visible = false;
     Ic.L.length = 0;
     Ic.ph = '';

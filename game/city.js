@@ -1654,7 +1654,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         /* houses reach as far as the middle's own circle, and stand round every airport out there */
         let dc = Math.hypot(X - cx0, Z - cz0);
         for (const A of Ax.all || [])
-          dc = Math.min(dc, Math.hypot(X - A.o[0], Z - A.o[1]) + rad - (G.level ? 6200 : 3500));
+          if (!A.plan.mil) dc = Math.min(dc, Math.hypot(X - A.o[0], Z - A.o[1]) + rad - (G.level ? 6200 : 3500));
         if (dc > rad + 900) continue;
         const nb = [];
         for (let j = -2; j <= 2; j++)

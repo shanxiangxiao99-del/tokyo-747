@@ -6313,14 +6313,18 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     }
     const A = (Ax.cur = Ax.all[i]);
     Ax.i = i;
-    Pl.RW = A.RW;
+    /* the traffic, the towers and his own way home stay with the last civil one */
+    if (!A.plan.mil) {
+      Pl.RW = A.RW;
+      Ax.civ = A;
+    }
     Ax.ao.copy(A.ao);
     for (let k = 0; k < 4; k++) {
       const g = (A.plan.glow || [])[k];
       g ? Ax.az[k].set(...g) : Ax.az[k].set(0, 0, 0, 0);
     }
     Ax.swap?.(A);
-    if (typeof Ft !== 'undefined') Ft.swap?.();
+    if (typeof Ft !== 'undefined' && !A.plan.mil) Ft.swap?.();
   };
   /* the runway with this name, wherever it is; its airport becomes the active one */
   Ax.rw = (n) => {
@@ -6330,7 +6334,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   /* how high a building may be at a place, above the sea: low under the last miles before every runway */
   let CAP = null;
   Ax.cap = (x, z) => {
-    CAP ??= Ax.all.flatMap((A) =>
+    CAP ??= Ax.all.filter((A) => !A.plan.mil).flatMap((A) =>
       A.RW.flatMap((r) => [
         [r.a[0], r.a[1], -r.ux, -r.uz],
         [r.b[0], r.b[1], r.ux, r.uz],
@@ -6357,10 +6361,11 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   const NEAR = 14000;
   /* which one is nearest, and is it time to build it or to let it go? */
   Ax.tend = (x, z, all) => {
+    /* the base counts only for who is really there */
     let b = Ax.i,
-      m = Math.hypot(x - Ax.cur.o[0], z - Ax.cur.o[1]) * 0.82;
+      m = Math.hypot(x - Ax.cur.o[0], z - Ax.cur.o[1]) * 0.82 + (Ax.cur.plan.mil ? 1500 : 0);
     Ax.all.forEach((A, i) => {
-      const d = Math.hypot(x - A.o[0], z - A.o[1]);
+      const d = Math.hypot(x - A.o[0], z - A.o[1]) + (A.plan.mil ? 1500 : 0);
       if (d < m) ((m = d), (b = i));
     });
     Ax.use(b);

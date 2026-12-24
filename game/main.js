@@ -418,7 +418,7 @@
     return i < 6 ? i : G.sky.presets.findIndex((p) => p.k === (i === 6 ? 'snow' : 'snowN'));
   };
   /* where one starts and lands: 0 Haneda, 1 Los Angeles, 2 Toronto */
-  let apI = clamp(+G.load('tk-ap', 0) | 0, 0, Ax.all.length - 1),
+  let apI = clamp(+G.load('tk-ap', 0) | 0, 0, Ax.all.filter((q) => !q.plan.mil).length - 1),
     gateOn = G.load('tk-gate', '1') === '1';
   const night = { k: 1, g: 0, m: null };
   {
@@ -511,7 +511,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.23 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.24 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -554,7 +554,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.23 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.24 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -748,7 +748,7 @@
     }
   };
   const goAp = () => {
-    apI = clamp(apI, 0, Ax.all.length - 1);
+    apI = clamp(apI, 0, Ax.all.filter((q) => !q.plan.mil).length - 1);
     const A = Ax.all[apI];
     Ax.use(apI);
     Ax.tend(A.o[0], A.o[1], !0);
@@ -1111,7 +1111,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.23',
+    ver: '版本 24.24',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -3777,7 +3777,7 @@
   };
   $('oSky').onclick = nextSky;
   $('oAp').onclick = () => {
-    apI = (apI + 1) % Ax.all.length;
+    apI = (apI + 1) % Ax.all.filter((q) => !q.plan.mil).length;
     G.save('tk-ap', apI);
     words();
   };
@@ -4344,6 +4344,7 @@
       Lv.step(dt, mode === 'fly' && !rep && game !== 'test');
       Wd.step(dt, mode === 'fly' && !rep && game !== 'test', !!rep);
       Nw.step(dt);
+      safe('基地', () => Db.step(dt, mode === 'fly' && !rep && game !== 'test'));
       safe('战斗机', () => Ic.step(dt, mode === 'fly' && !rep && game !== 'test' && game !== 'land', !!rep, rep && S.snap ? (Eye.lead ? Eye.lead[0].t + Eye.lt : S.snap.t + Tl.now()) : 0));
     if (rep?.q && Tl.now() > Tl.hit - 1.15) {
       rep.q = 0;
@@ -4638,7 +4639,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.23  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.24  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

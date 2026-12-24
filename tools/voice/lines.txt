@@ -776,3 +776,27 @@ mZ8|F|They have locked on to us! Do something!|他们锁定我们了！快想办
 mZ9|F|Missile! Behind us! Flares!|导弹！在后面！放热焰弹！|!
 mZ10|T|Dawn flight, there are people under you! Hold your fire!|曙光编队，你们下面还有人！不要开火！|!
 mZ11|B|Dawn One, you are cleared to fire. Bring it down over the water if you can|曙光一号，允许开火。尽量让它掉在水里
+# Dawn Base: the scramble, and what they say to somebody who comes too close
+dB1|B|Dawn base, scramble, scramble, scramble. Two aircraft. One heavy, not answering, over the city|曙光基地，紧急起飞，紧急起飞！两架，目标一架大型客机，不回话，在市区上空|!
+dB2|B|Dawn One, Dawn Two, scramble. The doors are open. Runway 32, wind calm|曙光一号二号，紧急起飞。机库门已开，32 跑道，静风|!
+dB3|B|Dawn flight, immediate take-off, runway 32. Go, go, go|曙光编队，32 跑道，立即起飞，快，快，快！|!
+dB5|M|Dawn One, rolling. Burners|曙光一号，起飞滑跑，开加力
+dB6|X|Two is right behind you|二号跟在你后面
+dB7|B|Dawn flight, airborne. Climb to three thousand, turn left, target twelve miles|曙光编队，已离地。爬升到 3000，左转，目标十二海里
+dB8|M|Airborne. Give me a heading|已离地，给我航向
+dB9|X|I love this part|我最喜欢这一段
+dB10|M|I have him on the radar. That is a big one|雷达上看到他了，真是个大家伙
+dC1|B|Good afternoon, Sakura 747. This is Dawn tower. You are over our house. Enjoy the view|下午好，樱花 747，这里是曙光塔台。你正从我们家上空飞过，风景随便看
+dC2|B|Sakura 747, Dawn tower. We have coffee, if you ever want to visit|樱花 747，曙光塔台。哪天想来坐坐，我们有咖啡
+dC3|B|Aircraft over the bay, you are entering a military field. Turn away, please|海湾上空的飞机，你正在进入军用机场。请转弯离开
+dC4|B|Sakura 747, this is Dawn tower. This is a restricted area. Turn away now|樱花 747，这里是曙光塔台。这里是禁区，马上转弯离开|!
+dC5|F|Captain, that is an air force base down there. We should not be here|机长，下面是空军基地，我们不该在这里
+dC6|C|I can see that. Nice runway, though|我看到了。不过跑道真不错
+dC7|B|Battery One, target is inside. You are free to fire|一号发射阵地，目标已进入。可以自由开火|!
+dC8|B|Battery One, missile away|一号阵地，导弹已发射|!
+dC9|F|That came from the ground! Missile from the ground!|是从地面打上来的！地面导弹！|!
+dC10|B|Battery Two, he is still flying. Again|二号阵地，他还在飞，再来一发|!
+dD1|B|He is coming down on the field! Everybody out! Everybody out!|他朝机场掉下来了！所有人快跑！快跑！|!
+dD2|B|Fire on the flight line! All crews, all crews!|停机坪起火！所有消防队，全部出动！|!
+dD3|X|Is there still a runway to go home to?|我们还有跑道可以回吗？
+dD4|M|One thing at a time, Two|一件一件来，二号

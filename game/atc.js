@@ -620,7 +620,7 @@ Atc.T = {
   };
   let AP = AIR.HND;
   const here = () => {
-    const c = String((typeof Ax !== 'undefined' && Ax.code) || 'HND').toUpperCase();
+    const c = String((typeof Ax !== 'undefined' && (Ax.civ?.code || Ax.code)) || 'HND').toUpperCase();
     return AIR[c] || (/^(TOR|YYZ)/.test(c) ? AIR.YYZ : /^(LAX|LOS)/.test(c) ? AIR.LAX : AIR.HND);
   };
   const hnd = () => AP === AIR.HND;

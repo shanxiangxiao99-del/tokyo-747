@@ -335,6 +335,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     const n = v.lengthSq() > 1 ? v.clone().normalize() : V3(0, -1, 0);
     if (big) Bl.boom(p.clone(), 25, { v: v.clone().multiplyScalar(0.3) });
     Bd.blast(p, big ? 36 : 21, pow * 1.5, n);
+    Db.blast(p, big ? 34 : 14);
     if (!big) Bd.poke(p, v, Math.min(330, v.length()), 2.6, 1);
     /* columns go with it: a few hits at the same height and the whole tower comes down */
     const w = Bd.where(p.x + n.x * 2, p.y, p.z + n.z * 2) || Bd.where(p.x, p.y, p.z) || Bd.where(p.x - n.x * 3, p.y - 3, p.z - n.z * 3);
