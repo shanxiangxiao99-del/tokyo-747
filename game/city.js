@@ -202,7 +202,7 @@ void main(){
    inn*=1.-.6*dt*smoothstep(hf.y-.45,hf.y,fm.y)*(1.-gl);
    float bh=0.;if(st>1.5){bh=h1(c+sd+29.)*step(mix(.42,.72,rk),h1(c+sd+23.))*mix(1.,.6,rk);inn=mix(inn,mix(vec3(.46,.44,.4),vec3(.36,.38,.4),r4)/PI*(uSide*1.3+uSunC*max(dot(n,uSun),0.)*sv*.5)*(.72+.28*pul(fm.y/.09,.6,pxy.y/.09)),.7*dt*step(hf.y*(1.-1.7*bh),fm.y));}
    /* lights on: per room in homes, per floor in offices, with a ray-cast room behind near windows */
-   float oc=min(.25+1.8*r2*r3,1.15);float p=clamp((st<1.5?.46:mix(.66,.2,step(.42,cf)))*oc,0.,.86),nr2=smoothstep(1.5,.35,max(px.x/5.,px.y/3.)),gh=h1(floor(c/vec2(5.,3.))+sd*1.7),on=mix(p*.8*mix(1.,gh*gh*2.7,nr2),step(1.-p,st<1.5?cr:mix(cr,cf,.62)),nr);
+   float oc=min(.25+1.8*r2*r3,1.15);float p=clamp((st<1.5?.5:mix(.74,.2,step(.46,cf)))*oc,0.,.86),nr2=smoothstep(1.5,.35,max(px.x/5.,px.y/3.)),gh=h1(floor(c/vec2(5.,3.))+sd*1.7),on=mix(p*.8*mix(1.,gh*gh*2.7,nr2),step(1.-p,st<1.5?cr:mix(cr,cf,.62)),nr);
    /* homes: warm lamps of every kind, here and there the blue of a television */float tv=st<1.5?step(.955,h1(c+sd+71.)):0.;vec3 lc=st<1.5?mix(mix(vec3(1.,.57,.27),vec3(1.,.83,.6),pow(h1(c+sd+5.),1.5)),vec3(.42,.6,1.)*(.62+.38*sin(uT*(5.+3.*r2)+sin(uT*2.3)*3.+r1*40.)),tv):mix(mix(vec3(1.,.7,.4),vec3(1.,.83,.6),r3),vec3(.8,.91,1.),step(.6,r4));float li=on*uNt*(st<1.5?.17:.22)*(.55+.9*h1(c+sd+17.));
    if(D<900.&&li>0.&&gr<.5&&rk<.99){vec3 T=normalize(cross(vec3(0,1,0),n));vec3 d=vec3(dot(V,T),V.y,max(-dot(V,n),.02));if(dot(dpx,T)*dux<0.)d.x=-d.x;vec3 P0=vec3(fract(q.x*.5)*bw*2.,fract(q.y)*fh,0.),S=vec3(bw*2.,fh,5.5);vec3 t3=vec3(((d.x>0.?S.x:0.)-P0.x)/d.x,((d.y>0.?S.y:0.)-P0.y)/d.y,S.z/d.z);float t=min(t3.x,min(t3.y,t3.z));vec3 hp=P0+d*t;
      float sh=t==t3.y?(d.y>0.?.9+2.4*step(abs(fract(hp.x/2.4)-.5),.09):.34):t==t3.z?.75-.3*step(hp.y,1.1)*step(.4,h1(floor(hp.xx*1.3)+c)):.5;li*=mix(sh,1.,smoothstep(500.,900.,D))/(1.+t*.05);}
@@ -300,7 +300,7 @@ float rift(vec2 p){float d=99.;vec2 q=p+(vec2(vn(p*.11),vn(p.yx*.11+9.))-.5)*7.+
 vec3 wref(vec3 p,vec3 R){vec3 c=skyL(R);float h=traceCity(p+vec3(0.,.3,0.),R,700.,WTR);if(h>0.){vec3 q=p+R*h,k=cityHit(q,R);float y=q.y-4.;if(y<30.){vec2 g=floor(vec2((q.x+q.z)/6.,y/3.2));float e=h1(g+floor(q.xz/26.)*3.);vec3 col=e<.5?vec3(1.,.8,.55):e<.8?vec3(1.,.62,.3):e<.9?vec3(.95,.95,1.):e<.96?vec3(1.,.2,.1):vec3(.2,.55,1.);k+=col*step(.5,h1(g+7.))*exp(-y/10.)*.26*uNt*uNt;}c=k;}return c;}
 void main(){
  vec2 p=vP.xz;float dst=0.;if(uGd.w>.5){vec2 gq=(p-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;dst=gk.b;}}float D=length(vP-uCam),px=max(length(fwidth(p))*.7,1e-3);vec3 up=vec3(0,1,0),em=vec3(0.),a;gL=log2(px);
- vec2 jp=p+(vec2(VN(p,.21),vn(p*.21+50.))-.5)*9.;vec2 mu=huv(jp);float cl=mu.x>0.&&mu.y>0.&&mu.x<1.&&mu.y<1.?floor(TMK(mu).r*255.+.5):1.;
+ vec2 jp=p+(vec2(VN(p,.21),vn(p*.21+50.))-.5)*9.;vec2 mu=huv(jp);float cl=mu.x>0.&&mu.y>0.&&mu.x<1.&&mu.y<1.?floor(TMK(mu).r*255.+.5):1.;/* sand down to the water line */if(cl<1.5&&p.x>7600.&&p.x<10600.&&p.y>1500.&&p.y<4800.&&beachK(p)>.25&&bank(p).x<106.)cl=3.;
  if(cl>5.5||(cl<.5&&isl4(p).r>-90.))discard;
  float rf0=99.,trk=0.;if(uFn>0&&distance(p,uFb.xy)<uFb.z){rf0=rift(p)-uFb.w;if(rf0<0.)discard;}
  float big=FB(p,.0021),mid=FB(p,.035);
@@ -310,7 +310,11 @@ void main(){
  if(cl>1.5&&cl<2.5){vec2 pr=vec2(p.x*.829-p.y*.559,p.x*.559+p.y*.829);float g1=FB(pr,.42),g2=VN(pr*1.7+p.yx*.31,2.3),tuft=smoothstep(.45,.8,FB(p.yx,.16));a=mix(vec3(.066,.1,.036),vec3(.13,.165,.064),mid);a=mix(a,vec3(.185,.19,.095),smoothstep(.5,.75,FB(pr,.018))*.55);a*=.62+.5*g1+.26*g2;a*=mix(1.,.72,tuft*.6);
   /* worn paths and bare patches with soft, trodden edges */ float bare=FB(p+9./.012,.012)+(g1-.5)*.05;a=mix(a,mix(vec3(.21,.175,.12),vec3(.31,.27,.2),g1)*(.85+.3*g2),smoothstep(.612,.664,bare));{float w1=abs(FB(pr+700.,.0052)-.5);float pth=1.-smoothstep(.0045,.0075,w1+(g1-.5)*.0022);a=mix(a,mix(vec3(.25,.21,.155),vec3(.34,.3,.235),g1)*(.88+.24*g2),pth);}
   /* river-bank ball fields */ {vec2 c=floor(p/135.);float h=h1(c+5.);if(h<.34&&p.x>-20000.){vec2 f=(fract(p/135.)-.5)*135.;float an=floor(h*40.)*1.5708;f=vec2(cos(an)*f.x-sin(an)*f.y,sin(an)*f.x+cos(an)*f.y)+vec2(28.);float R=length(f);if(f.x>-6.&&f.y>-6.&&R<78.){a=mix(vec3(.12,.16,.055),vec3(.16,.2,.07),step(.5,fract((f.x+f.y)/9.)));if(R<40.)a=vec3(.36,.27,.17);vec2 dm=f-vec2(14.);if(max(abs(dm.x),abs(dm.y))<12.)a=vec3(.13,.17,.06);a=mix(a,vec3(.6),(bx(f.x,.08,px)*step(0.,f.y)+bx(f.y,.08,px)*step(0.,f.x))*.8);}}}}
- else if(cl>2.5&&cl<3.5){a=mix(vec3(.12,.14,.05),vec3(.2,.2,.09),mid);}
+ else if(cl>2.5&&cl<3.5){a=mix(vec3(.12,.14,.05),vec3(.2,.2,.09),mid);float bc=beachK(p);if(bc>.02){/* the city beach: raked and trodden sand, tyre marks, a path for bicycles, a walk under palms */float s=bank(p).x,n1=FB(p,.31),n2=VN(p,2.1),n3=VN(p,5.7);s+=(FB(p,.013)-.5)*13.*smoothstep(30.,60.,s);
+   vec3 sa=mix(vec3(.47,.395,.275),vec3(.6,.52,.385),n1*.6+mid*.4)*(.86+.18*n2+.1*n3);sa*=1.-.16*smoothstep(.1,.02,abs(fract(s/9.+FB(p,.02)*1.4)-.5)-.44)*smoothstep(1.6,.3,px);sa=mix(sa,sa*vec3(.78,.76,.74),smoothstep(14.,2.,s+(n1-.5)*8.)*.5);
+   float pt=bx(s-86.,2.3,px);sa=mix(sa,vec3(.36,.355,.345)*(.9+.2*n1),pt);sa=mix(sa,vec3(.6,.45,.08),bx(s-86.,.07,px)*step(.45,fract((p.x+p.y)/4.)));
+   float wk=smoothstep(100.-px,100.+px,s);vec2 t=p/vec2(1.4,.7);vec3 pv=mix(vec3(.42,.36,.31),vec3(.5,.45,.39),n1)*(1.+smoothstep(.5,.12,px)*(h1(floor(t))-.5)*.2);sa=mix(sa,pv,wk);a=mix(a,sa,bc);
+   if(uNt>.05){vec2 g=floor(p/24.);vec3 le=vec3(0.);for(int k=uZ;k<9;k++){vec2 c=g+vec2(float(k%3)-1.,float(k/3)-1.),q=(c+.5+(h2(c)-.5)*.5)*24.;float d=bank(q).x;if(d<84.||d>108.)continue;vec2 v=p-q;float r2=dot(v,v);le+=vec3(1.,.76,.48)*(1.2*exp(-r2/36.)+.22*exp(-r2/300.))+vec3(3.)*exp(-r2/max(.3,px*px))*min(1.,.5/px);}em+=a*(le+vec3(.02,.016,.012))*uNt*uNt*bc;}}}
  else{
   vec4 s;float e;vec2 nb;cellOf(p,s,e,nb);float fl0=floor(s.z/12.566371+.5),lv0=floor(fl0*.5),nos=fl0-2.*lv0,r=s.w,bw=84.+58.*fract(r*7.13),bd=60.+32.*fract(r*13.7);float c=cos(s.z),q=sin(s.z);vec2 d=p-s.xy,l=vec2(c*d.x+q*d.y,-q*d.x+c*d.y);l+=vec2(10.*sin(l.y/88.+r*20.),8.*sin(l.x/112.+r*31.))*smoothstep(70.,210.,length(l));
   vec2 g=vec2(l.x/bw,l.y/bd),f=(fract(g)-.5)*vec2(bw,bd);vec2 rd=vec2(bw,bd)*.5-abs(f);float lr=min(rd.x,rd.y);
@@ -338,6 +342,7 @@ void main(){
     if(bl>=.74){float R=length(f),rg=bx(fract(R/9.)*9.-4.5,.55,px);pv=mix(vec3(.17,.17,.175),vec3(.225,.215,.2),n1)*(1.+fd2*(g3-.5)*.22);pv=mix(pv,vec3(.42,.4,.36)*(.85+.3*n1),max(rg,bx(abs(f.x)-abs(f.y),.5,px))*.8);}
     else if(bl>=.4){pv=mix(vec3(.27,.25,.225),vec3(.33,.32,.3),n1)*(1.+fd2*(g3-.5)*.26);float dg=bx(fract((l.x+l.y)/13.)*13.-6.5,.35,px);pv=mix(pv,vec3(.15,.15,.155),dg*.7);float pv1=abs((fract(l.y/19.)-.5)*19.),pu=step(fract(l.x/34.),.68);float pb=(1.-smoothstep(1.5,1.5+px,pv1))*pu;pv=mix(pv,vec3(.4,.385,.35),(1.-smoothstep(1.9,1.9+px,pv1))*pu);pv=mix(pv,mix(gr,bed,.6),pb);}
     else pv*=.74;
+    if(cl>4.5){/* works and warehouses stand on concrete yards, not on lawns */float jt=max(bx(fract(l.x/7.5)*7.5-3.75,.05,px),bx(fract(l.y/7.5)*7.5-3.75,.05,px)),ol=smoothstep(.58,.78,FB(p+91.,.06));lw=mix(vec3(.2,.198,.192),vec3(.32,.312,.295),n1*.6+mid*.4)*(.85+.25*n2);lw*=1.-.3*jt;lw=mix(lw,vec3(.115,.112,.108),ol*.6);if(bl<.3)lw=mix(lw,vec3(.125,.127,.13)*(.8+.4*n1),.85);lw=mix(lw,vec3(.5,.42,.08),bx(fract(l.x/26.)*26.-13.,.09,px)*step(.5,bl)*.7);lw=mix(lw,gr,smoothstep(.66,.72,FB(p+3.,.03))*.8);pv=lw;}
     float top=lv0<.5?.66:lv0<1.5?.5:lv0<2.5?.4:.34;k=mix(lw,pv,max(step(top,bh),step(bh,.3)*step(.5,lv0)));
    }
    a=mix(k,a,lo*.4);}
@@ -358,9 +363,14 @@ void main(){
     if(px<9.){float li=floor(e/3.5);if(li<3.)lane(al,fract(e/3.5)*3.5-1.75,li+r*97.,li<.5?.42:.6,11.,px,dir,as,ae);}
     ae=mix(ae,vec3(1.,.55,.28)*.02*uNt,smoothstep(3.,9.,px));
     a=mix(a,as,ar);em+=ae*ar;{float lx=e-floor(e/3.5)*3.5-1.75;trk=ar*step(e,10.5)*(1.-smoothstep(.2,.42+px,abs(abs(lx)-.82)));}
-    vec2 sl=vec2(fract(al/32.)*32.-16.,e-12.);float lk=h1(floor(s.xy)+r);vec3 lc=lk<.5?vec3(1.,.62,.3):lk<.82?vec3(1.,.8,.55):vec3(.8,.92,1.);float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*lc*uNt*uNt*(mix(1.05*exp(-dot(sl,sl)/40.),.24,smoothstep(5.,16.,px))+.17*exp(-dot(sl,sl)/260.)+.012)*(1.+1.5*smoothstep(4.,16.,px))+lc*.9*uNt*uNt*exp(-dot(sl,sl)/max(.3,px*px))*min(1.,.5/px);
+    vec2 sl=vec2(fract(al/32.)*32.-16.,e-12.);float lk=h1(floor(s.xy)+r);vec3 lc=lk<.5?vec3(1.,.62,.3):lk<.82?vec3(1.,.8,.55):vec3(.8,.92,1.);float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));em+=a*gn*lc*uNt*uNt*(mix(1.05*exp(-dot(sl,sl)/40.),.24,smoothstep(5.,16.,px))+.17*exp(-dot(sl,sl)/260.)+.012)*(1.+1.5*smoothstep(4.,16.,px))*min(1.,30./px)+lc*.9*uNt*uNt*exp(-dot(sl,sl)/max(.3,px*px))*min(1.,.5/px);
    }else{vec2 w=vec2(fract((rd.x<rd.y?l.y:l.x)/38.)*38.-19.,lr);float gn=1.-.72*smoothstep(.0,.05,a.g-max(a.r,a.b));float sa=rd.x<rd.y?l.y:l.x,lh=h1(vec2(floor(sa/38.),r*91.)+bi);em+=a*gn*mix(vec3(1.,.68,.38),vec3(1.,.85,.64),step(.7,lh))*uNt*uNt*((.62*exp(-dot(w,w)/17.)+.1*exp(-dot(w,w)/120.))*(1.-lo)*step(.16,lh)+.012*lo+.0065);}
   }
+  /* the shore: turf that runs down to the bank, a walk along the water with lamps on it, all of it bent as the coast is */
+  if(cl<1.5||cl>4.5){vec2 bk=bank(p);if(bk.y>.08&&bk.x<40.){float n1=FB(p,.31),n2=VN(p,2.1),ds=bk.x+(FB(p,.05)-.5)*7.,on=smoothstep(.08,.3,bk.y);vec3 gr=mix(vec3(.06,.09,.032),vec3(.13,.155,.062),n1)*(.7+.5*n2);gr=mix(gr,mix(vec3(.2,.16,.11),vec3(.33,.28,.2),n2),smoothstep(.56,.68,FB(p+17.,.06))*.7);
+   float in1=1.-smoothstep(20.,20.+max(1.5,px),ds);a=mix(a,gr,in1*on);road*=1.-in1*on;float wk=smoothstep(10.5-px,10.5+px*.3,ds)*(1.-smoothstep(14.8-px*.3,14.8+px,ds));vec2 tl=p/vec2(1.2,.6);vec3 pv=mix(vec3(.34,.32,.29),vec3(.42,.4,.36),n1)*(1.+smoothstep(.5,.12,px)*(h1(floor(tl))-.5)*.16);a=mix(a,pv,wk*on);
+   a*=1.-.35*on*(1.-smoothstep(.0,.9+px,min(abs(ds-10.3),abs(ds-15.))))*smoothstep(1.2,.3,px);
+   if(uNt>.05){vec3 le=vec3(0.);vec2 g=floor(p/25.);for(int k=uZ;k<9;k++){vec2 c=g+vec2(float(k%3)-1.,float(k/3)-1.);vec2 q=(c+.5+(h2(c)-.5)*.5)*25.;float s=bank(q).x;if(s<6.||s>21.)continue;vec2 v=p-q;float r2=dot(v,v);le+=vec3(1.,.74,.46)*(1.1*exp(-r2/34.)+.2*exp(-r2/240.))+vec3(3.)*exp(-r2/max(.3,px*px))*min(1.,.5/px);}em=mix(em,a*le*uNt*uNt,in1*on);}}}
   if(cl>3.5&&cl<4.5){float g1=FB(p,.33),g2=VN(p,2.7),wd=smoothstep(.5,.66,FB(p+41.,.055)+(g1-.5)*.25);a=mix(vec3(.14,.128,.115),vec3(.235,.22,.205),g1)*(.68+.62*g2)*(.75+.5*mid);a=mix(a,mix(vec3(.07,.1,.035),vec3(.2,.19,.09),g2)*(.7+.6*g1),wd*.85);}
 #ifdef TK_SURFACE
   if(cl<3.5||cl>4.5)tarmac=max(road,1.-smoothstep(11.,11.+px,e));
@@ -922,6 +932,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     G.u.tMask.value = t;
     Vs.land(d, mask, MN);
     Vs.isle(mask, MN);
+    So.make(d, mask, MN);
     t.needsUpdate = !0;
     Pl.quay();
     const unp = (a) => {
@@ -936,6 +947,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       WP = [],
       WI = [],
       WN = [];
+    const banks = [];
     for (const rg of d.land) {
       const V = rg.map((r) => unp(r).map((p) => new THREE.Vector2(...p)));
       if (THREE.ShapeUtils.isClockWise(V[0])) V[0].reverse();
@@ -943,6 +955,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const tr = THREE.ShapeUtils.triangulateShape(V[0], V.slice(1)),
         b = P.length / 3;
       for (const r of V) for (const v of r) P.push(v.x, GY, v.y);
+      banks.push(...V.filter((r) => r.some((p) => So.w(p.x, p.y) > 0.3)));
       for (const f of tr) I.push(b + f[0], b + f[2], b + f[1]);
       for (const r of V)
         for (let k = 0; k < r.length; k++) {
@@ -959,6 +972,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
             continue;
           /* no wall where a beach runs down into the water */
           if (Ax.sandy?.(a.x, a.y) && Ax.sandy(c.x, c.y)) continue;
+          /* nor where a bank does (shore.js) */
+          if (So.w(a.x, a.y) > 0.3 && So.w(c.x, c.y) > 0.3) continue;
           const n = [(c.y - a.y) / l, 0, -(c.x - a.x) / l],
             o = WP.length / 3;
           WP.push(a.x, GY, a.y, c.x, GY, c.y, c.x, -3, c.y, a.x, -3, a.y);
@@ -966,6 +981,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           WI.push(o, o + 1, o + 2, o, o + 2, o + 3);
         }
     }
+    So.bank(banks);
     let geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     geo.setIndex(I);

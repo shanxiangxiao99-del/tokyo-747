@@ -103,6 +103,43 @@ void main(){vec2 s=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,s,0.).r,l=2.*uNF.x*uNF
       w.uI.value = SP.w * (i === 2 ? 0.25 : 0.5);
     });
   };
+  /* the ball of lights (orb in land.js) lights the river, the quay and the houses round it in the colours it shows */
+  const OC = [
+    [0.8, 0.84, 0.82],
+    [0.55, 0.54, 0.5],
+    [0.16, 0.42, 0.72],
+    [0.62, 0.2, 0.42],
+    [0.06, 0.4, 0.6],
+    [1.1, 0.42, 0.08],
+    [1, 0.66, 0.1],
+  ];
+  const oc = V3(),
+    ot = V3();
+  Bm.orb = () => {
+    const o = Vs.O?.orb,
+      u = G.u;
+    u.uJt.value.set(S.pos.x, S.pos.y, S.pos.z, S.alive ? 1 : 0);
+    if (!o || (u.uL.value[3].y > -900 && !Bm.mine)) return;
+    const c = G.cam.position,
+      nt = u.uNt.value,
+      d = Math.hypot(c.x - o.x, c.z - o.z);
+    if (d > 5200 || nt < 0.25 || o.hurtN > 60) {
+      if (Bm.mine) {
+        u.uL.value[3].y = -9999;
+        u.uLc.value[3].set(0, 0, 0);
+        Bm.mine = 0;
+      }
+      return;
+    }
+    Bm.mine = 1;
+    const t = u.uT.value / 11,
+      i = Math.floor(t) % 7,
+      f = t % 1,
+      near = Math.hypot(S.pos.x - o.x, S.pos.y - 45, S.pos.z - o.z) < 1200 && S.alive;
+    oc.set(...OC[near ? 6 : i]).lerp(ot.set(...OC[near ? 6 : (i + 1) % 7]), ss(0.9, 1, f));
+    u.uL.value[3].set(o.x, o.y + 46, o.z, 78);
+    u.uLc.value[3].copy(oc).multiplyScalar((3400 / G.expo) * nt * nt * ss(5200, 3800, d));
+  };
   /* how bright the beacon and the strobes are right now: the same clock as the points of places.js */
   Bm.pulse = (T) => {
     const f = ((T * 0.95) % 1) - 0.12;

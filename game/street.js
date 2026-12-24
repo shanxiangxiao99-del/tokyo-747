@@ -951,7 +951,7 @@ const Str = { F: [], n: 0, off: 0 };
     const h = hs(i * 1.7, j * 2.3),
       x = (i + 0.2 + 0.6 * hs(i, j + 3)) * GS,
       z = (j + 0.2 + 0.6 * hs(j, i + 9)) * GS,
-      ok = (X, Z) => City.cls(X, Z) === 2 && !Vs.clear(X, Z, -12);
+      ok = (X, Z) => (City.cls(X, Z) === 2 && !Vs.clear(X, Z, -12)) || Bc.on(X, Z);
     o = null;
     if (h < 0.5 && (ok(x, z) || (h < 0.42 && Tw.inside(x, z, -5)?.k === 'park'))) {
       const a = hs(i + 5, j) * TAU,

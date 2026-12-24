@@ -123,6 +123,7 @@ G.sky = {
       el: 8.4,
       az: 247,
       haze: 5.8,
+      fog: 15,
       expo: 0.27,
       cov: 0.36,
       nt: 0.16,
@@ -136,6 +137,7 @@ G.sky = {
       el: 39,
       az: 214,
       haze: 4.8,
+      fog: 11,
       expo: 0.128,
       cov: 0.4,
       nt: 0,
@@ -149,6 +151,7 @@ G.sky = {
       el: -3.2,
       az: 250,
       haze: 4.5,
+      fog: 17,
       expo: 2.5,
       cov: 0.33,
       nt: 0.9,
@@ -162,10 +165,11 @@ G.sky = {
       el: 36,
       az: 150,
       haze: 4,
+      fog: 24,
       expo: 4.2,
       cov: 0.3,
       nt: 1,
-      moon: 0.0017,
+      moon: 0.0024,
       lo: [0.8, 0.97, 1.26],
       hi: [1.06, 1.0, 0.89],
       sat: 0.12,
@@ -437,6 +441,8 @@ Object.assign(G.u, {
   tHm: { value: null },
   tSh: { value: null },
   tMask: { value: null },
+  /* metres to the water line + 128, and how natural that line is (shore.js) */
+  tBk: { value: null },
   tIs: { value: null },
   uIs: { value: new THREE.Vector4(1e7, 1e7, 1, 0) },
   uIs2: { value: new THREE.Vector4(1e7, 1e7, 1, 0) },
@@ -514,7 +520,7 @@ G.setSky = (i) => {
 };
 G.glsl = `
 #define PI 3.14159265
-uniform sampler2D uSky,tHm,tSh,tMask,tSeed,tIs;uniform vec4 uIs,uIs2;uniform sampler2D tPs;uniform highp sampler3D tN3;
+uniform sampler2D uSky,tHm,tSh,tMask,tSeed,tIs,tBk;uniform vec4 uIs,uIs2;uniform sampler2D tPs;uniform highp sampler3D tN3;
 uniform vec3 uSun,uSunC,uAmb,uSide,uCam;uniform vec4 uNr,uCr[12];uniform float uTT;uniform float uHaze,uNt,uT,uCov,uPsOn;uniform mat4 uPsM;
 uniform sampler2D tN2;uniform int uZ,uImpN;uniform float uWet;uniform vec4 uBolt;
 uniform vec3 uRf;uniform vec4 uGd,uWx,uWv,uQk;
@@ -540,12 +546,17 @@ float FB(vec2 p,float f){return textureLod(tN2,p*(f*.015625),max(gL+log2(f*16.),
 vec2 rip(vec2 p){vec2 o=vec2(0.);for(int k=uZ;k<2;k++){vec2 g=p*(k==0?2.3:3.7)+float(k)*5.3,i=floor(g),f=fract(g)-.5;vec2 r=h2(i);float t=fract(uT*(.9+.5*r.x)+r.y);vec2 d=f-(r-.5)*.5;float l=length(d),e=l-t*.42;o+=d/max(l,.02)*sin(clamp(e*46.,-3.14,3.14))*exp(-e*e*260.)*(1.-t);}return o;}
 float burnt(vec3 p){float k=-9.;for(int i=uZ;i<uImpN;i++)k=max(k,1.-length(p-uImp[i].xyz)/uImp[i].w-1.9*(1.-smoothstep(.6,15.,uT-uImT[i])));if(k<-.55)return 0.;float q=fb(p.xz*.3+p.y*.4),r=fb(p.xz*1.3+p.y*1.1+7.);return (1.-smoothstep(.1,1.15,1.-k+(q-.5)*1.5+(r-.5)*.5))*(.62+.38*r);}
 vec2 huv(vec2 p){return(p-HX)/HS;}
+vec2 bank(vec2 p){vec2 t=textureLod(tBk,huv(p),0.).rg;return vec2(t.x*255.-128.,min(t.y*2.,1.));}
+float beachK(vec2 p){return smoothstep(.52,.9,textureLod(tBk,huv(p),0.).g);}
 /* the mountain island: height above the sea, forest, village, cliffs; -99 outside of its square */
 vec4 isl4(vec2 p){vec2 u=(p-uIs.xy)/uIs.z;if(uIs.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5,u.y),0.);u=(p-uIs2.xy)/uIs2.z;if(uIs2.w>.5&&u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)return textureLod(tIs,vec2(u.x*.5+.5,u.y),0.);return vec4(-99.,0.,0.,0.);}
-vec3 skyL(vec3 d){float hz=length(d.xz)+1e-5;float a=acos(clamp(dot(d.xz/hz,normalize(uSun.xz)),-1.,1.))/PI;float e=sqrt(clamp(asin(clamp(d.y,0.,1.))/(PI*.5),0.,1.));return TSK(vec2(a*(127./128.)+.5/128.,e*(95./96.)+.5/96.)).rgb;}
+vec3 skyL(vec3 d){float hz=length(d.xz)+1e-5;float a=acos(clamp(dot(d.xz/hz,normalize(uSun.xz)),-1.,1.))/PI;float e=sqrt(clamp(asin(clamp(d.y,0.,1.))/(PI*.5),0.,1.));vec3 c=TSK(vec2(a*(127./128.)+.5/128.,e*(95./96.)+.5/96.)).rgb;
+  if(uNt>.3){/* the light of the town hangs in the air above it: warm and low, strongest over the towers */vec2 q=vec2(-900.,-3600.)-uCam.xz;float l=length(q),z=dot(d.xz/hz,q/max(l,1.)),y=max(d.y,0.),b=.38+.62*mix(1.,smoothstep(-.35,1.,z),smoothstep(1500.,9000.,l));c+=uNt*uNt*b*(vec3(.0092,.0054,.0028)*exp(-y*11.)+vec3(.0021,.0018,.0022)*exp(-y*3.4));}return c;}
 float odens(float a,float b,float H){float d=b-a;return abs(d)<4.?exp(-max(a,0.)/H):H*(exp(-max(a,0.)/H)-exp(-max(b,0.)/H))/d;}
 vec3 airT(vec3 ro,vec3 p){float L=length(p-ro);return exp(-L*(vec3(5.802,13.558,33.1)*1e-6*odens(ro.y,p.y,8000.)+4.4e-6*uHaze*odens(ro.y,p.y,1200.)));}
-vec3 aerial(vec3 c,vec3 ro,vec3 p){vec3 d=p-ro;float L=length(d);vec3 T=airT(ro,p);d/=L;return c*T+skyL(normalize(vec3(d.x,max(d.y,.003),d.z)))*(1.-T);}
+vec3 aerial(vec3 c,vec3 ro,vec3 p){vec3 d=p-ro;float L=length(d);vec3 T=airT(ro,p);d/=L;vec3 S=skyL(normalize(vec3(d.x,max(d.y,.003),d.z)));
+  /* by night the first kilometres of air are blue-grey, only the far ones take the glow of the horizon */if(uNt>.3)S=mix(S,vec3(.0046,.0062,.0104)*(uNt*uNt),.72*exp(-3.2*(1.-T.g)));
+  /* what is far loses colour before it is gone */float f=1.-T.g;c=mix(c,vec3(dot(c,vec3(.27,.6,.13))),.45*f*f);return c*T+S*(1.-T);}
 float cloudSh(vec3 p){float t=(1700.-p.y)/max(uSun.y,.16);vec2 q=p.xz+uSun.xz*min(t,9000.)+vec2(uT*6.,0.);float b=T3(vec3(q/22000.,.37)).b,c=T3(vec3(q/4200.,.4)).r;return 1.-.6*smoothstep(.02,.22,c*.8+b*.5-(1.18-uCov));}
 float sunVis(vec3 p,vec3 n){
   if(uSunC.g<1e-6)return 0.;

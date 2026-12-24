@@ -1259,6 +1259,7 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a=vC;if(!gl_FrontFacing)n=
  else if(vU.x<3.5){gl=.5;e=vec3(1.,.86,.62)*.05*nt;}
  else if(vU.x>5.5){vec2 q=vec2(dot(vP.xz,abs(n.y)>.6?vec2(1.,0.):normalize(vec2(-n.z,n.x)+1e-4)),abs(n.y)>.6?vP.z:vP.y)*9.;vec2 w=abs(fract(vec2(q.x+q.y,q.x-q.y))-.5);float ln=max(w.x,w.y),fd=smoothstep(.02,.07,px);if(fd<.99&&ln<.43&&h1(gl_FragCoord.xy)>fd*.3)discard;if(fd>=.99&&h1(gl_FragCoord.xy)>.3)discard;}
  else{a*=.8+.34*FB(vP.xz,.35)+.1*VN(vP.xz,2.3);a*=1.-.3*smoothstep(.62,.8,FB(vP.xz+31.,.21));}
+ if(vU.x>3.5&&vU.x<4.5&&a.g>1.25*a.r&&a.g>1.25*a.b){/* turf like the one around it */float g1=FB(vP.xz,.31),g2=VN(vP.xz,2.1);a=mix(vec3(.066,.098,.036),vec3(.13,.16,.066),FB(vP.xz,.035))*(.62+.5*g1+.26*g2);}
  a*=1.-.94*burnt(vP);float sv=sunVis(vP,n),ao=skyAO(vP,n);if(uWet>0.)a*=1.-.35*uWet*max(n.y,0.);
  float ct=mix(.62,1.,smoothstep(0.,1.3,vP.y-4.));vec3 c=litv(a,vP,n,mix(1.,ao,.7)*mix(1.,ct,step(n.y,.5)),sv);
  vec3 R=reflect(V,n);float sp=pow(max(dot(R,uSun),0.),60.);

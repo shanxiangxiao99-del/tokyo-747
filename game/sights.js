@@ -327,6 +327,7 @@ const Vs = {};
         o.beam(b, g, 2.1, W);
       }
     St.reg(o.build('#ffdcb0', 0, 0.09), (g) => (g === 'whl' || g === 'eif' ? { towers: [{}] } : {}));
+    Bc.steel(LT);
     Vs.roads();
   };
   Vs.clear = (x, z, m = 0) => {
@@ -365,7 +366,7 @@ const Vs = {};
   ];
   City.MEGA.push(...Vs.HB);
   City.HUBS.push(...Vs.HB);
-  const RING = [6780, 1180, 7050, 960, 8300, 900, 9250, 1050, 9780, 1620, 9860, 2700, 9620, 3560, 8950, 4040, 7900, 4130, 7120, 3820, 6760, 3150, 6700, 2100];
+  const RING = [6780, 1180, 7050, 960, 8300, 900, 9250, 1050, 9820, 1420, 9960, 1720, ...Bc.L, 7900, 4130, 7120, 3820, 6760, 3150, 6700, 2100];
   /* new ground in the bay: a district of its own, with a long lawn between the iron tower and the arch */
   Vs.land = (d, m, N) => {
     const k = HS / N,

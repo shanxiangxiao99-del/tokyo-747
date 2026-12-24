@@ -144,11 +144,11 @@ const Pl = { trains: [], lights: [], ships: [] };
     ];
   };
   /* cranes stand where a quay drops into the water; found once the coast is known */
-  const ROWS = [
+  const ROWS = (Pl.ROWS = [
     [139.7655, 35.62, 139.7685, 35.607, 12],
     [139.769, 35.605, 139.7735, 35.596, 8],
     [139.78, 35.617, 139.787, 35.608, 9],
-  ];
+  ]);
   Pl.quay = () => {
     Pl.cr = [];
     const w = (x, z) => City.cls(x, z) === 0;

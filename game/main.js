@@ -3717,6 +3717,8 @@
     }
     /* the landing lights: what they light, and their shafts in haze and rain */
     Bm.step(dt, on && mode !== 'menu' && !Ar.in, D.ra);
+    Bm.orb();
+    Bc.step(dt);
   };
   /* burning engine: a sheet of fire round the back of the cowling that the wind draws out into a long torn tongue, licking over the wing,
      with a bright root where the fuel comes out. It never stands still: it is ripped off, dies back, and flares again */

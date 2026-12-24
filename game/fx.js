@@ -367,7 +367,7 @@ void main(){vec2 e=1./vec2(textureSize(tR,0));vec4 c=textureLod(tR,vUv,0.),m1=ve
 vec2 wv(vec2 p,vec2 dx,vec2 dy,float s){ /* stochastic hexagon tiling, so the sea never repeats */
  vec2 uv=p/s;dx/=s;dy/=s;vec2 st=vec2(uv.x-.57735027*uv.y,1.15470054*uv.y)*1.6;vec2 b=floor(st);vec3 t=vec3(fract(st),0.);t.z=1.-t.x-t.y;float q=step(0.,-t.z),q2=2.*q-1.;vec3 w=vec3(-t.z*q2,q-t.y*q2,q-t.x*q2);vec2 v1=b+q,v2=b+vec2(q,1.-q),v3=b+vec2(1.-q,q);w*=w;
  vec2 a=(textureGrad(tW,uv+h2(v1+3.),dx,dy).rg-.502)*w.x+(textureGrad(tW,uv+h2(v2+3.),dx,dy).rg-.502)*w.y+(textureGrad(tW,uv+h2(v3+3.),dx,dy).rg-.502)*w.z;return a/sqrt(dot(w,w)+1e-5);}
-vec3 stars(vec3 d){vec3 g=d*260.,i=floor(g);float h=h1(i.xy+i.z*17.3);if(h<.9965)return vec3(0.);vec3 f=fract(g)-.5;return vec3(.8,.9,1.)*exp(-dot(f,f)*22.)*pow(h1(i.yz+3.),3.)*.012;}
+vec3 stars(vec3 d){vec3 g=d*260.,i=floor(g);float h=h1(i.xy+i.z*17.3);if(h<.9965)return vec3(0.);vec3 f=fract(g)-.5;return vec3(.8,.9,1.)*exp(-dot(f,f)*22.)*pow(h1(i.yz+3.),3.)*.02;}
 vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
  float t=uT;vec2 wd=(vec2(vn(p.xz*.009),vn(p.xz*.009+40.))-.5)*30.,q=p.xz+wd;float gust=(.55+1.1*fb(p.xz*.0016+t*.004))*(1.+.85*uWv.z);
  vec2 s=wv(q+vec2(t*2.1,t*1.4),dx,dy,310.)*.1*(1.-smoothstep(1500.,6000.,tw));mat2 r1=mat2(.8,.6,-.6,.8),r2=mat2(.35,.94,-.94,.35);
@@ -416,7 +416,7 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
  }
  float sv=sunVis(p+vec3(0.,.5,0.),vec3(0.));vec3 H=normalize(uSun-rd);vec2 hs=H.xz/max(H.y,.05)+s;float gl=exp(-dot(hs,hs)/(2.*s2*3.))/(4.*PI*s2*3.*pow(max(H.y,.05),4.)*max(ndv,.09));
  vec3 body=vec3(.011,.036,.038)/PI*(uSunC*max(uSun.y,0.)*sv*1.4+uAmb*1.6);
- /* near the shore the bottom shines through: green and turquoise */{float sh=smoothstep(.02,2.2,textureLod(tHm,huv(p.xz),4.).r)*.6+smoothstep(.02,2.4,textureLod(tHm,huv(p.xz),6.).r)*.4;sh*=.6+.6*fb(p.xz*.012);body=mix(body,vec3(.016,.088,.08)*(uSunC*max(uSun.y,0.)*sv+uAmb)/PI,clamp(sh,0.,1.)*.8);}
+ /* near the shore the bottom shines through: green and turquoise */{vec2 bk=bank(p.xz);float sh=smoothstep(-95.,-4.,bk.x)*(.35+.65*bk.y);sh*=.62+.6*fb(p.xz*.012);body=mix(body,mix(vec3(.014,.085,.08),vec3(.09,.17,.125),smoothstep(-26.,-2.,bk.x)*bk.y)*(uSunC*max(uSun.y,0.)*sv+uAmb)/PI,clamp(sh,0.,1.)*.85);foam=max(foam,bk.y*smoothstep(-22.,-3.,bk.x)*(.5+.5*sin(bk.x*.42+uT*.9+vn(p.xz*.05)*8.))*smoothstep(.45,.72,vn(p.xz*.9+uT*.2)*.6+vn(p.xz*2.9)*.4)*.75*smoothstep(1800.,500.,tw));}
 #ifdef TK_ATMOSPHERE
  body*=mix(vec3(.48,.92,1.26),vec3(.8,1.22,1.31),clamp(gust-.62,0.,1.));
  Fr*=.94;
@@ -432,7 +432,7 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
  return aerial(c+dl,ro,p);}
 vec3 heaven(vec3 ro,vec3 rd){vec3 c=skyL(rd);float m=dot(rd,uSun);float sd=smoothstep(.999962,.999977,m);
  if(rd.y>.0){vec2 q=(ro+rd*min((9000.-ro.y)/max(rd.y,.02),160000.)).xz;float ci=smoothstep(.47,.86,T3(vec3(q*vec2(1.,2.6)/61000.,.1)).b*.72+T3(vec3(q*vec2(1.,1.9)/13000.,.6)).g*.4-.06);float e=smoothstep(.02,.2,rd.y);c=mix(c,c*.72+uSunC*(.028+.2*pow(max(m,0.),10.))+uAmb*.05,ci*e*.62);
-  c+=uSunC*sd*(uMoon>.5?18.:240.)*(1.-ci*.5);if(uNt>.5)c+=stars(rd)*uNt*smoothstep(.02,.25,rd.y)*(1.-ci);}return c;}
+  c+=uSunC*sd*(uMoon>.5?18.:240.)*(1.-ci*.5);if(uMoon>.5){/* the moon shines through thin cloud and haze round it */float mm=max(m,0.);c+=uSunC*(.055*pow(mm,900.)+.012*pow(mm,90.)+.0035*pow(mm,14.))*(.7+1.3*ci);}if(uNt>.5)c+=stars(rd)*uNt*smoothstep(.02,.25,rd.y)*(1.-ci);}return c;}
 void main(){float z=TZ(vUv).r;vec4 A=TA(vUv);vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);vec3 rd=(w-ro)/D;bool sk=z>=FAR;float tw=rd.y<-1e-5?-ro.y/rd.y:1e9;
  vec3 wp=ro+rd*min(tw,1.5e5);vec2 dx=dFdx(wp.xz),dy=dFdy(wp.xz);bool wa=tw<1e8&&(sk||tw<D-.5);if(wa&&!sk&&uWx.z>.5&&TMK(huv(wp.xz)).r*255.>.5)wa=false;/* a crack in the ground is not full of sea */vec3 c=A.rgb;float L=lz(z);
  if(sk||wa||A.a<.995){vec3 b=tw<1e8?sea(ro,rd,tw,wp,dx,dy):heaven(ro,rd);c=wa?b:A.rgb+(b-bgA(rd,ro))*(1.-A.a);}
@@ -466,7 +466,7 @@ void main(){float z=TZ(vUv).r;vec4 A=TA(vUv);vec3 ro=uCam,w=wpos(vUv,z);float D=
   Fx.uLo = { value: V3(1, 1, 1) };
   Fx.uHi = { value: V3(1, 1, 1) };
   Fx.uSc = { value: new THREE.Vector2(0, 0) };
-  const gradeOptions = G.enhanced ? { d: { TK_DETAIL: 1 } } : {};
+  const gradeOptions = G.enhanced ? { d: { TK_DETAIL: 1, ...(G.level ? { AOC: 1 } : {}) } } : {};
   const fin = pass(
     REC +
       `uniform sampler2D tB,tBl,tAE;uniform vec3 uCam,uSunC,uSun,uShk;uniform float uEx,uT,uMb,uHurt,uNt,uFl;uniform vec3 uSs,uLo,uHi;uniform vec2 uSc;
@@ -492,6 +492,12 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
   float l=length(v*uRes);if(l>1.){v*=min(1.,maxBlur/l);float n=1.;for(int i=uZ;i<11;i++){vec4 s=TB(u+v*((float(i)+j)/11.-.5));float k=step(.5,s.a);c+=s.rgb*k;n+=k;}c/=n;}}
  if(uSs.z>0.){vec2 d=(uSs.xy-u)/24.;float r=0.;vec2 p=u+d*j;for(int i=uZ;i<24;i++){vec2 q=clamp(p,0.,1.);float s=step(FAR,TZ(q).r)*TC(q).a*step(abs(p.x-.5),.5)*step(abs(p.y-.5),.5);vec2 k=(p-uSs.xy)*ar;r+=s*exp(-dot(k,k)*5.);p+=d;}c+=uSunC*r/24.*.05*uSs.z;
   vec2 sc=clamp(uSs.xy,.001,.999);float vis=step(FAR,TZ(sc).r)*TC(sc).a*step(abs(uSs.x-.5),.5)*step(abs(uSs.y-.5),.5);vec2 o=.5-uSs.xy;vec3 f=vec3(0.);for(int i=1;i<5;i++){vec2 g=(u-(uSs.xy+o*(.55*float(i)+.25)))*ar;float R=.018+.022*float(i%3);float q=length(g);f+=(smoothstep(R,R*.86,q)*.5+smoothstep(R*.12,0.,abs(q-R))*.5)*(i%2==0?vec3(.4,.8,1.):vec3(1.,.6,.3));}c+=f*uSunC*vis*.004*uSs.z;}
+#ifdef AOC
+ /* where things meet it is darker: twelve looks into the depth round every pixel, wide and narrow in turn */
+ {float z=TZ(u).r;if(z<FAR){vec3 P=wpos(u,z);float D=lz(z);if(D<1600.){vec3 N=normalize(cross(dFdx(P),dFdy(P)));if(dot(N,uCam-P)<0.)N=-N;float a0=j*6.283,oc=0.,pr=uRes.y/D*.9;
+  for(int i=uZ;i<12;i++){float f=(float(i)+.5+.4*j)/12.,an=a0+float(i)*2.4,R=mix(1.1,11.,f*f);vec2 d=vec2(cos(an),sin(an))*clamp(R*pr,2.,110.)/uRes;vec2 q=u+d;float zz=TZ(q).r;if(zz>=FAR)continue;vec3 v=wpos(q,zz)-P;float l=length(v);oc+=max(dot(v/max(l,.01),N)-.08,0.)*smoothstep(R*2.4+.6,R*.5,l);}
+  float ao=1.-clamp(oc/12.*1.9,0.,.72);float lm=dot(c,vec3(.27,.6,.13))*uEx;c*=mix(1.,ao,smoothstep(1600.,600.,D)*mix(1.,.15,smoothstep(.6,2.2,lm)));}}}
+#endif
  float glow=.05+.05*uNt;
 #ifdef TK_DETAIL
  glow*=.78;
