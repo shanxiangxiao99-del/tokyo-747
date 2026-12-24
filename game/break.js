@@ -2470,6 +2470,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
       }
     } else {
       vy -= GR * dt;
+      /* a whole tower does not fall like a stone: floors, cables and air hold it back */
+      if (K.fixed && c.R > 16 && vy < 0) vy += GR * dt * Math.min(1, (vy * vy) / 2100);
       const sp = Math.sqrt(vx * vx + vy * vy + vz * vz);
       if (sp > 3) {
         /* air: every side of it is pushed back by itself, at its own centre: broad things weathercock and tumble */
@@ -2563,7 +2565,12 @@ const Br = { L: [], C: [], n: 0, ev: null },
       for (const q of Br.L)
         if (!q.air && (q.cx - c.x) ** 2 + (q.cy - c.y) ** 2 + (q.cz - c.z) ** 2 < (q.cr + c.R) ** 2) mate = q;
     }
-    let wet = 0;
+    let wet = 0,
+      nm = 0,
+      nk0 = 0,
+      mX = 0,
+      mY = 0,
+      mZ = 0;
     for (let k = 0; k < c.n; k++) {
       const i = id[k],
         q = i * 3,
@@ -2626,6 +2633,22 @@ const Br = { L: [], C: [], n: 0, ev: null },
         const h = inside(mate, X, Y, Z) || inside(mate, X, Y - hy * 0.7, Z);
         if (h) {
           const j = res.i;
+          if (mate === o && c.R > 16 && K.fixed) {
+            /* it comes down on its own stump: both are ground up where they meet, storey after storey, and that is what holds it back */
+            nm++;
+            mX += X - c.x;
+            mY += Y - c.y;
+            mZ += Z - c.z;
+            if (nk0++ < 26) {
+              const dx = X - o.cx,
+                dz = Z - o.cz,
+                l = Math.hypot(dx, dz) || 1,
+                e = 4 + Math.min(14, sp * 0.22);
+              if (o.st[j] === 0 && Math.random() < 0.75) knock(o, j, 9e9, c.m * 0.01, (dx / l) * e + rn() * 4, 1 + rn() * 4 - sp * 0.12, (dz / l) * e + rn() * 4);
+              if (Y < c.y && Math.random() < 0.4 && nl < NC) lose[nl++] = i;
+            }
+            continue;
+          }
           touch(
             i,
             X - c.x,
@@ -2672,6 +2695,40 @@ const Br = { L: [], C: [], n: 0, ev: null },
           /* and the wall takes this piece off */
           if (sp > 12 && nl < NC) lose[nl++] = i;
         }
+      }
+    }
+    if (nm) {
+      c.lm = c.t;
+      c.rs = 1;
+      c.nm = nm;
+      c.mx = mX / nm;
+      c.my = mY / nm;
+      c.mz = mZ / nm;
+    }
+    if (c.rs > 0.05) {
+      /* what the crushed storeys take: more than half of its weight, and all of what is above some thirty metres a second. Between two storeys it goes on */
+      c.rs *= Math.exp(-dt * 3.2);
+      nm = c.nm;
+      mX = c.mx * nm;
+      mY = c.my * nm;
+      mZ = c.mz * nm;
+      const v = Math.max(0, -vy),
+        J = c.m * dt * c.rs * (GR * Math.min(0.95, 0.6 + nm * 0.03) + Math.max(0, v - 24) * 1.5) * (vy < 0 ? 1 : 0),
+        x = mX / nm,
+        z = mZ / nm,
+        /* off its middle it is tipped further by that */
+        tx = -z * J * 0.8,
+        tz = x * J * 0.8;
+      vy += J * im;
+      wx += w00 * tx + w02 * tz;
+      wy += (w01 * tx + w12 * tz) * 0.3;
+      wz += w02 * tx + w22 * tz;
+      if (G.t - (c.mt || -9) > 0.16) {
+        c.mt = G.t;
+        P0.set(c.x + x, c.y + mY / nm, c.z + z);
+        Br.dust(P0.x, P0.y, P0.z, 3 + Math.min(9, nm * 0.6), 2);
+        say('crush', P0.x, P0.y, P0.z, clamp(0.3 + nm * 0.05, 0.3, 1), 0.45 + Math.random() * 0.25, 0.12);
+        Bl.shake = Math.max(Bl.shake || 0, clamp(130 / (P0.distanceTo(G.cam.position) + 90), 0, 0.6));
       }
     }
     if (wet) {
@@ -2871,14 +2928,22 @@ const Br = { L: [], C: [], n: 0, ev: null },
     /* a part of a building breaks up on its way down, stage by stage */
     if (!c.air && K.fixed && !c.dead) {
       const v = Math.sqrt(vx * vx + vy * vy + vz * vz) + Math.sqrt(wx * wx + wy * wy + wz * wz) * c.R;
+      /* nothing breaks because it is in the air: only where it strikes, and a long thing that has tipped over bends under its own weight */
+      const met = nk > 0 || c.sh > 1.5;
+      if (met) c.lm = c.t;
+      const rec = c.t - (c.lm ?? -9) < 0.5,
+        big = c.R > 14;
       if (v > 1.2 && c.t > c.pl) {
-        c.pl = c.t + 0.07 + Math.random() * 0.14;
-        peel(c, Math.min(4, 1 + ((c.n / 60) | 0)));
+        c.pl = c.t + (rec || !big ? 0.09 + Math.random() * 0.16 : 0.45 + Math.random() * 0.5);
+        peel(c, rec ? Math.min(4, 1 + ((c.n / 60) | 0)) : 1);
       }
       if (c.pin ? c.tilt > c.fb : c.t > c.nb && v > 2) {
-        c.fb = c.tilt + 0.09 + Math.random() * 0.16;
-        c.nb = c.t + (0.22 + 0.5 * Math.random()) * clamp(c.R / 9, 0.7, 1.8);
-        if (c.n > 9) bend(c);
+        c.fb = c.tilt + (big ? 0.3 + Math.random() * 0.4 : 0.12 + Math.random() * 0.2);
+        const up = Math.abs(r11);
+        if (!big || rec || c.pin || (c.R > 38 && up < 0.93)) {
+          c.nb = c.t + (big ? (rec ? 0.9 + 1.1 * Math.random() : 2.2 + 2.6 * Math.random()) * clamp(c.R / 60, 0.7, 1.6) : (0.3 + 0.6 * Math.random()) * clamp(c.R / 9, 0.7, 1.8));
+          if (c.n > 9) bend(c);
+        } else c.nb = c.t + 0.15;
       }
     }
     if (c.chg) {
@@ -3699,6 +3764,20 @@ const Br = { L: [], C: [], n: 0, ev: null },
         c.wx = clamp((y * c.vz - z0 * c.vy) * q, -1.5, 1.5);
         c.wy = clamp((z0 * c.vx - x * c.vz) * q, -1.5, 1.5);
         c.wz = clamp((x * c.vy - y * c.vx) * q, -1.5, 1.5);
+        if (K.fixed && c.R > 16) {
+          /* the part above the wound leans the way the blow went and goes over that way, slowly at first: the taller, the slower */
+          const l = Math.hypot(o.jx || 0, o.jz || 0),
+            d = l > 1 ? 0 : Math.random() * 6.283,
+            ux = l > 1 ? o.jx / l : Math.cos(d),
+            uz = l > 1 ? o.jz / l : Math.sin(d),
+            om = (l > 1 ? 0.11 : 0.05) * (0.7 + 0.6 * Math.random()) * clamp(60 / c.R, 0.45, 1.6);
+          c.wx = uz * om;
+          c.wz = -ux * om;
+          c.wy *= 0.3;
+          c.vx = clamp(c.vx, -4, 4);
+          c.vz = clamp(c.vz, -4, 4);
+          c.nb = 1.6 + Math.random();
+        }
         Br.ev?.('fall', P0.set(c.x, c.y, c.z), c.m, o, c.id[0]);
       }
     }

@@ -440,15 +440,20 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
       const k = String(o.id).startsWith('mall') ? 'mall' : o.id,
         N = NAME[k];
       if (!N || !o.hit || !o.st) continue;
-      let l = 0;
-      for (let i = 0; i < o.st.length; i += 3) if (o.st[i]) l++;
+      let l = 0,
+        down = 0;
+      for (let i = 0; i < o.st.length; i += 3) if (o.st[i]) (l++, o.st[i] > 1 && down++);
       l /= Math.ceil(o.st.length / 3);
+      down /= Math.ceil(o.st.length / 3);
       const m = F.marks[k] || 0;
       if (l > 0.02 && m < 1) {
         F.marks[k] = 1;
         say(`[[${N[0]}]]遭撞击受损，纪念品商店照常营业`, `[[${N[1][0].toUpperCase() + N[1].slice(1)}]] hit and damaged. Gift shop remains open`, 1);
       } else if (l > 0.38 && m < 2) {
         F.marks[k] = 2;
+        say(`[[${N[0]}正在倒塌]]，请附近市民立即离开`, `[[${N[1][0].toUpperCase() + N[1].slice(1)} is coming down]]. Leave the area at once`, 1);
+      } else if (down > 0.38 && m < 3) {
+        F.marks[k] = 3;
         say(`[[${N[0]}]]已不复存在，明信片价格上涨三倍`, `[[${N[1][0].toUpperCase() + N[1].slice(1)}]] is no more. Postcards triple in price`, 1);
       }
     }
