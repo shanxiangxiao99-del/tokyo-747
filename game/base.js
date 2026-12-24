@@ -3,9 +3,45 @@ const G = { q: {}, u: {}, t: 0 };
 {
   const qs = new URLSearchParams(location.search);
   const LV = [
-    { n: 'test', hm: 2048, lod: 3200, rad: 7500, cloud: 0.33, cs: 30, trees: 1100, ftree: 4500, msaa: 0, dpr: 1, bl: 5 },
-    { n: 'high', hm: 4096, lod: 7000, rad: 20000, cloud: 0.4, cs: 44, trees: 2300, ftree: 9500, msaa: 4, dpr: 1.25, bl: 6 },
-    { n: 'ultra', hm: 8192, lod: 11000, rad: 23500, cloud: 0.5, cs: 64, trees: 4000, ftree: 15000, msaa: 4, dpr: 2, bl: 7 },
+    {
+      n: 'test',
+      hm: 2048,
+      lod: 3200,
+      rad: 7500,
+      cloud: 0.33,
+      cs: 30,
+      trees: 1100,
+      ftree: 4500,
+      msaa: 0,
+      dpr: 1,
+      bl: 5,
+    },
+    {
+      n: 'high',
+      hm: 4096,
+      lod: 7000,
+      rad: 20000,
+      cloud: 0.4,
+      cs: 44,
+      trees: 2300,
+      ftree: 9500,
+      msaa: 4,
+      dpr: 1.25,
+      bl: 6,
+    },
+    {
+      n: 'ultra',
+      hm: 8192,
+      lod: 11000,
+      rad: 23500,
+      cloud: 0.5,
+      cs: 64,
+      trees: 4000,
+      ftree: 15000,
+      msaa: 4,
+      dpr: 2,
+      bl: 7,
+    },
   ];
   // Cards with a lot of memory start at the very best picture, everything else at High: Ultra alone needs more than 8 GB. Explicit presets and saved choices win.
   let lv = 2;
@@ -15,7 +51,13 @@ const G = { q: {}, u: {}, t: 0 };
       n = g ? String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : '';
     G.vu = g ? g.getParameter(g.MAX_VERTEX_UNIFORM_VECTORS) : 256;
     g?.getExtension('WEBGL_lose_context')?.loseContext();
-    if (!/RTX (3080|3090|40[789]0|50[789]0|[456]000)|RX (6[89]|7[789]|90)\d\d|M\d+ (Max|Ultra)|SwiftShader|llvmpipe/.test(n) || /(4070|5070|4080|5080) Laptop/.test(n)) lv = 1;
+    if (
+      !/RTX (3080|3090|40[789]0|50[789]0|[456]000)|RX (6[89]|7[789]|90)\d\d|M\d+ (Max|Ultra)|SwiftShader|llvmpipe/.test(
+        n,
+      ) ||
+      /(4070|5070|4080|5080) Laptop/.test(n)
+    )
+      lv = 1;
     const kept = localStorage.getItem('tk-q2');
     if (kept !== null) lv = +kept;
   } catch {}
@@ -76,12 +118,89 @@ const RNG = (s) => () => {
 /* ---------- sky: single scattering + simple multiple scattering, solved on the CPU ---------- */
 G.sky = {
   presets: [
-    { k: 'gold', el: 7.4, az: 247, haze: 5.8, expo: 0.27, cov: 0.36, nt: 0.16 },
-    { k: 'noon', el: 48, az: 205, haze: 4.2, expo: 0.125, cov: 0.4, nt: 0 },
-    { k: 'blue', el: -3.2, az: 250, haze: 4.5, expo: 2.5, cov: 0.33, nt: 0.9 },
-    { k: 'night', el: 36, az: 150, haze: 4, expo: 4.2, cov: 0.3, nt: 1, moon: 0.0011 },
-    { k: 'rain', rain: 1, el: 48, az: 205, haze: 9, fog: 34, expo: 0.42, cov: 0.87, nt: 0.45 },
-    { k: 'storm', rain: 1.4, el: 48, az: 150, haze: 9, fog: 24, expo: 4, cov: 0.9, nt: 1 },
+    {
+      k: 'gold',
+      el: 8.4,
+      az: 247,
+      haze: 5.8,
+      expo: 0.27,
+      cov: 0.36,
+      nt: 0.16,
+      lo: [0.9, 0.985, 1.13],
+      hi: [1.085, 1.0, 0.86],
+      sat: 0.1,
+      con: 0.1,
+    },
+    {
+      k: 'noon',
+      el: 39,
+      az: 214,
+      haze: 4.8,
+      expo: 0.128,
+      cov: 0.4,
+      nt: 0,
+      lo: [0.9, 0.99, 1.1],
+      hi: [1.055, 1.012, 0.93],
+      sat: 0.11,
+      con: 0.12,
+    },
+    {
+      k: 'blue',
+      el: -3.2,
+      az: 250,
+      haze: 4.5,
+      expo: 2.5,
+      cov: 0.33,
+      nt: 0.9,
+      lo: [0.86, 0.98, 1.17],
+      hi: [1.07, 1.0, 0.9],
+      sat: 0.1,
+      con: 0.08,
+    },
+    {
+      k: 'night',
+      el: 36,
+      az: 150,
+      haze: 4,
+      expo: 4.2,
+      cov: 0.3,
+      nt: 1,
+      moon: 0.0017,
+      lo: [0.8, 0.97, 1.26],
+      hi: [1.06, 1.0, 0.89],
+      sat: 0.12,
+      con: 0.06,
+    },
+    {
+      k: 'rain',
+      rain: 1,
+      el: 48,
+      az: 205,
+      haze: 9,
+      fog: 34,
+      expo: 0.4,
+      cov: 0.87,
+      nt: 0.45,
+      lo: [0.88, 0.99, 1.11],
+      hi: [1.02, 1.0, 0.97],
+      sat: 0.08,
+      con: 0.2,
+    },
+    {
+      k: 'storm',
+      rain: 1.4,
+      el: 48,
+      az: 150,
+      haze: 9,
+      fog: 24,
+      expo: 4,
+      cov: 0.9,
+      nt: 1,
+      lo: [0.78, 0.96, 1.26],
+      hi: [1.06, 1.0, 0.9],
+      sat: 0.1,
+      con: 0.1,
+    },
   ],
   W: 128,
   H: 96,
@@ -204,7 +323,11 @@ G.sky = {
           if (p.k === 'rain' || p.day) {
             const l = 0.62 * (0.5 + 0.5 * vy) + 0.3 * v;
             R = [l * 0.88, l * 0.95, l * 1.04];
-          } else R = [0.0052 + 0.0125 * v, 0.0052 + 0.0095 * v, 0.0066 + 0.0072 * v];
+          } else {
+            /* a cold dark lid, warm only low over the city */
+            const w = Math.exp(-vy * 15);
+            R = [0.0023 + 0.0042 * v + 0.0105 * w, 0.0033 + 0.0046 * v + 0.0068 * w, 0.0061 + 0.0062 * v + 0.0032 * w];
+          }
           if (p.tint) R = R.map((q, i) => q * mix(p.tint[i], p.glow[i], v * v));
         } else if (p.k === 'night') {
           const v = Math.exp(-vy * 4.5),
@@ -379,6 +502,12 @@ G.setSky = (i) => {
   u.uNt.value = p.nt;
   u.uCov.value = p.cov;
   G.expo = p.expo;
+  if (typeof Fx !== 'undefined' && Fx.uLo) {
+    const n = p.nt > 0.8;
+    Fx.uLo.value.set(...(p.lo || (n ? [0.82, 0.97, 1.22] : [0.92, 0.99, 1.08])));
+    Fx.uHi.value.set(...(p.hi || (n ? [1.05, 1, 0.9] : [1.03, 1, 0.95])));
+    Fx.uSc.value.set(p.sat ?? 0.08, p.con ?? 0.08);
+  }
   G.shDirty = !0;
 };
 G.glsl = `
@@ -436,7 +565,7 @@ vec3 snowA(vec3 a,vec3 p,vec3 n,float ao){float k=uWx.x*SNK;if(k<=0.||n.y<.12)re
 float pwr(vec2 p){float h=h1(floor(p/240.)+3.),k=uWx.y*1.12-h;return k<=0.?1.:k<.07?step(.55,h1(vec2(floor(uT*13.),h*91.))):0.;}
 /* light a matte surface */
 vec3 litv(vec3 alb,vec3 p,vec3 n,float ao,float v){if(uWx.x>0.)alb=snowA(alb,p,n,ao);vec3 a=mix(uSide*1.5,uAmb,n.y*.5+.5)*ao+bounce()*(.5-.5*n.y)*.8*ao;
-  a+=uSunC*vec3(1.05,.97,.84)*(.03+.035*(1.-abs(n.y)))*ao*smoothstep(.02,.35,uSun.y+.1);vec3 st=vec3(1.,.62,.3)*.05*uNt*uNt*PWR*exp(-max(p.y-4.,0.)/11.)*(1.-n.y*.4);/* and the glow of the whole city on every wall, also high up */st+=vec3(1.,.84,.7)*.017*uNt*uNt*mix(.35,1.,PWR)*(.5+.5*exp(-max(p.y,0.)/170.))*(.8-.3*n.y)*ao;
+  a+=uSunC*vec3(1.05,.97,.84)*(.03+.035*(1.-abs(n.y)))*ao*smoothstep(.02,.35,uSun.y+.1);vec3 st=vec3(1.,.6,.28)*.062*uNt*uNt*PWR*exp(-max(p.y-4.,0.)/13.)*(1.-n.y*.4);/* and the glow of the whole city on every wall, also high up */st+=vec3(.5,.72,1.)*.0145*uNt*uNt*mix(.35,1.,PWR)*(.5+.5*exp(-max(p.y,0.)/170.))*(.8-.3*n.y)*ao;
   return alb/PI*(uSunC*max(dot(n,uSun),0.)*v+a+bounce()*.25*ao+dynL(p,n))+alb*st;}
 vec3 lit(vec3 alb,vec3 p,vec3 n,float ao){return litv(alb,p,n,ao,sunVis(p,n));}
 /* march a ray through the city height field: distance to the first building, or -1 */
@@ -469,8 +598,12 @@ G.mat = (vs, fs, o = {}) => {
   /* whatever stands on the ground shakes with it (qk) and hangs on the mains (PWR). still: 1 for what flies */
   const VC = 'varying vec3 vP,vN;',
     fly = o.still || o.d?.PAINT;
-  if (!fly && vs.includes(VC)) vs = vs.replace(/viewMatrix\*vec4\((vP|p|position),1\.\)/g, 'viewMatrix*vec4(qk($1),1.)').replace(/viewMatrix\*p;/g, 'viewMatrix*vec4(qk(p.xyz),1.);');
-  if (!fly && fs.includes(VC)) fs = fs.replace(/\buNt\b/g, '(uNt*PWR)').replace('void main(){', 'void main(){if(uWx.y>0.)PWR=pwr(vP.xz);');
+  if (!fly && vs.includes(VC))
+    vs = vs
+      .replace(/viewMatrix\*vec4\((vP|p|position),1\.\)/g, 'viewMatrix*vec4(qk($1),1.)')
+      .replace(/viewMatrix\*p;/g, 'viewMatrix*vec4(qk(p.xyz),1.);');
+  if (!fly && fs.includes(VC))
+    fs = fs.replace(/\buNt\b/g, '(uNt*PWR)').replace('void main(){', 'void main(){if(uWx.y>0.)PWR=pwr(vP.xz);');
   const m = new THREE.ShaderMaterial({
     vertexShader: VH + vs,
     fragmentShader: 'precision highp float;precision highp int;\n' + G.glsl + fs,

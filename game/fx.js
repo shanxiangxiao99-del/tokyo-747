@@ -415,7 +415,8 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
 #endif
  }
  float sv=sunVis(p+vec3(0.,.5,0.),vec3(0.));vec3 H=normalize(uSun-rd);vec2 hs=H.xz/max(H.y,.05)+s;float gl=exp(-dot(hs,hs)/(2.*s2*3.))/(4.*PI*s2*3.*pow(max(H.y,.05),4.)*max(ndv,.09));
- vec3 body=vec3(.011,.031,.031)/PI*(uSunC*max(uSun.y,0.)*sv*1.4+uAmb*1.6);
+ vec3 body=vec3(.011,.036,.038)/PI*(uSunC*max(uSun.y,0.)*sv*1.4+uAmb*1.6);
+ /* near the shore the bottom shines through: green and turquoise */{float sh=smoothstep(.02,2.2,textureLod(tHm,huv(p.xz),4.).r)*.6+smoothstep(.02,2.4,textureLod(tHm,huv(p.xz),6.).r)*.4;sh*=.6+.6*fb(p.xz*.012);body=mix(body,vec3(.016,.088,.08)*(uSunC*max(uSun.y,0.)*sv+uAmb)/PI,clamp(sh,0.,1.)*.8);}
 #ifdef TK_ATMOSPHERE
  body*=mix(vec3(.48,.92,1.26),vec3(.8,1.22,1.31),clamp(gust-.62,0.,1.));
  Fr*=.94;
@@ -462,10 +463,13 @@ void main(){float z=TZ(vUv).r;vec4 A=TA(vUv);vec3 ro=uCam,w=wpos(vUv,z);float D=
   up.blendSrc = up.blendDst = THREE.OneFactor;
   up.blendEquation = THREE.AddEquation;
   // Compile only the selected grade. Both versions reuse the same targets and samples.
+  Fx.uLo = { value: V3(1, 1, 1) };
+  Fx.uHi = { value: V3(1, 1, 1) };
+  Fx.uSc = { value: new THREE.Vector2(0, 0) };
   const gradeOptions = G.enhanced ? { d: { TK_DETAIL: 1 } } : {};
   const fin = pass(
     REC +
-      `uniform sampler2D tB,tBl,tAE;uniform vec3 uCam,uSunC,uSun,uShk;uniform float uEx,uT,uMb,uHurt,uNt,uFl;uniform vec3 uSs;
+      `uniform sampler2D tB,tBl,tAE;uniform vec3 uCam,uSunC,uSun,uShk;uniform float uEx,uT,uMb,uHurt,uNt,uFl;uniform vec3 uSs,uLo,uHi;uniform vec2 uSc;
 #define TB(p) textureLod(tB,p,0.)
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*v,0.,1.);}
@@ -503,9 +507,9 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
  c=mix(c,tint,.19*smoothstep(1.,5.,peak));
  float L=dot(c,vec3(.2126,.7152,.0722));
  /* a sunny day has colour in it: pale tones gain most, light leans warm, shade leans blue, and the dark parts open up a little */
- {float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sa=(mx-mn)/max(mx,1e-3);c=mix(vec3(L),c,1.1+.24*(1.-sa));c*=mix(vec3(.982,1.,1.027),vec3(1.032,1.,.965),smoothstep(.04,.5,L));}
+ {float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sa=(mx-mn)/max(mx,1e-3);c=mix(vec3(L),c,1.08+uSc.x+.24*(1.-sa));/* every hour has its own colours: cool in the shade, warm in the light */c*=mix(uLo,uHi,smoothstep(.015,.42,L));}
  c=pow(clamp(c,0.,1.),vec3(1./2.2));c+=.17*(1.-.6*uNt)*c*(1.-c)*(1.-c);
- c=mix(c,c*c*(3.-2.*c),.14);
+ c=mix(c,c*c*(3.-2.*c),.12+uSc.y);
  c+=(j-.5)*.0075*(1.-L*.6);
 #else
  c=aces(c*1.55);float L=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(L),c,1.1);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.18);c+=(j-.5)*.016*(1.-L*.6);
@@ -520,6 +524,9 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
       uSun: G.u.uSun,
       uT: G.u.uT,
       uNt: G.u.uNt,
+      uLo: Fx.uLo,
+      uHi: Fx.uHi,
+      uSc: Fx.uSc,
       uEx: { value: 1 },
       uMb: { value: 0.5 },
       uShk: { value: V3() },
