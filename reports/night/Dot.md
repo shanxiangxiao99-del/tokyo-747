@@ -71,6 +71,8 @@
 
 ## 试过但未认定有效
 
+- shore.js 跳过初始零位移的后续重复计算：在正式 6144² 两套合成地图（普通边界、带硬化区）完整 So.make 掩码/纹理/轮廓/采样均相同，但两组共六对三快三慢，未采用（shore-zero）。
+
 - land.js Mesh.tube 的环角度表：401 个合成网格、354384 顶点属性逐位一致，六对三快三慢，未采用（mesh-tube）。
 - land.js Mesh.box 的八角点复用：20000 箱形网格、720000 顶点及全部属性逐位一致，初测全快但正式 24.39 对照仅三对更快，撤回（lm-box）。
 - land.js Mesh.tri 标量法线计算：同 20000 箱形网格逐位一致，六对四快二慢、改善较小，未采用（lm-tri）。
@@ -471,4 +473,10 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"size":6144,"maskBytes":37748736,"textureBytes":18874368,"shoreSampleValues":60000,"outlineNumbers":8996,"identical":true,"baselineMs":3619.939672,"latestFirstMs":2725.158155,"prevMs":[3513.0602340000005,3216.7954640000007,3177.975332000002],"newMs":[2691.5793699999995,2759.299042999999,2491.076319],"pass":true}
+```
+
+### shore-zero（未采纳实验）
+
+```json
+{"size":6144,"identical":true,"results":[{"hard":false,"oldMs":[2665.171778000001,2764.291420999998,2555.3731719999996],"newMs":[2754.90761,2647.2008220000007,2715.6570890000003]},{"hard":true,"oldMs":[2271.846662,2517.926977000003,2555.2338760000057],"newMs":[2478.6006880000023,2410.8061270000035,2491.111772000004]}],"pass":true}
 ```
