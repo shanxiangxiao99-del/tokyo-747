@@ -131,16 +131,16 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       s.ip = (s.ip || 0) + (ip * (1 - 0.5 * bad) + bad * 0.12 * Math.sin(G.t * 11) - (s.ip || 0)) * e;
       s.ir = (s.ir || 0) + (ir * (1 - 0.5 * bad) + bad * F.sd * (0.24 + 0.2 * Math.sin(G.t * 7.3)) - (s.ir || 0)) * e;
       s.iy = (s.iy || 0) + (iy - (s.iy || 0)) * e;
-      /* 24.39: he wants the feel of the jets in GTA V, a little slower: it answers at once, stops at once and goes where the nose points, but turns no faster than 12 (15 in 24.31 was too nervous) */
-      const gl = Math.min(12, (V * V) / (58 * 58)) + 1.3 * ss(150, 80, V),
+      /* 24.39: he wants the feel of the jets in GTA V, a little slower: it answers at once, stops at once and goes where the nose points, 24.40: up, down and turning were too slow for him at speed, so the nose always comes round at 40 degrees a second or more */
+      const gl = Math.max(Math.min(14, (V * V) / (54 * 54)), Math.min(26, V * 0.078) * ss(110, 170, V)) + 2 * ss(150, 80, V),
         f0 = a.copy(S.vel).divideScalar(V || 1),
         bank = Math.atan2(-S.R.y, S.U.y);
       /* in a turn it holds its height by itself as far as the bank allows */
       const hold = Math.abs(s.ip) < 0.15 ? clamp(1 / Math.max(0.42, Math.cos(clamp(bank, -1.15, 1.15))), 1, 2.4) * Math.max(0, Math.sqrt(1 - f0.y * f0.y)) * (S.U.y > 0 ? 1 : 0.2) : 1;
-      const gw = clamp(hold + s.ip * (s.ip > 0 ? gl - 1 : 4.6), -3.7, gl),
+      const gw = clamp(hold + s.ip * (s.ip > 0 ? gl - 1 : 1 + gl * 0.62), -gl * 0.62, gl),
         wpT = ((gw * 9.81 - 9.81 * S.U.y) / Math.max(V, 60)) * 1,
-        wrT = s.ir * mix(2.1, 3.9, ss(70, 190, V)) - (Math.abs(ir) < 0.01 && Math.abs(bank) < 0.5 && Math.abs(ip) < 0.01 ? bank * 0.55 : 0),
-        wyT = s.iy * mix(0.75, 0.5, ss(110, 330, V));
+        wrT = s.ir * mix(2.5, 4.8, ss(70, 190, V)) - (Math.abs(ir) < 0.01 && Math.abs(bank) < 0.5 && Math.abs(ip) < 0.01 ? bank * 0.55 : 0),
+        wyT = s.iy * mix(1, 0.78, ss(110, 330, V));
       s.wp += (wpT - s.wp) * (1 - Math.exp(-h * 11.5));
       s.wr += (wrT - s.wr) * (1 - Math.exp(-h * 12.5));
       s.wy += (wyT - s.wy) * (1 - Math.exp(-h * 6.8));
