@@ -1186,37 +1186,170 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     b.lp = p.clone();
     void v;
   };
-  const solve = (j, h) => {
-    const { a, b } = j,
-      k = j.k; /* pull the two halves together */
-    dv.copy(b.w).cross(j.rb).add(b.v).sub(t1.copy(a.w).cross(j.ra)).sub(a.v);
-    im.copy(dv)
-      .addScaledVector(j.x, 0.16 / h)
-      .multiplyScalar(-k);
-    t2.copy(j.la).add(im);
-    const F = j.F * (1 - 0.72 * j.d) * h,
-      l = t2.length();
-    if (l > F) t2.multiplyScalar(F / l);
-    im.copy(t2).sub(j.la);
-    j.la.copy(t2);
-    push(b, j.rb, im, 1);
-    push(a, j.ra, im, -1);
-    dw.copy(b.w).sub(a.w);
-    im.copy(dw)
-      .addScaledVector(j.e, 0.16 / h)
-      .multiplyScalar(-j.ki);
-    t2.copy(j.aa).add(im);
-    const M = j.M * (1 - 0.72 * j.d) * h,
-      m = t2.length();
-    if (m > M) t2.multiplyScalar(M / m);
-    im.copy(t2).sub(j.aa);
-    j.aa.copy(t2);
-    b.w.addScaledVector(im, b.ii);
-    a.w.addScaledVector(im, -a.ii);
-    j.sf = l / F;
-    j.sm = m / M;
-    j.dvl = dv.length();
-    j.dwl = dw.length();
+  /* the joints that hold, packed: 25 numbers for each, and speed and spin of the bodies, 6 for each. Only plain numbers inside the eight rounds */
+  const SJ = [];
+  let SC = new Float64Array(64 * 25),
+    SV = new Float64Array(64 * 6);
+  const solveAll = (h, m) => {
+    const B = Wr.B;
+    let n = 0;
+    if (SV.length < B.length * 6) SV = new Float64Array(B.length * 12);
+    if (SC.length < Wr.J.length * 25) SC = new Float64Array(Wr.J.length * 50);
+    const V = SV,
+      C = SC,
+      q = 0.16 / h;
+    for (let i = 0, o = 0; i < B.length; i++, o += 6) {
+      const { v, w } = B[i];
+      B[i].so = o;
+      V[o] = v.x;
+      V[o + 1] = v.y;
+      V[o + 2] = v.z;
+      V[o + 3] = w.x;
+      V[o + 4] = w.y;
+      V[o + 5] = w.z;
+    }
+    for (const j of Wr.J) {
+      if (!j.on) continue;
+      const { a, b, ra, rb, x, e, la, aa } = j,
+        c = n * 25;
+      SJ[n++] = j;
+      C[c] = ra.x;
+      C[c + 1] = ra.y;
+      C[c + 2] = ra.z;
+      C[c + 3] = rb.x;
+      C[c + 4] = rb.y;
+      C[c + 5] = rb.z;
+      C[c + 6] = x.x * q;
+      C[c + 7] = x.y * q;
+      C[c + 8] = x.z * q;
+      C[c + 9] = e.x * q;
+      C[c + 10] = e.y * q;
+      C[c + 11] = e.z * q;
+      C[c + 12] = la.x;
+      C[c + 13] = la.y;
+      C[c + 14] = la.z;
+      C[c + 15] = aa.x;
+      C[c + 16] = aa.y;
+      C[c + 17] = aa.z;
+      C[c + 18] = -j.k;
+      C[c + 19] = -j.ki;
+      C[c + 20] = j.F * (1 - 0.72 * j.d) * h;
+      C[c + 21] = j.M * (1 - 0.72 * j.d) * h;
+      C[c + 22] = a.im;
+      C[c + 23] = b.im;
+      C[c + 24] = 0;
+    }
+    if (!n) return;
+    for (let r = 0; r < m; r++) {
+      const back = r & 1,
+        last = r === m - 1;
+      for (let y = 0; y < n; y++) {
+        const i = back ? n - 1 - y : y,
+          c = i * 25,
+          j = SJ[i],
+          A = j.a.so,
+          D = j.b.so,
+          ai = C[c + 22],
+          bi = C[c + 23],
+          aw = j.a.ii,
+          bw = j.b.ii,
+          ax = C[c],
+          ay = C[c + 1],
+          az = C[c + 2],
+          bx = C[c + 3],
+          by = C[c + 4],
+          bz = C[c + 5];
+        let px = V[A + 3],
+          py = V[A + 4],
+          pz = V[A + 5],
+          qx = V[D + 3],
+          qy = V[D + 4],
+          qz = V[D + 5];
+        /* pull the two halves together */
+        const dx = qy * bz - qz * by + V[D] - (py * az - pz * ay) - V[A],
+          dy = qz * bx - qx * bz + V[D + 1] - (pz * ax - px * az) - V[A + 1],
+          dz = qx * by - qy * bx + V[D + 2] - (px * ay - py * ax) - V[A + 2],
+          k = C[c + 18],
+          lx = C[c + 12],
+          ly = C[c + 13],
+          lz = C[c + 14],
+          F = C[c + 20];
+        let x = lx + (dx + C[c + 6]) * k,
+          Y = ly + (dy + C[c + 7]) * k,
+          z = lz + (dz + C[c + 8]) * k;
+        const l = Math.sqrt(x * x + Y * Y + z * z);
+        if (l > F) {
+          const f = F / l;
+          x *= f;
+          Y *= f;
+          z *= f;
+        }
+        C[c + 12] = x;
+        C[c + 13] = Y;
+        C[c + 14] = z;
+        x -= lx;
+        Y -= ly;
+        z -= lz;
+        V[D] += x * bi;
+        V[D + 1] += Y * bi;
+        V[D + 2] += z * bi;
+        qx += (by * z - bz * Y) * bw;
+        qy += (bz * x - bx * z) * bw;
+        qz += (bx * Y - by * x) * bw;
+        V[A] += x * -ai;
+        V[A + 1] += Y * -ai;
+        V[A + 2] += z * -ai;
+        px += (ay * z - az * Y) * -aw;
+        py += (az * x - ax * z) * -aw;
+        pz += (ax * Y - ay * x) * -aw;
+        /* and turn them back into line */
+        const ex = qx - px,
+          ey = qy - py,
+          ez = qz - pz,
+          g = C[c + 19],
+          mx = C[c + 15],
+          my = C[c + 16],
+          mz = C[c + 17],
+          M = C[c + 21];
+        x = mx + (ex + C[c + 9]) * g;
+        Y = my + (ey + C[c + 10]) * g;
+        z = mz + (ez + C[c + 11]) * g;
+        const t = Math.sqrt(x * x + Y * Y + z * z);
+        if (t > M) {
+          const f = M / t;
+          x *= f;
+          Y *= f;
+          z *= f;
+        }
+        C[c + 15] = x;
+        C[c + 16] = Y;
+        C[c + 17] = z;
+        x -= mx;
+        Y -= my;
+        z -= mz;
+        V[D + 3] = qx + x * bw;
+        V[D + 4] = qy + Y * bw;
+        V[D + 5] = qz + z * bw;
+        V[A + 3] = px + x * -aw;
+        V[A + 4] = py + Y * -aw;
+        V[A + 5] = pz + z * -aw;
+        if (last) {
+          /* what the yielding below asks for */
+          j.la.set(C[c + 12], C[c + 13], C[c + 14]);
+          j.aa.set(C[c + 15], C[c + 16], C[c + 17]);
+          j.sf = l / F;
+          j.sm = t / M;
+          j.dvl = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          j.dwl = Math.sqrt(ex * ex + ey * ey + ez * ez);
+          /* probe() still reads the last one */
+          if (y === n - 1) dv.set(dx, dy, dz);
+        }
+      }
+    }
+    for (let i = 0, o = 0; i < B.length; i++, o += 6) {
+      B[i].v.set(V[o], V[o + 1], V[o + 2]);
+      B[i].w.set(V[o + 3], V[o + 4], V[o + 5]);
+    }
   };
   /* ---------- contact ---------- */
   const hitR = { n: V3(), r: V3(), pen: 0, wet: !1, soft: 1, pulp: !1 };
@@ -1250,6 +1383,8 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         return !1;
       }
     }
+    /* above everything that is not a mountain: no ground here */
+    if (p.y > GY + 0.3 && !Vs.on(p.x, p.z)) return !1;
     const c = City.cls(p.x, p.z);
     if (c === 0 || c < 0) {
       if (p.y < 0) {
@@ -1289,21 +1424,33 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
   const contact = (b, l, h) => {
     const crF = b.cr > 0 ? b.cr * b.L : 0,
       crB = b.cr < 0 ? -b.cr * b.L : 0;
-    t0.copy(l);
+    let x = l.x,
+      y = l.y,
+      z = l.z;
     if (b.hull) {
-      const z = t0.z - b.z0;
-      if (z < crF) t0.z = b.z0 + crF;
-      if (z > b.L - crB) t0.z = b.z0 + b.L - crB;
+      const q0 = z - b.z0;
+      if (q0 < crF) z = b.z0 + crF;
+      if (q0 > b.L - crB) z = b.z0 + b.L - crB;
       if (b.fl > 0) {
-        const q = t0.x * b.fd[0] + t0.y * b.fd[1] - (b.fr - b.fl);
+        const q = x * b.fd[0] + y * b.fd[1] - (b.fr - b.fl);
         if (q > 0) {
-          t0.x -= b.fd[0] * q;
-          t0.y -= b.fd[1] * q;
+          x -= b.fd[0] * q;
+          y -= b.fd[1] * q;
         }
       }
     }
-    rb.copy(t0).sub(b.c).applyQuaternion(b.q);
-    t1.copy(rb).add(b.p);
+    {
+      const { x: X, y: Y, z: Z, w: W } = b.q,
+        c = b.c,
+        u = x - c.x,
+        v = y - c.y,
+        w = z - c.z,
+        i = 2 * (Y * w - Z * v),
+        j = 2 * (Z * u - X * w),
+        k = 2 * (X * v - Y * u);
+      rb.set(u + W * i + Y * k - Z * j, v + W * j + Z * i - X * k, w + W * k + X * j - Y * i);
+      t1.set(rb.x + b.p.x, rb.y + b.p.y, rb.z + b.p.z);
+    }
     if (!probe(t1, b)) return;
     const n = t2.copy(hitR.n),
       P = t1.clone();
@@ -1583,13 +1730,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       b.w.addScaledVector(j.aa, b.ii);
       a.w.addScaledVector(j.aa, -a.ii);
     }
-    for (let i = 0, m = Wr.t > 0.9 ? 6 : 8; i < m; i++) {
-      if (i & 1)
-        for (let k = Wr.J.length - 1; k >= 0; k--) {
-          if (Wr.J[k].on) solve(Wr.J[k], h);
-        }
-      else for (const j of Wr.J) if (j.on) solve(j, h);
-    }
+    solveAll(h, Wr.t > 0.9 ? 6 : 8);
     /* yielding and cracking */
     for (const j of Wr.J) {
       if (!j.on) continue;
