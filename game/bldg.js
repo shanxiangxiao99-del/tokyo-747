@@ -2869,7 +2869,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         B = opq.pop();
       Bd.open(B, c);
     }
-    if (opq.length > 4000) opq.length = 0;
+    /* Leave pending rooms queued: the existing per-frame budget drains them. */
     Bd.ct = (Bd.ct || 0) - dt;
     if (Bd.ct <= 0) {
       Bd.ct = 0.07;
