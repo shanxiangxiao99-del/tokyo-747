@@ -12,6 +12,16 @@
 
 ## 后续测试记录
 
+13:17 PST：按用户新重点，完成完整启动关键路径源代码核对与独立菜单启动观察器。不改游戏文件。真实日志此前已经证明 So.make 9401 / 9995.60000000149 ms、Gn.make 4415.5 ms、Vs.load 5447.900000002235 ms、City.build 468.69999999925494 ms（后一轮）；日志含异步等待/嵌套，不可把所有函数相加。当前浏览器没检查，以下是静态分析和测量设计，不是最新 RTX 实测。
+
+- **3%–12%**：main.js 的 City.load 与材质及数据准备由 Promise.all 并发启动；City.load 内部从 fetch/解码、掩码读回到 So.make、通用地表初始化，才到 12%。真实旧日志 mask warp 起止原样 1947.199999999255 → 11591.800000000745；这些同步 CPU 工作在主线程会阻挡 Promise 回调和进度绘制，Promise.all 本身不等于 JS 多核并行。不能从单个函数加速推定整个阶段节省同样时间。
+- **66%–70%**：city.js 2331 后 Gn.make 仍属于 City.load；其间按批次 await breathe；main.js 590 的 Promise.all 完成后才 await Vs.load，之后 City.build 才 bar(0.7)。因此这段包含 Gn.make、其它未完成分支、Vs.load 和 City.build。Lm.ready 被调用两次，但 land.js 819–834 的 WAIT 复用同一个 fetch promise，不能把调用次数当作重复下载。不要贸然把依赖全局数据的初始化改并行。
+- **86%–93%**：main.js 先按固定顺序进行资源初始化（包括 Dk.load 等异步资产准备）；bar(0.93) 后才进入 Fx.warm。因此这一段不能直接归因为完整 shader warm。GPU 提交、驱动等待与 CPU 阶段归因需要共同时间轴，不用 0.3 秒的空档猜原因。旧 4080 两对整体启动未证明变快，保留局部成果、整机收益待验证。
+- **可复用诊断**：[startup-observer.js](night-dot-tests/startup-observer.js) 只在独立临时菜单测试页（复制 index.html，同目录插入 `<script src="../reports/night/night-dot-tests/startup-observer.js"></script>` 于 main.js 前，HTTP 服务器根目录为仓库）启用；不运行玩法/自动攻击实验。使用相同质量、分辨率和浏览器配置，菜单就绪后执行 `JSON.stringify(DOT_STARTUP_TRACE.stop(), null, 2)` 复制输出。记录同一 performance.now 轴的同步入口、Promise 完成/异常、进度、long task、可见性、同源资源请求与可用 JS heap；不采集用户私人数据、不上传、不强制 GC、不改变正式画质、不声称监测 VRAM 或 GPU。同步入口不是整个函数 CPU 耗时；重叠 Wall 时间不能相加；资源记录受浏览器缓冲区限制。关闭时取消观察并恢复尚未被其他原代码包装的函数。确定性模拟覆盖同步/异步返回、嵌套重叠、抛错/拒绝、回调 this、原 Promise 身份、停止/二次安装、缺少 API、脚本自动安装；[原样结果](night-dot-tests/startup-observer-test.json) **pass=true**。仅工具，不修改游戏。
+- **下一步可证实实验**：GPU 可用且用户重新明确许可后，以 A/B/B/A 交错顺序、同一固定质量/分辨率、记录 GPU 占用和浏览器前台，分冷缓存/热缓存而非混在一起；记录从导航至菜单可用总时间及各阶段，不用叠加 inclusive 计时。同步采集 DevTools Performance trace（主线程、浏览器 GPU/合成轨、GC、长任务）和相同时间轴的观察器。若 0.3 秒空档与长任务、GC、资源等待或后台事件对齐，才分别归因；GPU 阶段另用非阻塞 GPU 时间查询、检查有效性及延迟，不将 JS wall time 当 GPU 时间。两个测试版本都安装同样诊断，并另用未插桩启动核验开销。内存用相同启动和空闲时刻的 JS heap、renderer 资源计数及操作系统 GPU 内存，不能用资源数量推算显存。
+- **Worker/IndexedDB 初步判断**：仅考虑纯 CPU 合成纹理等与共享场景对象无关的数据计算；先测序列化/转移、启动延迟及峰值内存，保留逐位相同。So.make 目前与地图共享状态/顺序耦合，不能直接整体搬 Worker。IndexedDB 仅值得评估稳定、版本化、输入/画质键全齐的纯生成缓存；需要冷写、热读、失效、配额/错误回退验证，不缓存运行中状态或强制持久化大纹理。当前没有证明其净收益，未改架构。
+- 当前 F-22 视觉异常仍未修（保护模型），TAA/MSAA/飞控/画质不修改；真实 GPU、实际页面运行、连续重启/资源恢复没检查。用户要求的新重点已更新持续任务，后续优先找真正影响整机的证据而非刷局部测试数量。
+
 13:11 PST：512² 地表材质组也在失败后停止剩余无效像素处理，不改变独立 Canvas 的正常路径。9 个模拟失败（解码、尺寸、像素读取 × 首/中/末层）保留原错误；首层解码或尺寸异常旧版仍创建 2 个 Canvas，新版 0；首层读取异常旧版 3 个，新版 1 个。成功 1048576 字节同 24.39/前版完全一致，真实 JPEG 512² 的 3145728 字节、1024² 的 12582912 字节逐位一致，极致失败路径及 101 个脚本通过。仅故障资源改进，不宣称成功加载提速。[原样失败记录](night-dot-tests/ground-small-failure.json) / [整合](night-dot-tests/ground-small-integrated-1310.txt)。实际浏览器内存及画面没检查；回归清单增至 31 项，完整扩展版尚未重跑。
 
 13:01 PST：最新干净候选 `4b2fecb` 对固定 24.39 基线，扩展完整版 **30/30 通过、0 失败**，包括两个地图资源/掩码测试及全部 16 个快速项。原样 [night-dot-full-1300.txt](night-dot-tests/night-dot-full-1300.txt)。本提交仅记录证据，无游戏代码变化。实机整局、画面及 FPS 没检查。
