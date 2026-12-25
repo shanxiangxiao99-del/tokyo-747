@@ -26,31 +26,34 @@ const Hud = {};
         [70, 72, 76],
         [52, 84, 48],
       ];
-    for (let j = 0; j < n; j++)
-      for (let i = 0; i < n; i++) {
-        let a = 0,
-          b = 0,
-          d = 0;
-        for (const [u, v] of [
-          [0.25, 0.25],
-          [0.75, 0.25],
-          [0.25, 0.75],
-          [0.75, 0.75],
-        ]) {
-          const q = Q[M[(((j + v) * k) | 0) * City.MN + (((i + u) * k) | 0)]] || Q[1];
-          a += q[0];
-          b += q[1];
-          d += q[2];
-        }
-        const o = (j * n + i) * 4;
-        im.data[o] = a / 4;
-        im.data[o + 1] = b / 4;
-        im.data[o + 2] = d / 4;
-        im.data[o + 3] = 255;
+    /* the four places asked for in each point are the same in every row and column */
+    const MN = City.MN,
+      at = new Int32Array(n * 2),
+      C = new Float64Array(256 * 3),
+      o = im.data;
+    for (let i = 0; i < n * 2; i++) at[i] = ((i >> 1) + (i & 1 ? 0.75 : 0.25)) * k;
+    for (let q = 0; q < 256; q++) C.set(Q[q] || Q[1], q * 3);
+    for (let j = 0, w = 0; j < n; j++) {
+      const r0 = at[j * 2] * MN,
+        r1 = at[j * 2 + 1] * MN;
+      for (let i = 0; i < n; i++, w += 4) {
+        const c0 = at[i * 2],
+          c1 = at[i * 2 + 1],
+          a = M[r0 + c0] * 3,
+          b = M[r0 + c1] * 3,
+          d = M[r1 + c0] * 3,
+          e = M[r1 + c1] * 3;
+        o[w] = (C[a] + C[b] + C[d] + C[e]) / 4;
+        o[w + 1] = (C[a + 1] + C[b + 1] + C[d + 1] + C[e + 1]) / 4;
+        o[w + 2] = (C[a + 2] + C[b + 2] + C[d + 2] + C[e + 2]) / 4;
+        o[w + 3] = 255;
       }
+    }
     g.putImageData(im, 0, 0);
     base = c;
   };
+  /* made while the game loads: in the first picture of the first flight it was a stop of a quarter of a second */
+  Hud.prep = () => base || mk();
   const LM = () =>
     (Hud.lm ??= [
       ...[

@@ -687,6 +687,7 @@
     /* what is seen on the first walk through the cabin or behind the first hole is made now, not in the middle of the flight */
     Dm.prep();
     Cw.make();
+    Hud.prep();
     City.still();
     /* bolts and hinges throw no shadow that anyone can see */
     Jet.root.traverse((o) => {
