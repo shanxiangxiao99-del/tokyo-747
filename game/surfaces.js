@@ -80,33 +80,40 @@ const Surfaces = { count: 0 };
   }
   const mats = async () => {
     const data = new Uint8Array(ms * ms * 4 * MATS * 2);
-    let scratch, ctx;
-    await Promise.all(
-      Array.from({ length: MATS * 2 }, async (_, i) => {
-        const im = new Image();
-        im.src = `textures/mat${i >> 1}${i & 1 ? 'n' : ''}.jpg`;
-        await im.decode();
-        let g;
-        if (ms === 1024) {
-          // Decode callbacks draw synchronously and copy out their pixels.
-          // Reuse one full-size canvas without blending a previous layer.
+    if (ms === 1024) {
+      let scratch, ctx;
+      await Promise.all(
+        Array.from({ length: MATS * 2 }, async (_, i) => {
+          const im = new Image();
+          im.src = `textures/mat${i >> 1}${i & 1 ? 'n' : ''}.jpg`;
+          await im.decode();
+          // Each callback draws and copies synchronously. Reuse one
+          // full-size canvas without blending in the previous layer.
           if (!scratch) {
             scratch = document.createElement('canvas');
             scratch.width = scratch.height = ms;
             ctx = scratch.getContext('2d', { willReadFrequently: true });
             ctx.globalCompositeOperation = 'copy';
           }
-          g = ctx;
-        } else {
+          ctx.drawImage(im, 0, 0, ms, ms);
+          data.set(ctx.getImageData(0, 0, ms, ms).data, i * ms * ms * 4);
+        }),
+      );
+      scratch.width = scratch.height = 0;
+    } else {
+      await Promise.all(
+        Array.from({ length: MATS * 2 }, async (_, i) => {
+          const im = new Image();
+          im.src = `textures/mat${i >> 1}${i & 1 ? 'n' : ''}.jpg`;
+          await im.decode();
           const c = document.createElement('canvas');
           c.width = c.height = ms;
-          g = c.getContext('2d', { willReadFrequently: true });
-        }
-        g.drawImage(im, 0, 0, ms, ms);
-        data.set(g.getImageData(0, 0, ms, ms).data, i * ms * ms * 4);
-      }),
-    );
-    if (scratch) scratch.width = scratch.height = 0;
+          const g = c.getContext('2d', { willReadFrequently: true });
+          g.drawImage(im, 0, 0, ms, ms);
+          data.set(g.getImageData(0, 0, ms, ms).data, i * ms * ms * 4);
+        }),
+      );
+    }
     const t = new THREE.DataArrayTexture(data, ms, ms, MATS * 2);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.minFilter = THREE.LinearMipmapLinearFilter;
