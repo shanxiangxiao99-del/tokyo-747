@@ -101,6 +101,16 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
         Gs.mat(
           `${HEAD}varying vec3 vP,vN;varying vec4 vK;${Gs.vert}
 void main(){${FLY}
+ /* Use the original six-corner face for distant subpixel shards. All four
+    triangles of that face keep their original positions and normals, while
+    the back and edge triangles leave before their expensive shape work.
+    One draw keeps the particle order, avoids a second full flight calculation,
+    and never changes the pool or the fine debris. */
+ if(D>20.&&q<1.&&(position.y<0.||position.z>=0.)){gl_Position=vec4(2.,2.,2.,1.);return;}
+ /* A conservative sphere around the shard, padded in clip space for the
+    full projected radius, including the existing small-particle size boost. */
+ vec4 clip=projectionMatrix*viewMatrix*vec4(p,1.);float r=3.*s;
+ if(clip.w+r<0.||abs(clip.x)>clip.w+r*(abs(projectionMatrix[0][0])+1.02)||abs(clip.y)>clip.w+r*(abs(projectionMatrix[1][1])+1.02)){gl_Position=vec4(2.,2.,2.,1.);return;}
  float dc=step(.2,kd),s1=sd*97.+3.;vec3 v,n;shard(position,s1,s,dc,v,n);
  vec3 ax=normalize(vec3(h1(vec2(sd,1.)),h1(vec2(sd,2.)),h1(vec2(sd,3.)))-.5+1e-3);
  mat3 M=rot(ax,sd*40.+tt*(4.+16.*h1(vec2(sd,6.)))),L=rot(vec3(0.,1.,0.),sd*40.);
