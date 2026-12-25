@@ -1,0 +1,32 @@
+2026-12-25 03:37–03:42 PST; RTX 4080; q=2; menu + LAB READY only; same loopback server with Cache-Control: no-store. No gameplay or FPS test.
+
+First pair, order latest then previous. Before each load:
+latest 85c6c6edb5d7ce165b3f6fb5727ccdd67e0b9fa8
+NVIDIA GeForce RTX 4080, 0, 1779, 16376
+LAB READY
+DOT_BOOT_READY 51404.20000000298
+
+previous c724e0ee7927cf8b29a53c2c7689dfca774c6819
+NVIDIA GeForce RTX 4080, 0, 1797, 16376
+LAB READY
+DOT_BOOT_READY 48569.099999997765
+
+Second pair with identical function and phase probes in both versions, order previous then latest. Console detail prefix copied verbatim to phase 0.93; later per-shader warmup phases omitted because browser log exceeded output length. Both reached LAB READY.
+
+previous c724e0ee7927cf8b29a53c2c7689dfca774c6819
+NVIDIA GeForce RTX 4080, 0, 1716, 16376
+DOT_BOOT_DETAIL {"functions":{"Tw.make":{"calls":1,"ms":255.90000000223517},"So.bank":{"calls":1,"ms":29.699999999254942},"City.ribbon":{"calls":149,"ms":40.30000001192093}},"phases":[[0.03,321.5],[0.12,11945.199999999255],[0.14586206896551723,12195.89999999851],[0.1803448275862069,12778.29999999702],[0.21482758620689654,13245.89999999851],[0.2493103448275862,13704.199999999255],[0.28379310344827585,14219.099999997765],[0.3182758620689655,14735],[0.35275862068965513,15042.199999999255],[0.3872413793103448,15268.699999999255],[0.42172413793103447,15438.5],[0.45620689655172414,15607.199999999255],[0.4906896551724138,15812],[0.5251724137931034,15945.199999999255],[0.559655172413793,16047.29999999702],[0.5941379310344828,16093.699999999255],[0.66,16188.5],[0.7,26645.699999999255],[0.78,27406.199999999255],[0.86,29755.699999999255],[0.93,42533.39999999851]
+DOT_BOOT_READY 47967.599999997765
+
+latest 85c6c6edb5d7ce165b3f6fb5727ccdd67e0b9fa8
+NVIDIA GeForce RTX 4080, 1, 1721, 16376
+DOT_BOOT_DETAIL {"functions":{"Tw.make":{"calls":1,"ms":170},"So.bank":{"calls":1,"ms":21.899999998509884},"City.ribbon":{"calls":149,"ms":27.900000005960464}},"phases":[[0.03,305],[0.12,11710.900000002235],[0.14586206896551723,11924.900000002235],[0.1803448275862069,12421.800000000745],[0.21482758620689654,12855],[0.2493103448275862,13359.900000002235],[0.28379310344827585,13905.699999999255],[0.3182758620689655,14310.900000002235],[0.35275862068965513,14859.60000000149],[0.3872413793103448,15696.699999999255],[0.42172413793103447,15940.5],[0.45620689655172414,16137],[0.4906896551724138,16289.10000000149],[0.5251724137931034,16397.300000000745],[0.559655172413793,16524.400000002235],[0.5941379310344828,16579.300000000745],[0.66,16702.60000000149],[0.7,26916.10000000149],[0.78,27595.699999999255],[0.86,29958.900000002235],[0.93,43227.300000000745]
+DOT_BOOT_READY 48848.900000002235
+
+Browser logs for latest and previous in first pair and checked latest in second pair had the same known warning and error:
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. Pi
+The error message is captured as returned by the browser, truncated there. Existing F-22 visual model issue is outside current scope. No new warning observed in checked runs. Detailed-probe previous log warnings not checked.
+
+After cleanup:
+NVIDIA GeForce RTX 4080, 0, 1847, 16376
