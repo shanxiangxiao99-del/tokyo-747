@@ -631,8 +631,13 @@ const Str = { F: [], n: 0, off: 0 };
     }
     /* trees: those of the parks and gardens, and those along the avenues */
     TN.length = 0;
+    const treeRange = 1024 * 0.72 + RT0,
+      treeWide = treeRange + 1e-7;
     for (const t of City.trees) {
-      if (Math.hypot(t.cx - x, t.cz - z) > 1024 * 0.72 + RT0) continue;
+      const dx = t.cx - x, dz = t.cz - z;
+      /* A distant chunk cannot contain any of the original circle's
+         candidates; retain the exact hypot test for the boundary. */
+      if (Math.abs(dx) > treeWide || Math.abs(dz) > treeWide || Math.hypot(dx, dz) > treeRange) continue;
       const A = t.m.geometry.attributes.iA.array,
         S = t.m.geometry.attributes.iS.array;
       for (let i = 0; i < t.n; i++) {
