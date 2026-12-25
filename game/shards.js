@@ -1010,7 +1010,8 @@ const Sh = { k: {}, L: [] };
   };
   Sh.hot = [];
   /* what a thing at rest lies on, and the buildings that lost something in this picture */
-  const held = (b) => (b.on && !b.on.st[b.oi]) || Bd.holds(b.x, b.gy, b.z) || !!City.hit(b.x, b.gy - 0.2, b.z) || Bd.pile(b.x, b.z) > b.gy - 1.2;
+  const held = (b) =>
+    (b.el === 2 && Bd.pile(b.x, b.z) > b.gy - 1.2) || (b.on && !b.on.st[b.oi]) || Bd.holds(b.x, b.gy, b.z) || !!City.hit(b.x, b.gy - 0.2, b.z) || Bd.pile(b.x, b.z) > b.gy - 1.2;
   let wk = null;
   const near = (b) => {
     for (const B of wk) if (Math.abs(b.x - B.x) < B.wr && Math.abs(b.z - B.z) < B.wr) return !0;
@@ -1024,7 +1025,7 @@ const Sh = { k: {}, L: [] };
         cd = Sh.k[k].cd;
       for (let i = 0; i < L.length; i++) {
         const b = L[i];
-        if (cd[i] !== 1 && b.z0 === 2 && b.el && b.gy > y0 - 1 && Math.abs(b.x - T.x) < r && Math.abs(b.z - T.z) < r) {
+        if (cd[i] !== 1 && b.z0 === 2 && b.el === 1 && b.gy > y0 - 1 && Math.abs(b.x - T.x) < r && Math.abs(b.z - T.z) < r) {
           b.z0 = 5;
           b.own = rid;
           cd[i] = 0;
@@ -1252,7 +1253,8 @@ const Sh = { k: {}, L: [] };
               if (Math.abs(b.vx) + Math.abs(b.vz) + Math.abs(b.vy) < 0.6 || b.t > 9) {
                 b.z0 = 2;
                 b.gy = g;
-                b.el = g > GY + 2.4 && (g === b.fl || g === rf) ? 1 : 0;
+                /* 1 a floor or a roof, 2 the heap: that slumps, and what lay on it comes down with it */
+                b.el = g > GY + 2.4 ? (g === b.fl || g === rf ? 1 : 2) : 0;
               }
             }
           }
