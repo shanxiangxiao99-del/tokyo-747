@@ -2444,10 +2444,11 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       B = new Float32Array(n * 4),
       Y = new Float32Array(n),
       top = new Float64Array(n),
-      id = Array.from({ length: n }, (_, i) => i);
+      id = new Array(n);
     for (let i = 0; i < n; i++) {
       const o = offsets ? offsets[i] : i * 9;
       top[i] = a[o + 4] + a[o + 8];
+      id[i] = i;
     }
     id.sort((p, q) => top[q] - top[p]);
     let mx = 0;

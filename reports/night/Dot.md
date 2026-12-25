@@ -42,6 +42,9 @@
 
 ## 其余改动
 
+- **静态显示实例排序索引与高度同一遍生成**（city.js，inst）：直接在读取双精度排序高度的循环填满原普通索引数组，避免 Array.from 回调与额外遍历；排序比较器、稳定顺序、类型分类、实例缓冲及最大值保持原样。303 个合成组/182673 个实例（含空组、负零、非有限输入）及直接整组调用与前版逐位一致，两轮 16 对局部测试 14 对更快；原 24.39 合成回归 91333 个实例/150 组也逐位相同，六对均更快（累计效果）。真实地图、GPU 和整个加载时间没检查。[原样](night-dot-tests/city-id-fill.json)、[复测](night-dot-tests/city-id-fill-repeat.json)、[基线回归](night-dot-tests/city-id-baseline.json)。
+
+
 - **极致地表材质亮度中间数组复用原扩散贴图**（surfaces.js，packed）：每像素原 RGBA 读取完后用同一四字节 backing buffer 暂存原 Float32 亮度，第二次迭代替换为最终 RGBA；零/全亮/随机/草地和真实贴图都保留原舍入及求和顺序。12 个合成、6 个真实材质输入共 36716544 字节与 24.39/前版逐位相同；1024² 三个材质合计少新分配 12582912 字节（每张 4194304 字节），512² 仍用原路径。最终两轮局部极致 16 对九快七慢，真实 JPEG 经原生 Canvas 的 12 对七快五慢，故只认定显式缓冲分配减少、**不宣称稳定加载加速**；实际浏览器内存/画面没检查，纹理像素与配置完全不变。两档完整解码及错误回退测试通过。[局部原样](night-dot-tests/ground-luma-buffer-ultra.json)、[复测](night-dot-tests/ground-luma-buffer-ultra-repeat.json)、[原生 Canvas 原样](night-dot-tests/ground-luma-native-ultra.json)、[复测](night-dot-tests/ground-luma-native-ultra-repeat.json)。
 
 
