@@ -317,74 +317,76 @@ G.sky = {
       r0 = Re + 150;
     const amb = [0, 0, 0],
       side = [0, 0, 0];
-    for (let j = 0; j < H; j++)
-      for (let i = 0; i < W; i++) {
-        const az = (i / (W - 1)) * Math.PI,
-          e = ((j / (H - 1)) ** 2 * Math.PI) / 2 + 0.0006,
-          vy = Math.sin(e),
-          vx = Math.cos(e) * Math.cos(az),
-          vz = Math.cos(e) * Math.sin(az),
-          nu = vx * sx + vy * sy;
-        const L = sph(r0, vy, Ra),
-          pr = 0.0597 * (1 + nu * nu),
-          g = 0.76,
-          pm = (0.1194 * (1 - g * g) * (1 + nu * nu)) / ((2 + g * g) * Math.pow(1 + g * g - 2 * g * nu, 1.5));
-        let a = 0,
-          b = 0,
-          c = 0,
-          R = [0, 0, 0];
-        /* Closed-lid weather replaces every channel of R below. Keep the
-           sun transmittance table, but skip the discarded radiance samples. */
-        for (let k = 0; k < skySteps; k++) {
-          const t = sampleT[k] * L,
-            dt = (L * 2.4 * sampleDt[k]) / M,
-            x = vx * t,
-            y = r0 + vy * t,
-            z = vz * t,
-            r = Math.sqrt(x * x + y * y + z * z),
-            h = Math.max(0, r - Re),
-            D = dens(h);
-          a += D[0] * dt * 0.5;
-          b += D[1] * dt * 0.5;
-          c += D[2] * dt * 0.5;
-          const ms = (x * sx + y * sy) / r;
-          Tr(h, ms, T);
-          const mf = 0.05 * ss(-0.16, 0.25, ms) * (1 + 0.6 * ss(0, 0.5, ms));
-          for (let q = 0; q < 3; q++) {
-            const tv = Math.exp(-(bR[q] * a + mE * b + oz[q] * c));
-            R[q] +=
-              tv *
-              dt *
-              E *
-              (T[q] * (bR[q] * D[0] * pr + mS * D[1] * pm) +
-                mf * [0.92, 0.96, 1][q] * (bR[q] * D[0] + mS * D[1]) * (T[q] * 0.6 + 0.4));
-          }
-          a += D[0] * dt * 0.5;
-          b += D[1] * dt * 0.5;
-          c += D[2] * dt * 0.5;
+    for (let j = 0; j < H; j++) {
+      const e = ((j / (H - 1)) ** 2 * Math.PI) / 2 + 0.0006,
+        vy = Math.sin(e), ce = Math.cos(e);
+      // Closed-lid radiance is independent of azimuth. Share it across
+      // the row, but keep the original per-pixel ambient summation order.
+      let lid;
+      if (overcast) {
+        const v = Math.exp(-vy * 4.5);
+        if (p.k === 'rain' || p.day) {
+          const l = 0.62 * (0.5 + 0.5 * vy) + 0.3 * v;
+          lid = [l * 0.88, l * 0.95, l * 1.04];
+        } else {
+          const w = Math.exp(-vy * 15);
+          lid = [0.0023 + 0.0042 * v + 0.0105 * w, 0.0033 + 0.0046 * v + 0.0068 * w, 0.0061 + 0.0062 * v + 0.0032 * w];
         }
-        if (overcast) {
-          /* a closed grey lid; at night the city lights it from below */ const v = Math.exp(-vy * 4.5);
-          if (p.k === 'rain' || p.day) {
-            const l = 0.62 * (0.5 + 0.5 * vy) + 0.3 * v;
-            R = [l * 0.88, l * 0.95, l * 1.04];
-          } else {
-            /* a cold dark lid, warm only low over the city */
-            const w = Math.exp(-vy * 15);
-            R = [0.0023 + 0.0042 * v + 0.0105 * w, 0.0033 + 0.0046 * v + 0.0068 * w, 0.0061 + 0.0062 * v + 0.0032 * w];
+        if (p.tint) lid = lid.map((q, i) => q * mix(p.tint[i], p.glow[i], v * v));
+      }
+      for (let i = 0; i < W; i++) {
+        let R = lid;
+        if (!overcast) {
+          const az = (i / (W - 1)) * Math.PI,
+            vx = ce * Math.cos(az), vz = ce * Math.sin(az),
+            nu = vx * sx + vy * sy;
+          const L = sph(r0, vy, Ra),
+            pr = 0.0597 * (1 + nu * nu),
+            g = 0.76,
+            pm = (0.1194 * (1 - g * g) * (1 + nu * nu)) / ((2 + g * g) * Math.pow(1 + g * g - 2 * g * nu, 1.5));
+          let a = 0, b = 0, c = 0;
+          R = [0, 0, 0];
+          /* Only clear skies need this directional radiance integral. */
+          for (let k = 0; k < skySteps; k++) {
+            const t = sampleT[k] * L,
+              dt = (L * 2.4 * sampleDt[k]) / M,
+              x = vx * t,
+              y = r0 + vy * t,
+              z = vz * t,
+              r = Math.sqrt(x * x + y * y + z * z),
+              h = Math.max(0, r - Re),
+              D = dens(h);
+            a += D[0] * dt * 0.5;
+            b += D[1] * dt * 0.5;
+            c += D[2] * dt * 0.5;
+            const ms = (x * sx + y * sy) / r;
+            Tr(h, ms, T);
+            const mf = 0.05 * ss(-0.16, 0.25, ms) * (1 + 0.6 * ss(0, 0.5, ms));
+            for (let q = 0; q < 3; q++) {
+              const tv = Math.exp(-(bR[q] * a + mE * b + oz[q] * c));
+              R[q] +=
+                tv *
+                dt *
+                E *
+                (T[q] * (bR[q] * D[0] * pr + mS * D[1] * pm) +
+                  mf * [0.92, 0.96, 1][q] * (bR[q] * D[0] + mS * D[1]) * (T[q] * 0.6 + 0.4));
+            }
+            a += D[0] * dt * 0.5;
+            b += D[1] * dt * 0.5;
+            c += D[2] * dt * 0.5;
           }
-          if (p.tint) R = R.map((q, i) => q * mix(p.tint[i], p.glow[i], v * v));
-        } else if (p.k === 'night') {
-          const v = Math.exp(-vy * 4.5),
-            v2 = Math.exp(-vy * 14);
-          R[0] = R[0] * 0.5 + 0.0028 * v + 0.0118 * v2 + 0.0006;
-          R[1] = R[1] * 0.75 + 0.0027 * v + 0.0071 * v2 + 0.0011;
-          R[2] = R[2] * 1.1 + 0.0042 * v + 0.0036 * v2 + 0.0027;
-        } else if (p.k === 'blue') {
-          const v = Math.exp(-vy * 16);
-          R[0] += 0.003 * v;
-          R[1] += 0.002 * v;
-          R[2] += 0.0012 * v;
+          if (p.k === 'night') {
+            const v = Math.exp(-vy * 4.5),
+              v2 = Math.exp(-vy * 14);
+            R[0] = R[0] * 0.5 + 0.0028 * v + 0.0118 * v2 + 0.0006;
+            R[1] = R[1] * 0.75 + 0.0027 * v + 0.0071 * v2 + 0.0011;
+            R[2] = R[2] * 1.1 + 0.0042 * v + 0.0036 * v2 + 0.0027;
+          } else if (p.k === 'blue') {
+            const v = Math.exp(-vy * 16);
+            R[0] += 0.003 * v;
+            R[1] += 0.002 * v;
+            R[2] += 0.0012 * v;
+          }
         }
         const o = (j * W + i) * 4;
         d[o] = R[0];
@@ -393,13 +395,14 @@ G.sky = {
         d[o + 3] = 1;
         const dw =
           (((i === 0 || i === W - 1 ? 0.5 : 1) * 2 * Math.PI) / (W - 1)) *
-          Math.cos(e) *
+          ce *
           ((((2 * (j / (H - 1))) / (H - 1)) * Math.PI) / 2);
         for (let q = 0; q < 3; q++) {
           amb[q] += R[q] * dw * vy;
-          side[q] += R[q] * dw * Math.cos(e) * 0.32;
+          side[q] += R[q] * dw * ce * 0.32;
         }
       }
+    }
     const h16 = new Uint16Array(d.length);
     for (let i = 0; i < d.length; i++) h16[i] = THREE.DataUtils.toHalfFloat(Math.min(d[i], 6e4));
     Tr(150, sy, T);
