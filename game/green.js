@@ -28,6 +28,12 @@ const Gn = { n: 0 };
   Gn.make = async (bins, add, breathe) => {
     const SN = 58,
       thin = G.level > 1 ? 1 : G.level ? 0.8 : 0.3;
+    /* City.add only appends during generation. Index each coarse bin lazily
+       and add new entries as lots are created, without changing any query
+       predicate or the ordering of lots/trees. */
+    const boxIndex = new WeakMap(),
+      cell = 90,
+      keyOf = (x, z) => x * 65536 + z;
     const boxed = (x, z, m) => {
       const i0 = ((x - 45 - HX) / CH) | 0,
         i1 = ((x + 45 - HX) / CH) | 0,
@@ -37,18 +43,40 @@ const Gn = { n: 0 };
         for (let i = i0; i <= i1; i++) {
           const B = bins[j * CN + i];
           if (!B) continue;
-          for (let k = 0; k < B.length; k += 9) {
-            const dx = x - B[k],
-              dz = z - B[k + 1];
-            if (dx > 90 || dx < -90 || dz > 90 || dz < -90) continue;
-            /* out of reach whichever way it stands */
-            const far = (B[k + 2] + B[k + 3]) / 2 + m * 1.5;
-            if (dx > far || dx < -far || dz > far || dz < -far) continue;
-            const c = Math.cos(B[k + 5]),
-              s = Math.sin(B[k + 5]);
-            if (Math.abs(c * dx + s * dz) < B[k + 2] / 2 + m && Math.abs(-s * dx + c * dz) < B[k + 3] / 2 + m)
-              return true;
+          let index = boxIndex.get(B);
+          if (!index || index.length > B.length) {
+            index = { length: 0, cells: new Map() };
+            boxIndex.set(B, index);
           }
+          for (let k = index.length; k < B.length; k += 9) {
+            const key = keyOf(Math.floor(B[k] / cell), Math.floor(B[k + 1] / cell));
+            let list = index.cells.get(key);
+            if (!list) index.cells.set(key, (list = []));
+            list.push(k);
+          }
+          index.length = B.length;
+          /* Retain the original strict tests, including the inclusive 90 m
+             square. A tiny margin around the bucket range covers rounding. */
+          const x0 = Math.floor((x - 90 - 1e-7) / cell),
+            x1 = Math.floor((x + 90 + 1e-7) / cell),
+            z0 = Math.floor((z - 90 - 1e-7) / cell),
+            z1 = Math.floor((z + 90 + 1e-7) / cell);
+          for (let u = x0; u <= x1; u++)
+            for (let v = z0; v <= z1; v++) {
+              const list = index.cells.get(keyOf(u, v));
+              if (!list) continue;
+              for (const k of list) {
+                const dx = x - B[k],
+                  dz = z - B[k + 1];
+                if (dx > 90 || dx < -90 || dz > 90 || dz < -90) continue;
+                const far = (B[k + 2] + B[k + 3]) / 2 + m * 1.5;
+                if (dx > far || dx < -far || dz > far || dz < -far) continue;
+                const c = Math.cos(B[k + 5]),
+                  s = Math.sin(B[k + 5]);
+                if (Math.abs(c * dx + s * dz) < B[k + 2] / 2 + m && Math.abs(-s * dx + c * dz) < B[k + 3] / 2 + m)
+                  return true;
+              }
+            }
         }
       return false;
     };
