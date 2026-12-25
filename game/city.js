@@ -2624,7 +2624,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   /* things that never move: a ball round each, so that what is out of sight is not sent to the card at all */
   City.still = () => {
     const s = new THREE.Sphere(),
-      m = new THREE.Matrix4();
+      m = new THREE.Matrix4(),
+      point = V3();
     let n = 0;
     for (const o of City.group.children) {
       const g = o.geometry;
@@ -2644,8 +2645,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           o.getMatrixAt(i, m);
           s.copy(g.boundingSphere).applyMatrix4(m);
           if (!isFinite(s.radius) || s.radius < 1e-6) continue;
-          B.expandByPoint(V3(s.center.x - s.radius, s.center.y - s.radius, s.center.z - s.radius));
-          B.expandByPoint(V3(s.center.x + s.radius, s.center.y + s.radius, s.center.z + s.radius));
+          B.expandByPoint(point.set(s.center.x - s.radius, s.center.y - s.radius, s.center.z - s.radius));
+          B.expandByPoint(point.set(s.center.x + s.radius, s.center.y + s.radius, s.center.z + s.radius));
         }
         if (B.isEmpty()) continue;
         o.boundingSphere = B.getBoundingSphere(new THREE.Sphere());
