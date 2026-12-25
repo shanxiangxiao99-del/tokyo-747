@@ -1,5 +1,46 @@
 /* Shared settings, maths, GLSL and the physically based sky. */
 const G = { q: {}, u: {}, t: 0 };
+/* the browser's own Math.hypot is slow and leaves an array behind on every call, tens of thousands of times in a picture of a crash.
+   The same sum in the same order, so every bit of the result is the same */
+{
+  const slow = Math.hypot;
+  const fast = function (x, y, z) {
+    const n = arguments.length;
+    if (n === 3) {
+      const a = Math.abs(x),
+        b = Math.abs(y),
+        c = Math.abs(z),
+        m = a > b ? (a > c ? a : c) : b > c ? b : c;
+      if (!(m > 0 && m < Infinity)) return a === 0 && b === 0 && c === 0 ? 0 : slow(x, y, z);
+      const u = a / m,
+        v = b / m,
+        w = c / m,
+        s = u * u,
+        q = v * v,
+        p = s + q;
+      return Math.sqrt(p + (w * w - (p - s - q))) * m;
+    }
+    if (n === 2) {
+      const a = Math.abs(x),
+        b = Math.abs(y),
+        m = a > b ? a : b;
+      if (!(m > 0 && m < Infinity)) return a === 0 && b === 0 ? 0 : slow(x, y);
+      const u = a / m,
+        v = b / m;
+      return Math.sqrt(u * u + v * v) * m;
+    }
+    return slow.apply(null, arguments);
+  };
+  /* only where this browser adds up the same way */
+  let ok = 1;
+  for (let i = 1; i < 400 && ok; i++) {
+    const x = Math.sin(i) * i,
+      y = Math.cos(i * 7) * 3,
+      z = Math.sin(i * 3) / i;
+    if (fast(x, y, z) !== slow(x, y, z) || fast(x, z) !== slow(x, z)) ok = 0;
+  }
+  if (ok) Math.hypot = fast;
+}
 {
   const qs = new URLSearchParams(location.search);
   const LV = [
