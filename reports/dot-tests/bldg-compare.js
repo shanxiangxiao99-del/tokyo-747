@@ -8,7 +8,7 @@ function load(path){
  const code=part('  const FH =','  /*') // FH body may be followed by another const, inspect below
  +part('  const sv0 =','  const layer =');
  const helpers=`
- const Math=Object.assign(Object.create(globalThis.Math),{random:rand}), t0=V3(), clamp=(x,l,h)=>Math.min(h,Math.max(l,x)); 
+ const Math=Object.assign(Object.create(globalThis.Math),{random:rand}), t0=V3(), clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
  const mid=(B,c,o)=>{const N=B.nx*B.nz,j=c/N|0,i=c%B.nx,l=(c/B.nx|0)%B.nz;const u=-B.w/2+(i+.5)*B.su,v=-B.d/2+(l+.5)*B.sv;return o.set(B.x+B.c*u-B.s*v,B.y0+(B.ys[j]+B.ys[j+1])/2,B.z+B.s*u+B.c*v)};
  let next=0;const piece=(B,...args)=>{events.push(['piece',B.r.id,B.k,...args]);return next++};
  const hide=(r,k)=>{Bd.hid.push([r.id,k,r.A[k*4+2],r.A[k*4+3]]);r.A[k*4+2]=r.A[k*4+3]=0;};

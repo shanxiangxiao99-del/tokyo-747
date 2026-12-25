@@ -9,18 +9,17 @@ function load(path){
  section('  const joint =','  Wr.make =')+
  section('  const push =','  const snap =')+
  section('  const spill =','  /* ---------- contact ---------- */')+
- section('  const lateral =','  /* a barrel')+
- section('  const sub =','  Wr.follow =').split('  Wr.')[0]; // sub has no Wr. at line start after its end except next declaration
- const subCode=section('  const sub =','  Wr.step =').split(/\n  Wr\.[^\n]+ =/)[0]; 
- const actual=code.slice(0,code.indexOf('  const sub ='))+subCode;
+ section('  const lateral =','  /* a barrel');
+ const subCode=section('  const sub =','  Wr.step =').split(/\n  Wr\.[^\n]+ =/)[0];
+ const actual=code+subCode;
  const helpers=`const hitR={n:V3(0,1,0),pen:0.2,wet:false,sd:0,wall:0};
- const Ct={on:true}, Vs={nb:false}, GY=4, TAU=globalThis.Math.PI*2, VT={f:115,w:62,e:130,t:48,g:95}; 
+ const Ct={on:true}, Vs={nb:false}, GY=4, TAU=globalThis.Math.PI*2, VT={f:115,w:62,e:130,t:48,g:95};
  let hit=null; const point=(type,p,v,b,n)=>events.push([type,p.toArray(),v.toArray(),b.k,n?.toArray?.()]);
  const probe=(p,b)=>{if(!hit)return false;hitR.n.copy(hit.n);hitR.pen=hit.pen;hitR.wet=hit.wet;return true};
  const Dm={rub(){}}, Lo={gear:(b,p,v,n)=>point('gear',p,v,b,n)}, wind=()=>{};
  const snap=j=>{j.on=false;Wr.broken++};
  const pulp=(b,p,n,v)=>point('pulp',p,v,b,n), scar=(b,p,n,v)=>point('scar',p,v,b,n);
- const rn=()=>random()-.5, Math=Object.assign(Object.create(globalThis.Math),{random}); 
+ const rn=()=>random()-.5, Math=Object.assign(Object.create(globalThis.Math),{random});
  Wr.ev=(k,p,v,b,x,n)=>events.push([k,p.toArray(),v.toArray(),b.k??'joint',typeof x==='number'?x:null,n?.toArray?.()]);
  Wr.shatter=(b,p,n,v)=>point('shatter',p,v,b,n);
  return {Wr,events,joint,sub,contact,setHit:h=>{hit=h}};`;
