@@ -640,7 +640,7 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
  if(z>=FAR&&(H.a<uNF.y*.5||(ac<=0.&&ha<uNF.y*.5)))ok=0.;
  /* it must lie within what is round here now; far off, where single lamps and leaves come and go, it is trusted more */
  float far=jet?0.:smoothstep(180.,700.,L)*(1.-.35*ac)*(1.-mis),g=mix(1.15,1.7,far)*(1.-.25*mis);vec3 a=max(m1-m2*g,mn-far*.02),b=min(m1+m2*g,mx+far*.02);vec3 k=clamp(hc,a,b);hc=mix(k,hc,far*.62);
- float mv=length((h-vUv)*uRes),/* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more *//* and what stands still is the mean of the last twenty: its edges then stand still, too */al=mix(uHz*.42,max(uHz,.17),smoothstep(.6,12.,mv)*(1.-far*.35));al=mix(al,max(al,.3),mis);
+ float mv=length((h-vUv)*uRes),/* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more *//* and what stands still is the mean of the last twenty: its edges then stand still, too */al=mix(uHz*.42,max(uHz*1.5,.27),smoothstep(.5,8.,mv)*(1.-far*.2));al=mix(al,max(al,.3),mis);
  /* the world has been stopped and nobody moves the camera: every picture adds to the last ones and nothing is thrown away. It gets sharper and sharper, and nothing trembles */
  if(uSt>0.&&uK>.5){vec4 q=textureLod(tQ,vUv,0.);if(q.a>0.){gl_FragColor=vec4(min(mix(q.rgb,c,uSt),vec3(.998)),z>=FAR?uNF.y:L);return;}}
  if(ok<.5||uK<.5){al=1.;/* nothing to go by yet: the neighbours lend a hand */c=mix(c,m1,uK*.12);}
@@ -653,7 +653,7 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
     `uniform sampler2D tQ;uniform float uEx,uShp,uNt;uniform vec2 uRes;void main(){vec3 c=textureLod(tQ,vUv,0.).rgb;
  /* what the sum has softened is given back: never beyond what lies round it, so nothing gets a rim */
  vec2 e=1./uRes;vec3 a=textureLod(tQ,vUv+vec2(e.x,0.),0.).rgb,b=textureLod(tQ,vUv-vec2(e.x,0.),0.).rgb,d=textureLod(tQ,vUv+vec2(0.,e.y),0.).rgb,f=textureLod(tQ,vUv-vec2(0.,e.y),0.).rgb;
- vec3 mn=min(min(a,b),min(d,f)),mx=max(max(a,b),max(d,f));vec3 k=c+(c-(a+b+d+f)*.25)*.44*uShp*(1.-smoothstep(.1,.42,uNt));vec3 pad=(mx-mn)*.12;k=clamp(k,min(mn,c)-pad,max(mx,c)+pad);
+ vec3 mn=min(min(a,b),min(d,f)),mx=max(max(a,b),max(d,f));vec3 k=c+(c-(a+b+d+f)*.25)*.85*uShp*(1.-smoothstep(.1,.42,uNt));vec3 pad=(mx-mn)*.12;k=clamp(k,min(mn,c)-pad,max(mx,c)+pad);
  /* near white a small step in this scale is a huge one in light: there nothing may be added, or a fire turns into a flash that swallows the picture */
  float M0=max(c.r,max(c.g,c.b)),M1=max(k.r,max(k.g,k.b)),lm=min(M0+(1.-M0)*.12*(1.-M0),.995);if(M1>lm)k*=max(lm,1e-4)/M1;c=max(k,vec3(0.));
  gl_FragColor=vec4(c/max(1.-max(c.r,max(c.g,c.b)),2e-3)/uEx,1.);}`,
