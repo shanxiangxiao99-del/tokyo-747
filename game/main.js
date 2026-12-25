@@ -507,6 +507,15 @@
     $('load').onclick = () => location.reload();
   };
   /* written down all the time, so that it is still there when the whole page dies */
+  // A live page's heartbeat belongs to that tab, not every same-origin page.
+  // Keep it across a same-tab reload; don't borrow another tab's last heartbeat.
+  const pageNote = (value) => {
+    try {
+      if (value === undefined) return sessionStorage.getItem('tk-cur') || '';
+      sessionStorage.setItem('tk-cur', value);
+    } catch {}
+    return '';
+  };
   let penT = 0,
     byeT = -1e9;
   const pen = (s, now) => {
@@ -516,15 +525,15 @@
     if (t - penT < (now === 2 ? 0 : now ? 250 : 700)) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.42 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    pageNote(`24.42 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
-    G.save('tk-cur', '');
+    pageNote('');
     G.save('tk-try2', '');
   });
   const black = () => {
-    let cur = G.load('tk-cur', '');
+    let cur = pageNote();
     /* loaded anew while it was still loading: nothing has died */
     if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
     /* the note is from an older version: the page was exchanged, nothing has died */
@@ -533,7 +542,7 @@
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
       if (!+G.load('tk-lost', 0)) G.save('tk-lost', 1);
-      G.save('tk-cur', '');
+      pageNote('');
     }
     const t = G.load('tk-bb', '');
     if (!t || !+G.load('tk-lost', 0)) return;
@@ -4982,7 +4991,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
   const bye = () => {
     /* and what is still drawn until the page changes must not write the note again */
     byeT = performance.now();
-    G.save('tk-cur', '');
+    pageNote('');
     G.save('tk-try2', '');
     return 1;
   };
