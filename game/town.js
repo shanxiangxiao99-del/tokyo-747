@@ -1271,39 +1271,57 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a=vC;if(!gl_FrontFacing)n=
     v1 = V3(),
     sc = V3();
   const merge = (L, lo) => {
-    const P = [],
-      N = [],
-      U = [],
-      F = [],
-      Cc = [];
+    const visible = [];
+    let n = 0;
     for (const m of L) {
-      m.m.extractBasis(v0, v1, sc);
-      const big = Math.max(v0.length(), v1.length(), sc.length()),
-        mid = [v0.length(), v1.length(), sc.length()].sort((a, b) => a - b)[1];
-      if (lo && (!m.st ? big * mid < 9 : big < 1.7 || (big < 4 && mid < 0.13) || m.f === 6)) continue;
+      if (lo) {
+        m.m.extractBasis(v0, v1, sc);
+        const big = Math.max(v0.length(), v1.length(), sc.length()),
+          mid = [v0.length(), v1.length(), sc.length()].sort((a, b) => a - b)[1];
+        if (!m.st ? big * mid < 9 : big < 1.7 || (big < 4 && mid < 0.13) || m.f === 6) continue;
+      }
+      visible.push(m);
+      n += SH[m.s][lo ? 1 : 0].p.length / 3;
+    }
+    // Count once, then pack the final attributes directly rather than
+    // retaining temporary double arrays for position, normal, color, UV and flags.
+    const P = new Float32Array(n * 3),
+      U = new Float32Array(n * 2),
+      n4 = new Int8Array(n * 4),
+      c4 = new Uint16Array(n * 4),
+      f2 = new Uint16Array(n * 2),
+      H = THREE.DataUtils.toHalfFloat;
+    let o = 0;
+    for (const m of visible) {
       const g = SH[m.s][lo ? 1 : 0];
       N3.getNormalMatrix(m.m);
       const r = m.t ? RC[m.t] : null;
-      for (let i = 0, j = 0; i < g.p.length; i += 3, j += 2) {
+      for (let i = 0, j = 0; i < g.p.length; i += 3, j += 2, o++) {
         v0.set(g.p[i], g.p[i + 1], g.p[i + 2]).applyMatrix4(m.m);
         v1.set(g.n[i], g.n[i + 1], g.n[i + 2]).applyMatrix3(N3).normalize();
-        P.push(v0.x, v0.y, v0.z);
-        N.push(v1.x, v1.y, v1.z);
+        const p3 = o * 3, p4 = o * 4, p2 = o * 2;
+        P[p3] = v0.x;
+        P[p3 + 1] = v0.y;
+        P[p3 + 2] = v0.z;
+        n4[p4] = Math.round(v1.x * 127);
+        n4[p4 + 1] = Math.round(v1.y * 127);
+        n4[p4 + 2] = Math.round(v1.z * 127);
         const k = g.k,
-          fl = g.u[j] > 2.5 && g.u[j] < 3.5 && k ? 3 : m.f;
-        Cc.push(m.c.r * (k ? k[i] : 1), m.c.g * (k ? k[i + 1] : 1), m.c.b * (k ? k[i + 2] : 1));
-        if (r) U.push(r[0] + g.u[j] * r[2], r[1] + g.u[j + 1] * r[3]);
-        else U.push(m.st ? (m.br && k && k[i] > 0.9 && k[i + 1] > 0.9 && k[i + 2] > 0.9 ? 5 : fl) : 4, 0);
-        F.push(m.f === 5 || (m.br && k && k[i] > 0.9 && k[i + 1] > 0.9 && k[i + 2] > 0.9) ? 5 : 0, m.g);
+          fl = g.u[j] > 2.5 && g.u[j] < 3.5 && k ? 3 : m.f,
+          br = m.br && k && k[i] > 0.9 && k[i + 1] > 0.9 && k[i + 2] > 0.9;
+        c4[p4] = H(m.c.r * (k ? k[i] : 1));
+        c4[p4 + 1] = H(m.c.g * (k ? k[i + 1] : 1));
+        c4[p4 + 2] = H(m.c.b * (k ? k[i + 2] : 1));
+        if (r) {
+          U[p2] = r[0] + g.u[j] * r[2];
+          U[p2 + 1] = r[1] + g.u[j + 1] * r[3];
+        } else U[p2] = m.st ? (br ? 5 : fl) : 4;
+        f2[p2] = H(m.f === 5 || br ? 5 : 0);
+        f2[p2 + 1] = H(m.g);
       }
     }
     /* 36 bytes a corner instead of 52, and none in the memory of the page once they are on the card */
     const g = new THREE.BufferGeometry(),
-      n = P.length / 3,
-      H = THREE.DataUtils.toHalfFloat,
-      n4 = new Int8Array(n * 4),
-      c4 = new Uint16Array(n * 4),
-      f2 = new Uint16Array(n * 2),
       half = (a, k) => {
         const b = new THREE.BufferAttribute(a, k);
         b.isFloat16BufferAttribute = true;
@@ -1315,21 +1333,13 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a=vC;if(!gl_FrontFacing)n=
         });
         g.setAttribute(k, a);
       };
-    for (let i = 0; i < n; i++) {
-      for (let j = 0; j < 3; j++) {
-        n4[i * 4 + j] = Math.round(N[i * 3 + j] * 127);
-        c4[i * 4 + j] = H(Cc[i * 3 + j]);
-      }
-      f2[i * 2] = H(F[i * 2]);
-      f2[i * 2 + 1] = H(F[i * 2 + 1]);
-    }
-    set('position', new THREE.Float32BufferAttribute(P, 3));
+    set('position', new THREE.BufferAttribute(P, 3));
     /* measured now: later the corners are gone */
     g.computeBoundingSphere();
     g.computeBoundingBox();
     set('normal', new THREE.BufferAttribute(n4, 4, true));
     set('color', half(c4, 4));
-    set('uv', new THREE.Float32BufferAttribute(U, 2));
+    set('uv', new THREE.BufferAttribute(U, 2));
     set('aFl', half(f2, 2));
     return g;
   };
