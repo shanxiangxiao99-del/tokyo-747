@@ -680,6 +680,9 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     beam(a, b, t, c, t2) {
       const d = V3().subVectors(b, a),
         l = d.length();
+      /* A coincident endpoint pair cannot form a beam. Do not store a
+         nonfinite transform or a zero-scale member in the instance batch. */
+      if (l === 0) return;
       d.divideScalar(l);
       const r = Math.abs(d.y) > 0.98 ? V3(1, 0, 0) : V3(0, 1, 0).cross(d).normalize(),
         f = V3().crossVectors(r, d);

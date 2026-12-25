@@ -11,6 +11,7 @@
 5. **降低加载期土地掩码 RGBA 临时分配**（city.js，`readMask` / `City.load`）：分条读取相同红色通道，释放已用完的位图和画布 backing store。6144 方形测试的单次像素读取字节数从 150994944 到最大 6291456，逐字节一致；这是读取缓冲大小，不是实测浏览器总内存。实际浏览器截图/加载时间未检查。
 ## 其余改动
 
+- **修复零长度装饰梁生成非有限矩阵**（city.js，`Solid.beam`）：端点重合时旧代码除以 0，生成含非有限值的实例变换；新代码不提交无法形成的梁，实例索引、颜色与分组数组保持对齐。20000 个正常梁矩阵逐位相同；2 个退化输入导致旧批次 18 个非有限值，新批次为 0，正常实例保留。只改变退化输入；实际地图是否含这种梁、先前 BufferGeometry NaN 警告是否由它造成均没检查。原始输出见 solid-beam.json。
 - **绿化地块边界判定提前结束**（city.js `City.plan` / green.js）：4 个只需要严格大小比较的调用使用短路判断，仍用原来的双精度表达式和所有阈值；保留其他需要精确距离的调用。450000 个合成查询中大小比较、精确边界等逐项一致，两组各六对局部 CPU 测试均较快；完整绿化场景没检查。原始输出见 green-edge.json。
 - **天气切换复用大气柱密度积分**（base.js，`airColumns`）：高度和视角固定的大气密度积分不依赖天气参数，只计算一次；每个天气仍用自己的 haze 计算透射率，保留双精度积分与最终 Float32 舍入。16 个预设 786432 个 half-float 字及光照数组与 24.39、上一版皆一致。相对于已优化的上一版，阴天组和晴天组五对测试均更快；保留 122880 字节的双精度表。实际画面没检查。原始输出见 sky-columns.json。
 - **地形噪声纹理行复用**（base.js，`G.noise2`）：水平插值使用双精度相邻行复用，保持原运算顺序和 Float32 舍入。真实 three.js 0.159 HalfFloat 纹理 4194304 个字逐字节相同，5 对局部 CPU 时间见 noise.json。未改纹理大小、格式、过滤或 mipmap。
@@ -38,7 +39,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 # 单独重跑大气柱方案，使用优化前的 night-dot 提交测增量收益：
@@ -148,4 +149,10 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"checks":450000,"matched":339335,"strictPredicatesEqual":true,"less":{"oldMs":[73.325965,67.11261200000001,71.88902499999995,68.47156700000005,70.14274300000011,68.36320300000011],"newMs":[58.94728800000007,53.170664999999985,52.57841499999995,51.995160000000055,53.6705750000001,60.44271800000001]},"greater":{"oldMs":[98.55616200000009,66.79071000000022,69.399989,68.156923,66.70416,67.65243099999998],"newMs":[58.32635000000005,58.99691699999994,58.8464469999999,61.41016999999988,58.54209700000001,59.54219000000012]},"pass":true}
+```
+
+### solid-beam
+
+```json
+{"validBeamMatrices":20000,"validMatricesIdentical":true,"zeroLengthInputs":2,"oldInstances":3,"newInstances":1,"invalidOld":18,"invalidNew":0,"groupAlignment":true,"pass":true}
 ```
