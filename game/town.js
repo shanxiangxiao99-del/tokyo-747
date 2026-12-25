@@ -1290,12 +1290,15 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a=vC;if(!gl_FrontFacing)n=
       n4 = new Int8Array(n * 4),
       c4 = new Uint16Array(n * 4),
       f2 = new Uint16Array(n * 2),
-      H = THREE.DataUtils.toHalfFloat;
+      H = THREE.DataUtils.toHalfFloat,
+      h0 = H(0), h5 = H(5);
     let o = 0;
     for (const m of visible) {
       const g = SH[m.s][lo ? 1 : 0];
       N3.getNormalMatrix(m.m);
-      const r = m.t ? RC[m.t] : null;
+      const r = m.t ? RC[m.t] : null, k = g.k,
+        hg = H(m.g),
+        hr = k ? 0 : H(m.c.r), hc = k ? 0 : H(m.c.g), hb = k ? 0 : H(m.c.b);
       for (let i = 0, j = 0; i < g.p.length; i += 3, j += 2, o++) {
         v0.set(g.p[i], g.p[i + 1], g.p[i + 2]).applyMatrix4(m.m);
         v1.set(g.n[i], g.n[i + 1], g.n[i + 2]).applyMatrix3(N3).normalize();
@@ -1306,18 +1309,17 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam),a=vC;if(!gl_FrontFacing)n=
         n4[p4] = Math.round(v1.x * 127);
         n4[p4 + 1] = Math.round(v1.y * 127);
         n4[p4 + 2] = Math.round(v1.z * 127);
-        const k = g.k,
-          fl = g.u[j] > 2.5 && g.u[j] < 3.5 && k ? 3 : m.f,
+        const fl = g.u[j] > 2.5 && g.u[j] < 3.5 && k ? 3 : m.f,
           br = m.br && k && k[i] > 0.9 && k[i + 1] > 0.9 && k[i + 2] > 0.9;
-        c4[p4] = H(m.c.r * (k ? k[i] : 1));
-        c4[p4 + 1] = H(m.c.g * (k ? k[i + 1] : 1));
-        c4[p4 + 2] = H(m.c.b * (k ? k[i + 2] : 1));
+        c4[p4] = k ? H(m.c.r * k[i]) : hr;
+        c4[p4 + 1] = k ? H(m.c.g * k[i + 1]) : hc;
+        c4[p4 + 2] = k ? H(m.c.b * k[i + 2]) : hb;
         if (r) {
           U[p2] = r[0] + g.u[j] * r[2];
           U[p2 + 1] = r[1] + g.u[j + 1] * r[3];
         } else U[p2] = m.st ? (br ? 5 : fl) : 4;
-        f2[p2] = H(m.f === 5 || br ? 5 : 0);
-        f2[p2 + 1] = H(m.g);
+        f2[p2] = m.f === 5 || br ? h5 : h0;
+        f2[p2 + 1] = hg;
       }
     }
     /* 36 bytes a corner instead of 52, and none in the memory of the page once they are on the card */
