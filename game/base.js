@@ -399,19 +399,29 @@ G.noise2 = () => {
       const f = i / k;
       w[i] = f * f * (3 - 2 * f);
     }
-    for (let y = 0; y < n; y++) {
-      const j = (y / k) | 0,
-        fy = w[y % k],
-        a = j * m,
-        b = ((j + 1) % m) * m;
-      for (let x = 0; x < n; x++) {
-        const i = (x / k) | 0,
-          i1 = (i + 1) % m,
-          fx = w[x % k],
-          p = L[a + i] + (L[a + i1] - L[a + i]) * fx,
-          q = L[b + i] + (L[b + i1] - L[b + i]) * fx;
-        o[y * n + x] = p + (q - p) * fy;
+    /* Reuse adjacent horizontally interpolated lattice rows. Keep double
+       precision intermediates so the final Float32 write is unchanged. */
+    let p = new Float64Array(n),
+      q = new Float64Array(n);
+    const row = (j, dst) => {
+      const a = j * m;
+      for (let i = 0, x = 0; i < m; i++) {
+        const lo = L[a + i],
+          d = L[a + (i + 1) % m] - lo;
+        for (let t = 0; t < k; t++) dst[x++] = lo + d * w[t];
       }
+    };
+    row(0, p);
+    for (let j = 0, y = 0; j < m; j++) {
+      row((j + 1) % m, q);
+      for (let t = 0; t < k; t++, y++) {
+        const fy = w[t],
+          o0 = y * n;
+        for (let x = 0; x < n; x++) o[o0 + x] = p[x] + (q[x] - p[x]) * fy;
+      }
+      const tmp = p;
+      p = q;
+      q = tmp;
     }
     return o;
   };
