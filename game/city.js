@@ -235,7 +235,13 @@ void main(){
    float rk=vF>3.5?0.:(1.-smoothstep(430.,680.,D))*smoothstep(1.,.4,max(px.x,px.y)),rn=1.-smoothstep(60.,300.,D);float ndv=max(dot(-V,N2),0.),F=mix(mix(mix(.06,r2>.52&&r2<.72?.62:.42,gl),mix(.06,mix(r2>.52&&r2<.72?.56:.44,r2>.52&&r2<.72?.36:.24,rn),gl),rk),1.,pow(1.-ndv,5.)),ht=-1.;
    vec3 env,Rs=vec3(R.x,max(R.y,.01),R.z);
 #ifdef TRACE
-   if(D<1500.&&gl>.3&&nr>.2)ht=traceCity(vP+n*7.,R,900.,TRACE);
+   
+#ifdef PIECE
+ /* a torn wall mirrors the sky, not the whole town */if(D<380.&&vDs<.4&&gl>.3&&nr>.2)
+#else
+ if(D<1500.&&gl>.3&&nr>.2)
+#endif
+ ht=traceCity(vP+n*7.,R,900.,TRACE);
 #endif
    float sm=R.y<0.?smoothstep(-.12,0.,R.y)*.4:mix(clamp(ao*1.25,0.,1.),1.,smoothstep(.05,.5,R.y));env=mix(mix(vec3(.3),a,.4)/PI*(uSide*1.3+uSunC*.12),skyG(Rs,vP),sm);if(ht>0.)env=mix(env,mix(cityHit(vP+R*ht,R)*1.25,skyL(normalize(vec3(R.x,.02,R.z))),.08+.4*smoothstep(80.,900.,ht)),smoothstep(1500.,950.,D)*smoothstep(.2,.5,nr));
    float rs=max(dot(R,uSun),0.);env+=uSunC*sv*(pow(rs,2600.)*90.+pow(rs,180.)*2.2*gl);

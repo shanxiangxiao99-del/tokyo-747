@@ -701,7 +701,7 @@ const Sh = { k: {}, L: [] };
     let b;
     /* more than this nobody can take in, and the machine neither: what is small then flies as a grain, worked out by the graphics card */
     if (!o.park && !o.fire) {
-      const cap = G.level > 1 ? (G.phys > 9 ? 5200 : 7600) : G.level ? 4200 : 1800,
+      const cap = G.level > 1 ? (G.phys > 6 ? 4000 : 6400) : G.level ? 3600 : 1800,
         f = (Sh.live + Sh.nw) / cap;
       if (f > 0.55 && Math.random() < (f - 0.55) * (o.s > 1.6 ? 0.9 : 2.2)) {
         if (Math.random() < 0.5) Gt.burst(GR[k] || (k[0] === 'c' ? 'stone' : k[0] === 's' ? 'skin' : 'dark'), p, v, 2, 1.5, { r: 0.6 });

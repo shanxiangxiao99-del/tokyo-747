@@ -1771,7 +1771,7 @@ const Fw = { L: [], on: 0 };
       }
       if (F.base && B.on?.F?.up) F.up = 1;
       if (!F.up) continue;
-      if (work && (F.own || 0) < 0.026 && performance.now() - T0 > 4.5) {
+      if (work && (F.own || 0) < 0.026 && performance.now() - T0 > (G.phys > 7 ? 2.8 : 4.5)) {
         /* too much at once: the farther ones wait their turn */ F.own = (F.own || 0) + dt;
         continue;
       }

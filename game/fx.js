@@ -1460,6 +1460,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     return l.length ? '显卡 ' + l.reduce((a, e) => a + e[1], 0).toFixed(1) + 'ms = ' + l.map((e) => e[0] + ' ' + e[1].toFixed(2)).join('  ') : '';
   };
   let nS = 0;
+  let town = -1;
   Fx.frame = (scene, cam, o) => {
     Fx.poll();
     if (ASK.length) build(cam);
@@ -1472,6 +1473,15 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     const u = G.u;
     Fx.bakeShadow();
     cam.updateMatrixWorld();
+    /* the town: four thousand things that never move. Nobody has to ask each of them in every picture where it stands. Only when something new has come, and now and then to be sure */
+    {
+      const g = City.group;
+      if (g.children.length !== town || (fr & 127) === 0) {
+        town = g.children.length;
+        THREE.Object3D.prototype.updateMatrixWorld.call(g, true);
+        g.updateMatrixWorld = () => {};
+      }
+    }
     VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     const cut = first || o.cut;
     if (cut) {
