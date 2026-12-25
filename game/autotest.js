@@ -24,13 +24,35 @@
     r1 = (x) => Math.round(x * 10) / 10;
   addEventListener('error', (e) => out.errors.push(String(e.message) + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno));
   addEventListener('unhandledrejection', (e) => out.errors.push('promise ' + (e.reason?.message || e.reason)));
+  /* who made a long stop: the browser itself names file and function (Chrome 123 and later) */
+  const LF = [];
+  try {
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) if (e.duration > 50) LF.push(e);
+    }).observe({ type: 'long-animation-frame' });
+  } catch {}
+  const blame = (t0, late0) => {
+    for (const e of LF.filter((e) => e.startTime + e.duration > t0).sort((a, b) => b.duration - a.duration).slice(0, 3)) {
+      const js = (e.scripts || []).map((q) => `${(q.sourceURL || '').split('/').pop()} ${q.sourceFunctionName || q.invoker} ${Math.round(q.duration)} ms`);
+      const known = (e.scripts || []).reduce((a, q) => a + q.duration, 0),
+        m = { ms: Math.round(e.duration), atSec: r1((e.startTime - t0) / 1000), blocked: Math.round(e.blockingDuration || 0), js, notJs: Math.round(e.duration - known) };
+      (out.stops ??= []).push(m);
+      say(`   stop ${m.ms} ms at ${m.atSec} s: JS [${js.join('; ') || 'none'}], not JS (browser, graphics driver, memory clean-up) ${m.notJs} ms`);
+    }
+    const n = Fx.late.slice(late0);
+    if (n.length) {
+      (out.late ??= []).push(...n.map((q) => q.slice(0, 5)));
+      say(`   graphics programs first needed now: ${n.length}: ${n.slice(0, 12).map((q) => q[2] + '/' + q[3]).join(', ')}`);
+    }
+  };
   /* the real frames, as the player gets them */
   const measure = (name, sec) =>
     new Promise((done) => {
       const L = [],
         js = [],
         dr = [],
-        t0 = performance.now();
+        t0 = performance.now(),
+        late0 = Fx.late.length;
       let last = 0;
       const f = (now) => {
         if (last) {
@@ -64,13 +86,15 @@
         };
         out.runs.push(o);
         say(`${name}: ${o.fps} fps, median ${o.median} ms, p99 ${o.p99}, worst ${o.worst} ms (at ${o.worstAtSec} s), >33ms ${o.over33}, >50ms ${o.over50}, JS ${o.js}+${o.draw}, draws ${o.drawCalls}, tris ${r1(o.triangles / 1e6)}M, heap ${o.heapMB} MB, broken houses ${o.brokenHouses}${o.ok ? '' : '  !! POSITION NOT A NUMBER'}`);
-        done(o);
+        /* the browser reports a long frame a little later */
+        setTimeout(() => (blame(t0, late0), done(o)), 300);
       };
       requestAnimationFrame(f);
     });
   const crash = async (name) => {
     T.begin('free');
     await wait(1500);
+    const put = () => {
     if (P.has('from')) {
       const [x, y, z] = P.get('from').split(',').map(Number);
       S.set(x, y, z, +(P.get('hdg') || 0), +(P.get('kmh') || 860) / 3.6, { thr: 1, gear: 0, pitch: -(+(P.get('dive') || 0)) });
@@ -79,6 +103,12 @@
       S.vel.set(-93.65, -88, -206.7);
       S.q.set(0.1368, -0.1892, 0.052, -0.971).normalize();
     }
+    return S.pos.clone();
+    };
+    /* what begin() clears away afterwards may put the aircraft back: then once more */
+    let p = put();
+    await wait(250);
+    if (S.pos.distanceTo(p) > 400) p = put();
     const o = await measure(name, +(P.get('sec') || 12));
     if (!o.wreck) o.fps < 15 ? say('   (too few frames to reach the tower: look at the JS only lines instead)') : out.errors.push(name + ': the aircraft did not hit anything');
   };
@@ -161,6 +191,7 @@
       return;
     }
     try {
+      await measure('menu', 3);
       for (const [m, n] of quick ? [] : [['free', 'free flight'], ['tour', 'take-off tour'], ['land', 'approach'], ['fire', 'engine fire'], ['jet', 'F-22']]) {
         T.begin(m);
         await wait(1200);
@@ -173,7 +204,9 @@
       if (!quick) dispatchEvent(new KeyboardEvent('keydown', { key: 'p', code: 'KeyP' }));
       if (!quick) {
         await wait(2500);
+        const y = S.pos.clone();
         await measure('paused', 3);
+        if (S.pos.distanceTo(y) > 1) say('   (it was NOT paused: this line does not count)');
       }
     } catch (e) {
       out.errors.push(e.stack || String(e));
