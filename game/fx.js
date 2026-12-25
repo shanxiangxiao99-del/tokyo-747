@@ -99,26 +99,25 @@ const Fx = {};
       L.push([(x / n) * TAU, (y / n) * TAU, r() * TAU, (Math.pow(q, -0.36) * x) / q, (Math.pow(q, -0.36) * y) / q]);
     }
     const cx = new Float64Array(n), sx = new Float64Array(n);
-    for (const l of L) {
+    for (const [lx, ly, phase, wx, wy] of L) {
       for (let i = 0; i < n; i++) {
-        const x = i * l[0];
+        const x = i * lx;
         cx[i] = Math.cos(x);
         sx[i] = Math.sin(x);
       }
       for (let j = 0; j < n; j++) {
-        const y = j * l[1] + l[2],
+        const y = j * ly + phase,
           cy = Math.cos(y),
           sy = Math.sin(y);
-        for (let i = 0; i < n; i++) {
-          const c = cx[i] * cy - sx[i] * sy,
-            o = (j * n + i) * 2;
-          a[o] += c * l[3];
-          a[o + 1] += c * l[4];
+        for (let i = 0, o = j * n * 2; i < n; i++, o += 2) {
+          const c = cx[i] * cy - sx[i] * sy;
+          a[o] += c * wx;
+          a[o + 1] += c * wy;
         }
       }
     }
     let v = 0;
-    for (const q of a) v += q * q;
+    for (let i = 0; i < a.length; i++) v += a[i] * a[i];
     v = Math.sqrt(v / a.length);
     const d = new Uint8Array(n * n * 4);
     for (let i = 0; i < n * n; i++) {
