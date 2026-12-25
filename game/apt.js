@@ -6359,6 +6359,7 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   };
   Ax.sandy = (x, z) => Ax.all.some((A) => A.plan.sandy?.(x, z));
   const NEAR = 14000;
+  let owe = 0;
   /* which one is nearest, and is it time to build it or to let it go? */
   Ax.tend = (x, z, all) => {
     /* the base counts only for who is really there */
@@ -6379,13 +6380,22 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     }
     if (!job) return;
     /* a few milliseconds of every frame, more when he is already close */
-    const t = performance.now() + (all ? 1e9 : d < 3500 ? 9 : 3);
+    /* while a house comes down it gets less, and a step that took longer than its share is paid back in the next pictures */
+    const lim = all ? 1e9 : S.wreck || G.phys > 5 ? (d < 3500 ? 2 : 0.6) : d < 3500 ? 9 : 3;
+    if (!all && owe > 0) {
+      owe -= lim;
+      return;
+    }
+    const t = performance.now();
+    let u = 0;
     do {
       if (job.next().done) {
         job = null;
         break;
       }
-    } while (performance.now() < t);
+      u = performance.now() - t;
+    } while (u < lim);
+    owe = all ? 0 : u - lim;
   };
   Ax.land = (d, m, N) => {
     for (const A of Ax.all) A.land(d, m, N);

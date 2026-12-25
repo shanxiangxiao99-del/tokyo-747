@@ -2991,6 +2991,7 @@ const Ft = { L: [], H: [], T: [], n: 0 };
   };
   /* ---------- the kits: made in the background, a few milliseconds at a time ---------- */
   const jobs = new Map();
+  let owe = 0;
   const make1 = function* (T) {
     const P = yield* shop(T);
     /* lift goes with the area of the wing, the tail trims it */
@@ -3030,14 +3031,24 @@ const Ft = { L: [], H: [], T: [], n: 0 };
     if (T.kit) return T.kit;
     let j = jobs.get(T);
     if (!j) jobs.set(T, (j = make1(T)));
-    const t = performance.now();
+    const t = performance.now(),
+      lim = S.wreck || G.phys > 5 ? 0.4 : 2.5;
+    /* one step of the work may take ten times its share. It pays that back in the pictures after it, so nothing piles up in the seconds of a crash */
+    if (!now && owe > 0) {
+      owe -= lim;
+      return null;
+    }
+    let u = 0;
     do {
       const r = j.next();
       if (r.done) {
         jobs.delete(T);
+        owe = 0;
         return T.kit;
       }
-    } while (now || performance.now() - t < (S.wreck || G.phys > 5 ? 0.4 : 2.5));
+      u = performance.now() - t;
+    } while (now || u < lim);
+    owe = u - lim;
     return null;
   };
   /* ================= paint ================= */
