@@ -4,33 +4,32 @@ const G = { q: {}, u: {}, t: 0 };
    The same sum in the same order, so every bit of the result is the same */
 {
   const slow = Math.hypot;
-  const fast = function (x, y, z) {
-    const n = arguments.length;
-    if (n === 3) {
+  /* no use of "arguments": with it the browser can't build this into the place it is called from, and every call leaves 43 bytes behind */
+  const fast = function (x, y, z, w, v, u) {
+    if (w !== undefined || y === undefined)
+      return u !== undefined ? slow(x, y, z, w, v, u) : v !== undefined ? slow(x, y, z, w, v) : w !== undefined ? slow(x, y, z, w) : x === undefined ? 0 : slow(x);
+    if (z !== undefined) {
       const a = Math.abs(x),
         b = Math.abs(y),
         c = Math.abs(z),
         m = a > b ? (a > c ? a : c) : b > c ? b : c;
       if (!(m > 0 && m < Infinity)) return a === 0 && b === 0 && c === 0 ? 0 : slow(x, y, z);
-      const u = a / m,
-        v = b / m,
-        w = c / m,
-        s = u * u,
-        q = v * v,
+      const d = a / m,
+        e = b / m,
+        f = c / m,
+        s = d * d,
+        q = e * e,
         p = s + q;
-      const r = Math.sqrt(p + (w * w - (p - s - q))) * m;
+      const r = Math.sqrt(p + (f * f - (p - s - q))) * m;
       return r === r ? r : slow(x, y, z);
     }
-    if (n === 2) {
-      const a = Math.abs(x),
-        b = Math.abs(y),
-        m = a > b ? a : b;
-      if (!(m > 0 && m < Infinity)) return a === 0 && b === 0 ? 0 : slow(x, y);
-      const u = a / m,
-        v = b / m;
-      return Math.sqrt(u * u + v * v) * m;
-    }
-    return slow.apply(null, arguments);
+    const a = Math.abs(x),
+      b = Math.abs(y),
+      m = a > b ? a : b;
+    if (!(m > 0 && m < Infinity)) return a === 0 && b === 0 ? 0 : slow(x, y);
+    const d = a / m,
+      e = b / m;
+    return Math.sqrt(d * d + e * e) * m;
   };
   /* only where this browser adds up the same way */
   let ok = 1;
