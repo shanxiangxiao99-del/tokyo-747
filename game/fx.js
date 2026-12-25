@@ -98,14 +98,25 @@ const Fx = {};
         q = Math.hypot(x, y) || 1;
       L.push([(x / n) * TAU, (y / n) * TAU, r() * TAU, (Math.pow(q, -0.36) * x) / q, (Math.pow(q, -0.36) * y) / q]);
     }
-    for (const l of L)
-      for (let j = 0; j < n; j++)
+    const cx = new Float64Array(n), sx = new Float64Array(n);
+    for (const l of L) {
+      for (let i = 0; i < n; i++) {
+        const x = i * l[0];
+        cx[i] = Math.cos(x);
+        sx[i] = Math.sin(x);
+      }
+      for (let j = 0; j < n; j++) {
+        const y = j * l[1] + l[2],
+          cy = Math.cos(y),
+          sy = Math.sin(y);
         for (let i = 0; i < n; i++) {
-          const c = Math.cos(i * l[0] + j * l[1] + l[2]),
+          const c = cx[i] * cy - sx[i] * sy,
             o = (j * n + i) * 2;
           a[o] += c * l[3];
           a[o + 1] += c * l[4];
         }
+      }
+    }
     let v = 0;
     for (const q of a) v += q * q;
     v = Math.sqrt(v / a.length);
