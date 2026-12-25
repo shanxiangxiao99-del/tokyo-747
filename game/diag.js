@@ -85,7 +85,7 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
       say = (t, L) => L.length && O.push(`${t} ${L.length}处 ` + L.slice(0, 3).map(xyz).join(' ')),
       on = (x, y, z) => !!(Bd.where(x, y, z) || City.hit(x, y, z)) || Math.max(City.ground(x, z), Bd.pile(x, z)) > y - 1.4;
     let L = [];
-    for (const k in Sh.k) for (const b of Sh.k[k].L) if (b.s > 0 && b.z0 === 2 && b.y > GY + 3 && !on(b.x, b.y - 0.7, b.z)) L.push(b);
+    for (const k in Sh.k) for (const b of Sh.k[k].L) if (b.s > 0 && b.z0 === 2 && b.y > GY + 3 && !on(b.x, b.y - 0.7, b.z) && !Bd.holds(b.x, b.gy, b.z) && !(b.on && !b.on.st[b.oi])) L.push(b);
     say('碎片悬空', L);
     L = [];
     const X = Bd.X,

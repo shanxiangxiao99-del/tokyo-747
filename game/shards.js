@@ -871,7 +871,7 @@ const Sh = { k: {}, L: [] };
   };
   Sh.hot = [];
   /* what a thing at rest lies on, and the buildings that lost something in this picture */
-  const held = (b) => (b.on && !b.on.st[b.oi]) || !!(Bd.where(b.x, b.gy - 0.2, b.z) || City.hit(b.x, b.gy - 0.2, b.z)) || Bd.pile(b.x, b.z) > b.gy - 1.2;
+  const held = (b) => (b.on && !b.on.st[b.oi]) || Bd.holds(b.x, b.gy, b.z) || !!City.hit(b.x, b.gy - 0.2, b.z) || Bd.pile(b.x, b.z) > b.gy - 1.2;
   let wk = null;
   const near = (b) => {
     for (const B of wk) if (Math.abs(b.x - B.x) < B.wr && Math.abs(b.z - B.z) < B.wr) return !0;

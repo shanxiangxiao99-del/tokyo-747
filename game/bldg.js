@@ -1738,11 +1738,34 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       k = Math.max(0, Math.floor(h / B.fh));
     return B.y0 + B.ys[j] + k * B.fh + 0.3;
   };
+  /* in an opened cell: is the slab whose upper side is at y still there under x, z? m: how far beyond its edge still counts */
+  const bed = (B, c, x, y, z, m) => {
+    if (c < B.nx * B.nz && B.y0 < GY + 1 && y < B.y0 + 0.5) return !0;
+    const E = B.el.get(c);
+    if (!E) return !1;
+    const L = E.e;
+    for (let i = 0; i < L.length; i++) {
+      const n = L[i],
+        o = n * 3;
+      if (ST[n] !== 1 || (TY[n] !== 2 && TY[n] !== 3) || Math.abs(X[o + 1] + H[o + 1] - y) > 0.5) continue;
+      const dx = x - X[o],
+        dz = z - X[o + 2];
+      if (Math.abs(B.c * dx + B.s * dz) < H[o] + m && Math.abs(B.c * dz - B.s * dx) < H[o + 2] + m) return !0;
+    }
+    return !1;
+  };
   Bd.floor = (x, y, z) => {
     const w = Bd.where(x, y, z);
     if (!w) return -99;
     const { B, c } = w;
-    return B.cs[c] === 2 ? flr(B, c, y) : B.y0 + B.ys[((c / (B.nx * B.nz)) | 0) + 1];
+    if (B.cs[c] !== 2) return B.y0 + B.ys[((c / (B.nx * B.nz)) | 0) + 1];
+    const f = flr(B, c, y);
+    return f > -9 && bed(B, c, x, f, z, 0.1) ? f : -99;
+  };
+  /* does something of a broken building carry what lies at x, z on the height y? */
+  Bd.holds = (x, y, z) => {
+    const w = Bd.where(x, y - 0.2, z);
+    return !!w && (w.B.cs[w.c] !== 2 || bed(w.B, w.c, x, y, z, 0.4));
   };
   /* a single flying object hits a building at p. e: how much it can break, r: how far around */
   Bd.poke = (p, v, sp, r = 1.3, big = 0) => {
