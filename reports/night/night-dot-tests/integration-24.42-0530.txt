@@ -1,0 +1,14 @@
+HEAD tree 7bd582ec14cb06b8d5c3e38831a6749f106a54b2
+{"entry":"game/index.html","localAssets":101,"scriptsChecked":101,"missing":0,"syntaxFailures":0,"pass":true}
+RUN noise-stream.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"oldAllocated":{"count":36,"bytes":39649480},"newAllocated":{"count":36,"bytes":10318024},"words":4194304,"bytewiseEqual":true,"oldMs":[144.34173799999996,101.47857399999998,68.107123,70.33562600000005,82.48447800000008,69.08721300000002,61.45428300000003,56.97411299999999],"newMs":[80.39210800000001,57.19095400000003,59.478378999999904,58.90580900000009,59.005791000000045,53.18560300000013,65.07113800000002,52.69751999999994],"pairs":8,"pass":true}
+PASS noise-stream.cjs
+RUN waves-index.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"textureBytes":1048576,"textureBytewiseEqual":true,"scratchWords":524288,"scratchChanged":0,"scratchMaxDifference":0,"oldMs":[115.83445800000004,116.68633099999988,88.45944699999995,75.27943100000016,65.70423200000005,71.98387000000002,68.94855999999982,84.81566599999996],"newMs":[71.78267200000005,85.64360700000009,62.565912000000026,56.970231999999896,63.278015000000096,54.064031000000114,56.144468999999845,60.10494900000003],"pass":true}
+PASS waves-index.cjs
+RUN sky-half-row.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"cases":16,"words":786432,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[8.754833999999846,7.197036999999909,16.616206000000147,8.353324000000157,8.374054000000342],"newMs":[6.07345099999975,6.1922709999998915,9.939096999999947,3.900938999999653,4.3650330000000395]},"clear":{"cases":4,"oldMs":[233.14461200000005,255.04909899999984,301.01865199999975,237.83474900000056,276.79372200000034],"newMs":[230.55496900000026,225.58297300000004,239.45647499999995,319.31557200000043,322.51634699999977]},"pass":true}
+PASS sky-half-row.cjs
