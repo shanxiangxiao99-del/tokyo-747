@@ -88,6 +88,46 @@ const So = {};
     [7500, 4000, -60, -150, 380],
   ];
   So.free = () => LT.clear();
+  /* A 15 by 15 bitwise OR is separable. Count both bits in sliding
+     windows, then apply the original width gate to the same interior cells. */
+  const nearMask = (kind, W, N) => {
+    const near = new Uint8Array(N * N);
+    if (N < 15) return near;
+    const rows = new Uint8Array(N * N);
+    for (let j = 0; j < N; j++) {
+      const base = j * N;
+      let water = 0, land = 0;
+      for (let i = 0; i < 15; i++) {
+        const k = kind[base + i];
+        water += k & 1;
+        land += k >> 1;
+      }
+      for (let i = 7; i < N - 7; i++) {
+        rows[base + i] = (water > 0 ? 1 : 0) | (land > 0 ? 2 : 0);
+        if (i + 8 >= N) break;
+        const a = kind[base + i - 7], b = kind[base + i + 8];
+        water += (b & 1) - (a & 1);
+        land += (b >> 1) - (a >> 1);
+      }
+    }
+    for (let i = 7; i < N - 7; i++) {
+      let water = 0, land = 0;
+      for (let j = 0; j < 15; j++) {
+        const k = rows[j * N + i];
+        water += k & 1;
+        land += k >> 1;
+      }
+      for (let j = 7; j < N - 7; j++) {
+        const o = j * N + i;
+        if (!(W[o] < 0.004) && water > 0 && land > 0) near[o] = 1;
+        if (j + 8 >= N) break;
+        const a = rows[o - 7 * N], b = rows[o + 8 * N];
+        water += (b & 1) - (a & 1);
+        land += (b >> 1) - (a >> 1);
+      }
+    }
+    return near;
+  };
   So.make = (d, mask, MN) => {
     const st = HS / MN,
       per = Math.round(C / st);
@@ -284,14 +324,7 @@ const So = {};
       }
     /* ---- the map: land and water follow, what the land is made of stays ---- */
     let old = mask.slice();
-    const near = new Uint8Array(N * N);
-    for (let j = 7; j < N - 7; j++)
-      for (let i = 7; i < N - 7; i++) {
-        if (W[j * N + i] < 0.004) continue;
-        let k = 0;
-        for (let b = -7; b <= 7; b++) for (let a = -7; a <= 7; a++) k |= kind[(j + b) * N + i + a];
-        if (k === 3) near[j * N + i] = 1;
-      }
+    const near = nearMask(kind, W, N);
     const at = (x, z) => old[clamp(((z - HX) / st) | 0, 0, MN - 1) * MN + clamp(((x - HX) / st) | 0, 0, MN - 1)];
     for (let j = 0; j < N; j++)
       for (let i = 0; i < N; i++) {
