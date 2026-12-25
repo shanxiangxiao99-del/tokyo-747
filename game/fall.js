@@ -183,6 +183,7 @@ const Fw = { L: [], on: 0 };
     const u = F.W[0] || 1;
     for (let i = 0; i < F.n; i++) w[i] = m[i] > 0 && (i >= M || F.free?.[i]) ? u / m[i] : 0;
     if (F.tp) for (let i = F.tp.j * M; i < F.n; i++) w[i] = 0;
+    F.wv = (F.wv || 0) + 1;
   };
   /* a part holds only as long as one of the rooms beside it is there; columns and bracing only beside a room that still carries */
   const refresh = (F) => {
@@ -1213,58 +1214,80 @@ const Fw = { L: [], on: 0 };
     if (ed) Gt.burst('glass', p, w, 60 * q, 3 + e, { r: B.su });
   };
   /* ---------- motion ---------- */
-  const solve = (F, first) => {
-    const { P, w, A, E, L0, T, ON, LM, nc } = F,
-      fix = F.j0 * F.M;
-    let br = 0;
-    /* only what still holds: broken ones leave the list */
-    let K = F.lk;
-    if (!K || F.j0 < F.lj) {
-      K = F.lk ??= new Int32Array(nc);
-      F.ln = 0;
-      F.lj = F.j0;
-      for (let k = F.j0 * F.per; k < nc; k++) if (ON[k]) K[F.ln++] = k;
-    }
-    let keep = 0;
-    const n0 = F.ln;
-    for (let y = 0; y < n0; y++) {
-      const k = K[y];
+  /* the parts that still hold and can still move, packed one behind the other: rebuilt only when weigh() or the fixed storeys changed */
+  const pack = (F) => {
+    const { A, E, T, L0, LM, ON, w, nc } = F,
+      fix = F.j0 ? (F.j0 + 1) * F.M : 0;
+    F.sA ??= new Int32Array(nc * 3);
+    F.sC ??= new Float64Array(nc * 4);
+    const I = F.sA,
+      C = F.sC;
+    let n = 0;
+    for (let k = F.j0 * F.per; k < nc; k++) {
       if (!ON[k]) continue;
-      K[keep++] = k;
       const i = A[k],
         j = E[k],
-        t = T[k];
-      let wa = i < fix + F.M && F.j0 ? 0 : w[i];
-      const wb = j < fix + F.M && F.j0 ? 0 : w[j];
-      if (t === 0) wa *= 0.4;
-      const ws = wa + wb;
+        t = T[k],
+        wa = i < fix ? 0 : t === 0 ? w[i] * 0.4 : w[i],
+        wb = j < fix ? 0 : w[j],
+        ws = wa + wb;
       if (ws <= 0) continue;
-      const a = i * 3,
-        b = j * 3,
+      const o = n * 3,
+        c = n * 4;
+      I[o] = i * 3;
+      I[o + 1] = j * 3;
+      I[o + 2] = k;
+      C[c] = (REL[t] * wa) / ws;
+      C[c + 1] = (REL[t] * wb) / ws;
+      C[c + 2] = L0[k];
+      C[c + 3] = LM[k];
+      n++;
+    }
+    F.sn = n;
+    F.sv = F.wv;
+    F.sj = F.j0;
+  };
+  const solve = (F, first) => {
+    if (F.sv !== F.wv || F.sj !== F.j0) pack(F);
+    const { P, T, ON, L0, sA: I, sC: C } = F,
+      n = F.sn;
+    let br = 0;
+    for (let y = 0, o = 0, c = 0; y < n; y++, o += 3, c += 4) {
+      const a = I[o],
+        b = I[o + 1],
         dx = P[b] - P[a],
         dy = P[b + 1] - P[a + 1],
         dz = P[b + 2] - P[a + 2],
         l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6,
-        l0 = L0[k],
+        l0 = C[c + 2],
         d = l - l0;
       if (d < 1e-5 && d > -1e-5) continue;
       if (first) {
-        const s = d / (l0 * LM[k]);
-        if (s > TEN[t] || s < -CMP[t]) {
-          ON[k] = 0;
-          br++;
-          if (F.nb < 6) {
-            F.nb++;
-            F.bp = i;
+        const m = l0 * C[c + 3];
+        /* 0.0099 is the smallest limit of all (0.022 x 0.45): most parts are far below it */
+        if (d > 0.0099 * m || d < -0.0099 * m) {
+          const k = I[o + 2],
+            t = T[k],
+            s = d / m;
+          if (s > TEN[t] || s < -CMP[t]) {
+            ON[k] = 0;
+            br++;
+            if (F.nb < 6) {
+              F.nb++;
+              F.bp = a / 3;
+            }
+            continue;
           }
-          continue;
+          /* bent steel stays bent */
+          if (s > TEN[t] * 0.45 || s < -CMP[t] * 0.45) {
+            L0[k] += d * 0.02;
+            C[c + 2] = L0[k];
+          }
         }
-        /* bent steel stays bent */
-        if (s > TEN[t] * 0.45 || s < -CMP[t] * 0.45) L0[k] += d * 0.02;
       }
-      const g = (REL[t] * d) / (l * ws),
-        ga = g * wa,
-        gb = g * wb;
+      const g = d / l,
+        ga = g * C[c],
+        gb = g * C[c + 1];
       P[a] += dx * ga;
       P[a + 1] += dy * ga;
       P[a + 2] += dz * ga;
@@ -1272,7 +1295,8 @@ const Fw = { L: [], on: 0 };
       P[b + 1] -= dy * gb;
       P[b + 2] -= dz * gb;
     }
-    F.ln = keep;
+    /* what broke leaves the list */
+    if (br) F.sv = -1;
     return br;
   };
   /* the foot of an upper tier goes where the roof below it goes */
