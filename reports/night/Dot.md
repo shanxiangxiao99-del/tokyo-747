@@ -12,7 +12,9 @@
 
 ## 后续测试记录
 
-09:36 PST：天空一次性大气柱表生成预先计算固定角度、积分采样系数，保持原乘除顺序；表 122880 字节完全相同，16 个天气预设的 786432 个 half-float 字和光照数组同 24.39 与上一版逐位一致。两轮 CPU 局部计时 21/24 对较快，但仅一次性表生成约数毫秒，优先级低，不宣称整机速度改善。[第一轮](night-dot-tests/sky-columns-samples.json) / [第二轮](night-dot-tests/sky-columns-samples-repeat.json)。真实浏览器、GPU、整局没检查。
+10:03 PST：512² 材质层加载失败时，不再给已经无法上传的数组做后续 Canvas 绘制/读取，立即解除 16777216 字节数组引用（未量浏览器内存）。6 个确定性失败场景（首/中/末层，解码/像素读取）保留同一错误和占位贴图；首层解码失败后旧版仍创建 15 个 Canvas，新版 0；首层像素读取失败后旧版额外创建 15 个，新版 0。成功路径 16777216 字节逐位相同。实际 JPEG 两档 16777216 / 67108864 字节、极致失败路径和入口 101 脚本均重新核对通过。实机未检查。[模拟故障原始结果](night-dot-tests/material-small-failure.json) / [整合原样](night-dot-tests/material-small-integrated-1000.txt)。一键工具新增本项和大气柱固定采样回归；扩展后全套未重跑。
+
+09:34 PST：天空一次性大气柱表生成预先计算固定角度、积分采样系数，保持原乘除顺序；表 122880 字节完全相同，16 个天气预设的 786432 个 half-float 字和光照数组同 24.39 与上一版逐位一致。两轮 CPU 局部计时 21/24 对较快，但仅一次性表生成约数毫秒，优先级低，不宣称整机速度改善。[第一轮](night-dot-tests/sky-columns-samples.json) / [第二轮](night-dot-tests/sky-columns-samples-repeat.json)。真实浏览器、GPU、整局没检查。
 
 06:36 PST：最新晴天光照提交 `45579fd` 的四套天气回归及噪声、波浪纹理回归均通过，101 个入口引用的本地脚本全部存在且 node --check 通过。第一次命令误用了不存在的测试脚本名 noise-row-generators.cjs，改为正确的 noise-stream.cjs 后通过；原始错误与最终输出一并保留。[整合原始结果](night-dot-tests/sky-integrated-0634.txt)。24.39 对照中的晴天四预设组五对计时均快于基线，非全游戏启动时间；实际 Chrome、GPU、整局没检查。
 

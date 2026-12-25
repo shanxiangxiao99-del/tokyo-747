@@ -148,18 +148,25 @@ const Surfaces = { count: 0 };
         scratch = ctx = null;
       }
     } else {
-      await Promise.all(
-        Array.from({ length: MATS * 2 }, async (_, i) => {
-          const im = new Image();
-          im.src = `textures/mat${i >> 1}${i & 1 ? 'n' : ''}.jpg`;
-          await im.decode();
-          const c = document.createElement('canvas');
-          c.width = c.height = ms;
-          const g = c.getContext('2d', { willReadFrequently: true });
-          g.drawImage(im, 0, 0, ms, ms);
-          data.set(g.getImageData(0, 0, ms, ms).data, i * ms * ms * 4);
-        }),
-      );
+      try {
+        await Promise.all(
+          Array.from({ length: MATS * 2 }, async (_, i) => {
+            const im = new Image();
+            im.src = `textures/mat${i >> 1}${i & 1 ? 'n' : ''}.jpg`;
+            await im.decode();
+            // A previous failure means this array will never be uploaded.
+            if (!data) return;
+            const c = document.createElement('canvas');
+            c.width = c.height = ms;
+            const g = c.getContext('2d', { willReadFrequently: true });
+            g.drawImage(im, 0, 0, ms, ms);
+            data.set(g.getImageData(0, 0, ms, ms).data, i * ms * ms * 4);
+          }),
+        );
+      } catch (err) {
+        data = null;
+        throw err;
+      }
     }
     const t = new THREE.DataArrayTexture(data, ms, ms, MATS * 2);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
