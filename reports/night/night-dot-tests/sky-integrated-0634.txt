@@ -1,0 +1,39 @@
+=== sky-lid ===
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"cases":16,"words":786432,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[1082.4191429999996,1076.270552,1077.9663019999998,1100.9033320000008,1123.3298250000007],"newMs":[4.477211999999781,4.228575000000092,4.966559000000416,6.8480179999996835,12.151277000000846]},"clear":{"cases":4,"oldMs":[349.6587149999996,355.5853389999993,366.07956099999865,361.6667350000007,391.20493400000123],"newMs":[226.39303500000096,221.571817,219.37197500000002,234.58841399999983,245.24102999999923]},"pass":true}
+=== sky-half-row ===
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"cases":16,"words":786432,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[24.547887000000173,9.558242000000064,6.479595000000245,6.785960000000159,8.38060600000017],"newMs":[5.375900999999885,7.6102090000003955,4.015913000000182,4.983120999999755,3.510870999999952]},"clear":{"cases":4,"oldMs":[233.78550700000005,313.04771100000016,259.87464100000034,240.14914399999998,249.66648799999984],"newMs":[205.00057400000014,206.28617399999985,254.27237800000057,233.32891599999948,213.46450699999968]},"pass":true}
+=== sky-row ===
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"cases":16,"words":786432,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[36.52458799999977,43.055827000000136,29.212184999999863,34.064224000000195,34.21967799999993],"newMs":[14.382021999999779,5.636254999999892,7.030691999999817,5.173350999999911,3.972530000000006]},"clear":{"cases":4,"oldMs":[345.61081300000023,264.64170699999977,263.54983900000025,262.0787909999999,298.3830600000001],"newMs":[231.87562400000024,211.05585900000005,214.0601859999997,195.84690200000023,206.3172139999997]},"pass":true}
+=== sky-columns ===
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"cases":16,"words":786432,"comparisonImmediatePrevious":false,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[1051.277193,1085.3815190000005,1060.6977339999994,1173.292528,1062.6490510000003],"newMs":[4.4833269999999175,5.0394530000003215,7.594043999999485,7.210838999999396,7.679516000000149]},"clear":{"cases":4,"oldMs":[339.9950919999992,345.2133369999992,336.623157,337.0162510000009,333.2993750000005],"newMs":[216.3131630000007,210.51830900000095,217.12735799999973,218.84801999999945,208.0727480000005]},"pass":true}
+=== noise-row-generators ===
+node:internal/modules/cjs/loader:1580
+  throw err;
+  ^
+
+Error: Cannot find module '/tmp/night-dot/reports/night/night-dot-tests/noise-row-generators.cjs'
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1576:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1343:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v24.24.0
+=== noise-stream ===
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"oldAllocated":{"count":36,"bytes":39649480},"newAllocated":{"count":36,"bytes":10318024},"words":4194304,"bytewiseEqual":true,"oldMs":[118.48148100000003,84.02986300000009,84.68002600000011,82.22373799999991,64.80912399999988,65.10057600000005,55.86139400000002,60.83333299999981],"newMs":[72.47100899999998,58.860479000000055,65.08325000000013,53.928519999999935,62.04997500000013,52.20180899999991,66.3257329999999,49.053928999999926],"pairs":8,"pass":true}
+=== waves-index ===
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"textureBytes":1048576,"textureBytewiseEqual":true,"scratchWords":524288,"scratchChanged":0,"scratchMaxDifference":0,"oldMs":[159.09554200000002,144.13113900000008,157.45887200000016,67.48394700000017,63.71876699999984,65.59165100000018,65.86235699999997,74.57322000000022],"newMs":[131.77990599999998,139.64286100000004,120.10701500000005,63.29215900000008,86.7403919999997,61.101182999999764,63.850430999999844,69.76055599999972],"pass":true}
+=== static-entry ===
+{"entry":"game/index.html","localAssets":101,"scriptsChecked":101,"missing":0,"syntaxFailures":0,"pass":true}
