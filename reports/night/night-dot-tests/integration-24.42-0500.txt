@@ -1,0 +1,26 @@
+HEAD tree 3eea91b79d709f64c0999ca59fdfbd574513ebd8
+syntax PASS game/base.js
+syntax PASS game/town.js
+syntax PASS game/surfaces.js
+syntax PASS game/shore.js
+syntax PASS game/green.js
+RUN sky-columns.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"cases":16,"words":786432,"comparisonImmediatePrevious":false,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[957.0117870000004,935.3666560000001,1035.3018039999997,946.9696349999995,962.2552219999998],"newMs":[3.3982220000007146,3.837789000000157,4.394914000000426,4.717233999999735,4.241377000000284]},"clear":{"cases":4,"oldMs":[308.2406030000002,317.020262,304.3855029999995,316.26201599999877,309.38603499999954],"newMs":[216.10625600000094,223.71155399999952,215.88498900000013,211.7550859999992,215.40250500000002]},"pass":true}
+PASS sky-columns.cjs
+RUN sky-half-row.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"cases":16,"words":786432,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[11.945103999999901,7.908493000000362,10.074861000000055,9.330027999999857,7.569229999999607],"newMs":[5.483696999999665,5.211107999999967,4.7269719999999325,6.100765000000138,4.951694000000316]},"clear":{"cases":4,"oldMs":[212.32805299999973,212.6191329999997,217.04190500000004,225.96192599999995,221.3305650000002],"newMs":[213.53595199999972,213.0342410000003,261.4912860000004,222.13611300000048,214.04581099999996]},"pass":true}
+PASS sky-half-row.cjs
+RUN town-half.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"bytes":85073760,"vertices":628536,"models":96,"modelVertices":1734624,"bytewiseEqual":true,"boundsEqual":true,"oldMs":[92.88164899999992,91.99413400000003,98.08237800000006,95.09714299999996,96.20517600000039,93.82477300000028],"newMs":[77.87659799999983,76.97269700000015,74.29144399999996,80.85460700000021,87.79178999999931,77.98594500000036],"realOldMs":[380.3766030000006,304.8180080000002,310.6000130000002,328.824799,308.1878820000002],"realNewMs":[258.9135210000004,256.8003119999994,241.2670619999999,242.92552199999955,252.68509300000005],"pass":true}
+PASS town-half.cjs
+RUN ground-canvas.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"engine":"@napi-rs/canvas","results":[{"size":512,"bytes":3145728,"oldCanvases":7,"newCanvases":7,"newReleased":0,"oldMs":[100.28315499999985,83.46932400000014,89.32545800000003,72.53945099999987,84.85200499999996,86.05304300000012],"newMs":[117.40317499999992,84.49570099999983,74.64086400000019,76.55234799999994,78.95988699999998,75.40436599999998]},{"size":1024,"bytes":12582912,"oldCanvases":7,"newCanvases":3,"newReleased":2,"oldMs":[171.31186500000013,196.17753900000025,177.44532500000014,173.80863099999988,178.39276800000061,170.05110100000002],"newMs":[173.12591399999974,200.1125360000001,177.00376000000006,168.42824500000006,176.75361599999997,179.44579900000008]}],"bytewiseEqual":true,"decodeErrorsPreserved":true,"pass":true}
+PASS ground-canvas.cjs
+RUN material-canvas-native.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"engine":"@napi-rs/canvas","results":[{"size":512,"bytes":16777216,"oldCanvases":16,"newCanvases":16,"oldMs":[84.12470099999996,73.13062000000014,157.96822599999996,92.84473400000002],"newMs":[80.82881299999997,141.75025399999993,89.893822,130.50904300000002]},{"size":1024,"bytes":67108864,"oldCanvases":16,"newCanvases":1,"oldMs":[135.51595899999984,122.27914800000008,114.03523700000005,128.56356000000005],"newMs":[102.25577199999998,115.00121500000023,115.00095099999999,121.89726700000028]}],"bytewiseEqual":true,"pass":true}
+PASS material-canvas-native.cjs
