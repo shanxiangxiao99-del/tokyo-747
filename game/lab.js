@@ -57,8 +57,10 @@
         if (typeof f !== 'function' || !d.writable || /^class/.test(Function.prototype.toString.call(f).slice(0, 6))) continue;
         const id = n + '.' + k,
           st = prof.stack;
+        let depth = 0;
         const w = function (...a) {
-          const t = now();
+          const outer = depth++ === 0,
+            t = now();
           st.push(0);
           try {
             return f.apply(this, a);
@@ -67,7 +69,10 @@
               kids = st.pop() || 0;
             if (st.length) st[st.length - 1] += all;
             const e = prof.now[id] || (prof.now[id] = [0, 0, 0]);
-            e[0] += all;
+            depth--;
+            /* Inclusive time covers recursive calls once; self and call count
+               still include every invocation. */
+            if (outer) e[0] += all;
             e[1] += all - kids;
             e[2]++;
           }
@@ -532,8 +537,8 @@
     crash3: ['撞楼 3 次', async () => { for (let i = 1; i < 4; i++) await crash({}, 12, 'crash ' + i); }],
     again: ['连撞同一座塔 6 次', async () => { for (let i = 1; i < 7; i++) await crash({}, 7, 'same tower ' + i); }],
     steps: ['只算不画（没有显卡也准）', async () => { await steps({}, 300, 'steps without drawing 1'); await steps({}, 300, 'steps without drawing 2'); }],
-    buildings: ['轮流撞各种楼（有画面）', () => buildings(true, 40, 8)],
-    buildingsteps: ['轮流撞各种楼（只算）', () => buildings(false, 40, 6)],
+    buildings: ['轮流撞各种楼（有画面）', () => buildings(true, 47, 8)],
+    buildingsteps: ['轮流撞各种楼（只算）', () => buildings(false, 47, 6)],
     flicker: ['画面闪烁', async () => {
       T.begin('free');
       await wait(3000);

@@ -2767,6 +2767,22 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   const cache = new Map(),
     CS = 64;
   City.forget = (x, z, rad) => {
+    const r = rad + CS,
+      i0 = Math.floor((x - r - HX) / CS - 0.5),
+      i1 = Math.ceil((x + r - HX) / CS - 0.5),
+      j0 = Math.floor((z - r - HX) / CS - 0.5),
+      j1 = Math.ceil((z + r - HX) / CS - 0.5);
+    /* Normal city keys have non-negative coordinates; unusual or very large
+       ranges retain the original scan (including negative-key modulo). */
+    if (i0 >= 0 && i1 < 4096 && j0 >= 0 &&
+        (i1 - i0 + 1) * (j1 - j0 + 1) <= cache.size) {
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++)
+          if (Math.abs(HX + (i + 0.5) * CS - x) < r &&
+              Math.abs(HX + (j + 0.5) * CS - z) < r)
+            cache.delete(j * 4096 + i);
+      return;
+    }
     for (const k of cache.keys()) {
       const i = k % 4096,
         j = Math.floor(k / 4096),

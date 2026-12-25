@@ -1,0 +1,1 @@
+{"old":{"result":6,"t":33,"counts":{"X.a":[48,15,3],"X.b":[28,18,1]}},"neo":{"result":6,"t":33,"counts":{"X.a":[33,15,3],"X.b":[28,18,1]}},"buildingTargets":47,"pass":true}

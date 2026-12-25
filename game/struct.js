@@ -992,7 +992,6 @@ const St = { S: [], B: [], D: [] };
           const M = Wr.asm(b),
             k = Math.min(0.42, (ms * 0.5) / (ms + M));
           for (const q of Wr.B) if (q.on && q.as === b.as) q.v.multiplyScalar(1 - k * 0.6);
-          b.v.multiplyScalar(1 - k * 0.6);
           b.w.add(v0.set(rn(), rn(), rn()).multiplyScalar(sp * 0.03));
           if (b.hull) b.tear = Math.min(0.6, b.tear + 0.08);
           for (const q of Wr.J) if (q.on && (q.a === b || q.b === b) && Math.random() < 0.4) q.d += 0.12 + sp * 0.0012;
