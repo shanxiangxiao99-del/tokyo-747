@@ -2583,6 +2583,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       /* in no order, so that any share of them is spread over the whole chunk */
       for (let i = n - 1; i > 0; i--) {
         const j = (R() * (i + 1)) | 0;
+        if (i === j) continue;
         for (let q = 0; q < 5; q++) {
           const t = a[i * 5 + q];
           a[i * 5 + q] = a[j * 5 + q];
@@ -2592,8 +2593,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const A = new Float32Array(n * 4),
         S = new Float32Array(n);
       for (let i = 0; i < n; i++) {
-        A.set(a.slice(i * 5, i * 5 + 4), i * 4);
-        S[i] = a[i * 5 + 4];
+        const j = i * 5,
+          k = i * 4;
+        A[k] = a[j];
+        A[k + 1] = a[j + 1];
+        A[k + 2] = a[j + 2];
+        A[k + 3] = a[j + 3];
+        S[i] = a[j + 4];
       }
       nt += n;
       const iA = new THREE.InstancedBufferAttribute(A, 4),
