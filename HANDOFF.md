@@ -1,4 +1,4 @@
-# 交接说明（24.37）
+# 交接说明（24.38）
 
 先读 `TASKS.md`（现在做什么），再读这一页，然后读 `AI-GUIDE.md`（代码结构、怎么测）。每个大文件开头也有说明。
 
@@ -7,6 +7,7 @@
 单位是米，x 向东，z 向南，机头朝 -z。
 
 ## 自动测试（先用这个，不用自己点）
+**最全的是测试实验室：`game/index.html?lab=1&q=2`，说明在 `TASKS.md`，代码在 `game/lab.js`。** 下面是旧的简单版。
 在网址后面加参数，游戏自己跑，结果写在页面上（`pre#report`）、`window.TEST_REPORT` 里，做完标题变成 `TEST DONE`。
 - `game/index.html?test=1`：五个模式、撞两次楼、暂停
 - `game/index.html?test=crash`：只撞楼，最快

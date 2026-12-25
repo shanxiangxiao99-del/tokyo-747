@@ -748,6 +748,35 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     } else if (off < 2) say(any(['zA1', 'zC1'], ['zA2', 'zC2'], ['zA3', 'zC1r']), { pri: 6, wait: 9 });
     else say(any(['zA4', 'zC3'], ['zA3', 'zC4'], ['zB1', 'zC3']), { pri: 6, wait: 9 });
   };
+  /* ================= small talk =================
+     two jets beside an airliner for minutes: they look over, wonder, count their fuel. And whoever else is in the air sees a fight and says so. Each line once a flight, never over something that matters */
+  const told = new Set();
+  let chat = 7,
+    seenT = 25;
+  const once = (L) => {
+    const l = L.filter((k) => !told.has(k));
+    if (!l.length) return;
+    const k = any(...l);
+    told.add(k);
+    return k;
+  };
+  const gossip = (dt) => {
+    if (G.t < 2) told.clear();
+    if (!S.alive || S.wreck) return;
+    const near = Ic.L.some((s) => s && !s.dead && s.p.distanceTo(S.pos) < 130);
+    if (!Fj.on && near && ['look', 'show', 'along', 'lead', 'ask', 'head', 'bye'].includes(Ic.ph) && Ic.mood !== 'mad' && (chat -= dt) < 0) {
+      chat = rnd(34, 60);
+      const hurt = Dm.hole || S.lame || Jet.eng.some((e) => !e.on),
+        k = once(['zS1', 'zS2', 'zS4', 'zS5', 'zS6', 'zS7', 'zS8', ...(hurt ? ['zS3'] : [])]);
+      if (k) say(k, { pri: 2, wait: 5 });
+    }
+    /* a fight: missiles about, or guns */
+    if ((Fj.on ? Ic.L.some((s) => s && !s.dead && s !== Fj.s) : Ic.ph === 'strike') && (seenT -= dt) < 0) {
+      seenT = rnd(30, 50);
+      const k = once(['zQ1', 'zQ2', 'zQ5', 'zQ6', ...(Ic.L.some((s) => s && s.V > 335) ? ['zQ3'] : [])]);
+      if (k) say(k, { pri: 2, wait: 5 });
+    }
+  };
   /* ================= a collision, or one of them is shot down ================= */
   const crash = (s, p, v) => {
     if (s.dead) return;
@@ -755,6 +784,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       const last = Ic.L.filter((x) => x && !x.dead).length < 2;
       say(last ? any('jK2', ['fC1'], ['fC2'], ['fC6']) : any('jK4', 'fC3', 'fH6'), { pri: 7, wait: 8, delay: 5 });
     }
+    if (!told.has('zQ4')) told.add('zQ4'), say('zQ4', { pri: 3, wait: 14, delay: 9 });
     s.dead = 0.001;
     s.w = V3(rn() * 3, rn() * 1.5, rn() * 6);
     s.ac.g.position.copy(s.p);
@@ -1913,6 +1943,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       wild(dt);
       if (!Ic.ph && Ic.mood !== 'calm') need(dt);
     }
+    if (dt > 0) gossip(dt);
     if (Ic.ph && dt > 0) {
       Ic.t += dt;
       const [A, B] = [0, 1].map((k) => (Ic.L[k] && !Ic.L[k].dead ? Ic.L[k] : null));
@@ -2010,6 +2041,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     for (const s of Ic.L) if (s) s.ac.g.visible = false;
     Ic.L.length = 0;
     Ic.ph = '';
+    told.clear();
     Ic.heat = 0;
     Ic.plea = Ic.hi = Ic.age = Ic.chirp = 0;
     Ic.nd = 0;
