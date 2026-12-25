@@ -2805,8 +2805,16 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       seen.l !== G.q.lod
     )
       gather(c);
+    /* A tree well beyond every threshold is already at the saturated LOD.
+       Its exact distance cannot affect any property set below. */
+    const saturated = Math.max(G.q.trees, 1100) + 500 + 1e-7,
+      dy = cam.y * 0.6,
+      finiteCam = Number.isFinite(cam.x) && Number.isFinite(cam.y) && Number.isFinite(cam.z);
     for (const t of City.trees) {
-      const d = Math.hypot(t.cx - cam.x, t.cz - cam.z, cam.y * 0.6) - 500;
+      const dx = t.cx - cam.x, dz = t.cz - cam.z,
+        d = finiteCam && (Math.abs(dx) > saturated || Math.abs(dz) > saturated || Math.abs(dy) > saturated)
+          ? saturated
+          : Math.hypot(dx, dz, dy) - 500;
       t.m.visible = d < G.q.trees;
       t.sh.visible = d < 1100 && cam.y < 900;
       t.m.geometry = d < 900 ? t.g : t.g1;

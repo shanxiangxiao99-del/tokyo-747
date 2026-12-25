@@ -7,10 +7,11 @@
 1. **天气切换时跳过将被覆盖的天空积分、复用固定采样系数**（base.js，`G.sky.compute`）：雨雪、阴天等 12 个真实预设的天空 RGB 原本在完整积分后被重新赋值，跳过无用的 32 次采样；晴天保留全部采样，仅复用双精度不变量。16 个真实天气预设的 786432 个 half-float 纹理字逐位相同，日光/环境光/侧光数组逐项严格相同；5 对局部测试中阴天组和晴天组均较快，原始输出见 sky-lid.json。实际画面、帧率及玩法未检查。
 2. **加载期地块/绿化查询索引**（green.js，`Gn.make` / `boxed`）：按小空间格索引追加式建筑数据，查询最终谓词不变；60075 次查询（1133 次追加）与旧实现逐项相同，6 对 Node 局部时间原样见 green.json。合入 24.39 后每对均较快。地块与树的输出顺序不改；完整游戏地图画面未检查。
 3. **波浪斜率纹理生成复用正弦/余弦**（fx.js，`Fx.waves`）：64 个波形原本对 512² 网格逐点计算余弦，利用可分离的三角恒等式复用两轴双精度三角值，不改变波形参数、浮点累加顺序、纹理尺寸或滤波。固定游戏种子下 524288 个中间 Float32 字、1048576 个纹理字节及纹理设置完全一致，五对局部测试均更快；不同浏览器数学实现、真实水面截图及实际加载时间没检查。不触及 TAA/MSAA。原始输出见 waves.json。
-4. **海岸纹理加载：15×15 邻域的位标志滑动窗口**（shore.js，`nearMask`）：保留原有宽度阈值、边界及每个像素“附近同时有陆/水”的判断，用两次可分离的滚动计数替代逐格检查 225 个邻居。45 个合成输入共 3057555 格，输出逐字节一致；4 个 768×768 数据集五对局部测试均更快。增加一个 N×N 字节的临时数组；真实游戏全图加载耗时与画面没检查。原始输出见 shore-near.json。
-5. **降低加载期土地掩码 RGBA 临时分配**（city.js，`readMask` / `City.load`）：分条读取相同红色通道，释放已用完的位图和画布 backing store。6144 方形测试的单次像素读取字节数从 150994944 到最大 6291456，逐字节一致；这是读取缓冲大小，不是实测浏览器总内存。实际浏览器截图/加载时间未检查。
+4. **运行时远处树群使用已经饱和的原 LOD**（city.js，`City.lod`）：当任一轴距离已超过所有既有可见性/细节/阴影阈值时，无需再求三维欧氏距离。所有阈值不变、非有限相机输入保留原路径，仍写入相同可见性、网格与实例数。2605 个合成相机状态、4168000 个树群属性对照逐项一致，五对局部 CPU 耗时均较快；实际整局帧率未检查。原始输出见 tree-lod.json。
+5. **海岸纹理加载：15×15 邻域的位标志滑动窗口**（shore.js，`nearMask`）：保留原有宽度阈值、边界及每个像素“附近同时有陆/水”的判断，用两次可分离的滚动计数替代逐格检查 225 个邻居。45 个合成输入共 3057555 格，输出逐字节一致；4 个 768×768 数据集五对局部测试均更快。增加一个 N×N 字节的临时数组；真实游戏全图加载耗时与画面没检查。原始输出见 shore-near.json。
 ## 其余改动
 
+- **降低加载期土地掩码 RGBA 临时分配**（city.js，`readMask` / `City.load`）：分条读取相同红色通道，释放已用完的位图和画布 backing store。6144 方形测试的单次像素读取字节数从 150994944 到最大 6291456，逐字节一致；这是读取缓冲大小，不是实测浏览器总内存。实际浏览器截图/加载时间未检查。
 - **街景运行期路径可见性粗筛**（street.js，`pathNear`）：静态街道采样点仅首次建立范围缓存，显然在范围以外的路径不用逐点算距离；保留原采样步长、严格距离比较和列表顺序。454896 次合成查询结果完全一致，六对已暖缓存 CPU 测试均较快。缓存首次构建耗时和完整游戏画面没检查。原始输出见 street-path.json。
 - **平面法线模型跳过即将被覆盖的索引法线**（wreck.js `Mesh2.flatGeo`，office/roof/cars/street）：原先先算索引法线，展开成非索引网格后马上重新计算，现仅计算最终法线。144036 个展开顶点的全部属性逐字节相同；屋顶及家具的 91 个实际几何与包围球仍一致。六对局部测试五对更快、一对较慢；汽车及街景完整场景没检查。原始输出见 mesh2-flat.json。
 - **静态实例批次复用已解析的十六进制颜色**（city.js，`Solid.build`）：仅缓存合法的 3/6 位色号，其他色值和诊断仍走原路径；`setColorAt` 拷贝组件，颜色对象可以复用。40000 个合成实例矩阵、颜色缓冲和分组逐项相同，颜色解析次数 40001 到 7282，六对局部测试均更快。真实地图没检查。原始输出见 solid-palette.json。
@@ -46,7 +47,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path tree-lod; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 # 单独重跑大气柱方案，使用优化前的 night-dot 提交测增量收益：
@@ -192,4 +193,10 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"checked":454896,"hits":23944,"identical":true,"oldMs":[99.49002900000002,96.97220299999998,97.76340800000003,91.47745999999995,94.15384299999994,91.63939400000004],"newMs":[20.21858800000001,17.03071399999999,18.619043000000033,18.146221999999966,17.702927000000045,19.664031000000023],"pass":true}
+```
+
+### tree-lod
+
+```json
+{"cameraCases":2605,"treeGroups":1600,"checks":4168000,"allPropertiesIdentical":true,"oldMs":[148.12480299999993,154.3442110000001,133.80879299999992,162.6405749999999,137.25341300000014],"newMs":[55.14618600000006,55.99672499999997,59.011953000000176,50.85244599999987,46.768604000000096],"pass":true}
 ```
