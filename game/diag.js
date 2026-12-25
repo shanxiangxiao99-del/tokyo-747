@@ -93,8 +93,9 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
     for (let n = 0; n < Bd.ST.length; n++)
       if (Bd.ST[n] === 3) {
         const o = n * 3,
-          y = X[o + 1] - Math.min(H[o], H[o + 1], H[o + 2]) - 0.6;
-        if (y > GY + 3 && !on(X[o], y, X[o + 2])) L.push(V3(X[o], X[o + 1], X[o + 2]));
+          h = Math.min(H[o], H[o + 1], H[o + 2]),
+          y = X[o + 1] - h - 0.6;
+        if (y > GY + 3 && !on(X[o], y, X[o + 2]) && !Bd.holds(X[o], X[o + 1] - h * 0.95, X[o + 2], Math.min(H[o], H[o + 2]) * 0.7 + 0.4)) L.push(V3(X[o], X[o + 1], X[o + 2]));
       }
     say('楼块悬空', L);
     L = [];
