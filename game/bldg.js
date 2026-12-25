@@ -442,7 +442,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (!r || r === City.px) return null;
     const o = k * 4,
       y0 = r.Y[k];
-    if (r.A[o + 2] < 0.1) return Bd.L.find((q) => q.r === r && q.k === k) || null;
+    if (r.A[o + 2] < 0.1) return r.bd?.[k] || null;
     const B = {
       r,
       k,
@@ -561,12 +561,13 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         }
     B.n0 = B.left;
     Bd.L.push(B);
+    (r.bd ??= [])[k] = B;
     enter(B);
     if (B.h + y0 > 80) Bd.lamps(B);
     City.forget(B.x, B.z, Math.hypot(B.w, B.d) / 2 + 20);
     /* everything that belongs to the same tower comes along: upper tiers, wings, plant rooms, signs */
     const R = Math.hypot(B.w, B.d) / 2;
-    for (const g of near9(B.x, B.z))
+    for (const g of near9(B.x, B.z, R + 50))
       for (let q = 0; q < g.n; q++) {
         const p = q * 4;
         let w = g.A[p + 2],
@@ -574,8 +575,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         const dx = g.A[p] - B.x,
           dz = g.A[p + 1] - B.z;
         if (Math.abs(dx) > R + 50 || Math.abs(dz) > R + 50) continue;
+        let T;
         if (w < 0.1) {
-          const T = Bd.L.find((e) => e.r === g && e.k === q);
+          T = g.bd?.[q];
           if (!T || T === B || T.on) continue;
           w = T.w;
           d = T.d;
@@ -593,7 +595,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             v < B.d / 2 + Math.max(w, d) * 0.72 &&
             !hou;
         if (!up && !same) continue;
-        const T = Bd.smash([0, 0, 0, 0, 0, 0, 0, g, q], at, B.grp);
+        if (T) {
+          /* the former no-op recursive call still updated the hit point */
+          if (at) Bd.hp = at;
+        } else T = Bd.smash([0, 0, 0, 0, 0, 0, 0, g, q], at, B.grp);
         if (T && up && !T.on) {
           T.on = B;
           T.s0 = supN(T);
@@ -602,14 +607,21 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.dirty = 1;
     return B;
   };
-  const near9 = (x, z) => {
+  const near9 = (x, z, rad) => {
     const a = Math.floor((x - HX) / 1024),
       b = Math.floor((z - HX) / 1024),
       o = [];
     for (let q = -1; q < 2; q++)
       for (let p = -1; p < 2; p++) {
-        const g = City.grid[(b + q) * (HS / 1024) + a + p];
-        if (g && a + p >= 0 && a + p < HS / 1024) o.push(...g);
+        const i = a + p, j = b + q;
+        /* City.add truncates towards zero, and centers are stored as float32.
+           Include the extra negative extent of bin 0 and a rounding margin. */
+        const x0 = HX + (i === 0 ? -1 : i) * CH - 0.01,
+          z0 = HX + (j === 0 ? -1 : j) * CH - 0.01;
+        if (x + rad < x0 || x - rad > HX + (i + 1) * CH + 0.01 ||
+            z + rad < z0 || z - rad > HX + (j + 1) * CH + 0.01) continue;
+        const g = City.grid[j * CN + i];
+        if (g && i >= 0 && i < CN) o.push(...g);
       }
     return o;
   };
@@ -900,7 +912,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       return Math.hypot(b.x - p.x - x * t, b.z - p.z - z * t);
     };
   Bd.stage = (b, p, R, q) => {
-    const B = Bd.L.find((e) => e.r === b.r && e.k === b.k) || Bd.smash([0, 0, 0, 0, 0, 0, 0, b.r, b.k], p);
+    const B = b.r?.bd?.[b.k] || Bd.smash([0, 0, 0, 0, 0, 0, 0, b.r, b.k], p);
     if (!B || B.st > 5.6) return null;
     const A = Bd.at.iP.array,
       m = V3();
@@ -3054,6 +3066,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       Bd.lmp.length = 0;
       Pl.points.geometry.attributes.position.needsUpdate = !0;
     }
+    for (const B of Bd.L) delete B.r.bd[B.k];
     Bd.L.length = 0;
     act.length = 0;
     PG.fill(GY);
