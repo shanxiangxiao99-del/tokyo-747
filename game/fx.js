@@ -1293,6 +1293,10 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         g.setDrawRange(gp ? gp.start : ds, o.isPoints ? 1 : 3);
         if (m === o.customDepthMaterial) o.material = m;
         if (c === 0) o.count = 1;
+        /* a crowd with no places yet: three.js would measure how large it is from a matrix that isn't there. One matrix that ever held "nothing"
+           makes the browser keep the numbers of all matrices the slow way, new memory for each one written. What it came to is given instead */
+        if (o.isInstancedMesh && o.boundingSphere === null && o.instanceMatrix.array.length < 16)
+          o.boundingSphere = new THREE.Sphere(new THREE.Vector3(NaN, NaN, NaN), NaN);
         if (ic === 0) g.instanceCount = 1;
         Fx.box.at = '开场第二轮 ' + n + '/' + M.size + ' ' + id + ' ' + (bytes(g) / 1e6).toFixed(1) + 'MB ' + (m.name || m.type) + ' ' + ((g.index || g.attributes.position).count / 1e3).toFixed(0) + 'k×' + (o.count ?? ic ?? 1);
         Fx.pen?.(Fx.box.at, 2);
