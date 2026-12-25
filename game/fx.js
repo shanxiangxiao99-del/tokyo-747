@@ -707,7 +707,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
  float hi=max(y,max(max(nearY.x,nearY.y),max(nearY.z,nearY.w)));
  float span=hi-lo;
  float gain=smoothstep(.005,.026,span)*(1.-smoothstep(.15,.52,span));
- gain*=uShp*(mx>mn*1.03?.1:.34)*(1.-smoothstep(.1,.42,uNt));
+ gain*=${Fx.taa ? '0.' : 'uShp'}*(mx>mn*1.03?.1:.34)*(1.-smoothstep(.1,.42,uNt));
  float detail=(y-dot(nearY,vec4(.25)))*gain;
  // Bound overshoot at extrema and preserve the color ratio in dark pixels.
  float lift=clamp(detail,lo-y-.006,hi-y+.006);
@@ -1243,7 +1243,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         if (c === 0) o.count = 1;
         if (ic === 0) g.instanceCount = 1;
         Fx.box.at = '开场第二轮 ' + n + '/' + M.size + ' ' + id + ' ' + (bytes(g) / 1e6).toFixed(1) + 'MB ' + (m.name || m.type) + ' ' + ((g.index || g.attributes.position).count / 1e3).toFixed(0) + 'k×' + (o.count ?? ic ?? 1);
-        Fx.pen?.(Fx.box.at, 1);
+        Fx.pen?.(Fx.box.at, 2);
         R.setRenderTarget(T);
         try {
           R.render(sc, cam);
@@ -1483,7 +1483,8 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     return l.length ? '显卡 ' + l.reduce((a, e) => a + e[1], 0).toFixed(1) + 'ms = ' + l.map((e) => e[0] + ' ' + e[1].toFixed(2)).join('  ') : '';
   };
   let nS = 0;
-  let town = -1;
+  let town = -1,
+    townN = 0;
   Fx.frame = (scene, cam, o) => {
     Fx.poll();
     if (ASK.length) build(cam);
@@ -1499,7 +1500,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     /* the town: four thousand things that never move. Nobody has to ask each of them in every picture where it stands. Only when something new has come, and now and then to be sure */
     {
       const g = City.group;
-      if (g.children.length !== town || (fr & 127) === 0) {
+      if (g.children.length !== town || (++townN & 255) === 0) {
         town = g.children.length;
         THREE.Object3D.prototype.updateMatrixWorld.call(g, true);
         g.updateMatrixWorld = () => {};

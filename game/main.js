@@ -510,10 +510,11 @@
   const pen = (s, now) => {
     const t = performance.now();
     if (t - byeT < 8000) return;
-    if (!now && t - penT < 700) return;
+    /* writing to the disk takes time: four times a second is enough even in a crash */
+    if (t - penT < (now === 2 ? 0 : now ? 250 : 700)) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.34 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.35 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -525,7 +526,7 @@
     /* loaded anew while it was still loading: nothing has died */
     if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
     /* the note is from an older version: the page was exchanged, nothing has died */
-    if (cur.split(' ')[0] !== '24.34') cur = '';
+    if (cur.split(' ')[0] !== '24.35') cur = '';
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
@@ -558,7 +559,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.34 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.35 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -703,6 +704,29 @@
         $('loadT').textContent = t > 6 ? fil(L().comp, { a: Math.round(k * 50) }) : L().load;
       },
     );
+    /* one crash rehearsed behind the curtain, worked out but neither drawn nor heard: the browser translates that code when it first runs, and that must not be in the moment of the first real hit */
+    if (!st?.p && !/[?&]nodry/.test(location.search)) {
+      const T0 = performance.now(),
+        sk = Snd.skip,
+        sv = G.save;
+      Snd.skip = 1;
+      G.save = () => {};
+      try {
+        begin('free');
+        S.set(-8520, 58.8, -4520, 0, 190, { thr: 1, gear: 0, pitch: 0 });
+        for (let n = 0, k = 0; n < 140 && performance.now() - T0 < 2500; n++) {
+          tick(1 / 60, 1 / 60);
+          if (S.wreck && ++k > 45) break;
+        }
+        G.dry = [S.wreck ? 1 : 0, Math.round(performance.now() - T0)];
+      } catch (e) {
+        Dg.ev?.('dry ' + e.message);
+        G.dry = e.stack;
+      }
+      toMenu();
+      Snd.skip = sk;
+      G.save = sv;
+    }
     bar(1);
     G.loaded = `建城 ${LG.filter((s) => +s.split(':')[0] < 94).join(' ')} 编译完 ${G.linked} 全好 ${(performance.now() / 1e3).toFixed(1)}`;
     ready = !0;
@@ -720,6 +744,7 @@
       pause();
     }
     requestAnimationFrame(frame);
+    if (/[?&]test=(1|crash|free)/.test(location.search)) document.head.append(Object.assign(document.createElement('script'), { src: 'autotest.js' }));
   };
   let scl = 1;
   const size = (Gx.size = () => {
@@ -1121,7 +1146,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.34',
+    ver: '版本 24.35',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -4657,7 +4682,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.34  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.35  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
@@ -4708,9 +4733,17 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
     }
   });
   G.pace = () => Eye.rate() ?? Rm.rate() ?? (slow < 0 ? 0.1 : SLOW[slow]);
+  const calm = { h: 0, t: 0 };
   const frame = (now) => {
     if (gone) return;
-    const lim = mode === 'menu' ? Math.min(G.cap || 60, 60) : G.cap;
+    /* paused, and the camera has not moved for two seconds: the picture is finished, thirty a second are plenty */
+    if (mode === 'fly' && still()) {
+      const e = cam.matrixWorld.elements,
+        h = e[12] * 3.1 + e[13] * 7.7 + e[14] * 1.3 + e[0] * 911 + e[6] * 577 + e[9] * 353 + cam.fov;
+      if (Math.abs(h - calm.h) > 1e-3) calm.t = now;
+      calm.h = h;
+    } else calm.t = now;
+    const lim = mode === 'menu' ? Math.min(G.cap || 60, 60) : now - calm.t > 2000 ? 30 : G.cap;
     if (lim && last && now - last < 1000 / lim - 1.2) return void requestAnimationFrame(frame);
     const t0 = performance.now();
     G.now = now;

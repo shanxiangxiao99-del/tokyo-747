@@ -1776,8 +1776,10 @@ const Fw = { L: [], on: 0 };
         continue;
       }
       const dt0 = dt;
-      dt = Math.min(0.034, dt + (F.own || 0));
-      F.own = 0;
+      /* what does not fit into this step is not lost: or a house that had to wait falls in slow motion */
+      const want = dt + (F.own || 0);
+      dt = Math.min(0.034, want);
+      F.own = Math.min(0.1, want - dt);
       F.t += dt;
       F.gl = 10;
       if (F.base && !(F.tp && !F.tp.j)) foot(F);

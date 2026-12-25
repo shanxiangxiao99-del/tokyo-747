@@ -2,7 +2,7 @@
    and now and then how fast the game is. Nothing about the person, only about the game and the graphics card. Claude reads the notes. */
 const Bk = {};
 {
-  const VER = '24.34',
+  const VER = '24.35',
     sid = Math.random().toString(36).slice(2, 7);
   let db = null,
     asked = 0,

@@ -2777,9 +2777,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             dx = X[o] - cp.x,
             dz = X[o + 2] - cp.z,
             fo = Bd.foc;
-          if (dx * dx + dz * dz > (G.phys > 7 ? 4900 : 28000) && (!fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
+          if (dx * dx + dz * dz > (G.phys > 7 ? 3600 : 28000) && (G.phys > 7 || !fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
             /* far away: worked out every second or fourth time; in between it glides on, so nothing is seen to step */
-            const m = dx * dx + dz * dz > (G.phys > 7 ? 48000 : 160000) ? 4 : 2;
+            const m = dx * dx + dz * dz > (G.phys > 7 ? 32000 : 160000) ? 4 : 2;
             if ((k + fc) & (m - 1)) {
               X[o] += V[o] * h;
               X[o + 1] += V[o + 1] * h;
@@ -2885,7 +2885,14 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (Bd.dirty && Bd.ht <= 0) {
       Bd.ht = 0.7;
       Bd.dirty = 0;
+      /* its small copies are only for the light under the open sky: made once, when nothing falls any more */
+      Fx.hm.texture.generateMipmaps = !1;
+      Bd.mt = 2.5;
       Bd.heights();
+    } else if (Bd.mt > 0 && (Bd.mt -= dt) <= 0) {
+      Fx.hm.texture.generateMipmaps = !0;
+      const p = S.pos;
+      Fx.rebake?.(p.x, p.z, p.x + 1, p.z + 1);
     }
   };
   /* standing columns back into the height map */

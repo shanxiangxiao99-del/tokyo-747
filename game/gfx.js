@@ -104,7 +104,7 @@ const Gx = { v: {} };
     /* how many pictures a second at most: on a very fast screen an even step looks calmer than one that jumps */
     const f = document.createElement('div');
     f.className = 'pr';
-    for (const n of [0, 144, 120, 90, 60]) {
+    for (const n of [0, 180, 144, 120, 90, 60]) {
       const b = document.createElement('button');
       b.textContent = n ? n + (en ? ' fps' : ' 帧') : en ? 'No limit' : '帧率不限';
       b.onclick = () => {
