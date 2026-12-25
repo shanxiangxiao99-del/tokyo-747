@@ -83,15 +83,18 @@ const G = { q: {}, u: {}, t: 0 };
     G.smkI = Math.min(2, +(localStorage.getItem('tk-smk') ?? 0) || 0);
   } catch {}
   G.smk = G.SMK[G.smkI];
+  // An unfinished graphics-initialization attempt is evidence for this tab
+  // only. Confirmed diagnostics and user preferences remain origin-wide.
+  const storageFor = (k) => k === 'tk-try1' || k === 'tk-try2' ? sessionStorage : localStorage;
   G.save = (k, v) => {
     try {
-      localStorage.setItem(k, v);
+      storageFor(k).setItem(k, v);
     } catch {}
   };
   G.phys = 0;
   G.load = (k, d) => {
     try {
-      return localStorage.getItem(k) ?? d;
+      return storageFor(k).getItem(k) ?? d;
     } catch {
       return d;
     }

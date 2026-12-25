@@ -13,6 +13,9 @@
 ## 后续测试记录
 
 
+15:30 PST：**多标签的显卡准备记录也隔离**（接 14:30 心跳修复，不改变渲染算法）。在 base.js 的 G.save/G.load 只将 tk-try1 和 tk-try2 两个未确认的准备标记改为同标签 sessionStorage；确认后的 tk-bad2、其他所有用户设置和既有恢复规则保持。原来同源的 A 正在准备，B/C 新开可先后读走同一未确认标记，旧逻辑把它当作同一标签重复失败加入 BAD，未来可能误跳过绘制准备；另标签关闭也会清掉别人的记录。用现有 base/fx 通用 bookkeeping 片段及不对应任何实际程序的 opaque generic-marker 合成复现：旧 B 首次 [], C 第二次 ["generic-marker"]、confirmed="generic-marker"；新 B/C 均 []、confirmed=null，另标签清空时 markerPreserved false→true；同标签重复确实仍 ["generic-marker"]，之后独立标签仍读到已确认记录；普通设置仍共享，旧未确认历史不移植，Storage 禁用不借用共享标记。[原样 JSON](night-dot-tests/tab-warm-marker-isolation.json)。变化仅是误归因防护，不声称 GPU 停顿已修好或画面提升；不能消除已有 BAD 记录，也不改真正 contextlost 的处理。复制标签/opener、浏览器关闭恢复的 sessionStorage 行为、实际 GPU 多标签、真实画面/FPS：没检查。该提交可单独撤回。正式 TAA/MSAA、飞行及内容不变。
+
+
 15:00 PST：**缓存成本评估，不改架构**。实际公开 main 四个静态资源 HEAD 均 200、cache-control=max-age=600、有 ETag/Last-Modified；tokyo.json 166495、mask.png 143488，Surfaces.load 的 25 个本地 JPEG 总 9867539 字节（16 个 mat JPEG 为 4966544 字节），已有普通 HTTP 缓存，不应直接把所有资源重复放 IndexedDB。[公开响应和资源大小原样](night-dot-tests/public-asset-cache-1500.txt)。实际 mats() 16 张 JPEG 通过 native Canvas 生成 512/1024 的纹理；测试 Node 未压缩文件与 zlib deflate level=1 缓存候选，不是真 IndexedDB。512 生成 16777216 字节、压缩后11268850，1024 为67108864→41928972；压缩耗时 423.3722630000001 / 1540.9683169999998 ms。两规格各 5 次新生成、暖文件读及解压全部逐位相同，且元数据相同；未压缩暖读 10/10 较快，而压缩读+解压 0/10 较快（含验证前读取/解压；生成与读轮流）。极致首对生成150.76606700000048、暖 raw 49.43505000000005、压缩恢复422.6676289999996 ms；极致五次生成 100.46160600000076 到 150.76606700000048 ms 的局部规模远小于实际整机启动的秒级阶段，缓存一个64 MiB 的大数组需要额外配额、同时内存、写时/失效及正确回退，正常原始 JPEG 已小得多。资产内容、大小档、生成源/Three版本等键纳入候选，变更必失效；截断压缩拒绝，raw 长度检查。临时文件已清理。[全部原样 JSON](night-dot-tests/material-cache-evaluation.json)。结论：目前不采用压缩持久缓存，未压缩只值得在真实浏览器独立测量后考虑；未验证 IndexedDB 配额、交易延迟、GC、实际 HTTP 命中、整机加载、GPU 上传或 FPS。没有正式代码改动。
 
 
