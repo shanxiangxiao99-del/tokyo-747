@@ -50,13 +50,17 @@ const Gx = { v: {} };
     clearTimeout(tm);
     tm = setTimeout(() => Gx.size?.(), 450);
   };
-  let boxes = [];
+  // Both menu and pause panels can exist. Replace only the callbacks
+  // belonging to the panel that is rebuilt, releasing its detached controls.
+  const panels = new Map();
   const draw = () => {
-    for (const b of boxes) b();
+    for (const boxes of panels.values()) for (const b of boxes) b();
   };
   /* fills el with the presets and the sliders */
   Gx.panel = (el, en) => {
     el.textContent = '';
+    const boxes = [];
+    panels.set(el, boxes);
     const p = document.createElement('div');
     p.className = 'pr';
     PRE.forEach(([l, d, zh, e]) => {
