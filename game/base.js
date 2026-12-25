@@ -18,7 +18,8 @@ const G = { q: {}, u: {}, t: 0 };
         s = u * u,
         q = v * v,
         p = s + q;
-      return Math.sqrt(p + (w * w - (p - s - q))) * m;
+      const r = Math.sqrt(p + (w * w - (p - s - q))) * m;
+      return r === r ? r : slow(x, y, z);
     }
     if (n === 2) {
       const a = Math.abs(x),
