@@ -1,0 +1,9 @@
+2026-12-25 14:19–14:20 PST, Kevin's Windows Chrome (user authorized concurrent independent windows with Cloud). Public main game/index.html?q=2. No tests involving other windows, no gameplay. No isolated GPU/load conditions; no precise startup stopwatch. 
+First observed DOM: progress "width: 66%;"; old black-box line shown by page: "黑匣子（截图发给 Claude）：网页整个死掉：24.42 2:18:34 PM 加载 66% 极致 内存377/4395 页面开了28秒". This is a displayed historical record, not a confirmed failure of this opened tab.
+Later DOM:
+{"version":"版本 24.42","quality":"画质：极致","progress":"width: 98%;","canvas":[{"height":"1156","width":"2034"},{"height":"438","width":"600"},{"height":"480","width":"760"},{"height":"560","width":"960"},{"height":"300","width":"640"},{"height":"520","width":"640"}]}
+Final DOM:
+{"version":"版本 24.42","quality":"画质：极致","progress":"width: 100%;","canvas":[{"height":"1156","width":"2034"},{"height":"438","width":"600"},{"height":"480","width":"760"},{"height":"560","width":"960"},{"height":"300","width":"640"},{"height":"520","width":"640"}]}
+Final console error (as returned, not reconstructed):
+{"level":"error","message":"THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The \"position\" attribute is likely to have NaN values. Pi","timestamp":"2026-12-25T22:19:59.936Z","url":"https://shanxiangxiao99-del.github.io/tokyo-747/game/diag.js"}
+Menu visually accessible in browser. Own tab closed; no other tabs/programs closed. No GPU timing, FPS, VRAM, full clean baseline comparison or error source verified. 

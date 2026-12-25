@@ -12,6 +12,8 @@
 
 ## 后续测试记录
 
+14:20 PST：用户重新开放 Windows 电脑并允许与 Cloud 各自开测试窗口。独立 Chrome 打开公开 main 24.42 极致画质静态菜单，加载进度实际由 66% → 98% → 100%，主画布 2034×1156，菜单已到达；最后控制台出现 `THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN`（原样日志截断），未追查模型。页面还显示历史黑匣子提示（不是本次确认的失败）。[原始观察](night-dot-tests/real-menu-check-1420.txt)。可能同时有其他测试/程序，未做隔离、未计精确整机时间，GPU/FPS/显存/停顿归因和 night-dot 对照：没检查。测试结束仅关闭自己的标签页。
+
 14:06 PST：累计完整 CPU 回归跑完：34/34，failed=0，pass=true；被测分支提交 1742118f6fb2b9c037c23bd38d52c88d8e63dca5，固定 24.39 基线 6911543675fadef390ff68943d7846e20da13eb7，两边 game/ 未改动。原样 [完整输出](night-dot-tests/night-dot-full-1400.txt)。属于离线、Canvas、mock 生命周期和逐位检查，不是实机整机性能。
 
 
