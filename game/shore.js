@@ -209,6 +209,8 @@ const So = {};
         for (let i = 0; i < N; i++) {
           const o = j * N + i;
           let v = F[o];
+          /* Distances and every edge cost are nonnegative. A seed at zero cannot decrease. */
+          if (v === 0) continue;
           if (i) v = Math.min(v, F[o - 1] + 1);
           if (j) {
             v = Math.min(v, F[o - N] + 1);
@@ -221,6 +223,7 @@ const So = {};
         for (let i = N - 1; i >= 0; i--) {
           const o = j * N + i;
           let v = F[o];
+          if (v === 0) continue;
           if (i < N - 1) v = Math.min(v, F[o + 1] + 1);
           if (j < N - 1) {
             v = Math.min(v, F[o + N] + 1);

@@ -11,6 +11,7 @@
 5. **地形噪声纹理行复用**（base.js，`G.noise2`）：水平插值使用双精度相邻行复用，保持原运算顺序和 Float32 舍入。真实 three.js 0.159 HalfFloat 纹理 4194304 个字逐字节相同，5 对局部 CPU 时间见 noise.json。未改纹理大小、格式、过滤或 mipmap。
 ## 其余改动
 
+- **海岸距离纹理扫描跳过零距离种子**（shore.js，`sweep`）：距离和路径代价非负；两次扫描中零值不可能继续下降，保留所有其他单元原始运算顺序。30 个合成网格共 50164635 格（包含 3072×3072），逐位相同；五对局部 CPU 测试均较快。实际海岸画面及完整加载时间没检查，原始输出见 shore-sweep.json。
 - **运行期 City.near 静态中心索引**（city.js，`nearIds`）：最终使用按中心 x 排序的每组静态索引，二分缩小范围，按原 k 顺序返还候选；宽高仍实时读取，动态代理仍走原扫描。16000 次查询、各 226 次隐藏/恢复，输出顺序和值相同。前一版小格桶索引在 24.39 基线时间结果混合，改成排序版本后 5 对局部测试中 4 对较快，另 1 对较慢，原样见 city-near-sorted.json；全游戏耗时及破坏结果未检查。
 - **建筑实例打包减少数组分配**（city.js，`inst` / `City.build`）：预计算双精度排序高度、直接填充 Float32 实例数组并避免切片数组。91333 个实例、150 个 bin 的顺序、尺寸、位置、最大高度、计数逐字节相同，6 对局部 CPU 时间见 city-pack.json。画面及实际游戏加载未检查。
 - City.still 的包围盒扩大复用一个 Vec3，200000 个模拟实例的包围球中心、半径和数量一致，10 对局部时间见 still.json。
@@ -29,7 +30,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 ```
@@ -100,4 +101,10 @@ done
 
 ```json
 {"cells":3057555,"marked":511854,"bytewiseEqual":true,"oldMs":[398.3243990000001,390.0453169999996,371.18796599999996,397.8776049999997,343.63852700000007],"newMs":[40.91091600000004,45.48888500000021,43.233416000000034,42.57239999999956,30.17554999999993],"pass":true}
+```
+
+### shore-sweep
+
+```json
+{"cells":50164635,"bytewiseEqual":true,"oldMs":[259.9739980000004,266.5419469999997,269.9302910000006,264.6238910000002,286.72959900000023],"newMs":[191.50889900000038,190.04166700000042,189.31876699999975,193.0562689999997,209.74761299999955],"pass":true}
 ```
