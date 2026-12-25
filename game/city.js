@@ -2805,37 +2805,33 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
      take them over or a session resets. Index centers lazily, but read all
      current instance values when building the near-cache entry. Proxies
      deliberately keep the original scan. */
-  const nearIndex = new WeakMap(),
-    NI = 128,
-    niKey = (x, z) => x * 65536 + z;
+  const nearIndex = new WeakMap();
   const nearIds = (r, X, Z) => {
     let index = nearIndex.get(r);
+    const A = r.A;
     if (!index) {
-      index = new Map();
-      for (let k = 0; k < r.n; k++) {
-        const o = k * 4,
-          key = niKey(Math.floor(r.A[o] / NI), Math.floor(r.A[o + 1] / NI));
-        let list = index.get(key);
-        if (!list) index.set(key, (list = []));
-        list.push(k);
-      }
+      index = [];
+      for (let k = 0; k < r.n; k++)
+        if (Number.isFinite(A[k * 4]) && Number.isFinite(A[k * 4 + 1])) index.push(k);
+      index.sort((a, b) => A[a * 4] - A[b * 4]);
       nearIndex.set(r, index);
     }
     const ids = [],
       range = CS / 2 + 70,
-      x0 = Math.floor((X - range) / NI),
-      x1 = Math.floor((X + range) / NI),
-      z0 = Math.floor((Z - range) / NI),
-      z1 = Math.floor((Z + range) / NI);
-    for (let i = x0; i <= x1; i++)
-      for (let j = z0; j <= z1; j++) {
-        const list = index.get(niKey(i, j));
-        if (!list) continue;
-        for (const k of list) {
-          const o = k * 4;
-          if (Math.abs(r.A[o] - X) < range && Math.abs(r.A[o + 1] - Z) < range) ids.push(k);
-        }
-      }
+      left = X - range,
+      right = X + range;
+    let lo = 0, hi = index.length;
+    while (lo < hi) {
+      const m = (lo + hi) >>> 1;
+      if (A[index[m] * 4] < left) lo = m + 1;
+      else hi = m;
+    }
+    for (let i = lo; i < index.length; i++) {
+      const k = index[i],
+        o = k * 4;
+      if (A[o] > right) break;
+      if (Math.abs(A[o] - X) < range && Math.abs(A[o + 1] - Z) < range) ids.push(k);
+    }
     /* City.hit chooses the first matching building. Preserve its order. */
     ids.sort((a, b) => a - b);
     return ids;
