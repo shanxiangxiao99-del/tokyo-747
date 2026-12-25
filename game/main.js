@@ -513,7 +513,7 @@
     if (!now && t - penT < 700) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.32 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.33 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -524,6 +524,8 @@
     let cur = G.load('tk-cur', '');
     /* loaded anew while it was still loading: nothing has died */
     if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
+    /* the note is from an older version: the page was exchanged, nothing has died */
+    if (cur.split(' ')[0] !== '24.33') cur = '';
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
@@ -556,7 +558,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.32 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.33 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -662,7 +664,13 @@
     Rn.sky();
     Wd.init();
     Nw.init();
-    addEventListener('resize', size);
+    {
+      let tm = 0;
+      addEventListener('resize', () => {
+        clearTimeout(tm);
+        tm = setTimeout(size, 220);
+      });
+    }
     for (const c of [Pit.pfd, Pit.nd, Pit.eic]) {
     }
     bar(0.93);
@@ -1113,7 +1121,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.32',
+    ver: '版本 24.33',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -4474,14 +4482,20 @@
       hemi.groundColor.g += 0.056 * nt * nt * night.g;
       hemi.groundColor.b += 0.03 * nt * nt * night.g;
       sun.intensity = mix(1, 0.7, ss(0.5, 1, nt));
-      if (Math.abs(k - night.k) > 0.004) {
+      const nn = scene.children.length + (S.wreck ? 1e4 : 0) + (Fj.on ? 2e4 : 0);
+      if (nn !== night.n) {
+        night.n = nn;
+        night.m = null;
+      }
+      if (!night.m || Math.abs(k - night.k) > 0.004) {
         night.k = k;
+        /* wreckage, the fighter and rubble bring new materials along: looked up again */
         night.m ??= (() => {
           const s = new Set();
           scene.traverse((o) => {
             for (const m of o.material ? [].concat(o.material) : []) if (m.isMeshStandardMaterial) s.add(m);
           });
-          for (const m of s) m.userData.e0 = m.envMapIntensity;
+          for (const m of s) m.userData.e0 ??= m.envMapIntensity;
           return [...s];
         })();
         for (const m of night.m) m.envMapIntensity = m.userData.e0 * k;
@@ -4643,7 +4657,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.32  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.33  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
@@ -4696,6 +4710,8 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
   G.pace = () => Eye.rate() ?? Rm.rate() ?? (slow < 0 ? 0.1 : SLOW[slow]);
   const frame = (now) => {
     if (gone) return;
+    const lim = mode === 'menu' ? Math.min(G.cap || 60, 60) : G.cap;
+    if (lim && last && now - last < 1000 / lim - 1.2) return void requestAnimationFrame(frame);
     const t0 = performance.now();
     G.now = now;
     if (last && !froze) Dg.frame((now - last) / 1000);
@@ -4715,7 +4731,6 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
     const t1 = performance.now();
     if (mode === 'fly') panels(rdt);
     render(rdt);
-    Bk.drawn();
     const t2 = performance.now();
     pen(`${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(1) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} 破楼${Bd.L.length} ${Fx.box.done}`, S.wreck && G.t - (S.hitT || 0) < 1.5);
     G.cpuT = mix(G.cpuT || 5, t1 - t0, 0.05);
@@ -4727,12 +4742,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
     if (fT > 3.5 && document.hasFocus()) {
       fT = 0;
       /* the best quality keeps every pixel, whatever happens */
-      if (G.level < 2 && fps < 26 && scl > 0.72) {
-        scl = Math.max(0.72, scl * 0.88);
-        size();
-        cut = !0;
-        fps = 55;
-      } else if (fps > 80 && scl < 1) {
+      if (fps > 80 && scl < 1) {
         scl = Math.min(1, scl * 1.12);
         size();
         cut = !0;

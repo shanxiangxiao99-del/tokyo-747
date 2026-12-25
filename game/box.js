@@ -2,7 +2,7 @@
    and now and then how fast the game is. Nothing about the person, only about the game and the graphics card. Claude reads the notes. */
 const Bk = {};
 {
-  const VER = '24.32',
+  const VER = '24.33',
     sid = Math.random().toString(36).slice(2, 7);
   let db = null,
     asked = 0,
@@ -62,16 +62,8 @@ const Bk = {};
     const s = c.toDataURL('image/jpeg', 0.6);
     return s.length < 150000 ? s : '';
   };
+  /* no pictures by itself any more: reading one back makes the card stop and wait, in the very seconds of the crash */
   let want = 0;
-  Bk.drawn = () => {
-    if (!hit || want > 2) return;
-    const t = performance.now() - hit.t;
-    if (t < [900, 3500, 8000][want]) return;
-    want++;
-    try {
-      (hit.pic ??= []).push(Bk.shot());
-    } catch {}
-  };
   let last = 0,
     t0 = 0,
     hit = null,
@@ -103,7 +95,7 @@ const Bk = {};
       }
     }
     /* a copy of the diagnosis on the disk, more often right after a hit: it is all that is left when the page itself dies */
-    if (now - last > (hit && now - hit.t < 4000 ? 350 : 6000)) {
+    if (now - last > (hit && now - hit.t < 9000 ? 2000 : 6000)) {
       last = now;
       G.save('tk-snap', text(!1));
     }

@@ -13,8 +13,9 @@ const Gx = { v: {} };
     cloud: ['云的质量', 'Clouds', 0.3, 1],
     ao: ['接触阴影', 'Contact shadows', 0, 1.5],
     res: ['清晰度', 'Resolution', 0.5, 1],
+    shp: ['锐化', 'Sharpening', 0, 1],
   };
-  const DEF = { view: 1, haze: 1, bloom: 1, expo: 1, sat: 1, cars: 1, refl: 1, cloud: 1, ao: 1, res: 1 };
+  const DEF = { view: 1, haze: 1, bloom: 1, expo: 1, sat: 1, cars: 1, refl: 1, cloud: 1, ao: 1, res: 1, shp: 0.4 };
   /* level, and what is lowered with it */
   const PRE = [
     [0, { view: 0.8, refl: 0.6, cloud: 0.6, ao: 0, res: 0.85 }, '低', 'Low'],
@@ -32,6 +33,7 @@ const Gx = { v: {} };
     const v = Gx.v;
     G.u.uOp.value.set(v.cars, v.refl, v.cloud, v.ao);
     G.u.uOq.value.set(v.bloom, v.expo, v.sat, v.haze);
+    (G.u.uShp ??= { value: 0.4 }).value = v.shp;
     for (const k of ['lod', 'trees', 'ftree']) {
       base[k] ??= G.q[k];
       G.q[k] = base[k] * v.view;
@@ -99,6 +101,21 @@ const Gx = { v: {} };
         b.textContent = Math.round(Gx.v[k] * 100) + '%';
       });
     }
+    /* how many pictures a second at most: on a very fast screen an even step looks calmer than one that jumps */
+    const f = document.createElement('div');
+    f.className = 'pr';
+    for (const n of [0, 144, 120, 90, 60]) {
+      const b = document.createElement('button');
+      b.textContent = n ? n + (en ? ' fps' : ' 帧') : en ? 'No limit' : '帧率不限';
+      b.onclick = () => {
+        G.cap = n;
+        G.save('tk-cap', n);
+        draw();
+      };
+      f.append(b);
+      boxes.push(() => b.classList.toggle('on', (G.cap || 0) === n));
+    }
+    el.append(f);
     const r = document.createElement('button');
     r.className = 'rs';
     r.textContent = en ? 'Back to the start values' : '恢复默认';
@@ -112,5 +129,8 @@ const Gx = { v: {} };
     el.append(r);
     draw();
   };
+  try {
+    G.cap = +localStorage.getItem('tk-cap') || 0;
+  } catch {}
   Gx.apply();
 }

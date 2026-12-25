@@ -136,6 +136,8 @@ const Fx = {};
     }
   };
   /* redraw one patch of the height map after something has fallen */
+  const SN = 8,
+    todo = new Set();
   Fx.rebake = (x0, z0, x1, z1) => {
     const k = G.q.hm / HS,
       H = Fx.hm,
@@ -172,7 +174,19 @@ const Fx = {};
     H.scissor.set(0, 0, G.q.hm, G.q.hm);
     for (const m of off) m.visible = !0;
     R.setRenderTarget(o);
-    G.shDirty = !0;
+    /* only the pieces of the shadow map this patch can throw its shadow on: from the patch itself away from the sun, as far as the highest house reaches */
+    const s = G.u.uSun.value,
+      l = Math.hypot(s.x, s.z) || 1e-3,
+      far = Math.min(HS, (640 * l) / Math.max(s.y, 0.02)),
+      cx = (x0 + x1) / 2,
+      cz = (z0 + z1) / 2,
+      rr = Math.hypot(x1 - x0, z1 - z0) / 2 + (HS / SN) * 0.71 + 20;
+    for (let i = 0; i < SN * SN; i++) {
+      const px = HX + (((i % SN) + 0.5) * HS) / SN - cx,
+        pz = HX + ((((i / SN) | 0) + 0.5) * HS) / SN - cz,
+        t = clamp(-(px * s.x + pz * s.z) / l, 0, far);
+      if (Math.hypot(px + (s.x / l) * t, pz + (s.z / l) * t) < rr) todo.add(i);
+    }
   };
   Fx.bakeHeight = () => {
     R.setRenderTarget(Fx.hm);
@@ -203,22 +217,23 @@ const Fx = {};
     { uR: { value: V4() } },
     { g: !0 },
   );
-  let tile = 99;
   Fx.bakeShadow = (all) => {
     if (G.shDirty) {
       G.shDirty = !1;
-      tile = 0;
+      for (let i = 0; i < SN * SN; i++) todo.add(i);
     }
-    const N = 4;
-    while (tile < N * N) {
+    const N = SN;
+    /* one after another: when the sun has moved two in a picture, after a fall one */
+    let left = all ? 99 : todo.size > 24 ? 2 : 1;
+    for (const tile of todo) {
+      if (left-- <= 0) break;
+      todo.delete(tile);
       const w = G.q.hm / N,
         x = tile % N,
         y = (tile / N) | 0;
       Fx.sh.viewport.set(x * w, y * w, w, w);
       shM.uniforms.uR.value.set(x / N, y / N, 1 / N, 1 / N);
       run(shM, Fx.sh);
-      tile++;
-      if (!all) break;
     }
     Fx.sh.viewport.set(0, 0, G.q.hm, G.q.hm);
     R.setRenderTarget(null);
@@ -489,7 +504,7 @@ void main(){float z=TZ(vUv).r;vec4 A=TA(vUv);vec3 ro=uCam,w=wpos(vUv,z);float D=
   Fx.uLo = { value: V3(1, 1, 1) };
   Fx.uHi = { value: V3(1, 1, 1) };
   Fx.uSc = { value: new THREE.Vector2(0, 0) };
-  const gradeOptions = { d: { ...(G.enhanced ? { TK_DETAIL: 1 } : {}), ...(G.q.msaa ? { MSA: 1, CRISP: 1 } : {}), ...(G.level > 0 && !/[?&]taa=0/.test(location.search) ? { SUMUP: 1 } : {}) } };
+  const gradeOptions = { d: { ...(G.enhanced ? { TK_DETAIL: 1 } : {}), ...(G.q.msaa ? { MSA: 1 } : {}), ...(G.level > 0 && !/[?&]taa=0/.test(location.search) ? { SUMUP: 1 } : {}) } };
   const fin = pass(
     REC +
       `uniform sampler2D tB,tBl,tAE;uniform vec3 uCam,uSunC,uSun,uShk;uniform float uEx,uT,uMb,uMn,uHurt,uNt,uFl;uniform vec3 uSs,uLo,uHi;uniform vec2 uSc;uniform vec4 uOp,uOq;
@@ -635,14 +650,14 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
   Fx.taaM = taa;
   /* back into the picture, light as it was; what the picture keeps in its fourth channel stays */
   const tab = pass(
-    `uniform sampler2D tQ;uniform float uEx;uniform vec2 uRes;void main(){vec3 c=textureLod(tQ,vUv,0.).rgb;
+    `uniform sampler2D tQ;uniform float uEx,uShp;uniform vec2 uRes;void main(){vec3 c=textureLod(tQ,vUv,0.).rgb;
  /* what the sum has softened is given back: never beyond what lies round it, so nothing gets a rim */
  vec2 e=1./uRes;vec3 a=textureLod(tQ,vUv+vec2(e.x,0.),0.).rgb,b=textureLod(tQ,vUv-vec2(e.x,0.),0.).rgb,d=textureLod(tQ,vUv+vec2(0.,e.y),0.).rgb,f=textureLod(tQ,vUv-vec2(0.,e.y),0.).rgb;
- vec3 mn=min(min(a,b),min(d,f)),mx=max(max(a,b),max(d,f));vec3 k=c+(c-(a+b+d+f)*.25)*.44;vec3 pad=(mx-mn)*.12;k=clamp(k,min(mn,c)-pad,max(mx,c)+pad);
+ vec3 mn=min(min(a,b),min(d,f)),mx=max(max(a,b),max(d,f));vec3 k=c+(c-(a+b+d+f)*.25)*.44*uShp;vec3 pad=(mx-mn)*.12;k=clamp(k,min(mn,c)-pad,max(mx,c)+pad);
  /* near white a small step in this scale is a huge one in light: there nothing may be added, or a fire turns into a flash that swallows the picture */
  float M0=max(c.r,max(c.g,c.b)),M1=max(k.r,max(k.g,k.b)),lm=min(M0+(1.-M0)*.12*(1.-M0),.995);if(M1>lm)k*=max(lm,1e-4)/M1;c=max(k,vec3(0.));
  gl_FragColor=vec4(c/max(1.-max(c.r,max(c.g,c.b)),2e-3)/uEx,1.);}`,
-    { tQ: { value: null }, uEx: taa.uniforms.uEx, uRes: F.uRes },
+    { tQ: { value: null }, uEx: taa.uniforms.uEx, uRes: F.uRes, uShp: (G.u.uShp ??= { value: 0.5 }) },
   );
   tab.transparent = !0;
   tab.blending = THREE.CustomBlending;
@@ -667,7 +682,7 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
   let AE0, AE1;
   Fx.ae = () => AE0;
   const fxaa = pass(
-    `uniform sampler2D t,tZ;uniform vec2 e,uNF;uniform float uNt;
+    `uniform sampler2D t,tZ;uniform vec2 e,uNF;uniform float uShp,uNt;
 #define TT(p) textureLod(t,p,0.).rgb
 float l(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float lz(vec2 p){float z=textureLod(tZ,p,0.).r;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));}
@@ -692,7 +707,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
  float hi=max(y,max(max(nearY.x,nearY.y),max(nearY.z,nearY.w)));
  float span=hi-lo;
  float gain=smoothstep(.005,.026,span)*(1.-smoothstep(.15,.52,span));
- gain*=(mx>mn*1.03?.1:.34)*(1.-smoothstep(.1,.42,uNt));
+ gain*=uShp*(mx>mn*1.03?.1:.34)*(1.-smoothstep(.1,.42,uNt));
  float detail=(y-dot(nearY,vec4(.25)))*gain;
  // Bound overshoot at extrema and preserve the color ratio in dark pixels.
  float lift=clamp(detail,lo-y-.006,hi-y+.006);
@@ -701,7 +716,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
  vec3 n=(TT(vUv+vec2(1,0)*e)+TT(vUv-vec2(1,0)*e)+TT(vUv+vec2(0,1)*e)+TT(vUv-vec2(0,1)*e))*.25;vec3 h=o-n;o+=h*.26/(1.+abs(h)*6.);
 #endif
  gl_FragColor=vec4(o,1.);}`,
-    { t: { value: null }, tZ: F.tZ, uNF: F.uNF, uNt: G.u.uNt, e: { value: new THREE.Vector2() } },
+    { t: { value: null }, tZ: F.tZ, uNF: F.uNF, uNt: G.u.uNt, uShp: (G.u.uShp ??= { value: 0.4 }), e: { value: new THREE.Vector2() } },
     gradeOptions,
   );
   const over = pass(`uniform sampler2D t;void main(){gl_FragColor=textureLod(t,vUv,0.);}`, { t: { value: null } });
@@ -1277,8 +1292,16 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
   {
     /* the whole page died while it was busy with this one */
     const t = G.load('tk-try2', '');
+    /* once is no proof: the window was closed while it loaded, or a new version came. The same one twice running is */
+    if (!G.load('tk-b33', '')) {
+      G.save('tk-b33', '1');
+      BAD.clear();
+      G.save('tk-bad2', '');
+    }
+    const t1 = G.load('tk-try1', '');
+    G.save('tk-try1', t);
     if (t) {
-      BAD.add(t);
+      if (t === t1) BAD.add(t);
       G.save('tk-bad2', [...BAD].slice(-12).join(','));
       G.save('tk-try2', '');
     }

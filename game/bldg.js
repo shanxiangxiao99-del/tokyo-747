@@ -2883,7 +2883,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
     Bd.ht = (Bd.ht || 0) - dt;
     if (Bd.dirty && Bd.ht <= 0) {
-      Bd.ht = 0.45;
+      Bd.ht = 0.7;
       Bd.dirty = 0;
       Bd.heights();
     }
