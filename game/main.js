@@ -514,7 +514,7 @@
     if (t - penT < (now === 2 ? 0 : now ? 250 : 700)) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.40 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.41 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -526,7 +526,7 @@
     /* loaded anew while it was still loading: nothing has died */
     if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
     /* the note is from an older version: the page was exchanged, nothing has died */
-    if (cur.split(' ')[0] !== '24.40') cur = '';
+    if (cur.split(' ')[0] !== '24.41') cur = '';
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
@@ -559,7 +559,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.40 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.41 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -1158,7 +1158,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.40',
+    ver: '版本 24.41',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -3236,6 +3236,17 @@
     const sp = St.D.reduce((a, w) => a + w.n, 0);
     return { n, cars, far, sl, loss: 290 + vol * 0.0011 + cars * 0.03 + st + sp * 1.6 };
   };
+  /* what the fighter has destroyed so far, in dollars: houses by the volume that is gone, landmarks and aircraft by their pieces, cars, bridges and ships */
+  G.bill = () => {
+    let u = 0,
+      n = 0;
+    for (const T of Bd.L) u += T.w * T.d * T.h * (1 - T.left / Math.max(1, T.n0)) * 0.0011;
+    for (const c of Cars.D) if (c.wk || c.cr[0] + c.cr[1] + c.cr[2] + Math.abs(c.cr[3]) > 0.5) u += 0.03;
+    for (const b of St.B) if (b.s.kind !== 'train') u += Math.min(3, b.m * 2.4e-5);
+    for (const w of St.D) u += w.n * 1.6;
+    for (const o of Br.L) if (o.hit || o.ext || o.air) for (let i = 0; i < o.st.length; i++) if (o.st[i]) n++;
+    return u * 666667 + n * 60000;
+  };
   /* counted in hundreds of millions of yen inside, shown in dollars */ const usd = (v) =>
     '$' + (Math.round(v * 666.667) * 1000).toLocaleString('en-US');
   const score = () => {
@@ -3431,7 +3442,7 @@
     if (Fj.on) {
       if (k === 'f') Fj.flare();
       else if (k === 'v') {
-        Fj.view = ((Fj.view || 0) + 1) % 3;
+        Fj.view = Fj.view === 1 ? 0 : 1; /* chase and seat, nothing else */
         look.x = look.y = 0;
         cut = !0;
       } else if (k === 'r') begin(game);
@@ -3663,6 +3674,14 @@
     v.addEventListener('contextmenu', (e) => e.preventDefault());
     let px, py;
     v.addEventListener('pointerdown', (e) => {
+      /* in the seat of the fighter the mouse is the gun: it points, the left button fires */
+      if (e.button === 0 && !(e.buttons & 2) && Fj.on && Fj.view === 1 && !Fj.dead && mode === 'fly' && !rep && !S.wreck) {
+        Fj.mx = (e.clientX / innerWidth) * 2 - 1;
+        Fj.my = 1 - (e.clientY / innerHeight) * 2;
+        Fj.mg = Fj.mh = 1;
+        v.setPointerCapture(e.pointerId);
+        return;
+      }
       if (e.button === 2 && !orbK()) {
         mfly.on = !0;
         mfly.x = mfly.y = 0;
@@ -3679,6 +3698,11 @@
       v.setPointerCapture(e.pointerId);
     });
     v.addEventListener('pointermove', (e) => {
+      if (Fj.on && Fj.view === 1 && !mfly.on) {
+        Fj.mx = (e.clientX / innerWidth) * 2 - 1;
+        Fj.my = 1 - (e.clientY / innerHeight) * 2;
+        if (!look.on) return;
+      }
       if (mfly.on) {
         const w = Math.min(innerWidth, innerHeight) * 0.26;
         mfly.x = clamp((e.clientX - px) / w, -1, 1);
@@ -3736,7 +3760,7 @@
         void dirPick;
       look.on = !1;
       mfly.on = !1;
-      Fj.mg = 0;
+      Fj.mg = Fj.mh = 0;
       look.t = G.t;
     };
     v.addEventListener('pointerup', u);
@@ -4694,7 +4718,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.40  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.41  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
