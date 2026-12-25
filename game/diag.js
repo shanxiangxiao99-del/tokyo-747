@@ -42,8 +42,14 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
           }
         const caller = (new Error().stack || '').split('\n').map((l) => l.match(/[^/\s(]+\.js:\d+:\d+/)?.[0])
           .find((l) => l && !/three\.min\.js|diag\.js/.test(l));
+        const owner = geo && typeof G !== 'undefined' ? G.scene?.getObjectByProperty?.('geometry', geo) : null,
+          mat = Array.isArray(owner?.material) ? owner.material[0] : owner?.material,
+          label = owner ? clip((owner.name || owner.type) + '/' + (owner.parent?.name || owner.parent?.type || '-'), 32) : '?',
+          material = clip(mat?.name || mat?.type || '?', 22),
+          attrs = clip(Object.keys(geo?.attributes || {}).join(','), 42);
         s = 'geometry NaN ' + (caller || 'unknown caller') + ' ' + (geo?.type || 'unknown') +
-          ' vertices ' + (pos?.count ?? '?') + ' first invalid ' + vertex + ' | ' + s;
+          ' vertices ' + (pos?.count ?? '?') + ' first invalid ' + vertex +
+          ' owner ' + label + ' mat ' + material + ' idx ' + (geo?.index?.count ?? 0) + ' attrs ' + attrs + ' | ' + s;
       }
       if (!/deprecated|updateRange|GPU stall|preload/i.test(s)) bad(k[0] + ': ' + s);
       f(...a);

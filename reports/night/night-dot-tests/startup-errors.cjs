@@ -2,11 +2,12 @@ const assert=require('node:assert/strict'), fs=require('node:fs'),path=require('
 const DOT=process.env.NIGHT_DOT||process.cwd(),THREE=require(path.join(DOT,'game/three.min.js'));
 const d=fs.readFileSync(path.join(DOT,'game/diag.js'),'utf8'),a=d.indexOf("  for (const k of ['error', 'warn'])"),b=d.indexOf('  Dg.frame =',a);
 const logs=[],errors=[],consoleMock={error(...a){logs.push(a)},warn(...a){logs.push(a)}};
-new Function('console','bad',d.slice(a,b))(consoleMock,s=>errors.push(s));
+const scene=new THREE.Scene(),G={scene};const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;new Function('console','bad','G','clip',d.slice(a,b))(consoleMock,s=>errors.push(s),G,clip);
 const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,NaN,2],3));
+const owner=new THREE.Mesh(geo,new THREE.MeshBasicMaterial());owner.name='fixture-mesh';owner.material.name='fixture-material';scene.add(owner);
 consoleMock.error('THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN.',geo);
 consoleMock.warn('a regular warning');consoleMock.warn('deprecated warning');
-assert.match(errors[0],/geometry NaN.*BufferGeometry vertices 2 first invalid 1/);
+assert.match(errors[0],/geometry NaN.*BufferGeometry vertices 2 first invalid 1/);assert.match(errors[0],/owner fixture-mesh\/Scene mat fixture-material idx 0 attrs position/);
 assert.equal(errors[1],'w: a regular warning');assert.equal(errors.length,2);assert.equal(logs.length,3);
 const lab=fs.readFileSync(path.join(DOT,'game/lab.js'),'utf8'),start=lab.indexOf("  if (typeof Dg !== 'undefined')"),end=lab.indexOf('  const ev =',start);
 const Dg={er:[[2.5,'e: startup geometry NaN',3],[4,'w: another warning',1]]},D={errors:[]};

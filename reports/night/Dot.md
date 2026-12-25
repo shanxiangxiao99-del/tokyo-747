@@ -35,6 +35,7 @@
 - **建筑实例打包减少数组分配**（city.js，`inst` / `City.build`）：预计算双精度排序高度、直接填充 Float32 实例数组并避免切片数组。91333 个实例、150 个 bin 的顺序、尺寸、位置、最大高度、计数逐字节相同，6 对局部 CPU 时间见 city-pack.json。画面及实际游戏加载未检查。
 - City.still 的包围盒扩大复用一个 Vec3，200000 个模拟实例的包围球中心、半径和数量一致，10 对局部时间见 still.json。
 - 真实云浏览器里曾观察到 THREE 的 `computeBoundingSphere(): Computed radius is NaN` 警告，而 LAB 面板仍显示 0 个错误。检查代码确认 lab.js 在加载与预演之后才安装自己的错误记录器。在 diag.js 为该类异常保留顶点编号/调用位置，在 lab.js 导入既有启动错误。模拟测试见 startup-errors.json。只改善诊断，不掩盖 NaN、不改变显示或碰撞。尚未定位生成非法几何的实际对象和代码，没检查。
+- **实机 NaN 进一步定位元数据**（diag.js）：新实测表明 main.js:735 只是场景遍历统一算包围球，不是产生错误的代码。扩展稀有错误日志，报告实际拥有该几何的对象/父对象、材质、索引数量与属性名称；普通警告及启动导入保持。模拟 Three.js 场景验证通过，没改变或隐藏错误几何。实际异常对象仍待下一次实机复测。原始输出见 startup-owner.json。
 
 ## 试过但未认定有效
 
@@ -238,4 +239,10 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"cases":4,"rgbaBytes":67108864,"actualMaskSize":6144,"bytewiseEqual":true,"oldMs":[625.037037,631.841445,633.2279710000003,717.3503110000001,667.5145900000007],"newMs":[114.6350169999996,104.12861100000009,121.35452299999997,166.77427399999942,105.77008299999943],"pass":true}
+```
+
+### startup-owner
+
+```json
+{"geometryDiagnostic":"e: geometry NaN unknown caller BufferGeometry vertices 2 first invalid 1 owner fixture-mesh/Scene mat fixture-material idx 0 attrs position | THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. [object Object]","ordinaryWarning":"w: a regular warning","startupImported":[{"tMs":0,"phase":"startup","gameSeconds":2.5,"error":"e: startup geometry NaN","count":3},{"tMs":0,"phase":"startup","gameSeconds":4,"error":"w: another warning","count":1}],"pass":true}
 ```
