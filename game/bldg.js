@@ -309,19 +309,43 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     const n = slot();
     if (n < 0) return -1;
     used = Math.max(used, n + 1);
-    put('iA', n, B.x, B.z, B.w, B.d);
-    put('iB', n, B.h, B.a, B.sd, B.st);
-    put('iC', n, u, y, v, B.fh);
-    put('iD', n, su, sy, sv, ty + 0.001 + Math.min(0.9, B.burn * 0.5));
+    const T = Bd.at,
+      a = T.iA.array,
+      b = T.iB.array,
+      f = T.iC.array,
+      g = T.iD.array,
+      h = T.iP.array,
+      e = T.iQ.array,
+      q = n * 4;
+    a[q] = B.x;
+    a[q + 1] = B.z;
+    a[q + 2] = B.w;
+    a[q + 3] = B.d;
+    b[q] = B.h;
+    b[q + 1] = B.a;
+    b[q + 2] = B.sd;
+    b[q + 3] = B.st;
+    f[q] = u;
+    f[q + 1] = y;
+    f[q + 2] = v;
+    f[q + 3] = B.fh;
+    g[q] = su;
+    g[q + 1] = sy;
+    g[q + 2] = sv;
+    g[q + 3] = ty + 0.001 + Math.min(0.9, B.burn * 0.5);
     const cu = u + su / 2,
       cv = v + sv / 2,
       x = B.x + B.c * cu - B.s * cv,
       z = B.z + B.s * cu + B.c * cv,
       yy = B.y0 + y + sy / 2 + (ty === 3 && B.hou ? rise(B, cu, cv) : 0),
       o = n * 3;
-    put('iP', n, x, yy, z, ty === 0 ? 0 : B.brk);
+    h[q] = x;
+    h[q + 1] = yy;
+    h[q + 2] = z;
+    h[q + 3] = ty === 0 ? 0 : B.brk;
     crack(n);
-    put('iQ', n, 0, 0, 0, 1);
+    e[q] = e[q + 1] = e[q + 2] = 0;
+    e[q + 3] = 1;
     X[o] = x;
     X[o + 1] = yy;
     X[o + 2] = z;
@@ -442,7 +466,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (!r || r === City.px) return null;
     const o = k * 4,
       y0 = r.Y[k];
-    if (r.A[o + 2] < 0.1) return Bd.L.find((q) => q.r === r && q.k === k) || null;
+    if (r.A[o + 2] < 0.1) return r.bd?.get(k) || null;
     const B = {
       r,
       k,
@@ -518,7 +542,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       sv = B.d / nz;
     B.su = su;
     B.sv = sv;
-    const ov = B.grp.filter((T) => T !== B && T.y0 < y0 + B.h && T.y0 + T.h > y0);
+    const rb = Math.hypot(B.w, B.d) / 2 + 0.1,
+      ov = B.grp.filter((T) => T !== B && T.y0 < y0 + B.h && T.y0 + T.h > y0 && Math.hypot(T.x - B.x, T.z - B.z) < rb + Math.hypot(T.w, T.d) / 2);
     for (let j = 0; j < ny; j++)
       for (let l = 0; l < nz; l++)
         for (let i = 0; i < nx; i++) {
@@ -561,21 +586,25 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         }
     B.n0 = B.left;
     Bd.L.push(B);
+    (r.bd ??= new Map()).set(k, B);
     enter(B);
     if (B.h + y0 > 80) Bd.lamps(B);
     City.forget(B.x, B.z, Math.hypot(B.w, B.d) / 2 + 20);
     /* everything that belongs to the same tower comes along: upper tiers, wings, plant rooms, signs */
-    const R = Math.hypot(B.w, B.d) / 2;
-    for (const g of near9(B.x, B.z))
-      for (let q = 0; q < g.n; q++) {
-        const p = q * 4;
-        let w = g.A[p + 2],
-          d = g.A[p + 3];
-        const dx = g.A[p] - B.x,
-          dz = g.A[p + 1] - B.z;
-        if (Math.abs(dx) > R + 50 || Math.abs(dz) > R + 50) continue;
+    const R = Math.hypot(B.w, B.d) / 2,
+      R5 = R + 50;
+    for (const g of near9(B.x, B.z, R5))
+      for (let q = 0, A = g.A, n = g.n; q < n; q++) {
+        const p = q * 4,
+          dx = A[p] - B.x;
+        if (dx > R5 || dx < -R5) continue;
+        const dz = A[p + 1] - B.z;
+        if (dz > R5 || dz < -R5) continue;
+        let w = A[p + 2],
+          d = A[p + 3],
+          T0;
         if (w < 0.1) {
-          const T = Bd.L.find((e) => e.r === g && e.k === q);
+          const T = (T0 = g.bd?.get(q));
           if (!T || T === B || T.on) continue;
           w = T.w;
           d = T.d;
@@ -593,7 +622,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             v < B.d / 2 + Math.max(w, d) * 0.72 &&
             !hou;
         if (!up && !same) continue;
-        const T = Bd.smash([0, 0, 0, 0, 0, 0, 0, g, q], at, B.grp);
+        const T = T0 || Bd.smash([0, 0, 0, 0, 0, 0, 0, g, q], at, B.grp);
         if (T && up && !T.on) {
           T.on = B;
           T.s0 = supN(T);
@@ -602,14 +631,34 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.dirty = 1;
     return B;
   };
-  const near9 = (x, z) => {
+  /* the ground a block of buildings covers: they never move */
+  const span = (g) => {
+    let a = 1e9,
+      b = -1e9,
+      c = 1e9,
+      d = -1e9;
+    for (let q = 0; q < g.n; q++) {
+      const x = g.A[q * 4],
+        z = g.A[q * 4 + 1];
+      if (x < a) a = x;
+      if (x > b) b = x;
+      if (z < c) c = z;
+      if (z > d) d = z;
+    }
+    return [a, b, c, d];
+  };
+  const near9 = (x, z, r) => {
     const a = Math.floor((x - HX) / 1024),
       b = Math.floor((z - HX) / 1024),
       o = [];
     for (let q = -1; q < 2; q++)
       for (let p = -1; p < 2; p++) {
         const g = City.grid[(b + q) * (HS / 1024) + a + p];
-        if (g && a + p >= 0 && a + p < HS / 1024) o.push(...g);
+        if (g && a + p >= 0 && a + p < HS / 1024)
+          for (const e of g) {
+            const s = (e.sp ??= span(e));
+            if (x + r >= s[0] && x - r <= s[1] && z + r >= s[2] && z - r <= s[3]) o.push(e);
+          }
       }
     return o;
   };
@@ -3054,6 +3103,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       Bd.lmp.length = 0;
       Pl.points.geometry.attributes.position.needsUpdate = !0;
     }
+    for (const B of Bd.L) B.r.bd = null;
     Bd.L.length = 0;
     act.length = 0;
     PG.fill(GY);

@@ -2767,13 +2767,17 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   const cache = new Map(),
     CS = 64;
   City.forget = (x, z, rad) => {
-    for (const k of cache.keys()) {
-      const i = k % 4096,
-        j = Math.floor(k / 4096),
-        X = HX + (i + 0.5) * CS,
-        Z = HX + (j + 0.5) * CS;
-      if (Math.abs(X - x) < rad + CS && Math.abs(Z - z) < rad + CS) cache.delete(k);
-    }
+    /* only the squares within reach, not all of them */
+    const i0 = Math.max(0, Math.floor((x - rad - HX) / CS) - 2),
+      i1 = Math.min(4095, Math.ceil((x + rad - HX) / CS) + 2),
+      j0 = Math.floor((z - rad - HX) / CS) - 2,
+      j1 = Math.ceil((z + rad - HX) / CS) + 2;
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const X = HX + (i + 0.5) * CS,
+          Z = HX + (j + 0.5) * CS;
+        if (Math.abs(X - x) < rad + CS && Math.abs(Z - z) < rad + CS) cache.delete(j * 4096 + i);
+      }
   };
   City.near = (x, z) => {
     const i = Math.floor((x - HX) / CS),
