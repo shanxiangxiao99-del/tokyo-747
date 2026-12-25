@@ -4315,6 +4315,9 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
   };
   const off = (o) => {
     const K = o.K;
+    /* what was sent ahead and never drawn is only known to the graphics card by the shape it was sent with */
+    if (K.fed) for (const g of K.fed) g.dispose();
+    K.fed = null;
     K.geo?.dispose();
     K.geoG?.dispose();
     K.geo = K.geoG = null;
@@ -4409,6 +4412,7 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
     R.render(fd.s, fd.c);
     R.setRenderTarget(t);
     fd.m.geometry = NIL;
+    (f[0].K.fed ??= []).push(g);
   };
   /* everything has to be drawn once behind the loading picture: one tiny thing of each look */
   Br.init = (paints = []) => {
