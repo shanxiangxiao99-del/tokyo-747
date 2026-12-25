@@ -1,22 +1,23 @@
 # Dot 夜间独立优化报告（进行中）
 
-基线：main 24.39，`6911543675fadef390ff68943d7846e20da13eb7`。只使用 `night-dot` 分支，已将 24.39 合入自身分支，未改 main、未合并回 main。版本号及飞控、F-22 模型、语音、画质设置完全随 main；本分支不修改这些文件。
+基线：main 24.39，`6911543675fadef390ff68943d7846e20da13eb7`。只使用 `night-dot` 分支，已将任务单最新 main 24.40（e92a3263ba049235505939d45faf20612f8e1ef8）合入自身分支，仍以任务单指定的 24.39 比较，未改 main、未合并回 main。版本号及飞控、F-22 模型、语音、画质设置完全随 main；本分支不修改这些文件。
 
 ## 最值得保留的 5 项（按目前证据，不是整机性能结论）
 
-1. **加载期地块/绿化查询索引**（green.js，`Gn.make` / `boxed`）：按小空间格索引追加式建筑数据，查询最终谓词不变；60075 次查询（1133 次追加）与旧实现逐项相同，6 对 Node 局部时间原样见 green.json。合入 24.39 后每对均较快。地块与树的输出顺序不改；完整游戏地图画面未检查。
-2. **降低加载期土地掩码 RGBA 临时分配**（city.js，`readMask` / `City.load`）：分条读取相同红色通道，释放已用完的位图和画布 backing store。6144 方形测试的单次像素读取字节数从 150994944 到最大 6291456，逐字节一致；这是读取缓冲大小，不是实测浏览器总内存。实际浏览器截图/加载时间未检查。
-3. **地形噪声纹理行复用**（base.js，`G.noise2`）：水平插值使用双精度相邻行复用，保持原运算顺序和 Float32 舍入。真实 three.js 0.159 HalfFloat 纹理 4194304 个字逐字节相同，5 对局部 CPU 时间见 noise.json。未改纹理大小、格式、过滤或 mipmap。
-4. **运行期 City.near 静态中心索引**（city.js，`nearIds`）：最终使用按中心 x 排序的每组静态索引，二分缩小范围，按原 k 顺序返还候选；宽高仍实时读取，动态代理仍走原扫描。16000 次查询、各 226 次隐藏/恢复，输出顺序和值相同。前一版小格桶索引在 24.39 基线时间结果混合，改成排序版本后 5 对局部测试中 4 对较快，另 1 对较慢，原样见 city-near-sorted.json；全游戏耗时及破坏结果未检查。
-5. **建筑实例打包减少数组分配**（city.js，`inst` / `City.build`）：预计算双精度排序高度、直接填充 Float32 实例数组并避免切片数组。91333 个实例、150 个 bin 的顺序、尺寸、位置、最大高度、计数逐字节相同，6 对局部 CPU 时间见 city-pack.json。画面及实际游戏加载未检查。
-
+1. **天气切换时跳过将被覆盖的天空积分、复用固定采样系数**（base.js，`G.sky.compute`）：雨雪、阴天等 12 个真实预设的天空 RGB 原本在完整积分后被重新赋值，跳过无用的 32 次采样；晴天保留全部采样，仅复用双精度不变量。16 个真实天气预设的 786432 个 half-float 纹理字逐位相同，日光/环境光/侧光数组逐项严格相同；5 对局部测试中阴天组和晴天组均较快，原始输出见 sky-lid.json。实际画面、帧率及玩法未检查。
+2. **加载期地块/绿化查询索引**（green.js，`Gn.make` / `boxed`）：按小空间格索引追加式建筑数据，查询最终谓词不变；60075 次查询（1133 次追加）与旧实现逐项相同，6 对 Node 局部时间原样见 green.json。合入 24.39 后每对均较快。地块与树的输出顺序不改；完整游戏地图画面未检查。
+3. **降低加载期土地掩码 RGBA 临时分配**（city.js，`readMask` / `City.load`）：分条读取相同红色通道，释放已用完的位图和画布 backing store。6144 方形测试的单次像素读取字节数从 150994944 到最大 6291456，逐字节一致；这是读取缓冲大小，不是实测浏览器总内存。实际浏览器截图/加载时间未检查。
+4. **地形噪声纹理行复用**（base.js，`G.noise2`）：水平插值使用双精度相邻行复用，保持原运算顺序和 Float32 舍入。真实 three.js 0.159 HalfFloat 纹理 4194304 个字逐字节相同，5 对局部 CPU 时间见 noise.json。未改纹理大小、格式、过滤或 mipmap。
+5. **运行期 City.near 静态中心索引**（city.js，`nearIds`）：最终使用按中心 x 排序的每组静态索引，二分缩小范围，按原 k 顺序返还候选；宽高仍实时读取，动态代理仍走原扫描。16000 次查询、各 226 次隐藏/恢复，输出顺序和值相同。前一版小格桶索引在 24.39 基线时间结果混合，改成排序版本后 5 对局部测试中 4 对较快，另 1 对较慢，原样见 city-near-sorted.json；全游戏耗时及破坏结果未检查。
 ## 其余改动
 
+- **建筑实例打包减少数组分配**（city.js，`inst` / `City.build`）：预计算双精度排序高度、直接填充 Float32 实例数组并避免切片数组。91333 个实例、150 个 bin 的顺序、尺寸、位置、最大高度、计数逐字节相同，6 对局部 CPU 时间见 city-pack.json。画面及实际游戏加载未检查。
 - City.still 的包围盒扩大复用一个 Vec3，200000 个模拟实例的包围球中心、半径和数量一致，10 对局部时间见 still.json。
 - 真实云浏览器里曾观察到 THREE 的 `computeBoundingSphere(): Computed radius is NaN` 警告，而 LAB 面板仍显示 0 个错误。检查代码确认 lab.js 在加载与预演之后才安装自己的错误记录器。在 diag.js 为该类异常保留顶点编号/调用位置，在 lab.js 导入既有启动错误。模拟测试见 startup-errors.json。只改善诊断，不掩盖 NaN、不改变显示或碰撞。尚未定位生成非法几何的实际对象和代码，没检查。
 
 ## 试过但未认定有效
 
+- City.gather 将相同视锥检查移到距离计算之前：180 个合成相机视角，共 1011461 个可见实例；实例缓存、顺序、更新范围逐位一致，但 8 对局部耗时忽快忽慢，未认定有效，代码已撤回。原始输出见下方 gather-cull（撤回实验）。
 - 24.39 下第一版 City.near 粗格索引的时间结果不一致；用排序中心索引替换，保留原始 city-near.json 作对照，不将第一版宣称为明确性能收益。
 - 在云端运行公开 LAB 时，24.38 的一次基线标题到达 LAB DONE，之后 DOM 读取和原始 JSON 下载超时，不能验收性能。
 - 再次打开时实际页面仍显示 24.38（后续公开 HTML 请求已显示 24.40），加载报错 `Rf is not defined`。固定 24.39 仓库的 roof.js 有定义、node --check 成功，公开 roof.js HTTP 200 且逐字节相同。不能归因到 24.39，未盲改。
@@ -27,7 +28,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 ```
@@ -80,4 +81,16 @@ done
 
 ```json
 {"geometryDiagnostic":"e: geometry NaN unknown caller BufferGeometry vertices 2 first invalid 1 | THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. [object Object]","ordinaryWarning":"w: a regular warning","startupImported":[{"tMs":0,"phase":"startup","gameSeconds":2.5,"error":"e: startup geometry NaN","count":3},{"tMs":0,"phase":"startup","gameSeconds":4,"error":"w: another warning","count":1}],"pass":true}
+```
+
+### sky-lid
+
+```json
+{"cases":16,"words":786432,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[1036.388407,1055.8888480000005,1048.838065,978.687543,962.7027770000004],"newMs":[129.78403100000014,84.78720799999974,109.68410899999981,82.72978200000034,76.81083000000035]},"clear":{"cases":4,"oldMs":[312.98193100000026,367.3792689999991,347.8533889999999,339.0287640000006,333.2574029999996],"newMs":[255.06601199999932,281.72862499999974,294.15801099999953,284.46923199999947,257.49553600000036]},"pass":true}
+```
+
+### gather-cull（撤回实验）
+
+```json
+{"cameraCases":180,"instances":1011461,"bytewiseEqual":true,"oldMs":[78.32157900000004,88.44038,130.63792799999987,82.4158030000001,76.23606900000004,76.45619299999998,74.28342899999984,98.87670499999967],"newMs":[81.61296500000003,85.61565300000007,78.51474600000006,74.42001899999991,76.60796400000004,80.38891699999999,79.77623500000004,99.22666400000026],"pass":true}
 ```

@@ -236,7 +236,16 @@ G.sky = {
     const mE = 4.4e-6 * p.haze * 0.5,
       mS = 4.0e-6 * p.haze * 0.5,
       W = S.W,
-      H = S.H;
+      H = S.H,
+      overcast = p.rain || p.lid,
+      M = 32,
+      skySteps = overcast ? 0 : M;
+    const sampleT = new Float64Array(skySteps),
+      sampleDt = new Float64Array(skySteps);
+    for (let k = 0; k < skySteps; k++) {
+      sampleT[k] = ((k + 0.5) / M) ** 2.4;
+      sampleDt[k] = ((k + 0.5) / M) ** 1.4;
+    }
     const dens = (h) => [Math.exp(-h / 8000), Math.exp(-h / 1200), Math.max(0, 1 - Math.abs(h - 25000) / 15000)];
     const TH = 40,
       TM = 96,
@@ -304,10 +313,11 @@ G.sky = {
           b = 0,
           c = 0,
           R = [0, 0, 0];
-        const M = 32;
-        for (let k = 0; k < M; k++) {
-          const t = ((k + 0.5) / M) ** 2.4 * L,
-            dt = (L * 2.4 * ((k + 0.5) / M) ** 1.4) / M,
+        /* Closed-lid weather replaces every channel of R below. Keep the
+           sun transmittance table, but skip the discarded radiance samples. */
+        for (let k = 0; k < skySteps; k++) {
+          const t = sampleT[k] * L,
+            dt = (L * 2.4 * sampleDt[k]) / M,
             x = vx * t,
             y = r0 + vy * t,
             z = vz * t,
@@ -333,7 +343,7 @@ G.sky = {
           b += D[1] * dt * 0.5;
           c += D[2] * dt * 0.5;
         }
-        if (p.rain || p.lid) {
+        if (overcast) {
           /* a closed grey lid; at night the city lights it from below */ const v = Math.exp(-vy * 4.5);
           if (p.k === 'rain' || p.day) {
             const l = 0.62 * (0.5 + 0.5 * vy) + 0.3 * v;
