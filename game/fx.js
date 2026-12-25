@@ -1406,6 +1406,12 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         o._kv = m.version;
         o._kc = o.instanceColor;
       }
+      /* pools with nothing in them today: once such a one has gone the whole way, so that its program is there, it needs none of the numbers and switches that come before a drawing of nothing */
+      if (!learn && (o.isInstancedMesh ? o.count === 0 : g.isInstancedBufferGeometry && g.instanceCount === 0)) {
+        const e = (o._ke ??= new Map());
+        if (e.get(m) === m.version) return;
+        e.set(m, m.version);
+      }
       raw(c, s, g, m, o, gr);
     };
   };
