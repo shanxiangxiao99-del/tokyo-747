@@ -205,23 +205,29 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           l = Math.hypot(r1 - r0, y1 - y0) || 1,
           nr = (y1 - y0) / l,
           ny = -(r1 - r0) / l;
+        const N = (k) => [nr * CT[k], ny, nr * ST[k]];
+        // Adjacent faces share the same two ring vertices and normal.
+        let A = q(r0, y0, 0),
+          D = q(r1, y1, 0),
+          n0 = N(0);
         for (let j = 0; j < m; j++) {
-          const N = (k) => [nr * CT[k], ny, nr * ST[k]],
-            c = typeof col === 'function' ? col(i, j) : col,
-            A = q(r0, y0, j),
+          const c = typeof col === 'function' ? col(i, j) : col,
             B = q(r0, y0, j + 1),
             C = q(r1, y1, j + 1),
-            D = q(r1, y1, j);
+            n1 = N(j + 1);
           if (r1 > 1e-4) {
-            this.v(A, N(j), c);
-            this.v(D, N(j), c);
-            this.v(C, N(j + 1), c);
+            this.v(A, n0, c);
+            this.v(D, n0, c);
+            this.v(C, n1, c);
           }
           if (r0 > 1e-4) {
-            this.v(A, N(j), c);
-            this.v(C, N(j + 1), c);
-            this.v(B, N(j + 1), c);
+            this.v(A, n0, c);
+            this.v(C, n1, c);
+            this.v(B, n1, c);
           }
+          A = B;
+          D = C;
+          n0 = n1;
         }
       }
       const e = (r, y, f) => {
