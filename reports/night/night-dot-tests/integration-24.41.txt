@@ -1,0 +1,27 @@
+green
+{"queries":60075,"appends":1133,"matched":46448,"oldMs":[395.62331599999993,383.85980800000016,402.1211059999998,371.44485799999984,372.1086129999999,363.86092499999995],"newMs":[153.94147199999998,133.182008,133.84449199999972,132.84401799999978,131.4911189999998,135.62488800000028],"pass":true}
+noise
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"words":4194304,"bytewiseEqual":true,"oldMs":[167.59235,134.01443499999993,128.40912600000001,131.8836080000001,103.63029099999994],"newMs":[111.21184600000004,81.0248640000001,76.96976399999994,62.226343999999926,70.93187200000011],"pairs":5,"pass":true}
+mask
+{"pixels":38326036,"results":[{"size":1,"oldReadbackBytes":4,"maxStripBytes":4,"calls":1},{"size":255,"oldReadbackBytes":260100,"maxStripBytes":260100,"calls":1},{"size":256,"oldReadbackBytes":262144,"maxStripBytes":262144,"calls":1},{"size":257,"oldReadbackBytes":264196,"maxStripBytes":263168,"calls":2},{"size":617,"oldReadbackBytes":1522756,"maxStripBytes":631808,"calls":3},{"size":6144,"oldReadbackBytes":150994944,"maxStripBytes":6291456,"calls":24}],"bytewiseEqual":true,"pass":true}
+city-pack
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"instances":91333,"bins":150,"oldMs":[54.333392,53.319263999999976,57.98051699999996,56.83797100000004,56.26032200000009,55.11121700000001],"newMs":[39.12958599999996,42.20752699999997,38.66536199999996,40.802618999999936,38.203937999999994,34.82190800000001],"bytewiseEqual":true,"pass":true}
+city-near
+{"queries":16000,"hides":226,"restores":226,"oldMs":[307.99409,259.21329000000014,271.374002,318.0546340000001,222.99365999999964],"newMs":[304.42226200000005,146.95491399999992,181.59518600000024,210.15182800000002,182.6221059999998],"orderAndValuesEqual":true,"pass":true}
+startup-errors
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"geometryDiagnostic":"e: geometry NaN unknown caller BufferGeometry vertices 2 first invalid 1 | THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. [object Object]","ordinaryWarning":"w: a regular warning","startupImported":[{"tMs":0,"phase":"startup","gameSeconds":2.5,"error":"e: startup geometry NaN","count":3},{"tMs":0,"phase":"startup","gameSeconds":4,"error":"w: another warning","count":1}],"pass":true}
+still
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"instances":200000,"oldMs":[60.11794499999999,36.397425,29.749349999999993,37.409231000000034,28.574956999999927,24.84527700000001,23.486953000000085,26.214238000000023,23.592003999999974,40.883505000000014],"newMs":[29.597465999999997,32.04422199999999,37.683081000000016,17.69981999999999,18.058655000000044,24.303938000000016,18.115394000000038,17.376825000000053,19.102640000000065,25.158112999999958],"identical":true,"pass":true}
+sky-lid
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"cases":16,"words":786432,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[967.708333,974.1980659999999,976.4052490000004,957.3809339999998,966.5608140000004],"newMs":[88.50396899999942,79.6139860000003,78.2692390000002,75.40562099999988,88.47439999999915]},"clear":{"cases":4,"oldMs":[317.9100529999996,311.88848599999983,378.35540800000126,344.56471799999963,341.14100399999916],"newMs":[271.3362769999985,263.5908359999994,279.23938799999996,278.73137099999985,268.91785000000164]},"pass":true}
+shore-near
+{"cells":3057555,"marked":511854,"bytewiseEqual":true,"oldMs":[416.742082,502.2407910000002,423.6578290000002,368.2440340000003,415.1151639999998],"newMs":[44.118312999999944,42.995916999999736,38.6222759999996,39.530763000000206,51.574383000000125],"pass":true}
+shore-sweep
+{"cells":50164635,"bytewiseEqual":true,"oldMs":[294.44224900000063,406.57600600000023,404.88603499999954,425.83710599999995,312.51144399999976],"newMs":[208.25874099999965,215.79875699999957,238.2865499999998,240.5741509999998,209.27791400000024],"pass":true}
+shore-noise
+{"calls":720006,"oldBytes":32542400,"newBytes":4905440,"oldMs":[58.077016000000015,93.48873900000001,127.78348000000005,84.46153199999992,119.52510400000006,74.19195300000001],"newMs":[112.567365,80.374843,76.93630600000006,74.76735899999994,78.227889,79.78957700000001],"denseCalls":737881,"denseOldBytes":2958400,"denseNewBytes":2958400,"identical":true,"pass":true}
