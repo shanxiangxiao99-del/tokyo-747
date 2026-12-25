@@ -124,36 +124,36 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       S.basis();
       V = S.vel.length();
       /* a hand on the stick is never a step: it eases in and out */
-      const e = 1 - Math.exp(-h * 13),
+      const e = 1 - Math.exp(-h * 7.6),
         F = Fj.flt,
         /* a computer that has been shaken gives the stick only half of what it asks, and pulls to one side */
         bad = F.ctl > 0 ? ss(0, 0.5, F.ctl) : 0;
       s.ip = (s.ip || 0) + (ip * (1 - 0.5 * bad) + bad * 0.12 * Math.sin(G.t * 11) - (s.ip || 0)) * e;
       s.ir = (s.ir || 0) + (ir * (1 - 0.5 * bad) + bad * F.sd * (0.24 + 0.2 * Math.sin(G.t * 7.3)) - (s.ir || 0)) * e;
       s.iy = (s.iy || 0) + (iy - (s.iy || 0)) * e;
-      /* what the wings give, and the nozzles that swing with them: it can point its nose where a wing alone could not */
-      const gl = Math.min(15.5, (V * V) / (56 * 56)) + 2.6 * ss(150, 80, V),
+      /* what the wings can give: little when slow, ten times the weight at most. He found it too nervous at 15 (24.31): leave it calm */
+      const gl = Math.min(10, (V * V) / (61 * 61)),
         f0 = a.copy(S.vel).divideScalar(V || 1),
         bank = Math.atan2(-S.R.y, S.U.y);
       /* in a turn it holds its height by itself as far as the bank allows */
       const hold = Math.abs(s.ip) < 0.15 ? clamp(1 / Math.max(0.42, Math.cos(clamp(bank, -1.15, 1.15))), 1, 2.4) * Math.max(0, Math.sqrt(1 - f0.y * f0.y)) * (S.U.y > 0 ? 1 : 0.2) : 1;
-      const gw = clamp(hold + s.ip * (s.ip > 0 ? gl - 1 : 6.5), -5.5, gl),
+      const gw = clamp(hold + s.ip * (s.ip > 0 ? gl - 1 : 3.7), -2.9, gl),
         wpT = ((gw * 9.81 - 9.81 * S.U.y) / Math.max(V, 60)) * 1,
-        wrT = s.ir * mix(2.6, 5.3, ss(70, 180, V)) - (Math.abs(ir) < 0.01 && Math.abs(bank) < 0.5 && Math.abs(ip) < 0.01 ? bank * 0.55 : 0),
-        wyT = s.iy * mix(1, 0.62, ss(110, 330, V));
-      s.wp += (wpT - s.wp) * (1 - Math.exp(-h * 13));
-      s.wr += (wrT - s.wr) * (1 - Math.exp(-h * 14));
-      s.wy += (wyT - s.wy) * (1 - Math.exp(-h * 8));
+        wrT = s.ir * mix(1.75, 4.5, ss(70, 190, V)) - (Math.abs(ir) < 0.01 && Math.abs(bank) < 0.5 && Math.abs(ip) < 0.01 ? bank * 0.55 : 0),
+        wyT = s.iy * 0.47;
+      s.wp += (wpT - s.wp) * (1 - Math.exp(-h * 8.7));
+      s.wr += (wrT - s.wr) * (1 - Math.exp(-h * 9.2));
+      s.wy += (wyT - s.wy) * (1 - Math.exp(-h * 4.4));
       q0.setFromEuler(E0.set(s.wp * h, -s.wy * h, -s.wr * h, 'XYZ'));
       S.q.multiply(q0).normalize();
       S.basis();
       /* the air turns the way it flies after the nose; what the turn takes from the speed */
-      const k = 1 - Math.exp(-h * mix(2, 7.5, ss(60, 200, V)));
+      const k = 1 - Math.exp(-h * mix(1.3, 5.7, ss(60, 200, V)));
       f.copy(f0).lerp(S.F, k).normalize();
       const g = (s.gw = gw > 7 ? 7 + (gw - 7) * 0.32 : gw);
       const Mq = V / 340,
-        dr = V * V * (0.000105 + 0.00006 * ss(0.88, 1.06, Mq)) + g * g * 0.16 * (170 / Math.max(V, 90)) + (K.b ? 6 + V * V * 0.0003 : 0),
-        th = (17 * S.thr * (S.thr > 0.02 ? 1 : 0) + 24 * s.ab) * (F.eng > 0 ? 0.12 : 1);
+        dr = V * V * (0.000085 + 0.00005 * ss(0.88, 1.06, Mq)) + g * g * 0.16 * (170 / Math.max(V, 90)) + (K.b ? 6 + V * V * 0.0003 : 0),
+        th = (14.3 * S.thr * (S.thr > 0.02 ? 1 : 0) + 18.5 * s.ab) * (F.eng > 0 ? 0.12 : 1);
       V = clamp(V + (th - dr - 9.81 * f.y) * h, 58, 640);
       S.vel.copy(f).multiplyScalar(V);
       /* too slow to fly: it sinks */
