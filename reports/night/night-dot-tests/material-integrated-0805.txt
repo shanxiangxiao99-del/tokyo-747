@@ -1,0 +1,7 @@
+=== material-canvas-mock ===
+{"results":[{"size":512,"bytes":16777216,"oldCanvases":16,"newCanvases":16,"oldBackingAllocations":16,"newBackingAllocations":16,"oldMockPeakBytes":16777216,"newMockPeakBytes":16777216,"newMockAfterBytes":16777216},{"size":1024,"bytes":67108864,"oldCanvases":16,"newCanvases":1,"oldBackingAllocations":16,"newBackingAllocations":1,"oldMockPeakBytes":67108864,"newMockPeakBytes":4194304,"newMockAfterBytes":0}],"bytewiseEqual":true,"decodeErrorsPreserved":true,"pass":true}
+=== material-canvas-native ===
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"engine":"@napi-rs/canvas","results":[{"size":512,"bytes":16777216,"oldCanvases":16,"newCanvases":16,"oldMs":[96.48297100000002,102.44557499999996,79.45006999999987,68.48010299999987],"newMs":[76.050074,79.55066800000009,67.01525500000002,77.38571300000012]},{"size":1024,"bytes":67108864,"oldCanvases":16,"newCanvases":1,"oldMs":[205.51354500000002,131.4028330000001,149.5027399999999,134.60556399999996],"newMs":[136.49387699999988,131.86970500000007,111.7044649999998,147.79825900000014]}],"bytewiseEqual":true,"pass":true}
+=== static-entry ===
+{"entry":"game/index.html","localAssets":101,"scriptsChecked":101,"missing":0,"syntaxFailures":0,"pass":true}
