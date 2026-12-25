@@ -1211,75 +1211,87 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         const L = [],
           P = [],
           M = new Map();
-        sc.traverse((o) => {
-          if (o.isMesh || o.isPoints || o.isLine) {
-            L.push(o, o.visible);
-            if ((o.geometry.index || o.geometry.attributes.position)?.count)
-              for (const m of [...[].concat(o.material), o.customDepthMaterial]) {
-                if (!m) continue;
-                /* the same program with corners stored the same way: once is enough */
-                const h = '~' + how(o),
-                  k = (R.properties.get(m).currentProgram?.id ?? m.uuid) + '|' + m.side + h;
-                if (!M.has(k)) M.set(k, [o, m, h]);
+        let restored = false;
+        try {
+          sc.traverse((o) => {
+            if (o.isMesh || o.isPoints || o.isLine) {
+              L.push(o, o.visible);
+              if ((o.geometry.index || o.geometry.attributes.position)?.count)
+                for (const m of [...[].concat(o.material), o.customDepthMaterial]) {
+                  if (!m) continue;
+                  /* the same program with corners stored the same way: once is enough */
+                  const h = '~' + how(o),
+                    k = (R.properties.get(m).currentProgram?.id ?? m.uuid) + '|' + m.side + h;
+                  if (!M.has(k)) M.set(k, [o, m, h]);
+                }
+              o.visible = !1;
+            } else if (!o.visible && !o.isLight) {
+              P.push(o);
+              o.visible = !0;
+            }
+          });
+          Fx.list = (Fx.list || []).concat([...M].map(([k, [o, m]]) => [o, m, idOf(m, k)]));
+          let n = 0;
+          for (const [key, [o, m, hw]] of M) {
+            n++;
+            /* what killed the graphics process last time is not touched again */
+            const id = idOf(m, hw);
+            if (BAD.has(id)) {
+              SKIP.add(m);
+              continue;
+            }
+            /* what is hidden and very large would fill the memory for nothing */
+            if (!L[L.indexOf(o) + 1] && bytes(o.geometry) > 6e6) continue;
+            Fx.box.id = id;
+            G.save('tk-try2', id);
+            const gp = Array.isArray(o.material) ? o.geometry.groups.find((q) => o.material[q.materialIndex] === m) : null,
+              ds = o.geometry.drawRange.start,
+              dc = o.geometry.drawRange.count;
+            const fc = o.frustumCulled,
+              c = o.count,
+              om = o.material,
+              g = o.geometry,
+              ic = g.instanceCount;
+            try {
+              o.visible = !0;
+              o.frustumCulled = !1;
+              /* one triangle is enough */
+              g.setDrawRange(gp ? gp.start : ds, o.isPoints ? 1 : 3);
+              if (m === o.customDepthMaterial) o.material = m;
+              if (c === 0) o.count = 1;
+              if (ic === 0) g.instanceCount = 1;
+              Fx.box.at = '开场第二轮 ' + n + '/' + M.size + ' ' + id + ' ' + (bytes(g) / 1e6).toFixed(1) + 'MB ' + (m.name || m.type) + ' ' + ((g.index || g.attributes.position).count / 1e3).toFixed(0) + 'k×' + (o.count ?? ic ?? 1);
+              Fx.pen?.(Fx.box.at, 2);
+              R.setRenderTarget(T);
+              try {
+                R.render(sc, cam);
+              } catch (e) {
+                Dg.ev?.('warm ' + e.message);
               }
-            o.visible = !1;
-          } else if (!o.visible && !o.isLight) {
-            P.push(o);
-            o.visible = !0;
+            } finally {
+              o.visible = !1;
+              o.frustumCulled = fc;
+              g.setDrawRange(ds, dc);
+              o.material = om;
+              if (c === 0) o.count = 0;
+              if (ic === 0) g.instanceCount = 0;
+            }
+            await frame();
+            say(1 + n / M.size, 9);
           }
-        });
-        Fx.list = (Fx.list || []).concat([...M].map(([k, [o, m]]) => [o, m, idOf(m, k)]));
-        let n = 0;
-        for (const [key, [o, m, hw]] of M) {
-          n++;
-          /* what killed the graphics process last time is not touched again */
-          const id = idOf(m, hw);
-          if (BAD.has(id)) {
-            SKIP.add(m);
-            continue;
+          for (let i = 0; i < L.length; i += 2) {
+            L[i].visible = L[i + 1];
+            for (const m of [].concat(L[i].material)) know(L[i], L[i].geometry, m, sc);
+            if (L[i].customDepthMaterial) know(L[i], L[i].geometry, L[i].customDepthMaterial, sc);
           }
-          /* what is hidden and very large would fill the memory for nothing */
-          if (!L[L.indexOf(o) + 1] && bytes(o.geometry) > 6e6) continue;
-          Fx.box.id = id;
-          G.save('tk-try2', id);
-          const gp = Array.isArray(o.material) ? o.geometry.groups.find((q) => o.material[q.materialIndex] === m) : null,
-            ds = o.geometry.drawRange.start,
-            dc = o.geometry.drawRange.count;
-          const fc = o.frustumCulled,
-            c = o.count,
-            om = o.material,
-            g = o.geometry,
-            ic = g.instanceCount;
-          o.visible = !0;
-          o.frustumCulled = !1;
-          /* one triangle is enough */
-          g.setDrawRange(gp ? gp.start : ds, o.isPoints ? 1 : 3);
-          if (m === o.customDepthMaterial) o.material = m;
-          if (c === 0) o.count = 1;
-          if (ic === 0) g.instanceCount = 1;
-          Fx.box.at = '开场第二轮 ' + n + '/' + M.size + ' ' + id + ' ' + (bytes(g) / 1e6).toFixed(1) + 'MB ' + (m.name || m.type) + ' ' + ((g.index || g.attributes.position).count / 1e3).toFixed(0) + 'k×' + (o.count ?? ic ?? 1);
-          Fx.pen?.(Fx.box.at, 2);
-          R.setRenderTarget(T);
-          try {
-            R.render(sc, cam);
-          } catch (e) {
-            Dg.ev?.('warm ' + e.message);
+          for (const o of P) o.visible = !1;
+          restored = true;
+        } finally {
+          if (!restored) {
+            for (let i = 0; i < L.length; i += 2) L[i].visible = L[i + 1];
+            for (const o of P) o.visible = !1;
           }
-          o.visible = !1;
-          o.frustumCulled = fc;
-          g.setDrawRange(ds, dc);
-          o.material = om;
-          if (c === 0) o.count = 0;
-          if (ic === 0) g.instanceCount = 0;
-          await frame();
-          say(1 + n / M.size, 9);
         }
-        for (let i = 0; i < L.length; i += 2) {
-          L[i].visible = L[i + 1];
-          for (const m of [].concat(L[i].material)) know(L[i], L[i].geometry, m, sc);
-          if (L[i].customDepthMaterial) know(L[i], L[i].geometry, L[i].customDepthMaterial, sc);
-        }
-        for (const o of P) o.visible = !1;
       }
     } finally {
       // Only the resources owned by this warm-up are released. The
