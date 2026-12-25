@@ -2800,6 +2800,45 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       if (Math.abs(X - x) < rad + CS && Math.abs(Z - z) < rad + CS) cache.delete(k);
     }
   };
+  /* City.grid centers stay fixed: only widths/depths change when pieces
+     take them over or a session resets. Index centers lazily, but read all
+     current instance values when building the near-cache entry. Proxies
+     deliberately keep the original scan. */
+  const nearIndex = new WeakMap(),
+    NI = 128,
+    niKey = (x, z) => x * 65536 + z;
+  const nearIds = (r, X, Z) => {
+    let index = nearIndex.get(r);
+    if (!index) {
+      index = new Map();
+      for (let k = 0; k < r.n; k++) {
+        const o = k * 4,
+          key = niKey(Math.floor(r.A[o] / NI), Math.floor(r.A[o + 1] / NI));
+        let list = index.get(key);
+        if (!list) index.set(key, (list = []));
+        list.push(k);
+      }
+      nearIndex.set(r, index);
+    }
+    const ids = [],
+      range = CS / 2 + 70,
+      x0 = Math.floor((X - range) / NI),
+      x1 = Math.floor((X + range) / NI),
+      z0 = Math.floor((Z - range) / NI),
+      z1 = Math.floor((Z + range) / NI);
+    for (let i = x0; i <= x1; i++)
+      for (let j = z0; j <= z1; j++) {
+        const list = index.get(niKey(i, j));
+        if (!list) continue;
+        for (const k of list) {
+          const o = k * 4;
+          if (Math.abs(r.A[o] - X) < range && Math.abs(r.A[o + 1] - Z) < range) ids.push(k);
+        }
+      }
+    /* City.hit chooses the first matching building. Preserve its order. */
+    ids.sort((a, b) => a - b);
+    return ids;
+  };
   City.near = (x, z) => {
     const i = Math.floor((x - HX) / CS),
       j = Math.floor((z - HX) / CS),
@@ -2810,8 +2849,10 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     const X = HX + (i + 0.5) * CS,
       Z = HX + (j + 0.5) * CS;
     const scan = (r) => {
-      for (let k = 0; k < r.n; k++) {
-        const o = k * 4;
+      const ids = r === City.px ? null : nearIds(r, X, Z);
+      for (let n = 0, count = ids ? ids.length : r.n; n < count; n++) {
+        const k = ids ? ids[n] : n,
+          o = k * 4;
         if (
           Math.abs(r.A[o] - X) < CS / 2 + 70 &&
           Math.abs(r.A[o + 1] - Z) < CS / 2 + 70 &&
