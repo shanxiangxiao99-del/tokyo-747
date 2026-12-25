@@ -1,0 +1,17 @@
+2026-12-25 14:21–14:23 PST. Windows Chrome, public main 24.42 q=2, separate test tab, concurrent other windows authorized by Kevin. 
+nvidia-smi --query-gpu=name,memory.total,memory.used,utilization.gpu,utilization.memory,temperature.gpu --format=csv,noheader,nounits
+Before opening:
+2026-12-25T14:21:59.9834326-08:00
+NVIDIA GeForce RTX 4080, 16376, 5585, 99, 12, 52.46
+During loading, progress 86%:
+2026-12-25T14:22:50.0663715-08:00
+NVIDIA GeForce RTX 4080, 16376, 6080, 82, 9, 50.70
+Observed progress 93%, 100%; screenshot at 100% progress still displayed graphics preparation 69%. Later actual menu displayed and rendered; main canvas 2114x911.
+Opened graphics settings panel without modifying values; observed 11 sliders (100,100,100,100,100,100,100,100,100,100,40) plus volume 50; closing panel returned to volume slider only. Final page version 24.42, quality 极致, progress 100%.
+Menu after closing settings:
+2026-12-25T14:23:41.9992110-08:00
+NVIDIA GeForce RTX 4080, 16376, 7646, 73, 7, 52.03
+After closing our tab only:
+2026-12-25T14:23:46.5264078-08:00
+NVIDIA GeForce RTX 4080, 16376, 5544, 83, 6, 56.47
+All are device-wide instantaneous samples, not per-tab resource counts; other testers/processes may change during this interval. Cannot conclude a per-tab exact VRAM amount, leak/no-leak result, clean start time or FPS. No gameplay or settings changes. 
