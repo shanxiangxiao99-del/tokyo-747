@@ -11,6 +11,7 @@
 5. **降低加载期土地掩码 RGBA 临时分配**（city.js，`readMask` / `City.load`）：分条读取相同红色通道，释放已用完的位图和画布 backing store。6144 方形测试的单次像素读取字节数从 150994944 到最大 6291456，逐字节一致；这是读取缓冲大小，不是实测浏览器总内存。实际浏览器截图/加载时间未检查。
 ## 其余改动
 
+- **模型小盒子批量生成时直接写顶点**（wreck.js，`Mesh2.box`）：取消每个面重复创建角点索引数组，保持每个面顶点/颜色/索引顺序。20001 个合成盒子数组逐项相同；用真实游戏生成器和 Three.js 生成了 91 个屋顶及家具模型，共 44876 顶点，所有几何属性与包围球对照相同、没有非有限值；五轮 CPU 测试均更快。材质用替身，实际画面和整局没检查。原始结果见 mesh2-box.json。
 - **修复零长度装饰梁生成非有限矩阵**（city.js，`Solid.beam`）：端点重合时旧代码除以 0，生成含非有限值的实例变换；新代码不提交无法形成的梁，实例索引、颜色与分组数组保持对齐。20000 个正常梁矩阵逐位相同；2 个退化输入导致旧批次 18 个非有限值，新批次为 0，正常实例保留。只改变退化输入；实际地图是否含这种梁、先前 BufferGeometry NaN 警告是否由它造成均没检查。原始输出见 solid-beam.json。
 - **绿化地块边界判定提前结束**（city.js `City.plan` / green.js）：4 个只需要严格大小比较的调用使用短路判断，仍用原来的双精度表达式和所有阈值；保留其他需要精确距离的调用。450000 个合成查询中大小比较、精确边界等逐项一致，两组各六对局部 CPU 测试均较快；完整绿化场景没检查。原始输出见 green-edge.json。
 - **天气切换复用大气柱密度积分**（base.js，`airColumns`）：高度和视角固定的大气密度积分不依赖天气参数，只计算一次；每个天气仍用自己的 haze 计算透射率，保留双精度积分与最终 Float32 舍入。16 个预设 786432 个 half-float 字及光照数组与 24.39、上一版皆一致。相对于已优化的上一版，阴天组和晴天组五对测试均更快；保留 122880 字节的双精度表。实际画面没检查。原始输出见 sky-columns.json。
@@ -39,7 +40,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 # 单独重跑大气柱方案，使用优化前的 night-dot 提交测增量收益：
@@ -155,4 +156,10 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"validBeamMatrices":20000,"validMatricesIdentical":true,"zeroLengthInputs":2,"oldInstances":3,"newInstances":1,"invalidOld":18,"invalidNew":0,"groupAlignment":true,"pass":true}
+```
+
+### mesh2-box
+
+```json
+{"kits":91,"kitVertices":44876,"invalidKits":0,"kitGeometryAndBoundsEqual":true,"boxes":20001,"boxArraysIdentical":true,"oldMs":[343.9090490000001,122.32490099999995,132.62836599999991,123.32870099999991,132.8227569999999],"newMs":[76.24241499999994,74.14248899999984,96.665616,84.66109400000005,92.70886099999962],"pass":true}
 ```

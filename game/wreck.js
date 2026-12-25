@@ -203,17 +203,24 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       this.I.push(o, o + 1, o + 2, o, o + 2, o + 3);
     }
     box(x, y, z, w, h, d, col, tz = 0) {
-      const X = [x - w / 2, x + w / 2],
-        Y = [y - h / 2, y + h / 2],
-        Z = [z - d / 2, z + d / 2],
-        f = (i, j, k) => [X[i], Y[j], Z[k] + (j ? tz : 0)],
-        q = (a, b, c, e) => this.quad(f(...a), f(...b), f(...c), f(...e), col);
-      q([0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]);
-      q([1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]);
-      q([1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]);
-      q([0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]);
-      q([0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]);
-      q([0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]);
+      const x0 = x - w / 2, x1 = x + w / 2,
+        y0 = y - h / 2, y1 = y + h / 2,
+        za = z - d / 2, zb = z + d / 2,
+        z0 = za + 0, z1 = zb + 0,
+        t0 = za + tz, t1 = zb + tz,
+        start = this.p.length / 3;
+      /* Same six quads, vertex order and winding; write the packed positions
+         directly instead of allocating corner/index arrays for each face. */
+      this.p.push(
+        x0, y0, z1, x1, y0, z1, x1, y1, t1, x0, y1, t1,
+        x1, y0, z0, x0, y0, z0, x0, y1, t0, x1, y1, t0,
+        x1, y0, z1, x1, y0, z0, x1, y1, t0, x1, y1, t1,
+        x0, y0, z0, x0, y0, z1, x0, y1, t1, x0, y1, t0,
+        x0, y1, t1, x1, y1, t1, x1, y1, t0, x0, y1, t0,
+        x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1,
+      );
+      for (let i = 0; i < 24; i++) this.c.push(col.r, col.g, col.b);
+      for (let o = start; o < start + 24; o += 4) this.I.push(o, o + 1, o + 2, o, o + 2, o + 3);
     }
     cyl(x, y, z, r, h, n, col, ax = 'z', r2 = r) {
       const f = (a, s, q) => {
