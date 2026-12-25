@@ -65,7 +65,7 @@ const So = {};
       D[1] = w * (74 * n2(x / 610, z / 610, 74) + 30 * n2(x / 205, z / 205, 75) + 9 * n2(x / 62, z / 62, 76)) + v * (230 * n2(x / 1500, z / 1500, 93) + 105 * n2(x / 760, z / 760, 94));
       /* capes and coves drawn by hand where the maps show a wall: place, how the shore moves, how far that reaches */
       if (x > -2500 && x < 7000 && z > -2000 && z < 6500)
-        for (const c of CP) {
+        for (const c of CP_GRID[Math.floor((z + 2000) / CP_STEP) * CP_NX + Math.floor((x + 2500) / CP_STEP)]) {
           const q = ((x - c[0]) ** 2 + (z - c[1]) ** 2) / (c[4] * c[4]);
           if (q > 6) continue;
           const e = Math.exp(-q) * Math.min(1, w * 1.5);
@@ -92,6 +92,20 @@ const So = {};
     [6400, 1500, -160, 0, 330],
     [7500, 4000, -60, -150, 380],
   ];
+
+  // The exponent loop ignores q > 6. A 3-radius bounding square
+  // conservatively contains its support, retaining CP order in each cell.
+  const CP_STEP = 512,
+    CP_NX = Math.ceil(9500 / CP_STEP),
+    CP_NZ = Math.ceil(8500 / CP_STEP),
+    CP_GRID = Array.from({ length: CP_NX * CP_NZ }, (_, i) => {
+      const x = -2500 + (i % CP_NX) * CP_STEP,
+        z = -2000 + ((i / CP_NX) | 0) * CP_STEP;
+      return CP.filter((c) => {
+        const r = c[4] * 3;
+        return x <= c[0] + r && x + CP_STEP >= c[0] - r && z <= c[1] + r && z + CP_STEP >= c[1] - r;
+      });
+    });
   So.free = () => {
     LT.length = 0;
   };
