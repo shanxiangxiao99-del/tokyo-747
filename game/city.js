@@ -2385,17 +2385,26 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       A = new Float32Array(n * 4),
       B = new Float32Array(n * 4),
       Y = new Float32Array(n),
-      id = Array.from({ length: n }, (_, i) => i).sort(
-        (p, q) => a[q * 9 + 4] + a[q * 9 + 8] - (a[p * 9 + 4] + a[p * 9 + 8]),
-      );
+      top = new Float64Array(n),
+      id = Array.from({ length: n }, (_, i) => i);
+    for (let i = 0; i < n; i++) top[i] = a[i * 9 + 4] + a[i * 9 + 8];
+    id.sort((p, q) => top[q] - top[p]);
     let mx = 0;
-    id.forEach((k, i) => {
-      const o = k * 9;
-      A.set([a[o], a[o + 1], a[o + 2], a[o + 3]], i * 4);
-      B.set([a[o + 4], a[o + 5], a[o + 6], a[o + 7]], i * 4);
+    for (let i = 0; i < n; i++) {
+      const k = id[i],
+        o = k * 9,
+        y = i * 4;
+      A[y] = a[o];
+      A[y + 1] = a[o + 1];
+      A[y + 2] = a[o + 2];
+      A[y + 3] = a[o + 3];
+      B[y] = a[o + 4];
+      B[y + 1] = a[o + 5];
+      B[y + 2] = a[o + 6];
+      B[y + 3] = a[o + 7];
       Y[i] = a[o + 8];
-      mx = Math.max(mx, a[o + 4] + a[o + 8]);
-    });
+      mx = Math.max(mx, top[k]);
+    }
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', base.p);
     g.setAttribute('normal', base.n);
@@ -2427,7 +2436,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const cx = HX + ((k % CN) + 0.5) * CH,
         cz = HX + (((k / CN) | 0) + 0.5) * CH,
         sp = [[], []];
-      for (let i = 0; i < a.length; i += 9) sp[a[i + 7] < 0.5 ? 0 : 1].push(...a.slice(i, i + 9));
+      for (let i = 0; i < a.length; i += 9)
+        sp[a[i + 7] < 0.5 ? 0 : 1].push(a[i], a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5], a[i + 6], a[i + 7], a[i + 8]);
       City.grid[k] = [];
       sp.forEach((b, t) => {
         if (!b.length) return;
