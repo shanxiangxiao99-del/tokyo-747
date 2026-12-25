@@ -912,14 +912,17 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       warp = (U, V) => {
         let u = U,
           v = V;
+        // Each iteration moves at most 10 m on either axis, so outside
+        // this conservative bound the original smoothstep stays exactly 1.
+        const far = Number.isFinite(U) && Number.isFinite(V) && (Math.abs(U) > 224 || Math.abs(V) > 224);
         for (let i = 0; i < 5; i++) {
-          const k = ss(70, 210, Math.hypot(u, v));
+          const k = far ? 1 : ss(70, 210, Math.hypot(u, v));
           const a = U - 10 * Math.sin(v / 88 + f1) * k,
             b = V - 8 * Math.sin(u / 112 + f2) * k;
           u = a;
           v = b;
         }
-        const k = ss(70, 210, Math.hypot(u, v));
+        const k = far ? 1 : ss(70, 210, Math.hypot(u, v));
         wp[0] = c * u - s * v;
         wp[1] = s * u + c * v;
         wp[2] = ((10 / 88) * Math.cos(v / 88 + f1) - (8 / 112) * Math.cos(u / 112 + f2)) * 0.5 * k;
