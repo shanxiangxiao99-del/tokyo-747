@@ -247,13 +247,20 @@ G.sky = {
   const airColumns = () => {
     if (atmosphere) return atmosphere;
     const tab = new Float64Array(TH * TM * 4), D = [0, 0, 0];
-    for (let i = 0; i < TH; i++)
+    // The fixed table's angular and quadrature samples do not depend on
+    // altitude. Keep their double precision and the original multiply order.
+    const mus = new Float64Array(TM), ts = new Float64Array(32), dts = new Float64Array(32);
+    for (let j = 0; j < TM; j++) mus[j] = -0.22 + 1.22 * (j / (TM - 1)) ** 1.6;
+    for (let k = 0; k < 32; k++) {
+      ts[k] = ((k + 0.5) / 32) ** 2;
+      dts[k] = (2 * (k + 0.5)) / 32;
+    }
+    for (let i = 0; i < TH; i++) {
+      const h = (i / (TH - 1)) ** 2 * 99e3,
+        r = Re + h + 1,
+        hor = -Math.sqrt(Math.max(0, 1 - (Re / r) ** 2));
       for (let j = 0; j < TM; j++) {
-        const h = (i / (TH - 1)) ** 2 * 99e3,
-          r = Re + h + 1,
-          mu = -0.22 + 1.22 * (j / (TM - 1)) ** 1.6,
-          o = (i * TM + j) * 4;
-        const hor = -Math.sqrt(Math.max(0, 1 - (Re / r) ** 2));
+        const mu = mus[j], o = (i * TM + j) * 4;
         if (mu < hor - 0.004) {
           tab[o + 3] = -1;
           continue;
@@ -263,8 +270,8 @@ G.sky = {
           b = 0,
           c = 0;
         for (let k = 0; k < 32; k++) {
-          const t = ((k + 0.5) / 32) ** 2 * L,
-            dt = (L * ((2 * (k + 0.5)) / 32)) / 32,
+          const t = ts[k] * L,
+            dt = (L * dts[k]) / 32,
             hh = Math.max(0, Math.sqrt(r * r + t * t + 2 * r * mu * t) - Re),
             d = dens(hh, D);
           a += d[0] * dt;
@@ -276,6 +283,7 @@ G.sky = {
         tab[o + 2] = c;
         tab[o + 3] = ss(hor - 0.004, hor + 0.004, mu);
       }
+    }
     return (atmosphere = tab);
   };
   S.compute = (p) => {

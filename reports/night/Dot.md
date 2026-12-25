@@ -12,6 +12,8 @@
 
 ## 后续测试记录
 
+09:36 PST：天空一次性大气柱表生成预先计算固定角度、积分采样系数，保持原乘除顺序；表 122880 字节完全相同，16 个天气预设的 786432 个 half-float 字和光照数组同 24.39 与上一版逐位一致。两轮 CPU 局部计时 21/24 对较快，但仅一次性表生成约数毫秒，优先级低，不宣称整机速度改善。[第一轮](night-dot-tests/sky-columns-samples.json) / [第二轮](night-dot-tests/sky-columns-samples-repeat.json)。真实浏览器、GPU、整局没检查。
+
 06:36 PST：最新晴天光照提交 `45579fd` 的四套天气回归及噪声、波浪纹理回归均通过，101 个入口引用的本地脚本全部存在且 node --check 通过。第一次命令误用了不存在的测试脚本名 noise-row-generators.cjs，改为正确的 noise-stream.cjs 后通过；原始错误与最终输出一并保留。[整合原始结果](night-dot-tests/sky-integrated-0634.txt)。24.39 对照中的晴天四预设组五对计时均快于基线，非全游戏启动时间；实际 Chrome、GPU、整局没检查。
 
 07:06 PST：画质面板旧控件清理与重复尺寸更新两项修复的模拟回归均通过，全部 101 入口脚本仍存在且语法通过；[原始整合记录](night-dot-tests/gfx-integration-0705.txt)。没有实机内存、GPU 或完整网页运行新结果。
