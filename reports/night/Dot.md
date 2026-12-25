@@ -1,6 +1,16 @@
 # Dot 夜间独立优化报告（进行中）
 
-基线：main 24.39，`6911543675fadef390ff68943d7846e20da13eb7`。只使用 `night-dot` 分支，已将任务单最新 main 24.42（799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d）合入自身分支，仍以任务单指定的 24.39 比较，未改 main、未合并回 main。版本号及飞控、F-22 模型、语音、画质设置完全随 main；本分支不修改这些文件。
+基线：main 24.39，`6911543675fadef390ff68943d7846e20da13eb7`。只使用 `night-dot` 分支，已将任务单最新 main 24.42（799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d）合入自身分支，仍以任务单指定的 24.39 比较，未改 main、未合并回 main。版本号、飞控、F-22 模型、语音与画质设置数值/默认值完全随 main；不改飞控或模型文件，只修复画质设置页面的资源处理。
+
+## 最值得保留的 5 项（按目前证据，不是整机性能结论）
+
+1. **消除首次 HUD 地图生成的重复像素组合**（hud.js，`mk`）：RTX 4080 实测捕获 247.1 ms 的停顿，其中 Hud.map self 205.8 ms。复用两轴精确采样索引及原来四样本颜色的 Uint8Clamped RGBA 组合，不改变 2048² 分辨率、颜色或后续渲染。4 个合成掩码共 67108864 个 RGBA 字节逐位相同，真实掩码尺寸 6144；五对局部 CPU 测试均较快，修改后真实 4080 首次 Hud.map self 实测 23.6 ms（上一轮 205.8 ms、不同负载及计时设置，非严格 A/B）。原始输出见 hud-map.json。
+2. **海岸掩码生成热点：噪声种子直接索引及局部贡献候选格**（shore.js，n2/off）：实机此前定位掩码变形约 9.6 秒；两项优化不改变采样、首个缓存未命中值、六轮位移、海岸形状或缓存释放。独立采样及完整 6144² 合成生成均与 24.39 和前版逐位一致，最新合成完整生成 3 对均快于 04:00 前版（原始输出见 shore-full-synthetic.json）。这是两项独立提交的累计效果，并非 RTX 4080 完整加载实测；真实地图与画面未检查。后续独立缓冲复用减少 37748736 字节新分配，完整合成六对五快一慢，原样见 shore-buffer-repurpose*.json。
+3. **天气切换时跳过将被覆盖的天空积分、复用固定采样系数**（base.js，`G.sky.compute`）：雨雪、阴天等 12 个真实预设的天空 RGB 原本在完整积分后被重新赋值，跳过无用的 32 次采样；晴天保留全部采样，仅复用双精度不变量。16 个真实天气预设的 786432 个 half-float 纹理字逐位相同，日光/环境光/侧光数组逐项严格相同；5 对局部测试中阴天组和晴天组均较快，原始输出见 sky-lid.json。后续再将仅随仰角变化的闭合云层颜色按行复用（不改变环境光累加顺序）；16 个实际预设仍逐位一致，12 个阴天/雨雪预设的五对新旧测试均更快，四个晴天预设五对四快一慢，原始输出 sky-row.json。实际画面、帧率及玩法未检查。
+4. **加载期地块/绿化查询索引**（green.js，`Gn.make` / `boxed`）：按小空间格索引追加式建筑数据，查询最终谓词不变；60075 次查询（1133 次追加）与旧实现逐项相同，6 对 Node 局部时间原样见 green.json。合入 24.39 后每对均较快。地块与树的输出顺序不改；完整游戏地图画面未检查。
+5. **街区装饰模型合批直接写最终缓冲**（town.js，merge）：近/远景的原有筛选、几何、颜色、法线、UV、标记和包围盒/球全部保留，免去五组临时普通数组与二次转换。实际调用 48 种街区装饰变体的近/远网格共 96 个模型，1734624 个实际顶点；连同合成输入共 85073760 字节逐位相同，所有包围体一致。五对实际模型局部 CPU 计时均更快，六对合成计时也均更快。测试使用真实几何生成及 atlas 坐标，Canvas 绘制替身；后续 RTX 4080 实测 Tw.make 255.90000000223517 → 170 ms，两版均一次调用，完整加载未证实改善，画面和帧率没检查。原始输出见 town-merge.json。
+
+## 后续测试记录
 
 06:36 PST：最新晴天光照提交 `45579fd` 的四套天气回归及噪声、波浪纹理回归均通过，101 个入口引用的本地脚本全部存在且 node --check 通过。第一次命令误用了不存在的测试脚本名 noise-row-generators.cjs，改为正确的 noise-stream.cjs 后通过；原始错误与最终输出一并保留。[整合原始结果](night-dot-tests/sky-integrated-0634.txt)。24.39 对照中的晴天四预设组五对计时均快于基线，非全游戏启动时间；实际 Chrome、GPU、整局没检查。
 
@@ -11,6 +21,8 @@
 08:05 PST：极致地表亮度缓冲复用方案已提交，原生 Canvas 实际 JPEG 与模拟材质测试均通过；另外 16 层材质贴图两档原有回归及 101 个入口脚本语法检查通过。[原始整合结果](night-dot-tests/material-integrated-0805.txt)。确认显式新分配减少，未确认整机性能改善。
 
 08:36 PST：新增静态实例索引同一遍生成及贴图解码失败清理；实例回归、材质错误模拟/实际 JPEG 以及 101 个入口脚本检查通过。实际 Chrome、GPU 和整机加载情况未检查。
+
+09:06 PST：新增一键复跑工具 [verify-rendering.cjs](night-dot-tests/verify-rendering.cjs)，针对最新 `5514bc1` 的 quick 12/12、full 25/25 均通过（full 包含 quick 的 12 项）。25 项均检查断言、退出码与 pass 标志，基线固定 24.39。原样 [quick](night-dot-tests/night-dot-quick-0901.txt) / [full](night-dot-tests/night-dot-full-0902.txt)，本轮整合不改变任何游戏文件。仅为 CPU/原生 Canvas 和模拟资源验证，不能代替实机整局测试、画面或帧率对照。
 
 ## RTX 4080 实机证据（03:01 PST）
 
@@ -33,14 +45,6 @@
 05:30 后云端：两项通用纹理生成优化与三项关联回归通过；新增网页入口静态检查，101 个本地脚本引用全部存在，101 个脚本 node --check 均通过。并非运行时验证，动态资源加载和实际浏览器/GPU/整局没检查。原始输出见 [integration-24.42-0530.txt](night-dot-tests/integration-24.42-0530.txt)。
 
 06:00 后云端：两项静态网格/实例颜色优化及四项关联回归通过。city-pack 初次因默认比较目录不存在失败，显式使用 24.39 后通过。云终端 Playwright 存在但 Chromium 二进制缺失，官方下载返回 403，停止重复安装；实际网页分支加载、GPU 画面及整局仍没检查。[回归原始记录](night-dot-tests/integration-24.42-0600.txt)、[浏览器受限说明](night-dot-tests/cloud-browser-0600.txt)。
-
-## 最值得保留的 5 项（按目前证据，不是整机性能结论）
-
-1. **消除首次 HUD 地图生成的重复像素组合**（hud.js，`mk`）：RTX 4080 实测捕获 247.1 ms 的停顿，其中 Hud.map self 205.8 ms。复用两轴精确采样索引及原来四样本颜色的 Uint8Clamped RGBA 组合，不改变 2048² 分辨率、颜色或后续渲染。4 个合成掩码共 67108864 个 RGBA 字节逐位相同，真实掩码尺寸 6144；五对局部 CPU 测试均较快，修改后真实 4080 首次 Hud.map self 实测 23.6 ms（上一轮 205.8 ms、不同负载及计时设置，非严格 A/B）。原始输出见 hud-map.json。
-2. **海岸掩码生成热点：噪声种子直接索引及局部贡献候选格**（shore.js，n2/off）：实机此前定位掩码变形约 9.6 秒；两项优化不改变采样、首个缓存未命中值、六轮位移、海岸形状或缓存释放。独立采样及完整 6144² 合成生成均与 24.39 和前版逐位一致，最新合成完整生成 3 对均快于 04:00 前版（原始输出见 shore-full-synthetic.json）。这是两项独立提交的累计效果，并非 RTX 4080 完整加载实测；真实地图与画面未检查。
-3. **天气切换时跳过将被覆盖的天空积分、复用固定采样系数**（base.js，`G.sky.compute`）：雨雪、阴天等 12 个真实预设的天空 RGB 原本在完整积分后被重新赋值，跳过无用的 32 次采样；晴天保留全部采样，仅复用双精度不变量。16 个真实天气预设的 786432 个 half-float 纹理字逐位相同，日光/环境光/侧光数组逐项严格相同；5 对局部测试中阴天组和晴天组均较快，原始输出见 sky-lid.json。后续再将仅随仰角变化的闭合云层颜色按行复用（不改变环境光累加顺序）；16 个实际预设仍逐位一致，12 个阴天/雨雪预设的五对新旧测试均更快，四个晴天预设五对四快一慢，原始输出 sky-row.json。实际画面、帧率及玩法未检查。
-4. **加载期地块/绿化查询索引**（green.js，`Gn.make` / `boxed`）：按小空间格索引追加式建筑数据，查询最终谓词不变；60075 次查询（1133 次追加）与旧实现逐项相同，6 对 Node 局部时间原样见 green.json。合入 24.39 后每对均较快。地块与树的输出顺序不改；完整游戏地图画面未检查。
-5. **街区装饰模型合批直接写最终缓冲**（town.js，merge）：近/远景的原有筛选、几何、颜色、法线、UV、标记和包围盒/球全部保留，免去五组临时普通数组与二次转换。实际调用 48 种街区装饰变体的近/远网格共 96 个模型，1734624 个实际顶点；连同合成输入共 85073760 字节逐位相同，所有包围体一致。五对实际模型局部 CPU 计时均更快，六对合成计时也均更快。测试使用真实几何生成及 atlas 坐标，Canvas 绘制替身；后续 RTX 4080 实测 Tw.make 255.90000000223517 → 170 ms，两版均一次调用，完整加载未证实改善，画面和帧率没检查。原始输出见 town-merge.json。
 
 ## 其余改动
 
@@ -199,16 +203,16 @@
 
 24.41 合入后（01:55 PST）全部 game/*.js 语法检查与 11 个已保留方案的局部测试再次通过；命令退出码 0，原样输出在 [integration-24.41.txt](night-dot-tests/integration-24.41.txt)。
 
+从自己的完整 night-dot 克隆运行（需要历史提交，以固定 24.39 为统一基线；不要在 main 上切换或合并）：
+
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path tree-lod street-trees street-plan road-angle hud-map profile-airport; do
-  node "reports/night/night-dot-tests/$t.cjs"
-done
-# 单独重跑大气柱方案，使用优化前的 night-dot 提交测增量收益：
-git worktree add --detach /tmp/night-prev fa8666289c681a1d23749fa28a85918861d5f408
-NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
+node reports/night/night-dot-tests/verify-rendering.cjs --quick
+node reports/night/night-dot-tests/verify-rendering.cjs --full
 ```
+
+quick 使用 Node 与仓库自带 Three.js；full 还需要 Node 能加载 `@napi-rs/canvas`，校验真实 JPEG 像素、合成海岸和天空等，不安装软件，也不运行游戏玩法。两套均原样输出每项测试并检查退出码与 pass 标记。只在独立验证环境运行，不把模拟计时说成真显卡帧率。
 
 其中 mask、startup-errors 是局部替身验证；其它脚本提取游戏真实函数或表达式，使用确定性合成输入。所有 game/*.js 的 node --check 已通过；原始输出如下（不是 LAB 数据，也不是整机帧率）。各项 raw JSON 同时保存在 night-dot-tests/。
 
