@@ -17,21 +17,24 @@ const So = {};
       v = z - j,
       a = u * u * (3 - 2 * u),
       b = v * v * (3 - 2 * v);
-    let T = LT.get(s);
-    if (!T) LT.set(s, (T = new Float32Array(LN * LN).fill(-1)));
     const p = i + 420,
       q = j + 420;
     if (p < 0 || q < 0 || p > LN - 2 || q > LN - 2)
       return mix(mix(hashI(i, j, s), hashI(i + 1, j, s), a), mix(hashI(i, j + 1, s), hashI(i + 1, j + 1, s), a), b) * 2 - 1;
-    const o = q * LN + p;
-    let A = T[o],
-      B = T[o + 1],
-      C2 = T[o + LN],
-      D2 = T[o + LN + 1];
-    if (A < 0) A = T[o] = hashI(i, j, s);
-    if (B < 0) B = T[o + 1] = hashI(i + 1, j, s);
-    if (C2 < 0) C2 = T[o + LN] = hashI(i, j + 1, s);
-    if (D2 < 0) D2 = T[o + LN + 1] = hashI(i + 1, j + 1, s);
+    /* Most noise scales only touch a small fraction of the table. Allocate
+       rows on demand, preserving the Float32 store and first-miss expression. */
+    let T = LT.get(s);
+    if (!T) LT.set(s, (T = new Array(LN)));
+    const row = T[q] ?? (T[q] = new Float32Array(LN).fill(-1)),
+      next = T[q + 1] ?? (T[q + 1] = new Float32Array(LN).fill(-1));
+    let A = row[p],
+      B = row[p + 1],
+      C2 = next[p],
+      D2 = next[p + 1];
+    if (A < 0) A = row[p] = hashI(i, j, s);
+    if (B < 0) B = row[p + 1] = hashI(i + 1, j, s);
+    if (C2 < 0) C2 = next[p] = hashI(i, j + 1, s);
+    if (D2 < 0) D2 = next[p + 1] = hashI(i + 1, j + 1, s);
     const m0 = A + (B - A) * a;
     return (m0 + (C2 + (D2 - C2) * a - m0) * b) * 2 - 1;
   };

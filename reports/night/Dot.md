@@ -11,6 +11,7 @@
 5. **地形噪声纹理行复用**（base.js，`G.noise2`）：水平插值使用双精度相邻行复用，保持原运算顺序和 Float32 舍入。真实 three.js 0.159 HalfFloat 纹理 4194304 个字逐字节相同，5 对局部 CPU 时间见 noise.json。未改纹理大小、格式、过滤或 mipmap。
 ## 其余改动
 
+- **海岸噪声缓存按需分配行**（shore.js，`n2`）：保留 Float32 缓存和首次未命中时原本的双精度表达式，只在需要的行分配缓冲。720006 次合成采样逐项严格相同，缓存的 typed-array 字节数为 32542400 对 4905440；737881 次密集遍历逐项相同且同样分配 2958400 字节。只统计 typed-array，不是浏览器总内存；六对稀疏测试有五对更快、一对较慢，完整游戏没检查。原始输出见 shore-noise.json。
 - **海岸距离纹理扫描跳过零距离种子**（shore.js，`sweep`）：距离和路径代价非负；两次扫描中零值不可能继续下降，保留所有其他单元原始运算顺序。30 个合成网格共 50164635 格（包含 3072×3072），逐位相同；五对局部 CPU 测试均较快。实际海岸画面及完整加载时间没检查，原始输出见 shore-sweep.json。
 - **运行期 City.near 静态中心索引**（city.js，`nearIds`）：最终使用按中心 x 排序的每组静态索引，二分缩小范围，按原 k 顺序返还候选；宽高仍实时读取，动态代理仍走原扫描。16000 次查询、各 226 次隐藏/恢复，输出顺序和值相同。前一版小格桶索引在 24.39 基线时间结果混合，改成排序版本后 5 对局部测试中 4 对较快，另 1 对较慢，原样见 city-near-sorted.json；全游戏耗时及破坏结果未检查。
 - **建筑实例打包减少数组分配**（city.js，`inst` / `City.build`）：预计算双精度排序高度、直接填充 Float32 实例数组并避免切片数组。91333 个实例、150 个 bin 的顺序、尺寸、位置、最大高度、计数逐字节相同，6 对局部 CPU 时间见 city-pack.json。画面及实际游戏加载未检查。
@@ -23,6 +24,7 @@
 - 24.39 下第一版 City.near 粗格索引的时间结果不一致；用排序中心索引替换，保留原始 city-near.json 作对照，不将第一版宣称为明确性能收益。
 - 在云端运行公开 LAB 时，24.38 的一次基线标题到达 LAB DONE，之后 DOM 读取和原始 JSON 下载超时，不能验收性能。
 - 再次打开时实际页面仍显示 24.38（后续公开 HTML 请求已显示 24.40），加载报错 `Rf is not defined`。固定 24.39 仓库的 roof.js 有定义、node --check 成功，公开 roof.js HTTP 200 且逐字节相同。不能归因到 24.39，未盲改。
+- 24.41 合入后尝试从云浏览器打开云终端的本地服务器，浏览器返回 net::ERR_CONNECTION_REFUSED，服务器已关闭，不能以该方式完成分支 LAB 实测。
 - 24.39 的完整网页回归、真实场景的前后图、所有模式、长时运行、弯曲/断裂系统的整局逐位对照都没检查。不报帧数，未伪造原始 LAB 输出。
 
 ## 重跑局部测试
@@ -30,7 +32,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 ```
@@ -107,4 +109,10 @@ done
 
 ```json
 {"cells":50164635,"bytewiseEqual":true,"oldMs":[259.9739980000004,266.5419469999997,269.9302910000006,264.6238910000002,286.72959900000023],"newMs":[191.50889900000038,190.04166700000042,189.31876699999975,193.0562689999997,209.74761299999955],"pass":true}
+```
+
+### shore-noise
+
+```json
+{"calls":720006,"oldBytes":32542400,"newBytes":4905440,"oldMs":[68.71841199999994,87.12494499999991,135.97331199999996,86.28833600000007,158.1225710000001,78.27479799999992],"newMs":[98.99211100000002,77.33364200000005,73.28725199999985,74.18501300000003,88.71640700000012,74.14119400000004],"denseCalls":737881,"denseOldBytes":2958400,"denseNewBytes":2958400,"identical":true,"pass":true}
 ```
