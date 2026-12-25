@@ -1,0 +1,32 @@
+2026-12-25 15:00 PST, public main assets: HEAD via curl -Is --max-time 10. Filtered headers as returned.
+== game/tokyo.json ==
+HTTP/1.1 200 OK
+HTTP/2 200 
+last-modified: Fri, 25 Dec 2026 09:58:37 GMT
+etag: "6b2e3e4d-28a5f"
+cache-control: max-age=600
+content-length: 166495
+== game/mask.png ==
+HTTP/1.1 200 OK
+HTTP/2 200 
+last-modified: Fri, 25 Dec 2026 09:58:37 GMT
+etag: "6b2e3e4d-23080"
+cache-control: max-age=600
+content-length: 143488
+== game/textures/asphalt_02_nor_gl_1k.jpg ==
+HTTP/1.1 200 OK
+HTTP/2 200 
+last-modified: Fri, 25 Dec 2026 09:58:37 GMT
+etag: "6b2e3e4d-12ec3a"
+cache-control: max-age=600
+content-length: 1240122
+== game/textures/mat0.jpg ==
+HTTP/1.1 200 OK
+HTTP/2 200 
+last-modified: Fri, 25 Dec 2026 09:58:37 GMT
+etag: "6b2e3e4d-55320"
+cache-control: max-age=600
+content-length: 348960
+
+Local source-mapped material JPEG bytes (night-dot, 25 files from Surfaces.load):
+{"count": 25, "bytes": 9867539, "files": [{"file": "asphalt_02_diff_1k.jpg", "encodedBytes": 731707}, {"file": "asphalt_02_nor_gl_1k.jpg", "encodedBytes": 1240122}, {"file": "asphalt_02_arm_1k.jpg", "encodedBytes": 296770}, {"file": "concrete_floor_02_diff_1k.jpg", "encodedBytes": 776097}, {"file": "concrete_floor_02_nor_gl_1k.jpg", "encodedBytes": 192757}, {"file": "concrete_floor_02_arm_1k.jpg", "encodedBytes": 146483}, {"file": "grass_ground_diff_1k.jpg", "encodedBytes": 876584}, {"file": "blue_metal_plate_nor_gl_1k.jpg", "encodedBytes": 238025}, {"file": "blue_metal_plate_rough_1k.jpg", "encodedBytes": 402450}, {"file": "mat0.jpg", "encodedBytes": 348960}, {"file": "mat0n.jpg", "encodedBytes": 347380}, {"file": "mat1.jpg", "encodedBytes": 263222}, {"file": "mat1n.jpg", "encodedBytes": 350976}, {"file": "mat2.jpg", "encodedBytes": 289443}, {"file": "mat2n.jpg", "encodedBytes": 256472}, {"file": "mat3.jpg", "encodedBytes": 131129}, {"file": "mat3n.jpg", "encodedBytes": 175529}, {"file": "mat4.jpg", "encodedBytes": 428478}, {"file": "mat4n.jpg", "encodedBytes": 504745}, {"file": "mat5.jpg", "encodedBytes": 219302}, {"file": "mat5n.jpg", "encodedBytes": 255916}, {"file": "mat6.jpg", "encodedBytes": 330846}, {"file": "mat6n.jpg", "encodedBytes": 418823}, {"file": "mat7.jpg", "encodedBytes": 184499}, {"file": "mat7n.jpg", "encodedBytes": 460824}]}
