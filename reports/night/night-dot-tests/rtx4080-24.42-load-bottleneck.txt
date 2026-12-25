@@ -1,0 +1,14 @@
+2026-12-25 03:50–03:52 PST; night-dot 871a2111add0aec215a38cea1fff0c4e9e39f33e; RTX 4080; q=2; same local no-store server. Diagnostic probes only, no gameplay/FPS test. Both runs reached LAB READY.
+
+First run, broader startup timers:
+NVIDIA GeForce RTX 4080, 2, 1708, 16376
+DOT_STARTUP_PROFILE {"G.setSky":{"calls":1,"ms":45.600000001490116},"City.load":{"calls":1,"ms":20520.5},"City.build":{"calls":1,"ms":416},"So.make":{"calls":1,"ms":9401},"So.bank":{"calls":1,"ms":22},"Kn.ring":{"calls":1,"ms":0.19999999925494194},"Kn.plan":{"calls":1,"ms":18.699999999254942},"Kn.lay":{"calls":1,"ms":6.199999999254942},"Surfaces.load":{"calls":1,"ms":324.19999999925494},"Vs.load":{"calls":1,"ms":5072.5},"Lm.ready":{"calls":2,"ms":544.8999999985099},"Fx.init":{"calls":1,"ms":54.19999999925494},"Tw.make":{"calls":1,"ms":162.80000000074506},"readMask":{"calls":1,"ms":105.5}}
+DOT_BOOT_READY 47202.300000000745
+
+Second run, additional So.make progress milestones and Gn.make:
+NVIDIA GeForce RTX 4080, 0, 1692, 16376
+DOT_STARTUP_PROFILE {"G.setSky":{"calls":1,"ms":46.099999997764826},"City.load":{"calls":1,"ms":21208.800000000745},"City.build":{"calls":1,"ms":468.69999999925494},"So.make":{"calls":1,"ms":9995.60000000149},"So.bank":{"calls":1,"ms":23.299999997019768},"Kn.ring":{"calls":1,"ms":0.30000000074505806},"Kn.plan":{"calls":1,"ms":18.199999999254942},"Kn.lay":{"calls":1,"ms":5.300000000745058},"Surfaces.load":{"calls":1,"ms":287.8999999985099},"Gn.make":{"calls":1,"ms":4415.5},"Vs.load":{"calls":1,"ms":5447.900000002235},"Lm.ready":{"calls":2,"ms":383.30000000074506},"Fx.init":{"calls":1,"ms":65.59999999776483},"Tw.make":{"calls":1,"ms":193.80000000074506},"readMask":{"calls":1,"ms":113},"SoPhases":[["begin",1845.6000000014901],["land classification",1872.5],["constraint creation",1875.1000000014901],["first distance sweep",1884.300000000745],["width fields",1901.199999999255],["dock geometry",1906],["outline warp",1947.199999999255],["mask warp",11591.800000000745],["signed distance seeds",11638.10000000149],["dual distance sweep",11741.699999999255],["texture channels",11840.300000000745]]}
+DOT_BOOT_READY 48687.199999999255
+
+All profiler function timers are inclusive wall time. Async timers include awaits; nested timers overlap. Milestones are absolute performance.now timestamps at the ends of the named preceding parts. The mask warp stage also includes the nearby-mask setup and minor texture-mask edits. Full warnings/screenshots not checked. After closing only own tabs and stopping own server, restored temporary profiling files:
+NVIDIA GeForce RTX 4080, 0, 1820, 16376
