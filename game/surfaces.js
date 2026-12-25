@@ -16,14 +16,22 @@ const Surfaces = { count: 0 };
     t.needsUpdate = true;
     return t;
   };
-  const pixels = async (id, channel) => {
+  const pixels = async (id, channel, scratch) => {
     const image = new Image();
     image.src = 'textures/' + id + '_' + channel + '_1k.jpg';
     await image.decode();
     if (image.naturalWidth !== 1024 || image.naturalHeight !== 1024) throw Error('Unexpected map size');
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
+    let ctx = scratch && scratch.ctx;
+    if (!ctx) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      ctx = c.getContext('2d', { willReadFrequently: true });
+      if (scratch) {
+        ctx.globalCompositeOperation = 'copy';
+        scratch.canvas = c;
+        scratch.ctx = ctx;
+      }
+    }
     ctx.drawImage(image, 0, 0, size, size);
     return new Uint8Array(ctx.getImageData(0, 0, size, size).data.buffer);
   };
@@ -32,9 +40,12 @@ const Surfaces = { count: 0 };
     return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
   });
   const packed = async (id, grass) => {
+    // Ultra mineral maps can share a canvas while their images decode independently.
+    const scratch = size === 1024 && !grass ? {} : null;
     const [rgb, n, arm] = await Promise.all(
-      (grass ? ['diff'] : ['diff', 'nor_gl', 'arm']).map(channel => pixels(id, channel))
+      (grass ? ['diff'] : ['diff', 'nor_gl', 'arm']).map(channel => pixels(id, channel, scratch))
     );
+    if (scratch) scratch.canvas.width = scratch.canvas.height = 0;
     // Modulate the game's own material colours. Keep each mip chain centred
     // on the same reflectance so the distant city doesn't change brightness.
     const luma = new Float32Array(size * size);
