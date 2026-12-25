@@ -378,12 +378,14 @@ const So = {};
           if (z > -12 && r < 330) mask[(j0 + b) * MN + i0 + a] = r < 172 + 5 * Math.sin(Math.atan2(z, x) * 3) ? mask[(j0 + b) * MN + i0 + a] || 1 : 0;
         }
     }
-    old = null;
     /* ---- metres to the water line, inland positive ---- */
     const M = MN >> 1,
       A = new Float32Array(M * M).fill(99),
-      B = new Float32Array(M * M).fill(99),
+      // The old mask was a private Uint8Array copy. Its samples are no
+      // longer needed, and its backing buffer fits the half-size float grid.
+      B = new Float32Array(old.buffer, old.byteOffset, M * M).fill(99),
       T = new Uint8Array(M * M * 2);
+    old = null;
     for (let j = 0; j < M; j++)
       for (let i = 0; i < M; i++) {
         const c = mask[j * 2 * MN + i * 2] === 0;
