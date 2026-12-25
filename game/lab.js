@@ -5,7 +5,8 @@
 {
   const T = G.test,
     P = new URLSearchParams(location.search),
-    now = () => performance.now(),
+    clock = performance.now.bind(performance),
+    now = () => clock(),
     r1 = (x) => Math.round(x * 10) / 10,
     r2 = (x) => Math.round(x * 100) / 100,
     wait = (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -271,18 +272,52 @@
     shot(name);
     return r;
   };
+  /* while a test counts, the game itself stands still, and chance is no chance: the same start gives the same crash, or a comparison would compare luck */
+  const rafN = window.requestAnimationFrame.bind(window),
+    rndN = Math.random,
+    held = [];
+  let hold = false,
+    fairT = 0;
+  window.requestAnimationFrame = (f) => (hold ? (held.push(f), 0) : rafN(f));
+  const still = async (on, fair) => {
+    if (on) {
+      hold = true;
+      await new Promise((q) => rafN(() => rafN(q)));
+      /* the game spends less where time is short. In a comparison its clock stands still inside a step: the same work both times, however busy the computer is */
+      if (fair) {
+        fairT = clock();
+        performance.now = () => fairT;
+      }
+      let a = 747;
+      Math.random = () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    } else {
+      Math.random = rndN;
+      delete performance.now;
+      hold = false;
+      last = 0;
+      for (const f of held.splice(0)) rafN(f);
+    }
+  };
   /* the same crash in 300 equal steps, worked out without drawing: tells which function is slow on any computer, with or without a graphics card */
-  const steps = async (o = {}, n = 300, name = 'steps without drawing') => {
+  const steps = async (o = {}, n = 300, name = 'steps without drawing', fair = false) => {
     const c = { ...place, ...o },
       L = [],
       worst = [];
+    await still(true, fair);
+    try {
     T.begin('free');
-    await wait(1200);
+    await wait(60);
     S.set(c.x, c.y, c.z, c.hdg, c.kmh / 3.6, { thr: 1, gear: 0, pitch: -c.dive });
     prof.sum = {};
     stepping = 1;
     for (let i = 0; i < n; i++) {
       prof.now = {};
+      fairT += 16.7;
       const a = now();
       T.tick(1 / 60, 1 / 60);
       const d = now() - a;
@@ -301,7 +336,10 @@
       if (i === 5) T.render(1 / 60);
       if (i % 60 === 59) await wait(0);
     }
-    stepping = 0;
+    } finally {
+      stepping = 0;
+      await still(false);
+    }
     const s = [...L].sort((a, b) => a - b);
     const r = { name, kind: 'steps', start: c, steps: n, stepMs: { median: r1(pct(s, 0.5)), p95: r1(pct(s, 0.95)), p99: r1(pct(s, 0.99)), worst: r1(s[n - 1]) }, sumMs: Math.round(L.reduce((a, b) => a + b, 0)), hit: !!S.wreck, brokenHouses: Bd.L.length, everyStepMs: L.map(r1) };
     if (prof.on) {
@@ -314,6 +352,144 @@
     D.tests.push(r);
     return r;
   };
+  /* ================= many different targets: landmarks, and houses of every kind picked from the town itself ================= */
+  const targets = () => {
+    const L = [{ name: 'the usual tower', ...place }];
+    const aim = (name, x, z, h, w) => {
+      /* from the side with the freest way in, at two thirds of its height, level */
+      const y = Math.max(28, h * 0.66);
+      let best = null;
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * TAU,
+          dx = Math.sin(a),
+          dz = -Math.cos(a);
+        let hi = 0;
+        for (let q = w * 0.7 + 60; q < 760; q += 28) hi = Math.max(hi, City.top(x - dx * q, z - dz * q, 0) || 0);
+        if (!best || hi < best.hi) best = { hi, a, dx, dz };
+      }
+      const free = best.hi < y - 12;
+      /* where something stands in the way it comes over it, in a dive */
+      const up = free ? 0 : best.hi + 40 - y,
+        far = 700,
+        dive = free ? 0 : Math.atan2(up, far) * 57.3;
+      L.push({ name, x: Math.round(x - best.dx * far), y: Math.round(y + (free ? 0 : up)), z: Math.round(z - best.dz * far), hdg: Math.round((best.a * 57.29578 + 360) % 360), kmh: 800, dive: Math.round(dive * 10) / 10, height: Math.round(h), at: [Math.round(x), Math.round(z)] });
+    };
+    try {
+      for (const k in Vs.P0) {
+        const p = Vs.P0[k];
+        if (!(p[4] > 50)) continue;
+        /* the wide, low ones are met near the ground, the others at two thirds */
+        aim('landmark ' + k, p[0], p[1], ['castle', 'tiananmen', 'opera'].includes(k) ? 36 : p[4], 40);
+      }
+      aim('landmark tokyoTower', Pl.TOWER[0], Pl.TOWER[1], 220, 40);
+      aim('landmark skyTree', Pl.TREE[0], Pl.TREE[1], 400, 40);
+    } catch {}
+    /* one of each: style of the wall and size */
+    const got = {};
+    for (let i = 0; i < 2600; i++) {
+      const x = -9000 + ((i * 7919) % 18000),
+        z = -9000 + ((i * 104729) % 18000);
+      for (const b of City.near(x, z) || []) {
+        const [bx, bz, w, d, tp, , y0, set, idx] = b;
+        if (y0 > GY + 3 || !set || Math.min(w, d) < 12) continue;
+        const st = Math.floor(set.B?.[idx * 4 + 3] ?? 0),
+          h = tp - y0,
+          size = h > 180 ? 'very high' : h > 90 ? 'high' : h > 35 ? 'middle' : 'low',
+          k = `style ${st} ${size}`;
+        if (h < 14 || got[k]) continue;
+        got[k] = 1;
+        aim('house ' + k, bx, bz, h, Math.max(w, d));
+      }
+      if (Object.keys(got).length > 26) break;
+    }
+    return L;
+  };
+  /* through all of them: draw = true with real pictures, otherwise in equal steps without drawing */
+  const buildings = async (draw, n = 40, sec = 8) => {
+    const L = targets().slice(0, n),
+      out = [];
+    for (const c of L) {
+      if (stopAll) break;
+      const name = 'target: ' + c.name;
+      aimed = c.name;
+      const t = draw ? await crash(c, sec, name) : await steps(c, sec * 60, name);
+      t.target = c.name;
+      /* what a look at the result can tell */
+      t.checks = checks();
+      out.push(t);
+    }
+    return out;
+  };
+  /* mistakes that can be found by counting */
+  let aimed = '';
+  const checks = () => {
+    const bad = [];
+    if (![S.pos.x, S.pos.y, S.pos.z, S.V].every(isFinite)) bad.push('the aircraft has a position that is not a number');
+    const I = Bd.I || {};
+    let hang = 0,
+      under = 0,
+      nan = 0;
+    const at = Bd.at?.iP?.array,
+      dd = Bd.at?.iD?.array,
+      n = Bd.m?.[0]?.geometry.instanceCount | 0;
+    if (at)
+      for (let i = 0; i < n; i++) {
+        const y = at[i * 4 + 1];
+        if (!isFinite(at[i * 4] + y + at[i * 4 + 2])) nan++;
+        else if (y < -60 && y > -400) under++;
+      }
+    if (nan) bad.push(nan + ' pieces of houses have a position that is not a number');
+    if (under) bad.push(under + ' pieces lie under the ground');
+    void hang, dd, I;
+    if (!S.wreck) bad.push('the aircraft did not hit anything');
+    if (S.wreck && !Bd.L.length && !/landmark/.test(aimed)) bad.push('a hit, but no house was damaged');
+    return bad.length ? bad : ['nothing wrong found by counting: look at the picture as well'];
+  };
+
+  /* ================= try a change in the running game, and measure whether it helps ================= */
+  /* change: a function that changes something and returns the function that undoes it. Runs before, after, before, after, so that a busy computer does not decide */
+  const compare = async (name, change, { pairs = 4, start = {}, n = 300 } = {}) => {
+    const A = [],
+      B = [],
+      was0 = !!prof.on;
+    profile(false);
+    const once = async (L, tag) => {
+      const t = await steps(start, n, name + ' ' + tag, true);
+      L.push(t);
+    };
+    await once([], 'warm-up, not counted');
+    await once([], 'warm-up 2, not counted');
+    for (let i = 0; i < pairs; i++) {
+      await once(A, 'before ' + (i + 1));
+      const undo = await change();
+      try {
+        await once(B, 'after ' + (i + 1));
+      } finally {
+        if (typeof undo === 'function') await undo();
+        else D.errors.push({ tMs: Math.round(now() - T0), error: 'LAB.compare: the change gave back no undo function, the second half is not reliable' });
+      }
+    }
+    profile(was0);
+    const med = (L, f) => L.map(f).sort((x, y) => x - y)[L.length >> 1],
+      line = (f) => {
+        const a = med(A, f),
+          b = med(B, f),
+          lo = Math.min(...A.map(f)),
+          hi = Math.max(...A.map(f));
+        return { before: a, after: b, percent: r1((100 * (b - a)) / (a || 1)), spreadBefore: [lo, hi], clear: b < lo && b < a * 0.93 ? 'better' : b > hi && b > a * 1.07 ? 'worse' : 'no clear difference' };
+      };
+    const same = new Set([...A, ...B].map((t) => t.brokenHouses)).size === 1;
+    const o = { name, kind: 'compare', pairs, sameCrashEveryTime: same, brokenHouses: [...A, ...B].map((t) => t.brokenHouses), change: String(change).slice(0, 4000), medianMs: line((t) => t.stepMs.median), p95Ms: line((t) => t.stepMs.p95), worstMs: line((t) => t.stepMs.worst), sumMs: line((t) => t.sumMs), errorsNow: D.errors.length };
+    D.tests.push(o);
+    return o;
+  };
+  /* swaps one function of the game: LAB.compare('mine', () => LAB.swap(Bd, 'step', (old) => function (dt) { return old.call(this, dt); })) */
+  const swap = (o, k, make) => {
+    const old = o[k];
+    o[k] = make(old);
+    return () => (o[k] = old);
+  };
+  let stopAll = false;
   const MODES = { free: '自由飞行', tour: '起飞', land: '进场', fire: '发动机起火', jet: 'F-22' };
   const mode = async (m, sec = 8) => {
     T.begin(m);
@@ -328,6 +504,8 @@
     crash3: ['撞楼 3 次', async () => { for (let i = 1; i < 4; i++) await crash({}, 12, 'crash ' + i); }],
     again: ['连撞同一座塔 6 次', async () => { for (let i = 1; i < 7; i++) await crash({}, 7, 'same tower ' + i); }],
     steps: ['只算不画（没有显卡也准）', async () => { await steps({}, 300, 'steps without drawing 1'); await steps({}, 300, 'steps without drawing 2'); }],
+    buildings: ['轮流撞各种楼（有画面）', () => buildings(true, 40, 8)],
+    buildingsteps: ['轮流撞各种楼（只算）', () => buildings(false, 40, 6)],
     flicker: ['画面闪烁', async () => {
       T.begin('free');
       await wait(3000);
@@ -353,6 +531,7 @@
       }
     }
     busy = '';
+    stopAll = false;
     document.title = 'LAB DONE';
     draw();
     return D.tests.slice(-L.length * 5);
@@ -375,7 +554,10 @@
   const summary = () => {
     const a = about(),
       L = [`TOKYO 747 LAB  ${a.game}  ${a.quality}  ${a.picture}`, a.gpu + (a.softwareDrawing ? '  !! no real graphics card: frame rates do not count' : ''), `load: ${a.loading}`, ''];
-    for (const t of D.tests) L.push(t.kind === 'flicker' ? `${t.name}: ${t.changedPixelsPerPicture} pixels change per picture (${t.percent} %)` : t.kind === 'steps' ? `${t.name}: per step ${t.stepMs.median}/${t.stepMs.p95}/${t.stepMs.worst} ms (median/p95/worst), sum ${t.sumMs} ms, houses ${t.brokenHouses}${t.functions ? '\n    most time: ' + t.functions.slice(0, 8).map((f) => f.name + ' ' + f.selfMsPerStep).join(', ') + '\n    worst step: ' + t.worstSteps[0].functions.slice(0, 4).join('; ') : ''}` : `${t.name}: ${t.fps} fps, frame ${t.frameMs.median}/${t.frameMs.p99}/${t.frameMs.worst} ms (median/p99/worst), JS ${t.jsMs.median}/${t.jsMs.p99}/${t.jsMs.worst} ms, >33ms ${t.over33}, >50ms ${t.over50}, triangles ${r1(t.trianglesMax / 1e6)}M, houses ${t.brokenHouses}, heap ${t.heapMB} MB${t.functions ? '\n    most time: ' + t.functions.slice(0, 6).map((f) => f.name + ' ' + f.selfMsPerFrame).join(', ') : ''}`);
+    for (const t of D.tests) L.push(t.kind === 'flicker' ? `${t.name}: ${t.changedPixelsPerPicture} pixels change per picture (${t.percent} %)` : t.kind === 'compare' ? `${t.name}: median ${t.medianMs.before} -> ${t.medianMs.after} ms (${t.medianMs.clear}), p95 ${t.p95Ms.before} -> ${t.p95Ms.after} (${t.p95Ms.clear}), worst ${t.worstMs.before} -> ${t.worstMs.after} (${t.worstMs.clear})` : t.kind === 'steps' ? `${t.name}: per step ${t.stepMs.median}/${t.stepMs.p95}/${t.stepMs.worst} ms (median/p95/worst), sum ${t.sumMs} ms, houses ${t.brokenHouses}${t.functions ? '\n    most time: ' + t.functions.slice(0, 8).map((f) => f.name + ' ' + f.selfMsPerStep).join(', ') + '\n    worst step: ' + t.worstSteps[0].functions.slice(0, 4).join('; ') : ''}` : `${t.name}: ${t.fps} fps, frame ${t.frameMs.median}/${t.frameMs.p99}/${t.frameMs.worst} ms (median/p99/worst), JS ${t.jsMs.median}/${t.jsMs.p99}/${t.jsMs.worst} ms, >33ms ${t.over33}, >50ms ${t.over50}, triangles ${r1(t.trianglesMax / 1e6)}M, houses ${t.brokenHouses}, heap ${t.heapMB} MB${t.functions ? '\n    most time: ' + t.functions.slice(0, 6).map((f) => f.name + ' ' + f.selfMsPerFrame).join(', ') : ''}`);
+    const bad = D.tests.filter((t) => t.checks && !/^nothing/.test(t.checks[0]));
+    if (bad.length) L.push('', 'found by counting:');
+    for (const t of bad) L.push('  ' + t.target + ': ' + t.checks.join('; '));
     const s = [...D.stops].sort((x, y) => y.ms - x.ms).slice(0, 12);
     if (s.length) L.push('', 'longest stops:');
     for (const q of s) L.push(`  ${q.ms} ms (JS ${q.jsMs}) at ${q.tMs} ms: ${[].concat(q.slowest).slice(0, 3).join('; ')}`);
@@ -437,6 +619,8 @@
     b.onclick = () => (b.blur(), run(k));
     bt.push(b);
   }
+  const bs = el('button', '', '停', tb);
+  bs.onclick = () => (stopAll = true);
   const fl = sect('自己飞');
   for (const m in MODES) {
     const b = el('button', '', MODES[m], fl);
@@ -534,8 +718,8 @@
   setInterval(draw, 700);
 
   window.LAB = {
-    help: () => 'LAB.run("all"|"' + Object.keys(JOBS).join('"|"') + '")  LAB.mode("free|tour|land|fire|jet",seconds)  LAB.crash({x,y,z,hdg,kmh,dive},seconds,"name")  LAB.steps({x,y,z,hdg,kmh,dive},300,"name")  LAB.go(x,y,z,hdg,kmh,dive)  LAB.key("w",seconds)  LAB.watch("name",seconds)  LAB.flicker("name",metresPerFrame)  LAB.draws()  LAB.memory()  LAB.shot("name")  LAB.profile(true|false)  LAB.state()  LAB.summary()  LAB.bundle()  LAB.save()  LAB.data. All tests return promises.',
-    data: D, run, mode, crash, steps, watch, flicker, draws, memory, shot, profile, summary, bundle, save,
+    help: () => 'LAB.run("all"|"' + Object.keys(JOBS).join('"|"') + '")  LAB.mode("free|tour|land|fire|jet",seconds)  LAB.crash({x,y,z,hdg,kmh,dive},seconds,"name")  LAB.steps({x,y,z,hdg,kmh,dive},300,"name")  LAB.go(x,y,z,hdg,kmh,dive)  LAB.key("w",seconds)  LAB.watch("name",seconds)  LAB.targets()  LAB.buildings(true|false,howMany,seconds)  LAB.compare("name",()=>LAB.swap(Bd,"step",(old)=>function(dt){return old.call(this,dt)}))  LAB.checks()  LAB.flicker("name",metresPerFrame)  LAB.draws()  LAB.memory()  LAB.shot("name")  LAB.profile(true|false)  LAB.state()  LAB.summary()  LAB.bundle()  LAB.save()  LAB.data. All tests return promises.',
+    data: D, run, mode, crash, steps, targets, buildings, compare, swap, checks, stop: () => (stopAll = true), watch, flicker, draws, memory, shot, profile, summary, bundle, save,
     go: (x, y, z, h = 0, kmh = 600, dive = 0) => S.set(x, y, z, h, kmh / 3.6, { thr: 0.8, gear: 0, pitch: -dive }),
     key: async (k, sec = 1) => {
       dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));

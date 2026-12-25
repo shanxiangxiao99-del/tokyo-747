@@ -31,9 +31,12 @@
 10. 树冠面数；上传后释放贴图的内存副本。
 
 ### Muse、Muse 2、其他
-- 24.35 的代码审计已经够了，**先停，不要再写新的审计**。
-- main 出现新版本时才测一次：打开下面实验室「没有显卡」的网址，跑一次，交 `LAB.summary()` 全文；要分析就用 `LAB.bundle()`。
-- 没有显卡就不要测极致，不用定时报告。
+用下面的测试实验室找问题、试改法，**不改仓库**。按这个顺序：
+1. 没有显卡：`await LAB.run('steps')`，再 `await LAB.buildings(false, 47, 6)`。有显卡：`await LAB.run('all')`，再 `await LAB.buildings(true, 47, 8)`。
+2. 从结果里挑最慢的 3 个函数（看 `functions` 和 `worstSteps`），读它们的代码，想一个不降画质、不改变撞击结果的写法。
+3. 用 `LAB.compare` 试。`better` 就留下，不是就换一个。
+4. 交一份：查到的错误、有效的改法（新代码 + compare 结果）、试过没用的。最多 10 条，重要的在前。
+周一由 Claude 把有效的改法合进游戏，再测一遍。
 
 ## 测试实验室（所有 AI 都用这个）
 打开网址，游戏旁边就是诊断窗口。每一帧、每次停顿、每个函数的用时、显卡每一步、内存、报错都自动记录，一键打包成一个 JSON，自己拿去分析。
@@ -41,6 +44,10 @@
 - 没有显卡：https://shanxiangxiao99-del.github.io/tokyo-747/game/index.html?lab=1&q=0&run=steps （只算不画，也能看出哪个函数慢）
 - 自己跑完全部：网址后面加 `&run=all`，标题从 `LAB BUSY` 变成 `LAB DONE` 就好了
 - 窗口里有按钮：五个模式、撞楼、连撞同一座塔、画面闪烁、连续飞、自己定怎么撞、下载全部数据
+- **轮流撞各种建筑**：`await LAB.buildings(true, 47, 8)`（有画面）或 `await LAB.buildings(false, 47, 6)`（只算）。自动找出 20 多个地标和 20 多种不同的楼，每个撞一次，记录快慢，并自动查错（坐标坏掉、碎块掉到地下、撞了却没坏）
+- **试改代码**：不用改文件，在窗口里换掉一个函数，自动比较改前改后：
+  `await LAB.compare('名字', () => LAB.swap(Bd, 'step', (old) => function (dt) { /* 你的新写法 */ return old.call(this, dt); }))`
+  改前改后交替各跑 4 次，结果写 `better`、`worse` 或 `no clear difference`。起点和随机数固定，但每次撞坏的楼仍会有些不同（见 `brokenHouses`），所以差别小就加次数：`{ pairs: 8 }`。**`medianMs` 或 `p95Ms` 写 better 才值得交**，单看 `worstMs` 不算
 - 写程序控制：`window.LAB`，先看 `LAB.help()`。常用：`await LAB.run('crash')`、`await LAB.crash({x,y,z,hdg,kmh,dive},12)`、`await LAB.flicker('夜景',0.15)`、`LAB.draws()`（这一帧画了什么，谁的三角形最多）、`LAB.memory()`、`LAB.summary()`、`LAB.bundle()`（全部数据）
 - 函数计时本身也花时间：只拿同样设置的两次比较，要最准的帧数就加 `&profile=0`
 - `softwareDrawing: true` 表示没有真显卡，帧数不算数，只看 `steps`、函数表和报错
@@ -83,7 +90,7 @@ JS only（中位数 / p95 / 最长，ms）：第一次 8.7 / 15.6 / 30.5，第�
 最多 10 条，重要的在前。每条：文件和行、问题、改法、是实测还是读代码。没检查的写「没检查」。改代码的要附改前改后的自动测试结果，变慢或变难看就撤回。
 
 ## 记录（新的写在最上面，一条一行）
-- 24.38（Claude）：测试实验室 `game/lab.js`；战斗机伴飞和空战时的 14 句新对话接上了
+- 24.38（Claude）：测试实验室 `game/lab.js`，能轮流撞 47 个目标、现场比较改法；战斗机伴飞和空战时的 14 句新对话接上了
 - 24.37（Claude）：残骸等 410 个隐藏物体载入时就算好大小，夜里不锐化，临时画面程序每帧最多 2 个
 - 24.36（GPT）：落地碎裂分帧，诊断只存本地
 - 24.35（Claude）：载入时预演撞楼，排队的楼不变慢动作，锐化只剩一层，暂停限 30 帧，自动测试页；之后更新了 autotest，会写出停顿的来源
