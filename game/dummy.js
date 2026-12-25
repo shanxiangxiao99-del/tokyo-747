@@ -53,6 +53,23 @@ const Du = { L: [], n: 0 };
     [16, 15, 15, 0.012, 0.95, 7],
     [20, 19, 19, 0.012, 0.95, 9],
   ];
+  /* the same two tables as plain numbers for the step: corners times three, lengths */
+  const RI = new Int32Array(ROD.length * 2),
+    RL = new Float64Array(ROD.length),
+    JI = new Int32Array(JT.length * 3),
+    JL = new Float64Array(JT.length * 2);
+  ROD.forEach(([a, b, l], i) => {
+    RI[i * 2] = a * 3;
+    RI[i * 2 + 1] = b * 3;
+    RL[i] = l;
+  });
+  JT.forEach(([a, b, c, l, st], i) => {
+    JI[i * 3] = a * 3;
+    JI[i * 3 + 1] = b * 3;
+    JI[i * 3 + 2] = c * 3;
+    JL[i * 2] = l;
+    JL[i * 2 + 1] = 0.3 * st + l;
+  });
   /* ---------- what a limb looks like: turned vinyl on a steel bone, y runs from its upper end (0) to its lower (1 = its length) ---------- */
   const C = {
       v: COL('#e2a02c'),
@@ -404,9 +421,10 @@ const Du = { L: [], n: 0 };
           O[j + 2] = z;
         }
         for (let it = 0; it < IT; it++) {
-          for (const [a, b, L] of ROD) {
-            const i = a * 3,
-              j = b * 3,
+          for (let e = 0; e < RL.length; e++) {
+            const i = RI[e * 2],
+              j = RI[e * 2 + 1],
+              L = RL[e],
               x = P[j] - P[i],
               y = P[j + 1] - P[i + 1],
               z = P[j + 2] - P[i + 2],
@@ -421,15 +439,15 @@ const Du = { L: [], n: 0 };
           }
           for (let e = 0; e < JT.length; e++) {
             if (!J[e]) continue;
-            const [a, b, c, L, st] = JT[e],
-              i = a * 3,
-              j = b * 3,
-              m = c * 3,
+            const i = JI[e * 3],
+              j = JI[e * 3 + 1],
+              m = JI[e * 3 + 2],
+              L = JL[e * 2],
               x = (P[j] + P[m]) / 2 - P[i],
               y = (P[j + 1] + P[m + 1]) / 2 - P[i + 1],
               z = (P[j + 2] + P[m + 2]) / 2 - P[i + 2],
               l = Math.sqrt(x * x + y * y + z * z) || 1e-6;
-            if (l > 0.3 * st + L) {
+            if (l > JL[e * 2 + 1]) {
               off(d, e, 4);
               continue;
             }
@@ -438,11 +456,11 @@ const Du = { L: [], n: 0 };
             P[i] += x * k;
             P[i + 1] += y * k;
             P[i + 2] += z * k;
-            const u = b === c ? 1 : 0.5;
+            const u = j === m ? 1 : 0.5;
             P[j] -= x * k * u;
             P[j + 1] -= y * k * u;
             P[j + 2] -= z * k * u;
-            if (b !== c) {
+            if (j !== m) {
               P[m] -= x * k * u;
               P[m + 1] -= y * k * u;
               P[m + 2] -= z * k * u;
@@ -506,53 +524,114 @@ const Du = { L: [], n: 0 };
       Snd.at?.('crunch', v0.set(d.P[0], d.P[1], d.P[2]), G.cam.position, 0.12, 1.7 + Math.random() * 0.5);
     }
   };
-  const X = V3(),
-    Y = V3(),
-    Z = V3(),
-    m4 = new THREE.Matrix4();
+  /* PARTS as plain lists: which mesh, from, to, whose paint (1 shirt, 2 trousers) */
+  const KIND = PARTS.map((p) => p[0]),
+    PA = PARTS.map((p) => p[1] * 3),
+    PB = PARTS.map((p) => p[2] * 3),
+    PC = KIND.map((k) => (k === 'torso' || k === 'uarm' ? 1 : k === 'thigh' ? 2 : 0));
   Du.draw = () => {
     if (!Du.M) return;
     const N = {};
     for (const k in Du.M) N[k] = 0;
     const cp = G.cam.position;
+    for (let i = 0; i < KIND.length; i++) {
+      const M = Du.M[KIND[i]];
+      if (!M.instanceColor && Du.L.length) M.setColorAt(0, WHITE);
+    }
     for (const d of Du.L) {
       const { P, U } = d;
       if ((P[0] - cp.x) ** 2 + (P[1] - cp.y) ** 2 + (P[2] - cp.z) ** 2 > 640000) continue;
-      for (let i = 0; i < PARTS.length; i++) {
-        const [k, a, b] = PARTS[i],
+      for (let i = 0; i < KIND.length; i++) {
+        const k = KIND[i],
           M = Du.M[k],
           u = i * 3;
-        let ox, oy, oz;
+        let ox, oy, oz, xx, xy, xz, yx, yy, yz, zx, zy, zz, q;
         if (!i) {
           ox = (P[6] + P[9]) / 2;
           oy = (P[7] + P[10]) / 2;
           oz = (P[8] + P[11]) / 2;
-          Y.set((P[0] + P[3]) / 2 - ox, (P[1] + P[4]) / 2 - oy, (P[2] + P[5]) / 2 - oz).normalize();
-          X.set(P[3] - P[0], P[4] - P[1], P[5] - P[2]);
-          Z.crossVectors(X, Y).normalize();
-          X.crossVectors(Y, Z);
-          U[0] = Z.x;
-          U[1] = Z.y;
-          U[2] = Z.z;
+          yx = (P[0] + P[3]) / 2 - ox;
+          yy = (P[1] + P[4]) / 2 - oy;
+          yz = (P[2] + P[5]) / 2 - oz;
+          q = 1 / (Math.sqrt(yx * yx + yy * yy + yz * yz) || 1);
+          yx *= q;
+          yy *= q;
+          yz *= q;
+          xx = P[3] - P[0];
+          xy = P[4] - P[1];
+          xz = P[5] - P[2];
+          zx = xy * yz - xz * yy;
+          zy = xz * yx - xx * yz;
+          zz = xx * yy - xy * yx;
+          q = 1 / (Math.sqrt(zx * zx + zy * zy + zz * zz) || 1);
+          zx *= q;
+          zy *= q;
+          zz *= q;
+          U[0] = zx;
+          U[1] = zy;
+          U[2] = zz;
         } else {
-          ox = P[a * 3];
-          oy = P[a * 3 + 1];
-          oz = P[a * 3 + 2];
-          Y.set(P[b * 3] - ox, P[b * 3 + 1] - oy, P[b * 3 + 2] - oz).normalize();
+          const a = PA[i],
+            b = PB[i];
+          ox = P[a];
+          oy = P[a + 1];
+          oz = P[a + 2];
+          yx = P[b] - ox;
+          yy = P[b + 1] - oy;
+          yz = P[b + 2] - oz;
+          q = 1 / (Math.sqrt(yx * yx + yy * yy + yz * yz) || 1);
+          yx *= q;
+          yy *= q;
+          yz *= q;
           /* its own turn is carried along from picture to picture */
-          Z.set(U[u], U[u + 1], U[u + 2]);
-          Z.addScaledVector(Y, -Z.dot(Y));
-          if (Z.lengthSq() < 1e-4) Z.set(Y.y, Y.z, Y.x).addScaledVector(Y, -(Y.y * Y.x + Y.z * Y.y + Y.x * Y.z));
-          Z.normalize();
-          U[u] = Z.x;
-          U[u + 1] = Z.y;
-          U[u + 2] = Z.z;
-          X.crossVectors(Y, Z);
+          zx = U[u];
+          zy = U[u + 1];
+          zz = U[u + 2];
+          q = -(zx * yx + zy * yy + zz * yz);
+          zx += yx * q;
+          zy += yy * q;
+          zz += yz * q;
+          if (zx * zx + zy * zy + zz * zz < 1e-4) {
+            q = -(yy * yx + yz * yy + yx * yz);
+            zx = yy + yx * q;
+            zy = yz + yy * q;
+            zz = yx + yz * q;
+          }
+          q = 1 / (Math.sqrt(zx * zx + zy * zy + zz * zz) || 1);
+          zx *= q;
+          zy *= q;
+          zz *= q;
+          U[u] = zx;
+          U[u + 1] = zy;
+          U[u + 2] = zz;
         }
-        m4.makeBasis(X, Y, Z).setPosition(ox, oy, oz);
-        M.setMatrixAt(N[k], m4);
-        M.setColorAt(N[k], k === 'torso' || k === 'uarm' ? d.c1 : k === 'thigh' ? d.c2 : WHITE);
-        N[k]++;
+        xx = yy * zz - yz * zy;
+        xy = yz * zx - yx * zz;
+        xz = yx * zy - yy * zx;
+        const n = N[k]++,
+          A = M.instanceMatrix.array,
+          C = M.instanceColor.array,
+          o = n * 16,
+          c = PC[i] === 1 ? d.c1 : PC[i] ? d.c2 : WHITE;
+        A[o] = xx;
+        A[o + 1] = xy;
+        A[o + 2] = xz;
+        A[o + 3] = 0;
+        A[o + 4] = yx;
+        A[o + 5] = yy;
+        A[o + 6] = yz;
+        A[o + 7] = 0;
+        A[o + 8] = zx;
+        A[o + 9] = zy;
+        A[o + 10] = zz;
+        A[o + 11] = 0;
+        A[o + 12] = ox;
+        A[o + 13] = oy;
+        A[o + 14] = oz;
+        A[o + 15] = 1;
+        C[n * 3] = c.r;
+        C[n * 3 + 1] = c.g;
+        C[n * 3 + 2] = c.b;
       }
     }
     for (const k in Du.M) {
