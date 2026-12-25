@@ -26,7 +26,13 @@ const Gx = { v: {} };
   Object.assign(Gx.v, DEF);
   try {
     const o = JSON.parse(localStorage.getItem('tk-gx') || '{}');
-    for (const k in DEF) if (isFinite(o[k])) Gx.v[k] = clamp(+o[k], T[k][2], T[k][3]);
+    for (const k in DEF) {
+      const x = o?.[k];
+      // A corrupt null, boolean or empty value is not a selected quality.
+      // Keep defaults for those values; still accept prior numeric strings.
+      if ((typeof x === 'number' || (typeof x === 'string' && x.trim())) && Number.isFinite(+x))
+        Gx.v[k] = clamp(+x, T[k][2], T[k][3]);
+    }
   } catch {}
   const base = {};
   Gx.apply = () => {
