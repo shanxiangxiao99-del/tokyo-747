@@ -757,6 +757,9 @@ const Jet = {
         g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
         g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
         g.setIndex(I);
+        /* the old list of normals is too short for the rods: read past its end it gives "nothing", and one vector that ever held "nothing"
+           makes the browser keep the numbers of every vector in the game the slow way, a new bit of memory for each one written */
+        g.deleteAttribute('normal');
         g.computeVertexNormals();
         g.userData.w = w;
         return g;
