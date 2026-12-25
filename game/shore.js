@@ -8,7 +8,9 @@ const So = {};
   let W = null,
     W2 = null; /* the same for the wide coves: they need more room to die away */
   /* the corners of the noise are kept: the coast asks for the same few again and again */
-  const LT = new Map(),
+  // All callers use nonnegative integer seeds. Index the sparse tables
+  // directly rather than hashing the same small set of seeds per pixel.
+  const LT = [],
     LN = 860;
   const n2 = (x, z, s) => {
     const i = Math.floor(x),
@@ -23,8 +25,8 @@ const So = {};
       return mix(mix(hashI(i, j, s), hashI(i + 1, j, s), a), mix(hashI(i, j + 1, s), hashI(i + 1, j + 1, s), a), b) * 2 - 1;
     /* Most noise scales only touch a small fraction of the table. Allocate
        rows on demand, preserving the Float32 store and first-miss expression. */
-    let T = LT.get(s);
-    if (!T) LT.set(s, (T = new Array(LN)));
+    let T = LT[s];
+    if (!T) LT[s] = T = new Array(LN);
     const row = T[q] ?? (T[q] = new Float32Array(LN).fill(-1)),
       next = T[q + 1] ?? (T[q + 1] = new Float32Array(LN).fill(-1));
     let A = row[p],
@@ -90,7 +92,9 @@ const So = {};
     [6400, 1500, -160, 0, 330],
     [7500, 4000, -60, -150, 380],
   ];
-  So.free = () => LT.clear();
+  So.free = () => {
+    LT.length = 0;
+  };
   /* A 15 by 15 bitwise OR is separable. Count both bits in sliding
      windows, then apply the original width gate to the same interior cells. */
   const nearMask = (kind, W, N) => {
