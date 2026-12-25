@@ -12,6 +12,8 @@
 
 ## 后续测试记录
 
+11:33 PST：修复地图资源加载失败时未释放已解码 ImageBitmap 或备用 Canvas 的问题；不改地图数据、绘制、像素读取或游戏逻辑。7 个确定性模拟场景：正常 1024 字节掩码及资源调用次数相同；JSON 在图片前或后失败时旧版 close=0、新版 close=1；Canvas 创建或绘制失败时同样关闭图片；绘制/读回失败时新版释放 Canvas，错误内容和原传播方式相同。另原有 6 种尺寸条带读取回归共 38326036 像素通过，101 个脚本检查通过。[原样故障测试](night-dot-tests/map-resource-failure.json) / [整合](night-dot-tests/map-resource-integrated-1130.txt)。没有测真实浏览器内存与启动速度。新增两个测试至一键清单，扩展全套未重跑。
+
 11:05 PST：针对合并三个新改动后的 `189f9c3` 扩展完整版回归 **28/28 通过、0 失败**（包含 14 个快速项）；[完整原样输出](night-dot-tests/night-dot-full-1100.txt)。另核对 24.42 main 到当前分支的文件差异，F-22 系列文件、sim.js、feel.js、warn.js、snd.js、atc.js、lines.js 和 index.html 无差异；5 个页面 CSS 引用字体均存在且 WOFF2 签名、声明长度正确，[原样检查](night-dot-tests/night-dot-source-check-1105.txt)。这不是实际 Chrome 字体渲染、游戏整局、撞击结果或 RTX 4080 帧率测试。
 
 10:33 PST：发现画质设置读取旧存储时的类型转换错误，`null`、空字符串、布尔值等被全局 isFinite 当作数字，可能把分辨率从默认 1 变为 0.5。仅对真正数值/历史有效数字字符串继续原来的 clamp，其余无效字段使用原默认值。9 种有效或空存储场景与 24.39、上一版的全部设置/光照 uniform/LOD 数值一致；10 种无效字段场景中 7 种修正，混合存储有效值保留。正常用户设置、默认值、画质档数值不变；只在无效存储时改变结果。模拟 60 次画质面板重建、6 种尺寸更新场景及 101 个入口脚本均通过。[原始故障测试](night-dot-tests/gfx-storage.json) / [整合](night-dot-tests/gfx-storage-integrated-1030.txt)。未检查用户实际存储或浏览器画面。

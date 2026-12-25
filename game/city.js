@@ -1052,35 +1052,53 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     return out;
   };
   City.load = async (say) => {
-    const [d, im] = await Promise.all([
-      fetch('tokyo.json').then((r) => r.json()),
-      fetch('mask.png')
-        .then((r) => r.blob())
-        .then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
-    ]);
+    let d, im, failed = false;
+    try {
+      [d] = await Promise.all([
+        fetch('tokyo.json').then((r) => r.json()),
+        fetch('mask.png')
+          .then((r) => r.blob())
+          .then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
+          .then((bitmap) => {
+            // The JSON request may already have failed while this decoded.
+            if (failed) bitmap.close();
+            else im = bitmap;
+          }),
+      ]);
+    } catch (err) {
+      failed = true;
+      im?.close();
+      throw err;
+    }
     City.data = d;
     /* the detailed mask covers the middle; round it the outlines of the land are filled in */
     MN = HS / 8;
-    const c = document.createElement('canvas');
-    c.width = c.height = MN;
-    const g = c.getContext('2d', { willReadFrequently: !0 });
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, MN, MN);
-    g.fillStyle = 'rgb(1,1,1)';
-    for (const rg of d.land) {
-      g.beginPath();
-      for (const r of rg) {
-        for (let i = 0; i < r.length; i += 2) g[i ? 'lineTo' : 'moveTo']((r[i] - HX) / 8, (r[i + 1] - HX) / 8);
-        g.closePath();
+    let c;
+    try {
+      c = document.createElement('canvas');
+      c.width = c.height = MN;
+      const g = c.getContext('2d', { willReadFrequently: !0 });
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, MN, MN);
+      g.fillStyle = 'rgb(1,1,1)';
+      for (const rg of d.land) {
+        g.beginPath();
+        for (const r of rg) {
+          for (let i = 0; i < r.length; i += 2) g[i ? 'lineTo' : 'moveTo']((r[i] - HX) / 8, (r[i + 1] - HX) / 8);
+          g.closePath();
+        }
+        g.fill('evenodd');
       }
-      g.fill('evenodd');
+      g.drawImage(im, (-16884 - HX) / 8, (-16884 - HX) / 8);
+      const bitmap = im;
+      im = null;
+      bitmap.close();
+      mask = readMask(g, MN);
+    } finally {
+      // Also release both resources if a canvas operation throws.
+      im?.close();
+      if (c) c.width = c.height = 0;
     }
-    g.drawImage(im, (-16884 - HX) / 8, (-16884 - HX) / 8);
-    im.close();
-    mask = readMask(g, MN);
-    /* The raster canvas is no longer used; the one-byte mask backs all
-       subsequent land queries and the texture. Release its backing store. */
-    c.width = c.height = 0;
     /* hairlines of water where two outlines meet at 20 km */
     for (const L of [-20000, 20000]) {
       const q = Math.round((L - HX) / 8);
