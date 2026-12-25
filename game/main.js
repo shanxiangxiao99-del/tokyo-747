@@ -435,6 +435,7 @@
     return e;
   };
   let pfOn = !1;
+  let fkWords = () => {};
   const words = () => {
     const t = L();
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -455,6 +456,7 @@
     $('oAst').textContent = t.ctl + '：' + t.ctls[S.gta ? 0 : 1];
     $('oSmk').textContent = t.smk + '：' + t.smks[G.smkI];
     $('oPf').textContent = (lang === 'zh' ? '性能数据：' : 'Stats: ') + (pfOn ? t.on : t.off);
+    fkWords();
     $('oGx').textContent = $('escGx').textContent = lang === 'zh' ? '画质细调' : 'Picture settings';
     if (!$('gx').hidden) Gx.panel($('gx'), lang !== 'zh');
     $('oTrb').textContent = t.trb + '：' + (Tb.on ? t.on : t.off);
@@ -514,7 +516,7 @@
     if (t - penT < (now === 2 ? 0 : now ? 250 : 700)) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.41 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.42 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -526,7 +528,7 @@
     /* loaded anew while it was still loading: nothing has died */
     if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
     /* the note is from an older version: the page was exchanged, nothing has died */
-    if (cur.split(' ')[0] !== '24.41') cur = '';
+    if (cur.split(' ')[0] !== '24.42') cur = '';
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
@@ -559,7 +561,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.41 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.42 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -1158,7 +1160,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.41',
+    ver: '版本 24.42',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -3301,7 +3303,126 @@
   /* ================= input ================= */
   const K = {};
   const NP = { Numpad8: 'n8', Numpad5: 'n5', Numpad4: 'n4', Numpad6: 'n6', Numpad2: 'n5' },
-    keyOf = (e) => NP[e.code] || (/^Numpad/.test(e.code) ? '' : e.key.length === 1 ? e.key.toLowerCase() : e.key);
+    rawKey = (e) => NP[e.code] || (/^Numpad/.test(e.code) ? '' : e.key.length === 1 ? e.key.toLowerCase() : e.key),
+    keyOf = (e) => {
+      const k = rawKey(e);
+      return Fj.on && mode === 'fly' && !still() && !S.wreck ? fkOf(k) : k;
+    };
+  /* the keys of the fighter: every action keeps its own name inside, FK says which key stands for it */
+  const FA = [
+      [' ', '机炮', 'Gun'],
+      ['e', '导弹', 'Missile'],
+      ['x', '炸弹', 'Bomb'],
+      ['f', '热焰弹', 'Flares'],
+      ['q', '换目标', 'Next target'],
+      ['v', '切换视角', 'View'],
+      ['w', '加油门', 'Throttle up'],
+      ['s', '减油门', 'Throttle down'],
+      ['Shift', '加力', 'Afterburner'],
+      ['b', '减速', 'Air brake'],
+      ['ArrowDown', '抬头', 'Nose up'],
+      ['ArrowUp', '低头', 'Nose down'],
+      ['ArrowLeft', '左翻滚', 'Roll left'],
+      ['ArrowRight', '右翻滚', 'Roll right'],
+      ['a', '左转', 'Yaw left'],
+      ['d', '右转', 'Yaw right'],
+      ['c', '向后看', 'Look back'],
+      ['t', '慢动作', 'Slow motion'],
+    ],
+    FK = {};
+  for (const [c] of FA) FK[c] = c;
+  try {
+    const o = JSON.parse(G.load('tk-fk', '{}') || '{}');
+    for (const [c] of FA) if (typeof o[c] === 'string' && o[c]) FK[c] = o[c];
+  } catch {}
+  const fkOf = (k) => {
+    for (const [c] of FA) if (FK[c] === k) return c;
+    /* a key whose action has moved elsewhere does nothing any more */
+    return k in FK ? '' : k;
+  };
+  let fkW = null;
+  const fkName = (k) => ({ ' ': lang === 'zh' ? '空格' : 'Space', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', n8: 'Num 8', n5: 'Num 5', n4: 'Num 4', n6: 'Num 6' })[k] || (k.length === 1 ? k.toUpperCase() : k);
+  const fkBox = [];
+  const fkDraw = () => {
+    const zh = lang === 'zh';
+    for (const [b, d] of fkBox) {
+      b.textContent = zh ? '战斗机键位' : 'Fighter keys';
+      if (d.hidden) continue;
+      const mk = (t, f) => {
+        const q = document.createElement('button');
+        q.type = 'button';
+        q.textContent = t;
+        q.style.cssText = 'min-height:34px;min-width:84px;padding:0 12px;border-radius:8px;background:#ffffff1c;font-size:14px';
+        q.onclick = f;
+        return q;
+      };
+      const g = document.createElement('div');
+      g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 22px';
+      for (const [c, z, e] of FA) {
+        const r = document.createElement('div');
+        r.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:14px';
+        const n = document.createElement('span');
+        n.textContent = zh ? z : e;
+        const q = mk(fkW === c ? (zh ? '按新键…' : 'Press a key') : fkName(FK[c]), () => {
+          fkW = fkW === c ? null : c;
+          q.blur();
+          fkDraw();
+        });
+        if (fkW === c) q.style.background = 'var(--red)';
+        r.append(n, q);
+        g.append(r);
+      }
+      const z = mk(zh ? '恢复默认' : 'Reset', () => {
+        fkW = null;
+        for (const [c] of FA) FK[c] = c;
+        G.save('tk-fk', '{}');
+        fkDraw();
+      });
+      z.style.marginTop = '12px';
+      d.replaceChildren(g, z);
+    }
+  };
+  for (const [at, box] of [['oGx', 'gx'], ['escGx', 'gx2']]) {
+    const o = $(at),
+      p = $(box);
+    if (!o || !p) continue;
+    const b = o.cloneNode(false),
+      d = document.createElement('div');
+    b.removeAttribute('id');
+    d.hidden = !0;
+    d.style.cssText = 'padding:14px 18px 16px;margin:6px 0 10px;border-radius:12px;background:#0a1218d8;text-align:start';
+    b.onclick = () => {
+      d.hidden = !d.hidden;
+      fkW = null;
+      fkDraw();
+      if (!d.hidden) d.scrollIntoView({ block: 'nearest' });
+    };
+    o.after(b);
+    p.after(d);
+    fkBox.push([b, d]);
+  }
+  fkWords = fkDraw;
+  fkDraw();
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (!fkW) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const k = rawKey(e);
+      if (e.key !== 'Escape') {
+        /* these belong to the whole game */
+        if (!k || 'pzrhm-='.includes(k) || /^(Tab|Enter|Meta|Alt|Control|F\d+|Dead|Process|Unidentified)$/.test(k)) return;
+        const was = FA.find(([c]) => FK[c] === k);
+        if (was) FK[was[0]] = FK[fkW];
+        FK[fkW] = k;
+        G.save('tk-fk', JSON.stringify(FK));
+      }
+      fkW = null;
+      fkDraw();
+    },
+    !0,
+  );
   /* Esc never throws anyone out: everything stops, and it asks first */
   let escOn = !1,
     escFr = !1;
@@ -3514,7 +3635,7 @@
     }
   });
   addEventListener('keyup', (e) => {
-    K[keyOf(e)] = !1;
+    K[rawKey(e)] = K[keyOf(e)] = K[fkOf(rawKey(e))] = !1;
   });
   const drop = () => {
     for (const k in K) K[k] = !1;
@@ -4718,7 +4839,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.41  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.42  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

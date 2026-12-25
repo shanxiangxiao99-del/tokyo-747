@@ -82,7 +82,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
   };
   Fj.begin = (P) => {
     Fj.on = 1;
-    Fj.shot = Fj.seen = Fj.bt = 0;
+    Fj.shot = Fj.seen = Fj.bt = Fj.lt = 0;
     Fj.harm = Fj.kills = Fj.cost = Fj.warned = Fj.wave = 0;
     Fj.calm = 0;
     Jet.root.visible = false;
@@ -1222,8 +1222,8 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     if (BL.hidden !== off) BL.hidden = off;
     if (off) return;
     const now = performance.now();
-    if (now > (Fj.bt || 0)) {
-      Fj.bt = now + 600;
+    if (now > (Fj.lt || 0)) {
+      Fj.lt = now + 600;
       try {
         Fj.cost = Math.max(Fj.cost, G.bill() + (Fj.shot || 0) * 1.5e8);
       } catch {}
