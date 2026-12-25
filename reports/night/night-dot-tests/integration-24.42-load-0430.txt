@@ -1,0 +1,24 @@
+24.42 night-dot 10ef6519a245a0adc7335500b743cfb5065e2ba7, fixed baseline 6911543675fadef390ff68943d7846e20da13eb7
+syntax OK game/city.js
+syntax OK game/land.js
+syntax OK game/surfaces.js
+TEST city-pack
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"instances":91333,"bins":150,"oldMs":[59.637833,59.507768000000056,58.450496000000044,57.847891000000004,56.198741999999925,55.99799800000005],"newMs":[29.80192000000011,30.39187400000003,22.83459300000004,25.19740300000001,24.12107400000002,25.296146999999905],"bytewiseEqual":true,"pass":true}
+TEST city-index-pack
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"instances":182673,"bins":303,"bytewiseEqual":true,"oldMs":[61.90418,57.283232999999996,68.621758,56.41650800000002,54.05388200000016,57.35494799999992],"newMs":[50.79602599999998,50.71685600000001,50.32334199999991,52.57411100000013,52.770877000000155,49.04610700000012],"pass":true}
+TEST city-near
+{"queries":16000,"hides":226,"restores":226,"oldMs":[275.69309799999996,177.85064699999998,199.031516,239.47611099999995,182.84491400000024],"newMs":[383.75084300000003,341.9721609999999,207.01917700000013,116.82784700000002,213.70555999999988],"orderAndValuesEqual":true,"pass":true}
+TEST tree-pack
+{"trees":505250,"bytes":10105000,"arraysAndRngIdentical":true,"oldMs":[59.45253100000002,46.975512000000094,41.91325200000006,53.34494499999994,53.939707999999996,47.51312200000007],"newMs":[15.992886000000112,15.286653999999999,13.215264000000047,13.647057000000018,11.702395000000024,12.944125999999983],"pass":true}
+TEST mesh-lathe
+{"meshes":320,"vertices":317544,"bytes":11700108,"identical":true,"oldMs":[39.27481900000001,48.73461999999995,39.18786,39.54195199999998,39.82056499999999,39.91635999999994],"newMs":[27.413905999999997,21.212591999999972,20.04228599999999,21.477575,22.374164000000007,20.530032000000006],"pass":true}
+TEST lm-lathe-reuse
+{"meshes":640,"vertices":651030,"bytes":23973192,"identical":true,"oldMs":[65.84487899999993,57.068186999999966,55.406012999999916,57.48066400000005,55.263188000000014,55.85800699999993,52.215073000000075,54.60973899999999],"newMs":[41.96790500000009,44.065207999999984,58.57030599999996,41.133024999999975,43.41943500000002,43.554850999999985,44.76982399999997,45.91272100000015],"pass":true}
+TEST material-canvas-native
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"engine":"@napi-rs/canvas","results":[{"size":512,"bytes":16777216,"oldCanvases":16,"newCanvases":16,"oldMs":[98.31688600000007,79.80938800000013,78.8477620000001,78.29615100000001],"newMs":[85.99673099999995,78.20221300000003,74.5604699999999,80.0882059999999]},{"size":1024,"bytes":67108864,"oldCanvases":16,"newCanvases":1,"oldMs":[133.09420099999988,132.32373999999982,149.3181300000001,188.029544],"newMs":[108.7085420000003,119.21094300000004,150.23179100000016,112.65429499999982]}],"bytewiseEqual":true,"pass":true}
+TEST material-canvas-mock
+{"results":[{"size":512,"bytes":16777216,"oldCanvases":16,"newCanvases":16,"oldBackingAllocations":16,"newBackingAllocations":16,"oldMockPeakBytes":16777216,"newMockPeakBytes":16777216,"newMockAfterBytes":16777216},{"size":1024,"bytes":67108864,"oldCanvases":16,"newCanvases":1,"oldBackingAllocations":16,"newBackingAllocations":1,"oldMockPeakBytes":67108864,"newMockPeakBytes":4194304,"newMockAfterBytes":0}],"bytewiseEqual":true,"decodeErrorsPreserved":true,"pass":true}
+PASS: all three syntax checks and 8 related generic rendering/loading regression tests.
