@@ -1,40 +1,15 @@
-/* The flight recorder sends its notes by itself: what killed the graphics process or the page, how every crash into something ran,
-   and now and then how fast the game is. Nothing about the person, only about the game and the graphics card. Claude reads the notes. */
+/* The flight recorder keeps its last six text reports on this device. Nothing is sent automatically; use Z to share a diagnosis by hand. */
 const Bk = {};
 {
-  const VER = '24.35',
+  const VER = '24.36',
     sid = Math.random().toString(36).slice(2, 7);
-  let db = null,
-    asked = 0,
-    busy = 0,
-    sent = 0,
-    n = 0,
+  let n = 0,
     out = [];
   try {
-    out = JSON.parse(G.load('tk-out', '[]')) || [];
+    const saved = JSON.parse(G.load('tk-out', '[]'));
+    if (Array.isArray(saved)) out = saved.filter((r) => r && !r.pic && r.kind !== 'pic').slice(-6);
   } catch {}
-  const keep = () => G.save('tk-out', JSON.stringify(out.filter((r) => !r.pic).slice(-6)));
-  const flush = async () => {
-    if (busy || !out.length || sent > 60) return;
-    busy = 1;
-    try {
-      if (!db && asked < 3 && window.claude?.use) {
-        asked++;
-        db = await claude.use('db');
-      }
-      while (db && out.length) {
-        const r = out[0];
-        await db.doc('reports/' + r.id).set(r);
-        out.shift();
-        sent++;
-        keep();
-        Bk.ok = r.kind;
-      }
-    } catch (e) {
-      Bk.err = String(e).slice(0, 120);
-    }
-    busy = 0;
-  };
+  const keep = () => G.save('tk-out', JSON.stringify(out));
   const text = (all) => {
     try {
       return Dg.lines(all).join('\n').slice(0, 6000);
@@ -43,12 +18,13 @@ const Bk = {};
     }
   };
   Bk.put = (kind, o = {}) => {
+    if (kind === 'pic' || o.pic) return;
     const t = new Date();
     out.push({ id: t.toISOString().replace(/[:.]/g, '-') + '-' + sid + n++, at: t.toLocaleString('en-US'), ver: VER, kind, ...o });
+    if (out.length > 6) out.splice(0, out.length - 6);
     keep();
-    flush();
   };
-  /* called while everything is already lost: only write it down, it is sent after the restart */
+  /* called while everything is already lost: only write it down locally */
   Bk.dead = (why, live) => Bk.put('crash', { why, text: live ? text(!1) : G.load('tk-snap', '') });
   /* a small picture goes with it: what looks wrong cannot be read from numbers */
   Bk.shot = () => {
@@ -63,7 +39,6 @@ const Bk = {};
     return s.length < 150000 ? s : '';
   };
   /* no pictures by itself any more: reading one back makes the card stop and wait, in the very seconds of the crash */
-  let want = 0;
   let last = 0,
     t0 = 0,
     hit = null,
@@ -74,7 +49,6 @@ const Bk = {};
     if (w && !hit) hit = { t: now, f: [], at: S.why || '', p: S.impact ? S.impact.pt.toArray().map(Math.round) : 0, v: Math.round(S.hitV || S.V || 0), done: 0 };
     if (!w) {
       hit = null;
-      want = 0;
     }
     if (hit && !hit.done) {
       hit.f.push(ms);
@@ -82,7 +56,6 @@ const Bk = {};
         hit.done = 1;
         const f = hit.f,
           s = [...f].sort((a, b) => b - a);
-        (hit.pic || []).slice(0, 3).forEach((pic, k) => Bk.put('pic', { k, pic }));
         Bk.put('hit', {
           why: hit.at,
           p: hit.p,
@@ -106,7 +79,6 @@ const Bk = {};
       Bk.put('perf', { text: text(!1) });
     }
   };
-  setInterval(flush, 5000);
-  Bk.flush = flush;
+  Bk.flush = keep;
   Bk.out = () => out;
 }

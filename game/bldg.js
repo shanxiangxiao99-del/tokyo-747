@@ -24,8 +24,32 @@ const Bd = { L: [], busy: 0, fires: [] };
   Bd.H = H;
   /* ST: 0 free slot, 1 standing, 2 flying, 3 at rest, 4 riding on a falling block.
    TY: 0 whole cell, 1 broken lump, 2 floor slab, 3 roof slab, 4 wall panel, 5 column, 6 partition */
-  const act = [],
-    crk = [];
+  const act = [];
+  /* A landing can request more than one split before the next picture.
+     Keep a FIFO of live slots: a slot is removed before it is recycled. */
+  const crkNext = new Int32Array(MAXP),
+    crkPrev = new Int32Array(MAXP),
+    crkQueued = new Uint8Array(MAXP);
+  let crkFirst = -1,
+    crkLast = -1;
+  const queueCrack = (n) => {
+    if (crkQueued[n]) return;
+    crkQueued[n] = 1;
+    crkPrev[n] = crkLast;
+    crkNext[n] = -1;
+    if (crkLast >= 0) crkNext[crkLast] = n;
+    else crkFirst = n;
+    crkLast = n;
+  };
+  const unqueueCrack = (n) => {
+    if (!crkQueued[n]) return;
+    const a = crkPrev[n], b = crkNext[n];
+    if (a >= 0) crkNext[a] = b;
+    else crkFirst = b;
+    if (b >= 0) crkPrev[b] = a;
+    else crkLast = a;
+    crkQueued[n] = 0;
+  };
   let head = 0,
     used = 0;
   const FH = (st) =>
@@ -248,7 +272,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     while (ra !== rb2) {
       const i = RQ[ra];
       ra = (ra + 1) % RQ.length;
-      if (ST[i] === 3) return i;
+      if (ST[i] === 3 && !crkQueued[i]) return i;
     }
     return -1;
   };
@@ -317,6 +341,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     return n;
   };
   const kill = (n) => {
+    unqueueCrack(n);
     if (ST[n] === 1) Bd.stand--;
     if (ST[n] !== 0 && fn < MAXP) FR[fn++] = n;
     ST[n] = 0;
@@ -1152,30 +1177,33 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     const B = OWN[n]?.[0],
       ca = B ? B.c : 1,
       sa = B ? B.s : 0,
-      d = [H[a], H[a + 1], H[a + 2]],
-      cut = d.map((v) => (v > 0.85 ? 2 : 1));
-    if (cut[0] * cut[1] * cut[2] < 2) return;
-    const h = d.map((v, i) => v / cut[i]);
-    for (let x = 0; x < cut[0]; x++)
-      for (let y = 0; y < cut[1]; y++)
-        for (let z = 0; z < cut[2]; z++) {
+      cx = H[a] > 0.85 ? 2 : 1,
+      cy = H[a + 1] > 0.85 ? 2 : 1,
+      cz = H[a + 2] > 0.85 ? 2 : 1,
+      count = cx * cy * cz;
+    if (count < 2) return;
+    const hx = H[a] / cx, hy = H[a + 1] / cy, hz = H[a + 2] / cz;
+    for (let x = 0; x < cx; x++)
+      for (let y = 0; y < cy; y++)
+        for (let z = 0; z < cz; z++) {
           const m = slot();
           if (m < 0 || m === n) return;
-          const lx = (cut[0] > 1 ? x * 2 - 1 : 0) * h[0],
-            ly = (cut[1] > 1 ? y * 2 - 1 : 0) * h[1],
-            lz = (cut[2] > 1 ? z * 2 - 1 : 0) * h[2],
+          const lx = (cx > 1 ? x * 2 - 1 : 0) * hx,
+            ly = (cy > 1 ? y * 2 - 1 : 0) * hy,
+            lz = (cz > 1 ? z * 2 - 1 : 0) * hz,
             v = v9.set(ca * lx - sa * lz, ly, sa * lx + ca * lz).applyQuaternion(q2);
-          for (const f of ['iA', 'iB'])
-            put(f, m, A[f].array[o], A[f].array[o + 1], A[f].array[o + 2], A[f].array[o + 3]);
-          put('iC', m, C[o] + x * h[0] * 2, C[o + 1] + y * h[1] * 2, C[o + 2] + z * h[2] * 2, C[o + 3]);
+          const aa = A.iA.array, ab = A.iB.array;
+          put('iA', m, aa[o], aa[o + 1], aa[o + 2], aa[o + 3]);
+          put('iB', m, ab[o], ab[o + 1], ab[o + 2], ab[o + 3]);
+          put('iC', m, C[o] + x * hx * 2, C[o + 1] + y * hy * 2, C[o + 2] + z * hz * 2, C[o + 3]);
           const ty = TY[n] === 0 ? 1 : TY[n];
-          put('iD', m, h[0] * 2, h[1] * 2, h[2] * 2, ty + 0.001 + (D[o + 3] % 1));
+          put('iD', m, hx * 2, hy * 2, hz * 2, ty + 0.001 + (D[o + 3] % 1));
           put('iP', m, 0, 0, 0, A.iP.array[o + 3]);
           crack(m, Bd.tm.array[n]);
           const i = m * 3;
-          H[i] = h[0];
-          H[i + 1] = h[1];
-          H[i + 2] = h[2];
+          H[i] = hx;
+          H[i + 1] = hy;
+          H[i + 2] = hz;
           X[i] = X[a] + v.x;
           X[i + 1] = X[a + 1] + v.y;
           X[i + 2] = X[a + 2] + v.z;
@@ -1185,11 +1213,11 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           V[i] = V[a] + (v.x / l) * e + rn() * burst * 0.5;
           V[i + 1] = V[a + 1] + (v.y / l) * e + rn() * burst * 0.4;
           V[i + 2] = V[a + 2] + (v.z / l) * e + rn() * burst * 0.5;
-          const w = 4 / Math.max(0.7, h[0]);
+          const w = 4 / Math.max(0.7, hx);
           W[i] = W[a] + rn() * w;
           W[i + 1] = W[a + 1] + rn() * w;
           W[i + 2] = W[a + 2] + rn() * w;
-          MS[m] = MS[n] / (cut[0] * cut[1] * cut[2]);
+          MS[m] = MS[n] / count;
           ST[m] = 2;
           TY[m] = ty;
           AGE[m] = RT[m] = 0;
@@ -2384,6 +2412,12 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
   };
   const settle = (n) => {
+    /* Rest now, without entering the recycling pool or adding to the
+       rubble height twice. The queued fracture still owns this slot. */
+    if (crkQueued[n]) {
+      ST[n] = 3;
+      return;
+    }
     /* no room survives such a fall as a room: an empty box on the heap looks like cardboard. What lies there is what it was made of */
     if (TY[n] === 0 && H[n * 3] * H[n * 3 + 1] * H[n * 3 + 2] > 0.5) return powder(n, 2.5);
     ST[n] = 3;
@@ -2708,7 +2742,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       c: [0.47, 0.45, 0.41],
       drag: 1.2,
     });
-    if (v > 9) crk.push(n);
+    if (v > 9) queueCrack(n);
     if (G.t - lT > 0.09) {
       lT = G.t;
       Snd.at('thud', V3(p.x, p.y, p.z), G.cam.position, clamp(v / 26, 0.2, 1), 0.6 + Math.random() * 0.6);
@@ -2798,10 +2832,19 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           Bd.fin = 1;
         }
       }
-      const Tc = performance.now();
-      while (crk.length && performance.now() - Tc < 3) {
-        const c = crk.pop();
+    }
+    /* A single budget per picture, NOT per physics substep. Oldest
+       landings first, so a shower of new landings cannot starve them. */
+    if (dt > 0 && crkFirst >= 0) {
+      const end = performance.now() + 1.2;
+      for (let jobs = 0; crkFirst >= 0 && jobs < 16 && (!jobs || performance.now() < end); jobs++) {
+        const c = crkFirst;
+        unqueueCrack(c);
+        const rested = ST[c] === 3;
+        if (rested) ST[c] = 2;
+        if (ST[c] !== 2) continue;
         TY[c] === 0 ? Bd.burst(c, 3, !0) : Bd.split(c, 2.6);
+        if (rested && ST[c] === 2) settle(c);
       }
     }
     trim();
@@ -2986,7 +3029,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.wk.clear();
     Bd.waves.length = 0;
     opq.length = 0;
-    crk.length = 0;
+    crkFirst = crkLast = -1;
+    crkQueued.fill(0);
     if (!Bd.L.length && !Bd.hid.length) return;
     let x0 = 1e9,
       x1 = -1e9,
