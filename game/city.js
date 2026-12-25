@@ -980,6 +980,19 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       i.src = u;
     });
   const breathe = () => new Promise((r) => setTimeout(r));
+  /* The 6144-square land canvas needs a single byte per pixel; reading the
+     whole RGBA image in one go transiently allocates another ~144 MiB.
+     Read complete rows in small strips and retain exactly the red channel. */
+  const readMask = (ctx, n) => {
+    const out = new Uint8Array(n * n);
+    for (let y = 0; y < n; y += 256) {
+      const h = Math.min(256, n - y),
+        px = ctx.getImageData(0, y, n, h).data,
+        o = y * n;
+      for (let i = 0; i < n * h; i++) out[o + i] = px[i * 4];
+    }
+    return out;
+  };
   City.load = async (say) => {
     const [d, im] = await Promise.all([
       fetch('tokyo.json').then((r) => r.json()),
@@ -1005,9 +1018,11 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       g.fill('evenodd');
     }
     g.drawImage(im, (-16884 - HX) / 8, (-16884 - HX) / 8);
-    const px = g.getImageData(0, 0, MN, MN).data;
-    mask = new Uint8Array(MN * MN);
-    for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4];
+    im.close();
+    mask = readMask(g, MN);
+    /* The raster canvas is no longer used; the one-byte mask backs all
+       subsequent land queries and the texture. Release its backing store. */
+    c.width = c.height = 0;
     /* hairlines of water where two outlines meet at 20 km */
     for (const L of [-20000, 20000]) {
       const q = Math.round((L - HX) / 8);
