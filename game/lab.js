@@ -467,12 +467,22 @@
       B = [],
       was0 = !!prof.on;
     profile(false);
+    let ref = null,
+      odd = 0;
     const once = async (L, tag) => {
-      const t = await steps(start, n, name + ' ' + tag, true);
-      L.push(t);
+      /* a crash goes one of a few ways, by a hair. Like is compared with like: one that went differently is flown again */
+      for (let k = 0; k < 7; k++) {
+        const t = await steps(start, n, name + ' ' + tag, true);
+        if (ref === null || Math.abs(t.brokenHouses - ref) <= ref * 0.06 + 1) return void L.push(t);
+        t.name += ' (went differently, not counted)';
+        odd++;
+      }
+      throw new Error('LAB.compare: seven crashes in a row went differently, try another start');
     };
     await once([], 'warm-up, not counted');
-    await once([], 'warm-up 2, not counted');
+    const W = [];
+    await once(W, 'warm-up 2, not counted');
+    ref = W[0].brokenHouses;
     for (let i = 0; i < pairs; i++) {
       await once(A, 'before ' + (i + 1));
       const undo = await change();
@@ -497,7 +507,7 @@
     const bh = [...A, ...B].map((t) => t.brokenHouses),
       same = new Set(bh).size === 1,
       alike = Math.max(...bh) <= Math.min(...bh) * 1.12 + 1;
-    const o = { name, kind: 'compare', valid: valid && alike, pairs, sameCrashEveryTime: same, brokenHouses: [...A, ...B].map((t) => t.brokenHouses), change: String(change).slice(0, 4000), medianMs: line((t) => t.stepMs.median), p95Ms: line((t) => t.stepMs.p95), worstMs: line((t) => t.stepMs.worst), sumMs: line((t) => t.sumMs), errorsNow: D.errors.length };
+    const o = { name, kind: 'compare', valid: valid && alike, pairs, sameCrashEveryTime: same, flownAgain: odd, brokenHouses: [...A, ...B].map((t) => t.brokenHouses), change: String(change).slice(0, 4000), medianMs: line((t) => t.stepMs.median), p95Ms: line((t) => t.stepMs.p95), worstMs: line((t) => t.stepMs.worst), sumMs: line((t) => t.sumMs), errorsNow: D.errors.length };
     D.tests.push(o);
     return o;
   };
