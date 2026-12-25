@@ -1,0 +1,30 @@
+TOKYO 747 LAB  版本 24.42  ultra  2238x1050
+ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 (0x00002704) Direct3D11 vs_5_0 ps_5_0, D3D11)
+load: 建城 3:0.4 12:10.4 15:10.6 18:10.8 21:11.1 25:11.3 28:11.6 32:11.8 35:12.0 39:12.2 42:12.4 46:12.5 49:12.6 53:12.7 56:12.8 59:12.8 66:12.9 70:20.6 78:21.2 86:23.2 93:33.8 编译完 34.4 全好 38.5
+
+free: 144.2 fps, frame 5.6/13.9/22.2 ms (median/p99/worst), JS 5.4/11.9/21.8 ms, >33ms 0, >50ms 0, triangles 9M, houses 0, heap 1517 MB
+    most time: Fx.frame 3.33, Ft.kit 0.24, Fx.envStep 0.08, City.lod 0.08, Cars.step 0.07, Lv.water 0.06
+tour: 173.2 fps, frame 5.6/11.2/22.2 ms (median/p99/worst), JS 6.2/12.2/22.1 ms, >33ms 0, >50ms 0, triangles 8.8M, houses 0, heap 1618 MB
+    most time: Fx.frame 3.68, Ft.kit 0.13, Fx.envStep 0.08, City.hit 0.08, Ax.fly 0.08, Dm.feel 0.06
+land: 144.5 fps, frame 5.6/13.9/22.2 ms (median/p99/worst), JS 5.4/10.6/21.2 ms, >33ms 0, >50ms 0, triangles 12.6M, houses 0, heap 1759 MB
+    most time: Fx.frame 3.44, Fx.envStep 0.09, City.lod 0.07, Br.draw 0.06, Jet.pose 0.06, Lv.water 0.05
+fire: 131 fps, frame 8.3/13.9/22.3 ms (median/p99/worst), JS 5.2/12.8/22.1 ms, >33ms 0, >50ms 0, triangles 11.1M, houses 0, heap 1837 MB
+    most time: Fx.frame 3.36, Fx.envStep 0.09, City.lod 0.08, Ax.fly 0.06, Br.draw 0.06, Lv.water 0.05
+jet: 73.9 fps, frame 5.6/100/1013.6 ms (median/p99/worst), JS 4/12.5/25.6 ms, >33ms 14, >50ms 8, triangles 13.3M, houses 0, heap 1332 MB
+    most time: Fx.frame 2.8, Cars.step 0.1, Fx.envStep 0.1, City.lod 0.09, Fj.draw 0.06, Ft.step 0.04
+
+longest stops:
+  1013.6 ms (JS 15.3) at 52370 ms: Fx.frame self 11.1 ms, all 11.3 ms, 1x; Lv.step self 0.2 ms, all 0.2 ms, 1x; City.cls self 0.2 ms, all 0.2 ms, 578x
+  1013.5 ms (JS 21.7) at 54506 ms: Fx.frame self 6.7 ms, all 6.8 ms, 2x; Fx.envStep self 0.2 ms, all 0.2 ms, 2x; Fj.draw self 0.2 ms, all 0.3 ms, 2x
+  1010.8 ms (JS 11.8) at 53475 ms: Fx.frame self 10.7 ms, all 10.7 ms, 1x; Fj.step self 0.1 ms, all 0.1 ms, 1x; Cars.step self 0.1 ms, all 0.1 ms, 1x
+  1010.7 ms (JS 12) at 50490 ms: Fx.frame self 8.9 ms, all 8.9 ms, 1x; St.plane self 0.1 ms, all 0.1 ms, 1x; Ft.clear self 0.1 ms, all 0.1 ms, 1x
+  1010.7 ms (JS 22.4) at 58740 ms: Fx.frame self 5.9 ms, all 6 ms, 1x; Fj.draw self 0.3 ms, all 0.4 ms, 1x; Fx.envStep self 0.2 ms, all 0.2 ms, 1x
+  1008 ms (JS 10.1) at 55519 ms: Fx.frame self 5.1 ms, all 5.3 ms, 1x; City.cls self 0.1 ms, all 0.1 ms, 257x; Ft.show self 0.1 ms, all 0.1 ms, 23x
+  1002.4 ms (JS 7) at 56533 ms: Fx.frame self 2.8 ms, all 2.8 ms, 1x; Cars.step self 0.2 ms, all 0.2 ms, 1x; City.lod self 0.1 ms, all 0.1 ms, 1x
+  1002.4 ms (JS 23.5) at 57652 ms: Fx.frame self 19.2 ms, all 19.2 ms, 1x; Cars.step self 0.2 ms, all 0.2 ms, 1x; Fx.envStep self 0.1 ms, all 0.1 ms, 1x
+  483.1 ms (JS 9.6) at 49285 ms: Fx.frame self 5.2 ms, all 5.4 ms, 1x; Hud.map self 0.4 ms, all 0.4 ms, 1x; City.near self 0.3 ms, all 0.3 ms, 224x
+  169.4 ms (JS 4.8) at 51059 ms: Fx.frame self 2.8 ms, all 2.9 ms, 1x; St.plane self 0.1 ms, all 0.1 ms, 1x; Ft.step self 0.1 ms, all 0.1 ms, 1x
+  105.6 ms (JS 103.6) at 5810 ms: Fx.frame self 32.7 ms, all 32.7 ms, 1x; Hud.map self 23.6 ms, all 23.6 ms, 1x; Hud.dial self 3.1 ms, all 3.1 ms, 1x
+  100 ms (JS 4) at 51171 ms: Fx.frame self 2.9 ms, all 2.9 ms, 1x; Fx.envStep self 0.2 ms, all 0.2 ms, 1x
+
+errors: e: geometry NaN main.js:735:13 BufferGeometry vertices 66099 first invalid 10266 owner SkinnedMesh/Group mat MeshStandardMaterial idx 176472 attrs position,normal,color,aM,aK,skinIndex,ski… | THREE.BufferGeome…
