@@ -75,6 +75,9 @@
 
 ## 试过但未认定有效
 
+- sights.js 清除区距离的轴向粗筛：400889 次合成查询完全一致，但六对计时均慢，未改游戏代码（clear-axis）。
+- green.js 将局部 Map 桶改为定长数组及越界回退：60075 查询与原版和 24.39 逐项相同，查询六对更快，但完整合成 Gn.make 的五对计时只有两对更快，且增加数组开销，未采用（green-dense-index / green-dense-integration）。
+
 - shore.js 跳过初始零位移的后续重复计算：在正式 6144² 两套合成地图（普通边界、带硬化区）完整 So.make 掩码/纹理/轮廓/采样均相同，但两组共六对三快三慢，未采用（shore-zero）。
 
 - land.js Mesh.tube 的环角度表：401 个合成网格、354384 顶点属性逐位一致，六对三快三慢，未采用（mesh-tube）。
@@ -507,4 +510,22 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"results":[{"size":512,"bytes":16777216,"oldCanvases":16,"newCanvases":16,"oldBackingAllocations":16,"newBackingAllocations":16,"oldMockPeakBytes":16777216,"newMockPeakBytes":16777216,"newMockAfterBytes":16777216},{"size":1024,"bytes":67108864,"oldCanvases":16,"newCanvases":1,"oldBackingAllocations":16,"newBackingAllocations":1,"oldMockPeakBytes":67108864,"newMockPeakBytes":4194304,"newMockAfterBytes":0}],"bytewiseEqual":true,"decodeErrorsPreserved":true,"pass":true}
+```
+
+### clear-axis（未采纳实验）
+
+```json
+{"checks":400889,"hits":2319,"identical":true,"oldMs":[85.62376399999994,84.07996200000002,83.79784100000006,81.2390499999999,86.04276900000013,94.123832],"newMs":[89.79999399999997,94.54855599999996,93.59394399999996,95.71498099999985,90.13386100000002,130.1322419999999],"pass":true}
+```
+
+### green-dense-index（未采纳实验）
+
+```json
+{"queries":60075,"appends":1133,"matched":46448,"oldMs":[126.59768199999985,137.94692599999985,137.68069300000002,154.3610020000001,132.12081599999965,134.4741909999998],"newMs":[112.63752799999997,109.26333199999999,104.18689499999982,97.93341499999997,107.54465699999992,99.14898600000015],"pass":true}
+```
+
+### green-dense-integration（未采纳实验）
+
+```json
+{"trees":49065,"newLots":13761,"treeValues":245325,"bins":81,"identical":true,"oldMs":[262.40069800000003,380.91474900000003,202.196862,235.45537200000035,228.53292899999997],"newMs":[342.85697000000005,264.67407000000003,213.75779199999988,228.08454800000027,232.7624719999999],"pass":true}
 ```
