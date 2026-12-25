@@ -40,6 +40,9 @@
 
 ## 其余改动
 
+- **极致地表材质亮度中间数组复用原扩散贴图**（surfaces.js，packed）：每像素原 RGBA 读取完后用同一四字节 backing buffer 暂存原 Float32 亮度，第二次迭代替换为最终 RGBA；零/全亮/随机/草地和真实贴图都保留原舍入及求和顺序。12 个合成、6 个真实材质输入共 36716544 字节与 24.39/前版逐位相同；1024² 三个材质合计少新分配 12582912 字节（每张 4194304 字节），512² 仍用原路径。最终两轮局部极致 16 对九快七慢，真实 JPEG 经原生 Canvas 的 12 对七快五慢，故只认定显式缓冲分配减少、**不宣称稳定加载加速**；实际浏览器内存/画面没检查，纹理像素与配置完全不变。两档完整解码及错误回退测试通过。[局部原样](night-dot-tests/ground-luma-buffer-ultra.json)、[复测](night-dot-tests/ground-luma-buffer-ultra-repeat.json)、[原生 Canvas 原样](night-dot-tests/ground-luma-native-ultra.json)、[复测](night-dot-tests/ground-luma-native-ultra-repeat.json)。
+
+
 - **海岸距离纹理复用已结束用途的原掩码缓冲**（shore.js，So.make）：海岸变形完成后，之前的私有 Uint8Array 拷贝不再读取；将其 backing buffer 重作第二张半分辨率 Float32 距离图，并保留原来两次扫描、顺序与颜色算法。6144² 场景中新分配的距离图 backing bytes 75497472→37748736，另 37748736 字节来自原掩码拷贝，不等于实机峰值内存测量。六个大小/分布合成场景（含全水、全陆、混合）共 57142272 字节逐位一致，正式 6144² 合成完整生成与 24.39、前版的掩码 37748736 字节、纹理 18874368 字节、60000 采样值、8996 轮廓数值均相同（包含人工非零沙滩权重）。五对局部距离阶段均较快，完整合成两轮六对五快一慢。真实地图、GPU、完整启动没检查。[局部原样](night-dot-tests/shore-repurpose-distance.json)、[完整原样](night-dot-tests/shore-buffer-repurpose.json)、[复测](night-dot-tests/shore-buffer-repurpose-repeat.json)。
 
 

@@ -48,12 +48,28 @@ const Surfaces = { count: 0 };
     if (scratch) scratch.canvas.width = scratch.canvas.height = 0;
     // Modulate the game's own material colours. Keep each mip chain centred
     // on the same reflectance so the distant city doesn't change brightness.
-    const luma = new Float32Array(size * size);
+    // In ultra quality, each four-byte diffuse pixel is no longer needed after its luminance
+    // is read. Reuse those bytes for the same Float32 intermediate; the
+    // second pass replaces that word with the final packed material pixel.
+    // The small images retain the original independent buffer path.
+    const luma = size === 1024
+      ? new Float32Array(rgb.buffer, rgb.byteOffset, size * size)
+      : new Float32Array(size * size);
     let total = 0;
-    for (let i = 0, j = 0; i < rgb.length; i += 4, j++) {
-      const y = 0.213 * linear[rgb[i]] + 0.715 * linear[rgb[i+1]] + 0.072 * linear[rgb[i+2]];
-      luma[j] = y * (arm ? 0.45 + 0.55 * arm[i] / 255 : 1);
-      total += luma[j];
+    if (size === 1024) {
+      for (let i = 0, j = 0; i < rgb.length; i += 4, j++) {
+        const y = 0.213 * linear[rgb[i]] + 0.715 * linear[rgb[i+1]] + 0.072 * linear[rgb[i+2]];
+        // fround matches the old array write/read before summation.
+        const v = Math.fround(y * (arm ? 0.45 + 0.55 * arm[i] / 255 : 1));
+        luma[j] = v;
+        total += v;
+      }
+    } else {
+      for (let i = 0, j = 0; i < rgb.length; i += 4, j++) {
+        const y = 0.213 * linear[rgb[i]] + 0.715 * linear[rgb[i+1]] + 0.072 * linear[rgb[i+2]];
+        luma[j] = y * (arm ? 0.45 + 0.55 * arm[i] / 255 : 1);
+        total += luma[j];
+      }
     }
     const scale = 128 * luma.length / Math.max(total, 1);
     for (let i = 0, j = 0; i < rgb.length; i += 4, j++) {
