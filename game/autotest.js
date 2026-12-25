@@ -107,7 +107,7 @@
     const put = () => {
     if (P.has('from')) {
       const [x, y, z] = P.get('from').split(',').map(Number);
-      S.set(x, y, z, +(P.get('hdg') || 0), +(P.get('kmh') || 860) / 3.6, { thr: 1, gear: 0, pitch: -(+(P.get('dive') || 0)) });
+      S.set(x, y, z, +(P.get('hdg') || 0), +(P.get('kmh') || 860) / 3.6, { thr: 1, gear: 0, pitch: -(+(P.get('dive') || 0)), path: -(+(P.get('dive') || 0)) });
     } else {
       S.set(3479.9, 227.7, -7102.5, 336, 240, { thr: 1, gear: 0 });
       S.vel.set(-93.65, -88, -206.7);
@@ -126,7 +126,7 @@
   const AI = (window.AI = {
     help: () => 'AI.mode("free|tour|land|fire|jet") AI.go(x,y,z,heading,kmh,dive) AI.key("w",seconds) AI.measure(seconds) AI.crash() AI.steps("name") AI.state() AI.shot() AI.report()',
     mode: async (m = 'free') => (T.begin(m), await wait(1200), AI.state()),
-    go: (x, y, z, h = 0, kmh = 600, dive = 0) => (S.set(x, y, z, h, kmh / 3.6, { thr: 0.8, gear: 0, pitch: -dive }), AI.state()),
+    go: (x, y, z, h = 0, kmh = 600, dive = 0) => (S.set(x, y, z, h, kmh / 3.6, { thr: 0.8, gear: 0, pitch: -dive, path: -dive }), AI.state()),
     key: async (k, sec = 1) => {
       const o = { key: k, bubbles: true };
       dispatchEvent(new KeyboardEvent('keydown', o));

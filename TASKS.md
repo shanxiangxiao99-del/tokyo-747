@@ -50,6 +50,8 @@
   改前改后交替各跑 4 次，结果写 `better`、`worse` 或 `no clear difference`。起点和随机数固定，但每次撞坏的楼仍会有些不同（见 `brokenHouses`），所以差别小就加次数：`{ pairs: 8 }`。**`medianMs` 或 `p95Ms` 写 better 才值得交**，单看 `worstMs` 不算
 - 写程序控制：`window.LAB`，先看 `LAB.help()`。常用：`await LAB.run('crash')`、`await LAB.crash({x,y,z,hdg,kmh,dive},12)`、`await LAB.flicker('夜景',0.15)`、`LAB.draws()`（这一帧画了什么，谁的三角形最多）、`LAB.memory()`、`LAB.summary()`、`LAB.bundle()`（全部数据）
 - 函数计时本身也花时间：只拿同样设置的两次比较，要最准的帧数就加 `&profile=0`
+- **看结果前先看有没有撞到**：`brokenHouses` 是 0、写着 `NOTHING WAS HIT`、`NOT VALID` 或 `NOT COMPARABLE` 的都不算数
+- 12 月 24 日 11:15 pm 之前用实验室跑的撞楼和 `LAB.compare` 结果**全部作废，请重跑**：那时飞机常从塔上方飞过（已修，谢谢实测的 AI 指出）
 - `softwareDrawing: true` 表示没有真显卡，帧数不算数，只看 `steps`、函数表和报错
 - 旧的 `?test=1`、`?test=crash` 还能用
 

@@ -261,7 +261,7 @@
     T.begin('free');
     await wait(1500);
     const put = () => {
-      S.set(c.x, c.y, c.z, c.hdg, c.kmh / 3.6, { thr: 1, gear: 0, pitch: -c.dive });
+      S.set(c.x, c.y, c.z, c.hdg, c.kmh / 3.6, { thr: 1, gear: 0, pitch: -c.dive, path: -c.dive });
       return S.pos.clone();
     };
     const p = put();
@@ -310,15 +310,29 @@
       worst = [];
     await still(true, fair);
     try {
+    /* free flight never starts twice running at the same place: begun twice, every run that counts starts at the same one */
+    if (fair) {
+      T.begin('free');
+      await wait(60);
+    }
     T.begin('free');
     await wait(60);
-    S.set(c.x, c.y, c.z, c.hdg, c.kmh / 3.6, { thr: 1, gear: 0, pitch: -c.dive });
+    S.set(c.x, c.y, c.z, c.hdg, c.kmh / 3.6, { thr: 1, gear: 0, pitch: -c.dive, path: -c.dive });
+    if (fair) {
+      /* whatever the run before has left behind in clocks and counters */
+      G.t = 1000;
+      G.rdt = 0.0167;
+      G.phys = 0;
+      Wr.ms = 0;
+      S.sn = 1;
+    }
     prof.sum = {};
     stepping = 1;
     for (let i = 0; i < n; i++) {
       prof.now = {};
       fairT += 16.7;
       const a = now();
+      if (fair) (G.phys = 0), (G.rdt = 0.0167);
       T.tick(1 / 60, 1 / 60);
       const d = now() - a;
       L.push(d);
@@ -476,10 +490,14 @@
           b = med(B, f),
           lo = Math.min(...A.map(f)),
           hi = Math.max(...A.map(f));
-        return { before: a, after: b, percent: r1((100 * (b - a)) / (a || 1)), spreadBefore: [lo, hi], clear: b < lo && b < a * 0.93 ? 'better' : b > hi && b > a * 1.07 ? 'worse' : 'no clear difference' };
+        return { before: a, after: b, percent: r1((100 * (b - a)) / (a || 1)), spreadBefore: [lo, hi], clear: ![...A, ...B].every((t) => t.hit && t.brokenHouses > 0) ? 'NOT VALID: not every run hit a building' : !alike ? 'NOT COMPARABLE: the crashes were too different, see brokenHouses' : b < lo && b < a * 0.93 ? 'better' : b > hi && b > a * 1.07 ? 'worse' : 'no clear difference' };
       };
-    const same = new Set([...A, ...B].map((t) => t.brokenHouses)).size === 1;
-    const o = { name, kind: 'compare', pairs, sameCrashEveryTime: same, brokenHouses: [...A, ...B].map((t) => t.brokenHouses), change: String(change).slice(0, 4000), medianMs: line((t) => t.stepMs.median), p95Ms: line((t) => t.stepMs.p95), worstMs: line((t) => t.stepMs.worst), sumMs: line((t) => t.sumMs), errorsNow: D.errors.length };
+    /* flown past everything: then nothing was compared */
+    const valid = [...A, ...B].every((t) => t.hit && t.brokenHouses > 0);
+    const bh = [...A, ...B].map((t) => t.brokenHouses),
+      same = new Set(bh).size === 1,
+      alike = Math.max(...bh) <= Math.min(...bh) * 1.12 + 1;
+    const o = { name, kind: 'compare', valid: valid && alike, pairs, sameCrashEveryTime: same, brokenHouses: [...A, ...B].map((t) => t.brokenHouses), change: String(change).slice(0, 4000), medianMs: line((t) => t.stepMs.median), p95Ms: line((t) => t.stepMs.p95), worstMs: line((t) => t.stepMs.worst), sumMs: line((t) => t.sumMs), errorsNow: D.errors.length };
     D.tests.push(o);
     return o;
   };
@@ -554,7 +572,7 @@
   const summary = () => {
     const a = about(),
       L = [`TOKYO 747 LAB  ${a.game}  ${a.quality}  ${a.picture}`, a.gpu + (a.softwareDrawing ? '  !! no real graphics card: frame rates do not count' : ''), `load: ${a.loading}`, ''];
-    for (const t of D.tests) L.push(t.kind === 'flicker' ? `${t.name}: ${t.changedPixelsPerPicture} pixels change per picture (${t.percent} %)` : t.kind === 'compare' ? `${t.name}: median ${t.medianMs.before} -> ${t.medianMs.after} ms (${t.medianMs.clear}), p95 ${t.p95Ms.before} -> ${t.p95Ms.after} (${t.p95Ms.clear}), worst ${t.worstMs.before} -> ${t.worstMs.after} (${t.worstMs.clear})` : t.kind === 'steps' ? `${t.name}: per step ${t.stepMs.median}/${t.stepMs.p95}/${t.stepMs.worst} ms (median/p95/worst), sum ${t.sumMs} ms, houses ${t.brokenHouses}${t.functions ? '\n    most time: ' + t.functions.slice(0, 8).map((f) => f.name + ' ' + f.selfMsPerStep).join(', ') + '\n    worst step: ' + t.worstSteps[0].functions.slice(0, 4).join('; ') : ''}` : `${t.name}: ${t.fps} fps, frame ${t.frameMs.median}/${t.frameMs.p99}/${t.frameMs.worst} ms (median/p99/worst), JS ${t.jsMs.median}/${t.jsMs.p99}/${t.jsMs.worst} ms, >33ms ${t.over33}, >50ms ${t.over50}, triangles ${r1(t.trianglesMax / 1e6)}M, houses ${t.brokenHouses}, heap ${t.heapMB} MB${t.functions ? '\n    most time: ' + t.functions.slice(0, 6).map((f) => f.name + ' ' + f.selfMsPerFrame).join(', ') : ''}`);
+    for (const t of D.tests) L.push(t.kind === 'flicker' ? `${t.name}: ${t.changedPixelsPerPicture} pixels change per picture (${t.percent} %)` : t.kind === 'compare' ? `${t.name}: median ${t.medianMs.before} -> ${t.medianMs.after} ms (${t.medianMs.clear}), p95 ${t.p95Ms.before} -> ${t.p95Ms.after} (${t.p95Ms.clear}), worst ${t.worstMs.before} -> ${t.worstMs.after} (${t.worstMs.clear})` : t.kind === 'steps' ? `${t.name}: per step ${t.stepMs.median}/${t.stepMs.p95}/${t.stepMs.worst} ms (median/p95/worst), sum ${t.sumMs} ms, houses ${t.brokenHouses}${t.hit ? '' : '  !! NOTHING WAS HIT, does not count'}${t.functions ? '\n    most time: ' + t.functions.slice(0, 8).map((f) => f.name + ' ' + f.selfMsPerStep).join(', ') + '\n    worst step: ' + t.worstSteps[0].functions.slice(0, 4).join('; ') : ''}` : `${t.name}: ${t.fps} fps, frame ${t.frameMs.median}/${t.frameMs.p99}/${t.frameMs.worst} ms (median/p99/worst), JS ${t.jsMs.median}/${t.jsMs.p99}/${t.jsMs.worst} ms, >33ms ${t.over33}, >50ms ${t.over50}, triangles ${r1(t.trianglesMax / 1e6)}M, houses ${t.brokenHouses}${t.hit === false ? '  !! NOTHING WAS HIT, does not count' : ''}, heap ${t.heapMB} MB${t.functions ? '\n    most time: ' + t.functions.slice(0, 6).map((f) => f.name + ' ' + f.selfMsPerFrame).join(', ') : ''}`);
     const bad = D.tests.filter((t) => t.checks && !/^nothing/.test(t.checks[0]));
     if (bad.length) L.push('', 'found by counting:');
     for (const t of bad) L.push('  ' + t.target + ': ' + t.checks.join('; '));
@@ -720,7 +738,7 @@
   window.LAB = {
     help: () => 'LAB.run("all"|"' + Object.keys(JOBS).join('"|"') + '")  LAB.mode("free|tour|land|fire|jet",seconds)  LAB.crash({x,y,z,hdg,kmh,dive},seconds,"name")  LAB.steps({x,y,z,hdg,kmh,dive},300,"name")  LAB.go(x,y,z,hdg,kmh,dive)  LAB.key("w",seconds)  LAB.watch("name",seconds)  LAB.targets()  LAB.buildings(true|false,howMany,seconds)  LAB.compare("name",()=>LAB.swap(Bd,"step",(old)=>function(dt){return old.call(this,dt)}))  LAB.checks()  LAB.flicker("name",metresPerFrame)  LAB.draws()  LAB.memory()  LAB.shot("name")  LAB.profile(true|false)  LAB.state()  LAB.summary()  LAB.bundle()  LAB.save()  LAB.data. All tests return promises.',
     data: D, run, mode, crash, steps, targets, buildings, compare, swap, checks, stop: () => (stopAll = true), watch, flicker, draws, memory, shot, profile, summary, bundle, save,
-    go: (x, y, z, h = 0, kmh = 600, dive = 0) => S.set(x, y, z, h, kmh / 3.6, { thr: 0.8, gear: 0, pitch: -dive }),
+    go: (x, y, z, h = 0, kmh = 600, dive = 0) => S.set(x, y, z, h, kmh / 3.6, { thr: 0.8, gear: 0, pitch: -dive, path: -dive }),
     key: async (k, sec = 1) => {
       dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
       await wait(sec * 1000);
