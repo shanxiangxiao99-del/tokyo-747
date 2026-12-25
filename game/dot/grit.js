@@ -1,0 +1,268 @@
+/* Fine debris by the ten thousand: glass, crumbs of concrete, shreds of skin, insulation, splinters.
+   Each speck is thrown once; from then on the graphics card works out its whole flight, fall and slide by itself,
+   so they cost almost nothing while they fly and may lie about for good. */
+const Gt = { n: 0 };
+{
+  const N = G.level > 1 ? 170000 : G.level ? 28000 : 7000,
+    FR = G.level > 1 ? 15000 : G.level ? 2600 : 700 /* thrown per picture at most */,
+    /* glass has a store of its own: it is seen through, so it is drawn last */
+    NG = G.level > 1 ? 90000 : G.level ? 26000 : 6000,
+    pool = (n) => ({ n, a: [0, 1, 2, 3].map(() => new Float32Array(n * 4)), at: [], g: null, w: 0, top: 0, from: -1, cnt: 0, bud: FR }),
+    PS = pool(N),
+    PG = pool(NG),
+    rn = () => Math.random() - 0.5;
+  /* number, terminal speed, size, how far apart the sizes are */
+  const K = {
+    glass: [0, 15, 0.02, 4.6],
+    dice: [0.4, 19, 0.007, 1.2],
+    stone: [1, 31, 0.055, 3],
+    skin: [2, 15, 0.075, 2.6],
+    fluff: [3, 3.6, 0.07, 2],
+    dark: [4, 25, 0.05, 2],
+    wood: [5, 17, 0.08, 2.4],
+    leaf: [6, 3.2, 0.06, 1.4],
+    brick: [7, 30, 0.06, 2.6],
+    /* what a building leaves: lumps, broken pieces of floor, reinforcing bars */
+    chunk: [8, 42, 0.14, 4.6],
+    plate: [9, 30, 0.24, 4.2],
+    bar: [10, 26, 0.3, 2.4],
+  };
+  /* the whole flight of a speck, worked out from how it was thrown */
+  const HEAD = `attribute vec4 aA,aB,aC,aD;uniform float uGp;
+mat3 rot(vec3 a,float t){float c=cos(t),s=sin(t),k=1.-c;return mat3(k*a.x*a.x+c,k*a.x*a.y+s*a.z,k*a.x*a.z-s*a.y,k*a.x*a.y-s*a.z,k*a.y*a.y+c,k*a.y*a.z+s*a.x,k*a.x*a.z+s*a.y,k*a.y*a.z-s*a.x,k*a.z*a.z+c);}
+`,
+    FLY = `
+ float sd=aD.w,t=uT-aA.w,tI=aC.z,k=9.81/aC.y,kd=aC.x;
+ if(t<0.||(aC.w<0.&&t>tI)){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float tt=min(t,tI);vec3 vT=vec3(-1.7,-aC.y,-1.1),p=aA.xyz+vT*tt+(aB.xyz-vT)*(1.-exp(-k*tt))/k;
+ /* light things sway on their way down */
+ if(aC.y<9.)p.xz+=vec2(sin(t*3.1+sd),cos(t*2.3+sd*1.7))*min(tt,2.)*.45*step(t,tI+9.)*min(1.,(tI-tt)*2.);
+ float u=t-tI,ld=0.;
+ if(u>0.){float h=aD.z,b=h/4.905;p.xz+=aD.xy*(1.-exp(-6.*u));p.y=aC.w+(u<b?u*(h-4.905*u):0.);ld=smoothstep(0.,.22,u-b*.6);}
+ float s=aB.w,D=distance(p,uCam),q=s*uGp/D;
+ if(q<.6){if(h1(vec2(sd,9.))>max(q*1.7,.05)){gl_Position=vec4(2.,2.,2.,1.);return;}s*=min(.6/q,5.);}
+ `;
+  Gt.init = () => {
+    Gt.u = { value: 800 };
+    const g = (PS.g = new THREE.InstancedBufferGeometry());
+    g.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1], 3),
+    );
+    g.setIndex([0, 2, 4, 4, 2, 1, 1, 2, 5, 5, 2, 0, 4, 3, 0, 1, 3, 4, 5, 3, 1, 0, 3, 5]);
+    const feed = (P) => {
+      P.at = P.a.map((a, i) => {
+        const b = new THREE.InstancedBufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage);
+        P.g.setAttribute('a' + 'ABCD'[i], b);
+        return b;
+      });
+      P.g.instanceCount = 0;
+    };
+    feed(PS);
+    const m = (Gt.m = new THREE.Mesh(
+      g,
+      G.mat(
+        `${HEAD}varying vec3 vP,vN;varying vec2 vK;
+void main(){${FLY}vK=vec2(kd,h1(vec2(sd*7.3,2.)));
+ vec3 v=position*(.5+.95*h1(vec2(sd*3.1,float(gl_VertexID)))),n;
+ bool fl=(kd>1.5&&kd<3.5)||kd>5.5&&kd<6.5;
+ if(fl){v.y*=.04;v.y+=(v.x*v.x*(h1(vec2(sd,4.))-.4)+v.z*v.z*(h1(vec2(sd,5.))-.5))*.8;n=vec3(0.,1.,0.);}
+ else{if(kd>4.5&&kd<5.5)v*=vec3(2.6,.35,.4);else if(kd>3.5&&kd<4.5)v*=vec3(1.7,.5,.6);else if(kd>8.5&&kd<9.5)v*=vec3(1.15,.2,1.);else if(kd>9.5)v*=vec3(3.2,.055,.055);else v.y*=.72;n=normalize((kd>8.5&&kd<9.5?position*vec3(1.,4.,1.):position)+1e-3);}
+ vec3 ax=normalize(vec3(h1(vec2(sd,1.)),h1(vec2(sd,2.)),h1(vec2(sd,3.)))-.5+1e-3);
+ mat3 M=rot(ax,sd*40.+tt*(5.+22.*h1(vec2(sd,6.)))),L=rot(vec3(0.,1.,0.),sd*40.);
+ v=mix(M*v,L*v,ld);vN=mix(M*n,L*n,ld);vP=p+v*s;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+        `varying vec3 vP,vN;varying vec2 vK;
+void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float k=vK.x,r=vK.y;vec3 a,R=reflect(V,n);float sp=0.,pw=30.;
+ if(k<1.5)a=mix(vec3(.3,.285,.26),vec3(.6,.57,.52),r);
+ else if(k<2.5){a=r<.42?vec3(.74,.75,.75):r<.74?vec3(.46,.48,.5):r<.92?vec3(.25,.29,.13):vec3(.09);sp=r<.42?.12:.55;}
+ else if(k<3.5)a=mix(vec3(.62,.56,.4),vec3(.82,.8,.74),r);
+ else if(k<4.5)a=mix(vec3(.035),vec3(.16,.15,.14),r*r);
+ else if(k<5.5)a=mix(vec3(.25,.16,.08),vec3(.5,.36,.2),r);
+ else if(k<6.5)a=mix(vec3(.07,.12,.025),vec3(.2,.24,.06),r);
+ else if(k<7.5)a=mix(vec3(.3,.12,.08),vec3(.45,.25,.17),r);
+ else if(k<9.5){a=mix(vec3(.3,.29,.27),vec3(.56,.54,.5),fract(r*7.3));a=r>.86?vec3(.62,.58,.5):r<.07?vec3(.36,.2,.14):a;a*=.72+.5*vn(vP.xz*5.+vP.y*7.);n=normalize(mix(n,normalize(cross(dFdx(vP),dFdy(vP))),.8));if(dot(n,V)>0.)n=-n;}
+ else a=vec3(.13,.07,.045);
+ float sv=sunVis(vP,n);vec3 c=litv(a,vP,n,1.,sv);if(sp>0.)c+=uSunC*sv*pow(max(dot(R,uSun),0.),pw)*sp+skyL(vec3(R.x,max(R.y,.02),R.z))*sp*.35;
+ gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
+        { side: THREE.DoubleSide, u: { uGp: Gt.u } },
+      ),
+    ));
+    m.frustumCulled = !1;
+    m.renderOrder = 3;
+    G.scene.add(m);
+    {
+      const [P, I] = Gs.verts(),
+        q = (PG.g = new THREE.InstancedBufferGeometry());
+      q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      q.setIndex(I);
+      feed(PG);
+      const o = (Gt.mg = new THREE.Mesh(
+        q,
+        Gs.mat(
+          `${HEAD}varying vec3 vP,vN;varying vec4 vK;${Gs.vert}
+void main(){${FLY}
+ /* Use the original six-corner face for distant subpixel shards. All four
+    triangles of that face keep their original positions and normals, while
+    the back and edge triangles leave before their expensive shape work.
+    One draw keeps the particle order, avoids a second full flight calculation,
+    and never changes the pool or the fine debris. */
+ if(D>20.&&q<1.&&(position.y<0.||position.z>=0.)){gl_Position=vec4(2.,2.,2.,1.);return;}
+ /* A conservative sphere around the shard, padded in clip space for the
+    full projected radius, including the existing small-particle size boost. */
+ vec4 clip=projectionMatrix*viewMatrix*vec4(p,1.);float r=3.*s;
+ if(clip.w+r<0.||abs(clip.x)>clip.w+r*(abs(projectionMatrix[0][0])+1.02)||abs(clip.y)>clip.w+r*(abs(projectionMatrix[1][1])+1.02)){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float dc=step(.2,kd),s1=sd*97.+3.;vec3 v,n;shard(position,s1,s,dc,v,n);
+ vec3 ax=normalize(vec3(h1(vec2(sd,1.)),h1(vec2(sd,2.)),h1(vec2(sd,3.)))-.5+1e-3);
+ mat3 M=rot(ax,sd*40.+tt*(4.+16.*h1(vec2(sd,6.)))),L=rot(vec3(0.,1.,0.),sd*40.);
+ /* some lean on others where they lie */vec3 tl=vec3(h1(vec2(sd,8.))-.5,0.,h1(vec2(sd,9.))-.5)*.5;
+ vN=normalize(mix(M*n,L*n+tl*n.y,ld));vP=p+mix(M*v,L*v,ld);vK=vec4(step(0.,position.z),h1(vec2(sd,7.)),smoothstep(.035,.012,aB.w),dc);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+        ),
+      ));
+      o.frustumCulled = !1;
+      o.renderOrder = 8;
+      G.scene.add(o);
+    }
+  };
+  /* k what it is, p from where, v speed carried along, n how many, sp how hard it is flung, o: r how wide the place is, s size, up lift */
+  const LQ = [];
+  Gt.burst = (k, p, v, n, sp, o = {}) => {
+    const q = K[k],
+      gl = k === 'glass' || k === 'dice',
+      P = gl ? PG : PS;
+    if (!P.g || !q) return;
+    if (!o.late) n = Math.round(n * (G.level > 1 ? 1 : G.level ? 0.55 : 0.2) * clamp(14 / (G.phys + 1), 0.35, 1));
+    /* what does not fit into this picture comes in one of the next: nothing is lost, and nothing stumbles */
+    if (n > P.bud) {
+      const m = Math.max(0, P.bud | 0);
+      if (LQ.length < 260) LQ.push([k, { x: p.x, y: p.y, z: p.z }, { x: v.x, y: v.y, z: v.z }, n - m, sp, { ...o, late: 1 }, G.t]);
+      n = m;
+    }
+    if (n < 1) return;
+    P.bud -= n;
+    const [A, B, C, D] = P.a,
+      N = P.n;
+    const r = o.r || 2.5,
+      vt0 = q[1],
+      wet = (o.y ?? 1) && City.cls(p.x + v.x * 0.6, p.z + v.z * 0.6) === 0,
+      fl = o.fl ?? (wet ? -0.4 : Vs.on(p.x, p.z) ? Vs.h(p.x, p.z) + 0.03 : GY + 0.03),
+      ux = o.n ? o.n.x : 0,
+      uy = o.n ? o.n.y : 0,
+      uz = o.n ? o.n.z : 0,
+      T = G.t;
+    if (P.from < 0) P.from = P.w;
+    for (let i = 0; i < n; i++) {
+      const j = P.w * 4,
+        x = p.x + rn() * r,
+        y = Math.max(p.y + rn() * r, fl > 0 ? fl + 0.05 : 0.1),
+        z = p.z + rn() * r,
+        /* most stay with the rest, a few are flung far */ e = 0.25 + Math.pow(Math.random(), 2.4) * 2.1,
+        c = Math.random() * 2 - 1,
+        f = Math.random() * TAU,
+        s0 = Math.sqrt(1 - c * c),
+        m = 0.15 + 0.8 * Math.random(),
+        vx = v.x * m + (Math.cos(f) * s0 + ux * 0.9) * sp * e,
+        vy = v.y * m + (c + 0.25 + uy * 0.9) * sp * e * 0.8 + (o.up || 0) * Math.random(),
+        vz = v.z * m + (Math.sin(f) * s0 + uz * 0.9) * sp * e,
+        vt = vt0 * (0.75 + 0.5 * Math.random()),
+        kk = 9.81 / vt,
+        h = y - fl;
+      let flo = fl;
+      let t = Math.max((vy + Math.sqrt(vy * vy + 19.6 * Math.max(h, 0))) / 9.81, h / vt);
+      for (let a = 0; a < 6; a++) {
+        const E = Math.exp(-kk * t),
+          F = h - vt * t + ((vy + vt) * (1 - E)) / kk,
+          d = -vt + (vy + vt) * E;
+        if (d > -0.2) t += 0.3;
+        else {
+          t = Math.max(0, t - F / d);
+          if (Math.abs(F / d) < 0.01) break;
+        }
+      }
+      let E = Math.exp(-kk * t);
+      if (q[0] > 7.5 && fl > 0) {
+        /* big ones come to lie on top of the heap */
+        const lx = x - 1.7 * t + ((vx + 1.7) * (1 - E)) / kk,
+          lz = z - 1.1 * t + ((vz + 1.1) * (1 - E)) / kk,
+          ph = Math.min(Bd.pile(lx, lz), y - 0.1);
+        if (ph > fl + 0.2) {
+          flo = ph + 0.02;
+          const h2 = y - flo;
+          for (let a = 0; a < 6; a++) {
+            const e2 = Math.exp(-kk * t),
+              F = h2 - vt * t + ((vy + vt) * (1 - e2)) / kk,
+              d = -vt + (vy + vt) * e2;
+            if (d > -0.2) t += 0.3;
+            else {
+              t = Math.max(0, t - F / d);
+              if (Math.abs(F / d) < 0.01) break;
+            }
+          }
+          E = Math.exp(-kk * t);
+        }
+      }
+      const vi = Math.abs(-vt + (vy + vt) * E);
+      A[j] = x;
+      A[j + 1] = y;
+      A[j + 2] = z;
+      A[j + 3] = T + (o.T || 0);
+      B[j] = vx;
+      B[j + 1] = vy;
+      B[j + 2] = vz;
+      B[j + 3] = q[2] * (o.s || 1) * (0.45 + Math.pow(Math.random(), 3) * q[3]);
+      C[j] = q[0];
+      C[j + 1] = vt;
+      C[j + 2] = t;
+      C[j + 3] = flo;
+      D[j] = (-1.7 + (vx + 1.7) * E) * 0.09;
+      D[j + 1] = (-1.1 + (vz + 1.1) * E) * 0.09;
+      D[j + 2] = vi * (vt0 < 9 ? 0 : 0.16 + 0.12 * Math.random());
+      D[j + 3] = Math.random();
+      P.w = (P.w + 1) % N;
+      if (P.top < N) P.top++;
+      P.cnt++;
+    }
+    Gt.n = PS.top + PG.top;
+  };
+  Gt.step = () => {
+    if (!PS.g) return;
+    if (LQ.length) {
+      const L = LQ.splice(0, LQ.length);
+      for (const q of L) {
+        /* it has travelled on meanwhile; much too late means never */
+        const d = G.t - q[6];
+        if (d < 0 || d > 0.25) continue;
+        const nq = LQ.length;
+        Gt.burst(q[0], q[1], q[2], q[3], q[4], q[5]);
+        if (LQ.length > nq) LQ[LQ.length - 1][6] = q[6];
+      }
+    }
+    Gs.step();
+    Gt.u.value = (Fx.H * G.cam.projectionMatrix.elements[5]) / 2;
+    for (const P of [PS, PG]) {
+      P.bud = (P === PG ? 1.4 : 1) * FR * 0.5;
+      if (P.from < 0) continue;
+      P.g.instanceCount = P.top;
+      const N = P.n,
+        n = Math.min(P.cnt, N),
+        a = Math.min(n, N - P.from);
+      for (const b of P.at) {
+        if (n >= N) b.addUpdateRange(0, N * 4);
+        else {
+          b.addUpdateRange(P.from * 4, a * 4);
+          if (n > a) b.addUpdateRange(0, (n - a) * 4);
+        }
+        b.needsUpdate = !0;
+      }
+      P.from = -1;
+      P.cnt = 0;
+    }
+  };
+  Gt.clear = () => {
+    Gt.n = 0;
+    for (const P of [PS, PG]) {
+      P.w = P.top = P.cnt = 0;
+      P.from = -1;
+      if (P.g) P.g.instanceCount = 0;
+    }
+  };
+}
