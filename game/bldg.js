@@ -14,6 +14,7 @@ const Bd = { L: [], busy: 0, fires: [] };
     H = new Float32Array(MAXP * 3),
     ST = new Uint8Array(MAXP),
     TY = new Uint8Array(MAXP),
+    HR = new Uint8Array(MAXP),
     AGE = new Float32Array(MAXP),
     RT = new Float32Array(MAXP),
     OWN = new Array(MAXP).fill(null),
@@ -357,7 +358,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     V[o] = V[o + 1] = V[o + 2] = W[o] = W[o + 1] = W[o + 2] = 0;
     ST[n] = st;
     TY[n] = ty;
-    AGE[n] = RT[n] = 0;
+    AGE[n] = RT[n] = HR[n] = 0;
     MS[n] = su * sy * sv * rho;
     OWN[n] = [B, c];
     if (st === 1) Bd.stand++;
@@ -1763,9 +1764,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     return f > -9 && bed(B, c, x, f, z, 0.1) ? f : -99;
   };
   /* does something of a broken building carry what lies at x, z on the height y? */
-  Bd.holds = (x, y, z) => {
+  Bd.holds = (x, y, z, m = 0.4) => {
     const w = Bd.where(x, y - 0.2, z);
-    return !!w && (w.B.cs[w.c] !== 2 || bed(w.B, w.c, x, y, z, 0.4));
+    return !!w && (w.B.cs[w.c] !== 2 || bed(w.B, w.c, x, y, z, m));
   };
   /* a single flying object hits a building at p. e: how much it can break, r: how far around */
   Bd.poke = (p, v, sp, r = 1.3, big = 0) => {
@@ -2474,10 +2475,12 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         hung.delete(n);
         continue;
       }
-      const y = X[o + 1] - Math.min(H[o], H[o + 1], H[o + 2]) - 0.5;
-      if (y < GY + 1 || Bd.pile(X[o], X[o + 2]) > y - 1 || Bd.where(X[o], y, X[o + 2]) || City.hit(X[o], y, X[o + 2]))
+      const h = Math.min(H[o], H[o + 1], H[o + 2]),
+        y = X[o + 1] - h - 0.5;
+      if (y < GY + 1 || Bd.pile(X[o], X[o + 2]) > y - 1 || Bd.holds(X[o], X[o + 1] - h * 0.95, X[o + 2], Math.min(H[o], H[o + 2]) * 0.7 + 0.4) || City.hit(X[o], y, X[o + 2]))
         continue;
       hung.delete(n);
+      if (HR[n] < 9) HR[n]++;
       ST[n] = 2;
       AGE[n] = RT[n] = 0;
       act.push(n);
@@ -2502,7 +2505,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       hung.add(n);
       return;
     }
-    if (X[o + 1] > Bd.pile(X[o], X[o + 2]) + 6) {
+    const lo = X[o + 1] - Bd.pile(X[o], X[o + 2]);
+    if (lo > 6 || (HR[n] < 2 && lo - Math.min(H[o], H[o + 1], H[o + 2]) > 1.5)) {
       hung.add(n);
       return;
     }
@@ -2563,7 +2567,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       s = B.cs[c];
     if (s === 2) {
       const fy = flr(B, c, X[i + 1] - h);
-      if (X[i + 1] - h < fy && V[i + 1] <= 0) {
+      if (X[i + 1] - h < fy && V[i + 1] <= 0 && bed(B, c, X[i], fy, X[i + 2], Math.min(H[i], H[i + 2]) * 0.5)) {
         if (V[i + 1] < -10 && MS[n] > 800) {
           Bd.poke(pp.set(X[i], fy - 0.2, X[i + 2]), vv.set(V[i], V[i + 1], V[i + 2]), sp, 1);
           V[i + 1] *= 0.55;
