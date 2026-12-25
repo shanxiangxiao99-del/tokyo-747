@@ -1495,8 +1495,62 @@ const Jet = {
     }
     Gr.pose(s, dt);
   };
+  /* smallest and largest x, y, z of every 256 corners. Good for as long as nobody else has changed the corners */
+  const round = (B, P, k, n) => {
+      let x0 = 1e9,
+        y0 = 1e9,
+        z0 = 1e9,
+        x1 = -1e9,
+        y1 = -1e9,
+        z1 = -1e9;
+      for (let i = k * 768, e = Math.min(n * 3, i + 768); i < e; i += 3) {
+        const x = P[i],
+          y = P[i + 1],
+          z = P[i + 2];
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        if (z < z0) z0 = z;
+        if (z > z1) z1 = z;
+      }
+      const b = k * 6;
+      B[b] = x0;
+      B[b + 1] = y0;
+      B[b + 2] = z0;
+      B[b + 3] = x1;
+      B[b + 4] = y1;
+      B[b + 5] = z1;
+    },
+    boxes = (g, a) => {
+      if (a.isInterleavedBufferAttribute || a.itemSize !== 3 || a.normalized || !(a.array instanceof Float32Array)) return null;
+      let D = g.userData.dt;
+      if (!D) D = g.userData.dt = { B: new Float64Array(Math.ceil(a.count / 256) * 6), v: -1 };
+      if (D.v !== a.version) {
+        for (let k = 0; k * 256 < a.count; k++) round(D.B, a.array, k, a.count);
+        D.v = a.version;
+      }
+      return D.B;
+    },
+    /* after a dent: only the boxes it reached */
+    box = (g, a, pt, ox, oy, oz, far) => {
+      const D = g.userData.dt,
+        B = D.B;
+      for (let k = 0, b = 0; b < B.length; k++, b += 6)
+        if (
+          B[b] + ox - pt.x <= far &&
+          B[b + 1] + oy - pt.y <= far &&
+          B[b + 2] + oz - pt.z <= far &&
+          B[b + 3] + ox - pt.x >= -far &&
+          B[b + 4] + oy - pt.y >= -far &&
+          B[b + 5] + oz - pt.z >= -far
+        )
+          round(B, a.array, k, a.count);
+      D.v = a.version;
+    };
   /* push the skin in around an impact and char it */
   Jet.dent = (pt, n, rad, dep, char = 0.8) => {
+    const far = rad * (1 + 1e-9) + 1e-9;
     for (const k in Jet.parts) {
       const p = Jet.parts[k];
       if (!p.userData.on) continue;
@@ -1514,7 +1568,30 @@ const Jet = {
         if (!g.boundingSphere) g.computeBoundingSphere();
         const bs = g.boundingSphere;
         if (Math.hypot(bs.center.x + ox - pt.x, bs.center.y + oy - pt.y, bs.center.z + oz - pt.z) > bs.radius + rad + 1) return;
+        /* half a million corners, and a dent takes a few hundred: a box round every 256 of them tells where to look */
+        const X0 = boxes(g, a),
+          P0 = a.array;
         for (let i = 0; i < a.count; i++) {
+          if (X0) {
+            if (!(i & 255)) {
+              const b = (i >> 8) * 6;
+              if (
+                X0[b] + ox - pt.x > far ||
+                X0[b + 1] + oy - pt.y > far ||
+                X0[b + 2] + oz - pt.z > far ||
+                X0[b + 3] + ox - pt.x < -far ||
+                X0[b + 4] + oy - pt.y < -far ||
+                X0[b + 5] + oz - pt.z < -far
+              ) {
+                i += 255;
+                continue;
+              }
+            }
+            const u = P0[i * 3] + ox - pt.x,
+              v = P0[i * 3 + 1] + oy - pt.y,
+              w = P0[i * 3 + 2] + oz - pt.z;
+            if (u * u + v * v + w * w > far * far) continue;
+          }
           const x = a.getX(i) + ox - pt.x,
             y = a.getY(i) + oy - pt.y,
             z = a.getZ(i) + oz - pt.z,
@@ -1545,6 +1622,7 @@ const Jet = {
         if (h) {
           a.needsUpdate = c.needsUpdate = !0;
           if (nm) nm.needsUpdate = !0;
+          if (X0) box(g, a, pt, ox, oy, oz, far);
         }
       });
     }
@@ -1557,15 +1635,20 @@ const Jet = {
           o.geometry,
           o.geometry.attributes.position.array.slice(),
           o.geometry.attributes.normal.array.slice(),
+          boxes(o.geometry, o.geometry.attributes.position)?.slice(),
         ]);
     });
   };
   Jet.reset = () => {
-    for (const [g, p, n] of Jet.orig) {
+    for (const [g, p, n, b] of Jet.orig) {
       g.attributes.position.array.set(p);
       g.attributes.normal.array.set(n);
       g.attributes.color.array.fill(1);
       for (const k of ['position', 'normal', 'color']) g.attributes[k].needsUpdate = !0;
+      if (b) {
+        g.userData.dt.B.set(b);
+        g.userData.dt.v = g.attributes.position.version;
+      }
     }
     for (const k in Jet.parts) {
       const p = Jet.parts[k];
