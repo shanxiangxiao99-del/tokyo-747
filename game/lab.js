@@ -46,6 +46,7 @@
   reg('Fx', () => Fx); reg('Fg', () => Fg); reg('Du', () => Du); reg('City', () => City); reg('Snd', () => Snd); reg('Nw', () => Nw); reg('Atc', () => Atc); reg('Jet', () => Jet);
   reg('Bl', () => Bl); reg('Of', () => Of); reg('Ash', () => Ash); reg('Cars', () => Cars); reg('Fl', () => Fl); reg('Str', () => Str); reg('Lv', () => Lv); reg('Ic', () => Ic);
   reg('Hud', () => Hud); reg('Fj', () => Fj); reg('Rx', () => Rx); reg('Rp', () => Rp); reg('Ft', () => Ft); reg('Po', () => Po); reg('Cab', () => Cab); reg('Cw', () => Cw);
+  reg('Ax', () => Ax); /* separate the airport update from Lv.step in the profile */
   reg('Pit', () => Pit); reg('Rn', () => Rn); reg('Wd', () => Wd); reg('Nk', () => Nk); reg('Vs', () => Vs); reg('Ld', () => Ld); reg('Rs', () => Rs); reg('Bk', () => Bk); reg('Dg', () => Dg); reg('St', () => St); reg('Tw', () => Tw);
   const prof = { on: 0, un: [], now: {}, sum: {}, frames: 0, stack: [] };
   const profile = (on) => {
@@ -57,6 +58,7 @@
     if (!on) return;
     for (const n in parts)
       for (const k of Object.keys(parts[n])) {
+        if (n === 'Ax' && k !== 'fly' && k !== 'tend') continue;
         const d = Object.getOwnPropertyDescriptor(parts[n], k),
           f = d?.value;
         if (typeof f !== 'function' || !d.writable || /^class/.test(Function.prototype.toString.call(f).slice(0, 6))) continue;

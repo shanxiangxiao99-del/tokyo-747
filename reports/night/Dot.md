@@ -15,6 +15,7 @@
 5. **运行时远处树群使用已经饱和的原 LOD**（city.js，`City.lod`）：当任一轴距离已超过所有既有可见性/细节/阴影阈值时，无需再求三维欧氏距离。所有阈值不变、非有限相机输入保留原路径，仍写入相同可见性、网格与实例数。2605 个合成相机状态、4168000 个树群属性对照逐项一致，五对局部 CPU 耗时均较快；实际整局帧率未检查。原始输出见 tree-lod.json。
 ## 其余改动
 
+- **实验室区分机场更新与 Lv.step 自耗时**（lab.js）：4080 五模式测试的另一次停顿在 Lv.step self 40.3 ms；其中 Ax.fly 未被计时，现只额外计时 Ax.fly、Ax.tend，便于下次把机场更新与其他画面工作分开。合成时钟的嵌套 inclusive/self 时间严格正确，关闭计时后恢复函数。不改游戏、未修复停顿；实际来源待复测。不同 profiler 设置的性能不能直接比较。原始输出见 profile-airport.json。
 - **海岸纹理加载：15×15 邻域的位标志滑动窗口**（shore.js，`nearMask`）：保留原有宽度阈值、边界及每个像素“附近同时有陆/水”的判断，用两次可分离的滚动计数替代逐格检查 225 个邻居。45 个合成输入共 3057555 格，输出逐字节一致；4 个 768×768 数据集五对局部测试均更快。增加一个 N×N 字节的临时数组；真实游戏全图加载耗时与画面没检查。原始输出见 shore-near.json。
 - **修复道路直角夹角的浮点越界**（knot.js，`Kn.plan`）：数学上归一化叉积不超过 1，但正交向量浮点舍入偶尔使 asin 输入大于 1；限制上界修复无效角度，不改任何已有有效角度。200000 个合成输入，旧版 31569 个非有限角度、新版 0；真实道路数据在土地分类替身下 4 个交叉结果及 37748736 字节地形掩码一致。真实画面未检查。原始输出见 road-angle.json。
 - **街区动态生成复用精确阈值短路**（street.js，`plan`）：三个只用大小比较的边缘距离判断不必求全部邻边最小值；实际计划生成器在 49 个合成地块上输出的 2941 条路径、106880 点、59981 个布置物及 14355 段连线全部逐项相同。六对局部 CPU 测试均较快。地形分类为替身，真实地图画面与整局未检查。原始输出见 street-plan.json。
@@ -57,7 +58,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path tree-lod street-trees street-plan road-angle hud-map; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path tree-lod street-trees street-plan road-angle hud-map profile-airport; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 # 单独重跑大气柱方案，使用优化前的 night-dot 提交测增量收益：
@@ -245,4 +246,10 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"geometryDiagnostic":"e: geometry NaN unknown caller BufferGeometry vertices 2 first invalid 1 owner fixture-mesh/Scene mat fixture-material idx 0 attrs position | THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. [object Object]","ordinaryWarning":"w: a regular warning","startupImported":[{"tMs":0,"phase":"startup","gameSeconds":2.5,"error":"e: startup geometry NaN","count":3},{"tMs":0,"phase":"startup","gameSeconds":4,"error":"w: another warning","count":1}],"pass":true}
+```
+
+### profile-airport
+
+```json
+{"profile":{"Ax.tend":[5,5,1],"Ax.fly":[15,10,1],"Lv.step":[22,7,1]},"otherUnwrapped":true,"restored":true,"pass":true}
 ```
