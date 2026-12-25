@@ -1,7 +1,7 @@
-# Dot 24.38 → 24.47 局部回归（2026-12-25）
+# Dot 24.38 → 24.48 局部回归（2026-12-25）
 
 基线 main: c68b069089c6095e863e494209d58bf3cc848558。每种代码改动独立提交。这里的 .json 是各个 Node 脚本 stdout 原样保存，并不是 LAB 输出。
-所有 game/*.js 的 node --check 都通过；box.js、main.js、index.html 的版本标记均为 24.47。
+所有 game/*.js 的 node --check 都通过；box.js、main.js、index.html 的版本标记均为 24.48。
 
 ## 重跑
 从 PR 分支的仓库根目录（需要 Node，使用仓库自带的 three.js 159）：
@@ -23,3 +23,6 @@ done
 
 ## 没检查 / 不可合并前提
 本地 Chromium 启动器存在但实际二进制不存在，安装 Playwright Chromium headless shell 被 HTTP 403 拒绝。本地分支的 `?lab=1&q=0&run=steps` 没跑成；整个游戏相同输入的逐位对比、五个模式、47 个建筑、暂停、Shader 编译、近远前后对比图与 RTX 4080 帧数都没检查。不把 Node 局部通过当成完整回归，不报帧数。第 6 条是待 GPU 对比验证的实验性候选改法，不能直接合入 main；需要 Kevin/Claude 实机确认画面及 GPU 耗时，否则撤回该部分。
+
+## 24.48 补充（Claude 1:10 am 更新的 solve 报告）
+已按最新报告将提前门槛改成 0.0098（保守覆盖 0.022 × 0.45 的浮点舍入）。重新运行 fall-compare.js，stdout 与 fall.json 逐字节相同；全 game/*.js 的 node --check 再次通过。预计算改变双精度运算结合顺序，报告明确说明大量样本逐位相等并不是数学证明，完整游戏回归仍没检查。

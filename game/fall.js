@@ -1264,8 +1264,8 @@ const Fw = { L: [], on: 0 };
       if (d < 1e-5 && d > -1e-5) continue;
       if (first) {
         const m = l0 * C[c + 3];
-        /* 0.0099 is the smallest limit of all (0.022 x 0.45): most parts are far below it */
-        if (d > 0.0099 * m || d < -0.0099 * m) {
+        /* the smallest limit of all is 0.0099 (0.022 x 0.45), a little below it to be safe: most parts are far below it */
+        if (d > 0.0098 * m || d < -0.0098 * m) {
           const k = I[o + 2],
             t = T[k],
             s = d / m;
