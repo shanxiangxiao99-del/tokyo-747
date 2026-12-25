@@ -82,6 +82,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
   };
   Fj.begin = (P) => {
     Fj.on = 1;
+    Fj.shot = Fj.seen = Fj.bt = 0;
     Fj.harm = Fj.kills = Fj.cost = Fj.warned = Fj.wave = 0;
     Fj.calm = 0;
     Jet.root.visible = false;
@@ -473,6 +474,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       Fj.say('sorry', ['fL1', 'fL2', 'fL3', 'fL4', 'fC5', 'fA7', 'fA8'], 14, 0.8, { delay: 8, wait: 12 });
     }
     if (T.k < 3) Fj.kills++;
+    if (T.k === 2) Fj.shot = (Fj.shot || 0) + 1;
     if (T.k < 2) pay(30);
     if (T.k === 2) Fj.ks = G.t;
   };
@@ -665,6 +667,33 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
         if (c.dot(S.F) > 0.9945) b.copy(c);
       }
     }
+    /* in the seat the gun goes where the mouse points. The rounds carry the speed of the aircraft with them: that is taken off, so they really pass through the mark */
+    Fj.near = 0;
+    if (Fj.view === 1 && Fj.mx !== undefined && G.cam) {
+      const M = c.set(Fj.mx, Fj.my, 0.5).unproject(G.cam).sub(G.cam.position).normalize();
+      if (M.dot(S.F) > 0.5) {
+        b.copy(M);
+        let best = 0.9988;
+        for (const q of Ic.L)
+          if (q && !q.dead && q.p) {
+            const D = q.p.distanceTo(S.pos);
+            if (D > 2200) continue;
+            d.copy(q.p).addScaledVector(q.v || S.vel, D / 1010).addScaledVector(S.vel, -D / 1010).sub(a).normalize();
+            const w = f.copy(q.p).sub(G.cam.position).normalize().dot(M);
+            if (w > best) {
+              best = w;
+              b.copy(d);
+              Fj.near = 1;
+            }
+          }
+        if (!Fj.near) {
+          b.multiplyScalar(900).add(G.cam.position).sub(a).normalize();
+          const vw = S.vel.dot(b),
+            k = vw + Math.sqrt(Math.max(1, vw * vw - S.vel.lengthSq() + 1030 * 1030));
+          b.multiplyScalar(k).sub(S.vel).normalize();
+        }
+      }
+    }
     s.aim = Fj.trg ? 'x' : '';
     Rx.gun(s.gun, Fj.trg, a, b, S.vel, dt, { hit: round });
     if (Fj.trg) {
@@ -849,8 +878,11 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       a.set(hd.x + Math.sin(t * 1.7) * 0.0018 * sk, hd.y + (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.0022 * sk, hd.z).add(Rp.EYE);
       cm.position.copy(a.applyQuaternion(S.q)).add(S.pos);
       cm.quaternion.copy(S.q);
-      cm.rotateY(-look.x - hd.ry);
-      cm.rotateX(-look.y - 0.035 + hd.rx + (Math.sin(t * 1.13) + Math.sin(t * 1.9)) * 0.0011 * sk);
+      /* the eyes go along with the gun sight, a third of the way */
+      hd.mx = (hd.mx || 0) + ((Fj.mx || 0) * 0.34 - (hd.mx || 0)) * (1 - Math.exp(-dt * 5));
+      hd.my = (hd.my || 0) + ((Fj.my || 0) * 0.2 - (hd.my || 0)) * (1 - Math.exp(-dt * 5));
+      cm.rotateY(-look.x - hd.ry - hd.mx);
+      cm.rotateX(-look.y - 0.035 + hd.my + hd.rx + (Math.sin(t * 1.13) + Math.sin(t * 1.9)) * 0.0011 * sk);
       cm.rotateZ(-hd.rz + Math.sin(t * 0.77) * 0.0016 * sk);
       S.shake = Math.max(0, (S.shake || 0) - dt * 2);
       cm.near = 0.05;
@@ -1177,7 +1209,34 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     }
   };
   let ht = 0;
+  /* how much money lies in ruins: a small line at the top, it runs up to the new sum */
+  let BL = null;
+  const bill = (hide, zh) => {
+    if (!BL) {
+      BL = document.createElement('div');
+      BL.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;text-align:center;color:#fff;font:600 19px/1.15 "B612 Mono",ui-monospace,Consolas,monospace;text-shadow:0 1px 4px #000b;white-space:nowrap';
+      BL.innerHTML = '<small style="display:block;font:500 11px/1.4 B612,\'Microsoft YaHei\',sans-serif;opacity:.75"></small><span></span>';
+      document.body.append(BL);
+    }
+    const off = !Fj.on || hide;
+    if (BL.hidden !== off) BL.hidden = off;
+    if (off) return;
+    const now = performance.now();
+    if (now > (Fj.bt || 0)) {
+      Fj.bt = now + 600;
+      try {
+        Fj.cost = Math.max(Fj.cost, G.bill() + (Fj.shot || 0) * 1.5e8);
+      } catch {}
+    }
+    const d = Fj.cost - (Fj.seen || 0);
+    Fj.seen = Math.abs(d) < 2000 ? Fj.cost : (Fj.seen || 0) + d * 0.08;
+    const t = '$' + (Math.round(Fj.seen / 1000) * 1000).toLocaleString('en-US'),
+      w = zh ? '已破坏' : 'Destroyed';
+    if (BL.lastChild.textContent !== t) BL.lastChild.textContent = t;
+    if (BL.firstChild.textContent !== w) BL.firstChild.textContent = w;
+  };
   Fj.draw = (cm, hide, zh) => {
+    if (BL || Fj.on) bill(hide, zh);
     if (!Fj.on || !HC) return;
     const W = innerWidth,
       H = innerHeight,
@@ -1205,7 +1264,32 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     g.shadowBlur = 3;
     g.font = `600 ${14 * k}px "B612 Mono",ui-monospace,Consolas,monospace`;
     g.textBaseline = 'middle';
-    if (Fj.view === 1) return void glass(g, cm, W, H, zh);
+    const vw0 = document.getElementById('view'),
+      cr = Fj.view === 1 && !hide ? 'none' : '';
+    if (vw0 && vw0.style.cursor !== cr) vw0.style.cursor = cr;
+    if (Fj.view === 1) {
+      glass(g, cm, W, H, zh);
+      if (Fj.mx !== undefined && !hide) {
+        /* the sight of the gun, where the mouse is: a dot with four short strokes; they close in when it has somebody */
+        const x = ((Fj.mx + 1) / 2) * W,
+          y = ((1 - Fj.my) / 2) * H,
+          r = Fj.near ? 7 : 11;
+        g.save();
+        g.strokeStyle = g.fillStyle = Fj.near ? '#fff' : '#9dffb0';
+        g.lineWidth = 2;
+        g.shadowColor = '#000a';
+        g.shadowBlur = 3;
+        g.beginPath();
+        for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          g.moveTo(x + i * r, y + j * r);
+          g.lineTo(x + i * (r + 8), y + j * (r + 8));
+        }
+        g.stroke();
+        g.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
+        g.restore();
+      }
+      return;
+    }
     const line = (...p) => {
       g.beginPath();
       for (let i = 0; i < p.length; i += 2) i ? g.lineTo(p[i], p[i + 1]) : g.moveTo(p[i], p[i + 1]);
