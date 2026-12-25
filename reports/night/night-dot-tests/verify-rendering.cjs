@@ -12,7 +12,7 @@ const DOT=path.resolve(process.env.NIGHT_DOT||path.join(__dirname,'../../..'));
 const BASE=path.resolve(process.env.NIGHT_BASE||'/tmp/night-base-2439');
 const PIN='6911543675fadef390ff68943d7846e20da13eb7';
 const mode=process.argv[2]||'--quick';
-const quick=['static-entry','startup-observer-test','warm-resource-release','map-resource-failure','mask','gfx-panel','gfx-resize','gfx-storage','material-failure-release','material-small-failure','ground-small-failure','material-canvas-mock','city-id-fill','city-pack','solid-mesh-color','copies-palette','tree-pack','noise-stream','waves-index'];
+const quick=['static-entry','startup-observer-test','runtime-gap-observer-test','warm-resource-release','map-resource-failure','mask','gfx-panel','gfx-resize','gfx-storage','material-failure-release','material-small-failure','ground-small-failure','material-canvas-mock','city-id-fill','city-pack','solid-mesh-color','copies-palette','tree-pack','noise-stream','waves-index'];
 const full=[...quick,'material-canvas-native','ground-canvas','ground-luma-buffer','sky-ray-scratch','sky-columns-samples','sky-lid','shore-near','shore-noise','shore-sweep','shore-repurpose-distance','shore-buffer-repurpose','town-half','town-merge','hud-map'];
 if(!['--quick','--full'].includes(mode)){console.error('Use --quick or --full');process.exit(2)}
 const rev=dir=>cp.spawnSync('git',['-C',dir,'rev-parse','HEAD'],{encoding:'utf8'});
