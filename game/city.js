@@ -721,10 +721,14 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   City.Solid = Solid;
   City.solidMesh = (g, c, o = {}) => {
     const n = g.attributes.position.count,
-      a = new Float32Array(n * 3),
       k = COL(c);
     if (!g.attributes.color) {
-      for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3);
+      const a = new Float32Array(n * 3);
+      for (let i = 0; i < a.length; i += 3) {
+        a[i] = k.r;
+        a[i + 1] = k.g;
+        a[i + 2] = k.b;
+      }
       g.setAttribute('color', new THREE.BufferAttribute(a, 3));
     }
     const m = new THREE.Mesh(
