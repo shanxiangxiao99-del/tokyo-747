@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'), fs=require('node:fs'),path=require('node:path');
+const DOT=process.env.NIGHT_DOT||process.cwd(),THREE=require(path.join(DOT,'game/three.min.js'));
+const d=fs.readFileSync(path.join(DOT,'game/diag.js'),'utf8'),a=d.indexOf("  for (const k of ['error', 'warn'])"),b=d.indexOf('  Dg.frame =',a);
+const logs=[],errors=[],consoleMock={error(...a){logs.push(a)},warn(...a){logs.push(a)}};
+new Function('console','bad',d.slice(a,b))(consoleMock,s=>errors.push(s));
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,NaN,2],3));
+consoleMock.error('THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN.',geo);
+consoleMock.warn('a regular warning');consoleMock.warn('deprecated warning');
+assert.match(errors[0],/geometry NaN.*BufferGeometry vertices 2 first invalid 1/);
+assert.equal(errors[1],'w: a regular warning');assert.equal(errors.length,2);assert.equal(logs.length,3);
+const lab=fs.readFileSync(path.join(DOT,'game/lab.js'),'utf8'),start=lab.indexOf("  if (typeof Dg !== 'undefined')"),end=lab.indexOf('  const ev =',start);
+const Dg={er:[[2.5,'e: startup geometry NaN',3],[4,'w: another warning',1]]},D={errors:[]};
+new Function('D','Dg',lab.slice(start,end))(D,Dg);
+assert.deepStrictEqual(D.errors,[{tMs:0,phase:'startup',gameSeconds:2.5,error:'e: startup geometry NaN',count:3},{tMs:0,phase:'startup',gameSeconds:4,error:'w: another warning',count:1}]);assert.equal(Dg.er.length,2);
+console.log(JSON.stringify({geometryDiagnostic:errors[0],ordinaryWarning:errors[1],startupImported:D.errors,pass:true}));

@@ -28,7 +28,23 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
   for (const k of ['error', 'warn']) {
     const f = console[k].bind(console);
     console[k] = (...a) => {
-      const s = a.map(String).join(' ');
+      let s = a.map(String).join(' ');
+      if (/computeBoundingSphere.*NaN/.test(s)) {
+        /* The library passes the bad geometry as a second argument. A short
+           caller and vertex index are useful; String(object) alone is not. */
+        const geo = a.find((v) => v?.isBufferGeometry),
+          pos = geo?.attributes?.position;
+        let vertex = -1;
+        if (pos) for (let i = 0; i < pos.count; i++)
+          if (!Number.isFinite(pos.getX(i)) || !Number.isFinite(pos.getY(i)) || !Number.isFinite(pos.getZ(i))) {
+            vertex = i;
+            break;
+          }
+        const caller = (new Error().stack || '').split('\n').map((l) => l.match(/[^/\s(]+\.js:\d+:\d+/)?.[0])
+          .find((l) => l && !/three\.min\.js|diag\.js/.test(l));
+        s = 'geometry NaN ' + (caller || 'unknown caller') + ' ' + (geo?.type || 'unknown') +
+          ' vertices ' + (pos?.count ?? '?') + ' first invalid ' + vertex + ' | ' + s;
+      }
       if (!/deprecated|updateRange|GPU stall|preload/i.test(s)) bad(k[0] + ': ' + s);
       f(...a);
     };

@@ -20,6 +20,11 @@
     };
   const D = { about: {}, columns: ['tMs', 'frameMs', 'jsMs', 'drawCalls', 'triangles', 'housePieces', 'brokenHouses', 'grit', 'particles', 'heapMB', 'x', 'y', 'z', 'kmh', 'hidden'], frames: [], events: [], stops: [], tests: [], gpu: [], errors: [], late: [], pictures: {} };
   const T0 = now();
+  /* lab.js is loaded after city generation, compile and dry run. Preserve
+     the existing recorder's startup errors, or a broken load can look clean. */
+  if (typeof Dg !== 'undefined')
+    for (const [gameSeconds, error, count] of Dg.er)
+      D.errors.push({ tMs: 0, phase: 'startup', gameSeconds, error, count });
   const ev = (what, more) => D.events.push({ tMs: Math.round(now() - T0), what, ...(more || {}) });
   addEventListener('error', (e) => D.errors.push({ tMs: Math.round(now() - T0), error: String(e.message), at: (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno, stack: String(e.error?.stack || '').slice(0, 600) }));
   addEventListener('unhandledrejection', (e) => D.errors.push({ tMs: Math.round(now() - T0), error: 'promise ' + (e.reason?.message || e.reason) }));
