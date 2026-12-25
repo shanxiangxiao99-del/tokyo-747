@@ -138,6 +138,7 @@ void main(){${FLY}
       ux = o.n ? o.n.x : 0,
       uy = o.n ? o.n.y : 0,
       uz = o.n ? o.n.z : 0,
+      sz = q[2] * (o.s || 1),
       T = G.t;
     if (P.from < 0) P.from = P.w;
     for (let i = 0; i < n; i++) {
@@ -198,7 +199,8 @@ void main(){${FLY}
       B[j] = vx;
       B[j + 1] = vy;
       B[j + 2] = vz;
-      B[j + 3] = q[2] * (o.s || 1) * (0.45 + Math.pow(Math.random(), 3) * q[3]);
+      const r3 = Math.random();
+      B[j + 3] = sz * (0.45 + r3 * r3 * r3 * q[3]);
       C[j] = q[0];
       C[j + 1] = vt;
       C[j + 2] = t;
