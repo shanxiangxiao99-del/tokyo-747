@@ -1,0 +1,6 @@
+Read LOCAL-AI.md first and do only the tasks listed there, one at a time.
+- Work on the branch local-ai. Never commit to main, never push.
+- Never read a whole file over 60 KB. Search for the lines you need and read at most 150 lines around them.
+- One task, one file, one small change. Run `node --check game/<file>.js` after every change; if it fails, undo.
+- Do not touch: sim.js, fx.js, bldg.js, fall.js, wreck.js, box.js, the version number, picture quality, flight handling.
+- Write to the user in Chinese, short.
