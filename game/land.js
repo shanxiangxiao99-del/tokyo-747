@@ -183,7 +183,22 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
     }
     /* turned shape: [[radius, y], ...] from the bottom up, about (x, z) */
     lathe(x, z, L, m, col, a0 = 0) {
-      const q = (r, y, j) => [x + r * Math.cos(a0 + (j / m) * TAU), y, z + r * Math.sin(a0 + (j / m) * TAU)];
+      // Each ring uses the same double-precision angular samples.
+      const CT = [],
+        ST = [];
+      for (let j = 0; j <= Math.ceil(m); j++) {
+        const a = a0 + (j / m) * TAU;
+        CT[j] = Math.cos(a);
+        ST[j] = Math.sin(a);
+      }
+      if (!Number.isInteger(m))
+        for (let j = 0; j < m; j++) {
+          const k = m - 1 - j,
+            a = a0 + (k / m) * TAU;
+          CT[k] = Math.cos(a);
+          ST[k] = Math.sin(a);
+        }
+      const q = (r, y, j) => [x + r * CT[j], y, z + r * ST[j]];
       for (let i = 0; i < L.length - 1; i++) {
         const [r0, y0] = L[i],
           [r1, y1] = L[i + 1],
@@ -191,7 +206,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           nr = (y1 - y0) / l,
           ny = -(r1 - r0) / l;
         for (let j = 0; j < m; j++) {
-          const N = (k) => [nr * Math.cos(a0 + (k / m) * TAU), ny, nr * Math.sin(a0 + (k / m) * TAU)],
+          const N = (k) => [nr * CT[k], ny, nr * ST[k]],
             c = typeof col === 'function' ? col(i, j) : col,
             A = q(r0, y0, j),
             B = q(r0, y0, j + 1),
