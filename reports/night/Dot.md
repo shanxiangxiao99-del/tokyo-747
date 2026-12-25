@@ -26,6 +26,8 @@
 
 ## 其余改动
 
+- **极致材质加载复用一张 1024² 离屏画布**（surfaces.js，mats）：每张图片异步解码完成后同步覆盖并复制像素；16 张扫描使用同一画布，结束释放，512 档保留原画布逻辑。真实仓库 JPEG 在云端原生 Canvas（@napi-rs/canvas，非 Chrome）读取的极致 67108864 字节与 24.39 完全一致，四对局部计时均更快；512 的 16777216 字节也相同，但四对计时均更慢（该档没有采用复用，未认定其性能有收益）。透明像素/错误解码模拟核对通过；极致画布创建从 16 到 1，模拟 backing bytes 从 67108864 到 4194304、结束 0，**不是浏览器实际内存**。真实浏览器加载、显存及画面未检查；分辨率、过滤、纹理层数全部不改。原始输出见 material-canvas-native.json、material-canvas-mock.json。
+
 - **静态建筑显示实例分类不再复制完整记录**（city.js，City.build/inst）：按原类型分组只暂存源记录偏移，按原稳定高度排序、填充同样 Float32 缓冲。前版对照 303 组合成数据、182673 个实例（含空组、负零/非有限输入）逐字节一致；直接整组调用也一致，六对局部计时均快。24.39 原始实例打包回归 91333 个实例也逐位相同，六对局部计时更快；真实场景和整局结果未检查，不改物理或画质。原始输出见 city-index-pack.json 和 city-pack-index-retest.json。
 
 - **波浪斜率纹理生成复用正弦/余弦**（fx.js，`Fx.waves`）：64 个波形原本对 512² 网格逐点计算余弦，利用可分离的三角恒等式复用两轴双精度三角值，不改变波形参数、浮点累加顺序、纹理尺寸或滤波。固定游戏种子下 524288 个中间 Float32 字、1048576 个纹理字节及纹理设置完全一致，五对局部测试均更快；不同浏览器数学实现、真实水面截图及实际加载时间没检查。不触及 TAA/MSAA。原始输出见 waves.json。
@@ -493,4 +495,16 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"instances":91333,"bins":150,"oldMs":[57.33251100000001,63.96597499999996,56.55249700000002,54.455613000000085,54.29640800000004,58.008159999999975],"newMs":[27.161996000000045,40.93374499999999,24.69666899999993,24.444102999999927,25.206144999999992,24.749885999999947],"bytewiseEqual":true,"pass":true}
+```
+
+### material-canvas-native
+
+```json
+{"engine":"@napi-rs/canvas","results":[{"size":512,"bytes":16777216,"oldCanvases":16,"newCanvases":16,"oldMs":[97.84398899999997,94.68700799999988,78.58752900000013,80.4887960000001],"newMs":[102.72146100000009,121.3424379999999,95.35210600000005,82.69935099999998]},{"size":1024,"bytes":67108864,"oldCanvases":16,"newCanvases":1,"oldMs":[203.22574799999984,182.39613000000008,135.3795729999997,151.95969099999957],"newMs":[173.2123120000001,142.4696289999997,133.04683299999988,119.44905900000003]}],"bytewiseEqual":true,"pass":true}
+```
+
+### material-canvas-mock
+
+```json
+{"results":[{"size":512,"bytes":16777216,"oldCanvases":16,"newCanvases":16,"oldBackingAllocations":16,"newBackingAllocations":16,"oldMockPeakBytes":16777216,"newMockPeakBytes":16777216,"newMockAfterBytes":16777216},{"size":1024,"bytes":67108864,"oldCanvases":16,"newCanvases":1,"oldBackingAllocations":16,"newBackingAllocations":1,"oldMockPeakBytes":67108864,"newMockPeakBytes":4194304,"newMockAfterBytes":0}],"bytewiseEqual":true,"decodeErrorsPreserved":true,"pass":true}
 ```
