@@ -435,9 +435,9 @@ G.noise2 = () => {
       for (let i = 0; i < m * m; i++) a[i] = hashI(i % m, (i / m) | 0, s);
       return a;
     };
-  const oct = (m, s) => {
+  const oct = function* (m, s) {
     const L = lat(m, s),
-      o = new Float32Array(n * n),
+      o = new Float32Array(n),
       k = n / m;
     const w = new Float32Array(k);
     for (let i = 0; i < k; i++) {
@@ -457,28 +457,33 @@ G.noise2 = () => {
       }
     };
     row(0, p);
-    for (let j = 0, y = 0; j < m; j++) {
+    for (let j = 0; j < m; j++) {
       row((j + 1) % m, q);
-      for (let t = 0; t < k; t++, y++) {
-        const fy = w[t],
-          o0 = y * n;
-        for (let x = 0; x < n; x++) o[o0 + x] = p[x] + (q[x] - p[x]) * fy;
+      for (let t = 0; t < k; t++) {
+        const fy = w[t];
+        for (let x = 0; x < n; x++) o[x] = p[x] + (q[x] - p[x]) * fy;
+        yield o;
       }
       const tmp = p;
       p = q;
       q = tmp;
     }
-    return o;
   };
   const A = oct(128, 1),
     B = oct(128, 2),
     C = [oct(64, 3), oct(128, 4), oct(256, 5), oct(512, 6)],
     D = oct(256, 7);
-  for (let i = 0; i < n * n; i++) {
-    d[i * 4] = H(A[i]);
-    d[i * 4 + 1] = H(B[i]);
-    d[i * 4 + 2] = H(C[0][i] * 0.5 + C[1][i] * 0.27 + C[2][i] * 0.15 + C[3][i] * 0.08);
-    d[i * 4 + 3] = H(D[i]);
+  // Consume one row from every octave at a time. Each row retains the
+  // original Float32 rounding; the final channel blending order is unchanged.
+  for (let y = 0; y < n; y++) {
+    const a = A.next().value, b = B.next().value, c0 = C[0].next().value, c1 = C[1].next().value,
+      c2 = C[2].next().value, c3 = C[3].next().value, e = D.next().value, o = y * n * 4;
+    for (let i = 0; i < n; i++) {
+      d[o + i * 4] = H(a[i]);
+      d[o + i * 4 + 1] = H(b[i]);
+      d[o + i * 4 + 2] = H(c0[i] * 0.5 + c1[i] * 0.27 + c2[i] * 0.15 + c3[i] * 0.08);
+      d[o + i * 4 + 3] = H(e[i]);
+    }
   }
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat, THREE.HalfFloatType);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
