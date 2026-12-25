@@ -1,6 +1,143 @@
 /* Loose bits by the thousand: torn skin, ribs, seats, bags, glass, broken concrete. Cheap ballistic bodies that bounce and settle. */
 const Sh = { k: {}, L: [] };
 {
+  /* the numbers of a piece stand side by side in one long list, not as twenty separate things in memory: thousands of them are gone through in every picture.
+     To the rest of the game a piece is still an object with x, y, z ... */
+  const NF = 20;
+  let slots = 0,
+    PD = new Float64Array(0);
+  const room = (n) => {
+    const o = slots;
+    slots += n;
+    const D = new Float64Array(slots * NF);
+    D.set(PD);
+    PD = D;
+    return o;
+  };
+  class Piece {
+    constructor(i) {
+      this.o = i * NF;
+      this.st = 1;
+      this.z0 = this.el = this.oi = this.own = 0;
+      this.on = null;
+      this.wi = -1;
+      this.sg = NaN;
+    }
+    get x() {
+      return PD[this.o + 0];
+    }
+    set x(v) {
+      PD[this.o + 0] = v;
+    }
+    get y() {
+      return PD[this.o + 1];
+    }
+    set y(v) {
+      PD[this.o + 1] = v;
+    }
+    get z() {
+      return PD[this.o + 2];
+    }
+    set z(v) {
+      PD[this.o + 2] = v;
+    }
+    get vx() {
+      return PD[this.o + 3];
+    }
+    set vx(v) {
+      PD[this.o + 3] = v;
+    }
+    get vy() {
+      return PD[this.o + 4];
+    }
+    set vy(v) {
+      PD[this.o + 4] = v;
+    }
+    get vz() {
+      return PD[this.o + 5];
+    }
+    set vz(v) {
+      PD[this.o + 5] = v;
+    }
+    get a() {
+      return PD[this.o + 6];
+    }
+    set a(v) {
+      PD[this.o + 6] = v;
+    }
+    get b() {
+      return PD[this.o + 7];
+    }
+    set b(v) {
+      PD[this.o + 7] = v;
+    }
+    get c() {
+      return PD[this.o + 8];
+    }
+    set c(v) {
+      PD[this.o + 8] = v;
+    }
+    get wa() {
+      return PD[this.o + 9];
+    }
+    set wa(v) {
+      PD[this.o + 9] = v;
+    }
+    get wb() {
+      return PD[this.o + 10];
+    }
+    set wb(v) {
+      PD[this.o + 10] = v;
+    }
+    get wc() {
+      return PD[this.o + 11];
+    }
+    set wc(v) {
+      PD[this.o + 11] = v;
+    }
+    get s() {
+      return PD[this.o + 12];
+    }
+    set s(v) {
+      PD[this.o + 12] = v;
+    }
+    get t() {
+      return PD[this.o + 13];
+    }
+    set t(v) {
+      PD[this.o + 13] = v;
+    }
+    get g0() {
+      return PD[this.o + 14];
+    }
+    set g0(v) {
+      PD[this.o + 14] = v;
+    }
+    get fl() {
+      return PD[this.o + 15];
+    }
+    set fl(v) {
+      PD[this.o + 15] = v;
+    }
+    get f() {
+      return PD[this.o + 16];
+    }
+    set f(v) {
+      PD[this.o + 16] = v;
+    }
+    get gy() {
+      return PD[this.o + 17];
+    }
+    set gy(v) {
+      PD[this.o + 17] = v;
+    }
+    get sg() {
+      return PD[this.o + 18];
+    }
+    set sg(v) {
+      PD[this.o + 18] = v;
+    }
+  }
   const MAX = 3400,
     rn = () => Math.random() - 0.5,
     m4 = new THREE.Matrix4(),
@@ -225,7 +362,7 @@ const Sh = { k: {}, L: [] };
       a.setColorAt(0, w);
       a.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       G.scene.add(a);
-      Sh.k[k] = { m: a, n, L: [], d: !0, ...o };
+      Sh.k[k] = { m: a, n, L: [], d: !0, o0: room(n), ...o };
     });
     for (let i = 0; i < 6; i++) {
       const g = sheet(11 + i * 7),
@@ -711,7 +848,7 @@ const Sh = { k: {}, L: [] };
       Sh.nw++;
     }
     if (L.length < K.n) {
-      b = {};
+      b = new Piece(K.o0 + L.length);
       L.push(b);
     } else {
       K.w = ((K.w || 0) + 1) % K.n;
