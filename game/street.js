@@ -41,9 +41,8 @@ const Str = { F: [], n: 0, off: 0 };
           const o = sd * 2.05,
             w = vert ? g.warp(q * bw + o, t) : g.warp(t, q * bd + o),
             x = X + w[0],
-            z = Z + w[1],
-            e = g.edge(w[0], w[1]);
-          if (e > 15.5 && ok(x, z)) {
+            z = Z + w[1];
+          if (g.edgeGreater(w[0], w[1], 15.5) && ok(x, z)) {
             if (!cur) {
               cur = {
                 p: [],
@@ -71,9 +70,8 @@ const Str = { F: [], n: 0, off: 0 };
       for (let t = -lim + 7; t <= lim; t += 27) {
         const w = vert ? g.warp(q * bw - 2.75, t) : g.warp(t, q * bd - 2.75),
           x = X + w[0],
-          z = Z + w[1],
-          e = g.edge(w[0], w[1]);
-        if (e > 17 && ok(x, z)) {
+          z = Z + w[1];
+        if (g.edgeGreater(w[0], w[1], 17) && ok(x, z)) {
           const p = { x, z };
           pr('pole', x, z, g.A + w[2] + (vert ? 0 : Math.PI / 2));
           const c = P.props.at(-1);
@@ -90,7 +88,7 @@ const Str = { F: [], n: 0, off: 0 };
           w = vert ? g.warp(q * bw + o, t) : g.warp(t, q * bd + o),
           x = X + w[0],
           z = Z + w[1];
-        if (g.edge(w[0], w[1]) < 17 || !ok(x, z)) continue;
+        if (g.edgeLess(w[0], w[1], 17) || !ok(x, z)) continue;
         const fi = g.A + w[2],
           ux = vert ? -sd * Math.cos(fi) : sd * Math.sin(fi),
           uz = vert ? -sd * Math.sin(fi) : -sd * Math.cos(fi),

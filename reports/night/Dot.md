@@ -11,6 +11,7 @@
 5. **海岸纹理加载：15×15 邻域的位标志滑动窗口**（shore.js，`nearMask`）：保留原有宽度阈值、边界及每个像素“附近同时有陆/水”的判断，用两次可分离的滚动计数替代逐格检查 225 个邻居。45 个合成输入共 3057555 格，输出逐字节一致；4 个 768×768 数据集五对局部测试均更快。增加一个 N×N 字节的临时数组；真实游戏全图加载耗时与画面没检查。原始输出见 shore-near.json。
 ## 其余改动
 
+- **街区动态生成复用精确阈值短路**（street.js，`plan`）：三个只用大小比较的边缘距离判断不必求全部邻边最小值；实际计划生成器在 49 个合成地块上输出的 2941 条路径、106880 点、59981 个布置物及 14355 段连线全部逐项相同。六对局部 CPU 测试均较快。地形分类为替身，真实地图画面与整局未检查。原始输出见 street-plan.json。
 - **近景街树块的圆形距离计算粗筛**（street.js，`gather`）：远在原边界外的树块先用保守轴向界排除，接近边界仍使用原 Math.hypot，保留所有近景树、次序、树冠尺寸和损毁标记。2003 次合成查询、1450 个树块、43276 个返回项全部一致，六对局部测试均更快，真实画面与整局没检查。原始输出见 street-trees.json。
 - **降低加载期土地掩码 RGBA 临时分配**（city.js，`readMask` / `City.load`）：分条读取相同红色通道，释放已用完的位图和画布 backing store。6144 方形测试的单次像素读取字节数从 150994944 到最大 6291456，逐字节一致；这是读取缓冲大小，不是实测浏览器总内存。实际浏览器截图/加载时间未检查。
 - **街景运行期路径可见性粗筛**（street.js，`pathNear`）：静态街道采样点仅首次建立范围缓存，显然在范围以外的路径不用逐点算距离；保留原采样步长、严格距离比较和列表顺序。454896 次合成查询结果完全一致，六对已暖缓存 CPU 测试均较快。缓存首次构建耗时和完整游戏画面没检查。原始输出见 street-path.json。
@@ -48,7 +49,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path tree-lod street-trees; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path tree-lod street-trees street-plan; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 # 单独重跑大气柱方案，使用优化前的 night-dot 提交测增量收益：
@@ -206,4 +207,10 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"queries":2003,"groups":1450,"hits":43276,"identical":true,"oldMs":[65.82815600000004,64.19089399999996,62.989979000000005,59.53531900000007,62.08063400000003,63.22954500000003],"newMs":[17.894389999999987,17.308948000000044,17.05100200000004,16.21035500000005,16.076970000000074,19.767345999999975],"pass":true}
+```
+
+### street-plan
+
+```json
+{"districts":49,"paths":2941,"points":106880,"props":59981,"wires":14355,"identical":true,"oldMs":[298.84786399999984,248.82253100000003,246.35902399999986,250.89890000000014,233.5802819999999,252.8760400000001],"newMs":[278.79694399999994,246.24373500000002,228.88755000000037,228.87315499999977,223.86438899999985,227.47339599999987],"pass":true}
 ```
