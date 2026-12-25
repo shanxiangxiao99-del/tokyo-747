@@ -688,6 +688,7 @@ const Sh = { k: {}, L: [] };
       Sh.k[k].L.length = 0;
       Sh.k[k].m.count = 0;
       Sh.k[k].w = 0;
+      Sh.k[k].cd?.fill(0);
     }
   };
   /* p, v: where and how fast; o: size, spread, colour, burning, spin */
@@ -762,6 +763,7 @@ const Sh = { k: {}, L: [] };
     K.m.setColorAt(i, c0.copy(o.c || c0.setRGB(1, 1, 1)));
     K.m.instanceColor.needsUpdate = !0;
     K.d = !0;
+    (K.cd ??= new Uint8Array(K.n))[i] = 0;
     return b;
   };
   const SK = ['#ffffff', '#ffffff', '#f2f2f2'].map(COL),
@@ -880,13 +882,19 @@ const Sh = { k: {}, L: [] };
   /* everything lying in the part that is about to come down goes with it when it starts to move */
   Sh.ride = (T, y0, rid) => {
     const r = Math.hypot(T.w, T.d) / 2 + 1;
-    for (const k in Sh.k)
-      for (const b of Sh.k[k].L)
-        if (b.z0 === 2 && b.el && b.gy > y0 - 1 && Math.abs(b.x - T.x) < r && Math.abs(b.z - T.z) < r) {
+    for (const k in Sh.k) {
+      const L = Sh.k[k].L,
+        cd = Sh.k[k].cd;
+      for (let i = 0; i < L.length; i++) {
+        const b = L[i];
+        if (cd[i] !== 1 && b.z0 === 2 && b.el && b.gy > y0 - 1 && Math.abs(b.x - T.x) < r && Math.abs(b.z - T.z) < r) {
           b.z0 = 5;
           b.own = rid;
+          cd[i] = 0;
           rid.push(k, b);
         }
+      }
+    }
   };
   Sh.drop = (rid, v) => {
     for (let i = 0; i < rid.length; i += 2) {
@@ -932,12 +940,17 @@ const Sh = { k: {}, L: [] };
             k !== 'sofa' &&
             k !== 'stack' &&
             k !== 'screen');
+      /* cd: 1 lies still on the ground, drawn where it is and no longer glowing, nothing to ask it for; 2 the same up in a building, where it is only asked in its turn */
+      const cd = K.cd,
+        turn = wk ? 3 : 15;
       for (let i = 0; i < L.length; i++) {
+        if (cd[i] && (cd[i] === 1 || (i + fr) & turn)) continue;
         const b = L[i];
         if (b.z0 > 1) {
           /* lies on a floor or a roof: is that still there? */
           if (b.el && b.z0 === 2 && ((i + fr) & (wk && near(b) ? 3 : 15)) === 0 && !held(b)) {
             b.z0 = b.el = 0;
+            cd[i] = 0;
             b.t = 0;
             b.on = null;
             b.fl = -99;
@@ -959,6 +972,7 @@ const Sh = { k: {}, L: [] };
               b.sg = sg;
               b.wi = i;
             }
+            if (b.z0 === 2 && !(b.f > 0)) cd[i] = b.el ? 2 : 1;
           }
           continue;
         }
@@ -1113,6 +1127,7 @@ const Sh = { k: {}, L: [] };
         wm(A, i * 16, b);
         b.wi = i;
         b.sg = NaN;
+        if (b.z0 === 2 && !(b.f > 0)) cd[i] = b.el ? 2 : 1;
       }
       K.m.count = L.length;
       if (live) {

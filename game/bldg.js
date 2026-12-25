@@ -2723,12 +2723,12 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     let g = Sh.floor(X[i], X[i + 2]);
     const wet = g < 0;
     g = wet ? g : Math.max(g, Bd.pile(X[i], X[i + 2]));
-    const B = OWN[n]?.[0],
-      ca = B ? B.c : 1,
-      sa = B ? B.s : 0;
     let tc = 0,
       hv = 0;
     if (X[i + 1] - Math.sqrt(R2) < g) {
+      const B = OWN[n]?.[0],
+        ca = B ? B.c : 1,
+        sa = B ? B.s : 0;
       for (let k = 0; k < 8; k++) {
         const lx = (k & 1 ? hx : -hx) * 0.9,
           lz = (k & 4 ? hz : -hz) * 0.9;
