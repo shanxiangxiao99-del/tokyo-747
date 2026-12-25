@@ -229,12 +229,18 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
           w = (s * h) / 2;
         return ax === 'z' ? [x + u, y + v, z + w] : ax === 'y' ? [x + v, y + w, z + u] : [x + w, y + u, z + v];
       };
+      if (!(n > 0)) return;
+      const top = f(0, 1, 0), bottom = f(0, -1, 0);
+      let lo = f(0, -1, r), hi = f(0, 1, r2);
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2,
-          b = ((i + 1) / n) * Math.PI * 2;
-        this.quad(f(a, -1, r), f(b, -1, r), f(b, 1, r2), f(a, 1, r2), col);
-        this.quad(f(0, 1, 0), f(a, 1, r2), f(b, 1, r2), f(0, 1, 0), col);
-        this.quad(f(0, -1, 0), f(b, -1, r), f(a, -1, r), f(0, -1, 0), col);
+        const b = ((i + 1) / n) * Math.PI * 2,
+          nextLo = f(b, -1, r),
+          nextHi = f(b, 1, r2);
+        this.quad(lo, nextLo, nextHi, hi, col);
+        this.quad(top, hi, nextHi, top, col);
+        this.quad(bottom, nextLo, lo, bottom, col);
+        lo = nextLo;
+        hi = nextHi;
       }
     }
     geo() {
