@@ -781,8 +781,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
       mk = (f) => {
         const m = new Wr.Mesh2();
         f(m);
-        const g = m.geo().toNonIndexed();
-        g.computeVertexNormals();
+        const g = m.flatGeo();
         return g;
       },
       mt = new THREE.MeshStandardMaterial({

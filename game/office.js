@@ -37,8 +37,7 @@ const Of = { kinds: {} };
       }
     };
     fn(m);
-    const g = m.geo().toNonIndexed();
-    g.computeVertexNormals();
+    const g = m.flatGeo();
     return g;
   };
   const W = C('#e9e8e4'),

@@ -175,8 +175,7 @@ const Str = { F: [], n: 0, off: 0 };
     const mk = (f) => {
         const m = new Wr.Mesh2();
         f(m);
-        const g = m.geo().toNonIndexed();
-        g.computeVertexNormals();
+        const g = m.flatGeo();
         return g;
       },
       C = COL,
@@ -1758,8 +1757,7 @@ const Str = { F: [], n: 0, off: 0 };
       })();
     Sh.reg('soil', g0, SM, 220, { sh: 1, vt: 30, r: 0.12 });
     m.quad([-0.16, 0, -0.07], [0.16, 0, -0.07], [0.16, 0.02, 0.07], [-0.16, 0.02, 0.07], COL('#ffffff'));
-    const g = m.geo().toNonIndexed();
-    g.computeVertexNormals();
+    const g = m.flatGeo();
     Sh.reg('leaf', g, SM, q0 > 1 ? 900 : 350, { vt: 5, r: 0.03, flut: 1 });
   };
   Str.dbg = {

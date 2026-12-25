@@ -133,14 +133,14 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     }
     return (jag[k] = a);
   };
-  const geoOf = (p, n, uv, c, I) => {
+  const geoOf = (p, n, uv, c, I, normals = true) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
     n ? g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)) : 0;
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv || new Float32Array((p.length / 3) * 2), 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(c || new Float32Array(p.length).fill(1), 3));
     g.setIndex(I);
-    if (!n) g.computeVertexNormals();
+    if (!n && normals) g.computeVertexNormals();
     return g;
   };
   const barrel = (k) => {
@@ -245,6 +245,13 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     }
     geo() {
       return geoOf(this.p, null, null, this.c, this.I);
+    }
+    flatGeo() {
+      /* The caller needs per-face normals. Indexed vertex normals would be
+         copied by toNonIndexed() and immediately overwritten. */
+      const g = geoOf(this.p, null, null, this.c, this.I, false).toNonIndexed();
+      g.computeVertexNormals();
+      return g;
     }
   }
   Wr.Mesh2 = Mesh2;
