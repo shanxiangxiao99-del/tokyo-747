@@ -232,6 +232,46 @@ G.sky = {
       d = b * b - c;
     return d < 0 ? -1 : -b + Math.sqrt(d);
   };
+  const dens = (h) => [Math.exp(-h / 8000), Math.exp(-h / 1200), Math.max(0, 1 - Math.abs(h - 25000) / 15000)],
+    TH = 40,
+    TM = 96;
+  let atmosphere;
+  /* Density integrals depend on altitude and view angle, not on the weather
+     preset. Retain their original double precision and operation order. */
+  const airColumns = () => {
+    if (atmosphere) return atmosphere;
+    const tab = new Float64Array(TH * TM * 4);
+    for (let i = 0; i < TH; i++)
+      for (let j = 0; j < TM; j++) {
+        const h = (i / (TH - 1)) ** 2 * 99e3,
+          r = Re + h + 1,
+          mu = -0.22 + 1.22 * (j / (TM - 1)) ** 1.6,
+          o = (i * TM + j) * 4;
+        const hor = -Math.sqrt(Math.max(0, 1 - (Re / r) ** 2));
+        if (mu < hor - 0.004) {
+          tab[o + 3] = -1;
+          continue;
+        }
+        const L = sph(r, mu, Ra);
+        let a = 0,
+          b = 0,
+          c = 0;
+        for (let k = 0; k < 32; k++) {
+          const t = ((k + 0.5) / 32) ** 2 * L,
+            dt = (L * ((2 * (k + 0.5)) / 32)) / 32,
+            hh = Math.max(0, Math.sqrt(r * r + t * t + 2 * r * mu * t) - Re),
+            d = dens(hh);
+          a += d[0] * dt;
+          b += d[1] * dt;
+          c += d[2] * dt;
+        }
+        tab[o] = a;
+        tab[o + 1] = b;
+        tab[o + 2] = c;
+        tab[o + 3] = ss(hor - 0.004, hor + 0.004, mu);
+      }
+    return (atmosphere = tab);
+  };
   S.compute = (p) => {
     const mE = 4.4e-6 * p.haze * 0.5,
       mS = 4.0e-6 * p.haze * 0.5,
@@ -246,34 +286,14 @@ G.sky = {
       sampleT[k] = ((k + 0.5) / M) ** 2.4;
       sampleDt[k] = ((k + 0.5) / M) ** 1.4;
     }
-    const dens = (h) => [Math.exp(-h / 8000), Math.exp(-h / 1200), Math.max(0, 1 - Math.abs(h - 25000) / 15000)];
-    const TH = 40,
-      TM = 96,
+    const columns = airColumns(),
       tab = new Float32Array(TH * TM * 3);
-    for (let i = 0; i < TH; i++)
-      for (let j = 0; j < TM; j++) {
-        const h = (i / (TH - 1)) ** 2 * 99e3,
-          r = Re + h + 1,
-          mu = -0.22 + 1.22 * (j / (TM - 1)) ** 1.6,
-          o = (i * TM + j) * 3;
-        const hor = -Math.sqrt(Math.max(0, 1 - (Re / r) ** 2));
-        if (mu < hor - 0.004) continue;
-        const L = sph(r, mu, Ra);
-        let a = 0,
-          b = 0,
-          c = 0;
-        for (let k = 0; k < 32; k++) {
-          const t = ((k + 0.5) / 32) ** 2 * L,
-            dt = (L * ((2 * (k + 0.5)) / 32)) / 32,
-            hh = Math.max(0, Math.sqrt(r * r + t * t + 2 * r * mu * t) - Re),
-            d = dens(hh);
-          a += d[0] * dt;
-          b += d[1] * dt;
-          c += d[2] * dt;
-        }
-        const ed = ss(hor - 0.004, hor + 0.004, mu);
-        for (let q = 0; q < 3; q++) tab[o + q] = Math.exp(-(bR[q] * a + mE * b + oz[q] * c)) * ed;
-      }
+    for (let i = 0; i < TH * TM; i++) {
+      const p = i * 4, o = i * 3,
+        a = columns[p], b = columns[p + 1], c = columns[p + 2], ed = columns[p + 3];
+      if (ed < 0) continue;
+      for (let q = 0; q < 3; q++) tab[o + q] = Math.exp(-(bR[q] * a + mE * b + oz[q] * c)) * ed;
+    }
     const Tr = (h, mu, out) => {
       const y = clamp(Math.sqrt(clamp(h, 0, 99e3) / 99e3) * (TH - 1), 0, TH - 1.001),
         x = clamp(Math.pow(clamp((mu + 0.22) / 1.22, 0, 1), 1 / 1.6) * (TM - 1), 0, TM - 1.001),

@@ -11,6 +11,7 @@
 5. **降低加载期土地掩码 RGBA 临时分配**（city.js，`readMask` / `City.load`）：分条读取相同红色通道，释放已用完的位图和画布 backing store。6144 方形测试的单次像素读取字节数从 150994944 到最大 6291456，逐字节一致；这是读取缓冲大小，不是实测浏览器总内存。实际浏览器截图/加载时间未检查。
 ## 其余改动
 
+- **天气切换复用大气柱密度积分**（base.js，`airColumns`）：高度和视角固定的大气密度积分不依赖天气参数，只计算一次；每个天气仍用自己的 haze 计算透射率，保留双精度积分与最终 Float32 舍入。16 个预设 786432 个 half-float 字及光照数组与 24.39、上一版皆一致。相对于已优化的上一版，阴天组和晴天组五对测试均更快；保留 122880 字节的双精度表。实际画面没检查。原始输出见 sky-columns.json。
 - **地形噪声纹理行复用**（base.js，`G.noise2`）：水平插值使用双精度相邻行复用，保持原运算顺序和 Float32 舍入。真实 three.js 0.159 HalfFloat 纹理 4194304 个字逐字节相同，5 对局部 CPU 时间见 noise.json。未改纹理大小、格式、过滤或 mipmap。
 - **海岸噪声缓存按需分配行**（shore.js，`n2`）：保留 Float32 缓存和首次未命中时原本的双精度表达式，只在需要的行分配缓冲。720006 次合成采样逐项严格相同，缓存的 typed-array 字节数为 32542400 对 4905440；737881 次密集遍历逐项相同且同样分配 2958400 字节。只统计 typed-array，不是浏览器总内存；六对稀疏测试有五对更快、一对较慢，完整游戏没检查。原始输出见 shore-noise.json。
 - **海岸距离纹理扫描跳过零距离种子**（shore.js，`sweep`）：距离和路径代价非负；两次扫描中零值不可能继续下降，保留所有其他单元原始运算顺序。30 个合成网格共 50164635 格（包含 3072×3072），逐位相同；五对局部 CPU 测试均较快。实际海岸画面及完整加载时间没检查，原始输出见 shore-sweep.json。
@@ -39,6 +40,9 @@ export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
 for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
+# 单独重跑大气柱方案，使用优化前的 night-dot 提交测增量收益：
+git worktree add --detach /tmp/night-prev fa8666289c681a1d23749fa28a85918861d5f408
+NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 ```
 
 其中 mask、startup-errors 是局部替身验证；其它脚本提取游戏真实函数或表达式，使用确定性合成输入。所有 game/*.js 的 node --check 已通过；原始输出如下（不是 LAB 数据，也不是整机帧率）。各项 raw JSON 同时保存在 night-dot-tests/。
@@ -131,4 +135,10 @@ done
 
 ```json
 {"textureBytes":1048576,"textureBytewiseEqual":true,"scratchWords":524288,"scratchChanged":0,"scratchMaxDifference":0,"oldMs":[288.171692,317.1236429999999,762.0474140000001,278.4584410000002,271.6273689999998],"newMs":[86.77558599999998,68.93622600000003,70.45212400000037,81.2220870000001,74.68807199999992],"pass":true}
+```
+
+### sky-columns（计时与上一版对比，数值同时与 24.39 对比）
+
+```json
+{"cases":16,"words":786432,"comparisonImmediatePrevious":true,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[78.71798800000033,75.04921599999943,78.13646900000003,74.88212199999998,79.62129999999979],"newMs":[25.60341200000039,28.980301999999938,26.574568,30.76066499999979,26.248219999999492]},"clear":{"cases":4,"oldMs":[259.3522979999998,257.386743,257.20728300000064,267.9639790000001,255.65556099999958],"newMs":[239.435254,244.5249219999996,247.3068460000004,238.40489499999967,239.79352800000015]},"pass":true}
 ```
