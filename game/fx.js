@@ -650,14 +650,14 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
   Fx.taaM = taa;
   /* back into the picture, light as it was; what the picture keeps in its fourth channel stays */
   const tab = pass(
-    `uniform sampler2D tQ;uniform float uEx,uShp;uniform vec2 uRes;void main(){vec3 c=textureLod(tQ,vUv,0.).rgb;
+    `uniform sampler2D tQ;uniform float uEx,uShp,uNt;uniform vec2 uRes;void main(){vec3 c=textureLod(tQ,vUv,0.).rgb;
  /* what the sum has softened is given back: never beyond what lies round it, so nothing gets a rim */
  vec2 e=1./uRes;vec3 a=textureLod(tQ,vUv+vec2(e.x,0.),0.).rgb,b=textureLod(tQ,vUv-vec2(e.x,0.),0.).rgb,d=textureLod(tQ,vUv+vec2(0.,e.y),0.).rgb,f=textureLod(tQ,vUv-vec2(0.,e.y),0.).rgb;
- vec3 mn=min(min(a,b),min(d,f)),mx=max(max(a,b),max(d,f));vec3 k=c+(c-(a+b+d+f)*.25)*.44*uShp;vec3 pad=(mx-mn)*.12;k=clamp(k,min(mn,c)-pad,max(mx,c)+pad);
+ vec3 mn=min(min(a,b),min(d,f)),mx=max(max(a,b),max(d,f));vec3 k=c+(c-(a+b+d+f)*.25)*.44*uShp*(1.-smoothstep(.1,.42,uNt));vec3 pad=(mx-mn)*.12;k=clamp(k,min(mn,c)-pad,max(mx,c)+pad);
  /* near white a small step in this scale is a huge one in light: there nothing may be added, or a fire turns into a flash that swallows the picture */
  float M0=max(c.r,max(c.g,c.b)),M1=max(k.r,max(k.g,k.b)),lm=min(M0+(1.-M0)*.12*(1.-M0),.995);if(M1>lm)k*=max(lm,1e-4)/M1;c=max(k,vec3(0.));
  gl_FragColor=vec4(c/max(1.-max(c.r,max(c.g,c.b)),2e-3)/uEx,1.);}`,
-    { tQ: { value: null }, uEx: taa.uniforms.uEx, uRes: F.uRes, uShp: (G.u.uShp ??= { value: 0.5 }) },
+    { tQ: { value: null }, uEx: taa.uniforms.uEx, uRes: F.uRes, uNt: G.u.uNt, uShp: (G.u.uShp ??= { value: 0.5 }) },
   );
   tab.transparent = !0;
   tab.blending = THREE.CustomBlending;
@@ -1358,7 +1358,8 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     };
   };
   const build = (cam) => {
-    while (ASK.length) {
+    /* two in a picture, the others in the next ones: many at once is a stop one sees */
+    for (let q = 0; q < 2 && ASK.length; q++) {
       const [o, m, s, M, k] = ASK.pop(),
         om = o.material,
         ch = o.children;
