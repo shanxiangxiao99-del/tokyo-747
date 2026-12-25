@@ -588,6 +588,28 @@ const Str = { F: [], n: 0, off: 0 };
       }
     return o;
   };
+  /* District paths are built once. The visibility sample stride stays
+     exactly as before; reject a path only when its sampled bounds are far away. */
+  const pathBounds = new WeakMap();
+  const pathNear = (p, x, z, R) => {
+    let b = pathBounds.get(p);
+    if (!b) {
+      b = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < p.p.length; i += 3) {
+        const q = p.p[i];
+        b[0] = Math.min(b[0], q[0]);
+        b[1] = Math.min(b[1], q[1]);
+        b[2] = Math.max(b[2], q[0]);
+        b[3] = Math.max(b[3], q[1]);
+      }
+      pathBounds.set(p, b);
+    }
+    const far = R + 1e-7;
+    if (b[0] - x > far || b[1] - z > far || x - b[2] > far || z - b[3] > far) return false;
+    for (let i = 0; i < p.p.length; i += 3)
+      if (Math.hypot(p.p[i][0] - x, p.p[i][1] - z) < R) return true;
+    return false;
+  };
   const gather = (x, z) => {
     cx = x;
     cz = z;
@@ -605,11 +627,7 @@ const Str = { F: [], n: 0, off: 0 };
       }
       for (const w of P.wires)
         if ((w[0].x - x) ** 2 + (w[0].z - z) ** 2 < R2 && !GONE.has(uk(w[0])) && !GONE.has(uk(w[1]))) bz.push(w);
-      for (const p of P.paths) {
-        let hit = 0;
-        for (let i = 0; i < p.p.length && !hit; i += 3) if (Math.hypot(p.p[i][0] - x, p.p[i][1] - z) < RP + 60) hit = 1;
-        if (hit) PT.push(p);
-      }
+      for (const p of P.paths) if (pathNear(p, x, z, RP + 60)) PT.push(p);
     }
     /* trees: those of the parks and gardens, and those along the avenues */
     TN.length = 0;

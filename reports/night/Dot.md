@@ -11,6 +11,7 @@
 5. **降低加载期土地掩码 RGBA 临时分配**（city.js，`readMask` / `City.load`）：分条读取相同红色通道，释放已用完的位图和画布 backing store。6144 方形测试的单次像素读取字节数从 150994944 到最大 6291456，逐字节一致；这是读取缓冲大小，不是实测浏览器总内存。实际浏览器截图/加载时间未检查。
 ## 其余改动
 
+- **街景运行期路径可见性粗筛**（street.js，`pathNear`）：静态街道采样点仅首次建立范围缓存，显然在范围以外的路径不用逐点算距离；保留原采样步长、严格距离比较和列表顺序。454896 次合成查询结果完全一致，六对已暖缓存 CPU 测试均较快。缓存首次构建耗时和完整游戏画面没检查。原始输出见 street-path.json。
 - **平面法线模型跳过即将被覆盖的索引法线**（wreck.js `Mesh2.flatGeo`，office/roof/cars/street）：原先先算索引法线，展开成非索引网格后马上重新计算，现仅计算最终法线。144036 个展开顶点的全部属性逐字节相同；屋顶及家具的 91 个实际几何与包围球仍一致。六对局部测试五对更快、一对较慢；汽车及街景完整场景没检查。原始输出见 mesh2-flat.json。
 - **静态实例批次复用已解析的十六进制颜色**（city.js，`Solid.build`）：仅缓存合法的 3/6 位色号，其他色值和诊断仍走原路径；`setColorAt` 拷贝组件，颜色对象可以复用。40000 个合成实例矩阵、颜色缓冲和分组逐项相同，颜色解析次数 40001 到 7282，六对局部测试均更快。真实地图没检查。原始输出见 solid-palette.json。
 - **模型圆柱相邻面复用同一个环顶点**（wreck.js，`Mesh2.cyl`）：每段圆柱只计算下一组圆环点，重复用端盖中心及相邻段顶点；面、坐标和拓扑不变。4001 个合成圆柱数组逐项相同；91 个实际屋顶与家具模型的几何属性、包围球与 24.39 仍完全相同，无非有限值。五对局部测试均较快；实际画面和整局未检查。原始输出见 mesh2-cylinder.json。
@@ -45,7 +46,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 # 单独重跑大气柱方案，使用优化前的 night-dot 提交测增量收益：
@@ -185,4 +186,10 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"kits":91,"kitVertices":44876,"invalidKits":0,"kitGeometryAndBoundsEqual":true,"boxes":4001,"flatVertices":144036,"attributesBytewiseEqual":true,"oldMs":[48.68302,44.692147999999975,40.67059699999993,39.790166,46.523465999999985,37.80551000000003],"newMs":[33.22595299999995,36.10635400000001,32.016263000000095,29.38518499999998,53.302576000000045,29.042837000000077],"pass":true}
+```
+
+### street-path
+
+```json
+{"checked":454896,"hits":23944,"identical":true,"oldMs":[99.49002900000002,96.97220299999998,97.76340800000003,91.47745999999995,94.15384299999994,91.63939400000004],"newMs":[20.21858800000001,17.03071399999999,18.619043000000033,18.146221999999966,17.702927000000045,19.664031000000023],"pass":true}
 ```
