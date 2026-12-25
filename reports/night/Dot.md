@@ -2,15 +2,20 @@
 
 基线：main 24.39，`6911543675fadef390ff68943d7846e20da13eb7`。只使用 `night-dot` 分支，已将任务单最新 main 24.42（799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d）合入自身分支，仍以任务单指定的 24.39 比较，未改 main、未合并回 main。版本号及飞控、F-22 模型、语音、画质设置完全随 main；本分支不修改这些文件。
 
+## RTX 4080 实机证据（03:01 PST）
+
+用户授权后独立本地克隆 night-dot `29a7760c791b7df7569e0873431486f9077c5b55`，原版以 24.42 / ultra / 2238×1050 载入，五个模式自动测试达到 LAB DONE。启动前 GPU 有约 39% 其他负载，**不属于干净的 A/B 对照**，不将此轮帧数宣称为优化效果。[原始摘要全文](night-dot-tests/rtx4080-24.42-before-hud.txt)。实测发现 Hud.map 第一次生成底图占 205.8 ms，另有 66099 顶点的几何第 10266 顶点非有限；`main.js:735` 是全场景预计算包围球调用，并非几何产生位置。自己的测试页和服务器均关闭。
+
 ## 最值得保留的 5 项（按目前证据，不是整机性能结论）
 
-1. **天气切换时跳过将被覆盖的天空积分、复用固定采样系数**（base.js，`G.sky.compute`）：雨雪、阴天等 12 个真实预设的天空 RGB 原本在完整积分后被重新赋值，跳过无用的 32 次采样；晴天保留全部采样，仅复用双精度不变量。16 个真实天气预设的 786432 个 half-float 纹理字逐位相同，日光/环境光/侧光数组逐项严格相同；5 对局部测试中阴天组和晴天组均较快，原始输出见 sky-lid.json。实际画面、帧率及玩法未检查。
-2. **加载期地块/绿化查询索引**（green.js，`Gn.make` / `boxed`）：按小空间格索引追加式建筑数据，查询最终谓词不变；60075 次查询（1133 次追加）与旧实现逐项相同，6 对 Node 局部时间原样见 green.json。合入 24.39 后每对均较快。地块与树的输出顺序不改；完整游戏地图画面未检查。
-3. **波浪斜率纹理生成复用正弦/余弦**（fx.js，`Fx.waves`）：64 个波形原本对 512² 网格逐点计算余弦，利用可分离的三角恒等式复用两轴双精度三角值，不改变波形参数、浮点累加顺序、纹理尺寸或滤波。固定游戏种子下 524288 个中间 Float32 字、1048576 个纹理字节及纹理设置完全一致，五对局部测试均更快；不同浏览器数学实现、真实水面截图及实际加载时间没检查。不触及 TAA/MSAA。原始输出见 waves.json。
-4. **运行时远处树群使用已经饱和的原 LOD**（city.js，`City.lod`）：当任一轴距离已超过所有既有可见性/细节/阴影阈值时，无需再求三维欧氏距离。所有阈值不变、非有限相机输入保留原路径，仍写入相同可见性、网格与实例数。2605 个合成相机状态、4168000 个树群属性对照逐项一致，五对局部 CPU 耗时均较快；实际整局帧率未检查。原始输出见 tree-lod.json。
-5. **海岸纹理加载：15×15 邻域的位标志滑动窗口**（shore.js，`nearMask`）：保留原有宽度阈值、边界及每个像素“附近同时有陆/水”的判断，用两次可分离的滚动计数替代逐格检查 225 个邻居。45 个合成输入共 3057555 格，输出逐字节一致；4 个 768×768 数据集五对局部测试均更快。增加一个 N×N 字节的临时数组；真实游戏全图加载耗时与画面没检查。原始输出见 shore-near.json。
+1. **消除首次 HUD 地图生成的重复像素组合**（hud.js，`mk`）：RTX 4080 实测捕获 247.1 ms 的停顿，其中 Hud.map self 205.8 ms。复用两轴精确采样索引及原来四样本颜色的 Uint8Clamped RGBA 组合，不改变 2048² 分辨率、颜色或后续渲染。4 个合成掩码共 67108864 个 RGBA 字节逐位相同，真实掩码尺寸 6144；五对局部 CPU 测试均较快，修改后的真实 4080 停顿待复测。原始输出见 hud-map.json。
+2. **天气切换时跳过将被覆盖的天空积分、复用固定采样系数**（base.js，`G.sky.compute`）：雨雪、阴天等 12 个真实预设的天空 RGB 原本在完整积分后被重新赋值，跳过无用的 32 次采样；晴天保留全部采样，仅复用双精度不变量。16 个真实天气预设的 786432 个 half-float 纹理字逐位相同，日光/环境光/侧光数组逐项严格相同；5 对局部测试中阴天组和晴天组均较快，原始输出见 sky-lid.json。实际画面、帧率及玩法未检查。
+3. **加载期地块/绿化查询索引**（green.js，`Gn.make` / `boxed`）：按小空间格索引追加式建筑数据，查询最终谓词不变；60075 次查询（1133 次追加）与旧实现逐项相同，6 对 Node 局部时间原样见 green.json。合入 24.39 后每对均较快。地块与树的输出顺序不改；完整游戏地图画面未检查。
+4. **波浪斜率纹理生成复用正弦/余弦**（fx.js，`Fx.waves`）：64 个波形原本对 512² 网格逐点计算余弦，利用可分离的三角恒等式复用两轴双精度三角值，不改变波形参数、浮点累加顺序、纹理尺寸或滤波。固定游戏种子下 524288 个中间 Float32 字、1048576 个纹理字节及纹理设置完全一致，五对局部测试均更快；不同浏览器数学实现、真实水面截图及实际加载时间没检查。不触及 TAA/MSAA。原始输出见 waves.json。
+5. **运行时远处树群使用已经饱和的原 LOD**（city.js，`City.lod`）：当任一轴距离已超过所有既有可见性/细节/阴影阈值时，无需再求三维欧氏距离。所有阈值不变、非有限相机输入保留原路径，仍写入相同可见性、网格与实例数。2605 个合成相机状态、4168000 个树群属性对照逐项一致，五对局部 CPU 耗时均较快；实际整局帧率未检查。原始输出见 tree-lod.json。
 ## 其余改动
 
+- **海岸纹理加载：15×15 邻域的位标志滑动窗口**（shore.js，`nearMask`）：保留原有宽度阈值、边界及每个像素“附近同时有陆/水”的判断，用两次可分离的滚动计数替代逐格检查 225 个邻居。45 个合成输入共 3057555 格，输出逐字节一致；4 个 768×768 数据集五对局部测试均更快。增加一个 N×N 字节的临时数组；真实游戏全图加载耗时与画面没检查。原始输出见 shore-near.json。
 - **修复道路直角夹角的浮点越界**（knot.js，`Kn.plan`）：数学上归一化叉积不超过 1，但正交向量浮点舍入偶尔使 asin 输入大于 1；限制上界修复无效角度，不改任何已有有效角度。200000 个合成输入，旧版 31569 个非有限角度、新版 0；真实道路数据在土地分类替身下 4 个交叉结果及 37748736 字节地形掩码一致。真实画面未检查。原始输出见 road-angle.json。
 - **街区动态生成复用精确阈值短路**（street.js，`plan`）：三个只用大小比较的边缘距离判断不必求全部邻边最小值；实际计划生成器在 49 个合成地块上输出的 2941 条路径、106880 点、59981 个布置物及 14355 段连线全部逐项相同。六对局部 CPU 测试均较快。地形分类为替身，真实地图画面与整局未检查。原始输出见 street-plan.json。
 - **近景街树块的圆形距离计算粗筛**（street.js，`gather`）：远在原边界外的树块先用保守轴向界排除，接近边界仍使用原 Math.hypot，保留所有近景树、次序、树冠尺寸和损毁标记。2003 次合成查询、1450 个树块、43276 个返回项全部一致，六对局部测试均更快，真实画面与整局没检查。原始输出见 street-trees.json。
@@ -51,7 +56,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path tree-lod street-trees street-plan road-angle; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path tree-lod street-trees street-plan road-angle hud-map; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 # 单独重跑大气柱方案，使用优化前的 night-dot 提交测增量收益：
@@ -227,4 +232,10 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"checks":200000,"invalidOld":31569,"invalidNew":0,"validAnglesIdentical":true,"realMapCrossings":4,"mapMaskBytes":37748736,"realRoadDataEqualWithLandStub":true,"pass":true}
+```
+
+### hud-map
+
+```json
+{"cases":4,"rgbaBytes":67108864,"actualMaskSize":6144,"bytewiseEqual":true,"oldMs":[625.037037,631.841445,633.2279710000003,717.3503110000001,667.5145900000007],"newMs":[114.6350169999996,104.12861100000009,121.35452299999997,166.77427399999942,105.77008299999943],"pass":true}
 ```

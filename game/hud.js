@@ -26,28 +26,37 @@ const Hud = {};
         [70, 72, 76],
         [52, 84, 48],
       ];
-    for (let j = 0; j < n; j++)
+    /* The four samples are separable on the fixed raster grid. Compute
+       their exact source indices once and avoid allocating sample pairs. */
+    const lo = new Int32Array(n), hi = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      lo[i] = ((i + 0.25) * k) | 0;
+      hi[i] = ((i + 0.75) * k) | 0;
+    }
+    /* There are only seven mask classes plus the original fallback.
+       Build the exact clamped RGBA for their 4-sample combinations once. */
+    const palette = new Uint32Array(4096),
+      rgba = new Uint8ClampedArray(palette.buffer),
+      data = new Uint32Array(im.data.buffer, im.data.byteOffset, n * n),
+      stride = City.MN;
+    for (let a = 0; a < 8; a++)
+      for (let b = 0; b < 8; b++)
+        for (let d = 0; d < 8; d++)
+          for (let e = 0; e < 8; e++) {
+            const A = Q[a] || Q[1], B = Q[b] || Q[1],
+              D = Q[d] || Q[1], E = Q[e] || Q[1],
+              o = (a | (b << 3) | (d << 6) | (e << 9)) * 4;
+            for (let c = 0; c < 3; c++) rgba[o + c] = (A[c] + B[c] + D[c] + E[c]) / 4;
+            rgba[o + 3] = 255;
+          }
+    for (let j = 0; j < n; j++) {
+      const row0 = lo[j] * stride, row1 = hi[j] * stride;
       for (let i = 0; i < n; i++) {
-        let a = 0,
-          b = 0,
-          d = 0;
-        for (const [u, v] of [
-          [0.25, 0.25],
-          [0.75, 0.25],
-          [0.25, 0.75],
-          [0.75, 0.75],
-        ]) {
-          const q = Q[M[(((j + v) * k) | 0) * City.MN + (((i + u) * k) | 0)]] || Q[1];
-          a += q[0];
-          b += q[1];
-          d += q[2];
-        }
-        const o = (j * n + i) * 4;
-        im.data[o] = a / 4;
-        im.data[o + 1] = b / 4;
-        im.data[o + 2] = d / 4;
-        im.data[o + 3] = 255;
+        const a = M[row0 + lo[i]], b = M[row0 + hi[i]],
+          d = M[row1 + lo[i]], e = M[row1 + hi[i]];
+        data[j * n + i] = palette[(a < 7 ? a : 7) | ((b < 7 ? b : 7) << 3) | ((d < 7 ? d : 7) << 6) | ((e < 7 ? e : 7) << 9)];
       }
+    }
     g.putImageData(im, 0, 0);
     base = c;
   };

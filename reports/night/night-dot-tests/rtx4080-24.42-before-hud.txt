@@ -1,0 +1,23 @@
+TOKYO 747 LAB  版本 24.42  ultra  2238x1050
+ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 (0x00002704) Direct3D11 vs_5_0 ps_5_0, D3D11)
+load: 建城 3:1.4 12:11.2 15:11.5 18:11.7 21:12.1 25:12.4 28:12.8 32:13.1 35:13.4 39:13.6 42:13.8 46:13.9 49:14.1 53:14.2 56:14.3 59:14.4 66:14.5 70:23.4 78:24.0 86:26.0 93:38.2 编译完 38.9 全好 43.3
+
+free: 152.4 fps, frame 5.6/13.9/22.3 ms (median/p99/worst), JS 5.2/11.3/21.3 ms, >33ms 0, >50ms 0, triangles 12.6M, houses 0, heap 1740 MB
+    most time: Fx.frame 3.06, Ft.kit 0.11, Cars.step 0.1, Fx.envStep 0.09, Lv.step 0.07, City.lod 0.07
+tour: 176.7 fps, frame 5.6/11.1/19.5 ms (median/p99/worst), JS 6.1/9.6/20.8 ms, >33ms 0, >50ms 0, triangles 8.8M, houses 0, heap 1800 MB
+    most time: Fx.frame 3.63, Lv.step 0.1, City.hit 0.08, Fx.envStep 0.08, Dm.feel 0.06, City.lod 0.06
+land: 144.9 fps, frame 5.6/13.9/22.3 ms (median/p99/worst), JS 5.2/10.7/22.6 ms, >33ms 0, >50ms 0, triangles 12.6M, houses 0, heap 1922 MB
+    most time: Fx.frame 3.37, Fx.envStep 0.09, Lv.step 0.08, City.lod 0.06, Br.draw 0.06, Jet.pose 0.05
+fire: 131.7 fps, frame 8.3/13.9/22.2 ms (median/p99/worst), JS 5.2/12.6/22.8 ms, >33ms 0, >50ms 0, triangles 11.1M, houses 0, heap 2024 MB
+    most time: Fx.frame 3.32, Lv.step 0.1, Fx.envStep 0.09, City.lod 0.07, Br.draw 0.06, Lv.water 0.05
+jet: 218 fps, frame 5.5/8.4/16.6 ms (median/p99/worst), JS 5/8/13.4 ms, >33ms 0, >50ms 0, triangles 6.7M, houses 0, heap 1396 MB
+    most time: Fx.frame 2.9, Lv.step 0.1, Cars.step 0.08, Fx.envStep 0.08, Br.draw 0.06, City.lod 0.06
+
+longest stops:
+  247.1 ms (JS 247.3) at 20093 ms: Hud.map self 205.8 ms, all 205.9 ms, 1x; Fx.frame self 4.8 ms, all 4.8 ms, 1x; Hud.dial self 2.8 ms, all 2.8 ms, 1x
+  74.9 ms (JS 76.5) at 71 ms: Fx.frame self 12.1 ms, all 12.3 ms, 1x; Cars.step self 0.5 ms, all 0.5 ms, 1x; Br.draw self 0.5 ms, all 0.5 ms, 1x
+  49.9 ms (JS 51.9) at 155 ms: Fx.frame self 41.6 ms, all 43.2 ms, 1x; Ft.kit self 3.4 ms, all 3.4 ms, 1x; Lv.water self 1.4 ms, all 1.4 ms, 1x
+  49.9 ms (JS 50.4) at 48695 ms: Lv.step self 40.3 ms, all 40.5 ms, 1x; Fx.frame self 5.9 ms, all 5.9 ms, 1x; Ft.flush self 0.1 ms, all 0.1 ms, 1x
+  44.4 ms (JS 24.4) at 221 ms: Fx.frame self 8.6 ms, all 9 ms, 1x; Ft.kit self 3.3 ms, all 3.3 ms, 1x; City.hit self 0.4 ms, all 0.6 ms, 996x
+
+errors: e: geometry NaN main.js:735:13 BufferGeometry vertices 66099 first invalid 10266 | THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. […
