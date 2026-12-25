@@ -23,12 +23,12 @@ const Surfaces = { count: 0 };
     // Another member of this batch may already have failed.
     if (scratch?.finished) return;
     if (image.naturalWidth !== 1024 || image.naturalHeight !== 1024) throw Error('Unexpected map size');
-    let ctx = scratch && scratch.ctx;
+    let ctx = scratch?.shared && scratch.ctx;
     if (!ctx) {
       const c = document.createElement('canvas');
       c.width = c.height = size;
       ctx = c.getContext('2d', { willReadFrequently: true });
-      if (scratch) {
+      if (scratch?.shared) {
         ctx.globalCompositeOperation = 'copy';
         scratch.canvas = c;
         scratch.ctx = ctx;
@@ -43,18 +43,18 @@ const Surfaces = { count: 0 };
   });
   const packed = async (id, grass) => {
     // Ultra mineral maps can share a canvas while their images decode independently.
-    const scratch = size === 1024 && !grass ? {} : null;
+    const scratch = { shared: size === 1024 && !grass };
     let rgb, n, arm;
     try {
       [rgb, n, arm] = await Promise.all(
         (grass ? ['diff'] : ['diff', 'nor_gl', 'arm']).map(channel => pixels(id, channel, scratch))
       );
     } finally {
-      if (scratch) {
-        scratch.finished = true;
-        if (scratch.canvas) scratch.canvas.width = scratch.canvas.height = 0;
-        scratch.canvas = scratch.ctx = null;
-      }
+      // Even when canvases are not shared (512px), later callbacks
+      // should stop after a failed batch instead of doing useless readback.
+      scratch.finished = true;
+      if (scratch.canvas) scratch.canvas.width = scratch.canvas.height = 0;
+      scratch.canvas = scratch.ctx = null;
     }
     // Modulate the game's own material colours. Keep each mip chain centred
     // on the same reflectance so the distant city doesn't change brightness.
