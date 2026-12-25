@@ -6,6 +6,8 @@
 
 07:06 PST：画质面板旧控件清理与重复尺寸更新两项修复的模拟回归均通过，全部 101 入口脚本仍存在且语法通过；[原始整合记录](night-dot-tests/gfx-integration-0705.txt)。没有实机内存、GPU 或完整网页运行新结果。
 
+07:38 PST：海岸掩码 backing buffer 复用方案提交后，nearMask、sweep、noise 三套回归和 101 个入口脚本语法检查均通过。[原始整合记录](night-dot-tests/shore-integrated-0737.txt)。未测真实启动或 GPU；另两个不稳定方案已分别记录并撤回。
+
 ## RTX 4080 实机证据（03:01 PST）
 
 用户授权后独立本地克隆 night-dot `29a7760c791b7df7569e0873431486f9077c5b55`，原版以 24.42 / ultra / 2238×1050 载入，五个模式自动测试达到 LAB DONE。启动前 GPU 有约 39% 其他负载，**不属于干净的 A/B 对照**，不将此轮帧数宣称为优化效果。[原始摘要全文](night-dot-tests/rtx4080-24.42-before-hud.txt)。实测发现 Hud.map 第一次生成底图占 205.8 ms，另有 66099 顶点的几何第 10266 顶点非有限；`main.js:735` 是全场景预计算包围球调用，并非几何产生位置。自己的测试页和服务器均关闭。
@@ -112,6 +114,9 @@
 - **实机 NaN 进一步定位元数据**（diag.js）：新实测表明 main.js:735 只是场景遍历统一算包围球，不是产生错误的代码。扩展稀有错误日志，报告实际拥有该几何的对象/父对象、材质、索引数量与属性名称；普通警告及启动导入保持。模拟 Three.js 场景验证通过，没改变或隐藏错误几何。后续实机已确认模型来源，见顶部记录。原始输出见 startup-owner.json。
 
 ## 试过但未认定有效
+- Fx.warm 通用资源预热 bookkeeping：同一网格布局只计算一次、索引原始可见性；三种合成规模的绘制/跳过顺序与状态还原完全一致，但三轮模拟结果计时波动，未认定整体收益，撤回。[原始结果](night-dot-tests/warm-bookkeeping-rejected.json)、[复测1](night-dot-tests/warm-bookkeeping-constant-rejected.json)、[复测2](night-dot-tests/warm-bookkeeping-repeat-rejected.json)。
+- shore.js 将陆/水距离图依次编码、直接重复使用同一距离数组：6144² 完整合成及局部 57142272 字节相同，虽然新距离缓存少 37748736 字节，但五对局部只有一对快、完整三对仅一对快，撤回。改为复用海岸变形已经不用的旧掩码 backing buffer，保留两张原距离图和原顺序。[原始完整](night-dot-tests/shore-sequential-distance-rejected.json)、[局部](night-dot-tests/shore-sequential-distance-local-rejected.json)。
+
 - town.js merge：复用盒形同一面的法线变换，合成 628536 顶点与 96 个真实模型 1734624 顶点（85073760 属性字节及包围体）完全相同，但合成六对仅两快、真实模型五对仅两快，已撤回。[原样输出](night-dot-tests/town-box-normal-rejected.json)。
 
 - city.js 掩码 RGBA 按 32 位字读红色：正式尺寸 37748736 字节、非对齐回退 66049 字节及原生 Canvas 均精确；局部和原生各八对四快四慢，无稳定收益，撤回。
