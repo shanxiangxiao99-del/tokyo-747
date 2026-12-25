@@ -12,6 +12,8 @@
 
 ## 后续测试记录
 
+15:36 PST：完整累计 CPU 回归 38/38，failed=0，pass=true；测试提交 a7990286e071a5a069747222c3c468667c897ea1，固定 24.39 基线，两边 game/ 干净（测试器核对版本与工作树）。[原始完整输出](night-dot-tests/night-dot-full-1530.txt)，包含两种跨标签诊断、独立计数和 60 次 resize 检查。此非真实 GPU、完整游戏或 FPS 结果。
+
 
 15:30 PST：**多标签的显卡准备记录也隔离**（接 14:30 心跳修复，不改变渲染算法）。在 base.js 的 G.save/G.load 只将 tk-try1 和 tk-try2 两个未确认的准备标记改为同标签 sessionStorage；确认后的 tk-bad2、其他所有用户设置和既有恢复规则保持。原来同源的 A 正在准备，B/C 新开可先后读走同一未确认标记，旧逻辑把它当作同一标签重复失败加入 BAD，未来可能误跳过绘制准备；另标签关闭也会清掉别人的记录。用现有 base/fx 通用 bookkeeping 片段及不对应任何实际程序的 opaque generic-marker 合成复现：旧 B 首次 [], C 第二次 ["generic-marker"]、confirmed="generic-marker"；新 B/C 均 []、confirmed=null，另标签清空时 markerPreserved false→true；同标签重复确实仍 ["generic-marker"]，之后独立标签仍读到已确认记录；普通设置仍共享，旧未确认历史不移植，Storage 禁用不借用共享标记。[原样 JSON](night-dot-tests/tab-warm-marker-isolation.json)。变化仅是误归因防护，不声称 GPU 停顿已修好或画面提升；不能消除已有 BAD 记录，也不改真正 contextlost 的处理。复制标签/opener、浏览器关闭恢复的 sessionStorage 行为、实际 GPU 多标签、真实画面/FPS：没检查。该提交可单独撤回。正式 TAA/MSAA、飞行及内容不变。
 
