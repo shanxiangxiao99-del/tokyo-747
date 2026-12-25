@@ -1,5 +1,57 @@
 /* Frame pipeline: height-field shadows, HDR scene, ray-marched clouds and fireballs (accumulated over time), water, particles, bloom, final grade. */
 const Fx = {};
+/* what has not moved since the last picture keeps its matrices: of two thousand things only a few dozen move */
+{
+  class Was {
+    constructor() {
+      this.x = this.y = this.z = this.a = this.b = this.c = this.d = this.u = this.v = this.w = NaN;
+      this.p = null;
+    }
+  }
+  THREE.Object3D.prototype.updateMatrixWorld = function (force) {
+    const e = this.parent;
+    let o = this.was;
+    if (this.matrixAutoUpdate) {
+      const p = this.position,
+        q = this.quaternion,
+        s = this.scale;
+      if (o === undefined) o = this.was = new Was();
+      if (
+        o.x !== p.x || o.y !== p.y || o.z !== p.z ||
+        o.a !== q._x || o.b !== q._y || o.c !== q._z || o.d !== q._w ||
+        o.u !== s.x || o.v !== s.y || o.w !== s.z || o.p !== e
+      ) {
+        o.x = p.x;
+        o.y = p.y;
+        o.z = p.z;
+        o.a = q._x;
+        o.b = q._y;
+        o.c = q._z;
+        o.d = q._w;
+        o.u = s.x;
+        o.v = s.y;
+        o.w = s.z;
+        o.p = e;
+        this.updateMatrix();
+      }
+    } else {
+      if (o !== undefined) o.x = NaN;
+      /* its matrix is written by hand, and nobody says when */
+      if (e !== null && e.matrixAutoUpdate) force = !0;
+    }
+    if (this.matrixWorldNeedsUpdate || force) {
+      if (e === null) this.matrixWorld.copy(this.matrix);
+      else this.matrixWorld.multiplyMatrices(e.matrixWorld, this.matrix);
+      this.matrixWorldNeedsUpdate = !1;
+      force = !0;
+    }
+    const L = this.children;
+    for (let i = 0, n = L.length; i < n; i++) {
+      const c = L[i];
+      if (c.matrixWorldAutoUpdate === !0 || force === !0) c.updateMatrixWorld(force);
+    }
+  };
+}
 {
   const cam0 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
     qs = new THREE.Scene(),
