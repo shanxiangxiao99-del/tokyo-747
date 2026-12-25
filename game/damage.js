@@ -410,6 +410,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
   Dm.U.uLit = { value: 0 };
   /* only the squares that changed go to the graphics card */
   Dm.flush = (R) => {
+    if (WQ.length) paint();
     if (!any || !tex) return;
     const gl = R.getContext(),
       p = R.properties.get(tex);
@@ -490,18 +491,48 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
   };
   /* ---------- one wound ----------
      q: from loc(). r: metres. h: torn open (0..1), d: dent depth (m), b: scraped, a: burnt, ex,ey: drawn out by so much (m on the skin), sd: seed */
+  /* sin(pi u) for u from 0 to 1, as a series around the middle: exact to 1e-15 */
+  const arch = (u) => {
+      const x = (u - 0.5) * Math.PI,
+        z = x * x;
+      return 1 - z * (1 / 2 - z * (1 / 24 - z * (1 / 720 - z * (1 / 40320 - z * (1 / 3628800 - z * (1 / 479001600 - z * (1 / 87178291200 - z * (1 / 20922789888000 - z / 6402373705728000))))))));
+    },
+    /* exp(-x) for x from 0 to 10, a series for the 32nd part, squared five times: exact to 1e-10 */
+    fade = (x) => {
+      const u = x / 32;
+      let y = 1 - u * (1 - u * (1 / 2 - u * (1 / 6 - u * (1 / 24 - u * (1 / 120 - u * (1 / 720 - u * (1 / 5040 - u * (1 / 40320 - u / 362880))))))));
+      y *= y;
+      y *= y;
+      y *= y;
+      y *= y;
+      return y * y;
+    };
   const PK = [];
-  const wound = (q, r, o) => {
-    const h = o.h || 0,
-      d = Math.min(1, (o.d || 0) / 0.42),
-      b = o.b || 0,
-      a = o.a || 0,
+  /* what a wound looks like round its hole (bent, scraped, burnt) is only paint. Ten may open in one picture: the holes are cut at once,
+     the paint follows in the next pictures, a millisecond or two each */
+  const WQ = [];
+  let wq = 0;
+  const paint = () => {
+    const t = performance.now(),
+      lim = 1.5 + (WQ.length - wq) * 0.02;
+    do {
+      const w = WQ[wq++];
+      wound(w[0], w[1], w[2], 2);
+    } while (wq < WQ.length && performance.now() - t < lim);
+    if (wq >= WQ.length) WQ.length = wq = 0;
+  };
+  /* part: 0 all of it, 1 only the hole and what is counted, 2 only the paint round it */
+  const wound = (q, r, o, part = 0) => {
+    const h = part === 2 ? 0 : o.h || 0,
+      d = part === 1 ? 0 : Math.min(1, (o.d || 0) / 0.42),
+      b = part === 1 ? 0 : o.b || 0,
+      a = part === 1 ? 0 : o.a || 0,
       ex = o.ex || 0,
       ey = o.ey || 0,
       L2 = ex * ex + ey * ey,
       sd = o.sd | 0,
       rg = RG[q.k],
-      m = r * (a > 0.3 ? 3.1 : b || d ? 2.3 : 1.6),
+      m = r * (o.a > 0.3 ? 3.1 : o.b || o.d ? 2.3 : 1.6),
       sx = q.sx * K,
       sy = q.sy * K,
       px = q.px * K,
@@ -518,6 +549,14 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
       hs = 0;
     PK.length = 0;
     const wi = q.k === 'wL' ? 0 : q.k === 'wR' ? 1 : -1;
+    /* a big wound is a hundred thousand dots, and ten of them may open in one picture. So what is the same for a whole row, or for a whole
+       plate, is worked out once, and sine and power are written out: the same dots to the last digit that a map of bytes can hold */
+    const m2 = m * m * (1 + 1e-12),
+      s37 = sd * 37,
+      s59 = sd * 59,
+      s17 = sd * 17,
+      s23 = sd * 23,
+      kR = 3.3 / Math.max(1, q.R);
     for (let y = Y0; y <= Y1; y++) {
       let yy = y - yb;
       if (yy < 0 || yy >= yh) {
@@ -525,24 +564,31 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
         yy = ((yy % yh) + yh) % yh;
       }
       const Y = (y + 0.5 - py) / sy,
-        /* on the hull the map runs the other way round */ my = q.my + (hull ? -Y : Y);
+        /* on the hull the map runs the other way round */ my = q.my + (hull ? -Y : Y),
+        r1 = ((my * 41 + s37) | 0) & 255,
+        r2 = ((my * 113 + s17) | 0) & 255,
+        jy = Math.floor(my / 0.24),
+        Yy = Y * ey,
+        row = (yy + yb) * W;
+      let lc = NaN,
+        c = 0;
       for (let x = x0; x <= x1; x++) {
         const X = (x + 0.5 - px) / sx,
-          t = L2 > 1e-6 ? clamp((X * ex + Y * ey) / L2, 0, 1) : 0,
+          t = L2 > 1e-6 ? clamp((X * ex + Yy) / L2, 0, 1) : 0,
           dx = X - t * ex,
           dy = Y - t * ey,
-          di = Math.sqrt(dx * dx + dy * dy);
+          ds = dx * dx + dy * dy;
+        if (ds > m2) continue;
+        const di = Math.sqrt(ds);
         if (di > m) continue;
         const mx = q.mx + X,
-          n = NT[((((my * 41 + sd * 37) | 0) & 255) << 8) + (((mx * 41 + sd * 59) | 0) & 255)],
-          n2 = NT[((((my * 113 + sd * 17) | 0) & 255) << 8) + (((mx * 113 + sd * 23) | 0) & 255)],
-          /* it tears along frames and stringers */ c = hashI(Math.floor(mx / 0.508), Math.floor(my / 0.24), sd),
-          e =
-            di /
-            (r *
-              (0.46 + 0.62 * n + 0.22 * n2 + 0.32 * c) *
-              (L2 > 0 ? 0.6 + 0.8 * Math.sin(Math.PI * clamp(t * 0.86 + 0.07, 0, 1)) : 1)),
-          i = ((yy + yb) * W + x) * 4;
+          n = NT[(r1 << 8) + (((mx * 41 + s59) | 0) & 255)],
+          n2 = NT[(r2 << 8) + (((mx * 113 + s23) | 0) & 255)],
+          cx = Math.floor(mx / 0.508);
+        /* it tears along frames and stringers */
+        if (cx !== lc) c = hashI((lc = cx), jy, sd);
+        const e = di / (r * (0.46 + 0.62 * n + 0.22 * n2 + 0.32 * c) * (L2 > 0 ? 0.6 + 0.8 * arch(clamp(t * 0.86 + 0.07, 0, 1)) : 1)),
+          i = (row + x) * 4;
         if (h) {
           const v = clamp((1.3 - e) / 0.6, 0, 1) * 255 * h;
           if (v > A[i]) {
@@ -554,11 +600,10 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
                 PK[w] = mx;
                 PK[w + 1] = my;
               }
-              if (hull) hs += ar * (3.3 / Math.max(1, q.R));
-              if (hull)
-                HC[clamp(Math.floor(mx * 2), 0, 140) * 24 + ((((((my / 3.3 / TAU) * 24) | 0) % 24) + 24) % 24)] +=
-                  ar * (3.3 / Math.max(1, q.R));
-              else if (wi >= 0) {
+              if (hull) {
+                hs += ar * kR;
+                HC[clamp(Math.floor(mx * 2), 0, 140) * 24 + ((((((my / 3.3 / TAU) * 24) | 0) % 24) + 24) % 24)] += ar * kR;
+              } else if (wi >= 0) {
                 const C = lib().lin(clamp(mx, 2.4, 31.6), 2),
                   u = my / C;
                 if (u > 0.12 && u < 0.66) WC[wi][clamp(Math.floor(mx * 2), 0, 67)] += ar / (0.5 * 0.54 * C);
@@ -570,10 +615,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
         if (d) {
           const w = di / r,
             z = 1 - di / m,
-            v =
-              Math.sqrt(d * Math.exp(-w * w * 0.95) * (0.82 + 0.36 * n) * z * z * (3 - 2 * z)) * 255 +
-              Math.random() -
-              0.5;
+            v = Math.sqrt(d * fade(w * w * 0.95) * (0.82 + 0.36 * n) * z * z * (3 - 2 * z)) * 255 + Math.random() - 0.5;
           if (v > A[i + 1]) A[i + 1] = v;
         }
         if (b) {
@@ -732,7 +774,9 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
     Dm.J.length = Dm.n;
     Dm.J.push([k, p.x, p.y, p.z, r, { h: o.h, d: o.d, b: o.b, a: o.a, ex: o.ex, ey: o.ey, sd: o.sd }]);
     Dm.n++;
-    const ar = wound(q, r, o);
+    const now = !(o.d || o.b || o.a) || WQ.length > 400,
+      ar = o.h || now ? wound(q, r, o, now ? 0 : 1) : 0;
+    if (!now) WQ.push([{ ...q }, r, { d: o.d, b: o.b, a: o.a, ex: o.ex, ey: o.ey, sd: o.sd }]);
     if (o.h > 0.5) {
       Dm.open++;
       if (k === 'hull') Dm.hole = 1;
@@ -1100,6 +1144,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
   };
   /* ---------- back to new, or back to how it was at a certain moment ---------- */
   const clean = () => {
+    WQ.length = wq = 0;
     if (!A) return;
     for (let y = 0; y < TY; y++)
       for (let x = 0; x < TX; x++) {
