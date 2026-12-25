@@ -1792,6 +1792,50 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (loose.length >= 4) group(B, loose, null);
     else for (const c of loose) shed(B, c);
   };
+  /* nothing stays in the sky. From what stands on the ground, or on a part of the tower that still stands, one can walk from room to room; what one cannot reach that way has no reason to be up there.
+     Seen twice, it comes down: a few rooms in pieces, more of them as the top of a tower */
+  const reach1 = new Uint8Array(24000),
+    way = [];
+  const stray = (B) => {
+    const F = B.F;
+    if (!B.left || B.hou || (F && F.up && (F.fall || F.sp > 0.05 || F.tp)) || B.falls.some((f) => !f.done)) return void (B.sy = 0);
+    const { nx, ny, nz, cs } = B,
+      N = nx * nz,
+      T = N * ny;
+    if (T > reach1.length) return;
+    reach1.fill(0, 0, T);
+    way.length = 0;
+    if (!B.on || (B.on.left > 0 && Bd.top0(B.on, B.x, B.z) >= B.y0 - 2.5)) for (let i = 0; i < N; i++) if (cs[i]) (reach1[i] = 1), way.push(i);
+    let k = way.length;
+    const go = (c) => {
+      if (cs[c] && !reach1[c]) (reach1[c] = 1), way.push(c), k++;
+    };
+    while (way.length) {
+      const c = way.pop(),
+        i = c % N,
+        u = i % nx;
+      if (u) go(c - 1);
+      if (u < nx - 1) go(c + 1);
+      if (i >= nx) go(c - nx);
+      if (i < N - nx) go(c + nx);
+      if (c >= N) go(c - N);
+      if (c < T - N) go(c + N);
+    }
+    if (k >= B.left) return void (B.sy = 0);
+    if ((B.sy = (B.sy || 0) + 1) < 2) return;
+    const lost = B.left - k;
+    let lo = -1,
+      n = 0;
+    for (let c = 0; c < T && lo < 0; c++) if (cs[c] && !reach1[c]) lo = c;
+    if (lo < 0) return;
+    if (lost > 60 && B.sy < 5 && Fw.can(B)) return void Fw.fell(B, B.y0 + B.ys[(lo / N) | 0] + 0.5, rn(), rn(), 0.66, 1.5);
+    for (let c = lo; c < T && n < 45; c++)
+      if (cs[c] && !reach1[c]) {
+        shed(B, c);
+        n++;
+      }
+  };
+  Bd.stray = stray;
   /* a set of cells moves as one rigid piece from now on */
   const group = (B, cells, ln, sib) => {
     const L = [],
@@ -2340,6 +2384,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
   };
   const settle = (n) => {
+    /* no room survives such a fall as a room: an empty box on the heap looks like cardboard. What lies there is what it was made of */
+    if (TY[n] === 0 && H[n * 3] * H[n * 3 + 1] * H[n * 3 + 2] > 0.5) return powder(n, 2.5);
     ST[n] = 3;
     RQ[rb2] = n;
     rb2 = (rb2 + 1) % RQ.length;
@@ -2773,6 +2819,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (Bd.ct <= 0) {
       Bd.ct = 0.07;
       Bd.cq = (Bd.cq || 0) + 1;
+      for (let i = 0, n = Math.min(4, Bd.L.length); i < n; i++) stray(Bd.L[(Bd.sq = ((Bd.sq || 0) + 1) % Bd.L.length)]);
       for (let i = 0; i < Bd.L.length; i++) {
         const B = Bd.L[i];
         if (

@@ -1,5 +1,5 @@
 /* The grey dust of a building that comes down: every storey that is crushed pushes its air out through the windows, and what strikes the street
-   rolls away over the ground and settles. Kept thin on purpose: one must go on seeing how it breaks. */
+   rolls away over the ground and settles. It is thick where it is born and tears open as it drifts, so that one still sees how it breaks. */
 const Ash = { n: 0 };
 {
   const rn = () => Math.random() - 0.5,
@@ -8,7 +8,7 @@ const Ash = { n: 0 };
       [0.49, 0.47, 0.43],
       [0.38, 0.37, 0.355],
     ],
-    MAX = G.level > 1 ? 420 : G.level ? 320 : 160;
+    MAX = G.level > 1 ? 560 : G.level ? 400 : 180;
   /* top: what matters now is not turned away because old dust still hangs about */
   const puff = (x, y, z, vx, vy, vz, s, gs, life, a, drag, buoy = 0.25, top = 0) => {
     if (Ash.n >= MAX * (top ? 1.6 : 1)) return;
@@ -18,9 +18,9 @@ const Ash = { n: 0 };
       v: { x: vx, y: vy, z: vz },
       s,
       gs,
-      life: life * 0.8,
+      life: life * 1.15,
       /* thin: the more of it hangs there, the thinner every new one, or it closes up into a wall */
-      a: a * 0.4 * (top ? 1 : 1 - 0.55 * Math.min(1, Ash.n / MAX)),
+      a: a * 0.62 * (top ? 1 : 1 - 0.55 * Math.min(1, Ash.n / MAX)),
       drag,
       buoy,
       type: 0,
@@ -29,6 +29,15 @@ const Ash = { n: 0 };
     });
   };
   Ash.puff = puff;
+  /* the great billows: as wide as a part of the house, thick, they live long. A few of them hide more than hundreds of small ones, and cost less */
+  const BIG = G.level > 1 ? 300 : G.level ? 210 : 80;
+  let bn = 0;
+  const billow = (x, y, z, vx, vy, vz, s, gs, life, a, drag, buoy = 0.05) => {
+    if (bn >= BIG) return;
+    bn++;
+    Fx.emit({ p: { x, y, z }, v: { x: vx, y: vy, z: vz }, s, gs, life, a, drag, buoy, type: 0, c: C[(Math.random() * 3) | 0], du: 2 });
+  };
+  Ash.billow = billow;
   /* out over the street from x,z: w and d are the sides of what fell */
   Ash.roll = (x, z, r, n, sp, k = 1) => {
     const g = Math.max(City.ground(x, z), 0);
@@ -65,7 +74,7 @@ const Ash = { n: 0 };
         s = Math.sin(a),
         v = sp * (0.5 + Math.random() * 0.8),
         q = r * (0.5 + Math.random() * 0.6);
-      puff(x + c * q, g + 3 + Math.random() * 7, z + s * q, c * v, 0.5 + Math.random() * 2.4, s * v, 9 + Math.random() * 7, 8, 9 + Math.random() * 7, 0.5, 0.5, 0.12);
+      puff(x + c * q, g + 3 + Math.random() * 7, z + s * q, c * v, 0.5 + Math.random() * 2.4, s * v, 10 + Math.random() * 9, 9.5, 14 + Math.random() * 11, 0.55, 0.5, 0.1);
     }
   };
   /* a piece has come loose at x,y,z: a little dust there, and again where it will strike the street */
@@ -95,8 +104,10 @@ const Ash = { n: 0 };
   };
   Ash.step = (dt) => {
     let n = 0;
-    for (const p of Fx.parts) if (p.du === 1) n++;
+    bn = 0;
+    for (const p of Fx.parts) p.du === 1 ? n++ : p.du === 2 && bn++;
     Ash.n = n;
+    Ash.b = bn;
     if (!(dt > 0)) return;
     due -= dt;
     if (Q.length && due <= 0) {
@@ -116,7 +127,7 @@ const Ash = { n: 0 };
         D = Math.hypot(B.x - G.cam.position.x, B.z - G.cam.position.z);
       if (D > 2600) continue;
       const k = Math.min(1.4, (B.w + B.d) / 80) * (D > 900 ? 0.5 : 1);
-      F.ash = (F.ash || 0) + dt * Math.min(46, 7 + F.sp * 3.2) * k;
+      F.ash = (F.ash || 0) + dt * Math.min(26, 5 + F.sp * 1.8) * k;
       const j = clamp(F.lo ?? 0, 0, B.ny - 1),
         y0 = B.y0 + B.ys[j],
         ex = F.cx ?? B.x,
@@ -147,7 +158,29 @@ const Ash = { n: 0 };
           0.1,
         );
       }
+      /* the crushed storeys push out a rolling collar of dust that comes down with the front and boils up behind it */
+      F.asb = (F.asb || 0) + dt * Math.min(18, 4 + F.sp * 0.8) * k;
+      while (F.asb > 1) {
+        F.asb--;
+        const a = Math.random() * TAU,
+          r = (B.w + B.d) * 0.25,
+          q = 3 + Math.min(13, F.sp * 0.55) * (0.4 + Math.random() * 0.8),
+          s = clamp(r * (0.6 + Math.random() * 0.55), 6, 24);
+        billow(ex + Math.cos(a) * r * 1.05, Math.max(GY + 4, y0 + (Math.random() - 0.3) * 10), ez + Math.sin(a) * r * 1.05, Math.cos(a) * q, -F.sp * 0.32 + Math.random() * 2, Math.sin(a) * q, s, 4 + s * 0.42, 7 + Math.random() * 6, 0.85, 1.1, 0.12);
+      }
       if (F.big > 2) {
+        F.asr = (F.asr || 0) - dt;
+        if (F.asr <= 0) {
+          /* and from its foot it runs out through the streets, as high as a house */
+          F.asr = 0.2;
+          for (let i = 0; i < 4; i++) {
+            const a = Math.random() * TAU,
+              r = Math.max(B.w, B.d) * 0.5,
+              q = 13 + Math.min(20, F.big * 1.3) * (0.4 + Math.random() * 0.8),
+              s = 10 + Math.random() * 10;
+            billow(ex + Math.cos(a) * r, GY + s * 0.55, ez + Math.sin(a) * r, Math.cos(a) * q, 0.6 + Math.random() * 1.6, Math.sin(a) * q, s, 9 + Math.random() * 5, 14 + Math.random() * 12, 0.85, 0.62, 0.06);
+          }
+        }
         F.asg = (F.asg || 0) - dt;
         if (F.asg <= 0) {
           F.asg = 0.16;

@@ -173,6 +173,13 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     A.glass.visible = l < 1500;
     Rp.pose(A, s.st, dt);
     Rp.drift(A, s.p, s.q, dt);
+    /* its lights: red left, green right, a white blink on the tail. By day only a point, at night one sees them from far away */
+    if (l < 5000 && dt > 0 && !s.dead) {
+      const nt = G.u.uNt.value,
+        z = (0.07 + 0.16 * nt) * (1 + l * 0.004);
+      for (const [x, y, zz, c0] of [[-6.72, 0.02, 3.95, [1, 0.12, 0.06]], [6.72, 0.02, 3.95, [0.1, 1, 0.35]]]) Fx.emit({ p: a.set(x, y, zz).applyQuaternion(s.q).add(s.p).clone(), v: s.v, s: z, type: 4, life: 0.022, a: 0.5 + 0.7 * nt, c: c0, drag: 0 });
+      if ((G.t * 1.15 + s.seed) % 1 < 0.07) for (const x of [-2.95, 2.95]) Fx.emit({ p: a.set(x, 2.95, 6.1).applyQuaternion(s.q).add(s.p).clone(), v: s.v, s: z * 2.6, type: 4, life: 0.022, a: 1 + nt, c: [1, 0.97, 0.9], drag: 0 });
+    }
     if (l < 7000 && s.ab > 0.02) {
       u.set(0, 1, 0).applyQuaternion(s.q);
       for (const k of [1, -1]) {
@@ -654,6 +661,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     } else {
       /* the tail: one of the small wings goes, the fin is full of holes, the rudder hangs loose. The nose wants up and down, but trim and engines still hold her */
       const kk = Jet.parts.stL.userData.on && (sd < 0 || !Jet.parts.stR.userData.on) ? 'stL' : 'stR';
+      Ic.tail = 1;
       if (Jet.parts[kk].userData.on) {
         Ic.note({ k: 'lose', p: P.clone(), n: nn.clone(), w: kk });
         S.lose(kk, P, nn, S.vel.clone());
@@ -1152,7 +1160,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         if (s.p.distanceTo(S.pos) < 2700) n++;
       }
       /* he is faster than they are: then they were somewhere nearer already */
-      if (Ic.t > 65 && !n) return enter();
+      if (Ic.t > 42 && !n) return enter();
       if (n >= (A && B ? 2 : 1) || Ic.t > 70) {
         for (const s of [A, B]) if (s) s.vmax = 190;
         phase(Ic.kind === 'hunt' ? 'hunt' : Ic.kind === 'warn' ? 'loom' : 'join');

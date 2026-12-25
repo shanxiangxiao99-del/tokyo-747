@@ -151,7 +151,7 @@ const S = {
     S.st = S.buf = 0;
     S.down = null;
     S.belly = 0;
-    S.bad = 0;
+    S.bad = S.lame = 0;
     S.cut[0] = S.cut[1] = 33;
     S.hw[0] = S.hw[1] = 1;
     S.hot[0] = S.hot[1] = 0;
@@ -651,7 +651,15 @@ const S = {
       w.y += (r - w.y) * (1 - Math.exp(-dt * (S.real && !S.gnd ? 0.75 : 1.7) * e * ctl));
       w.y += (imb / I.y) * dt * (S.real ? 0.8 : S.assist && eff > 0.3 ? 0.25 : 1);
       w.z += (mz / I.z) * dt * 0.9;
-      if (cE < 0.9) w.x -= (1 - cE) * 0.25 * eff * dt;
+      if (cE < 0.9) {
+        w.x -= (1 - cE) * (S.lame ? 0.035 : 0.25) * eff * dt;
+        if (S.lame) {
+          /* half of the tail and a dead rudder: she hunts up and down and wags */
+          w.x += (Math.sin(T * 1.7) + Math.sin(T * 2.9 + 1)) * 0.02 * dt * eff;
+          w.z += (Math.sin(T * 1.1) * 0.09 + Math.sin(T * 0.47) * 0.06) * dt * eff;
+          w.y += Math.sin(T * 1.3 + 2) * 0.03 * dt * eff;
+        }
+      }
     }
     /* wheels */
     let load = 0;
@@ -1072,7 +1080,8 @@ const S = {
       e.on = !1;
       if (S.alive && (own || e.n1 > 0.5)) Dm.pepper(V3(e.x, e.y, e.z), 17, 12, { r: 0.22 });
       e.fire = 0;
-    } else S.bad = 1;
+    } else if (S.gta && k[0] === 's' && Ic.tail && !S.bad && on(k === 'stL' ? 'stR' : 'stL') && on('fin')) S.lame = 1; /* shot, not torn: she limps, but whoever holds her can still hold her */
+    else S.bad = 1;
     bal();
     if (S.alive) {
       /* it goes as the plates, flaps and ribs it is made of, torn from the break outwards */
