@@ -24,6 +24,9 @@
     r1 = (x) => Math.round(x * 10) / 10;
   addEventListener('error', (e) => out.errors.push(String(e.message) + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno));
   addEventListener('unhandledrejection', (e) => out.errors.push('promise ' + (e.reason?.message || e.reason)));
+  /* another window in front, or another tab: the browser draws nothing at all then. That gap is nobody's fault and is not counted */
+  let gone = document.hidden ? 1 : 0;
+  document.addEventListener('visibilitychange', () => gone++);
   /* who made a long stop: the browser itself names file and function (Chrome 123 and later) */
   const LF = [];
   try {
@@ -53,15 +56,20 @@
         dr = [],
         t0 = performance.now(),
         late0 = Fx.late.length;
-      let last = 0;
+      let last = 0,
+        g0 = gone,
+        away = 0;
       const f = (now) => {
-        if (last) {
+        if (last && gone !== g0) {
+          g0 = gone;
+          away += now - last;
+        } else if (last) {
           L.push(now - last);
           js.push(G.cpuT || 0);
           dr.push(G.cpuR || 0);
         }
         last = now;
-        if (performance.now() - t0 < sec * 1000 || L.length < 5) return requestAnimationFrame(f);
+        if (performance.now() - t0 - away < sec * 1000 || L.length < 5) return requestAnimationFrame(f);
         const s = [...L].sort((a, b) => a - b),
           sum = L.reduce((a, b) => a + b, 0),
           at = L.indexOf(s[s.length - 1]),
@@ -82,10 +90,12 @@
           heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null,
           brokenHouses: Bd.L.length,
           wreck: !!S.wreck,
+          awaySec: r1(away / 1000),
           ok: isFinite(S.pos.x + S.pos.y + S.pos.z + S.V),
         };
         out.runs.push(o);
         say(`${name}: ${o.fps} fps, median ${o.median} ms, p99 ${o.p99}, worst ${o.worst} ms (at ${o.worstAtSec} s), >33ms ${o.over33}, >50ms ${o.over50}, JS ${o.js}+${o.draw}, draws ${o.drawCalls}, tris ${r1(o.triangles / 1e6)}M, heap ${o.heapMB} MB, broken houses ${o.brokenHouses}${o.ok ? '' : '  !! POSITION NOT A NUMBER'}`);
+        if (away) say(`   (the window was hidden for ${o.awaySec} s: taken out of the figures)`);
         /* the browser reports a long frame a little later */
         setTimeout(() => (blame(t0, late0), done(o)), 300);
       };
