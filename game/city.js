@@ -2407,19 +2407,22 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       i: new THREE.Uint16BufferAttribute(I, 1),
     };
   };
-  const inst = (base, a) => {
-    const n = a.length / 9,
+  const inst = (base, a, offsets) => {
+    const n = offsets ? offsets.length : a.length / 9,
       A = new Float32Array(n * 4),
       B = new Float32Array(n * 4),
       Y = new Float32Array(n),
       top = new Float64Array(n),
       id = Array.from({ length: n }, (_, i) => i);
-    for (let i = 0; i < n; i++) top[i] = a[i * 9 + 4] + a[i * 9 + 8];
+    for (let i = 0; i < n; i++) {
+      const o = offsets ? offsets[i] : i * 9;
+      top[i] = a[o + 4] + a[o + 8];
+    }
     id.sort((p, q) => top[q] - top[p]);
     let mx = 0;
     for (let i = 0; i < n; i++) {
       const k = id[i],
-        o = k * 9,
+        o = offsets ? offsets[k] : k * 9,
         y = i * 4;
       A[y] = a[o];
       A[y + 1] = a[o + 1];
@@ -2463,12 +2466,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const cx = HX + ((k % CN) + 0.5) * CH,
         cz = HX + (((k / CN) | 0) + 0.5) * CH,
         sp = [[], []];
+      // Keep only source offsets for each type; inst writes the same sorted buffers.
       for (let i = 0; i < a.length; i += 9)
-        sp[a[i + 7] < 0.5 ? 0 : 1].push(a[i], a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5], a[i + 6], a[i + 7], a[i + 8]);
+        sp[a[i + 7] < 0.5 ? 0 : 1].push(i);
       City.grid[k] = [];
       sp.forEach((b, t) => {
         if (!b.length) return;
-        const r = inst(base, b);
+        const r = inst(base, a, b);
         r.g.boundingSphere = new THREE.Sphere(V3(cx, r.mx / 2, cz), Math.hypot(CH * 0.75, r.mx / 2) + 40);
         City.chunks.push({ t, n: r.n, cx, cz, r, s: r.g.boundingSphere, d: 0 });
         City.grid[k].push(r);
