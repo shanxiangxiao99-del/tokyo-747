@@ -1,0 +1,17 @@
+Chromium executable check:
+ /usr/bin/chromium: 153: exec: /usr/lib/chromium/chromium: not found
+Playwright bundled executable check:
+ browser executable resolved by Playwright was absent
+ exists: false
+Official headless browser installation:
+ Error: Download failed: server returned code 403 body '<html>
+    <head><title>Site Unavailable</title></head>
+    <body>
+      <center>
+        <h1>Site Unavailable</h1>
+        <p>Unable to access this site.</p>
+      </center>
+    </body>
+</html>
+'
+Installation interrupted after repeated identical 403; browser load not checked.

@@ -1,0 +1,20 @@
+HEAD tree 13aec8e21edb53c725688f2711e3461477bff9de
+RUN solid-mesh-color.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"cases":60,"bytes":28952784,"oldAlloc":{"count":60,"bytes":28952784},"newAlloc":{"count":30,"bytes":14476392},"results":[{"existing":false,"oldMs":[149.047781,118.44928900000014,144.22133399999984,141.71836600000006,141.87681799999973,122.64200399999982,140.49530099999993,142.7672560000001],"newMs":[9.766112000000021,19.486306999999897,24.801641000000018,21.694113000000016,12.742263000000094,19.009080999999696,24.39248099999986,22.077651999999944]},{"existing":true,"oldMs":[7.558972000000267,6.601821999999629,4.315959000000021,4.836506999999983,3.3812580000003436,6.662045999999918,5.215932999999495,4.751929999999447],"newMs":[0.28764799999999013,0.15373200000021825,0.2466389999999592,0.14496599999984028,0.1959670000001097,0.1934689999998227,0.20413700000062818,0.20981600000050094]}],"bytewiseEqual":true,"materialOptionsEqual":true,"pass":true}
+PASS solid-mesh-color.cjs
+RUN copies-palette.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"instances":20000,"results":[{"name":"repeated","oldCalls":20001,"newCalls":6671,"oldMs":[10.468229000000008,17.554426000000035,9.366781000000003,8.850625999999977,9.443511999999998,10.904224999999997,11.886514000000034,10.612370999999996],"newMs":[5.418999000000042,8.525899999999979,4.654905999999983,5.097734000000003,4.665216999999984,4.7084520000000225,5.207042000000001,3.8316820000000007]},{"name":"varied","oldCalls":20001,"newCalls":20001,"oldMs":[8.607882000000018,11.000986999999952,33.11626699999999,7.568500999999969,9.19224799999995,7.699201000000016,6.406814999999938,5.495011999999974],"newMs":[11.763663000000008,6.89498500000002,8.421338999999989,6.954957000000036,8.19073000000003,16.85376700000006,7.7978709999999865,5.464090999999939]}],"bytewiseEqual":true,"pass":true}
+PASS copies-palette.cjs
+RUN solid-palette.cjs
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"instances":40000,"oldCalls":40001,"newCalls":7282,"matricesColorsAndGroupsEqual":true,"oldMs":[42.022126999999955,75.51408900000001,23.057368999999994,31.81523100000004,17.873559999999998,18.545499000000063],"newMs":[23.76029600000004,43.79972600000002,14.536606000000006,16.291544999999985,6.28253600000005,5.105547000000001],"pass":true}
+PASS solid-palette.cjs
+RUN city-pack.cjs
+Initial city-pack.cjs: ENOENT: no such file or directory (default comparison checkout absent).
+RETRY city-pack.cjs with explicit 24.39 baseline
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"instances":91333,"bins":150,"oldMs":[80.67947500000002,90.82391299999995,79.82887799999992,80.76995299999999,84.42570500000011,75.8628839999999],"newMs":[54.61570699999993,46.58617600000002,22.690323000000035,37.533796999999936,34.006078000000116,31.719515999999885],"bytewiseEqual":true,"pass":true}
+PASS city-pack.cjs
+syntax PASS game/city.js
