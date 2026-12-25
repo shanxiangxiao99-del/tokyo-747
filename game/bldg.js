@@ -106,7 +106,15 @@ vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 /* how high the roof stands over a point of the plan */
 float rise(vec2 p){float q=iB.z*977.,r3=h1(vec2(q,3.)),r5=h1(vec2(q,5.));if(r3>=.74)return 0.;bool al=iA.z>=iA.w;float mn=min(iA.z,iA.w),mx=max(iA.z,iA.w),k=1.-abs(al?p.y/iA.w:p.x/iA.z)*2.;if(r5<.45)k=min(k,(.5-abs(al?p.x/iA.z:p.y/iA.w))*mx/mn*2.);return mn*(.2+.13*r5)*clamp(k,0.,1.);}
 #endif
-void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=iC.xyz+z*position,hj=h0;float sd=floor(iB.z*977.);bool slab=ty>1.5&&ty<3.5,wal=ty>3.5&&ty<4.5,thin=ty>4.5;bool fx=z.x<z.z;
+void main(){
+ /* Each mesh receives all the slots. Reject the other mesh's pieces and free
+    slots before evaluating any geometry, normals or lighting inputs. */
+#ifdef HOUSE
+ if(iD.x<=0.||iB.w>.5){gl_Position=vec4(2.,2.,2.,1.);return;}
+#else
+ if(iD.x<=0.||iB.w<.5){gl_Position=vec4(2.,2.,2.,1.);return;}
+#endif
+ float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=iC.xyz+z*position,hj=h0;float sd=floor(iB.z*977.);bool slab=ty>1.5&&ty<3.5,wal=ty>3.5&&ty<4.5,thin=ty>4.5;bool fx=z.x<z.z;
  /* shared corners get the same offset, so neighbours fit until they are pulled apart */
  vec3 k=floor((slab?vec3(h0.x,7.,h0.z):wal?(fx?vec3(3.,h0.y,h0.z):vec3(h0.x,h0.y,3.)):h0)*8.+.5);vec3 r=vec3(h1(k.xy+k.z*7.3+sd),h1(k.yz+k.x*5.1+sd+9.),h1(k.zx+k.y*3.7+sd+21.))-.5;
  float ex=step(iA.z*.5-.02,abs(h0.x)),ez=step(iA.w*.5-.02,abs(h0.z)),ey=max(step(h0.y,.02),step(iB.x-.02,h0.y));
@@ -138,7 +146,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
 #endif
  vec3 wl=vec3(c*l.x-s*l.z,l.y,s*l.x+c*l.z),wn=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);vP=iP.xyz+rq(wl,iQ);vN=rq(wn,iQ);
  vec4 qi=vec4(-iQ.xyz,iQ.w);vec3 e=rq(uCam-iP.xyz,qi);vE=ctr+vec3(c*e.x+s*e.z,e.y,-s*e.x+c*e.z);vJ=vec4(iP.w,ty>.5&&ty<1.5?1.:0.,fract(iD.w+.001),iC.w);
- gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(z.x<=0.||iP.y>seeY(iP.xz,6.,60.))gl_Position=vec4(2.,2.,2.,1.);}`;
+ gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(iP.y>seeY(iP.xz,6.,60.))gl_Position=vec4(2.,2.,2.,1.);}`;
   /* cut faces look into the rooms: slab edges with bars, plaster walls, furniture, ceiling lights */
   const PC = `
  soot=max(soot,vJ.z*smoothstep(.2,.75,fb(vP.xz*.35+vP.y*.3)+vJ.z*.35));
@@ -211,7 +219,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       g.instanceCount = 0;
       const m = new THREE.Mesh(
         g,
-        G.mat(vs.replace('if(z.x<=0.||', house ? 'if(z.x<=0.||iB.w>.5||' : 'if(z.x<=0.||iB.w<.5||'), fs, {
+        G.mat(vs, fs, {
           d: { PIECE: 1, ...(house ? { HOUSE: 1 } : G.level ? { TRACE: G.level > 1 ? 12 : 8 } : {}) },
           u: { uNeon: City.NEONu },
         }),
