@@ -1,0 +1,12 @@
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{performance}=require('perf_hooks');
+const DOT=process.env.NIGHT_DOT||process.cwd(),THREE=require(path.join(DOT,'game/three.min.js'));
+const BASE=process.env.NIGHT_BASE||'/tmp/night-base-2439';
+function source(root){const s=fs.readFileSync(path.join(root,'game/city.js'),'utf8'),a=s.indexOf('  City.ribbon ='),b=s.indexOf('  let rm;',a);assert.ok(a>=0&&b>a);return s.slice(a,b);}
+const old=source(BASE),neo=source(DOT);
+assert.notEqual(old,neo);
+const fn=s=>new Function('THREE','City',s+'return City.ribbon;')(THREE,{}),p=fn(old),q=fn(neo);
+const mk=n=>Array.from({length:n},(_,i)=>[Math.sin(i*.1)*500+i*.3,Math.cos(i*.1)*100+i*.7]);const y=(x,z,s,i)=>Math.sin(s*.02)*2+Math.cos(i*.02)+10;
+let bytes=0,vertices=0,checks=0,paths=[[],[[0,0]],[[1,1],[1,1]],mk(17),mk(8192),mk(8193),mk(40000)];
+for(const pts of paths)for(const w of [3,i=>3+Math.sin(i)*.5])for(const th of [0.7,1.9]){let calls1=[],calls2=[];const a=p(pts,w,(...t)=>{calls1.push(t);return y(...t)},th,'road'),b=q(pts,w,(...t)=>{calls2.push(t);return y(...t)},th,'road');assert.deepEqual(calls1,calls2);for(const k of Object.keys(a.attributes)){const x=a.attributes[k],z=b.attributes[k];assert.equal(x.itemSize,z.itemSize);assert.equal(x.count,z.count);assert.ok(Buffer.from(x.array.buffer).equals(Buffer.from(z.array.buffer)),k);bytes+=x.array.byteLength;}assert.equal(a.index.array.constructor,b.index.array.constructor);assert.ok(Buffer.from(a.index.array.buffer).equals(Buffer.from(b.index.array.buffer)));bytes+=a.index.array.byteLength;vertices+=a.attributes.position.count;checks++;}
+const cases=[mk(40000),mk(8193),mk(8192)];const run=f=>{let t=performance.now();for(const s of cases)f(s,3,y,1,'road');return performance.now()-t};run(p);run(q);const oldMs=[],newMs=[];for(let i=0;i<6;i++){let a=i%2?run(q):run(p),b=i%2?run(p):run(q);oldMs.push(i%2?b:a);newMs.push(i%2?a:b);}const shortCases=Array.from({length:100},(_,i)=>mk(16+i*7));const shortRun=f=>{let t=performance.now();for(const s of shortCases)f(s,3,y,1,'road');return performance.now()-t};shortRun(p);shortRun(q);const shortOldMs=[],shortNewMs=[];for(let i=0;i<6;i++){let a=i%2?shortRun(q):shortRun(p),b=i%2?shortRun(p):shortRun(q);shortOldMs.push(i%2?b:a);shortNewMs.push(i%2?a:b);}
+console.log(JSON.stringify({bytes,vertices,checks,identical:true,oldMs,newMs,shortOldMs,shortNewMs,pass:true}));

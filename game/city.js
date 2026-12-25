@@ -2954,14 +2954,14 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
 
   /* ================= ribbons: expressways and rail viaducts ================= */
   City.ribbon = (pts, wd, yf, th, kind) => {
-    const P = [],
-      N = [],
-      Rr = [],
-      S = [],
-      I = [],
-      C = [];
-    let s = 0;
-    const n = pts.length;
+    // Every point emits eight vertices. Pack the final attributes directly.
+    const n = pts.length,
+      P = new Float32Array(n * 24),
+      N = new Float32Array(n * 24),
+      Rr = new Float32Array(n * 32),
+      S = new Float32Array(n * 8),
+      I = [];
+    let s = 0, o = 0;
     for (let i = 0; i < n; i++) {
       const a = pts[Math.max(0, i - 1)],
         b = pts[Math.min(n - 1, i + 1)],
@@ -2977,10 +2977,18 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const y = yf(p[0], p[1], s, i),
         half = wd.call ? wd(i) : wd;
       const v = (t, yy, nx, ny, nz) => {
-        P.push(p[0] + rx * t, yy, p[1] + rz * t);
-        N.push(nx, ny, nz);
-        Rr.push(t, half, ux, uz);
-        S.push(s);
+        const j = o * 3, k = o * 4;
+        P[j] = p[0] + rx * t;
+        P[j + 1] = yy;
+        P[j + 2] = p[1] + rz * t;
+        N[j] = nx;
+        N[j + 1] = ny;
+        N[j + 2] = nz;
+        Rr[k] = t;
+        Rr[k + 1] = half;
+        Rr[k + 2] = ux;
+        Rr[k + 3] = uz;
+        S[o++] = s;
       };
       v(-half, y, 0, 1, 0);
       v(half, y, 0, 1, 0);
@@ -3002,11 +3010,11 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       }
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    g.setAttribute('aR', new THREE.Float32BufferAttribute(Rr, 4));
-    g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(S.length * 2), 2));
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    g.setAttribute('aR', new THREE.BufferAttribute(Rr, 4));
+    g.setAttribute('aS', new THREE.BufferAttribute(S, 1));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(S.length * 2), 2));
     g.setIndex(I);
     return g;
   };
