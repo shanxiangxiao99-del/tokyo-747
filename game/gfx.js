@@ -48,7 +48,18 @@ const Gx = { v: {} };
   let tm = 0;
   const later = () => {
     clearTimeout(tm);
-    tm = setTimeout(() => Gx.size?.(), 450);
+    tm = setTimeout(() => {
+      tm = 0;
+      Gx.size?.();
+    }, 450);
+  };
+  // A preset/reset already applies the current resolution immediately.
+  // Do not rebuild the render targets again when an older slider timer fires.
+  const resizeNow = () => {
+    if (!Gx.size) return;
+    clearTimeout(tm);
+    tm = 0;
+    Gx.size();
   };
   // Both menu and pause panels can exist. Replace only the callbacks
   // belonging to the panel that is rebuilt, releasing its detached controls.
@@ -70,7 +81,7 @@ const Gx = { v: {} };
         Object.assign(Gx.v, { view: 1, refl: 1, cloud: 1, ao: 1, res: 1 }, d);
         keep();
         Gx.apply();
-        Gx.size?.();
+        resizeNow();
         draw();
         if (l !== G.level) Gx.level?.(l);
       };
@@ -127,7 +138,7 @@ const Gx = { v: {} };
       Object.assign(Gx.v, DEF);
       keep();
       Gx.apply();
-      Gx.size?.();
+      resizeNow();
       draw();
     };
     el.append(r);
