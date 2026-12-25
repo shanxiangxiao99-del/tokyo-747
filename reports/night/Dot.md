@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+14:06 PST：累计完整 CPU 回归跑完：34/34，failed=0，pass=true；被测分支提交 1742118f6fb2b9c037c23bd38d52c88d8e63dca5，固定 24.39 基线 6911543675fadef390ff68943d7846e20da13eb7，两边 game/ 未改动。原样 [完整输出](night-dot-tests/night-dot-full-1400.txt)。属于离线、Canvas、mock 生命周期和逐位检查，不是实机整机性能。
+
+
 
 14:00 PST 补充：**运行间隔观测（独立诊断，不改正式代码）**。Kevin 转来的 Duet 实测作为参考（不是 Dot 实测）：普通运行也出现 0.25–0.33 秒停顿，JS 3–76 ms；保存、反射、拍照、阴影并没有足够证据解释，其他程序、窗口状态、显存占用均是混杂因素。这不证明 GPU 或 GC。为后续干净的浏览器检查提供 [runtime-gap-observer.js](night-dot-tests/runtime-gap-observer.js)：仅在临时普通视觉页面额外加载，自同一时间原点记录 rAF 时间戳与真正回调到达时间（两者分开）、visibility/focus 变化、Long Task/Long Animation Frame（按实际支持情况）、每 5000 ms 可用 JS heap；默认只记 >=200 ms 间隔，四个有上限的缓冲区输出丢弃计数，停止即取消回调、移除事件与断开 observer，不采集输入、游戏数据或上传。用 DOT_RUNTIME_GAPS.stop() 导出原始对象，重启用 startRuntimeGapObserver()；默认观察可见/聚焦的静态画面，隐身/失焦单独列，记录不足标 unknown。合成 fixture 原样结果：[JSON](night-dot-tests/runtime-gap-observer-test.json)，四个 rAF 间隔 267、1001、270、4410 ms；首个对应真正回调间隔 270 ms，与两个事件重叠（65、90 ms，不相加归因）；第二个识别期间隐藏再恢复；第三个没有重叠记录，不能据此认定 CPU 无事。缓冲 16 条、丢弃 14 个间隔/45 个状态事件，历史丢失标 unknown；stop/restart、无 API 和 observe 失败检查通过。浏览器、真实停顿、探针开销、GPU trace、实际内存/显存/FPS：没检查。后续应在干净、稳定前台窗口对照探针开关，并另用浏览器 Performance/系统 GPU trace，核对同一时间轴；不能用“总间隔减 JS”充当 GPU 时间。
 
