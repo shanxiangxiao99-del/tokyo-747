@@ -4,7 +4,8 @@
  *                            node path/to/verify-rendering.cjs --full
  * NIGHT_BASE must be a checkout of the fixed 24.39 baseline. Full suite also
  * needs @napi-rs/canvas available in Node's module resolution. Neither suite
- * runs gameplay, claims FPS, or installs software.
+ * runs gameplay, claims FPS, or installs software. Game directories on
+ * both sides must be clean; report/log edits are allowed.
  */
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
 const DOT=path.resolve(process.env.NIGHT_DOT||path.join(__dirname,'../../..'));
@@ -21,6 +22,18 @@ if(now.status!==0||base.status!==0||base.stdout.trim()!==PIN){
  console.error('From the repository: git worktree add --detach <baseline-directory> '+PIN);
  console.error('Set NIGHT_BASE to that directory. Fetch the pinned history first if the clone is shallow.');
  process.exit(2);
+}
+// A commit ID alone does not identify edited working-tree files. Reject a
+// dirty game directory on either side rather than label its results with a
+// misleading commit hash. Reports and their generated logs may be edited.
+for(const [label,dir] of [['candidate',DOT],['baseline',BASE]]){
+ const r=cp.spawnSync('git',['-C',dir,'status','--porcelain','--untracked-files=all','--','game/'],{encoding:'utf8'});
+ if(r.status!==0||r.stdout.trim()){
+  console.error(label+' game directory is not clean; commit or move game edits before verifying.');
+  if(r.stdout)process.stderr.write(r.stdout);
+  if(r.stderr)process.stderr.write(r.stderr);
+  process.exit(2);
+ }
 }
 if(mode==='--full'){
  try{require.resolve('@napi-rs/canvas')}catch{console.error('Full suite requires @napi-rs/canvas in Node module resolution; use --quick for the dependency-free suite.');process.exit(2)}

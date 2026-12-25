@@ -12,6 +12,8 @@
 
 ## 后续测试记录
 
+12:03 PST：一键回归工具现在先确认候选与 24.39 基线的 game/ 工作树均干净，避免把未提交修改的运行结果误标为某个提交号；不限制报告/日志改动。临时工作树验证：候选已跟踪文件被修改，exit=2；基线出现未跟踪游戏文件，exit=2；干净游戏目录的扩展快速版 **16/16 通过、0 失败，exit=0**，候选为 `3f072ab`。原样 [runner-preflight-1200.txt](night-dot-tests/runner-preflight-1200.txt)。仅验证工具，不改游戏；扩展完整版 30 项尚未重跑。
+
 11:33 PST：修复地图资源加载失败时未释放已解码 ImageBitmap 或备用 Canvas 的问题；不改地图数据、绘制、像素读取或游戏逻辑。7 个确定性模拟场景：正常 1024 字节掩码及资源调用次数相同；JSON 在图片前或后失败时旧版 close=0、新版 close=1；Canvas 创建或绘制失败时同样关闭图片；绘制/读回失败时新版释放 Canvas，错误内容和原传播方式相同。另原有 6 种尺寸条带读取回归共 38326036 像素通过，101 个脚本检查通过。[原样故障测试](night-dot-tests/map-resource-failure.json) / [整合](night-dot-tests/map-resource-integrated-1130.txt)。没有测真实浏览器内存与启动速度。新增两个测试至一键清单，扩展全套未重跑。
 
 11:05 PST：针对合并三个新改动后的 `189f9c3` 扩展完整版回归 **28/28 通过、0 失败**（包含 14 个快速项）；[完整原样输出](night-dot-tests/night-dot-full-1100.txt)。另核对 24.42 main 到当前分支的文件差异，F-22 系列文件、sim.js、feel.js、warn.js、snd.js、atc.js、lines.js 和 index.html 无差异；5 个页面 CSS 引用字体均存在且 WOFF2 签名、声明长度正确，[原样检查](night-dot-tests/night-dot-source-check-1105.txt)。这不是实际 Chrome 字体渲染、游戏整局、撞击结果或 RTX 4080 帧率测试。
