@@ -20,6 +20,8 @@ const Surfaces = { count: 0 };
     const image = new Image();
     image.src = 'textures/' + id + '_' + channel + '_1k.jpg';
     await image.decode();
+    // Another member of this batch may already have failed.
+    if (scratch?.finished) return;
     if (image.naturalWidth !== 1024 || image.naturalHeight !== 1024) throw Error('Unexpected map size');
     let ctx = scratch && scratch.ctx;
     if (!ctx) {
@@ -42,10 +44,18 @@ const Surfaces = { count: 0 };
   const packed = async (id, grass) => {
     // Ultra mineral maps can share a canvas while their images decode independently.
     const scratch = size === 1024 && !grass ? {} : null;
-    const [rgb, n, arm] = await Promise.all(
-      (grass ? ['diff'] : ['diff', 'nor_gl', 'arm']).map(channel => pixels(id, channel, scratch))
-    );
-    if (scratch) scratch.canvas.width = scratch.canvas.height = 0;
+    let rgb, n, arm;
+    try {
+      [rgb, n, arm] = await Promise.all(
+        (grass ? ['diff'] : ['diff', 'nor_gl', 'arm']).map(channel => pixels(id, channel, scratch))
+      );
+    } finally {
+      if (scratch) {
+        scratch.finished = true;
+        if (scratch.canvas) scratch.canvas.width = scratch.canvas.height = 0;
+        scratch.canvas = scratch.ctx = null;
+      }
+    }
     // Modulate the game's own material colours. Keep each mip chain centred
     // on the same reflectance so the distant city doesn't change brightness.
     // In ultra quality, each four-byte diffuse pixel is no longer needed after its luminance
@@ -106,27 +116,37 @@ const Surfaces = { count: 0 };
     G.u.tMat = { value: t };
   }
   const mats = async () => {
-    const data = new Uint8Array(ms * ms * 4 * MATS * 2);
+    let data = new Uint8Array(ms * ms * 4 * MATS * 2);
     if (ms === 1024) {
-      let scratch, ctx;
-      await Promise.all(
-        Array.from({ length: MATS * 2 }, async (_, i) => {
-          const im = new Image();
-          im.src = `textures/mat${i >> 1}${i & 1 ? 'n' : ''}.jpg`;
-          await im.decode();
-          // Each callback draws and copies synchronously. Reuse one
-          // full-size canvas without blending in the previous layer.
-          if (!scratch) {
-            scratch = document.createElement('canvas');
-            scratch.width = scratch.height = ms;
-            ctx = scratch.getContext('2d', { willReadFrequently: true });
-            ctx.globalCompositeOperation = 'copy';
-          }
-          ctx.drawImage(im, 0, 0, ms, ms);
-          data.set(ctx.getImageData(0, 0, ms, ms).data, i * ms * ms * 4);
-        }),
-      );
-      scratch.width = scratch.height = 0;
+      let scratch, ctx, finished = false;
+      try {
+        await Promise.all(
+          Array.from({ length: MATS * 2 }, async (_, i) => {
+            const im = new Image();
+            im.src = `textures/mat${i >> 1}${i & 1 ? 'n' : ''}.jpg`;
+            await im.decode();
+            if (finished) return;
+            // Each callback draws and copies synchronously. Reuse one
+            // full-size canvas without blending in the previous layer.
+            if (!scratch) {
+              scratch = document.createElement('canvas');
+              scratch.width = scratch.height = ms;
+              ctx = scratch.getContext('2d', { willReadFrequently: true });
+              ctx.globalCompositeOperation = 'copy';
+            }
+            ctx.drawImage(im, 0, 0, ms, ms);
+            data.set(ctx.getImageData(0, 0, ms, ms).data, i * ms * ms * 4);
+          }),
+        );
+      } catch (err) {
+        // No upload will occur after a failed layer. Drop the unused array.
+        data = null;
+        throw err;
+      } finally {
+        finished = true;
+        if (scratch) scratch.width = scratch.height = 0;
+        scratch = ctx = null;
+      }
     } else {
       await Promise.all(
         Array.from({ length: MATS * 2 }, async (_, i) => {
