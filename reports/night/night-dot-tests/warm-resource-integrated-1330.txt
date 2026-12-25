@@ -1,0 +1,33 @@
+=== startup-observer-test ===
+{"calls":[{"id":1,"name":"outer","start":0,"startHeapBytes":100,"entryMs":9,"end":20,"endHeapBytes":100,"status":"resolved","wallMs":20},{"id":2,"name":"inner","start":3,"startHeapBytes":100,"entryMs":5,"end":20,"endHeapBytes":100,"status":"resolved","wallMs":17},{"id":3,"name":"reject","start":9,"startHeapBytes":100,"entryMs":0,"end":20,"endHeapBytes":100,"status":"rejected","wallMs":11},{"id":4,"name":"thrower","start":9,"startHeapBytes":100,"entryMs":2,"end":11,"endHeapBytes":100,"status":"thrown","wallMs":2},{"id":5,"name":"sync","start":11,"startHeapBytes":100,"entryMs":4,"end":15,"endHeapBytes":100,"status":"returned","wallMs":4}],"milestones":[{"name":"outer.progress","value":0.12,"at":3,"jsHeapBytes":100}],"visibility":[{"at":0,"state":"visible"},{"at":20,"state":"hidden"}],"longTasks":[{"start":2,"duration":51}],"resources":[{"path":"/a.jpg","initiator":"img","start":1,"end":3,"duration":2,"transferBytes":10,"encodedBytes":8,"decodedBytes":8}],"appProgress":["3:0.1","12:0.2"],"missing":["absent"],"originalPromiseIdentity":true,"restore":true,"reinstall":true,"classicScriptAutoInstall":true,"duplicateInstallIgnored":true,"unsupportedApisSafe":true,"pass":true}
+=== waves-index ===
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+node:fs:487
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open '/tmp/night-base-2439/game/base.js'
+    at Object.readFileSync (node:fs:487:20)
+    at Object.<anonymous> (/tmp/night-dot/reports/night/night-dot-tests/waves-index.cjs:3:15)
+    at Module._compile (node:internal/modules/cjs/loader:1941:14)
+    at Object..js (node:internal/modules/cjs/loader:2072:10)
+    at Module.load (node:internal/modules/cjs/loader:1663:32)
+    at Module._load (node:internal/modules/cjs/loader:1453:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/tmp/night-base-2439/game/base.js'
+}
+
+Node.js v24.24.0
+=== retry after creating fixed baseline ===
+=== startup-observer-test ===
+{"calls":[{"id":1,"name":"outer","start":0,"startHeapBytes":100,"entryMs":9,"end":20,"endHeapBytes":100,"status":"resolved","wallMs":20},{"id":2,"name":"inner","start":3,"startHeapBytes":100,"entryMs":5,"end":20,"endHeapBytes":100,"status":"resolved","wallMs":17},{"id":3,"name":"reject","start":9,"startHeapBytes":100,"entryMs":0,"end":20,"endHeapBytes":100,"status":"rejected","wallMs":11},{"id":4,"name":"thrower","start":9,"startHeapBytes":100,"entryMs":2,"end":11,"endHeapBytes":100,"status":"thrown","wallMs":2},{"id":5,"name":"sync","start":11,"startHeapBytes":100,"entryMs":4,"end":15,"endHeapBytes":100,"status":"returned","wallMs":4}],"milestones":[{"name":"outer.progress","value":0.12,"at":3,"jsHeapBytes":100}],"visibility":[{"at":0,"state":"visible"},{"at":20,"state":"hidden"}],"longTasks":[{"start":2,"duration":51}],"resources":[{"path":"/a.jpg","initiator":"img","start":1,"end":3,"duration":2,"transferBytes":10,"encodedBytes":8,"decodedBytes":8}],"appProgress":["3:0.1","12:0.2"],"missing":["absent"],"originalPromiseIdentity":true,"restore":true,"reinstall":true,"classicScriptAutoInstall":true,"duplicateInstallIgnored":true,"unsupportedApisSafe":true,"pass":true}
+=== waves-index ===
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"textureBytes":1048576,"textureBytewiseEqual":true,"scratchWords":524288,"scratchChanged":0,"scratchMaxDifference":0,"oldMs":[79.61735899999996,83.43292399999996,62.251889000000006,65.98723999999993,61.72103100000004,85.36234800000011,69.83122700000013,97.63673999999992],"newMs":[58.69130100000007,77.91372899999999,48.94886400000007,52.59674400000006,50.27257600000007,61.89218800000003,56.63709599999993,54.36571500000014],"pass":true}
+=== static-entry ===
+{"entry":"game/index.html","localAssets":101,"scriptsChecked":101,"missing":0,"syntaxFailures":0,"pass":true}

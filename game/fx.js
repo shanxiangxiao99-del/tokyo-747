@@ -1137,147 +1137,168 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
   };
   /* build every GPU program up front. Nothing is drawn with a program until the driver reports it finished: a blocked draw is what makes Windows restart the graphics process */
   Fx.warm = async (sets, say) => {
-    const s = new THREE.Scene();
-    for (const m of [...passes, ...(Fx.extra || []), pm, Fx.flM]) {
-      const q = new THREE.Mesh(
-        m.isPt
-          ? new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3))
-          : qm.geometry,
-        m,
-      );
-      q.frustumCulled = !1;
-      s.add(q);
-    }
-    const all = [[s, cam0], ...sets],
-      P = R.info.programs,
-      wait = (t) => new Promise((r) => setTimeout(r, t));
-    for (const [a, b] of all) {
-      R.compile(a, b);
-      await wait(0);
-    }
-    const t0 = performance.now();
-    let left = 1,
-      n = P.length;
-    while (left) {
-      left = 0;
-      for (const p of P) if (p.isReady && !p.isReady()) left++;
-      n = P.length;
-      say(1 - left / n, (performance.now() - t0) / 1e3);
-      if (left) await wait(60);
-    }
-    /* one small draw each. The next one starts when the card is through with this one:
-       many new programs at once keep it busy for so long that Windows takes it for dead, and that is what must never happen when a house is hit */
-    const T = rt(8, 8, { depthBuffer: !0 }),
-      gl = R.getContext(),
-      ch = new MessageChannel(),
-      turn = () =>
-        new Promise((r) => {
-          ch.port1.onmessage = r;
-          ch.port2.postMessage(0);
-        }),
-      frame = async () => {
-        const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        gl.flush();
-        const t = performance.now();
-        for (let i = 0; performance.now() - t < 20000; i++) {
-          if (i < 8) await turn();
-          else await wait(3);
-          /* it is dead: stay here, so that the recorder names the right one */
-          if (gl.isContextLost()) await new Promise(() => {});
-          if (!f || gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED) break;
-        }
-        gl.deleteSync(f);
-      };
-    R.setRenderTarget(T);
-    for (const q of s.children) {
-      Fx.box.at = '开场第一轮 ' + s.children.indexOf(q) + ' ' + idOf(q.material, '') + ' ' + (q.material.fragmentShader || '').length;
-      run(q.material, T);
-      await frame();
-    }
-    /* the driver finishes a program for good when it is first used, once for every way its corners are stored. So everything there is gets drawn here,
-       what is still hidden too: the first look into the cabin or the first broken wing must not cost a third of a second */
-    const how = (o) => {
-      const A = o.geometry.attributes;
-      let s = o.isInstancedMesh ? (o.instanceColor ? 'c' : 'i') : '';
-      for (const k in A) s += k + (A[k].data || A[k]).array?.constructor.name + A[k].itemSize + (A[k].normalized ? 'n' : '');
-      return s;
-    };
-    for (const [sc, cam] of sets) {
-      const L = [],
-        P = [],
-        M = new Map();
-      sc.traverse((o) => {
-        if (o.isMesh || o.isPoints || o.isLine) {
-          L.push(o, o.visible);
-          if ((o.geometry.index || o.geometry.attributes.position)?.count)
-            for (const m of [...[].concat(o.material), o.customDepthMaterial]) {
-              if (!m) continue;
-              /* the same program with corners stored the same way: once is enough */
-              const h = '~' + how(o),
-                k = (R.properties.get(m).currentProgram?.id ?? m.uuid) + '|' + m.side + h;
-              if (!M.has(k)) M.set(k, [o, m, h]);
+    const s = new THREE.Scene(), owned = [];
+    let T, ch;
+    try {
+      for (const m of [...passes, ...(Fx.extra || []), pm, Fx.flM]) {
+        const own = !!m.isPt,
+          geometry = own
+            ? new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3))
+            : qm.geometry;
+        if (own) owned.push(geometry);
+        const q = new THREE.Mesh(geometry, m);
+        q.frustumCulled = !1;
+        s.add(q);
+      }
+      const all = [[s, cam0], ...sets],
+        P = R.info.programs,
+        wait = (t) => new Promise((r) => setTimeout(r, t));
+      for (const [a, b] of all) {
+        R.compile(a, b);
+        await wait(0);
+      }
+      const t0 = performance.now();
+      let left = 1,
+        n = P.length;
+      while (left) {
+        left = 0;
+        for (const p of P) if (p.isReady && !p.isReady()) left++;
+        n = P.length;
+        say(1 - left / n, (performance.now() - t0) / 1e3);
+        if (left) await wait(60);
+      }
+      /* one small draw each. The next one starts when the card is through with this one:
+         many new programs at once keep it busy for so long that Windows takes it for dead, and that is what must never happen when a house is hit */
+      T = rt(8, 8, { depthBuffer: !0 });
+      const gl = R.getContext();
+      ch = new MessageChannel();
+      const turn = () =>
+          new Promise((r) => {
+            ch.port1.onmessage = r;
+            ch.port2.postMessage(0);
+          }),
+        frame = async () => {
+          const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+          try {
+            gl.flush();
+            const t = performance.now();
+            for (let i = 0; performance.now() - t < 20000; i++) {
+              if (i < 8) await turn();
+              else await wait(3);
+              /* it is dead: stay here, so that the recorder names the right one */
+              if (gl.isContextLost()) await new Promise(() => {});
+              if (!f || gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED) break;
             }
-          o.visible = !1;
-        } else if (!o.visible && !o.isLight) {
-          P.push(o);
-          o.visible = !0;
-        }
-      });
-      Fx.list = (Fx.list || []).concat([...M].map(([k, [o, m]]) => [o, m, idOf(m, k)]));
-      let n = 0;
-      for (const [key, [o, m, hw]] of M) {
-        n++;
-        /* what killed the graphics process last time is not touched again */
-        const id = idOf(m, hw);
-        if (BAD.has(id)) {
-          SKIP.add(m);
-          continue;
-        }
-        /* what is hidden and very large would fill the memory for nothing */
-        if (!L[L.indexOf(o) + 1] && bytes(o.geometry) > 6e6) continue;
-        Fx.box.id = id;
-        G.save('tk-try2', id);
-        const gp = Array.isArray(o.material) ? o.geometry.groups.find((q) => o.material[q.materialIndex] === m) : null,
-          ds = o.geometry.drawRange.start,
-          dc = o.geometry.drawRange.count;
-        const fc = o.frustumCulled,
-          c = o.count,
-          om = o.material,
-          g = o.geometry,
-          ic = g.instanceCount;
-        o.visible = !0;
-        o.frustumCulled = !1;
-        /* one triangle is enough */
-        g.setDrawRange(gp ? gp.start : ds, o.isPoints ? 1 : 3);
-        if (m === o.customDepthMaterial) o.material = m;
-        if (c === 0) o.count = 1;
-        if (ic === 0) g.instanceCount = 1;
-        Fx.box.at = '开场第二轮 ' + n + '/' + M.size + ' ' + id + ' ' + (bytes(g) / 1e6).toFixed(1) + 'MB ' + (m.name || m.type) + ' ' + ((g.index || g.attributes.position).count / 1e3).toFixed(0) + 'k×' + (o.count ?? ic ?? 1);
-        Fx.pen?.(Fx.box.at, 2);
-        R.setRenderTarget(T);
-        try {
-          R.render(sc, cam);
-        } catch (e) {
-          Dg.ev?.('warm ' + e.message);
-        }
-        o.visible = !1;
-        o.frustumCulled = fc;
-        g.setDrawRange(ds, dc);
-        o.material = om;
-        if (c === 0) o.count = 0;
-        if (ic === 0) g.instanceCount = 0;
+          } finally {
+            gl.deleteSync(f);
+          }
+        };
+      R.setRenderTarget(T);
+      for (const q of s.children) {
+        Fx.box.at = '开场第一轮 ' + s.children.indexOf(q) + ' ' + idOf(q.material, '') + ' ' + (q.material.fragmentShader || '').length;
+        run(q.material, T);
         await frame();
-        say(1 + n / M.size, 9);
       }
-      for (let i = 0; i < L.length; i += 2) {
-        L[i].visible = L[i + 1];
-        for (const m of [].concat(L[i].material)) know(L[i], L[i].geometry, m, sc);
-        if (L[i].customDepthMaterial) know(L[i], L[i].geometry, L[i].customDepthMaterial, sc);
+      /* the driver finishes a program for good when it is first used, once for every way its corners are stored. So everything there is gets drawn here,
+         what is still hidden too: the first look into the cabin or the first broken wing must not cost a third of a second */
+      const how = (o) => {
+        const A = o.geometry.attributes;
+        let s = o.isInstancedMesh ? (o.instanceColor ? 'c' : 'i') : '';
+        for (const k in A) s += k + (A[k].data || A[k]).array?.constructor.name + A[k].itemSize + (A[k].normalized ? 'n' : '');
+        return s;
+      };
+      for (const [sc, cam] of sets) {
+        const L = [],
+          P = [],
+          M = new Map();
+        sc.traverse((o) => {
+          if (o.isMesh || o.isPoints || o.isLine) {
+            L.push(o, o.visible);
+            if ((o.geometry.index || o.geometry.attributes.position)?.count)
+              for (const m of [...[].concat(o.material), o.customDepthMaterial]) {
+                if (!m) continue;
+                /* the same program with corners stored the same way: once is enough */
+                const h = '~' + how(o),
+                  k = (R.properties.get(m).currentProgram?.id ?? m.uuid) + '|' + m.side + h;
+                if (!M.has(k)) M.set(k, [o, m, h]);
+              }
+            o.visible = !1;
+          } else if (!o.visible && !o.isLight) {
+            P.push(o);
+            o.visible = !0;
+          }
+        });
+        Fx.list = (Fx.list || []).concat([...M].map(([k, [o, m]]) => [o, m, idOf(m, k)]));
+        let n = 0;
+        for (const [key, [o, m, hw]] of M) {
+          n++;
+          /* what killed the graphics process last time is not touched again */
+          const id = idOf(m, hw);
+          if (BAD.has(id)) {
+            SKIP.add(m);
+            continue;
+          }
+          /* what is hidden and very large would fill the memory for nothing */
+          if (!L[L.indexOf(o) + 1] && bytes(o.geometry) > 6e6) continue;
+          Fx.box.id = id;
+          G.save('tk-try2', id);
+          const gp = Array.isArray(o.material) ? o.geometry.groups.find((q) => o.material[q.materialIndex] === m) : null,
+            ds = o.geometry.drawRange.start,
+            dc = o.geometry.drawRange.count;
+          const fc = o.frustumCulled,
+            c = o.count,
+            om = o.material,
+            g = o.geometry,
+            ic = g.instanceCount;
+          o.visible = !0;
+          o.frustumCulled = !1;
+          /* one triangle is enough */
+          g.setDrawRange(gp ? gp.start : ds, o.isPoints ? 1 : 3);
+          if (m === o.customDepthMaterial) o.material = m;
+          if (c === 0) o.count = 1;
+          if (ic === 0) g.instanceCount = 1;
+          Fx.box.at = '开场第二轮 ' + n + '/' + M.size + ' ' + id + ' ' + (bytes(g) / 1e6).toFixed(1) + 'MB ' + (m.name || m.type) + ' ' + ((g.index || g.attributes.position).count / 1e3).toFixed(0) + 'k×' + (o.count ?? ic ?? 1);
+          Fx.pen?.(Fx.box.at, 2);
+          R.setRenderTarget(T);
+          try {
+            R.render(sc, cam);
+          } catch (e) {
+            Dg.ev?.('warm ' + e.message);
+          }
+          o.visible = !1;
+          o.frustumCulled = fc;
+          g.setDrawRange(ds, dc);
+          o.material = om;
+          if (c === 0) o.count = 0;
+          if (ic === 0) g.instanceCount = 0;
+          await frame();
+          say(1 + n / M.size, 9);
+        }
+        for (let i = 0; i < L.length; i += 2) {
+          L[i].visible = L[i + 1];
+          for (const m of [].concat(L[i].material)) know(L[i], L[i].geometry, m, sc);
+          if (L[i].customDepthMaterial) know(L[i], L[i].geometry, L[i].customDepthMaterial, sc);
+        }
+        for (const o of P) o.visible = !1;
       }
-      for (const o of P) o.visible = !1;
+    } finally {
+      // Only the resources owned by this warm-up are released. The
+      // shared screen geometry, scene meshes and materials stay alive.
+      try {
+        if (T) R.setRenderTarget(null);
+      } finally {
+        try {
+          if (T) T.dispose();
+        } finally {
+          if (ch) {
+            ch.port1.onmessage = null;
+            ch.port1.close();
+            ch.port2.close();
+          }
+          for (const g of owned) g.dispose();
+        }
+      }
     }
-    R.setRenderTarget(null);
-    T.dispose();
     Fx.box.id = '';
     G.save('tk-try2', '');
     Fx.box.at = '开场做完';

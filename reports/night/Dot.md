@@ -12,6 +12,8 @@
 
 ## 后续测试记录
 
+13:34 PST：通用 shader 预热资源生命周期修复（fx.js，Fx.warm），不改变预热的编译/绘制次序、次数、质量、等待条件或 TAA/MSAA。旧代码正常结束没有显式关闭 MessageChannel 端口或 dispose 自有临时点几何，异常时临时 8×8 render target / GPU fence 还可能未显式释放。仅在 finally 清理本次拥有的对象；共享屏幕几何与材质不释放，原有 context-lost 记录等待不改。10 次合成预热、真实 Three.js 几何但模拟 renderer/GPU：旧→新端口关闭 0→20、临时几何 dispose 0→20，40 次绘制、40 次 fence 和进度次序相同；临时 target 正常释放均 10，旧/新共享几何 dispose 均 0。7 个异常场景（compile、进度回调、context 获取、绘制、flush、fence 查询、dispose）新闭环释放且原错误不变。第一次测试替身遗漏 flM，未实际进入预热，属无效测试，已保留并修正断言；最终原样 [warm-resource-release.json](night-dot-tests/warm-resource-release.json)，[无效测试](night-dot-tests/warm-resource-fixture-invalid.json)。波纹字节和启动观察器、101 脚本复核通过；第一次关联测试缺固定基线，补齐后通过，原样 [整合](night-dot-tests/warm-resource-integrated-1330.txt)。这是资源释放调用证据，不是实际页面重复启动、显存/JS heap 降幅或整机提速；实际 Chrome、GPU、整局没检查。
+
 13:17 PST：按用户新重点，完成完整启动关键路径源代码核对与独立菜单启动观察器。不改游戏文件。真实日志此前已经证明 So.make 9401 / 9995.60000000149 ms、Gn.make 4415.5 ms、Vs.load 5447.900000002235 ms、City.build 468.69999999925494 ms（后一轮）；日志含异步等待/嵌套，不可把所有函数相加。当前浏览器没检查，以下是静态分析和测量设计，不是最新 RTX 实测。
 
 - **3%–12%**：main.js 的 City.load 与材质及数据准备由 Promise.all 并发启动；City.load 内部从 fetch/解码、掩码读回到 So.make、通用地表初始化，才到 12%。真实旧日志 mask warp 起止原样 1947.199999999255 → 11591.800000000745；这些同步 CPU 工作在主线程会阻挡 Promise 回调和进度绘制，Promise.all 本身不等于 JS 多核并行。不能从单个函数加速推定整个阶段节省同样时间。
