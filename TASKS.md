@@ -45,6 +45,7 @@
 - 自己跑完全部：网址后面加 `&run=all`，标题从 `LAB BUSY` 变成 `LAB DONE` 就好了
 - 窗口里有按钮：五个模式、撞楼、连撞同一座塔、画面闪烁、连续飞、自己定怎么撞、下载全部数据
 - **轮流撞各种建筑**：`await LAB.buildings(true, 47, 8)`（有画面）或 `await LAB.buildings(false, 47, 6)`（只算）。自动找出 20 多个地标和 20 多种不同的楼，每个撞一次，记录快慢，并自动查错（坐标坏掉、碎块掉到地下、撞了却没坏）
+- **没有控制台也能跑**，直接打开网址：`?lab=1&q=0&run=buildingsteps`（47 个目标，只算不画）。没有显卡不要用 `run=buildings`，帧数太少，飞机到不了楼，全是 NOTHING WAS HIT
 - **试改代码**：不用改文件，在窗口里换掉一个函数，自动比较改前改后：
   `await LAB.compare('名字', () => LAB.swap(Bd, 'step', (old) => function (dt) { /* 你的新写法 */ return old.call(this, dt); }))`
   改前改后交替各跑 4 次，结果写 `better`、`worse` 或 `no clear difference`。只拿撞坏的楼数差不多的撞击来比，走向不同的会自动重飞（见 `flownAgain`），所以一次比较要几分钟。差别小就加次数：`{ pairs: 8 }`。**`medianMs` 或 `p95Ms` 写 better 才值得交**，单看 `worstMs` 不算
@@ -70,6 +71,10 @@ JS only（中位数 / p95 / 最长，ms）：第一次 8.7 / 15.6 / 30.5，第�
 内存 1351 到 1889 MB。「第二次撞塔」和「暂停」那两行是旧测试页的错，不算数。
 
 ### 收到的报告（周一一起处理）
+- **24.38，没有显卡，steps**：没有报错，中位数 6.4 ms，p95 9.3，最长 16.5，坏 48 栋。它把 `St.step`（struct.js）列为最慢，平均 26 ms，但只有 11 次，和整步中位数 6.4 ms 对不上，其他几次测试里也不靠前：先重测再信。
+  - 可以顺手做：`St.step` 每个子步都用 `filter` 新建数组，改成原地压紧，只在有 dead 时做。
+  - 不要照做：没有倒塌时跳过 `Fx.bakeShadow`（队列里可能还有没画完的阴影块，会留下旧影子）。
+  - 三条改法都没用 `LAB.compare` 比过。
 - **读代码：0.3 秒停顿、碎块掉到地下**（全是推测，没有实测，全文 `reports/2026-12-24-stops-and-buried-pieces.md`）
   - 停顿，先查没撞楼也会发生的：① `box.js` 每 6 秒跑 `Dg.lines` 再写 localStorage；② `env.js` 每 6 帧做一次 PMREM；③ `Fx.bakeShadow`。撞后才有的：④ 楼停下后 `Fx.hm` 整张 8192² 重建 mipmap（24.35 加的，`Bd.mt`）；⑤ `Dm.flush` 每帧给 4096×2048 重建 mipmap。
   - 验证方法：每次只关掉一条，平飞 3 分钟，看停顿还在不在。先看停顿是不是正好 6 秒的倍数。
