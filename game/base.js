@@ -312,7 +312,8 @@ G.sky = {
       el = p.el * DEG,
       sy = Math.sin(el),
       sx = Math.cos(el),
-      d = new Float32Array(W * H * 4),
+      d = overcast ? null : new Float32Array(W * H * 4),
+      h16 = new Uint16Array(W * H * 4),
       T = [0, 0, 0],
       r0 = Re + 150;
     const amb = [0, 0, 0],
@@ -322,7 +323,7 @@ G.sky = {
         vy = Math.sin(e), ce = Math.cos(e);
       // Closed-lid radiance is independent of azimuth. Share it across
       // the row, but keep the original per-pixel ambient summation order.
-      let lid;
+      let lid, lidR, lidG, lidB;
       if (overcast) {
         const v = Math.exp(-vy * 4.5);
         if (p.k === 'rain' || p.day) {
@@ -333,6 +334,11 @@ G.sky = {
           lid = [0.0023 + 0.0042 * v + 0.0105 * w, 0.0033 + 0.0046 * v + 0.0068 * w, 0.0061 + 0.0062 * v + 0.0032 * w];
         }
         if (p.tint) lid = lid.map((q, i) => q * mix(p.tint[i], p.glow[i], v * v));
+        // Match the old Float32 staging and half rounding, once per row.
+        const half = THREE.DataUtils.toHalfFloat;
+        lidR = half(Math.min(Math.fround(lid[0]), 6e4));
+        lidG = half(Math.min(Math.fround(lid[1]), 6e4));
+        lidB = half(Math.min(Math.fround(lid[2]), 6e4));
       }
       for (let i = 0; i < W; i++) {
         let R = lid;
@@ -389,10 +395,17 @@ G.sky = {
           }
         }
         const o = (j * W + i) * 4;
-        d[o] = R[0];
-        d[o + 1] = R[1];
-        d[o + 2] = R[2];
-        d[o + 3] = 1;
+        if (overcast) {
+          h16[o] = lidR;
+          h16[o + 1] = lidG;
+          h16[o + 2] = lidB;
+          h16[o + 3] = 15360; // half-float 1
+        } else {
+          d[o] = R[0];
+          d[o + 1] = R[1];
+          d[o + 2] = R[2];
+          d[o + 3] = 1;
+        }
         const dw =
           (((i === 0 || i === W - 1 ? 0.5 : 1) * 2 * Math.PI) / (W - 1)) *
           ce *
@@ -403,8 +416,7 @@ G.sky = {
         }
       }
     }
-    const h16 = new Uint16Array(d.length);
-    for (let i = 0; i < d.length; i++) h16[i] = THREE.DataUtils.toHalfFloat(Math.min(d[i], 6e4));
+    if (d) for (let i = 0; i < d.length; i++) h16[i] = THREE.DataUtils.toHalfFloat(Math.min(d[i], 6e4));
     Tr(150, sy, T);
     const sun = T.map((v) => v * E * (p.k === 'blue' || p.rain || p.lid ? 0 : 1));
     return { h16, sun, amb, side };
