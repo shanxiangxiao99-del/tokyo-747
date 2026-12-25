@@ -225,14 +225,20 @@ G.sky = {
     Re = 6371e3,
     Ra = 6471e3,
     bR = [5.802e-6, 13.558e-6, 33.1e-6],
-    oz = [0.65e-6, 1.881e-6, 0.085e-6];
+    oz = [0.65e-6, 1.881e-6, 0.085e-6],
+    scatter = [0.92, 0.96, 1];
   const sph = (r, mu, R) => {
     const b = r * mu,
       c = r * r - R * R,
       d = b * b - c;
     return d < 0 ? -1 : -b + Math.sqrt(d);
   };
-  const dens = (h) => [Math.exp(-h / 8000), Math.exp(-h / 1200), Math.max(0, 1 - Math.abs(h - 25000) / 15000)],
+  const dens = (h, out) => {
+      out[0] = Math.exp(-h / 8000);
+      out[1] = Math.exp(-h / 1200);
+      out[2] = Math.max(0, 1 - Math.abs(h - 25000) / 15000);
+      return out;
+    },
     TH = 40,
     TM = 96;
   let atmosphere;
@@ -240,7 +246,7 @@ G.sky = {
      preset. Retain their original double precision and operation order. */
   const airColumns = () => {
     if (atmosphere) return atmosphere;
-    const tab = new Float64Array(TH * TM * 4);
+    const tab = new Float64Array(TH * TM * 4), D = [0, 0, 0];
     for (let i = 0; i < TH; i++)
       for (let j = 0; j < TM; j++) {
         const h = (i / (TH - 1)) ** 2 * 99e3,
@@ -260,7 +266,7 @@ G.sky = {
           const t = ((k + 0.5) / 32) ** 2 * L,
             dt = (L * ((2 * (k + 0.5)) / 32)) / 32,
             hh = Math.max(0, Math.sqrt(r * r + t * t + 2 * r * mu * t) - Re),
-            d = dens(hh);
+            d = dens(hh, D);
           a += d[0] * dt;
           b += d[1] * dt;
           c += d[2] * dt;
@@ -286,6 +292,7 @@ G.sky = {
       sampleT[k] = ((k + 0.5) / M) ** 2.4;
       sampleDt[k] = ((k + 0.5) / M) ** 1.4;
     }
+    const D = overcast ? null : [0, 0, 0];
     const columns = airColumns(),
       tab = new Float32Array(TH * TM * 3);
     for (let i = 0; i < TH * TM; i++) {
@@ -316,11 +323,27 @@ G.sky = {
       h16 = new Uint16Array(W * H * 4),
       T = [0, 0, 0],
       r0 = Re + 150;
+    // Exact double-precision angle and ray factors are shared by all
+    // azimuths/elevations that originally evaluated the same expression.
+    const azCos = overcast ? null : new Float64Array(W), azSin = overcast ? null : new Float64Array(W),
+      rayT = overcast ? null : new Float64Array(skySteps), rayDt = overcast ? null : new Float64Array(skySteps);
+    if (!overcast) for (let i = 0; i < W; i++) {
+      const az = (i / (W - 1)) * Math.PI;
+      azCos[i] = Math.cos(az);
+      azSin[i] = Math.sin(az);
+    }
     const amb = [0, 0, 0],
       side = [0, 0, 0];
     for (let j = 0; j < H; j++) {
       const e = ((j / (H - 1)) ** 2 * Math.PI) / 2 + 0.0006,
         vy = Math.sin(e), ce = Math.cos(e);
+      if (!overcast) {
+        const L = sph(r0, vy, Ra);
+        for (let k = 0; k < skySteps; k++) {
+          rayT[k] = sampleT[k] * L;
+          rayDt[k] = (L * 2.4 * sampleDt[k]) / M;
+        }
+      }
       // Closed-lid radiance is independent of azimuth. Share it across
       // the row, but keep the original per-pixel ambient summation order.
       let lid, lidR, lidG, lidB;
@@ -343,28 +366,26 @@ G.sky = {
       for (let i = 0; i < W; i++) {
         let R = lid;
         if (!overcast) {
-          const az = (i / (W - 1)) * Math.PI,
-            vx = ce * Math.cos(az), vz = ce * Math.sin(az),
+          const vx = ce * azCos[i], vz = ce * azSin[i],
             nu = vx * sx + vy * sy;
-          const L = sph(r0, vy, Ra),
-            pr = 0.0597 * (1 + nu * nu),
+          const pr = 0.0597 * (1 + nu * nu),
             g = 0.76,
             pm = (0.1194 * (1 - g * g) * (1 + nu * nu)) / ((2 + g * g) * Math.pow(1 + g * g - 2 * g * nu, 1.5));
           let a = 0, b = 0, c = 0;
           R = [0, 0, 0];
           /* Only clear skies need this directional radiance integral. */
           for (let k = 0; k < skySteps; k++) {
-            const t = sampleT[k] * L,
-              dt = (L * 2.4 * sampleDt[k]) / M,
+            const t = rayT[k],
+              dt = rayDt[k],
               x = vx * t,
               y = r0 + vy * t,
               z = vz * t,
               r = Math.sqrt(x * x + y * y + z * z),
               h = Math.max(0, r - Re),
-              D = dens(h);
-            a += D[0] * dt * 0.5;
-            b += D[1] * dt * 0.5;
-            c += D[2] * dt * 0.5;
+              density = dens(h, D);
+            a += density[0] * dt * 0.5;
+            b += density[1] * dt * 0.5;
+            c += density[2] * dt * 0.5;
             const ms = (x * sx + y * sy) / r;
             Tr(h, ms, T);
             const mf = 0.05 * ss(-0.16, 0.25, ms) * (1 + 0.6 * ss(0, 0.5, ms));
@@ -374,12 +395,12 @@ G.sky = {
                 tv *
                 dt *
                 E *
-                (T[q] * (bR[q] * D[0] * pr + mS * D[1] * pm) +
-                  mf * [0.92, 0.96, 1][q] * (bR[q] * D[0] + mS * D[1]) * (T[q] * 0.6 + 0.4));
+                (T[q] * (bR[q] * density[0] * pr + mS * density[1] * pm) +
+                  mf * scatter[q] * (bR[q] * density[0] + mS * density[1]) * (T[q] * 0.6 + 0.4));
             }
-            a += D[0] * dt * 0.5;
-            b += D[1] * dt * 0.5;
-            c += D[2] * dt * 0.5;
+            a += density[0] * dt * 0.5;
+            b += density[1] * dt * 0.5;
+            c += density[2] * dt * 0.5;
           }
           if (p.k === 'night') {
             const v = Math.exp(-vy * 4.5),
