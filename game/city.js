@@ -757,10 +757,37 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       }),
       M.length,
     );
-    M.forEach((m, i) => {
-      o.setMatrixAt(i, m);
-      o.setColorAt(i, COL(cols[i]));
-    });
+    // Large batches with a repeating palette benefit from reusing parsed
+    // colors; varied-color or small batches retain the original path.
+    let palette;
+    if (M.length >= 64) {
+      const seen = new Set();
+      let repeats = 0;
+      for (let i = 0; i < 32; i++) {
+        const key = cols[i];
+        if (typeof key !== 'string' || !/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(key)) continue;
+        if (seen.has(key)) repeats++;
+        else seen.add(key);
+      }
+      if (repeats >= 8) palette = new Map();
+    }
+    if (palette) {
+      M.forEach((m, i) => {
+        o.setMatrixAt(i, m);
+        const key = cols[i];
+        let color = palette.get(key);
+        if (!color) {
+          color = COL(key);
+          if (palette.size < 32 && typeof key === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(key)) palette.set(key, color);
+        }
+        o.setColorAt(i, color);
+      });
+    } else {
+      M.forEach((m, i) => {
+        o.setMatrixAt(i, m);
+        o.setColorAt(i, COL(cols[i]));
+      });
+    }
     o.frustumCulled = !1;
     City.group.add(o);
     return o;
