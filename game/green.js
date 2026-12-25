@@ -101,7 +101,7 @@ const Gn = { n: 0 };
             x = X + a[0],
             z = Z + a[1],
             an = g.A + a[2];
-          if (g.edge(a[0], a[1]) < 17 + w * 0.6 || !free(x, z)) continue;
+          if (g.edgeLess(a[0], a[1], 17 + w * 0.6) || !free(x, z)) continue;
           const c = Math.cos(an),
             t = Math.sin(an);
           let ok = 1;
@@ -136,7 +136,7 @@ const Gn = { n: 0 };
           for (let p = -Mu; p < Mu; p++) {
             if (!g.ns && p >= -1 && p < 1 && q >= -1 && q < 1) continue;
             const m = g.warp((p + 0.5) * g.bw, (q + 0.5) * g.bd);
-            if (g.edge(m[0], m[1]) > 12) lots(g, sj * SN + si, p, q);
+            if (g.edgeGreater(m[0], m[1], 12)) lots(g, sj * SN + si, p, q);
           }
       }
     }
@@ -198,13 +198,13 @@ const Gn = { n: 0 };
         for (let q = -Mv; q < Mv; q++)
           for (let p = -Mu; p < Mu; p++) {
             const m = g.warp((p + 0.5) * bw, (q + 0.5) * bd);
-            if (g.edge(m[0], m[1]) < 8 || City.cls(X + m[0], Z + m[1]) !== 1) continue;
+            if (g.edgeLess(m[0], m[1], 8) || City.cls(X + m[0], Z + m[1]) !== 1) continue;
             const bh = h1(p + Math.floor(r * 613), q + Math.floor(r * 613)),
               put = (u, v, h, R, sd) => {
                 const w = g.warp(u, v),
                   x = X + w[0],
                   z = Z + w[1];
-                if (g.edge(w[0], w[1]) < 16 || !free(x, z) || boxed(x, z, R * 0.55)) return;
+                if (g.edgeLess(w[0], w[1], 16) || !free(x, z) || boxed(x, z, R * 0.55)) return;
                 add(x, z, h, R, sd);
                 n++;
               },

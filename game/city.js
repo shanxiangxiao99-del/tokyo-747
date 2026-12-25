@@ -932,6 +932,18 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         }
         return e;
       },
+      /* Threshold-only callers don't need the smallest value when a plane
+         already fails the same strict comparison. */
+      edgeLess: (x, z, limit) => {
+        if (1e9 < limit) return true;
+        for (const q of nb) if (q[2] - (x * q[0] + z * q[1]) < limit) return true;
+        return false;
+      },
+      edgeGreater: (x, z, limit) => {
+        if (!(1e9 > limit)) return false;
+        for (const q of nb) if (q[2] - (x * q[0] + z * q[1]) <= limit) return false;
+        return true;
+      },
     };
   };
   let mask, MN;
