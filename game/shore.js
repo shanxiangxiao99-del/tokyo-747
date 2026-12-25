@@ -380,12 +380,14 @@ const So = {};
           v = A[o] > 0 ? (A[o] - 0.5) * m2 : -(B[o] - 0.5) * m2;
         T[o * 2] = clamp(Math.round(128 + v), 0, 255);
         /* the city beach: sand as far as it reaches, and the upper half of the second channel says so */
+        // Offshore/inland texels already have zero in the new texture’s second channel.
+        if (!(Math.abs(v) < 130)) continue;
         const bx = HX + (i + 0.5) * m2,
           bz = HX + (j + 0.5) * m2,
-          bk = Math.abs(v) < 130 ? Bc.k(bx, bz) : 0;
+          bk = Bc.k(bx, bz);
         if (bk > 0.4 && v > 0 && v < Bc.W)
           for (const q of [0, 1, MN, MN + 1]) if (mask[j * 2 * MN + i * 2 + q] === 1) mask[j * 2 * MN + i * 2 + q] = 3;
-        T[o * 2 + 1] = Math.abs(v) < 130 ? Math.round(bk > 0.02 ? 127 + 128 * bk : 127 * So.w(bx, bz)) : 0;
+        T[o * 2 + 1] = Math.round(bk > 0.02 ? 127 + 128 * bk : 127 * So.w(bx, bz));
       }
     const t = new THREE.DataTexture(T, M, M, THREE.RGFormat, THREE.UnsignedByteType);
     t.minFilter = t.magFilter = THREE.LinearFilter;
