@@ -1131,6 +1131,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
     Dm.n = 0;
   };
   Dm.to = (n) => {
+    n = Math.max(0, Math.min(Dm.J.length, Math.trunc(n) || 0));
     if (n === Dm.n) return;
     let i = Dm.n;
     if (n < i) {
