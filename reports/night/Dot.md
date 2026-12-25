@@ -11,6 +11,7 @@
 5. **降低加载期土地掩码 RGBA 临时分配**（city.js，`readMask` / `City.load`）：分条读取相同红色通道，释放已用完的位图和画布 backing store。6144 方形测试的单次像素读取字节数从 150994944 到最大 6291456，逐字节一致；这是读取缓冲大小，不是实测浏览器总内存。实际浏览器截图/加载时间未检查。
 ## 其余改动
 
+- **静态实例批次复用已解析的十六进制颜色**（city.js，`Solid.build`）：仅缓存合法的 3/6 位色号，其他色值和诊断仍走原路径；`setColorAt` 拷贝组件，颜色对象可以复用。40000 个合成实例矩阵、颜色缓冲和分组逐项相同，颜色解析次数 40001 到 7282，六对局部测试均更快。真实地图没检查。原始输出见 solid-palette.json。
 - **模型圆柱相邻面复用同一个环顶点**（wreck.js，`Mesh2.cyl`）：每段圆柱只计算下一组圆环点，重复用端盖中心及相邻段顶点；面、坐标和拓扑不变。4001 个合成圆柱数组逐项相同；91 个实际屋顶与家具模型的几何属性、包围球与 24.39 仍完全相同，无非有限值。五对局部测试均较快；实际画面和整局未检查。原始输出见 mesh2-cylinder.json。
 - **模型小盒子批量生成时直接写顶点**（wreck.js，`Mesh2.box`）：取消每个面重复创建角点索引数组，保持每个面顶点/颜色/索引顺序。20001 个合成盒子数组逐项相同；用真实游戏生成器和 Three.js 生成了 91 个屋顶及家具模型，共 44876 顶点，所有几何属性与包围球对照相同、没有非有限值；五轮 CPU 测试均更快。材质用替身，实际画面和整局没检查。原始结果见 mesh2-box.json。
 - **修复零长度装饰梁生成非有限矩阵**（city.js，`Solid.beam`）：端点重合时旧代码除以 0，生成含非有限值的实例变换；新代码不提交无法形成的梁，实例索引、颜色与分组数组保持对齐。20000 个正常梁矩阵逐位相同；2 个退化输入导致旧批次 18 个非有限值，新批次为 0，正常实例保留。只改变退化输入；实际地图是否含这种梁、先前 BufferGeometry NaN 警告是否由它造成均没检查。原始输出见 solid-beam.json。
@@ -43,7 +44,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 # 单独重跑大气柱方案，使用优化前的 night-dot 提交测增量收益：
@@ -171,4 +172,10 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"kits":91,"kitVertices":44876,"invalidKits":0,"kitGeometryAndBoundsEqual":true,"cylinders":4001,"cylinderArraysIdentical":true,"oldMs":[220.89300100000014,144.9594259999999,133.62071100000003,142.17339700000002,145.70508400000017],"newMs":[135.22277400000007,128.5772609999999,124.39811800000007,129.96210199999996,128.91006000000016],"pass":true}
+```
+
+### solid-palette
+
+```json
+{"instances":40000,"oldCalls":40001,"newCalls":7282,"matricesColorsAndGroupsEqual":true,"oldMs":[89.810025,84.37948800000004,23.36036999999999,23.902000999999927,12.534762999999998,19.684395999999992],"newMs":[41.198981,32.96039200000007,13.20780400000001,16.886310999999978,5.478551000000039,4.803797999999915],"pass":true}
 ```

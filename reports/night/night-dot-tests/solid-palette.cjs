@@ -1,0 +1,10 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{performance}=require('node:perf_hooks');
+const BASE=process.env.NIGHT_BASE||'/tmp/night-base-2439',DOT=process.env.NIGHT_DOT||process.cwd(),THREE=require(path.join(DOT,'game/three.min.js')),V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+function load(dir){const s=fs.readFileSync(path.join(dir,'game/city.js'),'utf8'),City={group:new THREE.Group()},G={mat:()=>new THREE.MeshBasicMaterial()},pixU={value:0},svs='',sfs='';let calls=0;const COL=c=>{calls++;return new THREE.Color().setStyle(c,THREE.SRGBColorSpace);};const Solid=new Function('THREE','V3','G','City','COL','pixU','svs','sfs',s.slice(s.indexOf('  class Solid {'),s.indexOf('  City.Solid = Solid;'))+'return Solid;')(THREE,V3,G,City,COL,pixU,svs,sfs);return {Solid,City,getCalls:()=>calls,clear:()=>{calls=0;City.group.clear();}};}
+const old=load(BASE),neo=load(DOT),colors=['#abc','#ff1234','#aabf93','#cfc8b6','#fff','#000','#789abc','#222','#C0FFEE','rgb(20,30,40)','red'];let seed=4;
+const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32),data=Array.from({length:40000},(_,i)=>[rnd()*100,rnd()*20,rnd()*100,rnd()*5,rnd()*7,rnd()*9,rnd()*6,colors[i%colors.length]]);
+function prep(x){const m=new x.Solid();data.forEach((v,i)=>{m.grp(i%29);m.box(...v);});return m;}
+const a=prep(old),b=prep(neo),x=a.build(),y=b.build();assert.ok(Buffer.from(x.instanceMatrix.array.buffer).equals(Buffer.from(y.instanceMatrix.array.buffer)));assert.ok(Buffer.from(x.instanceColor.array.buffer).equals(Buffer.from(y.instanceColor.array.buffer)));assert.deepStrictEqual(x.userData.g,y.userData.g);const oldCalls=old.getCalls(),newCalls=neo.getCalls();
+function run(o,m){o.clear();const t=performance.now(),obj=m.build(),ms=performance.now()-t;obj.geometry.dispose();obj.material.dispose();return ms;}
+const oldMs=[],newMs=[];for(let i=0;i<6;i++){const p=i%2?run(neo,b):run(old,a),q=i%2?run(old,a):run(neo,b);oldMs.push(i%2?q:p);newMs.push(i%2?p:q);}
+console.log(JSON.stringify({instances:data.length,oldCalls,newCalls,matricesColorsAndGroupsEqual:true,oldMs,newMs,pass:true}));

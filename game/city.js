@@ -699,9 +699,18 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           G.mat(svs, sfs, { d, u: { uEm: { value: COL(em).multiplyScalar(k) }, uGl: { value: gl }, uPix: pixU } }),
           this.m.length,
         );
+      /* Repeated static material colours occur throughout each batch.
+         setColorAt copies the components, so the parsed Color can be shared. */
+      const palette = new Map();
       this.m.forEach((m, i) => {
         o.setMatrixAt(i, m);
-        o.setColorAt(i, COL(this.c[i]));
+        const key = this.c[i];
+        let color = palette.get(key);
+        if (!color) {
+          color = COL(key);
+          if (typeof key === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(key)) palette.set(key, color);
+        }
+        o.setColorAt(i, color);
       });
       o.frustumCulled = !1;
       o.userData.g = this.g;
