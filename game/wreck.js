@@ -460,7 +460,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     return b;
   };
   const joint = (a, b, p, F, M, o = {}) => {
-    Wr.J.push({ a, b, p: V3(...p), F, M, on: !0, d: 0, yl: 0, ...o, q0: new THREE.Quaternion(), t: null });
+    Wr.J.push({ a, b, p: V3(...p), F, M, on: !0, d: 0, yl: 0, ...o, crk: b.k === 'finU' || (/1$/.test(b.k) && b.k[0] === 't'), q0: new THREE.Quaternion(), t: null });
   };
   Wr.make = () => {
     const M = Jet.M,
@@ -1117,7 +1117,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     if (j.cut) {
       u.uK1.value.x = v.uK0.value.x = Math.min(1, j.d);
       u.uK1.value.y = v.uK0.value.y = ph;
-    } else if (j.span || j.b.k === 'finU' || (/1$/.test(j.b.k) && j.b.k[0] === 't')) {
+    } else if (j.span || j.crk) {
       u.uK1.value.x = v.uK0.value.x = Math.min(1, j.d);
       u.uK1.value.y = v.uK0.value.y = ph;
     }
@@ -1186,15 +1186,15 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     b.lp = p.clone();
     void v;
   };
-  const solve = (j, h) => {
+  const solve = (j, ih, last) => {
     const { a, b } = j,
       k = j.k; /* pull the two halves together */
     dv.copy(b.w).cross(j.rb).add(b.v).sub(t1.copy(a.w).cross(j.ra)).sub(a.v);
     im.copy(dv)
-      .addScaledVector(j.x, 0.16 / h)
+      .addScaledVector(j.x, ih)
       .multiplyScalar(-k);
     t2.copy(j.la).add(im);
-    const F = j.F * (1 - 0.72 * j.d) * h,
+    const F = j.Fh,
       l = t2.length();
     if (l > F) t2.multiplyScalar(F / l);
     im.copy(t2).sub(j.la);
@@ -1203,20 +1203,22 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     push(a, j.ra, im, -1);
     dw.copy(b.w).sub(a.w);
     im.copy(dw)
-      .addScaledVector(j.e, 0.16 / h)
+      .addScaledVector(j.e, ih)
       .multiplyScalar(-j.ki);
     t2.copy(j.aa).add(im);
-    const M = j.M * (1 - 0.72 * j.d) * h,
+    const M = j.Mh,
       m = t2.length();
     if (m > M) t2.multiplyScalar(M / m);
     im.copy(t2).sub(j.aa);
     j.aa.copy(t2);
     b.w.addScaledVector(im, b.ii);
     a.w.addScaledVector(im, -a.ii);
-    j.sf = l / F;
-    j.sm = m / M;
-    j.dvl = dv.length();
-    j.dwl = dw.length();
+    if (last) {
+      j.sf = l / F;
+      j.sm = m / M;
+      j.dvl = dv.length();
+      j.dwl = dw.length();
+    }
   };
   /* ---------- contact ---------- */
   const hitR = { n: V3(), r: V3(), pen: 0, wet: !1, soft: 1, pulp: !1 };
@@ -1306,7 +1308,9 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     t1.copy(rb).add(b.p);
     if (!probe(t1, b)) return;
     const n = t2.copy(hitR.n),
-      P = t1.clone();
+      px = t1.x, py = t1.y, pz = t1.z;
+    /* lateral() reuses t1; save the point without allocating a vector on every hit. */
+    let P;
     dv.copy(b.w).cross(rb).add(b.v);
     const vn = dv.dot(n),
       sp = dv.length();
@@ -1321,7 +1325,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         lateral(b, n, -vn * h * 0.35);
         b.tear = Math.min(0.62, b.tear + h * -vn * 0.05);
       }
-      if (sp > 14) Wr.ev('spray', P, dv, b, sp);
+      if (sp > 14) Wr.ev('spray', (P ??= V3(px, py, pz)), dv, b, sp);
       return;
     }
     const eng = b.k[0] === 'e',
@@ -1342,9 +1346,9 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
           const Fc = b.F >= 6 && b.F <= 10 ? 2.6e7 : b.F < 2 ? 5e6 : 1.15e7;
           im.copy(n).multiplyScalar(Math.min(Fc * h * 0.35, b.m * -vn * 0.2));
           push(b, rb, im, 1);
-          Wr.ev('crush', P, dv, b, g * b.L, n);
+          Wr.ev('crush', (P ??= V3(px, py, pz)), dv, b, g * b.L, n);
           b.tear = Math.min(0.5, b.tear + g * 0.28);
-          if (Math.abs(b.cr) > 0.93) pulp(b, P, n, dv);
+          if (Math.abs(b.cr) > 0.93) pulp(b, (P ??= V3(px, py, pz)), n, dv);
           void c;
           return;
         }
@@ -1359,7 +1363,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         const vt = t3.copy(dv).addScaledVector(n, -vn),
           tl = vt.length();
         if (tl > 1) push(b, rb, im.copy(vt).multiplyScalar(-Math.min(0.42 * mx, b.m * 0.2 * tl) / tl), 1);
-        Wr.ev('grind', P, dv, b, sp, n);
+        Wr.ev('grind', (P ??= V3(px, py, pz)), dv, b, sp, n);
         return;
       }
     }
@@ -1376,23 +1380,23 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     if (jn > cap && !b.hull) {
       b.tear = Math.min(b.wing ? 0.62 : 0.5, b.tear + -vn * h * (eng ? 0.05 : 0.35));
       if (b.wing) b.u.uC2.value.w = Math.min(1, b.u.uC2.value.w + -vn * h * 0.6);
-      if (b.fuel0 > 0 && b.leak === 0 && vn < -14) spill(b, P, dv);
+      if (b.fuel0 > 0 && b.leak === 0 && vn < -14) spill(b, (P ??= V3(px, py, pz)), dv);
     }
-    if (b.relic && -vn > 16) scar(b, P, n, dv);
+    if (b.relic && -vn > 16) scar(b, (P ??= V3(px, py, pz)), n, dv);
     jn = Math.min(jn, cap * (hitR.wall || b.relic ? 6 : 2.5));
     im.copy(n).multiplyScalar(jn);
     push(b, rb, im, 1);
     t3.copy(dv).addScaledVector(n, -vn);
     const tl = t3.length();
     if (tl > 0.05) push(b, rb, im.copy(t3).multiplyScalar(-Math.min((0.46 + hitR.sd) * jn, kk * 0.8 * tl) / tl), 1);
-    if (tl > 6) Wr.ev('grind', P, dv, b, tl, n);
-    if (-vn > 6) Wr.ev('bang', P, dv, b, -vn, n);
+    if (tl > 6) Wr.ev('grind', (P ??= V3(px, py, pz)), dv, b, tl, n);
+    if (-vn > 6) Wr.ev('bang', (P ??= V3(px, py, pz)), dv, b, -vn, n);
     if (!b.hull && !b.relic && b.gear === undefined && -vn > (eng ? 34 : 21)) {
-      Wr.shatter(b, P, n, dv);
+      Wr.shatter(b, (P ??= V3(px, py, pz)), n, dv);
       return;
     }
     if (b.gear !== undefined && (-vn > 15 || (Wr.t > 0.2 && sp > 34 && Math.random() < h * 5)) && !Ct.on) {
-      Lo.gear(b, P, dv.clone(), n.clone());
+      Lo.gear(b, (P ??= V3(px, py, pz)), dv.clone(), n.clone());
       return;
     }
     if (pen > 0.4) {
@@ -1572,10 +1576,10 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       qn.copy(b.q).multiply(qm);
       const sg = qn.w < 0 ? -2 : 2;
       j.e = (j.e || V3()).set(qn.x * sg, qn.y * sg, qn.z * sg);
-      if (j.k === undefined || 1) {
-        j.k = 1 / (a.im + b.im + j.ra.lengthSq() * a.ii * 0.67 + j.rb.lengthSq() * b.ii * 0.67);
-        j.ki = 1 / (a.ii + b.ii);
-      }
+      j.k = 1 / (a.im + b.im + j.ra.lengthSq() * a.ii * 0.67 + j.rb.lengthSq() * b.ii * 0.67);
+      j.ki ??= 1 / (a.ii + b.ii);
+      j.Fh = j.F * (1 - 0.72 * j.d) * h;
+      j.Mh = j.M * (1 - 0.72 * j.d) * h;
       j.la.multiplyScalar(0.85);
       j.aa.multiplyScalar(0.85);
       push(b, j.rb, j.la, 1);
@@ -1583,12 +1587,13 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       b.w.addScaledVector(j.aa, b.ii);
       a.w.addScaledVector(j.aa, -a.ii);
     }
+    const ih = 0.16 / h;
     for (let i = 0, m = Wr.t > 0.9 ? 6 : 8; i < m; i++) {
       if (i & 1)
         for (let k = Wr.J.length - 1; k >= 0; k--) {
-          if (Wr.J[k].on) solve(Wr.J[k], h);
+          if (Wr.J[k].on) solve(Wr.J[k], ih, i === m - 1);
         }
-      else for (const j of Wr.J) if (j.on) solve(j, h);
+      else for (const j of Wr.J) if (j.on) solve(j, ih, i === m - 1);
     }
     /* yielding and cracking */
     for (const j of Wr.J) {
