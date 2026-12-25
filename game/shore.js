@@ -407,47 +407,63 @@ const So = {};
   };
   /* ---- the bank itself: from the edge of the land down under the water; edges: [ax, az, cx, cz, ...] with the land to the left ---- */
   So.bank = (rings) => {
-    const P = [],
-      U = [],
-      I = [],
-      RK = [],
-      prof = [
+    let count = 0, o = 0;
+    // Each visible segment emits two profiles. Cache the same width test
+    // and write final attributes without transient growable vertex arrays.
+    const elig = rings.map((r) => {
+      const n = r.length,
+        ok = r.map((p) => So.w(p.x, p.y) > 0.3);
+      for (let i = 0; i < n; i++) if (ok[i] && ok[(i + 1) % n]) count++;
+      return ok;
+    });
+    const prof = [
         [0, 4],
         [0.1, 3.75],
         [0.3, 2.75],
         [0.52, 1.35],
         [0.72, 0.3],
         [1, -2.2],
-      ];
-    for (const r of rings) {
-      const n = r.length,
-        ok = r.map((p) => So.w(p.x, p.y) > 0.3),
-        nx = [],
-        wd = [];
+      ],
+      P = new Float32Array(count * prof.length * 6),
+      U = new Float32Array(count * prof.length * 4),
+      I = [],
+      RK = [];
+    for (let k0 = 0; k0 < rings.length; k0++) {
+      const r = rings[k0],
+        n = r.length,
+        ok = elig[k0],
+        nx = new Float64Array(n * 2),
+        wd = new Float64Array(n);
       for (let i = 0; i < n; i++) {
         const a = r[(i + n - 1) % n],
           b = r[(i + 1) % n],
           l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-        nx.push([(b.y - a.y) / l, -(b.x - a.x) / l]);
-        wd.push(
-          Bc.k(r[i].x, r[i].y) * 34 +
-            9 +
-            25 * clamp(0.5 + 0.75 * n2(r[i].x / 150, r[i].y / 150, 81), 0, 1) +
-            5 * n2(r[i].x / 34, r[i].y / 34, 82),
-        );
+        nx[i * 2] = (b.y - a.y) / l;
+        nx[i * 2 + 1] = -(b.x - a.x) / l;
+        wd[i] = Bc.k(r[i].x, r[i].y) * 34 +
+          9 +
+          25 * clamp(0.5 + 0.75 * n2(r[i].x / 150, r[i].y / 150, 81), 0, 1) +
+          5 * n2(r[i].x / 34, r[i].y / 34, 82);
       }
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
         if (!ok[i] || !ok[j]) continue;
-        const o = P.length / 3;
-        for (const k of [i, j])
+        const start = o;
+        for (const k of [i, j]) {
+          const w = Math.max(6, wd[k]);
           for (const [f, y] of prof) {
-            const w = Math.max(6, wd[k]);
-            P.push(r[k].x + nx[k][0] * f * w, y, r[k].y + nx[k][1] * f * w);
-            U.push(f, w);
+            const p = o * 3,
+              u = o * 2;
+            P[p] = r[k].x + nx[k * 2] * f * w;
+            P[p + 1] = y;
+            P[p + 2] = r[k].y + nx[k * 2 + 1] * f * w;
+            U[u] = f;
+            U[u + 1] = w;
+            o++;
           }
+        }
         const K = prof.length;
-        for (let q = 0; q < K - 1; q++) I.push(o + q, o + q + 1, o + K + q + 1, o + q, o + K + q + 1, o + K + q);
+        for (let q = 0; q < K - 1; q++) I.push(start + q, start + q + 1, start + K + q + 1, start + q, start + K + q + 1, start + K + q);
         /* rocks where it is steep */
         if (wd[i] < 22 && !Bc.k(r[i].x, r[i].y)) {
           const m = hashI(r[i].x | 0, r[i].y | 0, 5) < 0.75 ? 2 + ((3 * hashI(r[i].x | 0, r[i].y | 0, 6)) | 0) : 0;
@@ -455,15 +471,15 @@ const So = {};
             const t = hashI(r[i].x | 0, r[i].y | 0, 11 + q),
               f = 0.35 + 0.5 * hashI(r[i].x | 0, r[i].y | 0, 21 + q),
               s = 0.8 + 2.3 * hashI(r[i].x | 0, r[i].y | 0, 31 + q) ** 2;
-            RK.push(mix(r[i].x, r[j].x, t) + nx[i][0] * f * wd[i], mix(r[i].y, r[j].y, t) + nx[i][1] * f * wd[i], s, t);
+            RK.push(mix(r[i].x, r[j].x, t) + nx[i * 2] * f * wd[i], mix(r[i].y, r[j].y, t) + nx[i * 2 + 1] * f * wd[i], s, t);
           }
         }
       }
     }
     if (!P.length) return;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
     g.setIndex(I);
     const VC = 'varying vec3 vP,vN;',
       SH = `${VC}varying vec2 vU;
