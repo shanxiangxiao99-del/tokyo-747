@@ -36,6 +36,8 @@
 
 ## 重跑局部测试
 
+24.42 合入后，全部 game/*.js 语法检查和 17 个局部测试全部通过，命令退出码 0；原样终端输出在 [integration-24.42.txt](night-dot-tests/integration-24.42.txt)。真实网页整局没检查。
+
 24.41 合入后（01:55 PST）全部 game/*.js 语法检查与 11 个已保留方案的局部测试再次通过；命令退出码 0，原样输出在 [integration-24.41.txt](night-dot-tests/integration-24.41.txt)。
 
 ```sh

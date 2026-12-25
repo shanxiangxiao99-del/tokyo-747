@@ -1,0 +1,44 @@
+green
+{"queries":60075,"appends":1133,"matched":46448,"oldMs":[401.264059,393.33799999999997,373.21083799999997,385.4918590000002,372.8230060000001,385.443671],"newMs":[151.158678,149.9334100000001,141.64226499999995,129.53548900000033,136.31762700000036,130.174845],"pass":true}
+noise
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"words":4194304,"bytewiseEqual":true,"oldMs":[102.153301,137.78258900000003,112.28499799999997,97.08986199999993,112.08133300000009],"newMs":[89.82906400000002,88.294891,74.24864100000002,68.98635100000001,83.56395099999986],"pairs":5,"pass":true}
+mask
+{"pixels":38326036,"results":[{"size":1,"oldReadbackBytes":4,"maxStripBytes":4,"calls":1},{"size":255,"oldReadbackBytes":260100,"maxStripBytes":260100,"calls":1},{"size":256,"oldReadbackBytes":262144,"maxStripBytes":262144,"calls":1},{"size":257,"oldReadbackBytes":264196,"maxStripBytes":263168,"calls":2},{"size":617,"oldReadbackBytes":1522756,"maxStripBytes":631808,"calls":3},{"size":6144,"oldReadbackBytes":150994944,"maxStripBytes":6291456,"calls":24}],"bytewiseEqual":true,"pass":true}
+city-pack
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"instances":91333,"bins":150,"oldMs":[62.40226000000001,60.41104300000006,55.180410999999935,61.583181999999965,103.14217199999996,58.549368999999956],"newMs":[49.599447999999995,37.40929399999999,39.06069200000002,36.57504499999993,38.72436599999992,35.972914999999944],"bytewiseEqual":true,"pass":true}
+city-near
+{"queries":16000,"hides":226,"restores":226,"oldMs":[268.699164,213.43153799999982,245.57925799999998,176.1710260000002,234.87797],"newMs":[264.090139,143.57302800000002,127.59515899999997,125.60764399999994,143.4702910000001],"orderAndValuesEqual":true,"pass":true}
+startup-errors
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"geometryDiagnostic":"e: geometry NaN unknown caller BufferGeometry vertices 2 first invalid 1 | THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. [object Object]","ordinaryWarning":"w: a regular warning","startupImported":[{"tMs":0,"phase":"startup","gameSeconds":2.5,"error":"e: startup geometry NaN","count":3},{"tMs":0,"phase":"startup","gameSeconds":4,"error":"w: another warning","count":1}],"pass":true}
+still
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"instances":200000,"oldMs":[88.05506100000002,42.715283,21.941767999999968,21.54102400000005,20.81830500000001,20.425362999999948,19.077015999999958,23.19707900000003,22.536464999999907,27.104017],"newMs":[23.768718999999976,24.93131199999999,26.917242999999985,15.175690999999972,15.95773799999995,15.877560000000017,15.410527000000002,15.340493000000038,15.596967999999947,15.37835999999993],"identical":true,"pass":true}
+sky-lid
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"cases":16,"words":786432,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[946.0201219999994,950.6949299999997,957.0961360000001,943.8441619999994,957.2594750000007],"newMs":[33.22497100000055,26.655275999999503,28.429135000000315,28.757880000000114,34.417099000000235]},"clear":{"cases":4,"oldMs":[324.1306029999996,315.35535999999956,309.37312399999973,309.63184699999874,324.9060300000001],"newMs":[310.1247460000013,246.5760960000007,237.72522500000014,249.39324399999896,239.4848949999996]},"pass":true}
+shore-near
+{"cells":3057555,"marked":511854,"bytewiseEqual":true,"oldMs":[369.415068,361.7945279999999,345.77032099999997,355.61238600000024,348.5836469999999],"newMs":[38.65441600000008,55.94670199999996,29.72903600000018,34.939996000000065,27.182674000000134],"pass":true}
+shore-sweep
+{"cells":50164635,"bytewiseEqual":true,"oldMs":[251.94355499999983,258.0260470000003,257.4971690000002,259.98502800000006,273.8372930000005],"newMs":[183.25727900000038,186.96085700000003,195.72891900000013,185.3603519999997,190.004148],"pass":true}
+shore-noise
+{"calls":720006,"oldBytes":32542400,"newBytes":4905440,"oldMs":[61.18650400000001,78.80005800000004,149.82547699999998,76.26388500000007,127.31620500000008,69.49259400000005],"newMs":[100.01120200000008,73.76938499999994,75.00597900000002,75.48992899999996,75.04070899999988,83.34587499999998],"denseCalls":737881,"denseOldBytes":2958400,"denseNewBytes":2958400,"identical":true,"pass":true}
+waves
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"textureBytes":1048576,"textureBytewiseEqual":true,"scratchWords":524288,"scratchChanged":0,"scratchMaxDifference":0,"oldMs":[280.90759899999995,279.72399600000006,268.3798569999999,302.293668,289.2785140000001],"newMs":[81.79739199999995,71.718392,102.2767530000001,110.65260599999988,57.268962999999985],"pass":true}
+green-edge
+{"checks":450000,"matched":339335,"strictPredicatesEqual":true,"less":{"oldMs":[74.72807799999993,68.75334599999996,66.19296900000006,64.52791500000001,67.38824599999998,69.39607800000022],"newMs":[60.889183,51.79204099999993,50.85168699999997,51.578175999999985,59.02217500000006,51.63254699999993]},"greater":{"oldMs":[103.80971899999986,81.95021999999994,93.71979699999997,81.99412600000005,78.68944299999998,86.57579599999985],"newMs":[55.45901300000014,51.43678499999987,51.70102700000007,67.53264300000001,51.63201600000002,49.14261499999998]},"pass":true}
+solid-beam
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"validBeamMatrices":20000,"validMatricesIdentical":true,"zeroLengthInputs":2,"oldInstances":3,"newInstances":1,"invalidOld":18,"invalidNew":0,"groupAlignment":true,"pass":true}
+mesh2-box
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"kits":91,"kitVertices":44876,"invalidKits":0,"kitGeometryAndBoundsEqual":true,"boxes":20001,"boxArraysIdentical":true,"oldMs":[327.6416250000002,113.92315600000006,118.36832700000014,111.13791999999967,115.80827499999987],"newMs":[85.21140000000014,70.8889180000001,88.79564399999981,84.07138699999996,90.70461999999998],"pass":true}
+mesh2-cylinder
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"kits":91,"kitVertices":44876,"invalidKits":0,"kitGeometryAndBoundsEqual":true,"cylinders":4001,"cylinderArraysIdentical":true,"oldMs":[141.50978499999997,168.1066209999999,136.6302129999999,154.09814400000005,140.48862700000018],"newMs":[100.78259300000013,128.34495600000014,125.38469299999997,128.46928000000003,120.74074999999993],"pass":true}
+sky-columns
+Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation
+{"cases":16,"words":786432,"comparisonImmediatePrevious":true,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[75.15100199999961,79.69291799999974,75.61375399999997,77.16464999999971,138.2468869999998],"newMs":[26.350494000000253,27.179689000000053,28.866003999999975,26.26479900000004,28.86356599999999]},"clear":{"cases":4,"oldMs":[266.670529,263.8515099999995,262.3807849999994,264.618958,276.6697439999998],"newMs":[238.95349899999928,238.97847199999978,240.62325300000066,255.0173279999999,256.61870199999976]},"pass":true}
