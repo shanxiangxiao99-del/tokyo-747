@@ -74,7 +74,9 @@ const Kn = { K: [], R: [] };
           if (t < 0 || t >= 1 || u < 0 || u >= 1) continue;
           const x = p[0] + ux * t,
             z = p[1] + uz * t,
-            an = Math.asin(Math.abs(D) / Math.hypot(ux, uz) / Math.hypot(vx, vz));
+            /* The normalized cross product is mathematically at most 1,
+               but roundoff can exceed it at a right angle. */
+            an = Math.asin(Math.min(1, Math.abs(D) / Math.hypot(ux, uz) / Math.hypot(vx, vz)));
           let ok = an > 0.85 && !Kn.K.some((k) => Math.hypot(k.x - x, k.z - z) < 800);
           for (let e = 0; e < 40 && ok; e++) if (!City.cls(x + Math.cos(e) * FLD * (0.3 + 0.7 * (e & 1)), z + Math.sin(e) * FLD * (0.3 + 0.7 * (e & 1)))) ok = !1;
           Kn.K.push({ x, z, i: j, up: UP - base(d.roads[ri]) + base(d.roads[j]), ok });

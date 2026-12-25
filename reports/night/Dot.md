@@ -11,6 +11,7 @@
 5. **海岸纹理加载：15×15 邻域的位标志滑动窗口**（shore.js，`nearMask`）：保留原有宽度阈值、边界及每个像素“附近同时有陆/水”的判断，用两次可分离的滚动计数替代逐格检查 225 个邻居。45 个合成输入共 3057555 格，输出逐字节一致；4 个 768×768 数据集五对局部测试均更快。增加一个 N×N 字节的临时数组；真实游戏全图加载耗时与画面没检查。原始输出见 shore-near.json。
 ## 其余改动
 
+- **修复道路直角夹角的浮点越界**（knot.js，`Kn.plan`）：数学上归一化叉积不超过 1，但正交向量浮点舍入偶尔使 asin 输入大于 1；限制上界修复无效角度，不改任何已有有效角度。200000 个合成输入，旧版 31569 个非有限角度、新版 0；真实道路数据在土地分类替身下 4 个交叉结果及 37748736 字节地形掩码一致。真实画面未检查。原始输出见 road-angle.json。
 - **街区动态生成复用精确阈值短路**（street.js，`plan`）：三个只用大小比较的边缘距离判断不必求全部邻边最小值；实际计划生成器在 49 个合成地块上输出的 2941 条路径、106880 点、59981 个布置物及 14355 段连线全部逐项相同。六对局部 CPU 测试均较快。地形分类为替身，真实地图画面与整局未检查。原始输出见 street-plan.json。
 - **近景街树块的圆形距离计算粗筛**（street.js，`gather`）：远在原边界外的树块先用保守轴向界排除，接近边界仍使用原 Math.hypot，保留所有近景树、次序、树冠尺寸和损毁标记。2003 次合成查询、1450 个树块、43276 个返回项全部一致，六对局部测试均更快，真实画面与整局没检查。原始输出见 street-trees.json。
 - **降低加载期土地掩码 RGBA 临时分配**（city.js，`readMask` / `City.load`）：分条读取相同红色通道，释放已用完的位图和画布 backing store。6144 方形测试的单次像素读取字节数从 150994944 到最大 6291456，逐字节一致；这是读取缓冲大小，不是实测浏览器总内存。实际浏览器截图/加载时间未检查。
@@ -50,7 +51,7 @@
 ```sh
 git worktree add --detach /tmp/night-base-2439 6911543675fadef390ff68943d7846e20da13eb7
 export NIGHT_BASE=/tmp/night-base-2439 NIGHT_DOT="$PWD"
-for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path tree-lod street-trees street-plan; do
+for t in green noise mask city-pack city-near startup-errors still sky-lid shore-near shore-sweep shore-noise waves green-edge solid-beam mesh2-box mesh2-cylinder solid-palette mesh2-flat street-path tree-lod street-trees street-plan road-angle; do
   node "reports/night/night-dot-tests/$t.cjs"
 done
 # 单独重跑大气柱方案，使用优化前的 night-dot 提交测增量收益：
@@ -220,4 +221,10 @@ NIGHT_PREV=/tmp/night-prev node reports/night/night-dot-tests/sky-columns.cjs
 
 ```json
 {"cameraCases":180,"instances":1473199,"updates":45,"bytewiseEqual":true,"oldViews":320136,"newViews":67884,"coldOldViews":320136,"coldNewViews":75684,"oldMs":[99.99634400000014,78.66877700000009,83.34150399999999,93.70159200000012,86.03612900000007,82.16195100000004,85.83942700000034,80.43312800000012],"newMs":[117.37502999999992,80.26423,77.32318699999996,80.553046,199.6561569999999,74.53490800000009,78.5648470000001,75.94729600000028],"pass":true}
+```
+
+### road-angle
+
+```json
+{"checks":200000,"invalidOld":31569,"invalidNew":0,"validAnglesIdentical":true,"realMapCrossings":4,"mapMaskBytes":37748736,"realRoadDataEqualWithLandStub":true,"pass":true}
 ```
