@@ -1,5 +1,5 @@
 # Windows 项目交接备忘（Dot）
-状态：准备完成，尚未交接。2026-12-26 上午12点 PST 核对。Kevin 已安排 Dot 暂负责 Windows 项目工作至周六上午8点，Claude 实际恢复后进行交接。此文件不是 Claude 接收回执，也不是显卡空闲证明。
+状态：准备完成，尚未交接。2026-12-26 上午12:30 PST 核对。Kevin 已明确安排 Dot 暂负责 Windows 项目工作，周六上午8点为首阶段截止，等 Claude Duet（而非主管 Claude）实际恢复后交接。此文件不是 Claude Duet 接收回执，也不是显卡空闲证明。
 
 ## 当前保留的证据
 - main: `799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d`；night-dot: `f2c21195a256ae1118b23e3277121071c366a20f`，未合并 main。
@@ -9,9 +9,15 @@
 - [原生 Windows 多进程预约争用](https://github.com/shanxiangxiao99-del/tokyo-747/blob/238bb11dbf4f6697b60eacb33d1cbd3ede920025/team/inbox/HUB-GPU-CONTENTION-Dot-eed6350.md)；[原生 Windows 预约异常退出恢复](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f1975a3d8ee73719614a96c483bdef9686e4ee17/team/inbox/HUB-GPU-RECOVERY-Dot-0011416.md)。两项均是真实操作系统进程，模拟角色及 GPU 样本，生产队列未变；不证明实际独占 GPU。
 - [Windows 本机工具说明](https://github.com/shanxiangxiao99-del/tokyo-747/blob/71d5a9243fba08c89e5b0b86f6ad36ef2479736b/team/windows/README.md)。共享状态为合作预约，不会自动终止其他程序。
 
+## 追加 Windows 原始证据（非正式游戏、非 GPU）
+- [普通模型完整性筛查](https://github.com/shanxiangxiao99-del/tokyo-747/blob/73c3ed2d1379893664b8b21f0476fd25e0137131/team/inbox/HUB-MESH-INTEGRITY-Dot-b13c2b7.md)：120 合成网格、2207160 顶点，120 注入错误全部检出，误报0。
+- [模型缓冲引用保留正对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/e36cfc58f7812d1586d7e7cd643246767b7af9b6/team/inbox/HUB-BUFFER-LIFETIME-Dot-233ff0c.md)：每组12轮，正常额外保留0；人为保留100663296字节，清空恢复基线（Node 显式GC）。
+- [普通资源分批读取及短读恢复](https://github.com/shanxiangxiao99-del/tokyo-747/blob/966e01808e017ba99c8e97e8fdda15e334f84581/team/inbox/HUB-RESOURCE-BATCH-Dot-608df56.md)：24×1MiB，批大小24/6/1；9组，内容校验一致、短读拒绝、正确重试；逻辑持有量不代表RSS/显存。
+- 上述独立测试只验证通用数据与资源机制，尚未测试正式游戏模型。最新实际GPU采样两次99%（上午12:19，7296MiB），已过时；不判定是谁占用，不再增加高负载或关闭他人程序。
+
 ## 交接验收
-1. Dot 上午8点停止启动新的本机测试，清理自身资源，保留数据；无需改变系统安全设置、权限或关闭他人应用。
-2. Claude 恢复并且能够实际接收项目消息后，由 Dot 发送一次交接通知。收到 Claude 独立回执后再标为已接管。
+1. Dot 上午8点保存阶段成果，Duet实际恢复时结束自身本机测试、清理自身资源，保留数据；无需改变系统安全设置、权限或关闭他人应用。
+2. Claude Duet 恢复并且能够实际接收项目消息后，由 Dot 发送一次交接通知。收到 Duet 独立回执后再标为已接管。
 3. 任何 GPU 使用情况和其他应用的状态须重新实测；历史快照已过期，不把空预约或看板状态当作无人使用。
 4. 只有 Dot/Astra/Muse99 的 M13 独立回执已交叉核对。Muse77、Claude、Duet 的真实接收仍未核实；Muse 后台自动拉取也未核实。
 5. 正式游戏、main、模型、操控及画质保持不变，无新费用、无凭据交换。
