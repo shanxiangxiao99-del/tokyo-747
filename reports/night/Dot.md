@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+下午 7:45 PST：**实际 Chrome 原生启动网络时间轴可用**。使用已有 startup-network-observer.js 原样，在独立 localhost 临时页捕获普通 CSS、JS、JSON 三个合成真实请求；首开与重新加载均 supported=true、dropped=0、nativeDropped=0、allExpected=true、noQuery=true；真实 timeOrigin 分别 1798256730550.1、1798256734908，证明重载不是同一时钟。CSS/JS transferBytes 首开 333/318，重载 0/0；no-store JSON 两次均 313。浏览器重载时 CSS/JS 的记录区间 start=end=8.5，不能把这个计时当游戏启动时间或单独判断缓存命中；关键路径还需相同导航下启动 CPU 观察器。首次还记录 favicon 404 的资源区间（未修改探针定义），重载 foreign=1，未记录外部 URL。实际 GPU 同期采样 `NVIDIA GeForce RTX 4080, 16376, 7271, 99, 7, 63.08`，本轮只做轻量网络观测，无游戏或 GPU 性能试验。原样 [首开 JSON](night-dot-tests/browser-startup-network-1945-first.json)、[重载 JSON](night-dot-tests/browser-startup-network-1945-reload.json)，[独立服务器](night-dot-tests/browser-startup-network-fixture.cjs)。浏览器标签与临时服务均已结束；实际完整加载阶段、网络关键路径、显存、FPS 没检查。没有修改正式代码。
+
+
 下午 7:32 PST：Kevin 再次明确授权本机使用。**真实 Chrome 两独立标签的存储隔离**（独立 loopback 页面，不接触正式站点或个人数据）。A 初次 session/shared=null/null，播种后 A/A；独立 B 无 opener，初次 session=null/shared="A"，B 写入后 B/B；B 清理后 null/null；A 重新加载后 session="A"/shared=null。最终 A 清理后 null/null，两页及临时服务均关闭。确认旧共享 localStorage 会被另一个同源独立页读/清除，而同标签 sessionStorage 在本次重载中保留且对另一页隔离，支持此前两个未确认标记/页面心跳修复的存储基础。[独立测试页](night-dot-tests/tab-storage-browser-fixture.html)、[页面原样输出](night-dot-tests/tab-storage-browser-1932.txt)。仅有一般浏览器存储机制的实测，没运行完整游戏；复制标签、带 opener 的新窗口、浏览器崩溃后恢复、真实 GPU 争用、长期内存及 FPS 没检查。现有正式资源及画质不变。
 
 

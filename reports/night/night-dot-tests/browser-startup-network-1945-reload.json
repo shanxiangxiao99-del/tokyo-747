@@ -1,0 +1,76 @@
+{
+  "data": {
+    "sample": 42
+  },
+  "trace": {
+    "timeOrigin": 1798256734908,
+    "capturedAt": 2245.60000000149,
+    "supported": true,
+    "stopped": true,
+    "dropped": 0,
+    "nativeDropped": 0,
+    "foreign": 1,
+    "resources": [
+      {
+        "path": "/qa1930.css",
+        "initiator": "link",
+        "start": 8.5,
+        "end": 8.5,
+        "fetchStart": 8.5,
+        "requestStart": 8.5,
+        "responseStart": 8.5,
+        "dnsMs": 0,
+        "connectMs": 0,
+        "waitFirstByteMs": 0,
+        "downloadMs": 0,
+        "transferBytes": 0,
+        "encodedBytes": 33,
+        "decodedBytes": 33
+      },
+      {
+        "path": "/qa1930.js",
+        "initiator": "script",
+        "start": 8.5,
+        "end": 8.5,
+        "fetchStart": 8.5,
+        "requestStart": 8.5,
+        "responseStart": 8.5,
+        "dnsMs": 0,
+        "connectMs": 0,
+        "waitFirstByteMs": 0,
+        "downloadMs": 0,
+        "transferBytes": 0,
+        "encodedBytes": 18,
+        "decodedBytes": 18
+      },
+      {
+        "path": "/qa1930.json",
+        "initiator": "fetch",
+        "start": 2194.5,
+        "end": 2197.60000000149,
+        "fetchStart": 2194.5,
+        "requestStart": 2196.800000000745,
+        "responseStart": 2197.10000000149,
+        "dnsMs": 0,
+        "connectMs": 0,
+        "waitFirstByteMs": 0.30000000074505806,
+        "downloadMs": 0.5,
+        "transferBytes": 313,
+        "encodedBytes": 13,
+        "decodedBytes": 13
+      }
+    ],
+    "navigation": [
+      {
+        "start": 0,
+        "responseEnd": 3.699999999254942,
+        "domInteractive": 15.900000002235174,
+        "domContentLoadedEventEnd": 16,
+        "loadEventEnd": 46.400000002235174
+      }
+    ],
+    "note": "Resource intervals overlap. Zero transfer alone is not proof of cache hit; absent phases may be hidden or inapplicable. Resource rows alone cannot establish the app critical path."
+  },
+  "allExpected": true,
+  "noQuery": true
+}
