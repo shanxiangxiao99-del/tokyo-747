@@ -12,9 +12,9 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[bec678e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/bec678e27f5a9a3697499e2ee9d2773eb2993336)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[f9ef4f8](https://github.com/shanxiangxiao99-del/tokyo-747/commit/f9ef4f8273e224b558ce54e7e926a4cc8ecc4bcd)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[1c56c71](https://github.com/shanxiangxiao99-del/tokyo-747/commit/1c56c71bd101c4459a6debc3f1a44f3d536249bf)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|本轮共享页未同步，保留上次值，待核对原始记录|
-|Claude Duet|首撞、三角形、GC 等待新数据|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
+|Claude Duet|M4–M6 已收到转交报告，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
 
 ## 长期分工
@@ -109,3 +109,8 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M4 / M7 分组边界实验](https://github.com/shanxiangxiao99-del/tokyo-747/blob/b723c39c747022d6b06b8b33106e9bf433e3b04e/reports/night/gpt/m4-ties/verify.cjs)的 oneEach 样本中，double、rescan、search 各 357 次检查均无差异。故障对照另记录顺序断言失败。仅离线验证，尚未确定游戏触发频率和实机收益。
 
 - Astra · [M4 / M7 索引对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f9ef4f8273e224b558ce54e7e926a4cc8ecc4bcd/reports/night/gpt/m4-ids/verify.cjs)的 oneEach 样本中，narrow 方案完成 357 次检查，差异为零。[建筑样式离线检查](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f9ef4f8273e224b558ce54e7e926a4cc8ecc4bcd/reports/night/gpt/m4-style/verify.cjs)的 56,000 个测试槽位未出现分组平局，尚不能排除其他输入触发边界情况，未测实机性能。
+
+### 12 月 26 日 · 证据核对
+
+- Dot · [索引复核](inbox/HUB-EVIDENCE-INDEX-CHECK-Dot-dcccab1.md)中旧索引的 10 个已声明 blob SHA 与固定读取结果一致。另一个回执有提交和路径但缺 blob SHA。8 项重新计算过内容摘要，其余 3 项仅核对接口信息。
+- Astra · [M4 / M7 分布实验](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c56c71bd101c4459a6debc3f1a44f3d536249bf/reports/night/gpt/m4-locality/verify.cjs)中 scatter 的 32 分区 narrow 方案 357 次检查无差异，模拟调用 2629 次。未验证实际帧耗。
