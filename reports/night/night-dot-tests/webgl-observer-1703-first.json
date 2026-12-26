@@ -1,0 +1,114 @@
+{
+  "finished": true,
+  "compileResult": 42,
+  "renderResult": 7,
+  "visibility": "visible",
+  "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "observedSignal": true,
+  "snapshotBeforeStop": {
+    "version": 1,
+    "stopped": false,
+    "missing": [],
+    "dropped": 0,
+    "pendingDropped": 0,
+    "pending": [
+      {
+        "id": 3,
+        "createdAt": 295.5,
+        "polls": 0
+      }
+    ],
+    "rows": [
+      {
+        "kind": "compile",
+        "start": 49.600000001490116,
+        "end": 49.600000001490116,
+        "status": "returned"
+      },
+      {
+        "kind": "render",
+        "start": 49.600000001490116,
+        "end": 49.600000001490116,
+        "status": "returned"
+      },
+      {
+        "kind": "fence",
+        "id": 1,
+        "createdAt": 49.90000000037253,
+        "polls": 1,
+        "observedAt": 295.5,
+        "elapsedMs": 245.59999999962747,
+        "status": "signaled-observed"
+      },
+      {
+        "kind": "fence",
+        "id": 2,
+        "createdAt": 295.5,
+        "polls": 0,
+        "observedAt": 295.5,
+        "elapsedMs": 0,
+        "status": "deleted-before-observed-signal"
+      }
+    ],
+    "note": "No extra GPU operation; render/compile durations are wall time inside JS call. Fence elapsed includes queue, existing workload and observation scheduling, not GPU execution time. No causation or FPS inferred."
+  },
+  "stopped": {
+    "version": 1,
+    "stopped": true,
+    "missing": [],
+    "dropped": 0,
+    "pendingDropped": 0,
+    "pending": [],
+    "rows": [
+      {
+        "kind": "compile",
+        "start": 49.600000001490116,
+        "end": 49.600000001490116,
+        "status": "returned"
+      },
+      {
+        "kind": "render",
+        "start": 49.600000001490116,
+        "end": 49.600000001490116,
+        "status": "returned"
+      },
+      {
+        "kind": "fence",
+        "id": 1,
+        "createdAt": 49.90000000037253,
+        "polls": 1,
+        "observedAt": 295.5,
+        "elapsedMs": 245.59999999962747,
+        "status": "signaled-observed"
+      },
+      {
+        "kind": "fence",
+        "id": 2,
+        "createdAt": 295.5,
+        "polls": 0,
+        "observedAt": 295.5,
+        "elapsedMs": 0,
+        "status": "deleted-before-observed-signal"
+      },
+      {
+        "kind": "fence",
+        "id": 3,
+        "createdAt": 295.5,
+        "polls": 0,
+        "observedAt": 295.6000000014901,
+        "elapsedMs": 0.10000000149011612,
+        "status": "observation-stopped"
+      }
+    ],
+    "note": "No extra GPU operation; render/compile durations are wall time inside JS call. Fence elapsed includes queue, existing workload and observation scheduling, not GPU execution time. No causation or FPS inferred."
+  },
+  "restored": true,
+  "calls": {
+    "compile": 1,
+    "render": 1,
+    "fences": 3,
+    "polls": 1,
+    "deletes": 3
+  },
+  "nativeError": 0
+}

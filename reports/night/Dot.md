@@ -13,6 +13,9 @@
 ## 后续测试记录
 
 
+17:03 PST：**Windows Chrome 原生 WebGL2 诊断器验证**。仅自己的 128×128 清屏页，真实 WebGL2 context，实际浏览器方法包装/恢复并对比两次（首次与重载）；两次 missing=[]、nativeError=0、restored=true、返回值42/7；每轮测试调用 compile=1,render=1,fences=3,polls=1,deletes=3，分别正确记录首次已观察 signal、未观察即删除、停止时尚未观察。原样首次 fence elapsedMs 245.59999999962747，重载 10.599999999627471，均为第一次轮询便已 signaled。**10ms 定时轮询首次未及时观测，而 GPU 何时完成未知**；观测间隔包含提交、队列和调度，不能当 GPU 执行时间；单次甚至抽象清屏也出现接近 0.25 秒的间隔，不能归因于游戏。实际渲染线程/合成/显示时间仍需另行同轴数据。原生 context lost、完整应用、GPU 独占、显存、实际 FPS：没检查。两个原样浏览器 JSON [第一轮](night-dot-tests/webgl-observer-1703-first.json)、[第二轮](night-dot-tests/webgl-observer-1703-reload.json)；[复现服务](night-dot-tests/webgl-observer-browser.cjs)。已关闭自己的测试页并停止临时服务，正式代码不变。
+
+
 17:00 PST：**Astra 05 交叉审核（通用 Blob 数据恢复）**。收到实际 ZIP，静态检查 f1bc1b6.diff 及原测试 bring.cjs；仅运行独立合成 Uint8Array/Blob 复现，不运行对方脚本或游戏。原测试覆盖读取抛异常但没有覆盖读取返回长度错误。期望 64 字节时，32/47/48/63 字节候选先写第一部分视图后 RangeError；即使替换为正确数据，第二次因首字段已存在而跳过读取，4/4 仍未恢复（bad: 2）。0/31 字节未留下首字段，正确数据重试成功；64 字节正常输入两版一致；65/128 字节候选保留了超过预期的底层缓冲，基线固定 64 字节。基线短读取本身也不正确：静默零填充，并非可靠校验。建议在通用数据解码层验证长度并在全部视图成功创建后一次性发布状态；区分异常退出和已完成，加入截断、过长、有效重试和失效事务测试。此为合成异常输入反例，不证明实际内部 Blob 会截断；不改正式代码。几何资源释放补丁仅静态审查：原 1200 轮 mock 只验证事件，不验证共享属性的实际 WebGL 缓冲所有权；需要独立抽象 WebGL 测试。真实场景、浏览器长帧、显存、实际 FPS：没检查。[原始 JSON](night-dot-tests/astra-blob-review.json)，[独立通用复现](night-dot-tests/astra-blob-review.cjs)。
 
 
