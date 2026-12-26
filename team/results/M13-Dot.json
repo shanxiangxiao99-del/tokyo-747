@@ -18,5 +18,16 @@
   "gpuTestExecuted": false,
   "independentAstraReceipt": "team/inbox/M13-Astra-auto.md",
   "independentAstraReceiptCrossCheck": "team/inbox/M13-Dot-Astra-receipt-verified.md",
-  "independentAstraScheduleTiming": "Astra reported; receipt references cross-checked, not direct scheduler observation"
+  "independentAstraScheduleTiming": "Astra reported; receipt references cross-checked, not direct scheduler observation",
+  "museLatestReturn": {
+    "at": "2026-12-26T06:34:00Z",
+    "method": "authorized workbench UI edit",
+    "taskIds": [
+      "M13",
+      "M9"
+    ],
+    "readBackVerified": true,
+    "boardStatus": "M13 待验收; M9 运行中",
+    "notes": "Astra receipt and 43/43 generic resource report written and observed on board. Background pull not verified."
+  }
 }
