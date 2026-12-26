@@ -23,6 +23,14 @@ if(now.status!==0||base.status!==0||base.stdout.trim()!==PIN){
  console.error('Set NIGHT_BASE to that directory. Fetch the pinned history first if the clone is shallow.');
  process.exit(2);
 }
+// Fixtures compare against several historical commits, not only HEAD and
+// the baseline. A shallow clone otherwise reports false regression failures.
+const history=cp.spawnSync('git',['-C',DOT,'rev-parse','--is-shallow-repository'],{encoding:'utf8'});
+if(history.status!==0||history.stdout.trim()!=='false'){
+ console.error('Candidate requires complete night-dot history (historical fixtures use pinned commits).');
+ console.error('For a shallow clone run: git fetch --unshallow origin night-dot');
+ process.exit(2);
+}
 // A commit ID alone does not identify edited working-tree files. Reject a
 // dirty game directory on either side rather than label its results with a
 // misleading commit hash. Reports and their generated logs may be edited.

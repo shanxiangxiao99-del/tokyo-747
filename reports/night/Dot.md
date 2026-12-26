@@ -12,6 +12,8 @@
 
 ## 后续测试记录
 
+下午 9:38 PST：固定当前候选 `badff625f5e3191c16df9aae48e002c323f16999` 与指定基线 `6911543675fadef390ff68943d7846e20da13eb7`，两份 game/ 工作树干净，Node v24.24.0，完整 43 项通用加载、资源、渲染、CPU/Canvas 回归全部通过：`passed=43, failed=0, pass=true`，退出 0。原始 61432 字节 [完整记录](night-dot-tests/night-dot-full-2138.txt)。首次浅克隆缺少历史比较提交，初轮 19 通过、24 失败，明确是历史 Git 对象缺失（git show 报错），不能记为游戏退化；补齐历史再完整执行。新增 runner 启动前历史检查，同一浅克隆实测退出 2 并提示 `git fetch --unshallow origin night-dot`，不再耗时制造 24 条误报。完整历史下原 runner 实际 43/43 成功，新增检查只改变测试入口、不修改 game/；真实整体加载及 FPS、显存、视觉没检查。Windows 团队同步也已修复真实 raw GitHub 503 的读取中断（仅 team-hub 独立脚本）：[原始证据](https://github.com/shanxiangxiao99-del/tokyo-747/blob/c4770d7d345b995f25e844279645f721c51601d7/team/inbox/HUB-RESILIENCE-Dot-771fda3.md)。
+
 下午 9:06 PST：Kevin 再次确认电脑使用权限；**同一资源失败取消机制实际 Windows Chrome 验证成功**。自编独立 localhost 合成 HTTP 页面只发送不完整 JSON 与分段 1×1 PNG，原生 Fetch/AbortController/createImageBitmap，首次与重载后两轮原始输出完全一致 `pass=true`。旧版实际 HTTP 响应正常结束、位图解码/释放 1/1；新版响应在未结束前断开 `ended=false,closedEarly=true`、真实 `AbortError`，解码/释放 0/0；两者最初错误仍为 SyntaxError。测试后关闭自有标签及临时服务。同期设备采样原样 `NVIDIA GeForce RTX 4080, 16376, 7338, 99, 7, 63.46`；只是整机占用，未启动GPU场景。原样 [第一次](night-dot-tests/browser-startup-io-cancel-2106-first.json)、[第二次](night-dot-tests/browser-startup-io-cancel-2106-reload.json)，[复现服务器](night-dot-tests/browser-startup-io-cancel.cjs)。不代表完整游戏资源/画质/FPS、实际启动总耗时；只验证通用失败取消机制。正式资源不变。
 
 
