@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+18:26 PST：**完整启动分阶段的重叠时间口径**。新增离线 [时间线摘要工具](night-dot-tests/startup-timeline-summary.cjs)，把同一次导航的 startup-observer 与 startup-network-observer 原始记录按指定进度区间裁剪，合并嵌套入口和重叠资源区间，单列相互重叠与既未覆盖时间；长任务独立记录，绝不把未覆盖时间认定为 GPU 等待/空闲。缺失探针/丢弃计数保留；需要同一次页面的时间原点。独立 fixture 通过，第一段 wall=10、入口并集=7、资源并集=7、重叠=4、未覆盖=0、longTask 并集=6；第二段 wall=10、入口并集=3、资源并集=0、未覆盖=7。真实已归档的 03:37–03:42 第二对 4080 启动时间戳另做原样减法（不是新实测）：3%→12% 11623.699999999255→11405.900000002235 ms；66%→70% 10457.199999999255→10213.5 ms；86%→93% 12777.699999999255→13268.39999999851 ms；完整 ready 47967.599999997765→48848.900000002235 ms。早两段下降但晚段增加，整体仍未证明提速。原本的日志只有到 93% 的截断完整 phase pair，不补写未记录时间点，不将单对差值当因果。[原始 fixture 及历史派生结果](night-dot-tests/startup-timeline-summary-test.json) pass=true，[测试](night-dot-tests/startup-timeline-summary-test.cjs)。正式代码未改，最新真实浏览器同轴采样、显存与 FPS：没检查。
+
+
 18:04 PST：**WebGL 恢复不能只等待 restored 事件：现有 CPU 源数据释放策略核对**。针对已确认的 24.42 / night-dot 81cca19 实际源码：surfaces.js 111–181 在材质数组上传后将 image.data 清空，原始 RGBA 数组高档 16777216、极致 67108864 字节；town.js 1333–1341 上传后丢弃静态 BufferAttribute.array（预先计算包围体）；kit.js 438、1361 在未要求保留时缩小纹理来源 Canvas 至 1×1。它们都是明确的原始 CPU 数据释放协议，不是泄漏。仓库 Three.js 实际 REVISION=159，库有 webglcontextrestored 字符串，但应用源码没有该事件处理；main.js 564–584 则明确设置 gone 并按既有规则整页重载。若直接改成恢复事件后继续画，旧 GPU 上传资源已失效且至少上述源数据已被主动释放；必须先有完整重新创建协议，不能仅解开 gone，也不能为此盲目保留全套大数组。保留现有重载设计，优先在独立通用 WebGL 测试页证明 context loss/recovery 前后资源重建和像素一致性，再有证据才讨论应用级恢复；不改正式代码。[实际源码位置和名义 CPU 字节账](night-dot-tests/context-source-audit-1800.json)，不是实测内存/显存或运行测试。18:00 本机 RTX 4080 采样 NVIDIA GeForce RTX 4080, 16376, 7237, 99, 7, 63.36；继续让出显卡。云端 chromium --version 返回可执行文件不存在，未重复尝试此前失败的 localhost 浏览器。实际 context lost/recovery、完整启动与长期内存：没检查。
 
 

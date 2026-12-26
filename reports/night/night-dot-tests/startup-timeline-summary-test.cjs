@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{summarize,historicalStages}=require('./startup-timeline-summary.cjs');
+const startup={calls:[{start:0,entryMs:4},{start:1,entryMs:2},{start:7,entryMs:4},{start:15,entryMs:2},{start:2,entryMs:null}],longTasks:[{start:1,duration:4},{start:3,duration:4}],longTaskSupported:true,missingProbes:[],dropped:0};
+const network={resources:[{start:2,end:7},{start:5,end:9},{start:30,end:31},{start:4,end:null}],dropped:1};
+const result=summarize(startup,network,[{name:'first',from:0,to:10},{name:'second',from:10,to:20}]);
+assert.deepEqual(result.coverage[0],{name:'first',from:0,to:10,wallMs:10,observedEntryUnionMs:7,resourceSpanUnionMs:7,entryResourceOverlapMs:4,neitherObservedMs:0,longTaskUnionMs:6,resourceRows:2});
+assert.deepEqual(result.coverage[1],{name:'second',from:10,to:20,wallMs:10,observedEntryUnionMs:3,resourceSpanUnionMs:0,entryResourceOverlapMs:0,neitherObservedMs:7,longTaskUnionMs:0,resourceRows:0});
+assert.equal(summarize({...startup,longTaskSupported:false},network,[{from:0,to:10}]).coverage[0].longTaskUnionMs,null);
+assert.throws(()=>summarize(startup,network,[{from:10,to:10}]),/Invalid window/);
+const historical=historicalStages(fs.readFileSync(__dirname+'/rtx4080-24.42-startup-mesh.txt','utf8'));
+assert.equal(historical.rows[0].ready,47967.599999997765);
+assert.equal(historical.rows[1].ready,48848.900000002235);
+console.log(JSON.stringify({intervalFixture:result,historical,pass:true}));
