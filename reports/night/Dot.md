@@ -1041,3 +1041,5 @@ quick 使用 Node 与仓库自带 Three.js；full 还需要 Node 能加载 `@nap
 - 独立 Windows Node 模拟: 5组计数一致、故意漏记 12/1 明确 invalid、额外 reset invalid、异常不吞原始错误且恢复、超时恢复、重复采样可重新启动。原始结果保留。
 - [完整真实浏览器 JSON](night-dot-tests/ordinary-frame-accounting-browser-0224.json) / [完整 mock JSON](night-dot-tests/ordinary-frame-accounting-mock-0224.json) / [浏览器复现服务](night-dot-tests/ordinary-frame-accounting-browser.cjs) / [mock复现](night-dot-tests/ordinary-frame-accounting-mock.cjs)。隔离标签页已关，临时服务已停止。
 - 没检查：正式游戏自然帧入口、正式游戏各渲染阶段/对象构成、正式游戏首帧与重复帧、GC、实际GPU时间/显存/帧率；未改任何正式代码或画质。该工具只证实通用 renderer.info 计数边界与对账方法，不把抽象场景的计数或耗时解读为正式游戏结论。
+
+- 上午2:27补充：第二个通用计数器在第一个尚未结束时创建并开始，V1模拟中 overlapAccepted=true, firstRestored=false, secondRestored=true **但 trueDrawRestored=false、trueResetRestored=false**，不能盲信各实例自己的 restored。V2在 start 时捕获原函数、以每个 renderer 的独占采样标记拒绝重叠；模拟实际36行完整记录（超过20）、两次 reset 三个边界、432 triangles/36 calls，下一样本12/1，真正原始函数恢复。原有模拟全部通过。[V2隔离候选](night-dot-tests/ordinary-frame-accounting-v2-mock.cjs) / [原始反例与新结果](night-dot-tests/ordinary-frame-accounting-v2-0227.json)。V2尚未重做真实浏览器验收，不替代上一个 V1 的5/5实测，不改正式游戏。
