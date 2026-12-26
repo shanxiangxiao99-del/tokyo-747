@@ -13,6 +13,9 @@
 ## 后续测试记录
 
 
+17:29 PST：**Astra 第四轮资源回滚审查（通用合成测试）**。用户转发 ae70478 核心 try/wear/catch/off/throw，未提供完整最新补丁；以下使用独立合成资源、已读 off 清理顺序，非实际 Three/WebGL。注入消费者连续三次失败，正常 cleanup 时每次 live=0、queued=0、其他对象队列=1、empty=true，下一次成功 live=2、queued=4；普通回滚及队列隔离在此 fixture 成立。注入首次几何资源清理抛异常，首次残留 live=2/queued=4，重试后 live=4/queued=8；注入第二资源清理异常，首次残留 live=1/queued=4，重试 live=3/queued=8。两个清理异常都遮蔽了原始 consumer failure，且未重置模型引用；其他对象队列保持1。建议通用资源事务清理时隔离逐个释放的异常，并保证队列、可见引用等清理最终执行；不要将可能失败的清理路径当成功，保存原始错误和清理错误。仍需实际源码和真实 WebGL 验证共享资源、上下文恢复及已上传缓冲。仅合成反例，不证明实际游戏监听器会抛出或真实显存泄漏。无正式代码改动。[脚本](night-dot-tests/astra04-rollback-review.cjs)、[原始 JSON](night-dot-tests/astra04-rollback-review.json)。
+
+
 17:17 PST：**Astra 06 独立通用缓存恢复二审**。限定审查用户提供的 2789f2a 实际代码，未执行对方脚本/攻击或飞行功能。逐条复核 05 反例并只用独立合成数据状态机执行 06：期望64字节，0/31/32/47/48/63/65 全部不发布任何视图（bad=1,busy=0），替换有效数据后7/7 恢复；旧异步读取返回期间替换状态对象、先完成新读取，旧对象 on=0,busy=0,bad=0、新对象 on=1,firstValue=2313。原反例确认修复。新的边界：通用 consumer 模拟在获取资源后抛异常，第一次 owned=1,on=0,bad=1，重试成功但 owned=2，表明读取成功后资源发布阶段仍需自己的事务式清理；非实际 WebGL 泄漏证明。静态看到 wear 在 on=1 前已写 geometry 并入队。长度完全相同但内容替换可被接受（firstValue=771），长度检查不是完整性校验；内部不可变 Blob 状态下不必盲目引入哈希，只有确有外部/持久缓存损坏风险才加。实际浏览器内存压力、真实上下文恢复、实际显存、完整加载、FPS：没检查。[原始 JSON](night-dot-tests/astra06-data-lifecycle.json)，[通用合成复现](night-dot-tests/astra06-data-lifecycle.cjs)。无正式代码改动。
 
 
