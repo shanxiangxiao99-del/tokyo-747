@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('Status','Request','Acquire','Release','Cancel','ReadHub','SelfTest')][string]$Action='Status',
+  [ValidateSet('Status','Request','Acquire','Release','Cancel','ReadHub','PublicStatus','SelfTest')][string]$Action='Status',
   [ValidateSet('Duet','Muse99','Muse77','Dot')][string]$Member='Dot',
   [string]$LeaseId=''
 )
@@ -53,6 +53,19 @@ function Sample-Gpu {
   }
   return $samples
 }
+# Public status never exposes the ID needed to release a reservation.
+function Public-Status($state,$samples,$sampledAt) {
+  $valid=@($samples).Count -eq 3 -and @($samples | Where-Object { $_ -isnot [int] -or $_ -lt 0 -or $_ -gt 100 }).Count -eq 0
+  [pscustomobject]@{
+    schema=1; source='Windows cooperative reservation; actual three nvidia-smi samples'
+    sampledAt=$sampledAt; freshForSeconds=90; sampleAvailable=$valid
+    gpuPercent=@(if($valid){$samples})
+    holder=$state.lease.member; acquiredAt=$state.lease.acquiredAt
+    waiting=@($state.pending | ForEach-Object { $_.member })
+    advisory=$true; actualProcessOwner=$null; exclusiveVerified=$false
+    notes='Only participating agents are represented. After 90 seconds GPU usage and live owner are unknown. Public snapshots do not grant reservations.'
+  }
+}
 function Assert-That($condition,$label) { if (!$condition) { throw "self-test failed: $label" }; $script:checks+= $label }
 if ($Action -eq 'SelfTest') {
   $script:checks=@(); $s=Empty-State
@@ -75,6 +88,15 @@ if ($Action -eq 'SelfTest') {
   Assert-That ((Transition $s Acquire Muse99 '' @(0,0,0)).ok) 'next-acquires'
   $null=Transition $s Cancel Dot '' @()
   Assert-That (@($s.pending).Count -eq 0 -and $s.lease.member -eq 'Muse99') 'cancel-does-not-release'
+  $stamp='2026-12-26T06:00:00.0000000Z'; $secret=$s.lease.id
+  $pub=Public-Status $s @(99,50,80) $stamp
+  Assert-That ($pub.sampleAvailable -and $pub.gpuPercent.Count -eq 3 -and $pub.sampledAt -eq $stamp -and $pub.freshForSeconds -eq 90) 'public-real-sample-shape'
+  Assert-That ($pub.holder -eq 'Muse99' -and !$pub.exclusiveVerified -and !$pub.actualProcessOwner) 'public-advisory-not-exclusive'
+  Assert-That (!($pub|ConvertTo-Json -Depth 6 -Compress).Contains($secret)) 'public-id-redacted'
+  $invalid=Public-Status $s @(99,101,80) $stamp
+  Assert-That (!$invalid.sampleAvailable -and @($invalid.gpuPercent).Count -eq 0) 'public-invalid-sample-unknown'
+  $missing=Public-Status (Empty-State) @() $stamp
+  Assert-That (!$missing.sampleAvailable -and !$missing.holder -and @($missing.waiting).Count -eq 0) 'public-empty-unknown'
   [pscustomobject]@{pass=$true; checks=$script:checks; simulatedGpu=$true; fileWrites=$false}|ConvertTo-Json -Depth 6
   return
 }
@@ -95,8 +117,12 @@ try {
   if (!$held) { throw 'Queue lock timed out; retry later' }
   $state=if (Test-Path -LiteralPath $path) { Get-Content -Raw -LiteralPath $path | ConvertFrom-Json } else { Empty-State }
   $before=$state|ConvertTo-Json -Depth 6 -Compress
-  $samples=if ($Action -in @('Status','Acquire')) { @(Sample-Gpu) } else { @() }
+  $samples=if ($Action -in @('Status','Acquire','PublicStatus')) { @(Sample-Gpu) } else { @() }
   $r=Transition $state $Action $Member $LeaseId $samples
+  if($Action -eq 'PublicStatus'){
+    Public-Status $state $samples (Now-Utc)|ConvertTo-Json -Depth 6
+    return
+  }
   $after=$state|ConvertTo-Json -Depth 6 -Compress
   if ($before -cne $after) {
     [IO.Directory]::CreateDirectory($dir)|Out-Null
