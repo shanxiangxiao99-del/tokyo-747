@@ -1341,6 +1341,48 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     Fx.box.at = '开场做完';
     learn = 0;
   };
+  /* sends shapes to the graphics card before they are first needed. One triangle of each is drawn outside a tiny picture: three.js sends the whole shape for that */
+  Fx.send = async (roots) => {
+    const L = [],
+      seen = new Set(),
+      T = rt(8, 8, {}),
+      s = new THREE.Scene(),
+      c = new THREE.Camera(),
+      m = new THREE.ShaderMaterial({
+        vertexShader: 'void main(){gl_Position=vec4(2.,2.,2.,1.);}',
+        fragmentShader: 'void main(){gl_FragColor=vec4(0.);}',
+      });
+    for (const r of roots)
+      r?.traverse((o) => {
+        const g = o.geometry;
+        if (g?.attributes.position && !seen.has(g)) {
+          seen.add(g);
+          L.push(g);
+        }
+      });
+    while (L.length) {
+      /* a few at a time, so that the card is never handed everything at once */
+      const D = [];
+      for (let b = 0; L.length && b < 1.2e7; ) {
+        const g = L.pop(),
+          q = new THREE.Mesh(g, m);
+        q.frustumCulled = !1;
+        D.push([g, g.drawRange.start, g.drawRange.count]);
+        g.setDrawRange(0, 3);
+        s.add(q);
+        b += bytes(g);
+      }
+      R.setRenderTarget(T);
+      R.render(s, c);
+      R.setRenderTarget(null);
+      for (const [g, a, n] of D) g.setDrawRange(a, n);
+      s.clear();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    m.dispose();
+    T.dispose();
+    return seen.size;
+  };
   /* A program that is built in the middle of the game stops everything until the driver is through with it, and Windows ends a graphics process that
      stops for too long. So a thing that needs a new one is left out of the picture until the driver reports it finished: it comes a moment later, and nothing stops */
   const KN = new WeakMap(),

@@ -738,6 +738,10 @@
         }
       });
       if (Array.isArray(G.dry)) G.dry.push(ns, Math.round(performance.now() - T1));
+      /* and the wreck and its torn skin are sent to the graphics card now: about 100 shapes, 35 MB, that were all sent in the very picture of the first hit */
+      const T2 = performance.now();
+      const sent = await Fx.send([Wr.group, Fg.grp]);
+      if (Array.isArray(G.dry)) G.dry.push(sent, Math.round(performance.now() - T2));
       Snd.skip = sk;
       G.save = sv;
     }
