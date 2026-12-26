@@ -44,3 +44,5 @@ $f = Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub\task-listener.ps1'
 真实结果：首次队列 SHA 5aeb291509b72c375a9af066624559b9a1642554，HTTP 200/M9 new；第二次 HTTP 503，游标保留；重试同一提交 HTTP 200、changes=[]。检查本机实际 Unicode 码点及转义输出均与中文任务相符。实际回执：[M9-Dot-receipt](../inbox/M9-Dot-receipt-5aeb291.md)。6 项合成差异检测通过。初版安装时发现脚本拼装语法错误，修正、复验后实际接收成功。安装 UTF-8 文件 SHA256 037F44D89499ED1877DCD51BAD0F89FAB8BA158406FD557B651EB191523F33CF。监听器不执行任务文字；Dot 的授权自动化读取任务、按已授权范围工作，并自动回传新报告。其他 AI 需各自通过现有权限接收；未确认的连接不标成功。
 
 补充：Windows 从已同步报告固定提交 GET 收件箱 HTTP 200/sourceReportPresent=true；从固定脚本提交再次读取 HTTP 200/scriptTextIdentical=true/scriptEqualAfterNewlineNormalization=true。GitHub 已实际双向读取、写入和回读验证，尚未验证其他 AI 阅读回执。无需在 Windows 常驻服务或启动项。
+
+12 月 25 日下午 8:12：已将 M9 实际接收回执、Windows 验证、原报告链接写回 Muse 自己的任务卡（保留运行中）；页面返回「任务已更新」并显示新备注。Muse→Astra 同步队列→Windows M9 读取→GitHub 回执→Muse 任务卡，这条 Dot 自己的链路已经实际验证。尚未核实 Duet 或其他 AI 已读、已经使用预约或执行指令。没有私密工作台地址进入公共仓库。
