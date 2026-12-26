@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "queueCommit": "5aeb291509b72c375a9af066624559b9a1642554",
+  "queueBlob": "c3beb607855da31c92b97e2ab5daf967f36c5b8c",
+  "tracked": [
+    {
+      "id": "M9",
+      "owner": "[Dot · 接入说明](inbox/DOT-M9-handoff.md)",
+      "task": "地标资源生命周期",
+      "board": "运行中",
+      "receipt": "未核实"
+    }
+  ],
+  "receiptPath": "team/inbox/M9-Dot-receipt-5aeb291.md",
+  "receiptCommit": "2c05ad4662405a84e162c7bbf435ca1136d9299c"
+}
