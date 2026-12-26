@@ -1,11 +1,17 @@
 param([ValidateSet('Poll','SelfTest')][string]$Action='Poll')
 $ErrorActionPreference='Stop'
 function Parse-Queue($text) {
-  $rows=@(); $seen=@{}; $invalid=0
+  $rows=@(); $seen=@{}
   if ($text -notmatch '\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|') { throw 'Queue is not a five-column table' }
-  foreach ($line in ($text -split '\r?\n')) {
-    if ($line -notmatch '^\|([A-Za-z][A-Za-z0-9_-]{0,31})\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|\s*$') { continue }
+  foreach ($rawLine in ($text -split '\r?\n')) {
+    $line=$rawLine.Trim()
+    if ($line -notmatch '^\|\s*([A-Za-z][A-Za-z0-9_-]{0,31})\s*\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|$') {
+      # A row-shaped parse failure must not look like a removed task.
+      if($line -match '^\|?\s*[A-Za-z][A-Za-z0-9_-]{0,31}\s*\|'){throw 'Malformed task row; previous cursor retained'}
+      continue
+    }
     $id=$Matches[1]; $owner=$Matches[2].Trim(); $task=$Matches[3].Trim(); $status=$Matches[4].Trim(); $receipt=$Matches[5].Trim()
+    if(!$owner -or !$task -or !$status -or !$receipt){throw 'Empty task field; previous cursor retained'}
     if ($seen.ContainsKey($id)) { throw "Duplicate task ID: $id" }; $seen[$id]=$true
     if ($owner -match '^(?:\[)?Dot(?:\b|[\s·\]])' -or $owner -match '^(?:All|Everyone|全员|全体)(?:$|[\s·])') {
       $rows += [pscustomobject]@{id=$id;owner=$owner;task=$task;board=$status;receipt=$receipt}
@@ -66,7 +72,21 @@ if($Action -eq 'SelfTest'){
     try{$null=Read-Queue ('b'*40) $failure $badApi}catch{$rejected=$true}
     if(!$rejected){throw 'failed fallback accepted'}
   }
-  [pscustomobject]@{pass=$true;checks=@('Dot-only','new','changed-status','removed-or-reassigned','unchanged','malformed-rejected','raw-preferred','api-fallback-equivalent','both-failed-rejected','api-length-rejected');network=$false;fileWrites=$false}|ConvertTo-Json -Depth 6
+  $stable=@(Parse-Queue ('|M9|Dot|resources|running|received|'+[Environment]::NewLine+'|M13|Dot|sync|done|received|'))
+  $spaced=@(Parse-Queue ('| M9 | Dot | resources | running | received |'+[Environment]::NewLine+'| M13 | Dot | sync | done | received |'))
+  if(@(Compare-QueueRows $stable $spaced).Count -ne 0){throw 'Markdown whitespace changed task identity'}
+  foreach($badLine in @('|M9|Dot|resources|running|','M9|Dot|resources|running|received|','|M9|Dot|resources| |received|','|M9|Dot|resources|running|received|extra|')){
+    $rejected=$false
+    try{$null=Parse-Queue ($badLine+[Environment]::NewLine+'|M13|Dot|sync|done|received|')}catch{$rejected=$true}
+    if(!$rejected){throw 'Malformed task row was accepted'}
+  }
+  $badRaw={param($c) [pscustomobject]@{StatusCode=200;Content='|M9|Dot|resources|running|'+[Environment]::NewLine+'|M13|Dot|sync|done|received|'}}
+  $badApi={param($c) $bytesBad=[Text.UTF8Encoding]::new($false).GetBytes((& $badRaw $c).Content); [pscustomobject]@{type='file';path='team/QUEUE.md';encoding='base64';sha=('a'*40);size=$bytesBad.Length;content=[Convert]::ToBase64String($bytesBad)}}
+  if((Read-Queue ('b'*40) $badRaw $api).source -ne 'contents-api'){throw 'Malformed raw did not use valid API'}
+  $rejected=$false
+  try{$null=Read-Queue ('b'*40) $badRaw $badApi}catch{$rejected=$true}
+  if(!$rejected){throw 'Both malformed sources accepted'}
+  [pscustomobject]@{pass=$true;checks=@('Dot-only','new','changed-status','removed-or-reassigned','unchanged','malformed-rejected','raw-preferred','api-fallback-equivalent','both-failed-rejected','api-length-rejected','markdown-whitespace-equivalent','partial-row-rejected','missing-leading-pipe-rejected','blank-field-rejected','extra-column-rejected','malformed-raw-fallback','both-malformed-rejected');network=$false;fileWrites=$false}|ConvertTo-Json -Depth 6
   return
 }
 $dir=Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub'
