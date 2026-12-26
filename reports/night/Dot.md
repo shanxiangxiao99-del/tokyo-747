@@ -13,6 +13,9 @@
 ## 后续测试记录
 
 
+17:33 PST：**真实 Windows Chrome Three.js r159 共享 BufferAttribute 释放反例**。独立、64×64 抽象三角形，固定官方 NPM 包 0.159.0（jsDelivr 分发，运行 THREE.REVISION=159）；普通两几何体分别使用独立 attribute 或共享同一 attribute。先都 render，再只显示 B 取 framebuffer；移除 A、dispose A 后重新画 B，记录原生 WebGL createBuffer/deleteBuffer/bufferData 调用及全像素比较。首次及重载两轮输出完全一致。独立属性：初始 create=2/delete=0/upload=2/bytes=72，释放后 delete=1；重画 B 不重新上传，err=0/equal=true。共享属性：初始 create=1/delete=0/upload=1/bytes=36；仅释放 A 后 delete=1；重画 B 后 create=2/upload=2/bytes=72，err=1282/equal=false（原先存在非黑色像素）。这证明通用 r159 实际渲染共享属性被一方提前释放可触发额外上传及绘制问题，dispose 事件或 geometry 数量本身不足以证实安全。不能据此宣称 Astra/Duet 卸载全部对象的具体补丁发生同样错误，必须审核共享资源是否真正无其他使用者。记录上传字节累计量，不是实时显存；不报 FPS、不改正式代码。原样 [首次](night-dot-tests/shared-geometry-1733-first.json) / [重载](night-dot-tests/shared-geometry-1733-reload.json)、[复现服务](night-dot-tests/shared-geometry-browser.cjs)。实际游戏共享关系、整组释放、上下文恢复、完整加载与显存：没检查。关闭自己测试页，停止服务。
+
+
 17:29 PST：**Astra 第四轮资源回滚审查（通用合成测试）**。用户转发 ae70478 核心 try/wear/catch/off/throw，未提供完整最新补丁；以下使用独立合成资源、已读 off 清理顺序，非实际 Three/WebGL。注入消费者连续三次失败，正常 cleanup 时每次 live=0、queued=0、其他对象队列=1、empty=true，下一次成功 live=2、queued=4；普通回滚及队列隔离在此 fixture 成立。注入首次几何资源清理抛异常，首次残留 live=2/queued=4，重试后 live=4/queued=8；注入第二资源清理异常，首次残留 live=1/queued=4，重试 live=3/queued=8。两个清理异常都遮蔽了原始 consumer failure，且未重置模型引用；其他对象队列保持1。建议通用资源事务清理时隔离逐个释放的异常，并保证队列、可见引用等清理最终执行；不要将可能失败的清理路径当成功，保存原始错误和清理错误。仍需实际源码和真实 WebGL 验证共享资源、上下文恢复及已上传缓冲。仅合成反例，不证明实际游戏监听器会抛出或真实显存泄漏。无正式代码改动。[脚本](night-dot-tests/astra04-rollback-review.cjs)、[原始 JSON](night-dot-tests/astra04-rollback-review.json)。
 
 

@@ -1,0 +1,80 @@
+{
+  "finished": true,
+  "revision": "159",
+  "trials": [
+    {
+      "shared": false,
+      "initial": {
+        "create": 2,
+        "delete": 0,
+        "upload": 2,
+        "bytes": 72,
+        "geometries": 2,
+        "err": 0
+      },
+      "before": {
+        "create": 2,
+        "delete": 0,
+        "upload": 2,
+        "bytes": 72,
+        "geometries": 2,
+        "err": 0
+      },
+      "afterDispose": {
+        "create": 2,
+        "delete": 1,
+        "upload": 2,
+        "bytes": 72,
+        "geometries": 1,
+        "err": 0
+      },
+      "afterRender": {
+        "create": 2,
+        "delete": 1,
+        "upload": 2,
+        "bytes": 72,
+        "geometries": 1,
+        "err": 0
+      },
+      "equal": true,
+      "colored": true
+    },
+    {
+      "shared": true,
+      "initial": {
+        "create": 1,
+        "delete": 0,
+        "upload": 1,
+        "bytes": 36,
+        "geometries": 2,
+        "err": 0
+      },
+      "before": {
+        "create": 1,
+        "delete": 0,
+        "upload": 1,
+        "bytes": 36,
+        "geometries": 2,
+        "err": 0
+      },
+      "afterDispose": {
+        "create": 1,
+        "delete": 1,
+        "upload": 1,
+        "bytes": 36,
+        "geometries": 1,
+        "err": 0
+      },
+      "afterRender": {
+        "create": 2,
+        "delete": 1,
+        "upload": 2,
+        "bytes": 72,
+        "geometries": 1,
+        "err": 1282
+      },
+      "equal": false,
+      "colored": true
+    }
+  ]
+}
