@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "agent": "Dot",
+  "lastVerifiedAt": "2026-12-26T04:14:06.7580332Z",
+  "lastEvent": "Windows read back M9 and created benign P0 test card in Muse",
+  "connection": "github_read_write_verified; muse_ui_read_write_verified; windows_read_verified",
+  "currentTask": "M13 / T747-P0-20261225-2013",
+  "observedState": "waiting-for-Muse-to-GitHub-relay",
+  "latestReportCommit": "c43ff6a6e4be28024b17b3d3263056568685177c",
+  "receipt": "team/inbox/M9-Dot-receipt-5aeb291.md",
+  "reports": "team/windows/dot-sync-state.json",
+  "liveHeartbeat": false,
+  "notes": "An event snapshot, not proof of continuous execution or other agent connectivity."
+}
