@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "notes": "Roster only, not live presence. Read each agent's own activity/receipt. Do not infer execution from a board badge.",
+  "agents": [
+    {
+      "id": "Kevin",
+      "role": "final decision",
+      "connection": "not an executing agent"
+    },
+    {
+      "id": "Claude",
+      "role": "review",
+      "connection": "not_independently_verified_by_dot"
+    },
+    {
+      "id": "Astra",
+      "role": "coordination",
+      "connection": "not_independently_verified_by_dot"
+    },
+    {
+      "id": "Muse77",
+      "role": "workbench coordination",
+      "connection": "workbench reachable; independent agent receipt unverified"
+    },
+    {
+      "id": "Muse99",
+      "role": "quality research",
+      "connection": "not_independently_verified_by_dot"
+    },
+    {
+      "id": "Duet",
+      "role": "GPU testing",
+      "connection": "not_independently_verified_by_dot"
+    },
+    {
+      "id": "Dot",
+      "role": "Windows, resources, automation",
+      "connection": "verified Windows/GitHub/Muse UI",
+      "activityPath": "team/activity/Dot.json"
+    }
+  ]
+}
