@@ -1,0 +1,68 @@
+{
+  "conditions": "Windows Chrome on Kevin's PC, synthetic deterministic bytes. Two independent unique temporary IndexedDB databases on loopback-only page, one browser session, no private/project data, concurrent system work not controlled. No FPS or GPU measurement. Browser temporary DBs deleted and own local server stopped.",
+  "initialConnection": "Default sandbox local listener printed ready, but Chrome ERR_CONNECTION_TIMED_OUT and curl returned 000. Scoped local-only server approval allowed the same page to load on retry.",
+  "run1": {
+  "kind": "real browser IndexedDB, synthetic bytes, localhost only",
+  "sizes": [
+    {
+      "bytes": 16777216,
+      "rounds": [
+        175.29999999981374,
+        21,
+        14,
+        10,
+        11.199999999254942
+      ],
+      "equal": true,
+      "coldWriteMs": 66.3999999994412
+    },
+    {
+      "bytes": 67108864,
+      "rounds": [
+        44.69999999925494,
+        37.90000000037253,
+        52.39999999944121,
+        55,
+        36.69999999925494
+      ],
+      "equal": true,
+      "coldWriteMs": 85.30000000074506
+    }
+  ],
+  "cleaned": true,
+  "openMs": 355.5,
+  "finished": true
+},
+  "run2": {
+  "kind": "real browser IndexedDB, synthetic bytes, localhost only",
+  "sizes": [
+    {
+      "bytes": 16777216,
+      "rounds": [
+        81,
+        27.600000000558794,
+        13.800000000745058,
+        10.5,
+        9.700000000186265
+      ],
+      "equal": true,
+      "coldWriteMs": 40.39999999944121
+    },
+    {
+      "bytes": 67108864,
+      "rounds": [
+        40.89999999944121,
+        56.90000000037253,
+        36.700000000186265,
+        90.90000000037253,
+        59.5
+      ],
+      "equal": true,
+      "coldWriteMs": 84.80000000074506
+    }
+  ],
+  "cleaned": true,
+  "openMs": 49.39999999944121,
+  "finished": true
+}
+}

@@ -12,6 +12,8 @@
 
 ## 后续测试记录
 
+16:13 PST：**真实 Chrome IndexedDB 实测（独立合成字节）**。终于通过自有仅 localhost 的临时 Node 服务，在 Kevin 的 Windows Chrome 实际运行浏览器存储 API；初始隔离环境连接超时，经明确只开放本地测试服务后成功，不动其他窗口、不传输私人数据。两次创建不同测试数据库，16MiB 和 64MiB，分别冷写一次和热读五次，每字节核对全部相同，两次数据库清理均 true，已关闭自己的测试页和服务。数据库打开 355.5 / 49.39999999944121 ms；64 MiB 两次冷写 85.30000000074506 / 84.80000000074506 ms，热读第一组 44.69999999925494、37.90000000037253、52.39999999944121、55、36.69999999925494，第二组 40.89999999944121、56.90000000037253、36.700000000186265、90.90000000037253、59.5。[完整原样 JSON](night-dot-tests/browser-idb-1613.json) 和 [可重复本地测试服务](night-dot-tests/browser-idb-eval.cjs)。与之前 Node 生成成本不同设备/运行环境，不做直接收益结论；单次冷开库的变化本身足以抵消小功能节省，若以后多个纯生成数据共享开库并真正有净收益才能考虑，无生产缓存。实际游戏数据、版本更新失效、配额压力、冷启动/完整加载、GPU、FPS：没检查。用户电脑同时有其他测试，数据不当独占性能基准。
+
 
 16:04 PST：**GPU 等待独立观测工具**（仅临时测试页，不改正式渲染代码）。前面的 100% 进度条仍显示显卡准备 69% 的实机现象提示应区分提交和等待；[gpu-wait-observer.js](night-dot-tests/gpu-wait-observer.js) 只包装原有 renderer.compile/render、现有 WebGL fenceSync/getSyncParameter/deleteSync，记录调用内 wall time、从已有 fence 返回到首次看到 SIGNALED 的时长，以及取消/丢失/停止原因；不发起额外 GL 命令或查询、不改变顺序、不记录游戏内容。临时开发页加载于 Fx 定义和 main 之间，DOT_GPU_WAIT.snapshot()/stop()，与其他插桩分别运行。合成 mock 注入 270 ms 的观测间隔、40 ms 未观察到信号便删除、1 ms contextlost，分类正确，原调用计数 compile=1,render=2,fence=3,polls=2,delete=2；有界缓冲丢弃6条、5个未完记录，停止未完记录归为 observation-stopped 并恢复方法；缺少/不可写 API 和重复 init 检查通过。[原样 JSON](night-dot-tests/gpu-wait-observer-test.json)。**fence 观测 wall 不是 GPU execution**，包含之前 GPU 队列、主线程和轮询调度，不能把间隔减 JS 当作显卡时间；真机应结合当前标签状态、Long Animation Frame 和 OS GPU trace 对时。实际浏览器可用性、插桩开销、GPU trace、真实停顿和 FPS 均没检查。没有正式代码变更。
 
