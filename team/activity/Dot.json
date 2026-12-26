@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "agent": "Dot",
-  "lastVerifiedAt": "2026-12-26T05:07:27.131Z",
-  "lastEvent": "Two actual Windows Chrome startup request cancellation fixture passes; real report synchronized",
+  "lastVerifiedAt": "2026-12-26T06:03:53.856Z",
+  "lastEvent": "43/43 generic regressions archived; Windows public GPU snapshot deployed and verified read-only",
   "connection": "github_read_write_verified; muse_ui_read_write_verified; windows_read_verified",
   "currentTask": "M9 resources / loading robustness",
-  "observedState": "native-browser-cancellation-verified; actual-game-not-tested",
-  "latestReportCommit": "badff625f5e3191c16df9aae48e002c323f16999",
-  "receipt": "team/inbox/RES-01-Dot-badff625f5e3191c16df9aae48e002c323f16999.md",
+  "observedState": "public-reservation-snapshot-verified; actual-game-not-tested",
+  "latestReportCommit": "f2c21195a256ae1118b23e3277121071c366a20f",
+  "receipt": "team/inbox/RES-01-Dot-f2c21195a256ae1118b23e3277121071c366a20f.md",
   "reports": "team/windows/dot-sync-state.json",
   "liveHeartbeat": false,
   "notes": "An event snapshot, not proof of continuous execution or other agent connectivity.",
-  "confirmingCommit": "f9e8f2a8dd95cb43aa6e6a75c893ddf43562c0fd",
+  "confirmingCommit": "eb8061868f83d81c342a47ccb0c4dd1a48e05b4e",
   "independentMuse99Receipt": "team/inbox/MUSE-DOT-P0-20261225-2028.md"
 }
