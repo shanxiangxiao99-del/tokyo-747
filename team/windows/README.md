@@ -23,7 +23,7 @@ $f = Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub\gpu-queue.ps1'
 ```
 优先级 Duet > Muse99/Muse77（同级按申请时间） > Dot。三次 GPU 采样均不超过10%、当前没有预约且本人成为队首，才允许预约；忙或未知拒绝。命名互斥锁保护共享 JSON，原子替换状态；重复申请去重、活动预约必须成员和 ID 匹配才释放。异常退出不会自动腾出预约，由本人/负责人核对实际任务关闭后处理。
 
-这是**协作式预约**，不是系统级 GPU 隔离、强制授权或身份认证。旧浏览器任务没有通过此锁，不影响使用；不能观察到完整系统 GPU 使用者，也不关别人窗口。其他成员必须接入同一脚本才真正排队；独占测试仍应确认前台/后台任务、负载和一致测试条件。真正并发争用与空闲获约没检查。远程成员没有 Windows 调用权限时仍需通过工作台协调。
+这是**协作式预约**，不是系统级 GPU 隔离、强制授权或身份认证。旧浏览器任务没有通过此锁，不影响使用；不能观察到完整系统 GPU 使用者，也不关别人窗口。其他成员必须接入同一脚本才真正排队；独占测试仍应确认前台/后台任务、负载和一致测试条件。真实显卡空闲获约和其他成员实际采用没检查；Windows 原生隔离多进程争用验证见文末。远程成员没有 Windows 调用权限时仍需通过工作台协调。
 
 ## 实测
 - Windows 正式任务和工作台公开接口各 HTTP 200，GitHub 三分支 SHA 读取成功。
@@ -56,3 +56,5 @@ $f = Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub\task-listener.ps1'
 12 月 25 日下午 10:47：实际 Windows 合成复现旧监听将缺列的 M9 与正常 Markdown 空格排版误识别为任务移除，空白状态误识别为变化。已部署 [V3](https://github.com/shanxiangxiao99-del/tokyo-747/commit/8f4a9b403b4f4d752e4031fc051770d12476b450)：仅有效任务行才能进入比较；合法两侧空格不影响身份，缺列/多列/空字段等无效行拒绝，raw 格式无效可以回退同一提交的 Contents API、两路无效保留游标。17 项自检通过，实际部署后 HTTP200/contents-api、M9/M13、changes=[]、autoExecute=false。SHA256 `74C3DF772107455F232E91D9378C3370CE556BA3F8F8A3788F7A8EEFA3BEAA61`，Git blob `896b62b6babf0f78a0b62e6f069c855cfbcff2a9`，保留 v2 备份。 [原始证据](../inbox/HUB-QUEUE-VALIDATION-Dot-8f4a9b4.md)。整行从有效文档中消失仍按移除/重新分配记录，不擅自执行。
 
 12 月 25 日下午 11:00：为汇总端新增 [Dot 结构化证据索引](../results/RES-01-Dot.json)，独立从固定报告提交回读原始 43 项离线 CPU/Canvas/资源日志及两轮真实 Windows Chrome 合成请求取消结果，记录候选/基线、逐项通过情况、原始 blob、证据等级和明确未检查项目；便于工作台直接读取，不把离线数据转换成 FPS 或整机加载收益。 [M13 命令记录](../commands.json) 细分 Dot/Astra/Muse99 已有独立回执与 Muse77/Claude/Duet 仍待回执，保留待验收，`otherAgentsVerified=false` 表示未全部验证，并非无人接通。现有报告与命令状态仍由其实际证据决定，不虚构实时在岗。
+
+12 月 25 日下午 11:32：完成实际 Windows 多进程锁争用验证。[自编复现脚本](test-gpu-queue-contention.ps1) 对已核对版本仅替换 GPU 采样为 0/0/0、使用唯一临时状态目录和测试互斥锁。4 个独立进程同时请求全部保留；4 个同时 Acquire 仅队首模拟 Duet 获约；2 个同时释放仅模拟持有者成功；下轮3个同时申请仅第二位获约。真实预约文件哈希不变，自有进程/目录已清理。[完整原始证据](../inbox/HUB-GPU-CONTENTION-Dot-eed6350.md)。真实 Windows 锁与落盘已测试，但 GPU 采样和成员为合成输入，不能证明真实 GPU 独占或其他 AI 已采用协议。
