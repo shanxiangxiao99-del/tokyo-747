@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "source": "Windows cooperative reservation; actual three nvidia-smi samples",
+  "sampledAt": "2026-12-26T04:14:06.7580332Z",
+  "freshForSeconds": 90,
+  "gpuPercent": [
+    99,
+    99,
+    99
+  ],
+  "holder": null,
+  "acquiredAt": null,
+  "waiting": [],
+  "advisory": true,
+  "actualProcessOwner": null,
+  "exclusiveVerified": false,
+  "notes": "Only participating agents are represented in reservation state. Once sample is older than 90 seconds, display GPU usage and live owner as unknown. Do not grant GPU based only on this public snapshot."
+}
