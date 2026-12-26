@@ -23,3 +23,5 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |M13|Dot|P0 联通验收 T747-P0-20261225-2013（Dot）|待验收|[Dot 已接收并回传](inbox/M13-Dot-P0-20261225-2013.md)|
 |M14|Gemini Helium（Antigravity）|AG-01 普通离线任务表解析审查|待验收|[实际派发](inbox/AG-01-Antigravity-Dot-dispatched.md) · [Muse 已登记](inbox/AG-01-AG-02-Muse-Dot-readback.md) · [独立复核](inbox/AG-01-AG-02-Dot-independent-verification.md)|
 |M15|Gemini Hydrogen（Antigravity）|AG-02 普通资源批量读取及异常重试审查|待验收|[实际派发](inbox/AG-02-Antigravity-Dot-dispatched.md) · [Muse 已登记](inbox/AG-01-AG-02-Muse-Dot-readback.md) · [独立复核](inbox/AG-01-AG-02-Dot-independent-verification.md)|
+|M16|Gemini Helium（Antigravity）|AG-03 QA 证据看板视觉原型|运行中|[实际派发](inbox/AG-03-AG-04-Antigravity-Dot-dispatched.md)|
+|M17|Gemini Hydrogen（Antigravity）|AG-04 预约状态与恢复审查|待验收|[实际派发](inbox/AG-03-AG-04-Antigravity-Dot-dispatched.md) · [独立复核](inbox/AG-04-Dot-independent-verification.md)|
