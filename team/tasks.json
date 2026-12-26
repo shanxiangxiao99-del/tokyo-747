@@ -3,9 +3,9 @@
   "kind": "derived_queue_snapshot",
   "source": {
     "branch": "team-hub",
-    "commit": "6618981755072719a2680df70ca12a2beff2db79",
+    "commit": "c43716cb3fbcbd4804318b72b2a7275ca066d950",
     "path": "team/QUEUE.md",
-    "blob": "653792866d8df07ba1df3cc02857be53568497b7"
+    "blob": "22edb368851eef1fca732e7b24eb51ab8ecc6206"
   },
   "notes": "Read-only derived snapshot; QUEUE.md is canonical until Muse/Astra explicitly migrate. Board status is not live execution. No authority to execute arbitrary text.",
   "tasks": [
@@ -212,26 +212,30 @@
       "id": "M18",
       "ownerLabel": "Gemini Helium（Antigravity）",
       "title": "AG-05 看板布局与键盘回归",
-      "boardStatus": "运行中",
-      "receiptLabel": "[实际派发](inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md)",
+      "boardStatus": "待验收",
+      "receiptLabel": "[实际派发](inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md) · [独立复核](inbox/AG-05-AG-06-Dot-independent-verification.md)",
       "actualReceipt": {
         "state": "verified",
-        "scope": "Actual Antigravity task dispatch observed; result pending",
+        "scope": "Actual independent Windows review completed, candidate acceptance pending",
         "path": "team/inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md",
-        "resultVerified": false
+        "resultVerified": true,
+        "resultPath": "team/inbox/AG-05-AG-06-Dot-independent-verification.md",
+        "productionAccepted": false
       }
     },
     {
       "id": "M19",
       "ownerLabel": "Gemini Hydrogen（Antigravity）",
       "title": "AG-06 预约状态断点恢复",
-      "boardStatus": "运行中",
-      "receiptLabel": "[实际派发](inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md)",
+      "boardStatus": "待验收",
+      "receiptLabel": "[实际派发](inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md) · [独立复核](inbox/AG-05-AG-06-Dot-independent-verification.md)",
       "actualReceipt": {
         "state": "verified",
-        "scope": "Actual Antigravity task dispatch observed; result pending",
+        "scope": "Actual independent Windows review completed, candidate acceptance pending",
         "path": "team/inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md",
-        "resultVerified": false
+        "resultVerified": true,
+        "resultPath": "team/inbox/AG-05-AG-06-Dot-independent-verification.md",
+        "productionAccepted": false
       }
     }
   ]
