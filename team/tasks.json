@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "kind": "derived_queue_snapshot",
+  "source": {
+    "branch": "team-hub",
+    "commit": "e1b48de499a91ea32544cf786a0c54b87e164a47",
+    "path": "team/QUEUE.md",
+    "blob": "eb25afdc9ec67a7f7d93c871943440c7ebe39564"
+  },
+  "notes": "Read-only derived snapshot; QUEUE.md is canonical until Muse/Astra explicitly migrate. Board status is not live execution. No authority to execute arbitrary text.",
+  "tasks": [
+    {
+      "id": "M1",
+      "ownerLabel": "Muse 悬空",
+      "title": "建筑悬空与楼板支撑",
+      "boardStatus": "运行中",
+      "receiptLabel": "未核实",
+      "actualReceipt": {
+        "state": "not_independently_verified_by_dot"
+      }
+    },
+    {
+      "id": "M2",
+      "ownerLabel": "Muse 物理",
+      "title": "pulp 连续帧验证",
+      "boardStatus": "运行中",
+      "receiptLabel": "未核实",
+      "actualReceipt": {
+        "state": "not_independently_verified_by_dot"
+      }
+    },
+    {
+      "id": "M3",
+      "ownerLabel": "Muse 实验室",
+      "title": "buildingsteps",
+      "boardStatus": "运行中",
+      "receiptLabel": "未核实",
+      "actualReceipt": {
+        "state": "not_independently_verified_by_dot"
+      }
+    },
+    {
+      "id": "M4",
+      "ownerLabel": "Duet",
+      "title": "同镜头三角形构成",
+      "boardStatus": "运行中",
+      "receiptLabel": "未核实",
+      "actualReceipt": {
+        "state": "not_independently_verified_by_dot"
+      }
+    },
+    {
+      "id": "M5",
+      "ownerLabel": "Duet",
+      "title": "首撞 0021 A/B",
+      "boardStatus": "待办",
+      "receiptLabel": "未核实",
+      "actualReceipt": {
+        "state": "not_independently_verified_by_dot"
+      }
+    },
+    {
+      "id": "M6",
+      "ownerLabel": "Duet",
+      "title": "GC 长帧时间线",
+      "boardStatus": "待办",
+      "receiptLabel": "未核实",
+      "actualReceipt": {
+        "state": "not_independently_verified_by_dot"
+      }
+    },
+    {
+      "id": "M7",
+      "ownerLabel": "Astra",
+      "title": "碎件池容量精确统计",
+      "boardStatus": "运行中",
+      "receiptLabel": "Astra 已读",
+      "actualReceipt": {
+        "state": "not_independently_verified_by_dot"
+      }
+    },
+    {
+      "id": "M8",
+      "ownerLabel": "Astra",
+      "title": "建筑整组转换设计",
+      "boardStatus": "待办",
+      "receiptLabel": "Astra 已读",
+      "actualReceipt": {
+        "state": "not_independently_verified_by_dot"
+      }
+    },
+    {
+      "id": "M9",
+      "ownerLabel": "[Dot · 接入说明](inbox/DOT-M9-handoff.md)",
+      "title": "地标资源生命周期",
+      "boardStatus": "运行中",
+      "receiptLabel": "[Dot 已接收](inbox/M9-Dot-receipt-5aeb291.md)",
+      "actualReceipt": {
+        "state": "verified",
+        "path": "team/inbox/M9-Dot-receipt-5aeb291.md"
+      }
+    },
+    {
+      "id": "M10",
+      "ownerLabel": "Muse 视觉",
+      "title": "TAA 与远灯",
+      "boardStatus": "待办",
+      "receiptLabel": "未核实",
+      "actualReceipt": {
+        "state": "not_independently_verified_by_dot"
+      }
+    },
+    {
+      "id": "M11",
+      "ownerLabel": "Muse 汇总",
+      "title": "最好五项与合体报告",
+      "boardStatus": "待办",
+      "receiptLabel": "未核实",
+      "actualReceipt": {
+        "state": "not_independently_verified_by_dot"
+      }
+    },
+    {
+      "id": "M12",
+      "ownerLabel": "Claude",
+      "title": "A级补丁审核顺序",
+      "boardStatus": "待验收",
+      "receiptLabel": "未核实",
+      "actualReceipt": {
+        "state": "not_independently_verified_by_dot"
+      }
+    },
+    {
+      "id": "M13",
+      "ownerLabel": "Dot",
+      "title": "P0 联通验收 T747-P0-20261225-2013（Dot）",
+      "boardStatus": "待验收",
+      "receiptLabel": "[Dot 已接收并回传](inbox/M13-Dot-P0-20261225-2013.md)",
+      "actualReceipt": {
+        "state": "verified",
+        "path": "team/inbox/M13-Dot-P0-20261225-2013.md"
+      }
+    }
+  ]
+}
