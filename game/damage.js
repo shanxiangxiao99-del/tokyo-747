@@ -509,20 +509,20 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
     };
   const PK = [];
   /* what a wound looks like round its hole (bent, scraped, burnt) is only paint. Ten may open in one picture: the holes are cut at once,
-     the paint follows in the next pictures, a millisecond or two each */
+     the paint follows in the next pictures, a millisecond or two each. A big one goes on row by row in the next picture where this one stopped */
   const WQ = [];
   let wq = 0;
   const paint = () => {
     const t = performance.now(),
       lim = 1.5 + (WQ.length - wq) * 0.02;
     do {
-      const w = WQ[wq++];
-      wound(w[0], w[1], w[2], 2);
+      const w = WQ[wq];
+      if ((w[3] = wound(w[0], w[1], w[2], 2, w[3])) < 0) wq++;
     } while (wq < WQ.length && performance.now() - t < lim);
     if (wq >= WQ.length) WQ.length = wq = 0;
   };
-  /* part: 0 all of it, 1 only the hole and what is counted, 2 only the paint round it */
-  const wound = (q, r, o, part = 0) => {
+  /* part: 0 all of it, 1 only the hole and what is counted, 2 only the paint round it: some rows from row at on, answers where to go on or -1 */
+  const wound = (q, r, o, part = 0, at = 0) => {
     const h = part === 2 ? 0 : o.h || 0,
       d = part === 1 ? 0 : Math.min(1, (o.d || 0) / 0.42),
       b = part === 1 ? 0 : o.b || 0,
@@ -540,8 +540,9 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
       x0 = Math.max(rg.x * K, Math.floor(px + Math.min(0, ex) * sx - m * sx)),
       x1 = Math.min((rg.x + rg.w) * K - 1, Math.ceil(px + Math.max(0, ex) * sx + m * sx)),
       hull = q.k === 'hull',
-      Y0 = Math.floor(py + Math.min(0, ey) * sy - m * sy),
-      Y1 = Math.ceil(py + Math.max(0, ey) * sy + m * sy),
+      Y0 = Math.floor(py + Math.min(0, ey) * sy - m * sy) + at,
+      Yz = Math.ceil(py + Math.max(0, ey) * sy + m * sy),
+      Y1 = part === 2 ? Math.min(Yz, Y0 + Math.ceil(4000 / Math.max(1, x1 - x0))) : Yz,
       yb = rg.y * K,
       yh = rg.h * K,
       ar = 1 / (sx * sy);
@@ -667,6 +668,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
     }
     if (hull && (Y0 < yb || Y1 >= yb + yh)) mark(x0, yb, x1, yb + yh - 1);
     else mark(x0, Math.max(Y0, yb), x1, Math.min(Y1, yb + yh - 1));
+    if (part === 2) return Y1 < Yz ? at + Y1 - Y0 + 1 : -1;
     return cnt * ar;
   };
   const mark = (x0, y0, x1, y1) => {
@@ -776,7 +778,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
     Dm.n++;
     const now = !(o.d || o.b || o.a) || WQ.length > 400,
       ar = o.h || now ? wound(q, r, o, now ? 0 : 1) : 0;
-    if (!now) WQ.push([{ ...q }, r, { d: o.d, b: o.b, a: o.a, ex: o.ex, ey: o.ey, sd: o.sd }]);
+    if (!now) WQ.push([{ ...q }, r, { d: o.d, b: o.b, a: o.a, ex: o.ex, ey: o.ey, sd: o.sd }, 0]);
     if (o.h > 0.5) {
       Dm.open++;
       if (k === 'hull') Dm.hole = 1;
