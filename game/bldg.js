@@ -52,7 +52,10 @@ const Bd = { L: [], busy: 0, fires: [] };
     crkQueued[n] = 0;
   };
   let head = 0,
-    used = 0;
+    used = 0,
+    /* are there pieces of low houses, of blocks */
+    low = 0,
+    tall = 0;
   const FH = (st) =>
     st < 0.5 ? 2.9 : st < 1.5 ? 3 : st < 2.5 ? 3.7 : st < 3.5 ? 3.8 : st < 5.5 ? 4.1 : st < 6.5 ? 6 : 4;
   /* flat grids that cover the disaster area: height of the rubble, and which buildings stand where */
@@ -310,6 +313,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     const n = slot();
     if (n < 0) return -1;
     used = Math.max(used, n + 1);
+    if (B.st < 0.5) low = 1;
+    else tall = 1;
     const T = Bd.at,
       a = T.iA.array,
       b = T.iB.array,
@@ -2972,6 +2977,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         a.needsUpdate = !0;
       }
       for (const m of Bd.m) m.geometry.instanceCount = used;
+      /* the pieces of blocks and of low houses are drawn apart, each time through the whole list: not at all where there are none of the kind */
+      Bd.m[0].visible = !!tall;
+      Bd.m[1].visible = !!low;
       Bd.fin = 1;
     }
     if (Bd.tF) {
@@ -3152,7 +3160,11 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     head = 0;
     Bd.stand = 0;
     Bd.busy = 0;
-    for (const m of Bd.m) m.geometry.instanceCount = 0;
+    low = tall = 0;
+    for (const m of Bd.m) {
+      m.geometry.instanceCount = 0;
+      m.visible = !0;
+    }
     Bd.hg.instanceCount = 0;
     if (x1 > x0) Fx.rebake?.(x0, z0, x1, z1);
   };
