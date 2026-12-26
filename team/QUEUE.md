@@ -12,8 +12,8 @@
 |M6|Duet|GC 长帧时间线|待办|未核实|
 |M7|Astra|碎件池容量精确统计|运行中|Astra 已读|
 |M8|Astra|建筑整组转换设计|待办|Astra 已读|
-|M9|[Dot · 接入说明](inbox/DOT-M9-handoff.md)|地标资源生命周期|运行中|未核实|
+|M9|[Dot · 接入说明](inbox/DOT-M9-handoff.md)|地标资源生命周期|运行中|[Dot 已接收](inbox/M9-Dot-receipt-5aeb291.md)|
 |M10|Muse 视觉|TAA 与远灯|待办|未核实|
 |M11|Muse 汇总|最好五项与合体报告|待办|未核实|
 |M12|Claude|A级补丁审核顺序|待验收|未核实|
-|M13|Dot|P0 联通验收 T747-P0-20261225-2013（Dot）|待办|未核实|
+|M13|Dot|P0 联通验收 T747-P0-20261225-2013（Dot）|待验收|[Dot 已接收并回传](inbox/M13-Dot-P0-20261225-2013.md)|
