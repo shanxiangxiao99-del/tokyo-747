@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+下午 9:06 PST：Kevin 再次确认电脑使用权限；**同一资源失败取消机制实际 Windows Chrome 验证成功**。自编独立 localhost 合成 HTTP 页面只发送不完整 JSON 与分段 1×1 PNG，原生 Fetch/AbortController/createImageBitmap，首次与重载后两轮原始输出完全一致 `pass=true`。旧版实际 HTTP 响应正常结束、位图解码/释放 1/1；新版响应在未结束前断开 `ended=false,closedEarly=true`、真实 `AbortError`，解码/释放 0/0；两者最初错误仍为 SyntaxError。测试后关闭自有标签及临时服务。同期设备采样原样 `NVIDIA GeForce RTX 4080, 16376, 7338, 99, 7, 63.46`；只是整机占用，未启动GPU场景。原样 [第一次](night-dot-tests/browser-startup-io-cancel-2106-first.json)、[第二次](night-dot-tests/browser-startup-io-cancel-2106-reload.json)，[复现服务器](night-dot-tests/browser-startup-io-cancel.cjs)。不代表完整游戏资源/画质/FPS、实际启动总耗时；只验证通用失败取消机制。正式资源不变。
+
+
 下午 9:04 PST：**启动资源的 HTTP 错误状态与未完成请求取消**（game/city.js，City.load 的两条通用资源 IO，未修改地图、资源内容、几何、物理、画质）。原版未检查 HTTP 成功状态，任一必要请求失败后另一请求还会继续下载/解码；候选版检查 `response.ok`，两条独立请求共用此轮专用 AbortController，首次失败取消未完成下载，已经开始的异步解码仍沿用原来的结果关闭保障。4个合成用例：正常数据/请求次数/读取完全一致；两种带可解析正文的非成功状态原版误接收，新版分别拒绝并报 `tokyo.json 503`、`mask.png 404`；延迟 Blob 场景原版 decode/close=1/1，新版0/0，保留原始 JSON 错误。另在云端 Node v24.24.0，自建仅127.0.0.1端口的 HTTP 合成 fixture，用实际 fetch/AbortController，不运行游戏：故意发送不完整 JSON 及未结束的另一响应，原版 `closedWithoutEnd=false,closedEarly=false,decoded=1,disposed=1`，新版 `closedWithoutEnd=true,closedEarly=true,decoded=0,disposed=0`，两轮一致且原始错误内容一致。既有7项地图资源清理测试仍通过，正常1024字节掩码逐字节相同。原样 [native](night-dot-tests/startup-io-cancel-native.json)、[mock](night-dot-tests/startup-io-cancel.json)、[既有故障回归](night-dot-tests/map-resource-failure-2104.json)、[复现](night-dot-tests/startup-io-cancel.cjs)。测试只截取必要 IO；模拟 decoder 不代表真实游戏图像解码耗时。成功路径完整启动总耗时、真实显存/FPS/实际加载失败频率没检查；无正常加载加速结论。
 
 

@@ -1,0 +1,1 @@
+{"old":{"kind":"old","error":"SyntaxError","maskError":null,"decoded":1,"disposed":1,"server":{"started":true,"ended":true,"closed":true,"closedEarly":false}},"new":{"kind":"new","error":"SyntaxError","maskError":"AbortError","decoded":0,"disposed":0,"server":{"started":true,"ended":false,"closed":true,"closedEarly":true}},"pass":true}
