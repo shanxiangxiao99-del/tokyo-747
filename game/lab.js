@@ -572,7 +572,8 @@
   const about = () => {
     const gl = T.R.getContext(),
       x = gl.getExtension('WEBGL_debug_renderer_info'),
-      gpu = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      /* asked once: the page has to wait for the card's answer, 2 to 23 ms, and the panel asked again once or twice a second while it was measuring */
+      gpu = (about.gpu ??= String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
     return (D.about = { game: document.querySelector('#new b')?.textContent, made: new Date().toISOString(), page: location.href, gpu, softwareDrawing: /SwiftShader|llvmpipe|Basic Render/i.test(gpu), quality: ['low', 'high', 'ultra'][G.level], picture: Fx.W + 'x' + Fx.H, window: innerWidth + 'x' + innerHeight, pixelRatio: devicePixelRatio, cores: navigator.hardwareConcurrency, browser: navigator.userAgent, loading: G.loaded, rehearsal: G.dry, sky: G.skyP?.k, settings: { ...(typeof Gx !== 'undefined' ? Gx.v : {}), fpsLimit: G.cap || 0 }, profileOn: !!prof.on, howToRead: 'frames: one row per picture, see columns. jsMs is the time of the main thread in that picture, frameMs from picture to picture: frameMs much longer than jsMs means the graphics card or the browser. stops: every picture over 40 ms with the slowest functions (self = without what it calls). The profile itself costs some time: compare only runs with the same setting. tests: results. gpu: milliseconds of the graphics card per step, once a second. If softwareDrawing is true the frame rates say nothing about the game.' });
   };
   const bundle = () => {
