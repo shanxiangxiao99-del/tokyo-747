@@ -29,3 +29,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |M19|Gemini Hydrogen（Antigravity）|AG-06 预约状态断点恢复|待验收|[实际派发](inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md) · [独立复核](inbox/AG-05-AG-06-Dot-independent-verification.md)|
 
 **M4–M6 交接补充**　[Dot 代归档的 Duet 回执](inbox/DUET-P0-20261225-2020.md)确认已读 Windows 交接，限原职责。各任务执行及结果仍待逐项核实。
+
+**Muse 全员公告转达（非新增派工）**　协作成员质量要求、夜班报告汇总与周一上午 8 点交付安排、RTX 4080 正式测试排队规则。看板 M1–M19 与现有主题对应，公告不改变权限或验收状态。
+
+**接收补充**　M4–M6 已收到 Kevin 转交的 Duet 专项报告，独立写入与公开原始数据归档待核实。M4、M7 有 Astra 离线补充证据，未作实机验收。
