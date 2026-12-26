@@ -1,14 +1,21 @@
 {
   "schema": 1,
-  "queueCommit": "5aeb291509b72c375a9af066624559b9a1642554",
-  "queueBlob": "c3beb607855da31c92b97e2ab5daf967f36c5b8c",
+  "queueCommit": "7837ae7dfaf2f263a6d31fcea02a2be66e56b9ed",
+  "queueBlob": "7726ef7612cb8ae430ee6272e04e22beafed6f9d",
   "tracked": [
     {
       "id": "M9",
       "owner": "[Dot · 接入说明](inbox/DOT-M9-handoff.md)",
       "task": "地标资源生命周期",
       "board": "运行中",
-      "receipt": "未核实"
+      "receipt": "[Dot 已接收](inbox/M9-Dot-receipt-5aeb291.md)"
+    },
+    {
+      "id": "M13",
+      "owner": "Dot",
+      "task": "P0 联通验收 T747-P0-20261225-2013（Dot）",
+      "board": "待验收",
+      "receipt": "[Dot 已接收并回传](inbox/M13-Dot-P0-20261225-2013.md)"
     }
   ],
   "receiptPath": "team/inbox/M9-Dot-receipt-5aeb291.md",
