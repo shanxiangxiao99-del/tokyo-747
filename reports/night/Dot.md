@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+下午 7:32 PST：Kevin 再次明确授权本机使用。**真实 Chrome 两独立标签的存储隔离**（独立 loopback 页面，不接触正式站点或个人数据）。A 初次 session/shared=null/null，播种后 A/A；独立 B 无 opener，初次 session=null/shared="A"，B 写入后 B/B；B 清理后 null/null；A 重新加载后 session="A"/shared=null。最终 A 清理后 null/null，两页及临时服务均关闭。确认旧共享 localStorage 会被另一个同源独立页读/清除，而同标签 sessionStorage 在本次重载中保留且对另一页隔离，支持此前两个未确认标记/页面心跳修复的存储基础。[独立测试页](night-dot-tests/tab-storage-browser-fixture.html)、[页面原样输出](night-dot-tests/tab-storage-browser-1932.txt)。仅有一般浏览器存储机制的实测，没运行完整游戏；复制标签、带 opener 的新窗口、浏览器崩溃后恢复、真实 GPU 争用、长期内存及 FPS 没检查。现有正式资源及画质不变。
+
+
 下午 7:28 PST 后 Kevin 明确允许使用实机，完成**真实 Windows Chrome WebGL2 独立上下文恢复**测试。只运行 [af52e74 独立 8×8 Canvas fixture](night-dot-tests/webgl-context-restore-fixture.html)，使用 WEBGL_lose_context 对本页上下文触发两轮恢复，不是 GPU 设备重置、不运行正式游戏或改变设置。初始与两轮重建的像素均原样 [7,41,107,255]，两个旧 texture/framebuffer handle 均无效，两个重建的 framebuffer 均 complete=true/error=0/same=true；finalError=0、pass=true、errors=[]。[页面原样 JSON](night-dot-tests/webgl-context-recovery-1928.json)。实机采样开页前 `NVIDIA GeForce RTX 4080, 16376, 7254, 99, 7, 63.03`；关闭本页与本地服务之后 `NVIDIA GeForce RTX 4080, 16376, 7310, 99, 7, 63.08`。整机有竞争，这两个瞬时显存值不能归因于本页。这验证浏览器实际恢复后需要重建资源，和游戏当前主动重载策略的静态核对相符，但**不证明整个游戏已可无重载恢复，更不证明真实显存释放、整机启动加速或 FPS**；均没检查。没有修改游戏，不接触其他标签。
 
 

@@ -1,0 +1,49 @@
+A initial
+{
+  "role": "A",
+  "hasOpener": false,
+  "session": null,
+  "shared": null
+}
+A seeded
+{
+  "role": "A",
+  "hasOpener": false,
+  "session": "A",
+  "shared": "A"
+}
+B initial
+{
+  "role": "B",
+  "hasOpener": false,
+  "session": null,
+  "shared": "A"
+}
+B seeded
+{
+  "role": "B",
+  "hasOpener": false,
+  "session": "B",
+  "shared": "B"
+}
+B cleared
+{
+  "role": "B",
+  "hasOpener": false,
+  "session": null,
+  "shared": null
+}
+A reloaded
+{
+  "role": "A",
+  "hasOpener": false,
+  "session": "A",
+  "shared": null
+}
+A cleared
+{
+  "role": "A",
+  "hasOpener": false,
+  "session": null,
+  "shared": null
+}

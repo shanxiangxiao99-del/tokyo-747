@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8"><title>Dot isolated tab-storage QA</title>
+<h1>Standalone tab-storage QA</h1>
+<p>This page only accesses two synthetic keys on this temporary loopback origin.</p>
+<button id="seed">Seed synthetic markers</button>
+<button id="clear">Clear synthetic markers</button>
+<button id="inspect">Read markers</button>
+<pre id="out"></pre>
+<script>
+'use strict';
+const k='dot-qasession-20261225-1932',l='dot-qashared-20261225-1932';
+const role=new URL(location.href).searchParams.get('role');
+const out=document.getElementById('out');
+const read=()=>out.textContent=JSON.stringify({role,hasOpener:!!window.opener,session:sessionStorage.getItem(k),shared:localStorage.getItem(l)},null,2);
+document.getElementById('seed').onclick=()=>{sessionStorage.setItem(k,role);localStorage.setItem(l,role);read()};
+document.getElementById('clear').onclick=()=>{sessionStorage.removeItem(k);localStorage.removeItem(l);read()};
+document.getElementById('inspect').onclick=read;
+read();
+</script>
