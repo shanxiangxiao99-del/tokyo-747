@@ -1,0 +1,120 @@
+{
+  "old": {
+    "overlapAccepted": true,
+    "firstValid": false,
+    "firstRestored": false,
+    "secondValid": true,
+    "secondRestored": true,
+    "trueDrawRestored": false,
+    "trueResetRestored": false
+  },
+  "candidate": {
+    "pass": true,
+    "checks": [
+      {
+        "n": 4,
+        "raw": {
+          "triangles": 132,
+          "calls": 5
+        },
+        "unknown": {
+          "triangles": 0,
+          "calls": 0
+        },
+        "restored": true
+      },
+      {
+        "n": 0,
+        "raw": {
+          "triangles": 36,
+          "calls": 3
+        },
+        "unknown": {
+          "triangles": 0,
+          "calls": 0
+        },
+        "restored": true
+      },
+      {
+        "n": 1,
+        "raw": {
+          "triangles": 60,
+          "calls": 5
+        },
+        "unknown": {
+          "triangles": 0,
+          "calls": 0
+        },
+        "restored": true
+      },
+      {
+        "n": 2,
+        "raw": {
+          "triangles": 84,
+          "calls": 5
+        },
+        "unknown": {
+          "triangles": 0,
+          "calls": 0
+        },
+        "restored": true
+      },
+      {
+        "n": 3,
+        "raw": {
+          "triangles": 108,
+          "calls": 5
+        },
+        "unknown": {
+          "triangles": 0,
+          "calls": 0
+        },
+        "restored": true
+      },
+      {
+        "omission": {
+          "triangles": 12,
+          "calls": 1
+        },
+        "valid": false
+      },
+      {
+        "extraReset": 1,
+        "valid": false,
+        "restored": true
+      },
+      {
+        "exception": "phase-error",
+        "restored": true
+      },
+      {
+        "timeout": "timeout",
+        "restored": true
+      },
+      {
+        "repeat": true,
+        "unclassified": {
+          "triangles": 12,
+          "calls": 1
+        }
+      },
+      {
+        "overlapRejected": true,
+        "rows": 36,
+        "raw": {
+          "triangles": 432,
+          "calls": 36
+        },
+        "boundaries": 3,
+        "nextSample": {
+          "triangles": 12,
+          "calls": 1
+        },
+        "restored": true
+      }
+    ],
+    "fixture": "synthetic",
+    "fps": false,
+    "realGpu": false
+  }
+}
