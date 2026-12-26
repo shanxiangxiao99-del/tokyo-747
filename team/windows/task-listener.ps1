@@ -1,0 +1,72 @@
+param([ValidateSet('Poll','SelfTest')][string]$Action='Poll')
+$ErrorActionPreference='Stop'
+function Parse-Queue($text) {
+  $rows=@(); $seen=@{}; $invalid=0
+  if ($text -notmatch '\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|') { throw 'Queue is not a five-column table' }
+  foreach ($line in ($text -split '\r?\n')) {
+    if ($line -notmatch '^\|([A-Za-z][A-Za-z0-9_-]{0,31})\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|\s*$') { continue }
+    $id=$Matches[1]; $owner=$Matches[2].Trim(); $task=$Matches[3].Trim(); $status=$Matches[4].Trim(); $receipt=$Matches[5].Trim()
+    if ($seen.ContainsKey($id)) { throw "Duplicate task ID: $id" }; $seen[$id]=$true
+    if ($owner -match '^(?:\[)?Dot(?:\b|[\s·\]])' -or $owner -match '^(?:All|Everyone|全员|全体)(?:$|[\s·])') {
+      $rows += [pscustomobject]@{id=$id;owner=$owner;task=$task;board=$status;receipt=$receipt}
+    }
+  }
+  if ($seen.Count -eq 0) { throw 'No valid task rows; previous cursor retained' }
+  return @($rows | Sort-Object id)
+}
+function Compare-QueueRows($old,$new) {
+  $previous=@{}; $current=@{}; $changes=@()
+  foreach($r in @($old)){ if($r){$previous[$r.id]=$r}}
+  foreach($r in @($new)){ if($r){$current[$r.id]=$r}}
+  foreach($id in @($current.Keys|Sort-Object)){
+    $r=$current[$id]
+    if(!$previous.ContainsKey($id)){$changes += [pscustomobject]@{id=$id;kind='new';row=$r}}
+    elseif(($previous[$id]|ConvertTo-Json -Compress) -cne ($r|ConvertTo-Json -Compress)){$changes += [pscustomobject]@{id=$id;kind='changed';row=$r}}
+  }
+  foreach($id in @($previous.Keys|Sort-Object)){if(!$current.ContainsKey($id)){$changes += [pscustomobject]@{id=$id;kind='removed-or-reassigned';row=$previous[$id]}}}
+  return $changes
+}
+if($Action -eq 'SelfTest'){
+  $a='|M9|[Dot / connection](inbox/x.md)|resources|running|unknown|'+[Environment]::NewLine+'|M4|Duet|performance|running|unknown|'
+  $b='|M9|[Dot / connection](inbox/x.md)|resources|cancelled|unknown|'+[Environment]::NewLine+'|M13|Dot|test|done|received|'
+  $old=@(Parse-Queue $a); $new=@(Parse-Queue $b); $d=@(Compare-QueueRows $old $new)
+  if($old.Count -ne 1 -or $d.Count -ne 2 -or $d[0].kind -ne 'new' -or $d[1].kind -ne 'changed') {throw 'new/changed parsing failed'}
+  $removed=@(Compare-QueueRows $old @(Parse-Queue '|M4|Duet|performance|running|unknown|'))
+  if($removed.Count -ne 1 -or $removed[0].kind -ne 'removed-or-reassigned'){throw 'removed detection failed'}
+  if(@(Compare-QueueRows $old $old).Count -ne 0){throw 'duplicate detection failed'}
+  $bad=$false; try{$null=Parse-Queue 'bad input'}catch{$bad=$true};if(!$bad){throw 'invalid input accepted'}
+  [pscustomobject]@{pass=$true;checks=@('Dot-only','new','changed-status','removed-or-reassigned','unchanged','malformed-rejected');network=$false;fileWrites=$false}|ConvertTo-Json -Depth 6
+  return
+}
+$dir=Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub'
+$path=Join-Path $dir 'dot-task-cursor.json'
+$m=[Threading.Mutex]::new($false,'Local\Tokyo747-TeamHub-TaskListener-v1')
+$held=$false
+try {
+  try{$held=$m.WaitOne(10000)}catch [Threading.AbandonedMutexException]{$held=$true}
+  if(!$held){throw 'Cursor lock timed out'}
+  $remote='https://github.com/shanxiangxiao99-del/tokyo-747.git'
+  $ProgressPreference='SilentlyContinue'
+  $ref=@(& git ls-remote $remote refs/heads/team-hub)
+  if($LASTEXITCODE -ne 0 -or $ref.Count -ne 1 -or $ref[0] -notmatch '^([0-9a-f]{40})\s+refs/heads/team-hub$'){throw 'Cannot resolve team-hub; retry later'}
+  $commit=$Matches[1]
+  $uri="https://raw.githubusercontent.com/shanxiangxiao99-del/tokyo-747/$commit/team/QUEUE.md"
+  $r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Uri $uri
+  if($r.StatusCode -ne 200){throw 'Queue read failed; cursor retained'}
+  $rows=@(Parse-Queue $r.Content)
+  
+  $prior=if(Test-Path -LiteralPath $path){Get-Content -Raw -LiteralPath $path|ConvertFrom-Json}else{[pscustomobject]@{schema=1;commit=$null;rows=@()}}
+  if($prior.schema -ne 1){throw 'Unknown cursor format'}
+  $changes=@(Compare-QueueRows @($prior.rows) $rows)
+  $next=[pscustomobject]@{schema=1;commit=$commit;rows=$rows}
+  if($prior.commit -cne $commit -or $changes.Count -gt 0){
+    [IO.Directory]::CreateDirectory($dir)|Out-Null
+    $tmp=Join-Path $dir ('task-cursor-'+[Guid]::NewGuid().ToString('N')+'.tmp')
+    $backup=$tmp+'.previous'
+    try{
+      [IO.File]::WriteAllText($tmp,($next|ConvertTo-Json -Depth 6),[Text.UTF8Encoding]::new($false))
+      if(Test-Path -LiteralPath $path){[IO.File]::Replace($tmp,$path,$backup)}else{[IO.File]::Move($tmp,$path)}
+    }finally{if(Test-Path -LiteralPath $tmp){Remove-Item -LiteralPath $tmp};if(Test-Path -LiteralPath $backup){Remove-Item -LiteralPath $backup}}
+  }
+  [pscustomobject]@{http=$r.StatusCode;commit=$commit;tracked=$rows;changes=$changes;autoExecute=$false}|ConvertTo-Json -Depth 8
+}finally{if($held){$m.ReleaseMutex()};$m.Dispose()}
