@@ -1,0 +1,56 @@
+{
+  "finished": true,
+  "webgl2": true,
+  "cycles": [
+    {
+      "cycle": 1,
+      "lost": true,
+      "restored": true,
+      "oldTextureValid": false,
+      "oldFramebufferValid": false,
+      "rebuilt": {
+        "pixels": [
+          7,
+          41,
+          107,
+          255
+        ],
+        "error": 0,
+        "complete": true
+      },
+      "same": true
+    },
+    {
+      "cycle": 2,
+      "lost": true,
+      "restored": true,
+      "oldTextureValid": false,
+      "oldFramebufferValid": false,
+      "rebuilt": {
+        "pixels": [
+          7,
+          41,
+          107,
+          255
+        ],
+        "error": 0,
+        "complete": true
+      },
+      "same": true
+    }
+  ],
+  "errors": [],
+  "extension": true,
+  "initial": {
+    "pixels": [
+      7,
+      41,
+      107,
+      255
+    ],
+    "error": 0,
+    "complete": true
+  },
+  "finalError": 0,
+  "pass": true
+}

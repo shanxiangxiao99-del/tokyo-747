@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+下午 7:28 PST 后 Kevin 明确允许使用实机，完成**真实 Windows Chrome WebGL2 独立上下文恢复**测试。只运行 [af52e74 独立 8×8 Canvas fixture](night-dot-tests/webgl-context-restore-fixture.html)，使用 WEBGL_lose_context 对本页上下文触发两轮恢复，不是 GPU 设备重置、不运行正式游戏或改变设置。初始与两轮重建的像素均原样 [7,41,107,255]，两个旧 texture/framebuffer handle 均无效，两个重建的 framebuffer 均 complete=true/error=0/same=true；finalError=0、pass=true、errors=[]。[页面原样 JSON](night-dot-tests/webgl-context-recovery-1928.json)。实机采样开页前 `NVIDIA GeForce RTX 4080, 16376, 7254, 99, 7, 63.03`；关闭本页与本地服务之后 `NVIDIA GeForce RTX 4080, 16376, 7310, 99, 7, 63.08`。整机有竞争，这两个瞬时显存值不能归因于本页。这验证浏览器实际恢复后需要重建资源，和游戏当前主动重载策略的静态核对相符，但**不证明整个游戏已可无重载恢复，更不证明真实显存释放、整机启动加速或 FPS**；均没检查。没有修改游戏，不接触其他标签。
+
+
 下午 7:03 PST：**区分切换画质的整页重载和同页资源重建（源码核对，未改代码）**。night-dot af52e74：game/main.js 3944–3972 的档位切换通过 350ms 后 location.replace 导航到新文档，而 game/gfx.js 55–69 的分辨率滑块走同页 Gx.size。后者在 main.js 773–784 调用 Fx.size，fx.js 1076–1122 会先释放旧渲染目标并重建，而且将 first 设为 true；即使物理像素尺寸相同，也不应在缺少视觉证据时跳过这个历史状态重置。菜单与暂停面板实际仅 gx/gx2 两个固定容器（main.js 3955–3966），现有 panel Map 不会因正常重复开关增加不同容器键。故未来测试将同一文档调整分辨率的资源计数与换档后全新文档的启动/整机内存分开，不把不同 renderer.info 或 performance.timeOrigin 的数直接相减来断定泄漏。
 - 同时核对上下文恢复诊断：base.js 86–100 仅 tk-try1/2 使用 sessionStorage，已确认的 tk-lost 仍同源共享。main.js 567–588 将它作为恢复次数，4921 的正常运行路径又会清零；并行标签确实共享此计数，因此单页的重试上限和系统级故障记录需分别观测，不能把一次共享计数增长解释成该页自身发生相同次数。它可能是刻意的设备级防护，暂不改变。真实多标签 context loss/restore、实际旧 GPU 资源释放及显存增长均没检查。
 - 本轮实际设备采样原样：`NVIDIA GeForce RTX 4080, 16376, 7261, 99, 7, 63.36`。显卡仍高负载，为避免干扰其他实验，未打开自有实机测试页；不把本轮源码核对写作实测改善，也没有修改正式资源、画质或历史帧逻辑。
