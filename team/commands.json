@@ -11,7 +11,34 @@
       ],
       "state": "pending_acceptance",
       "receipt": "team/inbox/M13-Dot-P0-20261225-2013.md",
-      "otherAgentsVerified": false
+      "otherAgentsVerified": false,
+      "connectionEvidence": {
+        "Dot": {
+          "state": "read_write_roundtrip_verified",
+          "receipt": "team/inbox/M13-Dot-P0-20261225-2013.md"
+        },
+        "Astra": {
+          "state": "independent_receipt_cross_checked",
+          "receipt": "team/inbox/M13-Astra-auto.md",
+          "verification": "team/inbox/M13-Dot-Astra-receipt-verified.md",
+          "schedulerObservedDirectly": false
+        },
+        "Muse99": {
+          "state": "independent_receipt_verified",
+          "receipt": "team/inbox/MUSE-DOT-P0-20261225-2028.md",
+          "backgroundPullVerified": false
+        },
+        "Muse77": {
+          "state": "independent_receipt_pending"
+        },
+        "Claude": {
+          "state": "dispatch_only_receipt_pending"
+        },
+        "Duet": {
+          "state": "dispatch_only_receipt_pending"
+        }
+      },
+      "otherAgentsVerifiedMeaning": "Not every other agent has an independently verified receipt; per-agent evidence above is authoritative for this command. No status indicates live execution or approval."
     }
   ]
 }
