@@ -30,3 +30,17 @@ $f = Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub\gpu-queue.ps1'
 - 真实 RTX 4080 三次 99,99,99：Acquire 返回 ok=false/GPU-busy-or-unavailable；最后 pending=[]、lease=null。不开始 GPU 工作。
 - 12 项状态机模拟自检，真实持久化、重复申请、取消及重读通过。初版文件原子替换的空备份路径报错，修复使用唯一备用路径，真实复验通过。
 - [实测记录](windows-test.txt)。没有修改正式画质、游戏或 main，没有 FPS、显存改善结论。
+
+## Windows 任务监听（M9）
+
+已部署 [task-listener.ps1](task-listener.ps1) 到同一项目专用目录。通过 GitHub 公开 Git ref 解析 team-hub，再读取该不可变提交的 QUEUE.md；仅比较 Dot 和全员的任务卡，检测新增、字段/状态变动、移除或重新分配，视取消/完成为状态变更。只有成功读到有效表格后才更新本机游标。失败保留旧游标，下一轮重新读取；重复相同任务不再入队。命名互斥锁防止同会话两次实例同时更新本机游标。
+
+```powershell
+$f = Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub\task-listener.ps1'
+& $f -Action Poll
+& $f -Action SelfTest
+```
+
+真实结果：首次队列 SHA 5aeb291509b72c375a9af066624559b9a1642554，HTTP 200/M9 new；第二次 HTTP 503，游标保留；重试同一提交 HTTP 200、changes=[]。检查本机实际 Unicode 码点及转义输出均与中文任务相符。实际回执：[M9-Dot-receipt](../inbox/M9-Dot-receipt-5aeb291.md)。6 项合成差异检测通过。初版安装时发现脚本拼装语法错误，修正、复验后实际接收成功。安装 UTF-8 文件 SHA256 037F44D89499ED1877DCD51BAD0F89FAB8BA158406FD557B651EB191523F33CF。监听器不执行任务文字；Dot 的授权自动化读取任务、按已授权范围工作，并自动回传新报告。其他 AI 需各自通过现有权限接收；未确认的连接不标成功。
+
+补充：Windows 从已同步报告固定提交 GET 收件箱 HTTP 200/sourceReportPresent=true；从固定脚本提交再次读取 HTTP 200/scriptTextIdentical=true/scriptEqualAfterNewlineNormalization=true。GitHub 已实际双向读取、写入和回读验证，尚未验证其他 AI 阅读回执。无需在 Windows 常驻服务或启动项。
