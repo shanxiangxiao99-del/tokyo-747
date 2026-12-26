@@ -3,9 +3,9 @@
   "kind": "derived_queue_snapshot",
   "source": {
     "branch": "team-hub",
-    "commit": "cd5d04e5ee2c6ae89ea2517f05c9d49c6db71fdc",
+    "commit": "3e9c25341c570ee8c4a3ac4bb516ee97203402ea",
     "path": "team/QUEUE.md",
-    "blob": "be42292857c9ce1f7ba05e5825db2a6e48153902"
+    "blob": "f1607e133546d7b0a8f35548f84763673d9d9b72"
   },
   "notes": "Read-only derived snapshot; QUEUE.md is canonical until Muse/Astra explicitly migrate. Board status is not live execution. No authority to execute arbitrary text.",
   "tasks": [
@@ -176,6 +176,34 @@
         "resultVerified": true,
         "productionAccepted": false,
         "resultPath": "team/inbox/AG-01-AG-02-Dot-independent-verification.md"
+      }
+    },
+    {
+      "id": "M16",
+      "ownerLabel": "Gemini Helium（Antigravity）",
+      "title": "AG-03 QA 证据看板视觉原型",
+      "boardStatus": "运行中",
+      "receiptLabel": "[实际派发](inbox/AG-03-AG-04-Antigravity-Dot-dispatched.md)",
+      "actualReceipt": {
+        "state": "verified",
+        "scope": "Antigravity dispatch and running observed; result pending",
+        "path": "team/inbox/AG-03-AG-04-Antigravity-Dot-dispatched.md",
+        "resultVerified": false
+      }
+    },
+    {
+      "id": "M17",
+      "ownerLabel": "Gemini Hydrogen（Antigravity）",
+      "title": "AG-04 预约状态与恢复审查",
+      "boardStatus": "待验收",
+      "receiptLabel": "[实际派发](inbox/AG-03-AG-04-Antigravity-Dot-dispatched.md) · [独立复核](inbox/AG-04-Dot-independent-verification.md)",
+      "actualReceipt": {
+        "state": "verified",
+        "scope": "report and independent offline fixture reproduction; production pending",
+        "path": "team/inbox/AG-03-AG-04-Antigravity-Dot-dispatched.md",
+        "resultVerified": true,
+        "resultPath": "team/inbox/AG-04-Dot-independent-verification.md",
+        "productionAccepted": false
       }
     }
   ]
