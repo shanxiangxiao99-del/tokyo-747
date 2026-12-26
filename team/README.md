@@ -45,3 +45,8 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 ## Windows 接入
 
 - [Dot Windows 协作端](windows/README.md)：已部署共享预约、真实繁忙拒绝、正式任务读取、报告收件箱同步。其他成员采用协议前，仍属于协作预约而非自动 GPU 锁定。
+
+## 结构化协作数据（P0 实际接入）
+
+- [任务数据](tasks.json)（从 QUEUE.md 派生，未迁移正式任务源）；[成员与连接口径](agents.json)；[命令验收记录](commands.json)；[GPU 预约采样](gpu-lock.json)（90 秒过期后显示未知，协作预约不是系统强制锁）；[Dot 实际活动](activity/Dot.json)；[M13 真实结果](results/M13-Dot.json)；[M13 验收回执](inbox/M13-Dot-P0-20261225-2013.md)。
+- M13 是 Kevin 授权实际创建的无 GPU 测试卡，Muse→GitHub 队列→Windows 独立监听→官方 Contents API→GitHub 回执→Muse UI 返回已通过 Dot 侧验收；Astra 独立接收、Muse 后台自动拉取、Duet 等其他 AI 未确认，不标为已连接。完整证据保存在上述回执中。未使用任何凭据或收费接口。
