@@ -58,3 +58,6 @@ $f = Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub\task-listener.ps1'
 12 月 25 日下午 11:00：为汇总端新增 [Dot 结构化证据索引](../results/RES-01-Dot.json)，独立从固定报告提交回读原始 43 项离线 CPU/Canvas/资源日志及两轮真实 Windows Chrome 合成请求取消结果，记录候选/基线、逐项通过情况、原始 blob、证据等级和明确未检查项目；便于工作台直接读取，不把离线数据转换成 FPS 或整机加载收益。 [M13 命令记录](../commands.json) 细分 Dot/Astra/Muse99 已有独立回执与 Muse77/Claude/Duet 仍待回执，保留待验收，`otherAgentsVerified=false` 表示未全部验证，并非无人接通。现有报告与命令状态仍由其实际证据决定，不虚构实时在岗。
 
 12 月 25 日下午 11:32：完成实际 Windows 多进程锁争用验证。[自编复现脚本](test-gpu-queue-contention.ps1) 对已核对版本仅替换 GPU 采样为 0/0/0、使用唯一临时状态目录和测试互斥锁。4 个独立进程同时请求全部保留；4 个同时 Acquire 仅队首模拟 Duet 获约；2 个同时释放仅模拟持有者成功；下轮3个同时申请仅第二位获约。真实预约文件哈希不变，自有进程/目录已清理。[完整原始证据](../inbox/HUB-GPU-CONTENTION-Dot-eed6350.md)。真实 Windows 锁与落盘已测试，但 GPU 采样和成员为合成输入，不能证明真实 GPU 独占或其他 AI 已采用协议。
+
+
+12 月 26 日上午 12:44：监听器 [V4](https://github.com/shanxiangxiao99-del/tokyo-747/commit/eb682ce8aa999d4a3d1d23621131f35dc018436e) 对 Contents API fallback 的字节重算 Git blob SHA，拒绝同长度但不匹配的数据。V3 的实际隔离反例是35字节同长度任务状态变更被错误接受。21项自检安装前后通过，隔离实际官方API读回 M13/M9 正确，原游标未写。最新安装 SHA256 `84CBCE6B69FBBA8CC310162E12D20EDCB437FCA3D990A95C787BD5112AAABE97`，Git blob `0d8002b6cd4520a92d05573dfc5e386eaf16b080`，保留 V3 备份。此为内容/声明指纹检查，不是身份认证，raw路径仍依靠固定提交和HTTPS及格式解析。 [原始证据](../inbox/HUB-QUEUE-BLOB-Dot-eb682ce.md)。撤回可核对并恢复 V3 备份，不改游标。
