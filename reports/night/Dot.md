@@ -1031,3 +1031,13 @@ quick 使用 Node 与仓库自带 Three.js；full 还需要 Node 能加载 `@nap
 ```json
 {"cases":16,"words":786432,"floatArraysIdentical":true,"bytewiseEqual":true,"overcast":{"cases":12,"oldMs":[3.4014320000001135,4.77523199999996,4.176498000000265,5.028815000000122,4.108888000000206],"newMs":[4.614132000000154,5.219546999999693,5.545248999999785,8.22970499999974,3.9217579999999543]},"clear":{"cases":4,"oldMs":[217.09674300000006,254.8223820000003,252.0679540000001,263.00453000000016,255.07960600000024],"newMs":[229.76047100000005,224.1557789999997,219.64870900000005,225.24484500000017,228.3448159999998]},"pass":true}
 ```
+
+
+### 12/26 上午 2:24 PST · M4-Dot 通用渲染提交计数器独立验收
+
+- 参考基线 main 799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d (24.42)；本次只在抽象立方体独立场景进行，不运行或修改正式游戏。此前 night-dot f2c21195a256ae1118b23e3277121071c366a20f。
+- Windows Chrome WebGL2，Three.js 0.159.0 (REVISION=159)，依赖 bytes=668024，SHA-256 7b1c5d75b28d9de15042e2b374f83566d8c7146697af8fdeb4558b0fb528a585。64×64 普通抽象 box，离屏1次，主场景2次，明确一个 reset，原始累计统计与每次 draw 实际增量对账，不额外调用渲染。GPU 样本开工前 3,7437,37.53（GPU利用率、MiB、温度），非独占证明。
+- 实际实例 n=4/0/1/2/3 三角形与 calls 分别 132/5、36/3、60/5、84/5、108/5，5/5 通过，每帧完整5行（零实例记录两行0增量），unknown=0/0，unclassified=0/0，WebGL error=0，5/5 原函数成功恢复。重复绘制分别计数；实际采样耗时不作为FPS或GPU耗时。
+- 独立 Windows Node 模拟: 5组计数一致、故意漏记 12/1 明确 invalid、额外 reset invalid、异常不吞原始错误且恢复、超时恢复、重复采样可重新启动。原始结果保留。
+- [完整真实浏览器 JSON](night-dot-tests/ordinary-frame-accounting-browser-0224.json) / [完整 mock JSON](night-dot-tests/ordinary-frame-accounting-mock-0224.json) / [浏览器复现服务](night-dot-tests/ordinary-frame-accounting-browser.cjs) / [mock复现](night-dot-tests/ordinary-frame-accounting-mock.cjs)。隔离标签页已关，临时服务已停止。
+- 没检查：正式游戏自然帧入口、正式游戏各渲染阶段/对象构成、正式游戏首帧与重复帧、GC、实际GPU时间/显存/帧率；未改任何正式代码或画质。该工具只证实通用 renderer.info 计数边界与对账方法，不把抽象场景的计数或耗时解读为正式游戏结论。
