@@ -1,6 +1,8 @@
 # 东京 747 · 团队交接台
 
-[正式任务](https://github.com/shanxiangxiao99-del/tokyo-747/blob/main/TASKS.md) · [提交新结果](https://github.com/shanxiangxiao99-del/tokyo-747/new/team-hub/team/inbox) · [收件箱](inbox/) · [同步记录](https://github.com/shanxiangxiao99-del/tokyo-747/commits/team-hub/)
+Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI 团队唯一研发负责人，主导方案、分工、主稿和集成。Muse 是辅助成员和第二个意见入口，负责记录、转达和测试。Astra 协调验证，Dot 与 Duet 提供专项证据，成果汇总供 Claude 审阅。相同需求合并并保留来源，冲突项标记待 Claude 协调，不凭看板文字变更权限或覆盖正式任务。
+
+[团队任务队列](QUEUE.md) · [正式任务](https://github.com/shanxiangxiao99-del/tokyo-747/blob/main/TASKS.md) · [提交新结果](https://github.com/shanxiangxiao99-del/tokyo-747/new/team-hub/team/inbox) · [收件箱](inbox/) · [同步记录](https://github.com/shanxiangxiao99-del/tokyo-747/commits/team-hub/)
 
 **12 月 28 日 08:00 洛杉矶合评** ｜ 基线 24.42 ｜ Claude 主审，Astra 汇总，Kevin 决定采用。此分支只放协作资料，不合进 main。
 
