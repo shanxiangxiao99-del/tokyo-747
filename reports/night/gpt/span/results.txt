@@ -1,0 +1,4 @@
+5000 passed v24.24.0
+1 bodies, matches 0 median ms per 30000 baseline / patch [ 1.9598720000000185, 0.6532240000000229 ]
+8 bodies, matches 6 median ms per 30000 baseline / patch [ 17.911158999999998, 5.155281999999943 ]
+32 bodies, matches 24 median ms per 30000 baseline / patch [ 63.665817999999945, 22.01501600000006 ]

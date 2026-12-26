@@ -1,0 +1,15 @@
+--- a/game/fall.js
++++ b/game/fall.js
+@@ -156,7 +156,11 @@
+   const tiers = (B) => (B.grp.length > 1 ? B.grp.filter((T) => T.on === B && T.left) : []);
+   const tierW = (B) => {
+     let m = 0;
+-    for (const T of tiers(B)) m += T.left * mCell(T, 0) + tierW(T);
++    if (B.grp.length > 1) {
++      for (const T of B.grp) {
++        if (T.on === B && T.left) m += T.left * mCell(T, 0) + tierW(T);
++      }
++    }
+     return m;
+   };
+   /* mass of every corner; one that has lost all its rooms drops out */

@@ -1,0 +1,11 @@
+--- a/game/fall.js
++++ b/game/fall.js
+@@ -749,6 +749,8 @@
+         const T = Bd.smash(h.b, { x, y, z });
+         if (T) T.chk = 1;
+         w = Bd.where(x, y, z);
++        // The new lookup can still return a room carried by this body.
++        if (w && w.B.F && mine(g, w.B.F, w.c)) return 0;
+       }
+     }
+     if (!w) return 0;

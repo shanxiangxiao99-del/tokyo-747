@@ -1,0 +1,22 @@
+--- a/game/fall.js
++++ b/game/fall.js
+@@ -628,8 +628,17 @@
+   };
+   const span = (F) => {
+     /* which storeys of this house belong to a body now */
+-    const L = TPL.flatMap((g) => g.L.filter((s) => s.F === F).map((s) => ((s.g = g), s)));
+-    F.tp = L.length ? { j: Math.min(...L.map((s) => s.a)), L } : null;
++    const L = [];
++    let j = Infinity;
++    for (const g of TPL) {
++      for (const s of g.L) {
++        if (s.F !== F) continue;
++        s.g = g;
++        L.push(s);
++        j = Math.min(j, s.a);
++      }
++    }
++    F.tp = L.length ? { j, L } : null;
+     F.dirty = 1;
+     weigh(F);
+   };
