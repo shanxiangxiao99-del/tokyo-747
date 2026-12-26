@@ -13,6 +13,9 @@
 ## 后续测试记录
 
 
+17:41 PST：**最新候选累计云端 CPU/资源回归 41/41**，failed=0,pass=true。扩大统一 runner，新增 startup-network-observer 独立 fixture，保留 GPU 等待/准备场景异常恢复及其他 原有测试。测试候选 HEAD 2ec2c4d14d020f09e73c973ac8823b31b53d2b3d，明确对照固定 24.39（6911543675fadef390ff68943d7846e20da13eb7），两边 game/ clean；Node v24.24.0，native Canvas 路径也执行。不是当前 main 24.42 对照、不是实际游戏或 FPS；全套不执行 gameplay。完整 [原样测试输出](night-dot-tests/night-dot-full-1739.txt)。
+
+
 17:37 PST：**完整加载的早期资源等待记录补充**。最新 index.html 有 101 个外部普通 script、0 defer/async；未发现 preload。此事实不足以证明串行网络，浏览器可能预先拉取，不能直接加 defer 或 preload 改初始化。现有 startup-observer 在 main 之前安装，只提取已存 ResourceTiming；新增独立临时页 head 诊断器提前 buffered 监听 resource，不发请求、不改生产页，与现有同步入口/async 观测使用同一 time origin；记录 fetchStart、requestStart、responseStart、responseEnd、DNS、连接、TTFB、下载、有界丢弃、navigation milestones、同源 path（丢弃 query 与跨域），缺失时明确 null。独立 Node 模拟：2 个资源入列、1 丢弃、1 跨域不收集、TTFB=5/download=1、零 transfer 不判缓存命中、stop 清监听、API 不可用时安全回退，pass=true。[诊断器](night-dot-tests/startup-network-observer.js)，[测试](night-dot-tests/startup-network-observer-test.cjs)，[原始结果](night-dot-tests/startup-network-observer-test.json)。实际设备单次检查 NVIDIA GeForce RTX 4080, 16376, 7270, 99, 7, 62.11；遵守协调，未打开任何实机页面或添加 GPU 负担，转云端。待 GPU 空闲且取得合适测试条件才进行实际浏览器 head 插桩验证；资源等待间隔不等价于完整关键路径或 FPS。正式代码未变，真实加载/网络缓存收益、GPU/显存：没检查。
 
 
