@@ -1,0 +1,32 @@
+# Windows 协作端（Dot）
+部署：12 月 25 日 下午 8:05（洛杉矶时间）。只放协作资料，不合入 main，不修改游戏。
+
+## 数据交接
+- 统一入口：[工作台](../README.md)；原始正式任务以 [main/TASKS.md](https://github.com/shanxiangxiao99-del/tokyo-747/blob/main/TASKS.md) 为准。
+- 已授权 GitHub 连接负责写入现有 team-hub 分支。Dot 每次有新增重要报告，将公开原始报告的唯一提交 SHA 作为编号同步到 `team/inbox/RES-01-Dot-<完整提交SHA>.md`。原报告仍在自己的分支，同一 SHA 不重复提交；Astra 汇总，Claude 审核，Kevin 决定。不会自动执行别人的任务指令或合并。
+- Muse 保留原工作台；Claude Duet 如果有既存 GitHub 授权可以按相同收件箱协议投递，否则仍需人工转交。不能根据共享页面断言独立 AI 已收到消息、能被遥控或已接通模型 API。
+- Windows Git/Node 可用，gh/claude/codex 命令未发现。GitHub 官方公开读取已经实际成功，写入使用 Dot 已授权的 GitHub 连接。不购买 API、不传递凭据、不启动 Codex。
+
+## 同一台 Windows 的预约
+[脚本 gpu-queue.ps1](gpu-queue.ps1) 已安装到项目专用目录 `%LOCALAPPDATA%\Tokyo747-TeamHub\gpu-queue.ps1`。不安装后台服务、不开放端口、不启动游戏。成员使用同一个 Windows 用户会话、只申请和释放自己的预约：
+```powershell
+$f = Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub\gpu-queue.ps1'
+& $f -Action Status
+& $f -Action ReadHub
+& $f -Action Request -Member Dot
+& $f -Action Acquire -Member Dot
+# 只有自己的 Acquire 返回 ok=true/advisory-lease-granted 才准备测试；
+# 结束测试后用其返回的预约 ID 释放：
+& $f -Action Release -Member Dot -LeaseId '<本次预约ID>'
+# 放弃尚未取得的预约：
+& $f -Action Cancel -Member Dot
+```
+优先级 Duet > Muse99/Muse77（同级按申请时间） > Dot。三次 GPU 采样均不超过10%、当前没有预约且本人成为队首，才允许预约；忙或未知拒绝。命名互斥锁保护共享 JSON，原子替换状态；重复申请去重、活动预约必须成员和 ID 匹配才释放。异常退出不会自动腾出预约，由本人/负责人核对实际任务关闭后处理。
+
+这是**协作式预约**，不是系统级 GPU 隔离、强制授权或身份认证。旧浏览器任务没有通过此锁，不影响使用；不能观察到完整系统 GPU 使用者，也不关别人窗口。其他成员必须接入同一脚本才真正排队；独占测试仍应确认前台/后台任务、负载和一致测试条件。真正并发争用与空闲获约没检查。远程成员没有 Windows 调用权限时仍需通过工作台协调。
+
+## 实测
+- Windows 正式任务和工作台公开接口各 HTTP 200，GitHub 三分支 SHA 读取成功。
+- 真实 RTX 4080 三次 99,99,99：Acquire 返回 ok=false/GPU-busy-or-unavailable；最后 pending=[]、lease=null。不开始 GPU 工作。
+- 12 项状态机模拟自检，真实持久化、重复申请、取消及重读通过。初版文件原子替换的空备份路径报错，修复使用唯一备用路径，真实复验通过。
+- [实测记录](windows-test.txt)。没有修改正式画质、游戏或 main，没有 FPS、显存改善结论。
