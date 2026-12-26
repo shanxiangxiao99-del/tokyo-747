@@ -18,9 +18,12 @@
     {
       "id": "Astra",
       "role": "coordination",
-      "connection": "Astra original project chat and GitHub read/write receipt independently observed; scheduled intake not yet verified",
+      "connection": "GitHub read/write and independent M13 scheduled receipt cross-checked; timing reported by Astra; live execution not inferred",
       "receipt": "team/inbox/M7-M8-Astra-receipt.md",
-      "receiptBlob": "b876c29d027e88f218a213235cd2013acc0a025b"
+      "receiptBlob": "b876c29d027e88f218a213235cd2013acc0a025b",
+      "scheduledIntakeReceipt": "team/inbox/M13-Astra-auto.md",
+      "scheduledIntakeReceiptBlob": "a609a0b271d2133b853b52e6d2f81c3577979f93",
+      "crossCheck": "team/inbox/M13-Dot-Astra-receipt-verified.md"
     },
     {
       "id": "Muse77",
