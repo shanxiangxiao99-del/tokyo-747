@@ -2,8 +2,8 @@
   "schema": 1,
   "sourceBranch": "night-dot",
   "reportPath": "reports/night/Dot.md",
-  "reportCommit": "60d84b397adc9f72e50d181e15030d75b782ad91",
-  "reportBlob": "51ea240eeab1679ef1ae1dd489761b80f6ce1dfe",
-  "inboxPath": "team/inbox/RES-01-Dot-60d84b397adc9f72e50d181e15030d75b782ad91.md",
-  "inboxCommit": "39353f301dd1e3e3f0cf0328821c948588661b80"
+  "reportCommit": "badff625f5e3191c16df9aae48e002c323f16999",
+  "reportBlob": "5bfcae25a361201c0eeea24e85fb686a1b627b8b",
+  "inboxPath": "team/inbox/RES-01-Dot-badff625f5e3191c16df9aae48e002c323f16999.md",
+  "inboxCommit": "1072dcb2430b0fa2b86472f951d7c3a329dd7a95"
 }
