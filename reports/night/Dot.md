@@ -13,6 +13,9 @@
 ## 后续测试记录
 
 
+16:04 PST：**GPU 等待独立观测工具**（仅临时测试页，不改正式渲染代码）。前面的 100% 进度条仍显示显卡准备 69% 的实机现象提示应区分提交和等待；[gpu-wait-observer.js](night-dot-tests/gpu-wait-observer.js) 只包装原有 renderer.compile/render、现有 WebGL fenceSync/getSyncParameter/deleteSync，记录调用内 wall time、从已有 fence 返回到首次看到 SIGNALED 的时长，以及取消/丢失/停止原因；不发起额外 GL 命令或查询、不改变顺序、不记录游戏内容。临时开发页加载于 Fx 定义和 main 之间，DOT_GPU_WAIT.snapshot()/stop()，与其他插桩分别运行。合成 mock 注入 270 ms 的观测间隔、40 ms 未观察到信号便删除、1 ms contextlost，分类正确，原调用计数 compile=1,render=2,fence=3,polls=2,delete=2；有界缓冲丢弃6条、5个未完记录，停止未完记录归为 observation-stopped 并恢复方法；缺少/不可写 API 和重复 init 检查通过。[原样 JSON](night-dot-tests/gpu-wait-observer-test.json)。**fence 观测 wall 不是 GPU execution**，包含之前 GPU 队列、主线程和轮询调度，不能把间隔减 JS 当作显卡时间；真机应结合当前标签状态、Long Animation Frame 和 OS GPU trace 对时。实际浏览器可用性、插桩开销、GPU trace、真实停顿和 FPS 均没检查。没有正式代码变更。
+
+
 16:00 PST：**显卡准备失败后的临时场景状态恢复**（功能健壮性，不是加速）。Fx.warm 的第二轮准备将场景中的对象/父组临时隐藏或打开、缩小 drawRange、临时变更 material/frustumCulled/count/instanceCount；先前若设置目标、进度回调、fence、遍历或记录中途抛错，外层虽清理准备专用资源，但部分状态未还原。此次在同一块内加对应 try/finally，正常调用顺序与旧版一致，失败才补还原全场景原始可见性。测试实际 Three.js 普通几何和 mock renderer，不运行游戏：normal / draw-caught 两种原样 draw trace、统计和最终状态相同；traverse、target、pen、log、fence、progress、know 七种错误均保留原异常，oldRestored=false→newRestored=true，临时 target 释放 1、端口关闭 2。 [原样新 fixture](night-dot-tests/warm-scene-state.json)，[旧资源清理测试复测](night-dot-tests/warm-resource-recheck-1600.json) 通过。真正 GPU contextlost 时原代码故意等待重载的路径不变；未验证浏览器/驱动异常恢复或着色器编译时间、正式画面、加载/FPS。改动独立可撤回；不调整 shader、TAA/MSAA、游戏内容与飞控。
 
 15:36 PST：完整累计 CPU 回归 38/38，failed=0，pass=true；测试提交 a7990286e071a5a069747222c3c468667c897ea1，固定 24.39 基线，两边 game/ 干净（测试器核对版本与工作树）。[原始完整输出](night-dot-tests/night-dot-full-1530.txt)，包含两种跨标签诊断、独立计数和 60 次 resize 检查。此非真实 GPU、完整游戏或 FPS 结果。
