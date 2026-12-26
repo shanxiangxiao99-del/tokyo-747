@@ -7,7 +7,7 @@ async function run(s,kind){
  const counts={decoded:0,closed:0,canvasCreated:0,canvasCleared:0,draws:0,reads:0},pending={};
  const City={},value={land:[[[0,0,8,0,8,8,0,8]]]};
  const wait=k=>new Promise((resolve,reject)=>pending[k]={resolve,reject});
- const fetch=p=>p==='tokyo.json'?wait('json').then(v=>({json:()=>v})):Promise.resolve({blob:()=>Promise.resolve({})});
+ const fetch=p=>p==='tokyo.json'?wait('json').then(v=>({ok:true,json:()=>v})):Promise.resolve({ok:true,blob:()=>Promise.resolve({})});
  const createImageBitmap=()=>wait('bitmap').then(()=>{counts.decoded++;return {close(){counts.closed++}}});
  const document={createElement(){counts.canvasCreated++;if(kind==='canvas')throw Error('canvas');let w=0,h=0,seen=false;const ctx={
  fillRect(){},beginPath(){},lineTo(){},moveTo(){},closePath(){},fill(){},

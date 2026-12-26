@@ -1053,20 +1053,28 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   };
   City.load = async (say) => {
     let d, im, failed = false;
+    const controller = new AbortController();
+    const get = (url) => fetch(url, { signal: controller.signal }).then((r) => {
+      if (!r.ok) throw new Error(url + ' ' + r.status);
+      return r;
+    });
     try {
       [d] = await Promise.all([
-        fetch('tokyo.json').then((r) => r.json()),
-        fetch('mask.png')
+        get('tokyo.json').then((r) => r.json()),
+        get('mask.png')
           .then((r) => r.blob())
-          .then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
+          .then((b) => failed ? null : createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
           .then((bitmap) => {
-            // The JSON request may already have failed while this decoded.
+            // A decode already underway cannot be aborted, but its result can be released.
+            if (!bitmap) return;
             if (failed) bitmap.close();
             else im = bitmap;
           }),
       ]);
     } catch (err) {
       failed = true;
+      // Neither resource is usable on its own; stop the other pending transfer.
+      controller.abort();
       im?.close();
       throw err;
     }

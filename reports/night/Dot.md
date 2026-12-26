@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+下午 9:04 PST：**启动资源的 HTTP 错误状态与未完成请求取消**（game/city.js，City.load 的两条通用资源 IO，未修改地图、资源内容、几何、物理、画质）。原版未检查 HTTP 成功状态，任一必要请求失败后另一请求还会继续下载/解码；候选版检查 `response.ok`，两条独立请求共用此轮专用 AbortController，首次失败取消未完成下载，已经开始的异步解码仍沿用原来的结果关闭保障。4个合成用例：正常数据/请求次数/读取完全一致；两种带可解析正文的非成功状态原版误接收，新版分别拒绝并报 `tokyo.json 503`、`mask.png 404`；延迟 Blob 场景原版 decode/close=1/1，新版0/0，保留原始 JSON 错误。另在云端 Node v24.24.0，自建仅127.0.0.1端口的 HTTP 合成 fixture，用实际 fetch/AbortController，不运行游戏：故意发送不完整 JSON 及未结束的另一响应，原版 `closedWithoutEnd=false,closedEarly=false,decoded=1,disposed=1`，新版 `closedWithoutEnd=true,closedEarly=true,decoded=0,disposed=0`，两轮一致且原始错误内容一致。既有7项地图资源清理测试仍通过，正常1024字节掩码逐字节相同。原样 [native](night-dot-tests/startup-io-cancel-native.json)、[mock](night-dot-tests/startup-io-cancel.json)、[既有故障回归](night-dot-tests/map-resource-failure-2104.json)、[复现](night-dot-tests/startup-io-cancel.cjs)。测试只截取必要 IO；模拟 decoder 不代表真实游戏图像解码耗时。成功路径完整启动总耗时、真实显存/FPS/实际加载失败频率没检查；无正常加载加速结论。
+
+
 下午 8:36 PST：**新资源重试修复后的完整通用渲染/资源 CPU 回归全部通过**。实际候选 `803213d4c2b22e1d27bc6f7d89d61f4dd0ff3be5` 对固定 24.39 `6911543675fadef390ff68943d7846e20da13eb7`；两份 game/ 目录无改动，Node `v24.24.0`；原样结果 `"passed":42,"failed":0,"pass":true`，进程 exit=0。[完整原始日志](night-dot-tests/night-dot-full-2036.txt) 60502 字节。仅通用 CPU/Canvas 及模拟资源回归，不运行正式游戏；真实加载、GPU 显存、FPS、视觉验收没检查。
 
 
