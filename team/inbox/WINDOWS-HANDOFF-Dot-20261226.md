@@ -1,6 +1,15 @@
 # Windows 项目交接备忘（Dot）
 状态：准备完成，尚未交接。2026-12-26 上午12:30 PST 核对。Kevin 已明确安排 Dot 暂负责 Windows 项目工作，周六上午8点为首阶段截止，等 Claude Duet（而非主管 Claude）实际恢复后交接。此文件不是 Claude Duet 接收回执，也不是显卡空闲证明。
 
+## 上午5:00 PST 阶段交接补充（2026-12-26）
+
+- **待交接**，不是 Duet 接管回执，未验证其额度已恢复。Dot 自有临时测试窗口与服务在各次运行后均已清理；本次没有启动新测试、占用 GPU 或更改本机配置。早上交接前重新核对，不能使用旧 GPU 快照判断空闲。
+- 当前 main 与任务单内容未变，night-dot 报告更新至 `bec678e27f5a9a3697499e2ee9d2773eb2993336`；[最新固定报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/bec678e27f5a9a3697499e2ee9d2773eb2993336/reports/night/Dot.md)，[六组分级证据索引](https://github.com/shanxiangxiao99-del/tokyo-747/blob/5775723e57250b9c614477ff29d18f0969b97eeb/team/results/RES-01-Dot.json)，[团队报告回执](https://github.com/shanxiangxiao99-del/tokyo-747/blob/961aaab299578c85e0fd75d7bdec0acb6fe43c0f/team/inbox/RES-01-Dot-bec678e27f5a9a3697499e2ee9d2773eb2993336.md)。旧版本报告和43/43离线测试仍可追溯，但不替代新证据，不重跑已通过项目。
+- Windows Chrome 的独立 Three.js r159 抽象渲染计数案例：五组全部对账；V2 的36条明细及下一帧对账通过、拒绝重叠采样并恢复原函数。另有共享属性释放、上下文恢复2/2、资源请求取消、资源时序覆盖（提前13/13、延后7/13），各自原始 JSON 链接见证据索引，仅为普通抽象/合成测试，不是正式游戏测试或实际 FPS/VRAM 改善。
+- Windows 队列生产版 V4 保持只读监听，自动执行关闭。V6 的30/30实际自检仍为待审候选；[候选及验证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/5e91e5a3e670b8f203c1a04102a089e1d617d6fa/team/inbox/HUB-QUEUE-V6-Dot-candidate.md)。
+- [实际派生快照完整性检查](https://github.com/shanxiangxiao99-del/tokyo-747/blob/eeefb9401f1a506e9ee6a42b7a96f81e78015be6/team/inbox/HUB-QUEUE-SNAPSHOT-CHECK-Dot-6c69b43.md)：12/12 Windows Node CLI 自测通过，真实19行快照仍旧、退出码2；canonical 与派生表只有一项回执标签漂移。上午5点复核未变。候选没有部署，不修改共享任务或冒充接收状态。由负责人员审查后再协调更新。
+- M13 及交接状态仍以独立真实回执为准；Muse 自动拉取、Duet 实际接收和正式游戏完整验收均没检查。上午8点先归档，待 Duet 实际恢复、可以接收再交接；不要为了确认连接消耗额度。
+
 ## 当前保留的证据
 - main: `799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d`；night-dot: `f2c21195a256ae1118b23e3277121071c366a20f`，未合并 main。
 - [43/43 通用 CPU、Canvas 与资源模拟测试的固定原始日志](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f2c21195a256ae1118b23e3277121071c366a20f/reports/night/night-dot-tests/night-dot-full-2138.txt)，候选 badff625，历史基线 6911543；不是实机 FPS 或显存结果。
