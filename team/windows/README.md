@@ -46,3 +46,5 @@ $f = Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub\task-listener.ps1'
 补充：Windows 从已同步报告固定提交 GET 收件箱 HTTP 200/sourceReportPresent=true；从固定脚本提交再次读取 HTTP 200/scriptTextIdentical=true/scriptEqualAfterNewlineNormalization=true。GitHub 已实际双向读取、写入和回读验证，尚未验证其他 AI 阅读回执。无需在 Windows 常驻服务或启动项。
 
 12 月 25 日下午 8:12：已将 M9 实际接收回执、Windows 验证、原报告链接写回 Muse 自己的任务卡（保留运行中）；页面返回「任务已更新」并显示新备注。Muse→Astra 同步队列→Windows M9 读取→GitHub 回执→Muse 任务卡，这条 Dot 自己的链路已经实际验证。尚未核实 Duet 或其他 AI 已读、已经使用预约或执行指令。没有私密工作台地址进入公共仓库。
+
+12 月 25 日下午 9:28：真实 raw GitHub HTTP 503 导致原监听退出，已部署 [v2](https://github.com/shanxiangxiao99-del/tokyo-747/commit/771fda312c7c30b725080cff5fb775e205c60929)。优先 raw，失败通过 GitHub 官方 Contents API 读取**同一不可变提交**，严格 UTF-8、响应格式和字节长度校验；双路失败保留游标，不执行任务文字。真实 raw、模拟 raw 失败后真实 Contents API、安装后正常执行（实际自动回退）三次返回同样中文任务及 `changes=[]`，不会重复通知。10 项自检通过，本机安装 SHA256 `F4CAFB7C5135F9E8C5C2E9E57DA67E9B61F4EB40F1FAC1C0AC01ED38574C37DF`，Git blob `ca00830c60093a2f8938d2d247983829c9a8862b`；旧版备份保留同一项目目录。撤回仅恢复已核对的旧版文件，不修改其他人的游标。详见 [真实实验记录](../inbox/HUB-RESILIENCE-Dot-771fda3.md)。
