@@ -14,8 +14,8 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |M4|Duet|同镜头三角形构成|运行中|未核实|
 |M5|Duet|首撞 0021 A/B|待办|未核实|
 |M6|Duet|GC 长帧时间线|待办|未核实|
-|M7|Astra|碎件池容量精确统计|运行中|Astra 已读|
-|M8|Astra|建筑整组转换设计|待办|Astra 已读|
+|M7|Astra|碎件池容量精确统计|运行中|[Astra 已读](inbox/M7-M8-Astra-receipt.md) · [离线验证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m7-capacity/slots.cjs)|
+|M8|Astra|建筑整组转换设计|待办|[Astra 已读](inbox/M7-M8-Astra-receipt.md) · [离线验证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m8-group/README.md)|
 |M9|[Dot · 接入说明](inbox/DOT-M9-handoff.md)|地标资源生命周期|运行中|[Dot 已接收](inbox/M9-Dot-receipt-5aeb291.md)|
 |M10|Muse 视觉|TAA 与远灯|待办|未核实|
 |M11|Muse 汇总|最好五项与合体报告|待办|未核实|
