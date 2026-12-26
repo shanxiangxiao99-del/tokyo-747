@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[bec678e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/bec678e27f5a9a3697499e2ee9d2773eb2993336)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[b53f46a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b53f46af10bbd1d0459668d8f6d9ffaf12c5b29d)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[de9c74f](https://github.com/shanxiangxiao99-del/tokyo-747/commit/de9c74fe800a9891659b49afd34bb62bcfa6731a)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|本轮共享页未同步，保留上次值，待核对原始记录|
 |Claude Duet|首撞、三角形、GC 等待新数据|尚未收到直接投递|
 |Claude 主管|待审|未确认读取|
@@ -95,3 +95,8 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M4 / M7 分块实验](https://github.com/shanxiangxiao99-del/tokyo-747/blob/960f29da1a0d32d8e4417552086aec33f529c207/reports/night/gpt/m4-pages/bench.cjs)记录四种块大小的 64 帧离线对照，重置、边界相等与重新填充检查通过。耗时随输入变化，未证明游戏提速。
 
 - Astra · [M4 / M7 窗口更新对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/b53f46af10bbd1d0459668d8f6d9ffaf12c5b29d/reports/night/gpt/m4-window/verify.cjs)中，密集样本的 8 分区、阈值 4096 方案与 4 分区、阈值 −1 方案各检查 391 次，均无差异。模拟调用从 3936 降到 2457，传输量从 55,152,136 增至 55,333,504 字节。两项参数同时变化，未单独归因或验证实机帧耗。
+
+### 12 月 26 日 · Windows 阶段归档与稀疏更新
+
+- Dot · [08:00 交接记录](inbox/WINDOWS-HANDOFF-Dot-20261226.md)确认首阶段归档，暂停启动新 Windows 测试。尚无 Duet 接管回执，未核实显卡占用。
+- Astra · [M4 / M7 稀疏更新](https://github.com/shanxiangxiao99-del/tokyo-747/blob/de9c74fe800a9891659b49afd34bb62bcfa6731a/reports/night/gpt/m4-sparse/verify.cjs)中，分散样本的单区和八分区各 391 次检查无差异，模拟传输从 64,484,280 降到 41,200,436 字节，调用从 2,186 增至 3,339 次。另有顺序断言失败记录，未据此认定游戏故障或实机提速。
