@@ -64,6 +64,12 @@ const Fw = { L: [], on: 0 };
         base: B.on ? 1 : 0,
         j0: 0,
         lo: 0,
+        wv: undefined, wob: undefined, live: undefined, own: undefined, gl: undefined, wk: undefined, crit: undefined, go: undefined, nb: undefined,
+        sA: undefined, sC: undefined, sn: undefined, sv: undefined, sj: undefined, cx: undefined, cz: undefined, mx: undefined, sp: undefined,
+        hit: undefined, gw: undefined, fo: undefined, dk: undefined, mi: undefined, rid: undefined, ash: undefined, asb: undefined, k9: undefined,
+        tp: undefined, bp: undefined, pn: undefined, free: undefined, dt: undefined, asr: undefined, asg: undefined, arm: undefined, rn: undefined,
+        lean: undefined, hold: undefined, gn: undefined, done: undefined, tlt: undefined, tick: undefined, slow: undefined, sag: undefined,
+        fy: undefined, cut: undefined,
       },
       { P, O, R } = F;
     for (let j = 0, i3 = 0; j <= ny; j++)

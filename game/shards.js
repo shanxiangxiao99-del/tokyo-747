@@ -362,7 +362,7 @@ const Sh = { k: {}, L: [] };
       a.setColorAt(0, w);
       a.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       G.scene.add(a);
-      Sh.k[k] = { m: a, n, L: [], d: !0, o0: room(n), ...o };
+      Sh.k[k] = { m: a, n, L: [], d: !0, o0: room(n), sh: undefined, u: undefined, flat: undefined, flut: undefined, base: undefined, w: undefined, cd: undefined, ...o };
     });
     for (let i = 0; i < 6; i++) {
       const g = sheet(11 + i * 7),

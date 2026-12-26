@@ -487,6 +487,11 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       burn: 0,
       brk: 0.25,
       el: new Map(),
+      /* every name it will ever carry, from birth and in the same order. Names that came later, each time in another order, gave 130 broken houses 68
+         different layouts in memory: the browser then looks every name up instead of knowing where it is, and throws away its fast code for a
+         function each time a new layout turns up, in the middle of the crash */
+      sy: undefined, F: undefined, ln: undefined, on: undefined, s0: undefined, wt: undefined, wr: undefined, wl: undefined, hitV: undefined,
+      fell: undefined, hs: undefined, fp: undefined, nosup: undefined, rs: undefined, rh: undefined, hj: undefined, hip: undefined,
     };
     /* how this one takes it: 0 goes over, 1 comes straight down, 2 tough, 3 holds on for a while */ {
       const T0 = grp?.[0],

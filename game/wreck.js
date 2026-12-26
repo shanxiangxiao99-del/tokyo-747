@@ -445,6 +445,11 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
         uK1: { value: V4() },
         uDm: { value: V4() },
       },
+      I: undefined, im: undefined, ii: undefined, pts: undefined, F: undefined, meshes: undefined, inn: undefined, tat: undefined, hang: undefined,
+      keep: undefined, fg: undefined, dum: undefined, th: undefined, lt: undefined, src: undefined, lit: undefined, shat: undefined, on: undefined,
+      hot: undefined, op: undefined, hit: undefined, fuel0: undefined, leak: undefined, a: undefined, gp: undefined, inb: undefined, lv: undefined,
+      tear: undefined, tough: undefined, flame: undefined, ig: undefined, relic: undefined, so: undefined, cl: undefined, as: undefined,
+      rs: undefined, dk: undefined, dE: undefined, fr: undefined, lp: undefined, sg: undefined, wi: undefined, eng: undefined, gear: undefined,
     };
     b.I = V3(
       (mass * (ext[1] ** 2 + ext[2] ** 2)) / 3,
@@ -460,7 +465,12 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     return b;
   };
   const joint = (a, b, p, F, M, o = {}) => {
-    Wr.J.push({ a, b, p: V3(...p), F, M, on: !0, d: 0, yl: 0, ...o, q0: new THREE.Quaternion(), t: null });
+    Wr.J.push({
+      a, b, p: V3(...p), F: o.F ?? F, M: o.M ?? M, on: !0, d: 0, yl: 0, root: o.root, span: o.span, pylon: o.pylon, gear: o.gear, cut: o.cut, q0: new THREE.Quaternion(), t: null,
+      F0: undefined, M0: undefined, hold: undefined, wk: undefined, la: undefined, aa: undefined, ph: undefined, sn: undefined, st: undefined,
+      wr: undefined, ra: undefined, rb: undefined, x: undefined, e: undefined, k: undefined, ki: undefined, sf: undefined, sm: undefined,
+      dvl: undefined, dwl: undefined,
+    });
   };
   Wr.make = () => {
     const M = Jet.M,

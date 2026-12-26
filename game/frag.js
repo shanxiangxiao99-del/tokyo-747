@@ -484,6 +484,9 @@ const Fg = { L: [], NP: 26, lit: 0 };
           v: V3(),
           w: V3(),
           z: 9,
+          gi: undefined, gone: undefined, att: undefined, ch: undefined, ld: undefined, sp: undefined, pk: undefined, top: undefined, g0: undefined,
+          sb: undefined, rk: undefined, c1: undefined, t: undefined, h: undefined, cr: undefined, ka: undefined, kd: undefined, fire: undefined,
+          oil: undefined, sk: undefined, ts: undefined, dq: undefined, old: undefined, big: undefined,
         });
         t.V = null;
       });

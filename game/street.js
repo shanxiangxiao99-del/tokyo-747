@@ -1157,6 +1157,14 @@ const Str = { F: [], n: 0, off: 0 };
         wy: 0,
         wz: 0,
         inj: -1,
+        fy: undefined,
+        lp: undefined,
+        ii: undefined,
+        lq: undefined,
+        lk: undefined,
+        free: undefined,
+        say: undefined,
+        dirT: undefined,
       });
   };
   const down = (f, vx, vy, vz, lv) => {
