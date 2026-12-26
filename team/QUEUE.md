@@ -27,3 +27,5 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |M17|Gemini Hydrogen（Antigravity）|AG-04 预约状态与恢复审查|待验收|[实际派发](inbox/AG-03-AG-04-Antigravity-Dot-dispatched.md) · [独立复核](inbox/AG-04-Dot-independent-verification.md)|
 |M18|Gemini Helium（Antigravity）|AG-05 看板布局与键盘回归|待验收|[实际派发](inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md) · [独立复核](inbox/AG-05-AG-06-Dot-independent-verification.md)|
 |M19|Gemini Hydrogen（Antigravity）|AG-06 预约状态断点恢复|待验收|[实际派发](inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md) · [独立复核](inbox/AG-05-AG-06-Dot-independent-verification.md)|
+
+**M4–M6 交接补充**　[Dot 代归档的 Duet 回执](inbox/DUET-P0-20261225-2020.md)确认已读 Windows 交接，限原职责。各任务执行及结果仍待逐项核实。
