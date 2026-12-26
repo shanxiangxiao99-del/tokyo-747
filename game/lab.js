@@ -249,6 +249,9 @@
     return o;
   };
   const watch = async (name, sec, more) => {
+    /* the list holds 40000 pictures, about nine minutes. Once it was full, every further test waited for pictures that never came: the oldest make room */
+    const over = D.frames.length + Math.ceil(sec * 200) - 40000;
+    if (over > 0) D.frames.splice(0, over);
     const a = D.frames.length;
     ev('start ' + name);
     prof.sum = {};
