@@ -26,6 +26,23 @@ function Compare-QueueRows($old,$new) {
   foreach($id in @($previous.Keys|Sort-Object)){if(!$current.ContainsKey($id)){$changes += [pscustomobject]@{id=$id;kind='removed-or-reassigned';row=$previous[$id]}}}
   return $changes
 }
+function Read-Queue($commit,[scriptblock]$rawRequest,[scriptblock]$apiRequest) {
+  try {
+    $raw=& $rawRequest $commit
+    if($raw.StatusCode -ne 200){throw 'Raw queue read failed'}
+    return [pscustomobject]@{source='raw';rows=@(Parse-Queue $raw.Content)}
+  } catch {
+    $rawError=$_.Exception.Message
+    try {
+      $file=& $apiRequest $commit
+      if($file.type -ne 'file' -or $file.path -ne 'team/QUEUE.md' -or $file.encoding -ne 'base64' -or $file.sha -notmatch '^[0-9a-f]{40}$'){throw 'Unexpected Contents API response'}
+      $bytes=[Convert]::FromBase64String($file.content)
+      if($bytes.Length -ne $file.size){throw 'Contents API length mismatch'}
+      $text=[Text.UTF8Encoding]::new($false,$true).GetString($bytes)
+      return [pscustomobject]@{source='contents-api';rows=@(Parse-Queue $text);blob=$file.sha}
+    } catch {throw "Both queue reads failed; cursor retained. Raw: $rawError; Contents API: $($_.Exception.Message)"}
+  }
+}
 if($Action -eq 'SelfTest'){
   $a='|M9|[Dot / connection](inbox/x.md)|resources|running|unknown|'+[Environment]::NewLine+'|M4|Duet|performance|running|unknown|'
   $b='|M9|[Dot / connection](inbox/x.md)|resources|cancelled|unknown|'+[Environment]::NewLine+'|M13|Dot|test|done|received|'
@@ -35,7 +52,21 @@ if($Action -eq 'SelfTest'){
   if($removed.Count -ne 1 -or $removed[0].kind -ne 'removed-or-reassigned'){throw 'removed detection failed'}
   if(@(Compare-QueueRows $old $old).Count -ne 0){throw 'duplicate detection failed'}
   $bad=$false; try{$null=Parse-Queue 'bad input'}catch{$bad=$true};if(!$bad){throw 'invalid input accepted'}
-  [pscustomobject]@{pass=$true;checks=@('Dot-only','new','changed-status','removed-or-reassigned','unchanged','malformed-rejected');network=$false;fileWrites=$false}|ConvertTo-Json -Depth 6
+  $fixture='|M9|Dot|resources|running|received|'
+  $bytes=[Text.UTF8Encoding]::new($false).GetBytes($fixture)
+  $api={param($c) [pscustomobject]@{type='file';path='team/QUEUE.md';encoding='base64';sha=('a'*40);size=$bytes.Length;content=[Convert]::ToBase64String($bytes)}}
+  $raw={param($c) [pscustomobject]@{StatusCode=200;Content=$fixture}}
+  $failure={param($c) throw 'simulated 503'}
+  $one=Read-Queue ('b'*40) $raw $failure
+  $two=Read-Queue ('b'*40) $failure $api
+  if($one.source -ne 'raw' -or $two.source -ne 'contents-api' -or ($one.rows|ConvertTo-Json -Compress) -cne ($two.rows|ConvertTo-Json -Compress)){throw 'fallback mismatched raw'}
+  $invalid={param($c) $f=& $api $c; $f.size++; $f}
+  foreach($badApi in @($failure,$invalid)) {
+    $rejected=$false
+    try{$null=Read-Queue ('b'*40) $failure $badApi}catch{$rejected=$true}
+    if(!$rejected){throw 'failed fallback accepted'}
+  }
+  [pscustomobject]@{pass=$true;checks=@('Dot-only','new','changed-status','removed-or-reassigned','unchanged','malformed-rejected','raw-preferred','api-fallback-equivalent','both-failed-rejected','api-length-rejected');network=$false;fileWrites=$false}|ConvertTo-Json -Depth 6
   return
 }
 $dir=Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub'
@@ -50,10 +81,15 @@ try {
   $ref=@(& git ls-remote $remote refs/heads/team-hub)
   if($LASTEXITCODE -ne 0 -or $ref.Count -ne 1 -or $ref[0] -notmatch '^([0-9a-f]{40})\s+refs/heads/team-hub$'){throw 'Cannot resolve team-hub; retry later'}
   $commit=$Matches[1]
-  $uri="https://raw.githubusercontent.com/shanxiangxiao99-del/tokyo-747/$commit/team/QUEUE.md"
-  $r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Uri $uri
-  if($r.StatusCode -ne 200){throw 'Queue read failed; cursor retained'}
-  $rows=@(Parse-Queue $r.Content)
+  $read=Read-Queue $commit {
+    param($c)
+    $response=Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Uri "https://raw.githubusercontent.com/shanxiangxiao99-del/tokyo-747/$c/team/QUEUE.md"
+    [pscustomobject]@{StatusCode=$response.StatusCode;Content=[Text.UTF8Encoding]::new($false,$true).GetString($response.RawContentStream.ToArray())}
+  } {
+    param($c)
+    Invoke-RestMethod -TimeoutSec 20 -Uri "https://api.github.com/repos/shanxiangxiao99-del/tokyo-747/contents/team/QUEUE.md?ref=$c" -Headers @{Accept='application/vnd.github+json'}
+  }
+  $rows=@($read.rows)
   
   $prior=if(Test-Path -LiteralPath $path){Get-Content -Raw -LiteralPath $path|ConvertFrom-Json}else{[pscustomobject]@{schema=1;commit=$null;rows=@()}}
   if($prior.schema -ne 1){throw 'Unknown cursor format'}
@@ -68,5 +104,5 @@ try {
       if(Test-Path -LiteralPath $path){[IO.File]::Replace($tmp,$path,$backup)}else{[IO.File]::Move($tmp,$path)}
     }finally{if(Test-Path -LiteralPath $tmp){Remove-Item -LiteralPath $tmp};if(Test-Path -LiteralPath $backup){Remove-Item -LiteralPath $backup}}
   }
-  [pscustomobject]@{http=$r.StatusCode;commit=$commit;tracked=$rows;changes=$changes;autoExecute=$false}|ConvertTo-Json -Depth 8
+  [pscustomobject]@{http=200;source=$read.source;commit=$commit;tracked=$rows;changes=$changes;autoExecute=$false}|ConvertTo-Json -Depth 8
 }finally{if($held){$m.ReleaseMutex()};$m.Dispose()}
