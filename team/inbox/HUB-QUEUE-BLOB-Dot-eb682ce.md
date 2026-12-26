@@ -47,3 +47,38 @@
 ```json
 {"pass":true,"checks":21,"oldHash":"74C3DF772107455F232E91D9378C3370CE556BA3F8F8A3788F7A8EEFA3BEAA61","backupHash":"74C3DF772107455F232E91D9378C3370CE556BA3F8F8A3788F7A8EEFA3BEAA61","installedHash":"84CBCE6B69FBBA8CC310162E12D20EDCB437FCA3D990A95C787BD5112AAABE97","blob":"0d8002b6cd4520a92d05573dfc5e386eaf16b080","liveCursorWritten":false}
 ```
+
+## 上午1:00 PST：安装后真实入口验收
+
+实际已安装 V4 `-Action Poll` 读取 43d993c2aaed7830ecb672db42723852822dd3e5，HTTP200，自动使用 Contents API，M13/M9，changes=[]，autoExecute=false。控制台中文显示问号属于终端输出编码；随后直接严格 UTF-8 读取实际保存的 Dot 游标并转 ASCII Unicode 逃逸，按 ID 比较每个字段与 GitHub 结构化游标完全一致（排列顺序不同），因此没有误报任务变化或损坏中文。其他人的游标及任务未修改。
+
+原入口输出：
+```json
+{
+  "http": 200,
+  "source": "contents-api",
+  "commit": "43d993c2aaed7830ecb672db42723852822dd3e5",
+  "tracked": [
+    {
+      "id": "M13",
+      "owner": "Dot",
+      "task": "P0 ???? T747-P0-20261225-2013(Dot)",
+      "board": "???",
+      "receipt": "[Dot ??????](inbox/M13-Dot-P0-20261225-2013.md)"
+    },
+    {
+      "id": "M9",
+      "owner": "[Dot � ????](inbox/DOT-M9-handoff.md)",
+      "task": "????????",
+      "board": "???",
+      "receipt": "[Dot ???](inbox/M9-Dot-receipt-5aeb291.md)"
+    }
+  ],
+  "changes": [],
+  "autoExecute": false
+}
+```
+实际游标原样 ASCII JSON：
+```json
+{"schema":1,"commit":"43d993c2aaed7830ecb672db42723852822dd3e5","rows":[{"id":"M13","owner":"Dot","task":"P0 \u8054\u901a\u9a8c\u6536 T747-P0-20261225-2013\uff08Dot\uff09","board":"\u5f85\u9a8c\u6536","receipt":"[Dot \u5df2\u63a5\u6536\u5e76\u56de\u4f20](inbox/M13-Dot-P0-20261225-2013.md)"},{"id":"M9","owner":"[Dot \u00b7 \u63a5\u5165\u8bf4\u660e](inbox/DOT-M9-handoff.md)","task":"\u5730\u6807\u8d44\u6e90\u751f\u547d\u5468\u671f","board":"\u8fd0\u884c\u4e2d","receipt":"[Dot \u5df2\u63a5\u6536](inbox/M9-Dot-receipt-5aeb291.md)"}]}
+```
