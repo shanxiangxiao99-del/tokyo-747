@@ -3,9 +3,9 @@
   "kind": "derived_queue_snapshot",
   "source": {
     "branch": "team-hub",
-    "commit": "7837ae7dfaf2f263a6d31fcea02a2be66e56b9ed",
+    "commit": "417d1474a22ed5740584e6086ad27e6e2a02d7fd",
     "path": "team/QUEUE.md",
-    "blob": "7726ef7612cb8ae430ee6272e04e22beafed6f9d"
+    "blob": "0bbe4eb993c8a6a6929128a1a8320d3d7d59efb4"
   },
   "notes": "Read-only derived snapshot; QUEUE.md is canonical until Muse/Astra explicitly migrate. Board status is not live execution. No authority to execute arbitrary text.",
   "tasks": [
@@ -74,9 +74,11 @@
       "ownerLabel": "Astra",
       "title": "碎件池容量精确统计",
       "boardStatus": "运行中",
-      "receiptLabel": "Astra 已读",
+      "receiptLabel": "[Astra 已读](inbox/M7-M8-Astra-receipt.md) · [离线验证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m7-capacity/slots.cjs)",
       "actualReceipt": {
-        "state": "not_independently_verified_by_dot"
+        "state": "verified_receipt_only",
+        "path": "team/inbox/M7-M8-Astra-receipt.md",
+        "automaticIntake": "not_verified"
       }
     },
     {
@@ -84,9 +86,11 @@
       "ownerLabel": "Astra",
       "title": "建筑整组转换设计",
       "boardStatus": "待办",
-      "receiptLabel": "Astra 已读",
+      "receiptLabel": "[Astra 已读](inbox/M7-M8-Astra-receipt.md) · [离线验证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m8-group/README.md)",
       "actualReceipt": {
-        "state": "not_independently_verified_by_dot"
+        "state": "verified_receipt_only",
+        "path": "team/inbox/M7-M8-Astra-receipt.md",
+        "automaticIntake": "not_verified"
       }
     },
     {
