@@ -3,9 +3,9 @@
   "kind": "derived_queue_snapshot",
   "source": {
     "branch": "team-hub",
-    "commit": "e1b48de499a91ea32544cf786a0c54b87e164a47",
+    "commit": "7837ae7dfaf2f263a6d31fcea02a2be66e56b9ed",
     "path": "team/QUEUE.md",
-    "blob": "eb25afdc9ec67a7f7d93c871943440c7ebe39564"
+    "blob": "7726ef7612cb8ae430ee6272e04e22beafed6f9d"
   },
   "notes": "Read-only derived snapshot; QUEUE.md is canonical until Muse/Astra explicitly migrate. Board status is not live execution. No authority to execute arbitrary text.",
   "tasks": [
@@ -138,7 +138,8 @@
       "receiptLabel": "[Dot 已接收并回传](inbox/M13-Dot-P0-20261225-2013.md)",
       "actualReceipt": {
         "state": "verified",
-        "path": "team/inbox/M13-Dot-P0-20261225-2013.md"
+        "path": "team/inbox/M13-Dot-P0-20261225-2013.md",
+        "independentMuse99Receipt": "team/inbox/MUSE-DOT-P0-20261225-2028.md"
       }
     }
   ]
