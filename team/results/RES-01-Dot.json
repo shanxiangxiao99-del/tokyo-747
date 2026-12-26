@@ -560,7 +560,8 @@
   ],
   "reportReceipt": {
     "commit": "961aaab299578c85e0fd75d7bdec0acb6fe43c0f",
-    "path": "team/inbox/RES-01-Dot-bec678e27f5a9a3697499e2ee9d2773eb2993336.md"
+    "path": "team/inbox/RES-01-Dot-bec678e27f5a9a3697499e2ee9d2773eb2993336.md",
+    "blob": "ab19129e368951b3a6d087061205bcb2c8074ca8"
   },
   "unchecked": {
     "actualCompleteLoad": true,
