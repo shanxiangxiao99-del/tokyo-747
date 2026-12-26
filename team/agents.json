@@ -10,7 +10,9 @@
     {
       "id": "Claude",
       "role": "review",
-      "connection": "not_independently_verified_by_dot"
+      "connection": "existing project conversation reached; read-only P0 message submitted; independent receipt pending",
+      "verificationTask": "LEAD-P0-20261225-2020",
+      "dispatchAt": "2026-12-25T20:20:00-08:00"
     },
     {
       "id": "Astra",
@@ -30,7 +32,10 @@
     {
       "id": "Duet",
       "role": "GPU testing",
-      "connection": "not_independently_verified_by_dot"
+      "connection": "existing project conversation reached; P0 message submitted; weekly usage limit",
+      "verificationTask": "DUET-P0-20261225-2020",
+      "resumeDisplayed": "2026-12-26 08:17 local display",
+      "dispatchAt": "2026-12-25T20:20:00-08:00"
     },
     {
       "id": "Dot",
