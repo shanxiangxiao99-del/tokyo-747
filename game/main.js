@@ -2066,7 +2066,8 @@
   let toastT = 0;
   const toast = (s, t = 2.2) => {
     $('toast').textContent = s;
-    $('toast').style.opacity = s ? 1 : 0;
+    /* through --to: a fade of opacity itself is handed to Chrome's compositor and can stop the whole page for 0.3 s */
+    $('toast').style.setProperty('--to', s ? 1 : 0);
     toastT = t;
   };
   const ext = () => {
@@ -4584,7 +4585,7 @@
       );
     }
     jetFx(dt);
-    if (toastT > 0 && (toastT -= rdt) <= 0) $('toast').style.opacity = 0;
+    if (toastT > 0 && (toastT -= rdt) <= 0) $('toast').style.setProperty('--to', 0);
   };
   const oldLost = S.ev.lost;
   S.ev.lost = (k, p, f) => {
