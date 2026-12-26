@@ -13,6 +13,9 @@
 ## 后续测试记录
 
 
+17:37 PST：**完整加载的早期资源等待记录补充**。最新 index.html 有 101 个外部普通 script、0 defer/async；未发现 preload。此事实不足以证明串行网络，浏览器可能预先拉取，不能直接加 defer 或 preload 改初始化。现有 startup-observer 在 main 之前安装，只提取已存 ResourceTiming；新增独立临时页 head 诊断器提前 buffered 监听 resource，不发请求、不改生产页，与现有同步入口/async 观测使用同一 time origin；记录 fetchStart、requestStart、responseStart、responseEnd、DNS、连接、TTFB、下载、有界丢弃、navigation milestones、同源 path（丢弃 query 与跨域），缺失时明确 null。独立 Node 模拟：2 个资源入列、1 丢弃、1 跨域不收集、TTFB=5/download=1、零 transfer 不判缓存命中、stop 清监听、API 不可用时安全回退，pass=true。[诊断器](night-dot-tests/startup-network-observer.js)，[测试](night-dot-tests/startup-network-observer-test.cjs)，[原始结果](night-dot-tests/startup-network-observer-test.json)。实际设备单次检查 NVIDIA GeForce RTX 4080, 16376, 7270, 99, 7, 62.11；遵守协调，未打开任何实机页面或添加 GPU 负担，转云端。待 GPU 空闲且取得合适测试条件才进行实际浏览器 head 插桩验证；资源等待间隔不等价于完整关键路径或 FPS。正式代码未变，真实加载/网络缓存收益、GPU/显存：没检查。
+
+
 17:33 PST：**真实 Windows Chrome Three.js r159 共享 BufferAttribute 释放反例**。独立、64×64 抽象三角形，固定官方 NPM 包 0.159.0（jsDelivr 分发，运行 THREE.REVISION=159）；普通两几何体分别使用独立 attribute 或共享同一 attribute。先都 render，再只显示 B 取 framebuffer；移除 A、dispose A 后重新画 B，记录原生 WebGL createBuffer/deleteBuffer/bufferData 调用及全像素比较。首次及重载两轮输出完全一致。独立属性：初始 create=2/delete=0/upload=2/bytes=72，释放后 delete=1；重画 B 不重新上传，err=0/equal=true。共享属性：初始 create=1/delete=0/upload=1/bytes=36；仅释放 A 后 delete=1；重画 B 后 create=2/upload=2/bytes=72，err=1282/equal=false（原先存在非黑色像素）。这证明通用 r159 实际渲染共享属性被一方提前释放可触发额外上传及绘制问题，dispose 事件或 geometry 数量本身不足以证实安全。不能据此宣称 Astra/Duet 卸载全部对象的具体补丁发生同样错误，必须审核共享资源是否真正无其他使用者。记录上传字节累计量，不是实时显存；不报 FPS、不改正式代码。原样 [首次](night-dot-tests/shared-geometry-1733-first.json) / [重载](night-dot-tests/shared-geometry-1733-reload.json)、[复现服务](night-dot-tests/shared-geometry-browser.cjs)。实际游戏共享关系、整组释放、上下文恢复、完整加载与显存：没检查。关闭自己测试页，停止服务。
 
 
