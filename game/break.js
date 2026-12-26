@@ -4351,18 +4351,33 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
     off(o);
     wear(o);
   };
-  Br.stow = (o) => {
+  const KEPT = [],
+    KEEP = 192e6;
+  Br.stow = (o, drop) => {
     const k = o.K.pk;
     off(o);
     k.on = 0;
     if (!safe) return;
     k.b ??= new Blob([k.a, k.nk, k.cl]);
-    k.a = k.nk = k.cl = null;
+    if (drop) k.a = k.nk = k.cl = null;
+    else {
+      /* the ones put away last stay in memory. A new start put away four to six of them and fetched the same ones again at once: 100 to 200 MB that
+         were rubbish the next time, and after five or six starts the browser cleared more than 1 GB away in the middle of a crash (one picture of 83 ms) */
+      KEPT.push(k);
+      let n = 0;
+      for (let i = KEPT.length; i--;)
+        if ((n += KEPT[i].V * 16) > KEEP) {
+          const q = KEPT.splice(i, 1)[0];
+          q.a = q.nk = q.cl = null;
+        }
+    }
   };
   const bring = async (o) => {
     const k = o.K.pk;
     if (k.on || k.busy) return;
     k.busy = 1;
+    const at = KEPT.indexOf(k);
+    if (at >= 0) KEPT.splice(at, 1);
     try {
       if (!k.a) {
         const n = k.V * 16,

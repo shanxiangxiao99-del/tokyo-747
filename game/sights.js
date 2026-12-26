@@ -1218,7 +1218,7 @@ const Vs = {};
       Gu.add?.(Vs.O[k], Lm.K[k].people);
       Lm.K[k].people = null;
       Br.pack(Vs.O[k]);
-      Br.stow(Vs.O[k]);
+      Br.stow(Vs.O[k], 1);
       /* the page stays alive while they are made */
       await new Promise((r) => setTimeout(r));
     }
