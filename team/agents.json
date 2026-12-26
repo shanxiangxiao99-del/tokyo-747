@@ -23,12 +23,13 @@
     {
       "id": "Muse77",
       "role": "workbench coordination",
-      "connection": "workbench reachable; independent agent receipt unverified"
+      "connection": "workbench reachable; Muse99 reports will relay; independent receipt pending"
     },
     {
       "id": "Muse99",
       "role": "quality research",
-      "connection": "not_independently_verified_by_dot"
+      "connection": "direct project conversation receipt verified; M13 independent confirmation",
+      "receipt": "team/inbox/MUSE-DOT-P0-20261225-2028.md"
     },
     {
       "id": "Duet",
@@ -42,8 +43,9 @@
     {
       "id": "Dot",
       "role": "Windows, resources, automation",
-      "connection": "verified Windows/GitHub/Muse UI",
-      "activityPath": "team/activity/Dot.json"
+      "connection": "verified Windows/GitHub/Muse UI and independent Muse99 direct reply",
+      "activityPath": "team/activity/Dot.json",
+      "receipt": "team/inbox/MUSE-DOT-P0-20261225-2028.md"
     }
   ]
 }
