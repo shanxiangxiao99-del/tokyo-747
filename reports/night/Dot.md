@@ -1045,3 +1045,12 @@ quick 使用 Node 与仓库自带 Three.js；full 还需要 Node 能加载 `@nap
 - 上午2:27补充：第二个通用计数器在第一个尚未结束时创建并开始，V1模拟中 overlapAccepted=true, firstRestored=false, secondRestored=true **但 trueDrawRestored=false、trueResetRestored=false**，不能盲信各实例自己的 restored。V2在 start 时捕获原函数、以每个 renderer 的独占采样标记拒绝重叠；模拟实际36行完整记录（超过20）、两次 reset 三个边界、432 triangles/36 calls，下一样本12/1，真正原始函数恢复。原有模拟全部通过。[V2隔离候选](night-dot-tests/ordinary-frame-accounting-v2-mock.cjs) / [原始反例与新结果](night-dot-tests/ordinary-frame-accounting-v2-0227.json)。V2尚未重做真实浏览器验收，不替代上一个 V1 的5/5实测，不改正式游戏。
 
 - 上午2:29 V2独立真实 Windows Chrome 复验（Three r159同一SHA、64×64抽象box）：12个普通立方体三次既定pass；同renderer第二计数器重叠开始确实拒绝，36条全明细、432 triangles/36 calls、两次reset三边界，各段144/12；raw/detail相等、unknown/unclassified=0/0、原函数真实引用恢复（不是仅自报）。下一自然测试帧12/1、恢复成功，GL error两帧0。实际两帧通过；GPU开工前3%、7520MiB、36.96°C，非独占，不主张帧率或GPU执行耗时。完整[真实浏览器JSON](night-dot-tests/ordinary-frame-accounting-v2-browser-0229.json) / [复现脚本](night-dot-tests/ordinary-frame-accounting-v2-browser.cjs)。标签已关闭、临时服务停止。仅抽象软件诊断，正式游戏未改、未检查其性能。
+
+
+### 12/26 上午3:00 PST · 通用启动网络诊断器真实浏览器覆盖验收
+
+Windows Chrome，Node v24.24.0 临时本机服务（127.0.0.1，仅自编合成请求，运行完关闭），不运行正式游戏。此前的 startup-network-observer.js 早期监听器用实际浏览器验证：Resource Timing 缓冲上限故意设为3，8个先行、5个后续小资源请求。
+- 早装观察器：13/13 个目标资源全部保留；普通 getEntriesByType(resource) 仅3条，nativeDropped=0，localDropped=0，foreign=0。
+- 晚装观察器：7/13，漏6条先行资源，nativeDropped=6，localDropped=0，foreign=1（浏览器中额外一条跨域资源占一个原生缓冲槽；不记录其URL或名称）。两个试验均支持资源观察器，stop 后记录数量不变、新请求未记录，均去除 query。实际原始时间字段保留；晚装直接缓冲列表的单个外域路径脱敏，不是合成测试目标。
+- 结论：仅在加载后读取缓冲可能漏掉启动证据；早期观察器在这个独立实例中完整记录。应报告丢弃数以及观察器启用时机，不把资源等待总和当关键路径。此结果不是启动速度改进、GPU/显存/FPS或正式游戏性能实测；未修改正式游戏或观测器逻辑。
+- [实际浏览器结果](night-dot-tests/startup-network-browser-0300.json) / [独立复现 fixture](night-dot-tests/startup-network-browser-0300.cjs)。开工前 GPU 12%,7448MiB,36.74°C，非独占；测试没有GPU绘制。
