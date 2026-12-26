@@ -1043,3 +1043,5 @@ quick 使用 Node 与仓库自带 Three.js；full 还需要 Node 能加载 `@nap
 - 没检查：正式游戏自然帧入口、正式游戏各渲染阶段/对象构成、正式游戏首帧与重复帧、GC、实际GPU时间/显存/帧率；未改任何正式代码或画质。该工具只证实通用 renderer.info 计数边界与对账方法，不把抽象场景的计数或耗时解读为正式游戏结论。
 
 - 上午2:27补充：第二个通用计数器在第一个尚未结束时创建并开始，V1模拟中 overlapAccepted=true, firstRestored=false, secondRestored=true **但 trueDrawRestored=false、trueResetRestored=false**，不能盲信各实例自己的 restored。V2在 start 时捕获原函数、以每个 renderer 的独占采样标记拒绝重叠；模拟实际36行完整记录（超过20）、两次 reset 三个边界、432 triangles/36 calls，下一样本12/1，真正原始函数恢复。原有模拟全部通过。[V2隔离候选](night-dot-tests/ordinary-frame-accounting-v2-mock.cjs) / [原始反例与新结果](night-dot-tests/ordinary-frame-accounting-v2-0227.json)。V2尚未重做真实浏览器验收，不替代上一个 V1 的5/5实测，不改正式游戏。
+
+- 上午2:29 V2独立真实 Windows Chrome 复验（Three r159同一SHA、64×64抽象box）：12个普通立方体三次既定pass；同renderer第二计数器重叠开始确实拒绝，36条全明细、432 triangles/36 calls、两次reset三边界，各段144/12；raw/detail相等、unknown/unclassified=0/0、原函数真实引用恢复（不是仅自报）。下一自然测试帧12/1、恢复成功，GL error两帧0。实际两帧通过；GPU开工前3%、7520MiB、36.96°C，非独占，不主张帧率或GPU执行耗时。完整[真实浏览器JSON](night-dot-tests/ordinary-frame-accounting-v2-browser-0229.json) / [复现脚本](night-dot-tests/ordinary-frame-accounting-v2-browser.cjs)。标签已关闭、临时服务停止。仅抽象软件诊断，正式游戏未改、未检查其性能。
