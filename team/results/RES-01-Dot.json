@@ -1,0 +1,272 @@
+{
+  "schema": 1,
+  "taskId": "M9",
+  "resultId": "RES-01-Dot",
+  "author": "Dot",
+  "kind": "evidence_index",
+  "status": "in_progress",
+  "currentCandidateReport": {
+    "branch": "night-dot",
+    "commit": "f2c21195a256ae1118b23e3277121071c366a20f",
+    "blob": "13b027ea2f675e5fe6850e440a748fc3c2aec5ff",
+    "path": "reports/night/Dot.md"
+  },
+  "testBaseline": {
+    "version": "24.39",
+    "commit": "6911543675fadef390ff68943d7846e20da13eb7"
+  },
+  "mainVersionAtTest": "24.42",
+  "evidence": [
+    {
+      "id": "generic-resource-suite",
+      "level": "offline_cpu_canvas_mock_regression",
+      "candidateGameCommit": "badff625f5e3191c16df9aae48e002c323f16999",
+      "node": "v24.24.0",
+      "counts": {
+        "tests": 43,
+        "passed": 43,
+        "failed": 0
+      },
+      "allChecks": [
+        {
+          "test": "static-entry",
+          "passed": true
+        },
+        {
+          "test": "startup-observer-test",
+          "passed": true
+        },
+        {
+          "test": "startup-network-observer-test",
+          "passed": true
+        },
+        {
+          "test": "runtime-gap-observer-test",
+          "passed": true
+        },
+        {
+          "test": "gpu-wait-observer-test",
+          "passed": true
+        },
+        {
+          "test": "tab-heartbeat-isolation",
+          "passed": true
+        },
+        {
+          "test": "tab-warm-marker-isolation",
+          "passed": true
+        },
+        {
+          "test": "renderer-resource-observer-test",
+          "passed": true
+        },
+        {
+          "test": "render-target-lifecycle",
+          "passed": true
+        },
+        {
+          "test": "warm-resource-release",
+          "passed": true
+        },
+        {
+          "test": "warm-scene-state",
+          "passed": true
+        },
+        {
+          "test": "map-resource-failure",
+          "passed": true
+        },
+        {
+          "test": "startup-io-cancel",
+          "passed": true
+        },
+        {
+          "test": "asset-pack-retry",
+          "passed": true
+        },
+        {
+          "test": "mask",
+          "passed": true
+        },
+        {
+          "test": "gfx-panel",
+          "passed": true
+        },
+        {
+          "test": "gfx-resize",
+          "passed": true
+        },
+        {
+          "test": "gfx-storage",
+          "passed": true
+        },
+        {
+          "test": "material-failure-release",
+          "passed": true
+        },
+        {
+          "test": "material-small-failure",
+          "passed": true
+        },
+        {
+          "test": "ground-small-failure",
+          "passed": true
+        },
+        {
+          "test": "material-canvas-mock",
+          "passed": true
+        },
+        {
+          "test": "city-id-fill",
+          "passed": true
+        },
+        {
+          "test": "city-pack",
+          "passed": true
+        },
+        {
+          "test": "solid-mesh-color",
+          "passed": true
+        },
+        {
+          "test": "copies-palette",
+          "passed": true
+        },
+        {
+          "test": "tree-pack",
+          "passed": true
+        },
+        {
+          "test": "noise-stream",
+          "passed": true
+        },
+        {
+          "test": "waves-index",
+          "passed": true
+        },
+        {
+          "test": "material-canvas-native",
+          "passed": true
+        },
+        {
+          "test": "ground-canvas",
+          "passed": true
+        },
+        {
+          "test": "ground-luma-buffer",
+          "passed": true
+        },
+        {
+          "test": "sky-ray-scratch",
+          "passed": true
+        },
+        {
+          "test": "sky-columns-samples",
+          "passed": true
+        },
+        {
+          "test": "sky-lid",
+          "passed": true
+        },
+        {
+          "test": "shore-near",
+          "passed": true
+        },
+        {
+          "test": "shore-noise",
+          "passed": true
+        },
+        {
+          "test": "shore-sweep",
+          "passed": true
+        },
+        {
+          "test": "shore-repurpose-distance",
+          "passed": true
+        },
+        {
+          "test": "shore-buffer-repurpose",
+          "passed": true
+        },
+        {
+          "test": "town-half",
+          "passed": true
+        },
+        {
+          "test": "town-merge",
+          "passed": true
+        },
+        {
+          "test": "hud-map",
+          "passed": true
+        }
+      ],
+      "raw": {
+        "commit": "f2c21195a256ae1118b23e3277121071c366a20f",
+        "path": "reports/night/night-dot-tests/night-dot-full-2138.txt",
+        "blob": "d7230443823af32e09987e3bbab791ecc9556eb9",
+        "bytes": 61432
+      },
+      "scope": "No gameplay, real FPS, VRAM or complete startup measured."
+    },
+    {
+      "id": "startup-request-cancellation",
+      "level": "actual_windows_chrome_independent_synthetic_fixture",
+      "candidateGameCommit": "badff625f5e3191c16df9aae48e002c323f16999",
+      "comparison": {
+        "old": {
+          "kind": "old",
+          "error": "SyntaxError",
+          "maskError": null,
+          "decoded": 1,
+          "disposed": 1,
+          "server": {
+            "started": true,
+            "ended": true,
+            "closed": true,
+            "closedEarly": false
+          }
+        },
+        "new": {
+          "kind": "new",
+          "error": "SyntaxError",
+          "maskError": "AbortError",
+          "decoded": 0,
+          "disposed": 0,
+          "server": {
+            "started": true,
+            "ended": false,
+            "closed": true,
+            "closedEarly": true
+          }
+        },
+        "pass": true
+      },
+      "runs": 2,
+      "raw": [
+        {
+          "commit": "f2c21195a256ae1118b23e3277121071c366a20f",
+          "path": "reports/night/night-dot-tests/browser-startup-io-cancel-2106-first.json",
+          "blob": "7a3614ac19e9711463ed69ad84139ddb5397701f"
+        },
+        {
+          "commit": "f2c21195a256ae1118b23e3277121071c366a20f",
+          "path": "reports/night/night-dot-tests/browser-startup-io-cancel-2106-reload.json",
+          "blob": "7a3614ac19e9711463ed69ad84139ddb5397701f"
+        }
+      ],
+      "scope": "Native Fetch, AbortController and createImageBitmap; not full game or exclusive GPU."
+    }
+  ],
+  "reportReceipt": {
+    "commit": "7150e0400a6946d5dc206c213ba6940479fd01c4",
+    "path": "team/inbox/RES-01-Dot-f2c21195a256ae1118b23e3277121071c366a20f.md"
+  },
+  "unchecked": {
+    "actualCompleteLoad": true,
+    "actualVramChange": true,
+    "actualFpsChange": true,
+    "visualAcceptance": true
+  },
+  "notes": "Machine-readable index of pinned evidence, not a live process or approval; no estimated end-to-end benefits."
+}
