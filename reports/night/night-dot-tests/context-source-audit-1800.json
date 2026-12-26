@@ -1,0 +1,98 @@
+{
+  "version": "81cca197b0d02e66ed7327ffdabe2a9a45879541",
+  "sources": [
+    {
+      "path": "game/surfaces.js",
+      "lines": [
+        {
+          "line": 111,
+          "text": "const MATS = 8,"
+        },
+        {
+          "line": 112,
+          "text": "ms = G.level === 2 ? 1024 : 512;"
+        },
+        {
+          "line": 119,
+          "text": "let data = new Uint8Array(ms * ms * 4 * MATS * 2);"
+        },
+        {
+          "line": 181,
+          "text": "t.image = { data: null, width: ms, height: ms, depth: MATS * 2 };"
+        }
+      ]
+    },
+    {
+      "path": "game/town.js",
+      "lines": [
+        {
+          "line": 1333,
+          "text": "a.onUpload(function () {"
+        },
+        {
+          "line": 1334,
+          "text": "this.array = null;"
+        },
+        {
+          "line": 1340,
+          "text": "g.computeBoundingSphere();"
+        },
+        {
+          "line": 1341,
+          "text": "g.computeBoundingBox();"
+        }
+      ]
+    },
+    {
+      "path": "game/kit.js",
+      "lines": [
+        {
+          "line": 438,
+          "text": "NS = Kt.NS = G.level > 1 ? 4096 : G.level ? 3072 : 2048;"
+        },
+        {
+          "line": 1361,
+          "text": "if (!Kt.keep) Kt.cv.width = Kt.cv.height = 1;"
+        }
+      ]
+    },
+    {
+      "path": "game/main.js",
+      "lines": [
+        {
+          "line": 564,
+          "text": "R.domElement.addEventListener('webglcontextlost', (e) => {"
+        },
+        {
+          "line": 565,
+          "text": "e.preventDefault();"
+        },
+        {
+          "line": 566,
+          "text": "gone = !0;"
+        },
+        {
+          "line": 584,
+          "text": "if (k < 4) setTimeout(() => location.reload(), 1600 + k * 1200);"
+        }
+      ]
+    }
+  ],
+  "matArray": {
+    "highBytes": 16777216,
+    "ultraBytes": 67108864
+  },
+  "canvasSourceNominalRGBA": {
+    "lowBytes": 16777216,
+    "highBytes": 37748736,
+    "ultraBytes": 67108864,
+    "afterShrinkBytes": 4
+  },
+  "contextRestoredListeners": [],
+  "note": "Static source and nominal CPU byte arithmetic only; no GPU memory or browser context test. Retaining originals is not proposed.",
+  "vendoredThree": {
+    "file": "game/three.min.js",
+    "hasContextRestoredEvent": true,
+    "revision": "159"
+  }
+}

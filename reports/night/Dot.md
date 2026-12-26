@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+18:04 PST：**WebGL 恢复不能只等待 restored 事件：现有 CPU 源数据释放策略核对**。针对已确认的 24.42 / night-dot 81cca19 实际源码：surfaces.js 111–181 在材质数组上传后将 image.data 清空，原始 RGBA 数组高档 16777216、极致 67108864 字节；town.js 1333–1341 上传后丢弃静态 BufferAttribute.array（预先计算包围体）；kit.js 438、1361 在未要求保留时缩小纹理来源 Canvas 至 1×1。它们都是明确的原始 CPU 数据释放协议，不是泄漏。仓库 Three.js 实际 REVISION=159，库有 webglcontextrestored 字符串，但应用源码没有该事件处理；main.js 564–584 则明确设置 gone 并按既有规则整页重载。若直接改成恢复事件后继续画，旧 GPU 上传资源已失效且至少上述源数据已被主动释放；必须先有完整重新创建协议，不能仅解开 gone，也不能为此盲目保留全套大数组。保留现有重载设计，优先在独立通用 WebGL 测试页证明 context loss/recovery 前后资源重建和像素一致性，再有证据才讨论应用级恢复；不改正式代码。[实际源码位置和名义 CPU 字节账](night-dot-tests/context-source-audit-1800.json)，不是实测内存/显存或运行测试。18:00 本机 RTX 4080 采样 NVIDIA GeForce RTX 4080, 16376, 7237, 99, 7, 63.36；继续让出显卡。云端 chromium --version 返回可执行文件不存在，未重复尝试此前失败的 localhost 浏览器。实际 context lost/recovery、完整启动与长期内存：没检查。
+
+
 
 17:41 PST：**最新候选累计云端 CPU/资源回归 41/41**，failed=0,pass=true。扩大统一 runner，新增 startup-network-observer 独立 fixture，保留 GPU 等待/准备场景异常恢复及其他 原有测试。测试候选 HEAD 2ec2c4d14d020f09e73c973ac8823b31b53d2b3d，明确对照固定 24.39（6911543675fadef390ff68943d7846e20da13eb7），两边 game/ clean；Node v24.24.0，native Canvas 路径也执行。不是当前 main 24.42 对照、不是实际游戏或 FPS；全套不执行 gameplay。完整 [原样测试输出](night-dot-tests/night-dot-full-1739.txt)。
 
