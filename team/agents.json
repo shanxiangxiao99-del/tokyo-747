@@ -18,7 +18,9 @@
     {
       "id": "Astra",
       "role": "coordination",
-      "connection": "not_independently_verified_by_dot"
+      "connection": "Astra original project chat and GitHub read/write receipt independently observed; scheduled intake not yet verified",
+      "receipt": "team/inbox/M7-M8-Astra-receipt.md",
+      "receiptBlob": "b876c29d027e88f218a213235cd2013acc0a025b"
     },
     {
       "id": "Muse77",
