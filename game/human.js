@@ -3,9 +3,13 @@ const Hm = { D: {}, P: {} };
 {
   const Y1 = V3(0, 1, 0);
   /* ---------- packs ---------- */
-  Hm.load = (n) =>
-    (Hm.P[n] ??= fetch(n + '.json')
-      .then((r) => r.json())
+  Hm.load = (n) => {
+    if (Hm.P[n] != null) return Hm.P[n];
+    const p = fetch(n + '.json')
+      .then((r) => {
+        if (!r.ok) throw new Error(n + '.json ' + r.status);
+        return r.json();
+      })
       .then((j) => {
         /* the numbers travel as text: some web hosts hand out nothing but text and pictures */
         const x = atob(j.d),
@@ -17,7 +21,15 @@ const Hm = { D: {}, P: {} };
         h.b = b;
         h.o = 8 + l;
         return (Hm.D[n] = h);
-      }));
+      })
+      .catch((e) => {
+        // A failed request is not a successful cached asset. Preserve any
+        // replacement request and allow the original failure to be retried.
+        if (Hm.P[n] === p) delete Hm.P[n];
+        throw e;
+      });
+    return (Hm.P[n] = p);
+  };
   /* one mesh of a pack as a geometry: p,n,uv,c and, for bodies with bones, si,sw */
   Hm.geo = (h, k) => {
     const d = h.m[k],

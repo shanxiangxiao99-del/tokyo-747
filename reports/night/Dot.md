@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+下午 8:33 PST：**修复通用 JSON 资源加载失败后永久缓存拒绝的 Promise**（game/human.js 6–32 行，仅资源读取/错误路径，未碰模型、几何、物理或正式画质）。实际源码 Hm.load 将 Promise 缓存到 Hm.P，原版请求拒绝后缓存不清，随后重试仍返回原异常；HTTP 非成功状态也没有检查。候选版检查 HTTP ok，只清除同一失败请求的缓存，保留任意替代请求，正常并发仍复用同一个 Promise。三个真实资源打包文件的原始解码字节 `1621976`、`670036`、`751010` 和头部字段完全一致，各仅一次 fetch（SHA 见原始 JSON）。5 组故障（网络拒绝、HTTP 503 内携可解码内容、JSON 失败、无效 base64、短头部）：原版 4 组再次请求仍失败，HTTP 503 则误接收；候选初次全拒绝、没有缓存或发布半成品，之后有效重试 5/5 成功，每次 `calls=2`、`retryBytes=37`；非 HTTP 原始错误内容保持，替代 Promise 保留。测试仅截取实际加载器及解码数据，不运行任何模型/游戏，未改变正常输入；真实网络故障触发、完整加载/显存/FPS 没检查。原样 [asset-pack-retry.json](night-dot-tests/asset-pack-retry.json)、[独立回归](night-dot-tests/asset-pack-retry.cjs)，并纳入一键回归清单。
+
+
 下午 7:45 PST：**实际 Chrome 原生启动网络时间轴可用**。使用已有 startup-network-observer.js 原样，在独立 localhost 临时页捕获普通 CSS、JS、JSON 三个合成真实请求；首开与重新加载均 supported=true、dropped=0、nativeDropped=0、allExpected=true、noQuery=true；真实 timeOrigin 分别 1798256730550.1、1798256734908，证明重载不是同一时钟。CSS/JS transferBytes 首开 333/318，重载 0/0；no-store JSON 两次均 313。浏览器重载时 CSS/JS 的记录区间 start=end=8.5，不能把这个计时当游戏启动时间或单独判断缓存命中；关键路径还需相同导航下启动 CPU 观察器。首次还记录 favicon 404 的资源区间（未修改探针定义），重载 foreign=1，未记录外部 URL。实际 GPU 同期采样 `NVIDIA GeForce RTX 4080, 16376, 7271, 99, 7, 63.08`，本轮只做轻量网络观测，无游戏或 GPU 性能试验。原样 [首开 JSON](night-dot-tests/browser-startup-network-1945-first.json)、[重载 JSON](night-dot-tests/browser-startup-network-1945-reload.json)，[独立服务器](night-dot-tests/browser-startup-network-fixture.cjs)。浏览器标签与临时服务均已结束；实际完整加载阶段、网络关键路径、显存、FPS 没检查。没有修改正式代码。
 
 
