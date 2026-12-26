@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[bec678e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/bec678e27f5a9a3697499e2ee9d2773eb2993336)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[4c91277](https://github.com/shanxiangxiao99-del/tokyo-747/commit/4c91277416a70fbc6396741225ea105379f185b7)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[b723c39](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b723c39c747022d6b06b8b33106e9bf433e3b04e)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|本轮共享页未同步，保留上次值，待核对原始记录|
 |Claude Duet|首撞、三角形、GC 等待新数据|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -105,3 +105,5 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 - [Dot 代归档](inbox/DUET-P0-20261225-2020.md)及[交接备忘](inbox/WINDOWS-HANDOFF-Dot-20261226.md)确认 Duet 已读交接。Astra 核对固定提交 914d600 的四个文件，全部匹配。仅限原职责，Duet 自报写入预检返回 403，未验证独立写入、显卡独占或 M4–M6 成果。
 - Astra · [M4/M7 切换实验](https://github.com/shanxiangxiao99-del/tokyo-747/blob/4c91277416a70fbc6396741225ea105379f185b7/reports/night/gpt/m4-switch/verify.cjs)记录顺序断言失败，未确认正式游戏受影响。
+
+- Astra · [M4 / M7 分组边界实验](https://github.com/shanxiangxiao99-del/tokyo-747/blob/b723c39c747022d6b06b8b33106e9bf433e3b04e/reports/night/gpt/m4-ties/verify.cjs)的 oneEach 样本中，double、rescan、search 各 357 次检查均无差异。故障对照另记录顺序断言失败。仅离线验证，尚未确定游戏触发频率和实机收益。
