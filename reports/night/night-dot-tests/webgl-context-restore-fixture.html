@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Standalone WebGL context recovery QA</title>
+<h1>Standalone context recovery QA</h1>
+<p>One 8 × 8 test canvas only. No game, external resources, device reset or continuous rendering.</p>
+<button id="start">Run recovery test</button>
+<canvas id="canvas" width="8" height="8"></canvas>
+<pre id="out">Not run</pre>
+<script>
+'use strict';
+const out=document.getElementById('out'), button=document.getElementById('start');
+button.onclick=async()=>{
+ button.disabled=true;
+ const c=document.getElementById('canvas'), gl=c.getContext('webgl2',{preserveDrawingBuffer:true});
+ const result={finished:false,webgl2:!!gl,cycles:[],errors:[]};
+ const display=()=>out.textContent=JSON.stringify(result,null,2);
+ const settle=(value)=>{result.finished=true;result.pass=value;display()};
+ if(!gl){settle(false);return}
+ const ext=gl.getExtension('WEBGL_lose_context');
+ result.extension=!!ext;
+ if(!ext){settle(false);return}
+ const source=new Uint8Array([7,41,107,255]);
+ // Texture/framebuffer hold only abstract test data; the CPU source remains
+ // available to recreate the same resource after context loss.
+ const create=()=>{
+  const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+  const complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  const pixels=new Uint8Array(4);
+  gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  return{texture,fb,pixels:[...pixels],error:gl.getError(),complete};
+ };
+ const describe=o=>({pixels:o.pixels,error:o.error,complete:o.complete});
+ const good=o=>o.error===gl.NO_ERROR&&o.complete&&source.every((x,i)=>x===o.pixels[i]);
+ let current=create();
+ result.initial=describe(current);
+ if(!good(current)){settle(false);return}
+ function eventOnce(name,timeoutMs=5000){
+  return new Promise((resolve,reject)=>{
+   const handler=e=>{clearTimeout(timer);c.removeEventListener(name,handler);if(name==='webglcontextlost')e.preventDefault();resolve(e)};
+   const timer=setTimeout(()=>{c.removeEventListener(name,handler);reject(Error(name+' timeout'))},timeoutMs);
+   c.addEventListener(name,handler,{once:true});
+  });
+ }
+ try{
+  for(let i=0;i<2;i++){
+   const old=current,rec={cycle:i+1};
+   result.cycles.push(rec);
+   const lost=eventOnce('webglcontextlost');ext.loseContext();await lost;
+   rec.lost=gl.isContextLost();display();
+   // Only this isolated context; restore asynchronously after the lost event.
+   const restored=eventOnce('webglcontextrestored');
+   await new Promise(r=>setTimeout(r,100));ext.restoreContext();await restored;
+   rec.restored=!gl.isContextLost();
+   rec.oldTextureValid=gl.isTexture(old.texture);
+   rec.oldFramebufferValid=gl.isFramebuffer(old.fb);
+   current=create();rec.rebuilt=describe(current);rec.same=good(current);display();
+   // No attempt to reuse or delete invalid handles from an old context.
+   if(!rec.lost||!rec.restored||rec.oldTextureValid||rec.oldFramebufferValid||!rec.same)throw Error('resource recovery assertion failed');
+  }
+  gl.deleteTexture(current.texture);gl.deleteFramebuffer(current.fb);
+  result.finalError=gl.getError();settle(result.finalError===gl.NO_ERROR);
+ }catch(e){result.errors.push(String(e));settle(false)}
+};
+</script>

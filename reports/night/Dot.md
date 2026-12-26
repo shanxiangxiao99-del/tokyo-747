@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+下午 6:37 PST：**下一次实际 WebGL 恢复的隔离复现页已准备**。[webgl-context-restore-fixture.html](night-dot-tests/webgl-context-restore-fixture.html) 仅一个 8×8 自己的 WebGL2 canvas，手动开始时通过浏览器标准 WEBGL_lose_context 做两次自己 context 的丢失/恢复，不重启设备和其他窗口；旧 texture 及 framebuffer 句柄必须失效，全新资源重新上传同一组 4 字节并读回相同像素，逐次记录错误、恢复事件和超时。仅用 Node vm.Script 检查 HTML 中唯一脚本语法通过，原样 [JSON](night-dot-tests/webgl-context-restore-fixture-syntax.json)：browserExecuted=false,gameExecuted=false。云浏览器数据 URL 被明确拒绝（只允许 HTTP/HTTPS），此前 loopback 不通，未继续绕过或重复，实际浏览器恢复尚未执行；若用户机器空闲才用已授权临时 127.0.0.1 服务打开本页并读结果。此页仅可复现通用上下文生命周期，不是游戏内恢复、显存或 FPS 结论。正式代码不变。
+
+
 下午 6:34 PST：**启动时间线证据完整性强化**。两份诊断快照均记录 performance.timeOrigin 与 capturedAt，停止观测后 capturedAt 冻结；合并摘要拒绝缺少/不同 timeOrigin 或超出任一采样结束时间的窗口，避免把两次重载误拼成一个时间线。timeOrigin 一致只是必要条件，仍需确认为同一导航。原生 PerformanceObserver callback 可报告 droppedEntriesCount，按 [W3C Performance Timeline](https://www.w3.org/TR/performance-timeline/) 的缓冲累计计数记录最近一次可见值（并非回调增量；API 缺失是 null，不等于零），与本地容量丢弃分开；不能保证浏览器之后没有再丢记录。三项独立 Node fixture 均 pass=true，含重复报告 nativeDropped=3 不重复相加、停止后时间仍30、不同/缺失原点拒绝、超出采样范围拒绝、既有历史派生数字保持一致。原样 [network](night-dot-tests/startup-network-observer-test-1836.json)、[startup](night-dot-tests/startup-observer-test-1836.json)、[summary](night-dot-tests/startup-timeline-summary-test-1836.json)。正式代码未改，实际浏览器支持各字段与新实机数据：没检查。下午 6:32 用户要求核查本机占用，RTX 4080 仍 99%、7248 MiB；WDDM 驱动未列出进程，Chrome 有仍在运行的实验室标签，未关闭任何其他人的页面，转云端。
 
 
