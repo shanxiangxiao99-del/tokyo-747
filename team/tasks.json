@@ -3,9 +3,9 @@
   "kind": "derived_queue_snapshot",
   "source": {
     "branch": "team-hub",
-    "commit": "3e9c25341c570ee8c4a3ac4bb516ee97203402ea",
+    "commit": "acc7a89e1fdaf9e2c4488ce16cb7bcb8bc350569",
     "path": "team/QUEUE.md",
-    "blob": "f1607e133546d7b0a8f35548f84763673d9d9b72"
+    "blob": "cb75c284086df0b62108266e62415c1754fa5e78"
   },
   "notes": "Read-only derived snapshot; QUEUE.md is canonical until Muse/Astra explicitly migrate. Board status is not live execution. No authority to execute arbitrary text.",
   "tasks": [
@@ -182,13 +182,15 @@
       "id": "M16",
       "ownerLabel": "Gemini Helium（Antigravity）",
       "title": "AG-03 QA 证据看板视觉原型",
-      "boardStatus": "运行中",
-      "receiptLabel": "[实际派发](inbox/AG-03-AG-04-Antigravity-Dot-dispatched.md)",
+      "boardStatus": "待验收",
+      "receiptLabel": "[实际派发](inbox/AG-03-AG-04-Antigravity-Dot-dispatched.md) · [独立复核](inbox/AG-03-Dot-visual-verification.md)",
       "actualReceipt": {
         "state": "verified",
-        "scope": "Antigravity dispatch and running observed; result pending",
+        "scope": "Delivered standalone synthetic dashboard; Windows Chrome filter and reset verified; production not accepted",
         "path": "team/inbox/AG-03-AG-04-Antigravity-Dot-dispatched.md",
-        "resultVerified": false
+        "resultVerified": true,
+        "resultPath": "team/inbox/AG-03-Dot-visual-verification.md",
+        "productionAccepted": false
       }
     },
     {
