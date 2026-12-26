@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "taskId": "M13",
+  "commandId": "T747-P0-20261225-2013",
+  "author": "Dot",
+  "sourceQueueCommit": "12f53dc98e0f0ea63e6e45d5681e39ee2936531b",
+  "mainCommit": "799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d",
+  "taskBlob": "8af6d9152bc5e113df573bb3ee7ddde1e0b7f6d0",
+  "taskContains2442": true,
+  "officialContentsApi": true,
+  "p0Received": true,
+  "museStatus": "待验收",
+  "museReturnVerified": true,
+  "independentAstraReceiptVerified": false,
+  "museBackgroundPullVerified": false,
+  "receipt": "team/inbox/M13-Dot-P0-20261225-2013.md",
+  "gameExecuted": false,
+  "gpuTestExecuted": false
+}
