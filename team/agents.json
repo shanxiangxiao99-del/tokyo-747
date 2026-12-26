@@ -10,9 +10,10 @@
     {
       "id": "Claude",
       "role": "review",
-      "connection": "existing project conversation reached; read-only P0 message submitted; independent receipt pending",
+      "connection": "message submitted in existing project conversation; Kevin reports no remaining usage; independent receipt pending",
       "verificationTask": "LEAD-P0-20261225-2020",
-      "dispatchAt": "2026-12-25T20:20:00-08:00"
+      "dispatchAt": "2026-12-25T20:20:00-08:00",
+      "quotaEvidence": "user-reported, not independently timed"
     },
     {
       "id": "Astra",
@@ -32,10 +33,11 @@
     {
       "id": "Duet",
       "role": "GPU testing",
-      "connection": "existing project conversation reached; P0 message submitted; weekly usage limit",
+      "connection": "message submitted in existing project conversation; weekly usage limit directly observed; independent receipt pending",
       "verificationTask": "DUET-P0-20261225-2020",
       "resumeDisplayed": "2026-12-26 08:17 local display",
-      "dispatchAt": "2026-12-25T20:20:00-08:00"
+      "dispatchAt": "2026-12-25T20:20:00-08:00",
+      "quotaEvidence": "UI weekly limit and displayed Saturday 8:17 AM resumption"
     },
     {
       "id": "Dot",
