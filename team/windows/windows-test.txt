@@ -1,0 +1,91 @@
+Windows: git available; gh unavailable; node available; nvidia-smi available; claude unavailable; codex unavailable
+NVIDIA GeForce RTX 4080, 16376, 7284, 99, 7, 63.43
+git version 2.55.0.windows.3
+799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d	refs/heads/main
+c43ff6a6e4be28024b17b3d3263056568685177c	refs/heads/night-dot
+14f49151862057057611d78001d101021c22c893	refs/heads/team-hub
+hub_http=200; bytes=3072
+Initial write error: Exception calling "Replace" with "3" argument(s): "The path is empty. (Parameter 'path')"
+Corrected file SHA256 3459C38BF403F5A095515C4EAE6275DD47191E0E36F3344BC17548518100ACDB
+SelfTest: pass=true; simulatedGpu=true; fileWrites=false; checks: deduplicated, priority-Duet, non-head-denied, busy-denied, unknown-denied, head-acquired, second-holder-denied, wrong-owner-denied, wrong-id-denied, owner-releases, next-acquires, cancel-does-not-release
+
+Actual request duplicate and cleanup:
+{
+  "ok": true,
+  "reason": "status",
+  "state": {
+    "schema": 1,
+    "pending": [
+      {
+        "member": "Dot",
+        "requestedAt": "2026-12-26T04:04:49.1291154Z"
+      }
+    ],
+    "lease": null
+  },
+  "gpuPercent": [
+    99,
+    99,
+    89
+  ],
+  "advisory": true
+}
+{
+  "ok": true,
+  "reason": "pending-request-cancelled",
+  "state": {
+    "schema": 1,
+    "pending": [],
+    "lease": null
+  },
+  "gpuPercent": [],
+  "advisory": true
+}
+{
+  "ok": true,
+  "reason": "status",
+  "state": {
+    "schema": 1,
+    "pending": [],
+    "lease": null
+  },
+  "gpuPercent": [
+    89,
+    99,
+    99
+  ],
+  "advisory": true
+}
+
+ReadHub:
+{
+  "tasksHttp": 200,
+  "hubHttp": 200,
+  "tasksChars": 14596,
+  "hubChars": 1953
+}
+Actual acquire on busy device/cleanup:
+{
+  "ok": false,
+  "reason": "GPU-busy-or-unavailable",
+  "sample": [
+    99,
+    99,
+    99
+  ]
+}
+{
+  "ok": true,
+  "reason": "status",
+  "state": {
+    "schema": 1,
+    "pending": [],
+    "lease": null
+  },
+  "gpuPercent": [
+    99,
+    99,
+    99
+  ],
+  "advisory": true
+}
