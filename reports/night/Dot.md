@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+下午 8:36 PST：**新资源重试修复后的完整通用渲染/资源 CPU 回归全部通过**。实际候选 `803213d4c2b22e1d27bc6f7d89d61f4dd0ff3be5` 对固定 24.39 `6911543675fadef390ff68943d7846e20da13eb7`；两份 game/ 目录无改动，Node `v24.24.0`；原样结果 `"passed":42,"failed":0,"pass":true`，进程 exit=0。[完整原始日志](night-dot-tests/night-dot-full-2036.txt) 60502 字节。仅通用 CPU/Canvas 及模拟资源回归，不运行正式游戏；真实加载、GPU 显存、FPS、视觉验收没检查。
+
+
 下午 8:33 PST：**修复通用 JSON 资源加载失败后永久缓存拒绝的 Promise**（game/human.js 6–32 行，仅资源读取/错误路径，未碰模型、几何、物理或正式画质）。实际源码 Hm.load 将 Promise 缓存到 Hm.P，原版请求拒绝后缓存不清，随后重试仍返回原异常；HTTP 非成功状态也没有检查。候选版检查 HTTP ok，只清除同一失败请求的缓存，保留任意替代请求，正常并发仍复用同一个 Promise。三个真实资源打包文件的原始解码字节 `1621976`、`670036`、`751010` 和头部字段完全一致，各仅一次 fetch（SHA 见原始 JSON）。5 组故障（网络拒绝、HTTP 503 内携可解码内容、JSON 失败、无效 base64、短头部）：原版 4 组再次请求仍失败，HTTP 503 则误接收；候选初次全拒绝、没有缓存或发布半成品，之后有效重试 5/5 成功，每次 `calls=2`、`retryBytes=37`；非 HTTP 原始错误内容保持，替代 Promise 保留。测试仅截取实际加载器及解码数据，不运行任何模型/游戏，未改变正常输入；真实网络故障触发、完整加载/显存/FPS 没检查。原样 [asset-pack-retry.json](night-dot-tests/asset-pack-retry.json)、[独立回归](night-dot-tests/asset-pack-retry.cjs)，并纳入一键回归清单。
 
 
