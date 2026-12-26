@@ -8,6 +8,18 @@ const Fx = {};
       this.p = null;
     }
   }
+  /* taken out and put back under the same parent: the parent may have moved in between, so everything is worked out again */
+  const rm = THREE.Object3D.prototype.remove;
+  THREE.Object3D.prototype.remove = function (...a) {
+    for (const o of a) if (o?.was) o.was.x = NaN;
+    return rm.apply(this, a);
+  };
+  /* somebody else works the matrix out in between, and the thing may be back where it was at the next picture */
+  const make = THREE.Object3D.prototype.updateMatrix;
+  THREE.Object3D.prototype.updateMatrix = function () {
+    if (this.was) this.was.x = NaN;
+    make.call(this);
+  };
   THREE.Object3D.prototype.updateMatrixWorld = function (force) {
     const e = this.parent;
     let o = this.was;
@@ -32,7 +44,7 @@ const Fx = {};
         o.v = s.y;
         o.w = s.z;
         o.p = e;
-        this.updateMatrix();
+        make.call(this);
       }
     } else {
       if (o !== undefined) o.x = NaN;
