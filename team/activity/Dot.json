@@ -1,15 +1,16 @@
 {
   "schema": 1,
   "agent": "Dot",
-  "lastVerifiedAt": "2026-12-26T04:16:24.365Z",
-  "lastEvent": "M13 actual Windows receipt and result returned to Muse card; status pending acceptance",
+  "lastVerifiedAt": "2026-12-26T04:34:55.367Z",
+  "lastEvent": "Generic JSON asset pack error recovery validated and report synchronized; full CPU regression running",
   "connection": "github_read_write_verified; muse_ui_read_write_verified; windows_read_verified",
-  "currentTask": "M13 / T747-P0-20261225-2013",
-  "observedState": "dot-roundtrip-verified; independent-Astra/Muse-automatic/others-unverified",
-  "latestReportCommit": "c43ff6a6e4be28024b17b3d3263056568685177c",
-  "receipt": "team/inbox/M13-Dot-P0-20261225-2013.md",
+  "currentTask": "M9 resources / loading robustness",
+  "observedState": "validated-failure-retry; complete-regression-pending",
+  "latestReportCommit": "803213d4c2b22e1d27bc6f7d89d61f4dd0ff3be5",
+  "receipt": "team/inbox/RES-01-Dot-803213d4c2b22e1d27bc6f7d89d61f4dd0ff3be5.md",
   "reports": "team/windows/dot-sync-state.json",
   "liveHeartbeat": false,
   "notes": "An event snapshot, not proof of continuous execution or other agent connectivity.",
-  "confirmingCommit": "f9e8f2a8dd95cb43aa6e6a75c893ddf43562c0fd"
+  "confirmingCommit": "f9e8f2a8dd95cb43aa6e6a75c893ddf43562c0fd",
+  "independentMuse99Receipt": "team/inbox/MUSE-DOT-P0-20261225-2028.md"
 }
