@@ -3,9 +3,9 @@
   "kind": "derived_queue_snapshot",
   "source": {
     "branch": "team-hub",
-    "commit": "c55bd83035e7d6091e09aa73be7a8e8e2281d427",
+    "commit": "cd5d04e5ee2c6ae89ea2517f05c9d49c6db71fdc",
     "path": "team/QUEUE.md",
-    "blob": "c0bf70e259f7e45094cd89cc1d8da35e19eeb31f"
+    "blob": "be42292857c9ce1f7ba05e5825db2a6e48153902"
   },
   "notes": "Read-only derived snapshot; QUEUE.md is canonical until Muse/Astra explicitly migrate. Board status is not live execution. No authority to execute arbitrary text.",
   "tasks": [
@@ -150,28 +150,32 @@
       "id": "M14",
       "ownerLabel": "Gemini Helium（Antigravity）",
       "title": "AG-01 普通离线任务表解析审查",
-      "boardStatus": "运行中",
-      "receiptLabel": "[实际派发](inbox/AG-01-Antigravity-Dot-dispatched.md) · [Muse 已登记](inbox/AG-01-AG-02-Muse-Dot-readback.md)",
+      "boardStatus": "待验收",
+      "receiptLabel": "[实际派发](inbox/AG-01-Antigravity-Dot-dispatched.md) · [Muse 已登记](inbox/AG-01-AG-02-Muse-Dot-readback.md) · [独立复核](inbox/AG-01-AG-02-Dot-independent-verification.md)",
       "actualReceipt": {
         "state": "verified",
         "path": "team/inbox/AG-01-Antigravity-Dot-dispatched.md",
-        "scope": "Antigravity UI dispatch and running observed; completion not verified",
+        "scope": "Antigravity report and candidate diff observed, independent Windows counterexample verified; production acceptance pending",
         "museReadback": "team/inbox/AG-01-AG-02-Muse-Dot-readback.md",
-        "resultVerified": false
+        "resultVerified": true,
+        "productionAccepted": false,
+        "resultPath": "team/inbox/AG-01-AG-02-Dot-independent-verification.md"
       }
     },
     {
       "id": "M15",
       "ownerLabel": "Gemini Hydrogen（Antigravity）",
       "title": "AG-02 普通资源批量读取及异常重试审查",
-      "boardStatus": "运行中",
-      "receiptLabel": "[实际派发](inbox/AG-02-Antigravity-Dot-dispatched.md) · [Muse 已登记](inbox/AG-01-AG-02-Muse-Dot-readback.md)",
+      "boardStatus": "待验收",
+      "receiptLabel": "[实际派发](inbox/AG-02-Antigravity-Dot-dispatched.md) · [Muse 已登记](inbox/AG-01-AG-02-Muse-Dot-readback.md) · [独立复核](inbox/AG-01-AG-02-Dot-independent-verification.md)",
       "actualReceipt": {
         "state": "verified",
         "path": "team/inbox/AG-02-Antigravity-Dot-dispatched.md",
-        "scope": "Antigravity UI dispatch and running observed; completion not verified",
+        "scope": "Antigravity report and candidate diff observed, independent Windows counterexample verified; production acceptance pending",
         "museReadback": "team/inbox/AG-01-AG-02-Muse-Dot-readback.md",
-        "resultVerified": false
+        "resultVerified": true,
+        "productionAccepted": false,
+        "resultPath": "team/inbox/AG-01-AG-02-Dot-independent-verification.md"
       }
     }
   ]
