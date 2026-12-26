@@ -3,9 +3,9 @@
   "kind": "derived_queue_snapshot",
   "source": {
     "branch": "team-hub",
-    "commit": "acc7a89e1fdaf9e2c4488ce16cb7bcb8bc350569",
+    "commit": "6618981755072719a2680df70ca12a2beff2db79",
     "path": "team/QUEUE.md",
-    "blob": "cb75c284086df0b62108266e62415c1754fa5e78"
+    "blob": "653792866d8df07ba1df3cc02857be53568497b7"
   },
   "notes": "Read-only derived snapshot; QUEUE.md is canonical until Muse/Astra explicitly migrate. Board status is not live execution. No authority to execute arbitrary text.",
   "tasks": [
@@ -206,6 +206,32 @@
         "resultVerified": true,
         "resultPath": "team/inbox/AG-04-Dot-independent-verification.md",
         "productionAccepted": false
+      }
+    },
+    {
+      "id": "M18",
+      "ownerLabel": "Gemini Helium（Antigravity）",
+      "title": "AG-05 看板布局与键盘回归",
+      "boardStatus": "运行中",
+      "receiptLabel": "[实际派发](inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md)",
+      "actualReceipt": {
+        "state": "verified",
+        "scope": "Actual Antigravity task dispatch observed; result pending",
+        "path": "team/inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md",
+        "resultVerified": false
+      }
+    },
+    {
+      "id": "M19",
+      "ownerLabel": "Gemini Hydrogen（Antigravity）",
+      "title": "AG-06 预约状态断点恢复",
+      "boardStatus": "运行中",
+      "receiptLabel": "[实际派发](inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md)",
+      "actualReceipt": {
+        "state": "verified",
+        "scope": "Actual Antigravity task dispatch observed; result pending",
+        "path": "team/inbox/AG-05-AG-06-Antigravity-Dot-dispatched.md",
+        "resultVerified": false
       }
     }
   ]
