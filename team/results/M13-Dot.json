@@ -11,9 +11,12 @@
   "p0Received": true,
   "museStatus": "待验收",
   "museReturnVerified": true,
-  "independentAstraReceiptVerified": false,
+  "independentAstraReceiptVerified": true,
   "museBackgroundPullVerified": false,
   "receipt": "team/inbox/M13-Dot-P0-20261225-2013.md",
   "gameExecuted": false,
-  "gpuTestExecuted": false
+  "gpuTestExecuted": false,
+  "independentAstraReceipt": "team/inbox/M13-Astra-auto.md",
+  "independentAstraReceiptCrossCheck": "team/inbox/M13-Dot-Astra-receipt-verified.md",
+  "independentAstraScheduleTiming": "Astra reported; receipt references cross-checked, not direct scheduler observation"
 }
