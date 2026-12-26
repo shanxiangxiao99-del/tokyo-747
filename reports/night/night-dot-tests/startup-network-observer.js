@@ -6,7 +6,7 @@
 'use strict';
 function install(env,limit=1024){
  const perf=env.performance,rows=[];
- let dropped=0,foreign=0,stopped=false,observer=null,supported=false;
+ let dropped=0,foreign=0,stopped=false,observer=null,supported=false,nativeDropped=null,stoppedAt=null;
  const phase=(x,a,b)=>Number.isFinite(x[a])&&Number.isFinite(x[b])&&x[b]>=x[a]&&x[a]>0?x[b]-x[a]:null;
  const number=x=>Number.isFinite(x)?x:null;
  function record(e){
@@ -27,7 +27,11 @@ function install(env,limit=1024){
  // Resource entries are delivered as they complete; buffered mode avoids missing early arrivals.
  try{
   if(env.PerformanceObserver?.supportedEntryTypes?.includes('resource')){
-   observer=new env.PerformanceObserver(list=>list.getEntries().forEach(record));
+   observer=new env.PerformanceObserver((list,_observer,options)=>{
+    const n=options?.droppedEntriesCount;
+    if(Number.isFinite(n)&&n>=0)nativeDropped=n; // Native count is a reported total, not a per-callback delta.
+    list.getEntries().forEach(record);
+   });
    observer.observe({type:'resource',buffered:true});supported=true;
   }
  }catch{observer=null}
@@ -38,10 +42,10 @@ function install(env,limit=1024){
    start:number(e.startTime),responseEnd:number(e.responseEnd),domInteractive:number(e.domInteractive),
    domContentLoadedEventEnd:number(e.domContentLoadedEventEnd),loadEventEnd:number(e.loadEventEnd)}))}catch{}
   if(!supported&&!stopped)try{rows.length=0;dropped=0;foreign=0;perf.getEntriesByType('resource').forEach(record)}catch{}
-  return {supported,stopped,dropped,foreign,resources:rows.map(x=>({...x})),navigation,
+  return {timeOrigin:number(perf?.timeOrigin),capturedAt:stopped?stoppedAt:typeof perf?.now==='function'?number(perf.now()):null,supported,stopped,dropped,nativeDropped,foreign,resources:rows.map(x=>({...x})),navigation,
    note:'Resource intervals overlap. Zero transfer alone is not proof of cache hit; absent phases may be hidden or inapplicable. Resource rows alone cannot establish the app critical path.'};
  }
- function stop(){if(!stopped){capture();observer?.disconnect();stopped=true}return capture()}
+ function stop(){if(!stopped){capture();observer?.disconnect();stoppedAt=typeof perf?.now==='function'?number(perf.now()):null;stopped=true}return capture()}
  return {snapshot:capture,stop};
 }
 if(typeof module==='object'&&module.exports)module.exports={install};

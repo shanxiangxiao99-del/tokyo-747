@@ -12,6 +12,9 @@
 
 ## 后续测试记录
 
+下午 6:34 PST：**启动时间线证据完整性强化**。两份诊断快照均记录 performance.timeOrigin 与 capturedAt，停止观测后 capturedAt 冻结；合并摘要拒绝缺少/不同 timeOrigin 或超出任一采样结束时间的窗口，避免把两次重载误拼成一个时间线。timeOrigin 一致只是必要条件，仍需确认为同一导航。原生 PerformanceObserver callback 可报告 droppedEntriesCount，按 [W3C Performance Timeline](https://www.w3.org/TR/performance-timeline/) 的缓冲累计计数记录最近一次可见值（并非回调增量；API 缺失是 null，不等于零），与本地容量丢弃分开；不能保证浏览器之后没有再丢记录。三项独立 Node fixture 均 pass=true，含重复报告 nativeDropped=3 不重复相加、停止后时间仍30、不同/缺失原点拒绝、超出采样范围拒绝、既有历史派生数字保持一致。原样 [network](night-dot-tests/startup-network-observer-test-1836.json)、[startup](night-dot-tests/startup-observer-test-1836.json)、[summary](night-dot-tests/startup-timeline-summary-test-1836.json)。正式代码未改，实际浏览器支持各字段与新实机数据：没检查。下午 6:32 用户要求核查本机占用，RTX 4080 仍 99%、7248 MiB；WDDM 驱动未列出进程，Chrome 有仍在运行的实验室标签，未关闭任何其他人的页面，转云端。
+
+
 18:26 PST：**完整启动分阶段的重叠时间口径**。新增离线 [时间线摘要工具](night-dot-tests/startup-timeline-summary.cjs)，把同一次导航的 startup-observer 与 startup-network-observer 原始记录按指定进度区间裁剪，合并嵌套入口和重叠资源区间，单列相互重叠与既未覆盖时间；长任务独立记录，绝不把未覆盖时间认定为 GPU 等待/空闲。缺失探针/丢弃计数保留；需要同一次页面的时间原点。独立 fixture 通过，第一段 wall=10、入口并集=7、资源并集=7、重叠=4、未覆盖=0、longTask 并集=6；第二段 wall=10、入口并集=3、资源并集=0、未覆盖=7。真实已归档的 03:37–03:42 第二对 4080 启动时间戳另做原样减法（不是新实测）：3%→12% 11623.699999999255→11405.900000002235 ms；66%→70% 10457.199999999255→10213.5 ms；86%→93% 12777.699999999255→13268.39999999851 ms；完整 ready 47967.599999997765→48848.900000002235 ms。早两段下降但晚段增加，整体仍未证明提速。原本的日志只有到 93% 的截断完整 phase pair，不补写未记录时间点，不将单对差值当因果。[原始 fixture 及历史派生结果](night-dot-tests/startup-timeline-summary-test.json) pass=true，[测试](night-dot-tests/startup-timeline-summary-test.cjs)。正式代码未改，最新真实浏览器同轴采样、显存与 FPS：没检查。
 
 

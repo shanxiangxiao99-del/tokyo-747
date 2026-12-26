@@ -9,7 +9,7 @@
   function createObserver(env, probes) {
     const { performance: perf, document: doc } = env;
     const calls = [], milestones = [], longTasks = [], visibility = [], restores = [], absent = [];
-    let next = 0, dropped = 0, stopped = false, observer = null;
+    let next = 0, dropped = 0, stopped = false, observer = null, nativeLongTaskDropped = null, stoppedAt = null;
     const add = (list, row) => {
       if (list.length < 4000) list.push(row);
       else dropped++;
@@ -26,7 +26,11 @@
     const tasks = entries => { if (stopped) return; for (const e of entries) add(longTasks, { start: e.startTime, duration: e.duration }); };
     try {
       if (env.PerformanceObserver?.supportedEntryTypes?.includes('longtask')) {
-        observer = new env.PerformanceObserver(l => tasks(l.getEntries()));
+        observer = new env.PerformanceObserver((l, _observer, options) => {
+          const n = options?.droppedEntriesCount;
+          if (Number.isFinite(n) && n >= 0) nativeLongTaskDropped = n; // Reported total, not a per-callback delta.
+          tasks(l.getEntries());
+        });
         observer.observe({ type: 'longtask', buffered: true });
       }
     } catch { observer = null; }
@@ -82,7 +86,7 @@
     function snapshot() {
       if (observer) tasks(observer.takeRecords());
       return {
-        version: 1, capturedAt: now(), stopped, missingProbes: absent.slice(), dropped,
+        version: 1, timeOrigin: Number.isFinite(perf.timeOrigin) ? perf.timeOrigin : null, capturedAt: stopped ? stoppedAt : now(), stopped, missingProbes: absent.slice(), dropped, nativeLongTaskDropped,
         calls: calls.map(r => ({ ...r, wallMs: r.end == null ? null : r.end - r.start })),
         milestones: milestones.slice(), longTasks: longTasks.slice(), longTaskSupported: !!observer,
         visibility: visibility.slice(), jsHeapBytes: heap(), resources: resources(),
@@ -95,6 +99,7 @@
         if (observer) { tasks(observer.takeRecords()); observer.disconnect(); }
         doc?.removeEventListener?.('visibilitychange', visible);
         for (const [, owner, key, original, wrapped] of restores) if (owner[key] === wrapped) owner[key] = original;
+        stoppedAt = now();
         stopped = true;
       }
       return snapshot();

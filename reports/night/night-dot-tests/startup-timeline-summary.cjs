@@ -32,8 +32,12 @@ function overlap(a,b){
 }
 function summarize(startup,network,windows){
  if(!startup||!network||!Array.isArray(windows))throw Error('Two same-document snapshots and windows required');
+ if(!finite(startup.timeOrigin)||!finite(network.timeOrigin)||startup.timeOrigin!==network.timeOrigin)
+  throw Error('Missing or different navigation timeOrigin; do not combine these traces');
  const coverage=windows.map(({name,from,to})=>{
   if(!finite(from)||!finite(to)||from>=to)throw Error('Invalid window '+name);
+  if(!finite(startup.capturedAt)||!finite(network.capturedAt)||to>Math.min(startup.capturedAt,network.capturedAt))
+   throw Error('Window extends beyond one or both snapshots: '+name);
   const cpu=intervals(startup.calls,from,to,c=>[c.start,finite(c.entryMs)?c.start+c.entryMs:null]);
   const resource=intervals(network.resources,from,to,r=>[r.start,r.end]);
   const tasks=intervals(startup.longTasks,from,to,t=>[t.start,t.start+t.duration]);
@@ -43,7 +47,7 @@ function summarize(startup,network,windows){
    longTaskUnionMs:startup.longTaskSupported?length(tasks):null,
    resourceRows:(network.resources||[]).filter(r=>finite(r.start)&&finite(r.end)&&r.start<to&&r.end>from).length};
  });
- return {coverage,missingProbes:startup.missingProbes||[],droppedStartup:startup.dropped??null,droppedResources:network.dropped??null,
+ return {timeOrigin:startup.timeOrigin,coverage,missingProbes:startup.missingProbes||[],droppedStartup:startup.dropped??null,droppedResources:network.dropped??null,nativeLongTaskDropped:startup.nativeLongTaskDropped??null,nativeResourceDropped:network.nativeDropped??null,
    note:'Snapshots must share one navigation/time origin. Entry spans are only observed synchronous calls; resources and long tasks may overlap them. Neither observed is not idle or GPU time. No critical-path causal attribution.'};
 }
 function historicalStages(log){
