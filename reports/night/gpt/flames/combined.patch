@@ -1,0 +1,44 @@
+--- a/game/fx.js
++++ b/game/fx.js
+@@ -997,8 +997,19 @@
+   Fx.flame = (x, y, z, qx, qy, qz, qw, r, l, f, sd, rt) => {
+     if (f > 0.01) FL.push([x, y, z, qx, qy, qz, qw, r, l, f, sd - Math.floor(sd), rt, 0]);
+   };
++  // Fixed sources share the default wind. Keep the original normalization order.
++  const windSpeed = Math.hypot(-1.2, 6.5, -0.8),
++    windA = -6.5 / windSpeed,
++    windB = -1.2 / windSpeed,
++    windW = 1 + -0.8 / windSpeed,
++    windNorm = Math.hypot(windA, windB, windW),
++    fireX = windA / windNorm, fireY = windB / windNorm, fireW = windW / windNorm;
+   /* a flame that rises, leaning with the wind and away from its own movement */
+   Fx.fire = (x, y, z, r, l, f, sd, vx = 0, vy = 0, vz = 0) => {
++    if (vx === 0 && vy === 0 && vz === 0) {
++      Fx.flame(x, y, z, fireX, fireY, 0, fireW, r, l, f, sd, (windSpeed / r) * 0.052);
++      return;
++    }
+     let dx = -1.2 - vx,
+       dy = 6.5 - vy * 0.7,
+       dz = -0.8 - vz;
+@@ -1034,9 +1045,18 @@
+     let i = 0;
+     for (const q of FL) {
+       const o = i++ * 4;
+-      fa.p.set([q[0], q[1], q[2], q[7]], o);
+-      fa.q.set([q[3], q[4], q[5], q[6]], o);
+-      fa.s.set([q[8], q[9], q[10], q[11]], o);
++      fa.p[o + 0] = q[0];
++      fa.p[o + 1] = q[1];
++      fa.p[o + 2] = q[2];
++      fa.p[o + 3] = q[7];
++      fa.q[o + 0] = q[3];
++      fa.q[o + 1] = q[4];
++      fa.q[o + 2] = q[5];
++      fa.q[o + 3] = q[6];
++      fa.s[o + 0] = q[8];
++      fa.s[o + 1] = q[9];
++      fa.s[o + 2] = q[10];
++      fa.s[o + 3] = q[11];
+     }
+     fgm.instanceCount = FL.length;
+     for (const k in fat) {

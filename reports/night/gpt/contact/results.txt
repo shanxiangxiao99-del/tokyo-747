@@ -1,0 +1,13 @@
+{
+  cases: 1280,
+  diffs: 0,
+  savedPointConstructions: 350,
+  multi: 558,
+  seen: [
+    'bang',  'spray',
+    'crush', 'pulp',
+    'spill', 'scar',
+    'gear',  'shatter',
+    'grind'
+  ]
+}

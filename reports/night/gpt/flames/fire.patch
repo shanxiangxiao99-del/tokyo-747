@@ -1,0 +1,22 @@
+--- a/game/fx.js
++++ b/game/fx.js
+@@ -997,8 +997,19 @@
+   Fx.flame = (x, y, z, qx, qy, qz, qw, r, l, f, sd, rt) => {
+     if (f > 0.01) FL.push([x, y, z, qx, qy, qz, qw, r, l, f, sd - Math.floor(sd), rt, 0]);
+   };
++  // Fixed sources share the default wind. Keep the original normalization order.
++  const windSpeed = Math.hypot(-1.2, 6.5, -0.8),
++    windA = -6.5 / windSpeed,
++    windB = -1.2 / windSpeed,
++    windW = 1 + -0.8 / windSpeed,
++    windNorm = Math.hypot(windA, windB, windW),
++    fireX = windA / windNorm, fireY = windB / windNorm, fireW = windW / windNorm;
+   /* a flame that rises, leaning with the wind and away from its own movement */
+   Fx.fire = (x, y, z, r, l, f, sd, vx = 0, vy = 0, vz = 0) => {
++    if (vx === 0 && vy === 0 && vz === 0) {
++      Fx.flame(x, y, z, fireX, fireY, 0, fireW, r, l, f, sd, (windSpeed / r) * 0.052);
++      return;
++    }
+     let dx = -1.2 - vx,
+       dy = 6.5 - vy * 0.7,
+       dz = -0.8 - vz;

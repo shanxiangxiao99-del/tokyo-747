@@ -1,0 +1,73 @@
+--- a/game/wreck.js
++++ b/game/wreck.js
+@@ -1306,7 +1306,9 @@
+     t1.copy(rb).add(b.p);
+     if (!probe(t1, b)) return;
+     const n = t2.copy(hitR.n),
+-      P = t1.clone();
++      px = t1.x, py = t1.y, pz = t1.z;
++    // Snapshot before scratch vectors change. Events share one owned point.
++    let P;
+     dv.copy(b.w).cross(rb).add(b.v);
+     const vn = dv.dot(n),
+       sp = dv.length();
+@@ -1321,7 +1323,7 @@
+         lateral(b, n, -vn * h * 0.35);
+         b.tear = Math.min(0.62, b.tear + h * -vn * 0.05);
+       }
+-      if (sp > 14) Wr.ev('spray', P, dv, b, sp);
++      if (sp > 14) Wr.ev('spray', (P ??= new THREE.Vector3(px, py, pz)), dv, b, sp);
+       return;
+     }
+     const eng = b.k[0] === 'e',
+@@ -1342,9 +1344,9 @@
+           const Fc = b.F >= 6 && b.F <= 10 ? 2.6e7 : b.F < 2 ? 5e6 : 1.15e7;
+           im.copy(n).multiplyScalar(Math.min(Fc * h * 0.35, b.m * -vn * 0.2));
+           push(b, rb, im, 1);
+-          Wr.ev('crush', P, dv, b, g * b.L, n);
++          Wr.ev('crush', (P ??= new THREE.Vector3(px, py, pz)), dv, b, g * b.L, n);
+           b.tear = Math.min(0.5, b.tear + g * 0.28);
+-          if (Math.abs(b.cr) > 0.93) pulp(b, P, n, dv);
++          if (Math.abs(b.cr) > 0.93) pulp(b, (P ??= new THREE.Vector3(px, py, pz)), n, dv);
+           void c;
+           return;
+         }
+@@ -1359,7 +1361,7 @@
+         const vt = t3.copy(dv).addScaledVector(n, -vn),
+           tl = vt.length();
+         if (tl > 1) push(b, rb, im.copy(vt).multiplyScalar(-Math.min(0.42 * mx, b.m * 0.2 * tl) / tl), 1);
+-        Wr.ev('grind', P, dv, b, sp, n);
++        Wr.ev('grind', (P ??= new THREE.Vector3(px, py, pz)), dv, b, sp, n);
+         return;
+       }
+     }
+@@ -1376,23 +1378,23 @@
+     if (jn > cap && !b.hull) {
+       b.tear = Math.min(b.wing ? 0.62 : 0.5, b.tear + -vn * h * (eng ? 0.05 : 0.35));
+       if (b.wing) b.u.uC2.value.w = Math.min(1, b.u.uC2.value.w + -vn * h * 0.6);
+-      if (b.fuel0 > 0 && b.leak === 0 && vn < -14) spill(b, P, dv);
++      if (b.fuel0 > 0 && b.leak === 0 && vn < -14) spill(b, (P ??= new THREE.Vector3(px, py, pz)), dv);
+     }
+-    if (b.relic && -vn > 16) scar(b, P, n, dv);
++    if (b.relic && -vn > 16) scar(b, (P ??= new THREE.Vector3(px, py, pz)), n, dv);
+     jn = Math.min(jn, cap * (hitR.wall || b.relic ? 6 : 2.5));
+     im.copy(n).multiplyScalar(jn);
+     push(b, rb, im, 1);
+     t3.copy(dv).addScaledVector(n, -vn);
+     const tl = t3.length();
+     if (tl > 0.05) push(b, rb, im.copy(t3).multiplyScalar(-Math.min((0.46 + hitR.sd) * jn, kk * 0.8 * tl) / tl), 1);
+-    if (tl > 6) Wr.ev('grind', P, dv, b, tl, n);
+-    if (-vn > 6) Wr.ev('bang', P, dv, b, -vn, n);
++    if (tl > 6) Wr.ev('grind', (P ??= new THREE.Vector3(px, py, pz)), dv, b, tl, n);
++    if (-vn > 6) Wr.ev('bang', (P ??= new THREE.Vector3(px, py, pz)), dv, b, -vn, n);
+     if (!b.hull && !b.relic && b.gear === undefined && -vn > (eng ? 34 : 21)) {
+-      Wr.shatter(b, P, n, dv);
++      Wr.shatter(b, (P ??= new THREE.Vector3(px, py, pz)), n, dv);
+       return;
+     }
+     if (b.gear !== undefined && (-vn > 15 || (Wr.t > 0.2 && sp > 34 && Math.random() < h * 5)) && !Ct.on) {
+-      Lo.gear(b, P, dv.clone(), n.clone());
++      Lo.gear(b, (P ??= new THREE.Vector3(px, py, pz)), dv.clone(), n.clone());
+       return;
+     }
+     if (pen > 0.4) {

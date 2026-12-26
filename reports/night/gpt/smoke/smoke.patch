@@ -1,0 +1,18 @@
+--- a/game/fx.js
++++ b/game/fx.js
+@@ -857,8 +857,13 @@
+   };
+   Fx.fillParts = (cam) => {
+     const L = Fx.parts;
+-    for (const p of L) p.o = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2;
+-    L.sort((a, b) => b.o - a.o);
++    let previous = Infinity, ordered = true;
++    for (const p of L) {
++      p.o = (p.x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2;
++      if (!(previous >= p.o)) ordered = false;
++      previous = p.o;
++    }
++    if (!ordered) L.sort((a, b) => b.o - a.o);
+     for (let i = 0; i < L.length; i++) {
+       const p = L[i],
+         k = p.t / p.l,

@@ -1,0 +1,31 @@
+--- a/game/wreck.js
++++ b/game/wreck.js
+@@ -456,11 +456,16 @@
+     b.pts = o.pts.map((q) => V3(...q));
+     b.g.matrixAutoUpdate = !0;
+     b.g.visible = !1;
++    b.asmLinks = [];
+     Wr.B.push(b);
+     return b;
+   };
+   const joint = (a, b, p, F, M, o = {}) => {
+-    Wr.J.push({ a, b, p: V3(...p), F, M, on: !0, d: 0, yl: 0, ...o, q0: new THREE.Quaternion(), t: null });
++    const link = { a, b, p: V3(...p), F, M, on: !0, d: 0, yl: 0, ...o, q0: new THREE.Quaternion(), t: null };
++    Wr.J.push(link);
++    // Preserve joint insertion order for the component mass traversal.
++    a.asmLinks.push(link);
++    if (b !== a) b.asmLinks.push(link);
+   };
+   Wr.make = () => {
+     const M = Jet.M,
+@@ -1466,8 +1471,8 @@
+         while (S2.length) {
+           const x = S2.pop();
+           m += x.m;
+-          for (const j of Wr.J)
+-            if (j.on && (j.a === x || j.b === x)) {
++          for (const j of x.asmLinks)
++            if (j.on) {
+               const y = j.a === x ? j.b : j.a;
+               if (y.on && y.as < 0) {
+                 y.as = k;

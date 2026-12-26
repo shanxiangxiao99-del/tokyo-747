@@ -1,0 +1,49 @@
+--- a/game/wreck.js
++++ b/game/wreck.js
+@@ -1529,6 +1529,7 @@
+   };
+   /* ---------- step ---------- */
+   Wr.ev = () => {};
++  const jointBuffer = [];
+   const sub = (h) => {
+     Wr.t += h;
+     for (const b of Wr.B) {
+@@ -1544,8 +1545,10 @@
+       b.w.multiplyScalar(1 - h * 0.25);
+       if (b.pul) b.w.multiplyScalar(1 - h * 2);
+     }
++    let liveCount = 0;
+     for (const j of Wr.J) {
+       if (!j.on) continue;
++      liveCount++;
+       const { a, b } = j;
+       j.ra = (j.ra || V3()).copy(j.p).sub(a.c);
+       if (a.cr < 0) {
+@@ -1583,12 +1586,22 @@
+       b.w.addScaledVector(j.aa, b.ii);
+       a.w.addScaledVector(j.aa, -a.ii);
+     }
+-    for (let i = 0, m = Wr.t > 0.9 ? 6 : 8; i < m; i++) {
+-      if (i & 1)
+-        for (let k = Wr.J.length - 1; k >= 0; k--) {
+-          if (Wr.J[k].on) solve(Wr.J[k], h);
++    // No joint changes state inside solve. Preserve order in both directions.
++    if (liveCount) {
++      let list = Wr.J;
++      if (liveCount < list.length) {
++        let n = 0;
++        for (const j of list) if (j.on) jointBuffer[n++] = j;
++        list = jointBuffer;
++      }
++      for (let i = 0, m = Wr.t > 0.9 ? 6 : 8; i < m; i++) {
++        if (i & 1) {
++          for (let k = liveCount - 1; k >= 0; k--) solve(list[k], h);
++        } else {
++          for (let k = 0; k < liveCount; k++) solve(list[k], h);
+         }
+-      else for (const j of Wr.J) if (j.on) solve(j, h);
++      }
++      if (list === jointBuffer) jointBuffer.length = 0;
+     }
+     /* yielding and cracking */
+     for (const j of Wr.J) {
