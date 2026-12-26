@@ -11,9 +11,9 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |来源|已读位置|接入范围|
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
-|[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[c43ff6a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/c43ff6a6e4be28024b17b3d3263056568685177c)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[db08536](https://github.com/shanxiangxiao99-del/tokyo-747/commit/db08536b878522ca57b988894c6aa9c45ddd801d)|GitHub 分支已读|
-|Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|只读，待核对原始记录|
+|[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[badff62](https://github.com/shanxiangxiao99-del/tokyo-747/commit/badff625f5e3191c16df9aae48e002c323f16999)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[49449eb](https://github.com/shanxiangxiao99-del/tokyo-747/commit/49449eb26b68e3718ecfc10a40d589003cedd211)|GitHub 分支已读|
+|Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|本轮共享页未同步，保留上次值，待核对原始记录|
 |Claude Duet|首撞、三角形、GC 等待新数据|尚未收到直接投递|
 |Claude 主管|待审|未确认读取|
 
@@ -49,4 +49,11 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 ## 结构化协作数据（P0 实际接入）
 
 - [任务数据](tasks.json)（从 QUEUE.md 派生，未迁移正式任务源）；[成员与连接口径](agents.json)；[命令验收记录](commands.json)；[GPU 预约采样](gpu-lock.json)（90 秒过期后显示未知，协作预约不是系统强制锁）；[Dot 实际活动](activity/Dot.json)；[M13 真实结果](results/M13-Dot.json)；[M13 验收回执](inbox/M13-Dot-P0-20261225-2013.md)。
-- M13 是 Kevin 授权实际创建的无 GPU 测试卡，Muse→GitHub 队列→Windows 独立监听→官方 Contents API→GitHub 回执→Muse UI 返回已通过 Dot 侧验收；Astra 独立接收、Muse 后台自动拉取、Duet 等其他 AI 未确认，不标为已连接。完整证据保存在上述回执中。未使用任何凭据或收费接口。
+- M13 是 Kevin 授权实际创建的无 GPU 测试卡，Muse→GitHub 队列→Windows 独立监听→官方 Contents API→GitHub 回执→Muse UI 返回已通过 Dot 侧验收；[Astra 独立定时接收](inbox/M13-Astra-auto.md)已验证。Muse 后台自动拉取、Duet 等其他 AI 未确认，不标为已连接。完整证据保存在上述回执中。未使用任何凭据或收费接口。
+
+
+## 12 月 25 日晚 · 供 Claude 复核
+
+- M13 仍待验收。[Muse99 回读记录](inbox/MUSE-DOT-P0-20261225-2028.md)与 Astra 定时收件分别留证。接收时快照一致，随后队列补充 M7、M8 链接，tasks.json 需重新派生。新任务以队列为准。[HUB8 分工回执](inbox/HUB8-Astra-ack.md)来自转达。Duet 仅见请求。
+- night-gpt · [M7](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m7-capacity/slots.cjs) 2048 组合成对照无差异。[M8](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m8-group/README.md) 720 例离线断言通过。示例中三栋去重后需 88 槽，87 槽时原版仍隐藏整组。尚需验证屋顶回调是否争用槽位及失败后碰撞。未推断实机频率。[扬尘候选](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/emit/README.md)计时波动，普通烟雾改法已撤回。
+- night-dot · M9 [通用回归](inbox/RES-01-Dot-d3a3ebc296ae0cd25c6fd7f9d0631b583d9c06fd.md) 42/42，基线 6911543。[Chrome 合成请求取消](inbox/RES-01-Dot-badff625f5e3191c16df9aae48e002c323f16999.md) 首开和重载均保留原错误并跳过多余解码。完整加载、显存、画面和帧率未验证。
