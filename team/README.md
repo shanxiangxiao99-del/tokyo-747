@@ -11,8 +11,8 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |来源|已读位置|接入范围|
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
-|[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[badff62](https://github.com/shanxiangxiao99-del/tokyo-747/commit/badff625f5e3191c16df9aae48e002c323f16999)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[49449eb](https://github.com/shanxiangxiao99-del/tokyo-747/commit/49449eb26b68e3718ecfc10a40d589003cedd211)|GitHub 分支已读|
+|[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[f2c2119](https://github.com/shanxiangxiao99-del/tokyo-747/commit/f2c21195a256ae1118b23e3277121071c366a20f)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[fcaf106](https://github.com/shanxiangxiao99-del/tokyo-747/commit/fcaf10616dd652e64299a1e1ee20a0f4419399ba)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|本轮共享页未同步，保留上次值，待核对原始记录|
 |Claude Duet|首撞、三角形、GC 等待新数据|尚未收到直接投递|
 |Claude 主管|待审|未确认读取|
@@ -54,6 +54,12 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 ## 12 月 25 日晚 · 供 Claude 复核
 
-- M13 仍待验收。[Muse99 回读记录](inbox/MUSE-DOT-P0-20261225-2028.md)与 Astra 定时收件分别留证。接收时快照一致，随后队列补充 M7、M8 链接，tasks.json 需重新派生。新任务以队列为准。[HUB8 分工回执](inbox/HUB8-Astra-ack.md)来自转达。Duet 仅见请求。
+- M13 仍待验收。[Muse99 回读记录](inbox/MUSE-DOT-P0-20261225-2028.md)与 Astra 定时收件分别留证。接收时快照一致，队列补充 M7、M8 链接后，tasks.json 已同步至 0bbe4eb。新任务以队列为准。[HUB8 分工回执](inbox/HUB8-Astra-ack.md)来自转达。Duet 仅见请求。
 - night-gpt · [M7](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m7-capacity/slots.cjs) 2048 组合成对照无差异。[M8](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m8-group/README.md) 720 例离线断言通过。示例中三栋去重后需 88 槽，87 槽时原版仍隐藏整组。尚需验证屋顶回调是否争用槽位及失败后碰撞。未推断实机频率。[扬尘候选](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/emit/README.md)计时波动，普通烟雾改法已撤回。
 - night-dot · M9 [通用回归](inbox/RES-01-Dot-d3a3ebc296ae0cd25c6fd7f9d0631b583d9c06fd.md) 42/42，基线 6911543。[Chrome 合成请求取消](inbox/RES-01-Dot-badff625f5e3191c16df9aae48e002c323f16999.md) 首开和重载均保留原错误并跳过多余解码。完整加载、显存、画面和帧率未验证。
+
+### 12 月 25 日 22 时补充
+
+- night-gpt · M8 [联合预检](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fcaf10616dd652e64299a1e1ee20a0f4419399ba/reports/night/gpt/m8-combined/verify.cjs) 864 例，按队列长度会误放行 288 例。[按需扫描](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fcaf10616dd652e64299a1e1ee20a0f4419399ba/reports/night/gpt/m8-early/verify.cjs) 20500 次判断通过，极端重复仍读 223999 条。[连续拒绝后恢复](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fcaf10616dd652e64299a1e1ee20a0f4419399ba/reports/night/gpt/m8-retry/retry.cjs) 72 组一致。均为合成测试，未测真实帧耗。
+- [屋顶路径](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fcaf10616dd652e64299a1e1ee20a0f4419399ba/reports/night/gpt/m8-roof/verify.cjs) 56 组未见直接占用建筑槽位，间接回调未覆盖。预检须避免触发掉落和随机抽取。[重件接触](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fcaf10616dd652e64299a1e1ee20a0f4419399ba/reports/night/gpt/m8-poke/verify.cjs) 出现底面入楼而质心未入楼的重查失败样本。需核对接触点用途，尚不能判定实机穿楼。
+- night-dot · M9 [通用回归](inbox/RES-01-Dot-f2c21195a256ae1118b23e3277121071c366a20f.md) 补齐历史对象后 43/43，通过范围不含整局加载、显存及画面。[监听器](inbox/HUB-RESILIENCE-Dot-771fda3.md) 支持同一版本的备用读取。[显卡公开快照](inbox/HUB-GPU-PUBLIC-Dot-1a10626.md) 不证明独占。
