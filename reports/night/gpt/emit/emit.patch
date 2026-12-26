@@ -1,0 +1,21 @@
+--- a/game/fx.js
++++ b/game/fx.js
+@@ -780,8 +780,7 @@
+   Fx.parts = [];
+   /* type 0 smoke 1 fire 2 spark 4 glow; s size, gs growth, life, drag, buoy */
+   Fx.emit = (o) => {
+-    if (o.du) o = { ...o, a: o.a * (0.8 + 0.35 * G.smkI) };
+-    else if (!o.type && !(o.c && o.c[0] > 0.7)) {
++    if (!o.du && !o.type && !(o.c && o.c[0] > 0.7)) {
+       const k = G.smk;
+       if (k < 1) {
+         if (Math.random() > k * 1.7 + 0.02) return;
+@@ -810,7 +809,7 @@
+       l: o.life || 3,
+       k: o.type || 0,
+       c: o.c || [0.2, 0.2, 0.2],
+-      a: o.a ?? 0.6,
++      a: o.du ? o.a * (0.8 + 0.35 * G.smkI) : (o.a ?? 0.6),
+       d: o.drag ?? 0.5,
+       b: o.buoy || 0,
+       r: Math.random() * 6.28,

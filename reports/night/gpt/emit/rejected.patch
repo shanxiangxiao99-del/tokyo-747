@@ -1,0 +1,46 @@
+--- a/game/fx.js
++++ b/game/fx.js
+@@ -780,18 +780,17 @@
+   Fx.parts = [];
+   /* type 0 smoke 1 fire 2 spark 4 glow; s size, gs growth, life, drag, buoy */
+   Fx.emit = (o) => {
+-    if (o.du) o = { ...o, a: o.a * (0.8 + 0.35 * G.smkI) };
++    // Keep the input untouched without copying every particle option.
++    let { a, s, gs, life } = o;
++    if (o.du) a *= 0.8 + 0.35 * G.smkI;
+     else if (!o.type && !(o.c && o.c[0] > 0.7)) {
+       const k = G.smk;
+       if (k < 1) {
+         if (Math.random() > k * 1.7 + 0.02) return;
+-        o = {
+-          ...o,
+-          a: (o.a ?? 0.6) * (0.4 + 0.6 * k),
+-          s: (o.s || 3) * (0.55 + 0.45 * k),
+-          gs: (o.gs || 0) * (0.5 + 0.5 * k),
+-          life: (o.life || 3) * (0.35 + 0.65 * k),
+-        };
++        a = (a ?? 0.6) * (0.4 + 0.6 * k);
++        s = (s || 3) * (0.55 + 0.45 * k);
++        gs = (gs || 0) * (0.5 + 0.5 * k);
++        life = (life || 3) * (0.35 + 0.65 * k);
+       }
+     }
+     if (Fx.parts.length >= PM - 8) {
+@@ -804,13 +803,13 @@
+       vx: o.v?.x || 0,
+       vy: o.v?.y || 0,
+       vz: o.v?.z || 0,
+-      s: o.s || 3,
+-      gs: o.gs || 0,
++      s: s || 3,
++      gs: gs || 0,
+       t: 0,
+-      l: o.life || 3,
++      l: life || 3,
+       k: o.type || 0,
+       c: o.c || [0.2, 0.2, 0.2],
+-      a: o.a ?? 0.6,
++      a: a ?? 0.6,
+       d: o.drag ?? 0.5,
+       b: o.buoy || 0,
+       r: Math.random() * 6.28,
