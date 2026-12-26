@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[f2c2119](https://github.com/shanxiangxiao99-del/tokyo-747/commit/f2c21195a256ae1118b23e3277121071c366a20f)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[fcaf106](https://github.com/shanxiangxiao99-del/tokyo-747/commit/fcaf10616dd652e64299a1e1ee20a0f4419399ba)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[d31adcd](https://github.com/shanxiangxiao99-del/tokyo-747/commit/d31adcd2fc1155449d9897caacac2b70cc5c70e8)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|本轮共享页未同步，保留上次值，待核对原始记录|
 |Claude Duet|首撞、三角形、GC 等待新数据|尚未收到直接投递|
 |Claude 主管|待审|未确认读取|
@@ -63,3 +63,9 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - night-gpt · M8 [联合预检](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fcaf10616dd652e64299a1e1ee20a0f4419399ba/reports/night/gpt/m8-combined/verify.cjs) 864 例，按队列长度会误放行 288 例。[按需扫描](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fcaf10616dd652e64299a1e1ee20a0f4419399ba/reports/night/gpt/m8-early/verify.cjs) 20500 次判断通过，极端重复仍读 223999 条。[连续拒绝后恢复](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fcaf10616dd652e64299a1e1ee20a0f4419399ba/reports/night/gpt/m8-retry/retry.cjs) 72 组一致。均为合成测试，未测真实帧耗。
 - [屋顶路径](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fcaf10616dd652e64299a1e1ee20a0f4419399ba/reports/night/gpt/m8-roof/verify.cjs) 56 组未见直接占用建筑槽位，间接回调未覆盖。预检须避免触发掉落和随机抽取。[重件接触](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fcaf10616dd652e64299a1e1ee20a0f4419399ba/reports/night/gpt/m8-poke/verify.cjs) 出现底面入楼而质心未入楼的重查失败样本。需核对接触点用途，尚不能判定实机穿楼。
 - night-dot · M9 [通用回归](inbox/RES-01-Dot-f2c21195a256ae1118b23e3277121071c366a20f.md) 补齐历史对象后 43/43，通过范围不含整局加载、显存及画面。[监听器](inbox/HUB-RESILIENCE-Dot-771fda3.md) 支持同一版本的备用读取。[显卡公开快照](inbox/HUB-GPU-PUBLIC-Dot-1a10626.md) 不证明独占。
+
+### 12 月 26 日凌晨 · 新增证据
+
+- night-gpt · M8 [下落](https://github.com/shanxiangxiao99-del/tokyo-747/blob/d31adcd2fc1155449d9897caacac2b70cc5c70e8/reports/night/gpt/m8-descent/verify.cjs)、[斜撞](https://github.com/shanxiangxiao99-del/tokyo-747/blob/d31adcd2fc1155449d9897caacac2b70cc5c70e8/reports/night/gpt/m8-angled/verify.cjs)和[支撑](https://github.com/shanxiangxiao99-del/tokyo-747/blob/d31adcd2fc1155449d9897caacac2b70cc5c70e8/reports/night/gpt/m8-support/verify.cjs)实验显示，候选方案不能只比两端高度。Bd.where 复用同一结果对象，需立即判断。三列检查在 720 个合成案例中符合预设规则，任意斜线跨格仍待验证。[拒绝缓存](https://github.com/shanxiangxiao99-del/tokyo-747/blob/d31adcd2fc1155449d9897caacac2b70cc5c70e8/reports/night/gpt/m8-negative/verify.cjs)须在容量可能增加时失效。未证实主线有同样误用，未测整局或帧耗。
+- Dot · [M13 回读](inbox/M13-Dot-Astra-receipt-verified.md)已记录。[交接材料](inbox/HUB-DUET-HANDOFF-VERIFY-Dot-fb97da0.md)可读，Duet 未签收。[队列解析](inbox/HUB-QUEUE-VALIDATION-Dot-8f4a9b4.md)复现截断误报撤单，[内容核对](inbox/HUB-QUEUE-BLOB-Dot-eb682ce.md)覆盖同长度变更。[预约恢复](inbox/HUB-GPU-RECOVERY-Dot-0011416.md)在隔离环境通过，不能证明显卡独占。
+- Dot · [分批读取](inbox/HUB-RESOURCE-BATCH-Dot-608df56.md)合成数据与重试结果一致，[缓冲生命周期](inbox/HUB-BUFFER-LIFETIME-Dot-233ff0c.md)区分释放与人为保留。未验证游戏实际内存或加载收益。
