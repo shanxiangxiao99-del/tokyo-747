@@ -1,0 +1,98 @@
+{
+  "finished": true,
+  "length": 2097152,
+  "pairs": [
+    {
+      "order": "direct-worker",
+      "direct": 3.900000000372529,
+      "cold": 349.3999999994412,
+      "workerCompute": 4,
+      "equal": true
+    },
+    {
+      "order": "worker-direct",
+      "direct": 3.800000000745058,
+      "cold": 33.09999999962747,
+      "workerCompute": 3.8999999994412065,
+      "equal": true
+    },
+    {
+      "order": "direct-worker",
+      "direct": 4.2999999998137355,
+      "cold": 74,
+      "workerCompute": 4.5,
+      "equal": true
+    },
+    {
+      "order": "worker-direct",
+      "direct": 4,
+      "cold": 52.5,
+      "workerCompute": 4.400000000372529,
+      "equal": true
+    },
+    {
+      "order": "direct-worker",
+      "direct": 3.3999999994412065,
+      "cold": 11.900000000372529,
+      "workerCompute": 3.599999999627471,
+      "equal": true
+    },
+    {
+      "order": "worker-direct",
+      "direct": 3.300000000745058,
+      "cold": 7.199999999254942,
+      "workerCompute": 3.6000000005587935,
+      "equal": true
+    }
+  ],
+  "warm": [
+    {
+      "order": "transfer-clone",
+      "transfer": 4.099999999627471,
+      "clone": 6.400000000372529,
+      "transferCompute": 4,
+      "cloneCompute": 3.900000000372529,
+      "equal": true
+    },
+    {
+      "order": "clone-transfer",
+      "transfer": 4.099999999627471,
+      "clone": 5.5,
+      "transferCompute": 3.8999999994412065,
+      "cloneCompute": 3.199999999254942,
+      "equal": true
+    },
+    {
+      "order": "transfer-clone",
+      "transfer": 8.799999999813735,
+      "clone": 7.400000000372529,
+      "transferCompute": 4.7000000001862645,
+      "cloneCompute": 4.2000000001862645,
+      "equal": true
+    },
+    {
+      "order": "clone-transfer",
+      "transfer": 3.2999999998137355,
+      "clone": 7,
+      "transferCompute": 3.2000000001862645,
+      "cloneCompute": 4.7000000001862645,
+      "equal": true
+    },
+    {
+      "order": "transfer-clone",
+      "transfer": 5.599999999627471,
+      "clone": 5.6000000005587935,
+      "transferCompute": 3.2000000001862645,
+      "cloneCompute": 3.2000000001862645,
+      "equal": true
+    },
+    {
+      "order": "clone-transfer",
+      "transfer": 3.2999999998137355,
+      "clone": 5.6000000005587935,
+      "transferCompute": 3.2999999998137355,
+      "cloneCompute": 3.300000000745058,
+      "equal": true
+    }
+  ]
+}
