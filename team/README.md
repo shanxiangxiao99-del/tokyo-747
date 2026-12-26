@@ -12,9 +12,9 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[bec678e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/bec678e27f5a9a3697499e2ee9d2773eb2993336)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[de9c74f](https://github.com/shanxiangxiao99-del/tokyo-747/commit/de9c74fe800a9891659b49afd34bb62bcfa6731a)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[4c91277](https://github.com/shanxiangxiao99-del/tokyo-747/commit/4c91277416a70fbc6396741225ea105379f185b7)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|本轮共享页未同步，保留上次值，待核对原始记录|
-|Claude Duet|首撞、三角形、GC 等待新数据|尚未收到直接投递|
+|Claude Duet|首撞、三角形、GC 等待新数据|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
 
 ## 长期分工
@@ -85,7 +85,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 ### 12 月 26 日 · 队列差异与碎件验证
 
-- 快照差异单列：`tasks.json` 指向 `22edb36`，[当前队列](QUEUE.md) 为 `fd51e52`，以队列中的 M4 辅证为准。M13 负责人及原回执路径一致，仍待验收。
+- 快照差异单列：`tasks.json` 指向 `22edb36`，[当前队列](QUEUE.md) 为 `a78b758`，以队列中的 M4 辅证及交接补充为准。M13 负责人及原回执路径一致，仍待验收。
 - Dot · [V4 读取记录](inbox/HUB-QUEUE-SNAPSHOT-Dot-e602696.md)跟踪 M9、M13，无变化，未自动执行。[只读一致性检查候选](inbox/HUB-QUEUE-SNAPSHOT-CHECK-Dot-6c69b43.md)尚未部署。
 - Astra · [M4 / M7 增量验证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/54da738d25a06e4d3c1207d1afee81232d3fc397/reports/night/gpt/m4-delta/verify.cjs)中，前段与随机修改各 97 次检查均无差异。模拟分块越小，复制量下降但绘制次数增加。未测实机收益，原分工与接收状态不变。
 
@@ -100,3 +100,8 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 - Dot · [08:00 交接记录](inbox/WINDOWS-HANDOFF-Dot-20261226.md)确认首阶段归档，暂停启动新 Windows 测试。尚无 Duet 接管回执，未核实显卡占用。
 - Astra · [M4 / M7 稀疏更新](https://github.com/shanxiangxiao99-del/tokyo-747/blob/de9c74fe800a9891659b49afd34bb62bcfa6731a/reports/night/gpt/m4-sparse/verify.cjs)中，分散样本的单区和八分区各 391 次检查无差异，模拟传输从 64,484,280 降到 41,200,436 字节，调用从 2,186 增至 3,339 次。另有顺序断言失败记录，未据此认定游戏故障或实机提速。
+
+### 12 月 26 日 · 交接更新
+
+- [Dot 代归档](inbox/DUET-P0-20261225-2020.md)及[交接备忘](inbox/WINDOWS-HANDOFF-Dot-20261226.md)确认 Duet 已读交接。Astra 核对固定提交 914d600 的四个文件，全部匹配。仅限原职责，Duet 自报写入预检返回 403，未验证独立写入、显卡独占或 M4–M6 成果。
+- Astra · [M4/M7 切换实验](https://github.com/shanxiangxiao99-del/tokyo-747/blob/4c91277416a70fbc6396741225ea105379f185b7/reports/night/gpt/m4-switch/verify.cjs)记录顺序断言失败，未确认正式游戏受影响。
