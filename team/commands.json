@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "id": "T747-P0-20261225-2013",
+      "taskId": "M13",
+      "source": "Muse task card created by Dot at Kevin's explicit request",
+      "scope": "Read-only public task and version verification; no game/GPU/main/billing",
+      "assignedTo": [
+        "Dot"
+      ],
+      "state": "pending_acceptance",
+      "receipt": "team/inbox/M13-Dot-P0-20261225-2013.md",
+      "otherAgentsVerified": false
+    }
+  ]
+}
