@@ -7,8 +7,8 @@
   "status": "in_progress",
   "currentCandidateReport": {
     "branch": "night-dot",
-    "commit": "f2c21195a256ae1118b23e3277121071c366a20f",
-    "blob": "13b027ea2f675e5fe6850e440a748fc3c2aec5ff",
+    "commit": "bec678e27f5a9a3697499e2ee9d2773eb2993336",
+    "blob": "c31eb91125bf0064ec9ed4790b73c81fdd3d34b8",
     "path": "reports/night/Dot.md"
   },
   "testBaseline": {
@@ -256,11 +256,311 @@
         }
       ],
       "scope": "Native Fetch, AbortController and createImageBitmap; not full game or exclusive GPU."
+    },
+    {
+      "id": "abstract-renderer-accounting",
+      "level": "actual_windows_chrome_independent_abstract_fixture",
+      "revision": "159",
+      "counts": {
+        "cases": 5,
+        "passed": 5
+      },
+      "comparisons": [
+        {
+          "n": 4,
+          "expected": {
+            "triangles": 132,
+            "calls": 5
+          },
+          "actual": {
+            "triangles": 132,
+            "calls": 5
+          },
+          "rows": 5
+        },
+        {
+          "n": 0,
+          "expected": {
+            "triangles": 36,
+            "calls": 3
+          },
+          "actual": {
+            "triangles": 36,
+            "calls": 3
+          },
+          "rows": 5
+        },
+        {
+          "n": 1,
+          "expected": {
+            "triangles": 60,
+            "calls": 5
+          },
+          "actual": {
+            "triangles": 60,
+            "calls": 5
+          },
+          "rows": 5
+        },
+        {
+          "n": 2,
+          "expected": {
+            "triangles": 84,
+            "calls": 5
+          },
+          "actual": {
+            "triangles": 84,
+            "calls": 5
+          },
+          "rows": 5
+        },
+        {
+          "n": 3,
+          "expected": {
+            "triangles": 108,
+            "calls": 5
+          },
+          "actual": {
+            "triangles": 108,
+            "calls": 5
+          },
+          "rows": 5
+        }
+      ],
+      "v2": {
+        "overlapRejected": true,
+        "first": {
+          "rows": 36,
+          "raw": {
+            "triangles": 432,
+            "calls": 36
+          },
+          "detail": {
+            "triangles": 432,
+            "calls": 36
+          },
+          "resets": 2,
+          "unknown": {
+            "triangles": 0,
+            "calls": 0
+          },
+          "unclassified": {
+            "triangles": 0,
+            "calls": 0
+          },
+          "trueDrawRestored": true,
+          "trueResetRestored": true,
+          "glError": 0
+        },
+        "second": {
+          "rows": 1,
+          "raw": {
+            "triangles": 12,
+            "calls": 1
+          },
+          "detail": {
+            "triangles": 12,
+            "calls": 1
+          },
+          "resets": 0,
+          "unknown": {
+            "triangles": 0,
+            "calls": 0
+          },
+          "unclassified": {
+            "triangles": 0,
+            "calls": 0
+          },
+          "trueDrawRestored": true,
+          "trueResetRestored": true,
+          "glError": 0
+        },
+        "pass": true
+      },
+      "raw": [
+        {
+          "commit": "bec678e27f5a9a3697499e2ee9d2773eb2993336",
+          "path": "reports/night/night-dot-tests/ordinary-frame-accounting-browser-0224.json",
+          "blob": "e8b6f5638570b92c4beb875648c09443817eb644"
+        },
+        {
+          "commit": "bec678e27f5a9a3697499e2ee9d2773eb2993336",
+          "path": "reports/night/night-dot-tests/ordinary-frame-accounting-v2-browser-0229.json",
+          "blob": "ac8fc8dc9faf43f0ac7f7661bdcb846116d95bde"
+        }
+      ],
+      "scope": "Abstract boxes only; counts are not production scene statistics, FPS, or GPU execution time."
+    },
+    {
+      "id": "resource-timing-coverage",
+      "level": "actual_windows_chrome_independent_synthetic_fixture",
+      "resourceBufferLimit": 3,
+      "early": {
+        "expected": 13,
+        "observed": 13,
+        "nativeDropped": 0,
+        "localDropped": 0,
+        "poststopExcluded": true
+      },
+      "late": {
+        "expected": 13,
+        "observed": 7,
+        "nativeDropped": 6,
+        "localDropped": 0,
+        "foreign": 1,
+        "poststopExcluded": true
+      },
+      "raw": {
+        "commit": "bec678e27f5a9a3697499e2ee9d2773eb2993336",
+        "path": "reports/night/night-dot-tests/startup-network-browser-0300.json",
+        "blob": "56f747d872fcff1512c728f0c06ba3c7cd93b301"
+      },
+      "scope": "Native resource observation coverage with synthetic requests; no actual application load-time benefit measured."
+    },
+    {
+      "id": "shared-resource-disposal",
+      "level": "actual_windows_chrome_independent_abstract_fixture",
+      "revision": "159",
+      "runs": 2,
+      "repeatIdentical": true,
+      "trials": [
+        {
+          "shared": false,
+          "initial": {
+            "create": 2,
+            "delete": 0,
+            "upload": 2,
+            "bytes": 72,
+            "geometries": 2,
+            "err": 0
+          },
+          "afterDispose": {
+            "create": 2,
+            "delete": 1,
+            "upload": 2,
+            "bytes": 72,
+            "geometries": 1,
+            "err": 0
+          },
+          "afterRender": {
+            "create": 2,
+            "delete": 1,
+            "upload": 2,
+            "bytes": 72,
+            "geometries": 1,
+            "err": 0
+          },
+          "equal": true,
+          "colored": true
+        },
+        {
+          "shared": true,
+          "initial": {
+            "create": 1,
+            "delete": 0,
+            "upload": 1,
+            "bytes": 36,
+            "geometries": 2,
+            "err": 0
+          },
+          "afterDispose": {
+            "create": 1,
+            "delete": 1,
+            "upload": 1,
+            "bytes": 36,
+            "geometries": 1,
+            "err": 0
+          },
+          "afterRender": {
+            "create": 2,
+            "delete": 1,
+            "upload": 2,
+            "bytes": 72,
+            "geometries": 1,
+            "err": 1282
+          },
+          "equal": false,
+          "colored": true
+        }
+      ],
+      "raw": [
+        {
+          "commit": "bec678e27f5a9a3697499e2ee9d2773eb2993336",
+          "path": "reports/night/night-dot-tests/shared-geometry-1733-first.json",
+          "blob": "5af1d5c6010089eda8cd5b3be712b7af543b7623"
+        },
+        {
+          "commit": "bec678e27f5a9a3697499e2ee9d2773eb2993336",
+          "path": "reports/night/night-dot-tests/shared-geometry-1733-reload.json",
+          "blob": "5af1d5c6010089eda8cd5b3be712b7af543b7623"
+        }
+      ],
+      "scope": "Abstract geometry and shared attribute lifetime; cumulative uploaded bytes are not live VRAM."
+    },
+    {
+      "id": "context-recovery",
+      "level": "actual_windows_chrome_independent_abstract_fixture",
+      "cycles": [
+        {
+          "cycle": 1,
+          "lost": true,
+          "restored": true,
+          "oldTextureValid": false,
+          "oldFramebufferValid": false,
+          "rebuilt": {
+            "pixels": [
+              7,
+              41,
+              107,
+              255
+            ],
+            "error": 0,
+            "complete": true
+          },
+          "same": true
+        },
+        {
+          "cycle": 2,
+          "lost": true,
+          "restored": true,
+          "oldTextureValid": false,
+          "oldFramebufferValid": false,
+          "rebuilt": {
+            "pixels": [
+              7,
+              41,
+              107,
+              255
+            ],
+            "error": 0,
+            "complete": true
+          },
+          "same": true
+        }
+      ],
+      "initial": {
+        "pixels": [
+          7,
+          41,
+          107,
+          255
+        ],
+        "error": 0,
+        "complete": true
+      },
+      "finalError": 0,
+      "pass": true,
+      "raw": {
+        "commit": "bec678e27f5a9a3697499e2ee9d2773eb2993336",
+        "path": "reports/night/night-dot-tests/webgl-context-recovery-1928.json",
+        "blob": "fdd440fd113e22a3b5b67678f82b501fbc53cdf9"
+      },
+      "scope": "Small isolated WebGL2 surface; no application-level recovery, GPU reset, or VRAM benefit claimed."
     }
   ],
   "reportReceipt": {
-    "commit": "7150e0400a6946d5dc206c213ba6940479fd01c4",
-    "path": "team/inbox/RES-01-Dot-f2c21195a256ae1118b23e3277121071c366a20f.md"
+    "commit": "961aaab299578c85e0fd75d7bdec0acb6fe43c0f",
+    "path": "team/inbox/RES-01-Dot-bec678e27f5a9a3697499e2ee9d2773eb2993336.md"
   },
   "unchecked": {
     "actualCompleteLoad": true,
@@ -268,5 +568,5 @@
     "actualFpsChange": true,
     "visualAcceptance": true
   },
-  "notes": "Machine-readable index of pinned evidence, not a live process or approval; no estimated end-to-end benefits."
+  "notes": "Machine-readable index of pinned evidence, not a live process or approval. Older offline suite retains its separate baseline and candidate game commit; later abstract browser observations do not measure whole-game performance. No estimated end-to-end benefits. Not an aggregate test pass count: evidence has distinct scopes and intentionally includes negative controls."
 }
