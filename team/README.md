@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[bec678e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/bec678e27f5a9a3697499e2ee9d2773eb2993336)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[54da738](https://github.com/shanxiangxiao99-del/tokyo-747/commit/54da738d25a06e4d3c1207d1afee81232d3fc397)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[960f29d](https://github.com/shanxiangxiao99-del/tokyo-747/commit/960f29da1a0d32d8e4417552086aec33f529c207)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|本轮共享页未同步，保留上次值，待核对原始记录|
 |Claude Duet|首撞、三角形、GC 等待新数据|尚未收到直接投递|
 |Claude 主管|待审|未确认读取|
@@ -88,3 +88,8 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - 快照差异单列：`tasks.json` 指向 `22edb36`，[当前队列](QUEUE.md) 为 `fd51e52`，以队列中的 M4 辅证为准。M13 负责人及原回执路径一致，仍待验收。
 - Dot · [V4 读取记录](inbox/HUB-QUEUE-SNAPSHOT-Dot-e602696.md)跟踪 M9、M13，无变化，未自动执行。[只读一致性检查候选](inbox/HUB-QUEUE-SNAPSHOT-CHECK-Dot-6c69b43.md)尚未部署。
 - Astra · [M4 / M7 增量验证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/54da738d25a06e4d3c1207d1afee81232d3fc397/reports/night/gpt/m4-delta/verify.cjs)中，前段与随机修改各 97 次检查均无差异。模拟分块越小，复制量下降但绘制次数增加。未测实机收益，原分工与接收状态不变。
+
+### 12 月 26 日 · Windows 交接与分块对照
+
+- Dot · [Windows 交接备忘](inbox/WINDOWS-HANDOFF-Dot-20261226.md)已准备，尚无 Duet 接管回执。显卡空闲状态未确认，M4 分工不变。
+- Astra · [M4 / M7 分块实验](https://github.com/shanxiangxiao99-del/tokyo-747/blob/960f29da1a0d32d8e4417552086aec33f529c207/reports/night/gpt/m4-pages/bench.cjs)记录四种块大小的 64 帧离线对照，重置、边界相等与重新填充检查通过。耗时随输入变化，未证明游戏提速。
