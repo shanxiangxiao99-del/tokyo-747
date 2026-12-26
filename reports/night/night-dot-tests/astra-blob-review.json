@@ -1,0 +1,501 @@
+{
+  "expected": 64,
+  "scope": "synthetic typed-array recovery, not application execution",
+  "cases": [
+    {
+      "size": 0,
+      "baseline": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        }
+      },
+      "candidate": {
+        "first": {
+          "on": 0,
+          "busy": 0,
+          "bad": 1,
+          "views": [
+            null,
+            null,
+            null
+          ],
+          "buffer": null,
+          "error": "RangeError: Invalid typed array length: 16"
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 1,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": "RangeError: Invalid typed array length: 16"
+        }
+      }
+    },
+    {
+      "size": 31,
+      "baseline": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        }
+      },
+      "candidate": {
+        "first": {
+          "on": 0,
+          "busy": 0,
+          "bad": 1,
+          "views": [
+            null,
+            null,
+            null
+          ],
+          "buffer": null,
+          "error": "RangeError: Invalid typed array length: 16"
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 1,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": "RangeError: Invalid typed array length: 16"
+        }
+      }
+    },
+    {
+      "size": 32,
+      "baseline": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        }
+      },
+      "candidate": {
+        "first": {
+          "on": 0,
+          "busy": 0,
+          "bad": 1,
+          "views": [
+            32,
+            null,
+            null
+          ],
+          "buffer": 32,
+          "error": "RangeError: Invalid typed array length: 16"
+        },
+        "afterValidRetry": {
+          "on": 0,
+          "busy": 0,
+          "bad": 2,
+          "views": [
+            32,
+            null,
+            null
+          ],
+          "buffer": 32,
+          "error": "Error: missing view"
+        }
+      }
+    },
+    {
+      "size": 47,
+      "baseline": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        }
+      },
+      "candidate": {
+        "first": {
+          "on": 0,
+          "busy": 0,
+          "bad": 1,
+          "views": [
+            32,
+            null,
+            null
+          ],
+          "buffer": 47,
+          "error": "RangeError: Invalid typed array length: 16"
+        },
+        "afterValidRetry": {
+          "on": 0,
+          "busy": 0,
+          "bad": 2,
+          "views": [
+            32,
+            null,
+            null
+          ],
+          "buffer": 47,
+          "error": "Error: missing view"
+        }
+      }
+    },
+    {
+      "size": 48,
+      "baseline": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        }
+      },
+      "candidate": {
+        "first": {
+          "on": 0,
+          "busy": 0,
+          "bad": 1,
+          "views": [
+            32,
+            16,
+            null
+          ],
+          "buffer": 48,
+          "error": "RangeError: Invalid typed array length: 16"
+        },
+        "afterValidRetry": {
+          "on": 0,
+          "busy": 0,
+          "bad": 2,
+          "views": [
+            32,
+            16,
+            null
+          ],
+          "buffer": 48,
+          "error": "Error: missing view"
+        }
+      }
+    },
+    {
+      "size": 63,
+      "baseline": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        }
+      },
+      "candidate": {
+        "first": {
+          "on": 0,
+          "busy": 0,
+          "bad": 1,
+          "views": [
+            32,
+            16,
+            null
+          ],
+          "buffer": 63,
+          "error": "RangeError: Invalid typed array length: 16"
+        },
+        "afterValidRetry": {
+          "on": 0,
+          "busy": 0,
+          "bad": 2,
+          "views": [
+            32,
+            16,
+            null
+          ],
+          "buffer": 63,
+          "error": "Error: missing view"
+        }
+      }
+    },
+    {
+      "size": 64,
+      "baseline": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        }
+      },
+      "candidate": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        }
+      }
+    },
+    {
+      "size": 65,
+      "baseline": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        }
+      },
+      "candidate": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 65,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 65,
+          "error": null
+        }
+      }
+    },
+    {
+      "size": 128,
+      "baseline": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 64,
+          "error": null
+        }
+      },
+      "candidate": {
+        "first": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 128,
+          "error": null
+        },
+        "afterValidRetry": {
+          "on": 1,
+          "busy": 0,
+          "bad": 0,
+          "views": [
+            32,
+            16,
+            16
+          ],
+          "buffer": 128,
+          "error": null
+        }
+      }
+    }
+  ]
+}
