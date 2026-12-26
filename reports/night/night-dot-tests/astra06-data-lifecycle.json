@@ -1,0 +1,241 @@
+{
+  "lengthRecovery": [
+    {
+      "n": 0,
+      "first": {
+        "on": 0,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          0,
+          0,
+          0
+        ],
+        "firstValue": null
+      },
+      "retry": {
+        "on": 1,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          32,
+          16,
+          16
+        ],
+        "firstValue": 1799
+      }
+    },
+    {
+      "n": 31,
+      "first": {
+        "on": 0,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          0,
+          0,
+          0
+        ],
+        "firstValue": null
+      },
+      "retry": {
+        "on": 1,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          32,
+          16,
+          16
+        ],
+        "firstValue": 1799
+      }
+    },
+    {
+      "n": 32,
+      "first": {
+        "on": 0,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          0,
+          0,
+          0
+        ],
+        "firstValue": null
+      },
+      "retry": {
+        "on": 1,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          32,
+          16,
+          16
+        ],
+        "firstValue": 1799
+      }
+    },
+    {
+      "n": 47,
+      "first": {
+        "on": 0,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          0,
+          0,
+          0
+        ],
+        "firstValue": null
+      },
+      "retry": {
+        "on": 1,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          32,
+          16,
+          16
+        ],
+        "firstValue": 1799
+      }
+    },
+    {
+      "n": 48,
+      "first": {
+        "on": 0,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          0,
+          0,
+          0
+        ],
+        "firstValue": null
+      },
+      "retry": {
+        "on": 1,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          32,
+          16,
+          16
+        ],
+        "firstValue": 1799
+      }
+    },
+    {
+      "n": 63,
+      "first": {
+        "on": 0,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          0,
+          0,
+          0
+        ],
+        "firstValue": null
+      },
+      "retry": {
+        "on": 1,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          32,
+          16,
+          16
+        ],
+        "firstValue": 1799
+      }
+    },
+    {
+      "n": 65,
+      "first": {
+        "on": 0,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          0,
+          0,
+          0
+        ],
+        "firstValue": null
+      },
+      "retry": {
+        "on": 1,
+        "busy": 0,
+        "bad": 1,
+        "viewBytes": [
+          32,
+          16,
+          16
+        ],
+        "firstValue": 1799
+      }
+    }
+  ],
+  "replacement": {
+    "old": {
+      "on": 0,
+      "busy": 0,
+      "bad": 0,
+      "viewBytes": [
+        0,
+        0,
+        0
+      ],
+      "firstValue": null
+    },
+    "fresh": {
+      "on": 1,
+      "busy": 0,
+      "bad": 0,
+      "viewBytes": [
+        32,
+        16,
+        16
+      ],
+      "firstValue": 2313
+    }
+  },
+  "consumerFailure": {
+    "failed": {
+      "on": 0,
+      "busy": 0,
+      "bad": 1,
+      "viewBytes": [
+        32,
+        16,
+        16
+      ],
+      "firstValue": 1799,
+      "owned": 1
+    },
+    "retry": {
+      "on": 1,
+      "busy": 0,
+      "bad": 1,
+      "viewBytes": [
+        32,
+        16,
+        16
+      ],
+      "firstValue": 1799,
+      "owned": 2
+    },
+    "note": "mock resource acquisition, not actual WebGL"
+  },
+  "sameLengthAltered": {
+    "on": 1,
+    "busy": 0,
+    "bad": 0,
+    "viewBytes": [
+      32,
+      16,
+      16
+    ],
+    "firstValue": 771
+  }
+}
