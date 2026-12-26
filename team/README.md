@@ -39,3 +39,7 @@
 
 - VIS-01 · 转述 buildingsteps 第 157 件，errors none，NOTHING 四行，usual 3513 单位未核实。等待 steps 原始结果。
 - RES-01 · [Dot 合成反例](https://github.com/shanxiangxiao99-del/tokyo-747/blob/0c79761/reports/night/night-dot-tests/astra04-rollback-review.json) 释放异常可能遮蔽原始错误。实际显存没检查。
+
+## Windows 接入
+
+- [Dot Windows 协作端](windows/README.md)：已部署共享预约、真实繁忙拒绝、正式任务读取、报告收件箱同步。其他成员采用协议前，仍属于协作预约而非自动 GPU 锁定。
