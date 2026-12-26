@@ -32,6 +32,14 @@ function Compare-QueueRows($old,$new) {
   foreach($id in @($previous.Keys|Sort-Object)){if(!$current.ContainsKey($id)){$changes += [pscustomobject]@{id=$id;kind='removed-or-reassigned';row=$previous[$id]}}}
   return $changes
 }
+# Match Git's content identifier before parsing API fallback. This checks
+# accidental payload/metadata mismatch, not independent sender authenticity.
+function Git-BlobSha([byte[]]$bytes) {
+  $prefix=[Text.Encoding]::ASCII.GetBytes("blob $($bytes.Length)"+[char]0)
+  $sha=[Security.Cryptography.SHA1]::Create()
+  try { return [BitConverter]::ToString($sha.ComputeHash([byte[]]($prefix+$bytes))).Replace('-','').ToLowerInvariant() }
+  finally { $sha.Dispose() }
+}
 function Read-Queue($commit,[scriptblock]$rawRequest,[scriptblock]$apiRequest) {
   try {
     $raw=& $rawRequest $commit
@@ -44,6 +52,7 @@ function Read-Queue($commit,[scriptblock]$rawRequest,[scriptblock]$apiRequest) {
       if($file.type -ne 'file' -or $file.path -ne 'team/QUEUE.md' -or $file.encoding -ne 'base64' -or $file.sha -notmatch '^[0-9a-f]{40}$'){throw 'Unexpected Contents API response'}
       $bytes=[Convert]::FromBase64String($file.content)
       if($bytes.Length -ne $file.size){throw 'Contents API length mismatch'}
+      if((Git-BlobSha $bytes) -cne $file.sha){throw 'Contents API blob mismatch'}
       $text=[Text.UTF8Encoding]::new($false,$true).GetString($bytes)
       return [pscustomobject]@{source='contents-api';rows=@(Parse-Queue $text);blob=$file.sha}
     } catch {throw "Both queue reads failed; cursor retained. Raw: $rawError; Contents API: $($_.Exception.Message)"}
@@ -60,7 +69,7 @@ if($Action -eq 'SelfTest'){
   $bad=$false; try{$null=Parse-Queue 'bad input'}catch{$bad=$true};if(!$bad){throw 'invalid input accepted'}
   $fixture='|M9|Dot|resources|running|received|'
   $bytes=[Text.UTF8Encoding]::new($false).GetBytes($fixture)
-  $api={param($c) [pscustomobject]@{type='file';path='team/QUEUE.md';encoding='base64';sha=('a'*40);size=$bytes.Length;content=[Convert]::ToBase64String($bytes)}}
+  $api={param($c) [pscustomobject]@{type='file';path='team/QUEUE.md';encoding='base64';sha=(Git-BlobSha $bytes);size=$bytes.Length;content=[Convert]::ToBase64String($bytes)}}
   $raw={param($c) [pscustomobject]@{StatusCode=200;Content=$fixture}}
   $failure={param($c) throw 'simulated 503'}
   $one=Read-Queue ('b'*40) $raw $failure
@@ -81,12 +90,22 @@ if($Action -eq 'SelfTest'){
     if(!$rejected){throw 'Malformed task row was accepted'}
   }
   $badRaw={param($c) [pscustomobject]@{StatusCode=200;Content='|M9|Dot|resources|running|'+[Environment]::NewLine+'|M13|Dot|sync|done|received|'}}
-  $badApi={param($c) $bytesBad=[Text.UTF8Encoding]::new($false).GetBytes((& $badRaw $c).Content); [pscustomobject]@{type='file';path='team/QUEUE.md';encoding='base64';sha=('a'*40);size=$bytesBad.Length;content=[Convert]::ToBase64String($bytesBad)}}
+  $badApi={param($c) $bytesBad=[Text.UTF8Encoding]::new($false).GetBytes((& $badRaw $c).Content); [pscustomobject]@{type='file';path='team/QUEUE.md';encoding='base64';sha=(Git-BlobSha $bytesBad);size=$bytesBad.Length;content=[Convert]::ToBase64String($bytesBad)}}
   if((Read-Queue ('b'*40) $badRaw $api).source -ne 'contents-api'){throw 'Malformed raw did not use valid API'}
   $rejected=$false
   try{$null=Read-Queue ('b'*40) $badRaw $badApi}catch{$rejected=$true}
   if(!$rejected){throw 'Both malformed sources accepted'}
-  [pscustomobject]@{pass=$true;checks=@('Dot-only','new','changed-status','removed-or-reassigned','unchanged','malformed-rejected','raw-preferred','api-fallback-equivalent','both-failed-rejected','api-length-rejected','markdown-whitespace-equivalent','partial-row-rejected','missing-leading-pipe-rejected','blank-field-rejected','extra-column-rejected','malformed-raw-fallback','both-malformed-rejected');network=$false;fileWrites=$false}|ConvertTo-Json -Depth 6
+  # Same-sized different status with stale metadata must not be accepted.
+  $sameLength={param($c) $f=& $api $c; $altered=[Text.UTF8Encoding]::new($false).GetBytes($fixture.Replace('running','stopped')); $f.content=[Convert]::ToBase64String($altered); $f}
+  $wrongSha={param($c) $f=& $api $c; $f.sha=('0'*40); $f}
+  $badUtf8={param($c) $f=& $api $c; $altered=[byte[]]$bytes.Clone(); $altered[0]=255; $f.content=[Convert]::ToBase64String($altered); $f.sha=Git-BlobSha $altered; $f}
+  foreach($bad in @($sameLength,$wrongSha,$badUtf8)){
+    $rejected=$false
+    try{$null=Read-Queue ('b'*40) $failure $bad}catch{$rejected=$true}
+    if(!$rejected){throw 'Invalid fallback payload was accepted'}
+  }
+  if((Git-BlobSha ([Text.Encoding]::UTF8.GetBytes('')))-cne 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'){throw 'Incorrect Git blob hashing'}
+  [pscustomobject]@{pass=$true;checks=@('Dot-only','new','changed-status','removed-or-reassigned','unchanged','malformed-rejected','raw-preferred','api-fallback-equivalent','both-failed-rejected','api-length-rejected','markdown-whitespace-equivalent','partial-row-rejected','missing-leading-pipe-rejected','blank-field-rejected','extra-column-rejected','malformed-raw-fallback','both-malformed-rejected','same-length-changed-payload-rejected','wrong-blob-rejected','invalid-utf8-rejected','git-empty-blob-known-hash');network=$false;fileWrites=$false}|ConvertTo-Json -Depth 6
   return
 }
 $dir=Join-Path $env:LOCALAPPDATA 'Tokyo747-TeamHub'
