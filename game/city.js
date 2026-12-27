@@ -1107,6 +1107,25 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       cz0 = -1000,
       HB = City.HUBS,
       keep = City.keep;
+    /* the circles that can reach into this square of 256 m: every lot was held against all of them, one after the other */
+    let kN = -1,
+      kT = null;
+    const kept = (x, z) => {
+      const M = HS / 256;
+      if (keep.length !== kN) {
+        kN = keep.length;
+        kT = Array.from({ length: M * M }, () => []);
+        for (const q of keep) {
+          const r = Math.abs(q[2]) + 13,
+            f = (v) => Math.floor((v - HX) / 256);
+          for (let j = Math.max(0, f(q[1] - r)); j <= Math.min(M - 1, f(q[1] + r)); j++)
+            for (let i = Math.max(0, f(q[0] - r)); i <= Math.min(M - 1, f(q[0] + r)); i++) kT[j * M + i].push(q);
+        }
+      }
+      const i = Math.floor((x - HX) / 256),
+        j = Math.floor((z - HX) / 256);
+      return i < 0 || j < 0 || i >= M || j >= M ? keep : kT[j * M + i];
+    };
     /* one skyscraper made of several stacked or neighbouring boxes; the same seed marks them as one structure */
     /* an aerial: three lengths, each thinner than the last */ const mast = (f, u, v, y, H, a = 0) => {
       const w = clamp(H * 0.022, 0.5, 1.25);
@@ -1649,7 +1668,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           s = Math.sin(a);
         if (edge(W1[0], W1[1]) < 15 + Math.max(w, d) * 0.42) continue;
         if (![[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].every((k) => City.cls(x + (c * k[0] * w - s * k[1] * d) * 0.52, z + (s * k[0] * w + c * k[1] * d) * 0.52) === 1)) continue;
-        if (keep.some((k) => (x - k[0]) ** 2 + (z - k[1]) ** 2 < (k[2] + 12) ** 2)) continue;
+        if (kept(x, z).some((k) => (x - k[0]) ** 2 + (z - k[1]) ** 2 < (k[2] + 12) ** 2)) continue;
         const sd = R(),
           g = R();
         if (kind === 1 && h > 84 && (up > 0.3 || h > 130)) {
@@ -1991,7 +2010,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
               )
                 continue;
               let skip = !1;
-              for (const q of keep)
+              for (const q of kept(x, z))
                 if ((x - q[0]) ** 2 + (z - q[1]) ** 2 < q[2] * q[2]) {
                   skip = !0;
                   break;
