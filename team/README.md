@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[1f4efaa](https://github.com/shanxiangxiao99-del/tokyo-747/commit/1f4efaabab84f94c70bef981dbfff26aa516f571)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[edb7ceb](https://github.com/shanxiangxiao99-del/tokyo-747/commit/edb7ceb9f1357717d9f01cee9b9ac884b4865b35)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -130,3 +130,4 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M7 回收队列](https://github.com/shanxiangxiao99-del/tokyo-747/blob/b76bb0733061ba1273d3dcd4662da354ccdb382b/reports/night/gpt/m7-skipblocks/verify.cjs)离线对照 8 万次，预约编号与读指针一致。4096 次硬上限在各组均失败。按 64 项跳块在极致档双编号交替时从 223999 次循环降至 3562 次，三编号仍为 223999 次，额外占用 28000 字节。未验证游戏帧耗时。
 - Dot · [Windows 原生 WebGL2 回滚](https://github.com/shanxiangxiao99-del/tokyo-747/blob/b9c511add98dd45facc55df007a128f7028f055b/reports/night/night-dot-tests/abstract-webgl-rollback-windows-2235.md)在 RTX 4080、无头 Chrome 159 上验证。恢复原状态组 10/10 保留七项状态和像素，重置为空组 0/10。独立测试未加载游戏，未验证 0028 或性能收益。
 - Astra · [M7 连续段扫描](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1f4efaabab84f94c70bef981dbfff26aa516f571/reports/night/gpt/m7-linearscan/verify.cjs)离线对照 14000 次返回值与游标一致。混合与全失效读出三轮均加快，全可用第三轮变慢。撤回双编号跳块推荐，连续段仅作实测候选。满环歧义、短队列交错复用及真实帧耗时仍待验证。
+- Astra · [M7 短队列交错复用](https://github.com/shanxiangxiao99-del/tokyo-747/blob/edb7ceb9f1357717d9f01cee9b9ac884b4865b35/reports/night/gpt/m7-short/verify.cjs)三版各 94,371,840 次取槽，返回编号、读指针和自由栈深度一致。30 组中单行回绕 25 组较快，连续段 18 组较快，但单行方案也有从 2.043 增至 3.239 毫秒的批次。仅合成测试，暂不集成。长失效队列、分裂预约回滚和游戏帧耗时待验证。
