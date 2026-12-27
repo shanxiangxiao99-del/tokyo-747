@@ -514,12 +514,13 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
   let wq = 0;
   const paint = () => {
     const t = performance.now(),
-      lim = 1.5 + (WQ.length - wq) * 0.02;
+      lim = Math.min(8, 1.5 + (WQ.length - wq) * 0.02);
     do {
       const w = WQ[wq];
       if ((w[3] = wound(w[0], w[1], w[2], 2, w[3])) < 0) wq++;
     } while (wq < WQ.length && performance.now() - t < lim);
     if (wq >= WQ.length) WQ.length = wq = 0;
+    else if (wq > 200) WQ.splice(0, wq), (wq = 0);
   };
   /* part: 0 all of it, 1 only the hole and what is counted, 2 only the paint round it: some rows from row at on, answers where to go on or -1 */
   const wound = (q, r, o, part = 0, at = 0) => {
@@ -776,7 +777,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
     Dm.J.length = Dm.n;
     Dm.J.push([k, p.x, p.y, p.z, r, { h: o.h, d: o.d, b: o.b, a: o.a, ex: o.ex, ey: o.ey, sd: o.sd }]);
     Dm.n++;
-    const now = !(o.d || o.b || o.a) || WQ.length > 400,
+    const now = !(o.d || o.b || o.a),
       ar = o.h || now ? wound(q, r, o, now ? 0 : 1) : 0;
     if (!now) WQ.push([{ ...q }, r, { d: o.d, b: o.b, a: o.a, ex: o.ex, ey: o.ey, sd: o.sd }, 0]);
     if (o.h > 0.5) {
