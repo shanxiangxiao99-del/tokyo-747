@@ -556,6 +556,28 @@
         "blob": "fdd440fd113e22a3b5b67678f82b501fbc53cdf9"
       },
       "scope": "Small isolated WebGL2 surface; no application-level recovery, GPU reset, or VRAM benefit claimed."
+    },
+    {
+      "id": "abstract-webgl-state-rollback",
+      "level": "actual_windows_chrome_independent_abstract_fixture",
+      "counts": {
+        "guarded": 10,
+        "guardedPassed": 10,
+        "baseline": 10,
+        "baselinePassed": 0
+      },
+      "ordinarySurface": "16x16 canvas; two 2x2 textures",
+      "guardedAllSevenFields": true,
+      "guardedPixelsEqual": true,
+      "guardedAllGlErrorsZero": true,
+      "guardedReleaseCallsEach": 1,
+      "baselineObservedLiveAfterFailure": 6,
+      "raw": {
+        "commit": "b054094cb08845c3041fb4ba85694d517ad31e73",
+        "path": "reports/night/night-dot-tests/abstract-webgl-rollback-windows-2235.json",
+        "blob": "8ccc02802e572bd3e2fceab90f0d6cb542e98aa3"
+      },
+      "scope": "Independent native WebGL2 functional test with shared GPU load, not actual application integration, resource memory reclamation, performance, or visual acceptance."
     }
   ],
   "reportReceipt": {
