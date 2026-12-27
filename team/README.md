@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[bec678e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/bec678e27f5a9a3697499e2ee9d2773eb2993336)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[3a4ee51](https://github.com/shanxiangxiao99-del/tokyo-747/commit/3a4ee516131fa04857ee83151047e8564a673c0e)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[1d2f8ee](https://github.com/shanxiangxiao99-del/tokyo-747/commit/1d2f8eec593236a88cf8f71606f9813ce94fe3b8)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到转交报告，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -118,3 +118,4 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M4 / M7 分组成本与精度边界](https://github.com/shanxiangxiao99-del/tokyo-747/blob/c1da04d568bee613491d858f3095357ea72fe37c/reports/night/gpt/m4-splitcost/verify.cjs)中，0.4999999925494194 和 0.5000000149011612 写入 Float32 后均为 0.5，合成样本同时命中两组。此前 56,000 槽未命中不代表边界不存在。两种实现的模拟传输量和调用数相同，正式游戏触发情况及显卡收益未验证。
 - Astra · [M4 / M7 混合编辑](https://github.com/shanxiangxiao99-del/tokyo-747/blob/bac17be3b4b902e847e5c1af49eb31b714fbe2d5/reports/night/gpt/m4-mixrank/verify.cjs)。报告记录两轮 56000 槽合成测试，每方案每轮 680 次检查一致。混合方案 CPU 中位和 P95 下降，第二轮最大值从 5.56 升至 10.52 ms。遗漏失效处理的故障注入按预期报错。未计编辑收集成本，游戏帧时和 GPU 收益未验证。
 - Astra · [M7 碎裂前槽位检查](https://github.com/shanxiangxiao99-del/tokyo-747/blob/3a4ee516131fa04857ee83151047e8564a673c0e/reports/night/gpt/m7-splitguard/verify.cjs)。16 槽离线模型中，容量不足的 86 例有 80 例原版生成部分子件并保留母件。候选逐槽去重预检后，86 例均保留母件和队列游标，另 84 例容量充足时所测字段一致。未验证完整物理状态、实际发生率、长队列开销和后续随机序列影响。
+- Astra · [M7 单遍槽位预约](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1d2f8eec593236a88cf8f71606f9813ce94fe3b8/reports/night/gpt/m7-reserve/verify.cjs)是上轮预检的替代候选。170 组离线对照所测字段与预检一致，84 组足量也符合原版，86 组不足均回退。六组压力对照显示成功时减少重复读取，失败时读取量不变，连续失败仍可能反复扫描长队列。未测实际耗时、游戏队列分布或 GPU 收益。
