@@ -738,9 +738,24 @@
         }
       });
       if (Array.isArray(G.dry)) G.dry.push(ns, Math.round(performance.now() - T1));
-      /* and the wreck and its torn skin are sent to the graphics card now: about 100 shapes, 35 MB, that were all sent in the very picture of the first hit */
-      const T2 = performance.now();
-      const sent = await Fx.send([Wr.group, Fg.grp]);
+      /* and the wreck and its torn skin are sent to the graphics card now: about 100 shapes, 35 MB, that were all sent in the very picture of the first hit.
+         Not the legs, not the heavy things that are hidden, not the torn skin of the tail: hardly any crash needs those at once. Without them it is only slower, never wrong */
+      const T2 = performance.now(),
+        rest = new Set();
+      for (const b of Wr.B) {
+        if (b.gear !== undefined) rest.add(b.g);
+        if (b.fg && (b.hull ? +b.k.slice(1) > 12 : b.k[0] === 't' || b.k.startsWith('fin'))) rest.add(b.fg.g);
+      }
+      const want = (o, n) => {
+        for (let q = o; q; q = q.parent) if (rest.has(q)) return !1;
+        return o.visible || n < 5e5;
+      };
+      let sent = -1;
+      try {
+        sent = await Fx.send([Wr.group, Fg.grp], want);
+      } catch (e) {
+        console.warn('Fx.send', e);
+      }
       if (Array.isArray(G.dry)) G.dry.push(sent, Math.round(performance.now() - T2));
       Snd.skip = sk;
       G.save = sv;

@@ -1278,7 +1278,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     learn = 0;
   };
   /* sends shapes to the graphics card before they are first needed. One triangle of each is drawn outside a tiny picture: three.js sends the whole shape for that */
-  Fx.send = async (roots) => {
+  Fx.send = async (roots, want) => {
     const L = [],
       seen = new Set(),
       T = rt(8, 8, {}),
@@ -1291,32 +1291,40 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     for (const r of roots)
       r?.traverse((o) => {
         const g = o.geometry;
-        if (g?.attributes.position && !seen.has(g)) {
+        if (g?.attributes.position && !seen.has(g) && (!want || want(o, bytes(g)))) {
           seen.add(g);
           L.push(g);
         }
       });
-    while (L.length) {
-      /* a few at a time, so that the card is never handed everything at once */
-      const D = [];
-      for (let b = 0; L.length && b < 1.2e7; ) {
-        const g = L.pop(),
-          q = new THREE.Mesh(g, m);
-        q.frustumCulled = !1;
-        D.push([g, g.drawRange.start, g.drawRange.count]);
-        g.setDrawRange(0, 3);
-        s.add(q);
-        b += bytes(g);
+    try {
+      while (L.length) {
+        /* a few at a time, so that the card is never handed everything at once */
+        const D = [],
+          was = R.getRenderTarget();
+        try {
+          for (let b = 0; L.length && b < 1.2e7; ) {
+            const g = L.pop(),
+              q = new THREE.Mesh(g, m);
+            q.frustumCulled = !1;
+            D.push([g, g.drawRange.start, g.drawRange.count]);
+            g.setDrawRange(0, 3);
+            s.add(q);
+            b += bytes(g);
+          }
+          R.setRenderTarget(T);
+          R.render(s, c);
+        } finally {
+          /* whatever happens: every shape is drawn whole again, and to where it was drawn before */
+          R.setRenderTarget(was);
+          for (const [g, a, n] of D) g.setDrawRange(a, n);
+          s.clear();
+        }
+        await new Promise((r) => setTimeout(r, 0));
       }
-      R.setRenderTarget(T);
-      R.render(s, c);
-      R.setRenderTarget(null);
-      for (const [g, a, n] of D) g.setDrawRange(a, n);
-      s.clear();
-      await new Promise((r) => setTimeout(r, 0));
+    } finally {
+      m.dispose();
+      T.dispose();
     }
-    m.dispose();
-    T.dispose();
     return seen.size;
   };
   /* A program that is built in the middle of the game stops everything until the driver is through with it, and Windows ends a graphics process that
