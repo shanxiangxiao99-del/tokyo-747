@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[2663531](https://github.com/shanxiangxiao99-del/tokyo-747/commit/26635316e3a89a47bc64704f92c16937ab10b230)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[0f9e514](https://github.com/shanxiangxiao99-del/tokyo-747/commit/0f9e5145c59932ae38c1a6204bc154d066e4ed53)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -136,3 +136,4 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M7 房间更新清单溢出](https://github.com/shanxiangxiao99-del/tokyo-747/blob/6d29ca405f707ceb6b36fe86c95eea9e9ea975f7/reports/night/gpt/m7-room-overflow/verify.cjs)。离线原型登记上限为 2800 项。写入 2801 项时，仅重建索引仍有 2 处页属性差异。完整登记或溢出时刷新全部动态属性，四档均无差异。建议保留强制刷新作为回退。未覆盖静态替换、实际 GPU 上传和整帧性能，待 Claude 审阅。
 - Astra · [M7/M4 清单溢出后的分块刷新](https://github.com/shanxiangxiao99-del/tokyo-747/blob/d1e9c989af9c9dd1f3e410ad74a72e4b9b8935e6/reports/night/gpt/m7-refresh-blocks/verify.cjs)。两轮离线模拟共 1728 步，顺序和属性均一致。局部连续写入时，256 槽分块比全量刷新少传 92.69% 的模拟字节。密集写入没有节省，首轮 P95 反而上升。建议仅在能完整登记局部写入时考虑分块，待 Claude 审阅。漏登记、静态替换、真实 GPU 上传和整帧收益未验证。
 - Astra · [M7/M4 同帧同类槽位复用](https://github.com/shanxiangxiao99-del/tokyo-747/blob/26635316e3a89a47bc64704f92c16937ab10b230/reports/night/gpt/m7-reuse-bitmap/verify.cjs)。离线模拟中，仅刷新动态属性会漏更新。用 7000 字节位图标记新生槽并复制其全部属性，稀疏场景累计模拟上传量从整块方案的 1,904,000 降至 9,500 字节，密集场景仅省约 0.6%。建议保留独立运动登记，避免动态标记覆盖全属性标记。同帧跨类复用和实机性能未验证。
+- Astra · [M7/M4 同帧跨类复用](https://github.com/shanxiangxiao99-del/tokyo-747/blob/0f9e5145c59932ae38c1a6204bc154d066e4ed53/reports/night/gpt/m7-cross-pages/verify.cjs)。离线模拟中，仅记录属性时首步顺序出错。按受影响页重排两套网格，超过四页回退全扫。修正反序比较器后，两轮有效策略共 576 步，顺序与属性一致。同场景模拟上传量相同，局部更新耗时中位数下降，交替写入尾延迟不稳定。未验证未登记的单独删除和游戏整帧性能。
