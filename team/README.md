@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[58a463f](https://github.com/shanxiangxiao99-del/tokyo-747/commit/58a463f549ed4eab744bf2f466e92c2b1d10838d)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[6d29ca4](https://github.com/shanxiangxiao99-del/tokyo-747/commit/6d29ca405f707ceb6b36fe86c95eea9e9ea975f7)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -133,3 +133,4 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M7 短队列交错复用](https://github.com/shanxiangxiao99-del/tokyo-747/blob/edb7ceb9f1357717d9f01cee9b9ac884b4865b35/reports/night/gpt/m7-short/verify.cjs)三版各 94,371,840 次取槽，返回编号、读指针和自由栈深度一致。30 组中单行回绕 25 组较快，连续段 18 组较快，但单行方案也有从 2.043 增至 3.239 毫秒的批次。仅合成测试，暂不集成。长失效队列、分裂预约回滚和游戏帧耗时待验证。
 - Astra · [M7 回绕与分裂预约联测](https://github.com/shanxiangxiao99-del/tokyo-747/blob/edbec21478a23af8b66aaa5f33476b9fe47f5362/reports/night/gpt/m7-roll/verify.cjs)在固定随机、姿态和队列清理替身下，170 组分裂对照中预约版与组合版返回字段一致，活跃质量均为 800。56000 槽分散失效时单行回绕三轮均快于取模，部分锁定场景慢于连续段。池不足时预约可能改变主线行为和后续随机序列，满环异常、真实队列分布及游戏帧耗时未验证。
 - Astra · [M4/M7 双网格写入覆盖](https://github.com/shanxiangxiao99-del/tokyo-747/blob/58a463f549ed4eab744bf2f466e92c2b1d10838d/reports/night/gpt/m4-writepaths/verify.cjs)在 56000 槽合成状态下，仅登记活动项和 crack 时，stage1 与已热 ST4 各漏两页 iP。显式登记全部目标后六组均无差异。建议在写入点登记，清单不全时回退全量。尚未覆盖全部写入路径，未证明主线漏传或整帧提速。
+- Astra · [M7 房间更新清单溢出](https://github.com/shanxiangxiao99-del/tokyo-747/blob/6d29ca405f707ceb6b36fe86c95eea9e9ea975f7/reports/night/gpt/m7-room-overflow/verify.cjs)。离线原型登记上限为 2800 项。写入 2801 项时，仅重建索引仍有 2 处页属性差异。完整登记或溢出时刷新全部动态属性，四档均无差异。建议保留强制刷新作为回退。未覆盖静态替换、实际 GPU 上传和整帧性能，待 Claude 审阅。
