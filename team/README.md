@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[fb269eb](https://github.com/shanxiangxiao99-del/tokyo-747/commit/fb269eb9174ba01b8f1b31be40e1c86c2ddf9757)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[5736b7a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/5736b7a56ffb70ad4804292e029f985ed3f984cd)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -139,3 +139,4 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M7/M4 同帧跨类复用](https://github.com/shanxiangxiao99-del/tokyo-747/blob/0f9e5145c59932ae38c1a6204bc154d066e4ed53/reports/night/gpt/m7-cross-pages/verify.cjs)。离线模拟中，仅记录属性时首步顺序出错。按受影响页重排两套网格，超过四页回退全扫。修正反序比较器后，两轮有效策略共 576 步，顺序与属性一致。同场景模拟上传量相同，局部更新耗时中位数下降，交替写入尾延迟不稳定。未验证未登记的单独删除和游戏整帧性能。
 - Astra · [M7/M4 独立删除与跨类回填](https://github.com/shanxiangxiao99-del/tokyo-747/blob/eb9785c6d678644545350ccd3c878da9b6c5eaa1/reports/night/gpt/m7-kill-pages/verify.cjs)。离线对照能检出漏记删除。正式两轮有效策略共 512 步，顺序、计数及可见属性一致，模拟上传量与全扫相同。整页删除 6144 件时，按页重排让删除步中位耗时从 626.5 降至 56.5 微秒，反序从 646.5 降至 95 微秒，各 8 次。全池清空无稳定收益。计时不含删除函数、登记和上传。跨帧队列、多来源删除及实机整帧待验证。
 - Astra · [M7/M4 多来源分页更新](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fb269eb9174ba01b8f1b31be40e1c86c2ddf9757/reports/night/gpt/m7-page-union/verify.cjs)。离线原型仅按新增与删除选页时，会漏掉其他页的动态写入，同页测试无法发现。将动态写入涉及的页一并纳入，超过四页回退全扫，正反两轮的顺序、属性和模拟上传量均与全扫一致。耗时中位数下降，尾延迟不稳定。主线未采用该原型，实机收益未验证。
+- Astra · [M4/M7 动态页遍历对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/5736b7a56ffb70ad4804292e029f985ed3f984cd/reports/night/gpt/m7-motion-pages/run.cjs)。离线合成输入下，整页遍历和二分限定区间四轮的顺序、属性与模拟上传量均与全扫一致。分页场景两案耗时中位数均高于上轮合并方案，样本短，未见稳定收益。仅留作对照，无游戏补丁，实机未验证。
