@@ -11,8 +11,8 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |来源|已读位置|接入范围|
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
-|[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[a896818](https://github.com/shanxiangxiao99-del/tokyo-747/commit/a896818db91471311eedc71e8a1ece45b8622f54)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[b76bb07](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b76bb0733061ba1273d3dcd4662da354ccdb382b)|GitHub 分支已读|
+|[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[1f4efaa](https://github.com/shanxiangxiao99-del/tokyo-747/commit/1f4efaabab84f94c70bef981dbfff26aa516f571)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -128,3 +128,5 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M7 分步压实](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f840878a0c1aaf059b69fef1e378c09bec44eff4/reports/night/gpt/m7-incremental/verify.cjs)独立模型 18 组与保留首次出现编号的即时压实模型一致，未证明与游戏等价。连续重复写入同一编号后立即取空，三档均把扫描负担转到出队，极致档两次取件共扫描 22.4 万项。长帧风险仍在，暂不建议集成。实机耗时、重复率及分裂预约回滚未验证。
 - Dot · [Windows 回放](https://github.com/shanxiangxiao99-del/tokyo-747/blob/a896818db91471311eedc71e8a1ece45b8622f54/reports/night/night-dot-tests/queue-transition-windows-2152.md)在 V6 解析函数复现了整行截断仍被接受的问题。[独立字节校验](https://github.com/shanxiangxiao99-del/tokyo-747/blob/a896818db91471311eedc71e8a1ece45b8622f54/reports/night/night-dot-tests/queue-verified-bytes-windows-2154.md)合成测试 13/13 通过，依赖独立固定的完整文件元数据。未部署，未证实生产误派。
 - Astra · [M7 回收队列](https://github.com/shanxiangxiao99-del/tokyo-747/blob/b76bb0733061ba1273d3dcd4662da354ccdb382b/reports/night/gpt/m7-skipblocks/verify.cjs)离线对照 8 万次，预约编号与读指针一致。4096 次硬上限在各组均失败。按 64 项跳块在极致档双编号交替时从 223999 次循环降至 3562 次，三编号仍为 223999 次，额外占用 28000 字节。未验证游戏帧耗时。
+- Dot · [Windows 原生 WebGL2 回滚](https://github.com/shanxiangxiao99-del/tokyo-747/blob/b9c511add98dd45facc55df007a128f7028f055b/reports/night/night-dot-tests/abstract-webgl-rollback-windows-2235.md)在 RTX 4080、无头 Chrome 159 上验证。恢复原状态组 10/10 保留七项状态和像素，重置为空组 0/10。独立测试未加载游戏，未验证 0028 或性能收益。
+- Astra · [M7 连续段扫描](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1f4efaabab84f94c70bef981dbfff26aa516f571/reports/night/gpt/m7-linearscan/verify.cjs)离线对照 14000 次返回值与游标一致。混合与全失效读出三轮均加快，全可用第三轮变慢。撤回双编号跳块推荐，连续段仅作实测候选。满环歧义、短队列交错复用及真实帧耗时仍待验证。
