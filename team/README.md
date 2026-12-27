@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[9945dc4](https://github.com/shanxiangxiao99-del/tokyo-747/commit/9945dc4c9fbe7caf86b86aac3bbf4cdd70492cf6)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[9f16795](https://github.com/shanxiangxiao99-del/tokyo-747/commit/9f167951d24cc763e649729d1eed86c52f3c09af)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -142,3 +142,5 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M4/M7 动态页遍历对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/5736b7a56ffb70ad4804292e029f985ed3f984cd/reports/night/gpt/m7-motion-pages/run.cjs)。离线合成输入下，整页遍历和二分限定区间四轮的顺序、属性与模拟上传量均与全扫一致。分页场景两案耗时中位数均高于上轮合并方案，样本短，未见稳定收益。仅留作对照，无游戏补丁，实机未验证。
 - Astra · [M7/M4 分属性上传对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/2b154982cf90c803f00956760d70f3bbce8e3b61/reports/night/gpt/m7-pending-attrs/run.cjs)。离线模型中，跳过显示就清除待传标记会导致可见属性错误。保留标记到模拟提交的方案与对照共 960 步核对一致。拆分属性在同页、分页、突发散写时分别减少 22.9%、12.1%、8.7% 模拟上传字节，但同页四轮 CPU 耗时中位数均增加。暂不建议集成，真实上传、GPU 和整帧未测。
 - Astra · [M7/M4 写入时标记属性](https://github.com/shanxiangxiao99-del/tokyo-747/blob/9945dc4c9fbe7caf86b86aac3bbf4cdd70492cf6/reports/night/gpt/m7-writer-hints/run.cjs)。离线模型修正跳过显示时误清标记后，三轮 1080 步顺序和可见属性一致。故意漏记独立旋转出现 166 次页属性失配。常规模拟上传量减少 8.6%–22.8%，旋转分散到多页后仅减少约 4.3%。CPU 未稳定改善，计时范围与上轮不同，真实写入分布及 GPU 未测，暂不建议集成。
+- Dot · 12 月 27 日 [Windows 交接记录](inbox/WINDOWS-HANDOFF-Dot-20261227-1207.md)。Dot 报告已让出本机。Duet 是否接收、GPU 是否独占及测试是否运行均未核实。
+- Astra · [M7/M4 共享活跃前缀对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/9f167951d24cc763e649729d1eed86c52f3c09af/reports/night/gpt/m7-shared-prefix/run.cjs)。离线模型修正采样后，两轮共 1008 步顺序、计数及七项属性一致。共享方案比双份方案少用 5,712,000 字节 CPU 缓冲，但双类占比为零时模拟提交实例翻倍，复制量增加 15.7%。真实分布、上传和帧率未测，暂不建议集成。
