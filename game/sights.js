@@ -1140,12 +1140,128 @@ const Vs = {};
     await Lm.ready();
     for (const k in Vs.P0) {
       if (!Lm.K[k]) continue;
-      /* and in more pieces than anything else */
-      Lm.fine = k === 'torii' ? 1 : G.level > 1 ? 1.75 : G.level ? 1.35 : 1;
-      Vs.M[k] = Lm.K[k].build();
-      Lm.fine = 1;
+      const w = await HD[k]?.M;
+      if (w) {
+        Vs.M[k] = w.M;
+        Lm.K[k].people = w.people;
+        continue;
+      }
+      build(k);
       await new Promise((r) => setTimeout(r));
     }
+  };
+  const fine = (k) => (k === 'torii' ? 1 : G.level > 1 ? 1.75 : G.level ? 1.35 : 1),
+    build = (k) => {
+      /* and in more pieces than anything else */
+      Lm.fine = fine(k);
+      Vs.M[k] = Lm.K[k].build();
+      Lm.fine = 1;
+    },
+    opts = (k, far) => ({ far, name: k, store: 1, lod: k === 'liberty' ? 1900 : 900 });
+  /* ---------- the landmarks are made on other cores while the city is read ----------
+     The same files, the same functions, the same numbers: land.js builds the pieces and break.js works out what holds what. That took 14 s of the
+     loading on an i9. Wherever this can't be had (a page that may not start workers, a file from the disk, few cores, an error, 30 s
+     without a word) they are made here, as before. The mall draws its letters on a canvas and is always made here. */
+  const HD = {};
+  Vs.early = () => {
+    const S = G.src,
+      nc = navigator.hardwareConcurrency || 2;
+    if (nc < 4 || typeof Worker === 'undefined' || !(S.three && S.base && S.land && S.break) || /[?&]nohands/.test(location.search)) return;
+    const Q = Object.keys(Vs.P0).filter((k) => Lm.K[k] && !k.startsWith('mall')),
+      W = [];
+    for (const k of Q) {
+      const h = (HD[k] = {});
+      h.M = new Promise((r) => (h.gotM = r));
+      h.K = new Promise((r) => (h.gotK = r));
+    }
+    let left = Q.length,
+      url = null,
+      quiet = 0;
+    const end = () => {
+        clearInterval(dog);
+        for (const w of W) w.terminate();
+        W.length = 0;
+        if (url) URL.revokeObjectURL(url);
+        url = null;
+        for (const k in HD) {
+          HD[k].gotM(null);
+          HD[k].gotK(null);
+        }
+      },
+      stop = (e) => {
+        if (!url) return;
+        console.warn('landmarks: made in the page', e?.message || e);
+        G.hands = 'off: ' + (e?.message || e);
+        end();
+      },
+      /* counted in ticks: while the page itself is busy no word can arrive */
+      dog = setInterval(() => ++quiet > 6 && stop('no word'), 5000);
+    try {
+      url = URL.createObjectURL(new Blob(['(' + far + ')()'], { type: 'text/javascript' }));
+      const n = nc < 8 ? 1 : 3;
+      G.hands = n;
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(url);
+        W.push(w);
+        const next = () => {
+          const k = Q.shift();
+          if (k) w.postMessage({ k, fine: fine(k), o: opts(k) });
+        };
+        w.onerror = (e) => {
+          e.preventDefault?.();
+          stop(e);
+        };
+        w.onmessageerror = stop;
+        w.onmessage = ({ data: d }) => {
+          quiet = 0;
+          if (d.err) return stop(d.err);
+          if (d.M) HD[d.k].gotM(d);
+          if (d.K) {
+            HD[d.k].gotK(d.K);
+            next();
+            if (!--left) end();
+          }
+        };
+        w.postMessage({ src: S, at: location.href, level: G.level });
+        next();
+      }
+    } catch (e) {
+      stop(e);
+    }
+  };
+  /* this one runs on the other core and sees nothing of the page */
+  const far = function () {
+    const buffers = (o, S = new Set()) => {
+      if (ArrayBuffer.isView(o)) S.add(o.buffer);
+      else if (o && typeof o === 'object') for (const k in o) buffers(o[k], S);
+      return S;
+    };
+    let ready = null;
+    self.onmessage = async ({ data: d }) => {
+      try {
+        if (d.src) {
+          self.window = self;
+          self.document = { createElement: () => ({ getContext: () => null }) };
+          const f0 = self.fetch.bind(self);
+          self.fetch = (u) => f0(new URL(u, d.at));
+          importScripts(d.src.three, d.src.base);
+          (0, eval)('(l)=>{G.level=l}')(d.level);
+          importScripts(d.src.land, d.src.break);
+          ready = Lm.ready();
+          return;
+        }
+        await ready;
+        Lm.fine = d.fine;
+        const { pieces, ...M } = Lm.K[d.k].build();
+        Lm.fine = 1;
+        /* copied, as the kit still needs it */
+        self.postMessage({ k: d.k, M, people: Lm.K[d.k].people });
+        const K = Br.ship(Br.kit(pieces, { ...d.o, far: M.far }));
+        self.postMessage({ k: d.k, K }, [...buffers(K)]);
+      } catch (e) {
+        self.postMessage({ err: String(e?.stack || e).slice(0, 300) });
+      }
+    };
   };
   /* model to map: a turns from x towards z */
   const put = (q, x, z) => {
@@ -1205,7 +1321,14 @@ const Vs = {};
       const q = Vs.P0[k],
         f = FL[k] || FL.arch;
       const big = k.startsWith('mall') ? { lit: 0.25, span: 13, spill: Ml.spill, burst: Ml.burst } : {};
-      Vs.O[k] = Br.add(Br.kit(Vs.M[k].pieces, { far: Vs.M[k].far, name: k, store: 1, lod: k === 'liberty' ? 1900 : 900, ...big }), {
+      const o = { ...opts(k, Vs.M[k].far), ...big };
+      let K = await HD[k]?.K;
+      if (K) K = Br.unship(K, o);
+      else {
+        if (!Vs.M[k].pieces) build(k);
+        K = Br.kit(Vs.M[k].pieces, { ...o, far: Vs.M[k].far });
+      }
+      Vs.O[k] = Br.add(K, {
         x: q[0],
         y: q[3],
         z: q[1],

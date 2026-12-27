@@ -2,6 +2,7 @@
    pieces: { p, n, c, kind, fix }: triangles in local metres (y up, front towards -z), normals, linear colours.
    Every piece is closed, neighbours share their break faces exactly. Nothing is built or fetched at load time:
    await Lm.load('liberty') (or Lm.ready() for everything) before the first build() of a landmark that has a data file. */
+G.src.land = document.currentScript?.src;
 const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as many pieces again */
 {
   const hex = (h) => {

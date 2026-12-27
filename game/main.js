@@ -587,6 +587,7 @@
     G.setSky(skyN(skyI));
     Pl.before();
     Pl.terminals();
+    Vs.early();
     const [tr] = await Promise.all([City.load(bar), Surfaces.load(), Cab.load(), Fk.load(), Lm.ready()]);
     await Vs.load();
     City.build(tr);

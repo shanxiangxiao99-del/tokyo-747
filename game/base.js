@@ -1,5 +1,7 @@
 /* Shared settings, maths, GLSL and the physically based sky. */
 const G = { q: {}, u: {}, t: 0 };
+/* where these files came from: the landmarks are made on other cores with the same files (Vs.early in sights.js) */
+G.src = { three: document.currentScript?.previousElementSibling?.src, base: document.currentScript?.src };
 /* the browser's own Math.hypot is slow and leaves an array behind on every call, tens of thousands of times in a picture of a crash.
    The same sum in the same order, so every bit of the result is the same */
 {

@@ -2,6 +2,7 @@
    Br.kit(pieces, o) works out once per model what touches what, how heavy it is and what it rests on. Br.add(kit, {...}) puts one
    into the world: whole, it is one draw call. A blow (Br.hit) tears pieces out; what no longer hangs on anything that stands on
    the ground falls as one rigid lump, leaning over its last edge first, and is crushed, cracked and scattered where it strikes. */
+G.src.break = document.currentScript?.src;
 const Br = { L: [], C: [], n: 0, ev: null },
   /* whoever is inside: guests.js */ Gu = {};
 {
@@ -152,6 +153,35 @@ const Br = { L: [], C: [], n: 0, ev: null },
       const r = j.next();
       if (r.done) return r.value;
     }
+  };
+  /* a kit made on another core travels as plain arrays, and is put together again here */
+  Br.ship = (K) => {
+    const k = { ...K, o: null };
+    for (const n of ['geo', 'geoG', 'farG']) {
+      const g = K[n];
+      if (!g) continue;
+      k[n] = { a: {}, i: g.index && g.index.array, g: g.groups };
+      if (n !== 'geoG') for (const a in g.attributes) if (n !== 'farG' || a !== 'position') k[n].a[a] = [g.attributes[a].array, g.attributes[a].itemSize, g.attributes[a].normalized];
+    }
+    return k;
+  };
+  Br.unship = (K, o) => {
+    K.o = o;
+    for (const n of ['geo', 'geoG', 'farG']) {
+      const k = K[n];
+      if (!k) continue;
+      const g = (K[n] = new THREE.BufferGeometry());
+      if (n === 'geoG') for (const a in K.geo.attributes) g.setAttribute(a, K.geo.attributes[a]);
+      else if (n === 'farG') g.setAttribute('position', new THREE.BufferAttribute(o.far.p, 3));
+      if (n !== 'geoG') for (const a in k.a) g.setAttribute(a, new THREE.BufferAttribute(...k.a[a]));
+      if (k.i) g.setIndex(new THREE.BufferAttribute(k.i, 1));
+      for (const q of k.g) g.addGroup(q.start, q.count, q.materialIndex);
+    }
+    K.geo.boundingSphere = new THREE.Sphere(V3(...K.mid), K.rad);
+    if (K.geoG) K.geoG.boundingSphere = K.geo.boundingSphere;
+    K.farG?.computeBoundingSphere();
+    room(K.n, K.nb);
+    return K;
   };
   let dueT = 0;
   const due = (s) => {
