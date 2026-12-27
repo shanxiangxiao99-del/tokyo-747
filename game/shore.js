@@ -47,6 +47,44 @@ const So = {};
       o = j * N + i;
     return mix(mix(A[o], A[o + 1], a), mix(A[o + N], A[o + N + 1], a), b);
   };
+  /* two noises that share their corners, worked out in one go: the same sums as n2(x / k, z / k, s) and n2(x / k, z / k, t) */
+  const TB = (s) => {
+      let T = LT.get(s);
+      if (!T) LT.set(s, (T = new Float32Array(LN * LN).fill(-1)));
+      return T;
+    },
+    two = (x, z, s, t, S, T, f) => {
+      const i = Math.floor(x),
+        j = Math.floor(z),
+        p = i + 420,
+        q = j + 420;
+      if (p < 0 || q < 0 || p > LN - 2 || q > LN - 2) {
+        E0 += f * n2(x, z, s);
+        E1 += f * n2(x, z, t);
+        return;
+      }
+      const u = x - i,
+        v = z - j,
+        a = u * u * (3 - 2 * u),
+        b = v * v * (3 - 2 * v),
+        o = q * LN + p;
+      /* a corner that is asked for the first time comes as the exact number, later as the stored one: n2 does that */
+      let A = S[o],
+        B = S[o + 1],
+        C2 = S[o + LN],
+        D2 = S[o + LN + 1],
+        m0 = A + (B - A) * a;
+      E0 += f * (A < 0 || B < 0 || C2 < 0 || D2 < 0 ? n2(x, z, s) : (m0 + (C2 + (D2 - C2) * a - m0) * b) * 2 - 1);
+      A = T[o];
+      B = T[o + 1];
+      C2 = T[o + LN];
+      D2 = T[o + LN + 1];
+      m0 = A + (B - A) * a;
+      E1 += f * (A < 0 || B < 0 || C2 < 0 || D2 < 0 ? n2(x, z, t) : (m0 + (C2 + (D2 - C2) * a - m0) * b) * 2 - 1);
+    };
+  let E0 = 0,
+    E1 = 0,
+    TT = null;
   const D = [0, 0],
     off = (x, z) => {
       const w = So.w(x, z);
@@ -54,10 +92,20 @@ const So = {};
         D[0] = D[1] = 0;
         return D;
       }
+      const t = (TT ??= [71, 74, 72, 75, 73, 76, 91, 93, 92, 94].map(TB));
       /* wide coves and points, so that nothing looks cut with a knife from the air */
       const v = So.w(x, z, 1);
-      D[0] = w * (74 * n2(x / 610, z / 610, 71) + 30 * n2(x / 205, z / 205, 72) + 9 * n2(x / 62, z / 62, 73)) + v * (230 * n2(x / 1500, z / 1500, 91) + 105 * n2(x / 760, z / 760, 92));
-      D[1] = w * (74 * n2(x / 610, z / 610, 74) + 30 * n2(x / 205, z / 205, 75) + 9 * n2(x / 62, z / 62, 76)) + v * (230 * n2(x / 1500, z / 1500, 93) + 105 * n2(x / 760, z / 760, 94));
+      E0 = E1 = 0;
+      two(x / 610, z / 610, 71, 74, t[0], t[1], 74);
+      two(x / 205, z / 205, 72, 75, t[2], t[3], 30);
+      two(x / 62, z / 62, 73, 76, t[4], t[5], 9);
+      const a = E0,
+        b = E1;
+      E0 = E1 = 0;
+      two(x / 1500, z / 1500, 91, 93, t[6], t[7], 230);
+      two(x / 760, z / 760, 92, 94, t[8], t[9], 105);
+      D[0] = w * a + v * E0;
+      D[1] = w * b + v * E1;
       /* capes and coves drawn by hand where the maps show a wall: place, how the shore moves, how far that reaches */
       if (x > -2500 && x < 7000 && z > -2000 && z < 6500)
         for (const c of CP) {
@@ -87,7 +135,10 @@ const So = {};
     [6400, 1500, -160, 0, 330],
     [7500, 4000, -60, -150, 380],
   ];
-  So.free = () => LT.clear();
+  So.free = () => {
+    LT.clear();
+    TT = null;
+  };
   So.make = (d, mask, MN) => {
     const st = HS / MN,
       per = Math.round(C / st);
@@ -292,19 +343,115 @@ const So = {};
         for (let b = -7; b <= 7; b++) for (let a = -7; a <= 7; a++) k |= kind[(j + b) * N + i + a];
         if (k === 3) near[j * N + i] = 1;
       }
+    /* nothing can change where the coast is further away than the outline can move here: no noise is worked out for those cells */
+    const has = new Uint8Array(N * N);
+    {
+      const far = new Float32Array(N * N);
+      for (let j = 0; j < N; j++)
+        for (let i = 0; i < N; i++) {
+          let k = 0;
+          for (let b = 0; b < per && k < 3; b++) for (let a = 0, o = (j * per + b) * MN + i * per; a < per; a++) k |= old[o + a] ? 2 : 1;
+          has[j * N + i] = k;
+          far[j * N + i] = 113 * W[j * N + i] + 335 * W2[j * N + i];
+        }
+      for (let j = 8; j < N - 8; j++)
+        for (let i = 8; i < N - 8; i++) {
+          if (!near[j * N + i]) continue;
+          const x = HX + (i + 0.5) * C,
+            z = HX + (j + 0.5) * C;
+          /* the capes drawn by hand move it by up to 300 m more */
+          if (x > -3100 && x < 7600 && z > -2600 && z < 7100) continue;
+          let m = 0,
+            k = 0;
+          for (let r = 0; r < 7; r++) {
+            for (let e = -r - 1; e <= r + 1; e++)
+              m = Math.max(m, far[(j - r - 1) * N + i + e], far[(j + r + 1) * N + i + e], far[(j + e) * N + i - r - 1], far[(j + e) * N + i + r + 1]);
+            if (!r) m = Math.max(m, far[j * N + i]);
+            for (let e = -r; e <= r; e++) k |= has[(j - r) * N + i + e] | has[(j + r) * N + i + e] | has[(j + e) * N + i - r] | has[(j + e) * N + i + r];
+            if (k === 3) break;
+            if (m < r * C - 1) {
+              near[j * N + i] = 0;
+              break;
+            }
+          }
+        }
+    }
     const at = (x, z) => old[clamp(((z - HX) / st) | 0, 0, MN - 1) * MN + clamp(((x - HX) / st) | 0, 0, MN - 1)];
+    const F0 = [0, 0],
+      from = (x, z) => {
+        let e = off(x, z);
+        for (let q = 0; q < 5; q++) e = off(x - e[0], z - e[1]);
+        F0[0] = x - e[0];
+        F0[1] = z - e[1];
+        return F0;
+      },
+      box = [0, 0, 0, 0],
+      /* the place the four corners and the middle of a square come from, and m metres round it */
+      span = (x, z, l, m) => {
+        let x0 = 1e9,
+          x1 = -1e9,
+          z0 = 1e9,
+          z1 = -1e9;
+        for (let k = 0; k < 5; k++) {
+          const e = k < 4 ? from(x + (k & 1) * l, z + (k >> 1) * l) : from(x + l / 2, z + l / 2);
+          x0 = Math.min(x0, e[0]);
+          x1 = Math.max(x1, e[0]);
+          z0 = Math.min(z0, e[1]);
+          z1 = Math.max(z1, e[1]);
+        }
+        box[0] = x0 - m - HX;
+        box[1] = x1 + m - HX;
+        box[2] = z0 - m - HX;
+        box[3] = z1 + m - HX;
+      },
+      /* 1 all water, 2 all land, 3 both; first by squares of 64 m, then texel by texel */
+      cells = (x, z, l, m) => {
+        span(x, z, l, m);
+        let k = 0;
+        for (let j = clamp((box[2] / C) | 0, 0, N - 1); j <= clamp((box[3] / C) | 0, 0, N - 1); j++)
+          for (let i = clamp((box[0] / C) | 0, 0, N - 1); i <= clamp((box[1] / C) | 0, 0, N - 1); i++) k |= has[j * N + i];
+        return k;
+      },
+      texels = (x, z, l, m) => {
+        span(x, z, l, m);
+        let k = 0;
+        for (let j = clamp((box[2] / st) | 0, 0, MN - 1); j <= clamp((box[3] / st) | 0, 0, MN - 1); j++)
+          for (let i = clamp((box[0] / st) | 0, 0, MN - 1); i <= clamp((box[1] / st) | 0, 0, MN - 1); i++) {
+            k |= old[j * MN + i] ? 2 : 1;
+            if (k === 3) return 3;
+          }
+        return k;
+      };
     for (let j = 0; j < N; j++)
       for (let i = 0; i < N; i++) {
         if (!near[j * N + i]) continue;
-        for (let b = 0; b < per; b++)
-          for (let a = 0; a < per; a++) {
-            const o = (j * per + b) * MN + i * per + a,
-              x = HX + (i * per + a + 0.5) * st,
-              z = HX + (j * per + b + 0.5) * st;
-            let e = off(x, z);
-            for (let q = 0; q < 5; q++) e = off(x - e[0], z - e[1]);
-            const c = at(x - e[0], z - e[1]);
-            mask[o] = c === 0 ? 0 : old[o] || c;
+        /* where does this square of land or water come from? If all round that place it is water, or land, so is the square: its texels need not be asked one by one */
+        const X = HX + i * C,
+          Z = HX + j * C;
+        const q = cells(X + st / 2, Z + st / 2, C - st, 48);
+        if (q === 1) {
+          for (let b = 0, o = j * per * MN + i * per; b < per; b++, o += MN) mask.fill(0, o, o + per);
+          continue;
+        }
+        if (q === 2 && has[j * N + i] === 2) continue;
+        for (let b0 = 0; b0 < per; b0 += 4)
+          for (let a0 = 0; a0 < per; a0 += 4) {
+            const o0 = (j * per + b0) * MN + i * per + a0,
+              q = texels(X + (a0 + 0.5) * st, Z + (b0 + 0.5) * st, 3 * st, 16);
+            let all = 1;
+            for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) if (!old[o0 + b * MN + a]) all = 0;
+            if (q === 2 && all) continue;
+            for (let b = 0; b < 4; b++)
+              for (let a = 0; a < 4; a++) {
+                const o = o0 + b * MN + a;
+                if (q === 1) {
+                  mask[o] = 0;
+                  continue;
+                }
+                const e = from(X + (a0 + a + 0.5) * st, Z + (b0 + b + 0.5) * st),
+                  c = at(e[0], e[1]);
+                mask[o] = c === 0 ? 0 : old[o] || c;
+              }
           }
       }
     /* the quay of the great ball is a round terrace, not the corner of a wall */
