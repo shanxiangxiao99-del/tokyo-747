@@ -4927,6 +4927,8 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
     const t1 = performance.now();
     if (mode === 'fly') panels(rdt);
     render(rdt);
+    /* the picture is handed over at once. Left to the browser, it now and then lay there after a new start, and nothing moved for 0.2 to 0.4 s */
+    R.getContext().flush();
     const t2 = performance.now();
     pen(`${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(1) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} 破楼${Bd.L.length} ${Fx.box.done}`, S.wreck && G.t - (S.hitT || 0) < 1.5);
     G.cpuT = mix(G.cpuT || 5, t1 - t0, 0.05);
