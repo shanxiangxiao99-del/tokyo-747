@@ -668,7 +668,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       }
     }
     /* in the seat the gun goes where the mouse points. The rounds carry the speed of the aircraft with them: that is taken off, so they really pass through the mark */
-    Fj.near = 0;
+    Fj.sure = 0;
     if (Fj.view === 1 && Fj.mx !== undefined && G.cam) {
       const M = c.set(Fj.mx, Fj.my, 0.5).unproject(G.cam).sub(G.cam.position).normalize();
       if (M.dot(S.F) > 0.5) {
@@ -683,10 +683,10 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
             if (w > best) {
               best = w;
               b.copy(d);
-              Fj.near = 1;
+              Fj.sure = 1;
             }
           }
-        if (!Fj.near) {
+        if (!Fj.sure) {
           b.multiplyScalar(900).add(G.cam.position).sub(a).normalize();
           const vw = S.vel.dot(b),
             k = vw + Math.sqrt(Math.max(1, vw * vw - S.vel.lengthSq() + 1030 * 1030));
@@ -1273,9 +1273,9 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
         /* the sight of the gun, where the mouse is: a dot with four short strokes; they close in when it has somebody */
         const x = ((Fj.mx + 1) / 2) * W,
           y = ((1 - Fj.my) / 2) * H,
-          r = Fj.near ? 7 : 11;
+          r = Fj.sure ? 7 : 11;
         g.save();
-        g.strokeStyle = g.fillStyle = Fj.near ? '#fff' : '#9dffb0';
+        g.strokeStyle = g.fillStyle = Fj.sure ? '#fff' : '#9dffb0';
         g.lineWidth = 2;
         g.shadowColor = '#000a';
         g.shadowBlur = 3;
