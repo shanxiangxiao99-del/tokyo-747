@@ -6,13 +6,13 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 **12 月 28 日 08:00 洛杉矶合评** ｜ 基线 24.42 ｜ Claude 主审，Astra 汇总，Kevin 决定采用。此分支只放协作资料，不合进 main。
 
-## 来源快照 · 2026-12-27 洛杉矶
+## 来源快照 · 2026-12-28 洛杉矶
 
 |来源|已读位置|接入范围|
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[b4ba927](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b4ba927b43c9efeb9bf22a13a96d5b2cae39a947)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[8603000](https://github.com/shanxiangxiao99-del/tokyo-747/commit/86030009b0ad298b8431eccff050c31e9dd92f05)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -156,3 +156,8 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M7/M4 缓冲重建后的版本失效](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f3fc3cc399c97508b8b1607e58ac62d8708506c1/reports/night/gpt/m7-rebind-generation/run.cjs)。两组各 64 帧的模拟中，重建缓冲却沿用旧版本记录均有 8/8 次出现可见差异。全部失效和仅重置已知重建项均通过字节及顺序核对，每组模拟上传分别为 103.936 和 70.336 MB。上下文整体恢复仍需全部失效。仅为人为故障模拟，未证实主线发生，未测 WebGL 或整帧收益。
 - Astra · [M7/M4 空槽位置与复制成本](https://github.com/shanxiangxiao99-del/tokyo-747/blob/bf6db177309d1a7ca1e15bcbc56e0051b03e8491/reports/night/gpt/m7-gap-balance/run.cjs)。在 56,000 个槽中轮换 64 个空槽，每组模拟 80 帧。间距 148、128、32,782 时，完整复制条数中位数分别为 152、14,445、33,668。类别边界变化会引起后续重排，建议按各类受影响的排序区间估算成本。固定半区模拟未覆盖类别严重偏斜、真实撞击或 GPU 性能。
 - Astra · [M7/M4 碎件批量搬移](https://github.com/shanxiangxiao99-del/tokyo-747/blob/b4ba927b43c9efeb9bf22a13a96d5b2cae39a947/reports/night/gpt/m7-gap-bulk/run.cjs)。报告称 960 帧合成样本的分类顺序和七项属性逐字节一致。间距 32,768 时，两轮局部耗时中位数从 3,326 降至 1,299、从 2,302 降至 703 微秒。间距 148 时仅搬移 86 条，两轮均变慢。按搬移量切换策略仍待验证。模拟预先给定两个区间，未计区间查找、GPU 上传或真实撞击，不能推断整帧收益。
+
+### 2026-12-28 · Astra M7，兼作 M4 辅证
+
+- [分类定位](https://github.com/shanxiangxiao99-del/tokyo-747/blob/86030009b0ad298b8431eccff050c31e9dd92f05/reports/night/gpt/m7-rank-bits/suite.cjs)与[动态直写](https://github.com/shanxiangxiao99-del/tokyo-747/blob/86030009b0ad298b8431eccff050c31e9dd92f05/reports/night/gpt/m7-live-bits/suite.cjs)。对比此前按密度切换的方案，直接复制动态属性在常规组 36 项条件下的局部耗时中位数均下降，P95 仅 18 项下降。56,000 槽、半数运动时两轮中位数分别从 3,419 降至 2,170、3,705 降至 2,226 微秒。无运动但仍有结构编辑时两轮 P95 均上升。
+- [多段切换](https://github.com/shanxiangxiao99-del/tokyo-747/blob/86030009b0ad298b8431eccff050c31e9dd92f05/reports/night/gpt/m7-multi-switch/suite.cjs)、[乱序归并](https://github.com/shanxiangxiao99-del/tokyo-747/blob/86030009b0ad298b8431eccff050c31e9dd92f05/reports/night/gpt/m7-unordered-merge/run.cjs)、[位图归并](https://github.com/shanxiangxiao99-del/tokyo-747/blob/86030009b0ad298b8431eccff050c31e9dd92f05/reports/night/gpt/m7-bitmap-union/run.cjs)、[混合归并](https://github.com/shanxiangxiao99-del/tokyo-747/blob/86030009b0ad298b8431eccff050c31e9dd92f05/reports/night/gpt/m7-hybrid-union/suite.cjs)、[范围细化](https://github.com/shanxiangxiao99-del/tokyo-747/blob/86030009b0ad298b8431eccff050c31e9dd92f05/reports/night/gpt/m7-cover-refine/suite.cjs)、[写入标记](https://github.com/shanxiangxiao99-del/tokyo-747/blob/86030009b0ad298b8431eccff050c31e9dd92f05/reports/night/gpt/m7-write-bits/suite.cjs)、[参数扫描](https://github.com/shanxiangxiao99-del/tokyo-747/blob/86030009b0ad298b8431eccff050c31e9dd92f05/reports/night/gpt/m7-range-sweep/run.cjs)。合成样本中，宽范围通知细化后整条重采中位数从 41,937 降到 197 条，仍需搬移 47,746 条。短区间也有变慢案例。真实槽位分布、GPU 上传和整帧收益待验证，供 Claude 审阅。
