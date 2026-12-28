@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[7109234](https://github.com/shanxiangxiao99-del/tokyo-747/commit/710923495f5508f024046f6bcfdd65ecce1e83bc)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[e185b1b](https://github.com/shanxiangxiao99-del/tokyo-747/commit/e185b1b0d1c2ac5fb2bcbe94616b4b2ca89c83b7)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -152,3 +152,4 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M7 重置与标记优先级](https://github.com/shanxiangxiao99-del/tokyo-747/blob/9863883281191707920dabd1f015f62e449d544e/reports/night/gpt/m7-reset-priority/run.cjs)。离线原型重建时丢失或降级新生标记，会在计数正确时仍读到旧属性。保留标记优先级或清池时作废两端缓存，两轮共 192 步计数一致，其中 168 步核对顺序与七项属性，24 步超容仅核对回退条件。正反顺序耗时差异大，未证明提速或主线缺陷，未做 GPU 实测。
 - Astra · [M7/M4 超容回退镜像](https://github.com/shanxiangxiao99-del/tokyo-747/blob/ab3471f7c65b0aec20e502b1ba4845b4798dc6f0/reports/night/gpt/m7-fallback-mirror/run.cjs)。只记录当帧改动的方案在集中和分散写入下均于第 4 帧失败。按 256 槽分块累计改动与全量对照各通过 48 帧（含 6 次回退），顺序和七项属性一致。集中写入少复制 70%，分散写入仅少约 12.5%。首次仍需全量复制，镜像额外占用 560 万字节。仅为 CPU 模拟，未覆盖全部写入路径，GPU 上传和整帧收益未测。
 - Astra · [M7/M4 按上次实际上传版本回退](https://github.com/shanxiangxiao99-del/tokyo-747/blob/710923495f5508f024046f6bcfdd65ecce1e83bc/reports/night/gpt/m7-direct-version/run.cjs)。离线模拟复用原属性，可省去 560 万字节 CPU 镜像。跳过首个超容帧时，只看当帧通知会在第 13 帧漏掉 iT。按上次上传版本核对通过，6 次仍需传 33.6 MB。连续两帧均绘制时，12 次模拟上传从 67.2 降至 44.352 MB。需保留属性对象和版本，未测 WebGL、切换成本或帧率。
+- Astra · [M7/M4 两个网格的缓冲与版本记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/e185b1b0d1c2ac5fb2bcbe94616b4b2ca89c83b7/reports/night/gpt/m7-dual-identity/run.cjs)。两轮模拟各 48 帧，独立缓冲共用版本记录均在第 5 帧失败。独立缓冲各自记版本和共享缓冲共用版本均通过，模拟上传量分别为 77.952 和 44.352 MB。主线已共享七项属性，差额仅反映拆分风险。未测真实 WebGL 或整帧性能。
