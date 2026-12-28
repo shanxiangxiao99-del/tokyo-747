@@ -10,12 +10,19 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[fd6fd3e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[b3b1a8e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b3b1a8ed84478fb682f03932652fa907e45bbb08)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[8d41ebe](https://github.com/shanxiangxiao99-del/tokyo-747/commit/8d41ebe559cd5957302f26c7fee33d29e6a1a43f)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
-|Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
+|Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
+
+## 12 月 28 日合评后补充
+
+- main 的 [交接说明](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/HANDOFF.md) 已标 24.43，[正式任务](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/TASKS.md) 仍标 24.42。以下实验基于 799a31e，跨版本适用性待 Claude 协调。
+- [Duet 最终报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md) 收录 52 个补丁。4080 极致前台仅对比前 43 个，撞塔各 8 次，中位帧率 46.5 → 61.0，1% Low 28.8 → 43.2，两版均未出现约 0.3 秒停顿。后台仍偶发长帧，触发条件待查。新版建议联合审查 0028、0030–0032 与 0037–0039。未确认整套集成或验收。
+- 待 Kevin 决定是否保留 0040 的敌弹伤害恢复，以及 0006 的失去楼板支撑后立即掉落。后者在 F-22 撞楼 5 秒后产生约 2–3 倍碎块。
+- [Astra M7/M4 绑定试验及 M8 交接](https://github.com/shanxiangxiao99-del/tokyo-747/blob/8d41ebe559cd5957302f26c7fee33d29e6a1a43f/reports/night/gpt/m7-binding-handoff/suite.cjs) 已收。离线模拟中，扩容后复用旧几何只提交请求的 12 个实例中的 8 个，重建后达到 12。属于原型风险，未证实主线受影响，未测真实 GPU。
 
 ## 长期分工
 
