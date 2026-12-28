@@ -1570,6 +1570,8 @@ const Str = { F: [], n: 0, off: 0 };
     if (crashed) for (const f of Str.F) stepF(f, dt);
     stepTop(dt);
     drawTop();
+    /* under the heaviest load the walkers are written every other picture: at their pace nobody sees it */
+    if (G.phys > 9 && Str.nf && (Str.od = !Str.od)) return void (Str.tm = (Str.tm || 0) + dt);
     /* write the crowd */ const g = folk.geometry.attributes,
       tm = (Str.tm = (Str.tm || 0) + dt),
       e = G.cam.matrixWorld.elements,

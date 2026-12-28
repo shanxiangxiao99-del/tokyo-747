@@ -18,7 +18,7 @@
       free2: '每次从不同的地标旁边开始，想怎么飞都行',
       jet: '开 F-22',
       hero: '超人：零',
-      hero2: '超音速穿楼，八个技能，两个大招：时间停止、零域。破坏太多，「一」会来找你',
+      hero2: '左键出拳，按住蓄力重拳，右键热视线。两个大招：时间停止、零域。破坏太多，「一」会来找你',
       jet2: '机炮、导弹、炸弹，整座城市随便你炸',
       fire: '发动机起火',
       fire2: '2 号发动机着火，灭火并迫降',
@@ -216,7 +216,7 @@
       free2: 'Starts beside another landmark every time. Go anywhere',
       jet: 'Fly the F-22',
       hero: 'Superhuman: Zero',
-      hero2: 'Faster than sound, through walls, eight skills and two great ones: time stop and the zero domain. Break too much and One will come',
+      hero2: 'Left button: fists, held: the heavy one. Right button: heat beam. Two great skills: time stop and the zero domain. Break too much and One will come',
       jet2: 'Gun, missiles, bombs, and a whole city',
       fire: 'Engine fire',
       fire2: 'Engine 2 burns. Put it out and land',
@@ -520,7 +520,7 @@
     if (t - penT < (now === 2 ? 0 : now ? 250 : 700)) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.48 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.49 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -532,7 +532,7 @@
     /* loaded anew while it was still loading: nothing has died */
     if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
     /* the note is from an older version: the page was exchanged, nothing has died */
-    if (cur.split(' ')[0] !== '24.48') cur = '';
+    if (cur.split(' ')[0] !== '24.49') cur = '';
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
@@ -565,7 +565,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.48 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.49 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -1197,7 +1197,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.48',
+    ver: '版本 24.49',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -3846,7 +3846,7 @@
       if (e.button === 0 && !(e.buttons & 2) && Fj.on && Fj.view === 1 && !Fj.dead && mode === 'fly' && !rep && !S.wreck) {
         Fj.mx = (e.clientX / innerWidth) * 2 - 1;
         Fj.my = 1 - (e.clientY / innerHeight) * 2;
-        Fj.mg = Fj.mh = 1;
+        Fj.mg = Fj.mh = Fj.hero ? 0 : 1;
         if (Fj.hero) return void (document.pointerLockElement || Hr.lock(1));
         v.setPointerCapture(e.pointerId);
         return;
@@ -4894,7 +4894,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.48  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.49  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

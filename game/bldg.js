@@ -2994,6 +2994,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     qq.premultiply(q0.identity().slerp(q1, k)).normalize();
     void o;
   };
+  /* how often a flying piece asks what is in its way: what lay between two questions is looked through afterwards (scan) */
+  let mtS = 3,
+    mtL = 2;
   const flyS = (n, dt, tk) => {
     const i = n * 3,
       o = n * 4;
@@ -3063,7 +3066,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       V[i] = V[i] * 0.72 + s.x * 0.7;
       V[i + 2] = V[i + 2] * 0.72 + s.z * 0.7;
       on = 1;
-    } else if ((n + tk) % 3 === 0 && X[i + 1] > g + 0.4) on = meetCheck(n, sp, r, px, py, pz) ? 1 : 0;
+    } else if ((n + fc) % mtS === 0 && X[i + 1] > g + 0.4) on = meetCheck(n, sp, r, px, py, pz) ? 1 : 0;
     if (on) {
       W[i] *= 0.55;
       W[i + 1] *= 0.55;
@@ -3170,7 +3173,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         W[i + 1] *= k * k;
         W[i + 2] *= k * k;
       }
-    } else if (sp > 1 && (n + tk) % 2 === 0) {
+    } else if (sp > 1 && (n + fc) % mtL === 0) {
       if (meetCheck(n, sp, Math.min(hx, hy, hz), px, py, pz)) {
         tc = 1;
         W[i] *= 0.6;
@@ -3266,7 +3269,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       h = dt / n,
       /* fly/flyS meet-check phase: G.t only moves in main.js, never
          during Bd.step, so (G.t*60)|0 is one value for every piece */
-      tk = (G.t * 60) | 0;
+      tk = (G.t * 60) | 0,
+      near2 = G.phys > 9 ? 900 : G.phys > 6 ? 2500 : 28000,
+      far2 = (mtS = G.phys > 9 ? 7 : G.phys > 6 ? 5 : 3, mtL = G.phys > 9 ? 5 : G.phys > 6 ? 3 : 2, G.phys) > 9 ? 12000 : G.phys > 6 ? 32000 : 160000;
     Fw.step(dt);
     for (let s = 0; s < n; s++) {
       for (const w of Bd.waves) waveStep(w, h);
@@ -3290,19 +3295,21 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             dz = X[o + 2] - cp.z,
             d2 = dx * dx + dz * dz,
             fo = Bd.foc;
-          if (d2 > (G.phys > 7 ? 3600 : 28000) && (G.phys > 7 || !fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
+          if (d2 > near2 && (G.phys > 7 || !fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
             /* far away: worked out every second or fourth time; in between it glides on, so nothing is seen to step */
-            const m = d2 > (G.phys > 7 ? 32000 : 160000) ? 4 : 2;
+            /* and a long picture is one step for them, not two: working twice as much because the last picture was slow made the next one slower still (24.49) */
+            if (s) continue;
+            const m = d2 > far2 && dt < 0.026 ? 4 : 2;
             if ((k + fc) & (m - 1)) {
-              X[o] += V[o] * h;
-              X[o + 1] += V[o + 1] * h;
-              X[o + 2] += V[o + 2] * h;
+              X[o] += V[o] * dt;
+              X[o + 1] += V[o + 1] * dt;
+              X[o + 2] += V[o + 2] * dt;
               continue;
             }
-            X[o] -= V[o] * h * (m - 1);
-            X[o + 1] -= V[o + 1] * h * (m - 1);
-            X[o + 2] -= V[o + 2] * h * (m - 1);
-            fly(k, h * m, tk);
+            X[o] -= V[o] * dt * (m - 1);
+            X[o + 1] -= V[o + 1] * dt * (m - 1);
+            X[o + 2] -= V[o + 2] * dt * (m - 1);
+            fly(k, dt * m, tk);
           } else fly(k, h, tk);
         }
         if (ST[k] !== 2 && act[i] === k) {
@@ -3315,7 +3322,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     /* A single budget per picture, NOT per physics substep. Oldest
        landings first, so a shower of new landings cannot starve them. */
     if (dt > 0 && crkFirst >= 0) {
-      const end = performance.now() + 1.2;
+      const end = performance.now() + (G.phys > 9 ? 0.6 : 1.2);
       for (let jobs = 0; crkFirst >= 0 && jobs < 16 && (!jobs || performance.now() < end); jobs++) {
         const c = crkFirst;
         unqueueCrack(c);
@@ -3331,7 +3338,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     hang();
     Bd.busy = act.length;
     const To = performance.now();
-    for (let i = 0; i < (fdt > 0.024 ? 5 : 12) && opq.length && performance.now() - To < 2; i++) {
+    for (let i = 0; i < (fdt > 0.024 ? 5 : 12) && opq.length && performance.now() - To < (G.phys > 9 ? 1 : 2); i++) {
       const c = opq.pop(),
         B = opq.pop();
       Bd.open(B, c);

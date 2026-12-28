@@ -357,8 +357,8 @@ const Du = { L: [], n: 0 };
     if (!Du.L.length || !(dt > 0)) return;
     fr++;
     const cp = G.cam.position,
-      n1 = Math.max(1, Math.min(4, Math.ceil(dt / 0.0085))),
-      n2 = Math.max(1, Math.ceil(dt / 0.0175));
+      n1 = Math.max(1, Math.min(G.phys > 9 ? 2 : 4, Math.ceil(dt / 0.0085))),
+      n2 = Math.max(1, Math.min(G.phys > 9 ? 1 : 3, Math.ceil(dt / 0.0175)));
     let live = 0;
     for (let di = 0; di < Du.L.length; di++) {
       const d = Du.L[di];

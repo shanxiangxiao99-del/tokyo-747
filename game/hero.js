@@ -1,6 +1,6 @@
 /* Zero: the first of the crash-test dummies, and the only one that got up again. The player flies him himself. He uses the place of the F-22 mode (Fj): S is where he is,
    fighters hunt him with the same code, what he breaks is worked out by the same physics as every other hit.
-   Mouse: where he looks. Left button: heat out of his eyes, right button: dash. 1 2 3 4 Q R F: skills, E: cars, X (time stands still) and V: the great ones. How fast he gets away, holds and stops was measured on the game Kevin likes best (24.47). Walls don't hurt him, only what is shot at him does; left alone he gets his breath back.
+   Mouse: where he looks. Left button: fists, held down: the heavy one; right button: heat out of his eyes; a direction pressed twice: dash. 1 (seize) 2 3 4 Q R F: skills, E: cars, X (time stands still) and V: the great ones. How fast he gets away, holds and stops was measured on the game Kevin likes best (24.47). Walls don't hurt him, only what is shot at him does; left alone he gets his breath back.
    Tk: the tanks that come for him. */
 const Hr = { on: 0, hp: 100, dead: 0, ult: 0, cd: {} },
   Tk = { L: [], P: [] };
@@ -186,6 +186,11 @@ const Hr = { on: 0, hp: 100, dead: 0, ult: 0, cd: {} },
     hover: { tor: [-0.04, 0, 0], head: [0.02, 0, 0], uaR: [0.1, 0, 0.3], uaL: [0.1, 0, -0.3], faR: [0.42, 0, 0], faL: [0.42, 0, 0], thR: [0.12, 0, 0.07], thL: [0.34, 0, -0.07], shR: [-0.3, 0, 0], shL: [-0.8, 0, 0] },
     fly: { tor: [0.1, 0, 0], head: [0.95, 0, 0], uaR: [2.95, 0, 0.1], uaL: [-0.12, 0, -0.16], faR: [0.08, 0, 0], faL: [0.3, 0, 0], thR: [-0.1, 0, 0.04], thL: [-0.02, 0, -0.04], shR: [-0.12, 0, 0], shL: [-0.36, 0, 0] },
     punch: { tor: [-0.1, 0.55, 0], head: [0, -0.4, 0], uaR: [1.62, 0, 0.05], uaL: [-0.6, 0, -0.4], faR: [0.05, 0, 0], faL: [1.7, 0, 0], thR: [-0.35, 0, 0.1], thL: [0.6, 0, -0.1], shR: [-0.3, 0, 0], shL: [-0.7, 0, 0] },
+    jab: { tor: [-0.1, -0.55, 0], head: [0, 0.4, 0], uaL: [1.62, 0, -0.05], uaR: [-0.6, 0, 0.4], faL: [0.05, 0, 0], faR: [1.7, 0, 0], thR: [0.6, 0, 0.1], thL: [-0.35, 0, -0.1], shR: [-0.7, 0, 0], shL: [-0.3, 0, 0] },
+    kick: { tor: [0.42, 0.25, 0], head: [-0.4, -0.2, 0], uaR: [-0.4, 0, 0.7], uaL: [0.7, 0, -0.8], faR: [1.2, 0, 0], faL: [1.3, 0, 0], thR: [1.72, 0, 0.05], thL: [-0.3, 0, -0.1], shR: [-0.06, 0, 0], shL: [-0.7, 0, 0] },
+    wind: { tor: [0.05, -0.75, 0], head: [0, 0.62, 0], uaR: [-1.0, 0, 0.55], uaL: [1.1, 0, -0.25], faR: [2.05, 0, 0], faL: [0.9, 0, 0], thR: [0.1, 0, 0.14], thL: [0.5, 0, -0.1], shR: [-0.7, 0, 0], shL: [-0.8, 0, 0] },
+    choke: { tor: [-0.06, 0.32, 0], head: [-0.05, -0.32, 0], uaR: [1.6, 0, 0.02], uaL: [-0.15, 0, -0.45], faR: [0.02, 0, 0], faL: [0.9, 0, 0], thR: [0.05, 0, 0.1], thL: [0.35, 0, -0.1], shR: [-0.25, 0, 0], shL: [-0.75, 0, 0] },
+    held: { tor: [0.06, 0, 0], head: [0.42, 0, 0], uaR: [1.9, 0, -0.35], uaL: [1.9, 0, 0.35], faR: [1.55, 0, 0], faL: [1.55, 0, 0], thR: [0.35, 0, 0.12], thL: [0.05, 0, -0.12], shR: [-0.9, 0, 0], shL: [-0.5, 0, 0] },
     slam: { tor: [-0.25, 0, 0], head: [-0.3, 0, 0], uaR: [2.6, 0, 0.35], uaL: [2.6, 0, -0.35], faR: [0.7, 0, 0], faL: [0.7, 0, 0], thR: [0.7, 0, 0.12], thL: [0.2, 0, -0.12], shR: [-1.3, 0, 0], shL: [-1.0, 0, 0] },
     gather: { tor: [0.22, 0, 0], head: [0.35, 0, 0], uaR: [0.35, 0, 1.25], uaL: [0.35, 0, -1.25], faR: [0.35, 0, 0], faL: [0.35, 0, 0], thR: [-0.12, 0, 0.1], thL: [0.1, 0, -0.1], shR: [-0.25, 0, 0], shL: [-0.5, 0, 0] },
     throw: { tor: [-0.05, -0.2, 0], head: [0, 0.1, 0], uaR: [1.5, 0, 0.15], uaL: [1.5, 0, -0.15], faR: [0.15, 0, 0], faL: [0.15, 0, 0], thR: [0.1, 0, 0.1], thL: [0.4, 0, -0.1], shR: [-0.4, 0, 0], shL: [-0.7, 0, 0] },
@@ -373,7 +378,7 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
       if (!(dt > 0)) return;
       dt = Math.min(dt, 0.05);
       anchors();
-      const N = Math.max(1, Math.ceil(dt * 120)),
+      const N = Math.max(1, Math.min(3, Math.ceil(dt * 120))),
         h = dt / N;
       /* the air that comes towards him, no more than cloth can stand; and the jerk when he takes off or stops */
       w.copy(Hr.v).multiplyScalar(-1);
@@ -700,21 +705,11 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     for (const o of Ft.L) if (!o.o && !(o.w > 0)) look(o, b.set(o.x, o.y, o.z), 16, 2);
     for (const t of Tk.L) if (!t.dead) look(t, b.copy(t.p).setY(t.p.y + 1.3), 2.6, 3);
     for (const m of Rx.M) if (m.tgt === Ic.me) look(m, m.p, 3, 4);
-    if (Bo.live) look(Bo, b.copy(Bo.p).setY(Bo.p.y + 0.3), 1.7, 5);
+    /* against his own kind the beam need not be placed to the hand's breadth */
+    if (Bo.live) look(Bo, b.copy(Bo.p).setY(Bo.p.y + 0.3), 2.6 + Bo.p.distanceTo(EY) * 0.012, 5);
     if (got) HIT.copy(n).multiplyScalar(D).add(EY);
-    beams.forEach((m, i) => {
-      const s = i ? 1 : -1;
-      a.set(s * 0.036, 0.174, -0.108).applyMatrix4(M.head.matrixWorld);
-      m.position.copy(a);
-      b.copy(HIT).sub(a);
-      const l = b.length();
-      m.quaternion.setFromUnitVectors(c.set(0, 0, -1), b.divideScalar(l || 1));
-      const wd = (0.03 + 0.045 * k) * (0.92 + 0.16 * Math.random()) + G.cam.position.distanceTo(a) * 0.0009;
-      m.scale.set(wd, wd, l);
-      m.material.uniforms.uP.value = 0.55 + 0.45 * k;
-      m.material.uniforms.uL.value = l;
-      m.visible = true;
-    });
+    Hr.bs = 1;
+    Hr.bk = k;
     const l = G.cam.position.distanceTo(HIT);
     if (got) {
       const [x, q] = got;
@@ -758,7 +753,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
 
   /* ================= skills ================= */
   const SK = [
-    ['1', 'punch', 5, '重拳', 'Shock fist'],
+    ['1', 'seize', 9, '擒拿', 'Seize'],
     ['2', 'slam', 8, '震地', 'Slam'],
     ['3', 'fall', 18, '陨落', 'Starfall'],
     ['4', 'well', 12, '奇点', 'Singularity'],
@@ -766,7 +761,6 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     ['e', 'grab', 0, '抓车', 'Cars'],
     ['r', 'orb', 5, '能量球', 'Orb'],
     ['f', 'pulse', 10, '震击', 'Pulse'],
-    ['rmb', 'dash', 1.6, '冲刺', 'Dash'],
     ['x', 'stop', 0, '时间停止', 'Time stop'],
     ['v', 'zero', 0, '零域', 'Zero domain'],
   ];
@@ -774,8 +768,8 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
   const O = [];
   const boomS = (v, r = 1, n = 'boom') => Snd.play(n, v, r);
   const DO = {
-    punch() {
-      Hr.act = { k: 'punch', t: 0, T: 0.55, d: 0 };
+    punch(ch = 0) {
+      Hr.act = { k: 'punch', t: 0, T: 0.5, d: 0, ch };
       /* against the other one the fist goes where he is: a leap and a blow */
       if (Bo.live) {
         const D = a.copy(Bo.p).sub(S.pos).length();
@@ -786,8 +780,25 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       if (GR.length) fling();
       else grab();
     },
+    seize() {
+      /* he flies at him, takes him by the neck, burns his mask from an arm's length and throws him away. With nobody of his kind there, a fighter or a tank will do */
+      let q = null;
+      if (Bo.live) {
+        a.copy(Bo.p).sub(S.pos);
+        const D = a.length();
+        if (D < 300 && (D < 40 || a.dot(S.F) > D * 0.25)) q = { k: 5, get p() { return Bo.p; } };
+      } else {
+        let m = 320;
+        for (const s of Ic.L) if (s && !s.dead && a.copy(s.p).sub(S.pos).length() < m && a.dot(S.F) > a.length() * 0.5) (m = a.length()), (q = { k: 0, s, get p() { return s.p; } });
+        for (const t of Tk.L) if (!t.dead && a.copy(t.p).sub(S.pos).length() < m && a.dot(S.F) > a.length() * 0.5) (m = a.length()), (q = { k: 3, s: t, get p() { return t.p; } });
+      }
+      if (!q) return (Hr.cd[1] = 0.4), void Snd.click();
+      Hr.act = { k: 'seize', t: 0, T: 9, st: 0, q };
+      boomS(0.7, 1.1);
+    },
     dash() {
-      Hr.act = { k: 'dash', t: 0, T: 0.55, n: AIM.clone() };
+      Hr.act = { k: 'dash', t: 0, T: 0.4, n: (Hr.dd || AIM).clone() };
+      Hr.inv = 0.45;
       wave(S.pos, 34, 0.4, [0.8, 0.9, 1], 0.8);
       boomS(0.9, 0.8);
       Bl.shake = Math.max(Bl.shake || 0, 0.8);
@@ -878,10 +889,33 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
   const use = (k) => {
     const s = SK.find((x) => x[0] === k);
     if (k === '4' && Hr.well && !Hr.dead) return void (Hr.well.t = Math.max(Hr.well.t, Hr.well.T));
-    if (!s || Hr.dead || Hr.act?.k === 'fall' || (Hr.act?.k === 'slam' && k !== 'rmb')) return;
+    if (!s || Hr.dead || Hr.act?.k === 'fall' || Hr.act?.k === 'slam' || Hr.act?.k === 'seize') return;
     if (k === 'x' ? Hr.ult < 100 || Hr.stop > 0 : k === 'v' ? Hr.ult2 < 100 || Hr.dom : (Hr.cd[k] || 0) > 0) return;
     Hr.cd[k] = s[2];
     DO[s[1]]();
+  };
+  /* the fists: right, left, and a kick that throws. Held down, he draws back for the heavy one; the longer, the harder */
+  const jab = () => {
+    const A = Hr.act;
+    if (Hr.dead || (A && A.k !== 'jab' && A.k !== 'dash' && A.k !== 'throw' && A.k !== 'gather')) return;
+    if (A?.k === 'jab' && A.t < 0.2) return void (Hr.nx = 1);
+    Hr.nx = 0;
+    const i = G.t - (Hr.jt || -9) < 0.8 ? ((Hr.ji || 0) + 1) % 3 : 0;
+    Hr.ji = i;
+    Hr.jt = G.t;
+    Hr.act = { k: 'jab', i, t: 0, T: i === 2 ? 0.46 : 0.3, d: 0 };
+    if (Bo.live) {
+      a.copy(Bo.p).sub(S.pos);
+      const D = a.length();
+      if (D < 130 && (D < 14 || a.dot(S.F) > D * 0.5)) (Hr.act.bo = 1), (Hr.act.T = 0.8);
+    }
+    Snd.play('tear', 0.22, 2.6);
+  };
+  const dodge = (n) => {
+    if (Hr.dead || (Hr.cd.dash || 0) > 0 || ['fall', 'slam', 'seize'].includes(Hr.act?.k)) return;
+    Hr.cd.dash = 0.9;
+    Hr.dd = n;
+    DO.dash();
   };
   /* his space: a dark shell runs out from him. In it everything floats, whoever hunts him can't move, and he himself is quicker and heals. Then the weight comes back all at once */
   const DR = 145,
@@ -1175,6 +1209,9 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     Hr.ex = Hr.ey = Hr.mv = Hr.ft = 0;
     Hr.ck = 1;
     Hr.stop = Hr.sk = 0;
+    Hr.lz = Hr.lm = Hr.inv = Hr.nx = Hr.fu = 0;
+    Hr.jt = -9;
+    Hr.tp = {};
     Fx.uStp.value = 0;
     Bo.begin();
     Tk.begin();
@@ -1199,7 +1236,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     ui().hidden = true;
   };
   Hr.hurt = (n, p) => {
-    if (Hr.dead || !Hr.on) return;
+    if (Hr.dead || !Hr.on || Hr.inv > 0 || (Hr.act?.k === 'seize' && Hr.act.st)) return;
     /* in the middle of a great blow nothing stops him */
     const k = Hr.act?.k === 'fall' || Hr.act?.k === 'dash' ? 0.25 : 1;
     Hr.hp -= n * 15 * k;
@@ -1235,18 +1272,23 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     Hr.ex = (e.clientX / innerWidth) * 2 - 1;
     Hr.ey = 1 - (e.clientY / innerHeight) * 2;
     Hr.ml ??= [0, 0];
+    /* a button let go outside the picture */
+    if (!(e.buttons & 2)) Hr.lz = 0;
     /* some mice throw one mad number now and then */
     if (Math.abs(e.movementX) < 600 && Math.abs(e.movementY) < 600) (Hr.ml[0] += e.movementX), (Hr.ml[1] += e.movementY);
   });
   addEventListener('mousedown', (e) => {
     const lk = !!document.pointerLockElement;
     if (!Hr.on || !(lk || e.target?.id === 'view')) return;
-    if (e.button === 0 && lk) Fj.mg = 1;
-    if (e.button === 2) use('rmb');
+    /* a menu or a pause is not a fight */
+    if (!(Hr.sy > performance.now() - 500)) return;
+    if (e.button === 0) (Hr.lm = 1e-3), jab();
+    if (e.button === 2) Hr.lz = 1;
   });
   addEventListener('mouseup', (e) => {
     if (!Hr.on) return;
-    if (e.button === 0 && document.pointerLockElement) Fj.mg = 0;
+    if (e.button === 0) Hr.lm = 0;
+    if (e.button === 2) Hr.lz = 0;
   });
   /* ================= E: cars rise from the street and hang round him; once more, they fly where he looks ================= */
   const GR = [],
@@ -1375,6 +1417,8 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
   Hr.step = (dt, keys) => {
     K = keys;
     if (!(dt > 0)) return;
+    Hr.sy = performance.now();
+    Hr.inv = Math.max(0, (Hr.inv || 0) - dt);
     for (const k in Hr.cd) Hr.cd[k] = Math.max(0, Hr.cd[k] - dt);
     Hr.red = Math.max(0, (Hr.red || 0) - dt * 1.8);
     /* he looks where the mouse goes, at once; the cross stays in the middle */
@@ -1420,6 +1464,25 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       if (K[k] && !Hr.kr[k]) use(k);
       Hr.kr[k] = !!K[k];
     }
+    /* a direction pressed twice: he is somewhere else, and nothing hits him on the way */
+    for (const [k, v, m] of [['w', S.F, 1], ['s', S.F, -1], ['d', S.R, 1], ['a', S.R, -1]]) {
+      if (K[k] && !Hr.kr[k]) {
+        if (G.t - (Hr.tp[k] || -9) < 0.28) (Hr.tp[k] = -9), dodge(v.clone().multiplyScalar(m));
+        else Hr.tp[k] = G.t;
+      }
+      Hr.kr[k] = !!K[k];
+    }
+    /* the left button is still down after the first blow: he winds up */
+    if (Hr.lm > 0) {
+      Hr.lm += dt;
+      if (Hr.lm > 0.3 && (!Hr.act || Hr.act.k === 'jab')) Hr.act = { k: 'wind', t: 0, T: 99 };
+      if (Hr.act?.k === 'wind') Hr.fu = Math.min(1, Hr.act.t / 0.9);
+    } else if (Hr.act?.k === 'wind') {
+      const c0 = Hr.fu;
+      Hr.act = null;
+      DO.punch(0.35 + 0.65 * c0);
+    }
+    if (Hr.nx && !Hr.act) jab();
     move(dt);
     act(dt);
     freight(dt, dw);
@@ -1431,6 +1494,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     Tk.step(dw);
     law(dw);
     body(dt);
+    rays();
     Bo.step(dw);
     if ((Hr.chT -= dw) < 0) Hr.ch = 0;
     Hr.chk = Math.max(0, (Hr.chk || 0) - dt * 5);
@@ -1527,6 +1591,26 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       e = 16;
       Hr.yaw += Math.atan2(Math.sin(Math.atan2(-f.x, -f.z) - Hr.yaw), Math.cos(Math.atan2(-f.x, -f.z) - Hr.yaw)) * Math.min(1, dt * 9);
       Hr.pit += (Math.asin(clamp(f.y, -1, 1)) - Hr.pit) * Math.min(1, dt * 9);
+    } else if (A?.k === 'jab' && A.bo) {
+      f.copy(Bo.p).sub(S.pos);
+      const l = f.length();
+      f.divideScalar(l || 1);
+      sp = l > 3.4 ? Math.min(430, 40 + l * 11) : 0;
+      e = 20;
+      Hr.yaw += Math.atan2(Math.sin(Math.atan2(-f.x, -f.z) - Hr.yaw), Math.cos(Math.atan2(-f.x, -f.z) - Hr.yaw)) * Math.min(1, dt * 7);
+      Hr.pit += (Math.asin(clamp(f.y, -1, 1)) - Hr.pit) * Math.min(1, dt * 7);
+    } else if (A?.k === 'jab') {
+      /* into the air: a step forward with every blow */
+      if (A.t < 0.1 && Hr.v.length() < 60) f.copy(AIM), (sp = 90), (e = 9);
+    } else if (A?.k === 'seize') {
+      f.copy(A.q.p).sub(S.pos);
+      const l = f.length();
+      f.divideScalar(l || 1);
+      if (A.st) (sp = 0), (e = 9);
+      else (sp = Math.min(640, 60 + l * 9)), (e = 18);
+      const w = A.st ? 0 : 9;
+      Hr.yaw += Math.atan2(Math.sin(Math.atan2(-f.x, -f.z) - Hr.yaw), Math.cos(Math.atan2(-f.x, -f.z) - Hr.yaw)) * Math.min(1, dt * w);
+      Hr.pit += ((A.st ? 0.04 : Math.asin(clamp(f.y, -1, 1))) - Hr.pit) * Math.min(1, dt * 7);
     } else if (A?.k === 'dash') {
       f.copy(A.n);
       sp = 420;
@@ -1665,6 +1749,72 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       Q.push({ t: G.t + 0.04 + i * 0.012, x: p.x + Math.cos(t) * R, z: p.z + Math.sin(t) * R, h: GY + 20, l: R + 70, p });
     }
   };
+  /* what he does with the one he has got hold of */
+  const hands = (A, dt) => {
+    const q = A.q,
+      big = q.k === 5,
+      gone = big ? !Bo.live : q.s.dead;
+    A.on = 0;
+    if (gone || (!A.st && A.t > 2)) return void (Hr.act = null);
+    if (!A.st) {
+      if (q.p.distanceTo(S.pos) > (big ? 4.5 : 11)) return;
+      A.st = 1;
+      A.t0 = A.t;
+      Hr.v.multiplyScalar(0.05);
+      wave(q.p, 40, 0.35, [1.2, 1.1, 1], 1.2);
+      boomS(1, 0.9);
+      Snd.play('impact', 1.2, 0.6);
+      Bl.shake = Math.max(Bl.shake || 0, 1.1);
+      if (big) Bo.take();
+      else {
+        Hr.act = { k: 'jab', i: 2, t: 0.1, T: 0.5, d: 1 };
+        q.k === 0 ? down(q.s) : tankHurt(q.s, 9, q.p);
+        pay(12);
+      }
+      return;
+    }
+    const t = A.t - A.t0;
+    if (t > 0.42 && t < 2.15) {
+      A.on = 1;
+      Bo.face(HIT);
+      Hr.bk = 1.5;
+      Hr.bs = 1;
+      Bo.hurt(dt * 17, S.F, 0);
+      Bl.shake = Math.max(Bl.shake || 0, 0.45);
+      Fx.emit({ p: HIT.clone(), s: 0.5, type: 4, life: 0.05, a: 0.9, c: [1, 0.6, 0.3], drag: 0 });
+      for (let i = 0; i < 3; i++) Fx.emit({ p: HIT.clone(), v: V3(rn() * 13 - S.F.x * 5, rn() * 11 + 3, rn() * 13 - S.F.z * 5), s: 0.012, type: 2, life: 0.25 + Math.random() * 0.45, a: 1.8, c: [1, 0.62, 0.25], drag: 1.2, streak: 0.02 });
+    } else if (t > 2.35) {
+      /* and away with him: through whatever stands there */
+      Hr.act = { k: 'punch', t: 0.2, T: 0.65, d: 1 };
+      Bo.free();
+      Bo.hurt(16, a.copy(AIM), 400, 1);
+      wave(S.pos, 90, 0.45, [1.2, 1.1, 1], 1.5);
+      boomS(1.2, 0.75);
+      Bl.shake = Math.max(Bl.shake || 0, 1.5);
+    }
+  };
+  /* the beams begin in his eyes: worked out last, when he is where the picture shows him. Before, they hung where he had been a moment ago, eight metres behind him at full speed */
+  const rays = () => {
+    if (!Hr.bs) return void beams.forEach((m) => (m.visible = false));
+    Hr.bs = 0;
+    const k = Hr.bk;
+    EY.set(0, 0.174, -0.11).applyMatrix4(M.head.matrixWorld);
+    /* what they hit may have been passed already in this moment */
+    if (d.copy(HIT).sub(EY).dot(AIM) < 1.5 && Hr.act?.k !== 'seize' && Hr.act?.k !== 'sweep') HIT.copy(EY).addScaledVector(AIM, 25);
+    beams.forEach((m, i) => {
+      const s = i ? 1 : -1;
+      a.set(s * 0.036, 0.174, -0.108).applyMatrix4(M.head.matrixWorld);
+      m.position.copy(a);
+      b.copy(HIT).sub(a);
+      const l = b.length();
+      m.quaternion.setFromUnitVectors(c.set(0, 0, -1), b.divideScalar(l || 1));
+      const wd = Hr.act?.k === 'seize' ? 0.016 : (0.03 + 0.045 * k) * (0.92 + 0.16 * Math.random()) + G.cam.position.distanceTo(a) * 0.0009;
+      m.scale.set(wd, wd, l);
+      m.material.uniforms.uP.value = 0.55 + 0.45 * k;
+      m.material.uniforms.uL.value = l;
+      m.visible = true;
+    });
+  };
   const act = (dt) => {
     const A = Hr.act;
     let on = 0;
@@ -1678,7 +1828,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
           A.T = A.t + 0.4;
           a.copy(Bo.p).sub(S.pos).normalize();
           a.lerp(AIM, 0.5).normalize();
-          Bo.hurt(26, a, 330);
+          Bo.hurt(22 + 22 * (A.ch || 0), a, 230);
           wave(Bo.p, 70, 0.45, [1.2, 1.1, 1], 1.5);
           Hr.v.multiplyScalar(0.12);
           boomS(1.1, 0.8);
@@ -1691,11 +1841,37 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
         /* the air in front of his fist hits like a train: three blows one behind the other along the line */
         wave(a.copy(S.pos).addScaledVector(AIM, 8), 30, 0.3, [1, 1, 1], 1.2);
         const D = ray(S.pos, AIM, 150, HIT) || 150;
-        for (const l of [0, 14, 30, 48]) O.push({ k: 'air', t: 0.03 + (Math.min(D, 60) + l) / 600, p: S.pos.clone().addScaledVector(AIM, Math.min(D, 60) + l), n: AIM.clone(), pw: 1.25 - l * 0.012 });
+        for (const l of [0, 14, 30, 48]) O.push({ k: 'air', t: 0.03 + (Math.min(D, 60) + l) / 600, p: S.pos.clone().addScaledVector(AIM, Math.min(D, 60) + l), n: AIM.clone(), pw: (0.95 + 0.6 * (A.ch || 0)) - l * 0.012 });
         boomS(1, 0.85);
         Snd.play('impact', 1, 0.7);
         Bl.shake = Math.max(Bl.shake || 0, 0.9);
       }
+      if (A.k === 'jab' && !A.d) {
+        const D = A.bo ? Bo.p.distanceTo(S.pos) : 0;
+        if (A.bo && (!Bo.live || A.t > 0.7)) (A.d = 1), (A.T = 0);
+        else if (A.bo ? D < 4.6 : A.t > 0.08) {
+          A.d = 1;
+          A.T = A.t + (A.i === 2 ? 0.34 : 0.2);
+          if (A.bo) {
+            a.copy(Bo.p).sub(S.pos).normalize();
+            Bo.hurt(A.i === 2 ? 11 : 5.5, a, A.i === 2 ? 150 : 0);
+            if (A.i < 2) Bo.stun(0.55, a);
+            else Bo.arm = G.t + 3.2;
+            Hr.v.copy(Bo.v);
+            Hr.hp = Math.min(100, Hr.hp + 2.5);
+            wave(Bo.p, A.i === 2 ? 46 : 20, 0.3, [1.2, 1.1, 1], A.i === 2 ? 1.3 : 0.9);
+            Hr.zoom = Math.max(Hr.zoom || 0, A.i === 2 ? 0.7 : 0.3);
+            Snd.play('impact', 1, A.i === 2 ? 0.7 : 1.05 + 0.1 * A.i);
+          } else {
+            const l = Math.min(ray(S.pos, AIM, 16, HIT) || 9, 14);
+            O.push({ k: 'air', t: 0, r: A.i === 2 ? 9 : 6, p: S.pos.clone().addScaledVector(AIM, l), n: AIM.clone(), pw: A.i === 2 ? 0.7 : 0.45 });
+            wave(a.copy(S.pos).addScaledVector(AIM, 2.2), 7, 0.2, [1, 1, 1], 0.7);
+            Snd.play('impact', 0.7, 1.15);
+          }
+          Bl.shake = Math.max(Bl.shake || 0, A.i === 2 ? 0.8 : 0.4);
+        }
+      }
+      if (A.k === 'seize') hands(A, dt), (on = A.on | 0);
       if (A.k === 'throw' && !A.d && A.t > 0.16) {
         A.d = 1;
         O.push({ k: 'orb', t: 9, p: S.pos.clone().addScaledVector(AIM, 2).add(V3(0, 0.4, 0)), v: AIM.clone().multiplyScalar(270).addScaledVector(Hr.v, 0.4) });
@@ -1710,11 +1886,10 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       }
       if (A.t > A.T) Hr.act = null;
     }
-    if (!on && Fj.mg && !(A && (A.k === 'fall' || A.k === 'slam'))) {
+    if (!on && Hr.lz && !(A && (A.k === 'fall' || A.k === 'slam' || A.k === 'seize' || A.k === 'punch' || A.k === 'jab'))) {
       laser(dt, 1.15, AIM);
       on = 1;
     }
-    if (!on) beams.forEach((m) => (m.visible = false));
     if (on && !(Hr.hum > G.t)) {
       Hr.hum = G.t + 0.22;
       Snd.play('tear', 0.16, 2.3);
@@ -1733,9 +1908,15 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       if (o.k === 'air') {
         if (o.t > 0) continue;
         O.splice(i, 1);
-        smash(o.p, o.n, 15, o.pw);
-        if (solid(o.p.x, o.p.y, o.p.z)) Gt.burst('chunk', o.p, o.n.clone().multiplyScalar(30), 90, 20, { r: 4, s: 1.1 });
+        smash(o.p, o.n, o.r || 15, o.pw);
+        if (solid(o.p.x, o.p.y, o.p.z)) Gt.burst('chunk', o.p, o.n.clone().multiplyScalar(30), o.r ? 26 : 90, 20, { r: o.r ? 2 : 4, s: 1.1 });
         continue;
+      }
+      if (Bo.live) {
+        /* it bends towards him, if it was thrown his way */
+        a.copy(Bo.p).sub(o.p).normalize();
+        const V = o.v.length();
+        if (a.dot(o.v) > V * 0.6) o.v.lerp(a.multiplyScalar(V), Math.min(1, dt * 5)).setLength(V);
       }
       const n = Math.max(1, Math.ceil((o.v.length() * dt) / 3));
       let hit = 0;
@@ -1795,8 +1976,8 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       side = Hr.v.dot(S.R),
       go = ss(30, 130, fw);
     let P = go > 0.5 ? POSE.fly : POSE.hover;
-    if (A) P = A.k === 'punch' ? POSE.punch : A.k === 'throw' ? POSE.throw : A.k === 'slam' ? POSE.slam : A.k === 'gather' || (A.k === 'fall' && A.st < 2) ? POSE.gather : P;
-    pose(P, dt, A ? 16 : 7);
+    if (A) P = A.k === 'jab' ? [POSE.punch, POSE.jab, POSE.kick][A.i] : A.k === 'wind' ? POSE.wind : A.k === 'seize' ? (A.st ? POSE.choke : POSE.fly) : A.k === 'punch' ? POSE.punch : A.k === 'throw' ? POSE.throw : A.k === 'slam' ? POSE.slam : A.k === 'gather' || (A.k === 'fall' && A.st < 2) ? POSE.gather : P;
+    pose(P, dt, A?.k === 'jab' ? 28 : A ? 16 : 7);
     /* he breathes, his legs drift */
     if (!A && go < 0.5) {
       M.tor.rotation.x += Math.sin(G.t * 1.7) * 0.02;
@@ -1806,7 +1987,8 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     let T = -1.38 * go + clamp(-fw * 0.004, -0.25, 0.3) * (1 - go);
     if (A?.k === 'slam') T = 0.25;
     if (A?.k === 'fall') T = A.st === 2 ? -1.5 : 0;
-    if (A?.k === 'punch' || A?.k === 'throw' || A?.k === 'sweep') T *= 0.25;
+    if (['punch', 'throw', 'sweep', 'jab', 'wind'].includes(A?.k)) T *= 0.25;
+    if (A?.k === 'seize') T = A.st ? 0 : -1.3;
     Hr.tilt += (T - Hr.tilt) * (1 - Math.exp(-dt * 6));
     Hr.lean += (clamp(-side * 0.012 - (clamp((Hr.mv || 0) * 0.03, -0.6, 0.6)) * go, -0.9, 0.9) - Hr.lean) * (1 - Math.exp(-dt * 5));
     set();
@@ -1881,8 +2063,13 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     let R = (6 + 0.9 * go + 0.7 * ultra) * z;
     if (A?.k === 'fall') R = A.st < 2 ? 9 : 26;
     if (Hr.dead) R = 8;
+    /* near, when he fights with his hands; nearest, when he has him by the neck */
+    const cl1 = A?.k === 'seize' && A.st ? 1 : 0,
+      cl2 = !cl1 && Bo.live && Bo.p.distanceTo(S.pos) < 12 ? 1 : 0;
+    Hr.cl = (Hr.cl || 0) + (cl1 + cl2 * 0.35 - (Hr.cl || 0)) * (1 - Math.exp(-dt * 7));
+    if (!Hr.dead) R *= 1 - 0.5 * Hr.cl;
     b.copy(S.pos).addScaledVector(UP, 0.72 + 0.5 * go);
-    c.copy(b).addScaledVector(S.R, 0.9 * (1 - 0.5 * go)).addScaledVector(S.F, -R).addScaledVector(S.U, 1.15 + 0.5 * go);
+    c.copy(b).addScaledVector(S.R, 0.9 * (1 - 0.5 * go) + 0.75 * Hr.cl).addScaledVector(S.F, -R).addScaledVector(S.U, 1.15 + 0.5 * go - 0.75 * Hr.cl);
     if (Hr.dead) c.copy(b).add(a.set(Math.cos(Hr.dead * 0.25) * R, 4, Math.sin(Hr.dead * 0.25) * R));
     /* a wall between him and the picture: come nearer */
     let k = 1;
@@ -1937,14 +2124,13 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     if (UI) return UI;
     const st = document.createElement('style');
     st.textContent =
-      '#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:48px;height:50px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:23px;height:23px;margin-top:-8px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}#hrU .c b.m{font-size:9px;top:3px}body.hrF #view{cursor:none}body:has(#hrU:not([hidden])) #atc{bottom:138px}#hrU .c.on2{box-shadow:0 0 0 2px #ffd06a}#hrU .c.x{width:58px;height:58px;margin-top:-6px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
+      '#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:48px;height:50px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:23px;height:23px;margin-top:-8px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}body.hrF #view{cursor:none}body:has(#hrU:not([hidden])) #atc{bottom:138px}#hrU .c.on2{box-shadow:0 0 0 2px #ffd06a}#hrU .c.x{width:58px;height:58px;margin-top:-6px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
     document.head.append(st);
     UI = document.createElement('div');
     UI.id = 'hrU';
     UI.hidden = true;
     const IC = {
-      1: 'M4 13h8l3-4h3v8h-3l-3-1H4zM19 6l2-2M20 13h3M19 19l2 2',
-      rmb: 'M3 7h8M2 12h7M3 17h8M12 5l8 7-8 7',
+      1: 'M8 21v-5l-3-4V7a1.4 1.4 0 0 1 2.8 0v3M7.8 9V4a1.4 1.4 0 0 1 2.8 0v5M10.600 9V3.400a1.4 1.4 0 0 1 2.8 0V9M13.400 9V5a1.4 1.4 0 0 1 2.8 0v8l-2 4v4',
       e: 'M3 16v-4l3-5h11l4 5v4zM7 16v2M17 16v2M3 12h18M12 5V1M9 3l3-2 3 2',
       2: 'M12 2v11M8 9l4 4 4-4M3 18l4-2 3 3 4-4 3 3 4-2',
       r: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M5 19l1-1',
@@ -1963,7 +2149,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     cells = SK.map(([k]) => {
       const c = document.createElement('div');
       c.className = 'c' + (k === 'x' || k === 'v' ? ' x' : '');
-      c.innerHTML = `<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg><u></u><b${k === 'rmb' ? ' class="m"' : ''}>${k === 'rmb' ? '右键' : k.toUpperCase()}</b><span></span>`;
+      c.innerHTML = `<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg><u></u><b>${k.toUpperCase()}</b><span></span>`;
       R.append(c);
       return c;
     });
@@ -2035,7 +2221,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     /* where he aims */
     const x = ((Fj.mx || 0) * 0.5 + 0.5) * W,
       y = (0.5 - (Fj.my || 0) * 0.5) * H,
-      s = (Fj.mg ? 6 : 9) * k;
+      s = (Hr.lz ? 6 : 9) * k;
     g.lineWidth = 2 * k;
     g.strokeStyle = 'rgba(255,255,255,.92)';
     g.shadowColor = 'rgba(0,0,0,.6)';
@@ -2043,19 +2229,33 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line(x + i * s, y + j * s, x + i * (s + 6 * k), y + j * (s + 6 * k));
     g.fillStyle = '#fff';
     g.fillRect(x - k, y - k, 2 * k, 2 * k);
+    if (Hr.act?.k === 'wind') {
+      /* how far the heavy fist is drawn back */
+      g.beginPath();
+      g.arc(x, y, 21 * k, -Math.PI / 2, -Math.PI / 2 + TAU * Hr.fu);
+      g.strokeStyle = Hr.fu >= 1 ? '#ffd06a' : 'rgba(255,255,255,.92)';
+      g.lineWidth = 3 * k;
+      g.stroke();
+      g.lineWidth = 2 * k;
+    }
     /* those who are after him */
     const M1 = Ic.inb;
     Bo.draw(g, W, H, cm, k, zh);
     for (const e of [...Ic.L.map((q) => q && !q.dead && [q.p, 0]), ...Tk.L.map((t) => !t.dead && [t.p, 0]), Bo.live && [Bo.p, 1], M1 && [M1.p, 1]]) {
-      if (!e) continue;
+      if (!e || (e[0] === Bo.p && Bo.p.distanceTo(S.pos) < 9)) continue;
       g.strokeStyle = g.fillStyle = e[1] ? 'rgba(255,92,74,.95)' : 'rgba(255,176,74,.85)';
       a.copy(e[0]).sub(cm.position).applyQuaternion(q0.copy(cm.quaternion).conjugate());
       const an = Math.atan2(a.x, a.y),
-        v = scr(e[0], cm);
+        v = scr(e[0], cm),
+        bo = Bo.live && e[0] === Bo.p,
+        m = bo ? 1.7 : 1;
+      if (bo && Bo.a && !Bo.a.s && Math.sin(G.t * 40) > 0) g.strokeStyle = g.fillStyle = '#fff';
+      if (bo) g.font = `700 ${Math.round(13 * k)}px Barlow,sans-serif`, (g.textAlign = 'center');
       if (v && Math.abs(b.x) < 0.95 && Math.abs(b.y) < 0.95) {
         const X = (b.x * 0.5 + 0.5) * W,
           Y = (0.5 - b.y * 0.5) * H - 14 * k,
-          w = 5.5 * k;
+          w = 5.5 * k * m;
+        if (bo) g.fillText(`${Math.round(e[0].distanceTo(S.pos))} m`, X, Y - w - 6 * k);
         g.beginPath();
         g.moveTo(X - w, Y - w);
         g.lineTo(X + w, Y - w);
@@ -2065,11 +2265,12 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       } else {
         g.save();
         g.translate(W / 2 + Math.sin(an) * 190 * k, H / 2 - Math.cos(an) * 190 * k);
+        if (bo) g.fillText(`${Math.round(e[0].distanceTo(S.pos))} m`, -Math.sin(an) * 30 * k, Math.cos(an) * 30 * k + 5 * k);
         g.rotate(an);
         g.beginPath();
-        g.moveTo(0, -10 * k);
-        g.lineTo(6 * k, 5 * k);
-        g.lineTo(-6 * k, 5 * k);
+        g.moveTo(0, -10 * k * m);
+        g.lineTo(6 * k * m, 5 * k * m);
+        g.lineTo(-6 * k * m, 5 * k * m);
         g.closePath();
         g.fill();
         g.restore();
