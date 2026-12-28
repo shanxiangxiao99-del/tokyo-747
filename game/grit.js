@@ -10,6 +10,7 @@ const Gt = { n: 0 };
     pool = (n) => ({ n, a: [0, 1, 2, 3].map(() => new Float32Array(n * 4)), at: [], g: null, w: 0, top: 0, from: -1, cnt: 0, bud: FR }),
     PS = pool(N),
     PG = pool(NG),
+    BS = 4096,
     rn = () => Math.random() - 0.5;
   /* number, terminal speed, size, how far apart the sizes are */
   const K = {
@@ -50,13 +51,54 @@ mat3 rot(vec3 a,float t){float c=cos(t),s=sin(t),k=1.-c;return mat3(k*a.x*a.x+c,
       new THREE.Float32BufferAttribute([1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1], 3),
     );
     g.setIndex([0, 2, 4, 4, 2, 1, 1, 2, 5, 5, 2, 0, 4, 3, 0, 1, 3, 4, 5, 3, 1, 0, 3, 5]);
+    /* 24.51: one store on the card, drawn in blocks of 4096. What is thrown together lies together: a block that is out of the picture or too far off is not asked for.
+       Before, all of them went through the card in every picture, for good, once a few houses had come down */
     const feed = (P) => {
-      P.at = P.a.map((a, i) => {
-        const b = new THREE.InstancedBufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage);
-        P.g.setAttribute('a' + 'ABCD'[i], b);
-        return b;
-      });
-      P.g.instanceCount = 0;
+      const at = P.a.map((a) => new THREE.InstancedInterleavedBuffer(a, 4, 1).setUsage(THREE.DynamicDrawUsage));
+      P.at = at;
+      P.B = [];
+      for (let o = 0; o < P.n; o += BS) {
+        const g = new THREE.InstancedBufferGeometry();
+        g.index = P.g.index;
+        g.setAttribute('position', P.g.attributes.position);
+        at.forEach((b, i) => g.setAttribute('a' + 'ABCD'[i], new THREE.InterleavedBufferAttribute(b, 4, o * 4)));
+        g.instanceCount = 0;
+        P.B.push({ g, o, n: Math.min(BS, P.n - o), b: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], q: null, m: null });
+      }
+      P.cb = -1;
+    };
+    const hang = (P, m) => {
+      m.visible = false;
+      const F = new THREE.Frustum(),
+        V = new THREE.Matrix4(),
+        s = new THREE.Sphere();
+      for (const e of P.B) {
+        const o = (e.m = new THREE.Mesh(e.g, m.material));
+        o.frustumCulled = !1;
+        o.matrixAutoUpdate = !1;
+        o.renderOrder = m.renderOrder;
+        o.visible = !1;
+        G.scene.add(o);
+      }
+      P.see = (c) => {
+        F.setFromProjectionMatrix(V.multiplyMatrices(c.projectionMatrix, V.copy(c.matrixWorld).invert()));
+        for (const e of P.B) {
+          const n = clamp(P.top - e.o, 0, e.n);
+          let on = n > 0;
+          if (on) {
+            const b = e.b,
+              q = e.q || b,
+              x0 = Math.min(b[0], q[0]), y0 = Math.min(b[1], q[1]), z0 = Math.min(b[2], q[2]),
+              x1 = Math.max(b[3], q[3]), y1 = Math.max(b[4], q[4]), z1 = Math.max(b[5], q[5]);
+            s.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+            s.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 6;
+            on = F.intersectsSphere(s) && s.center.distanceTo(c.position) - s.radius < 1300;
+          }
+          /* the first one stays, empty: so that the card knows the program from the start */
+          e.m.visible = on || (!e.o && !n);
+          e.g.instanceCount = n;
+        }
+      };
     };
     feed(PS);
     const m = (Gt.m = new THREE.Mesh(
@@ -89,7 +131,7 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
     ));
     m.frustumCulled = !1;
     m.renderOrder = 3;
-    G.scene.add(m);
+    hang(PS, m);
     {
       const [P, I] = Gs.verts(),
         q = (PG.g = new THREE.InstancedBufferGeometry());
@@ -114,7 +156,7 @@ void main(){${FLY}
       ));
       o.frustumCulled = !1;
       o.renderOrder = 8;
-      G.scene.add(o);
+      hang(PG, o);
     }
   };
   /* k what it is, p from where, v speed carried along, n how many, sp how hard it is flung, o: r how wide the place is, s size, up lift */
@@ -204,6 +246,26 @@ void main(){${FLY}
         }
       }
       const vi = Math.abs(-vt + (vy + vt) * E);
+      {
+        /* the room this block takes: from where it is thrown to where it comes to lie, and the top of the way */
+        const c = (P.w / BS) | 0;
+        if (c !== P.cb) {
+          if (P.cb >= 0) P.B[P.cb].q = null;
+          P.cb = c;
+          const e = P.B[c];
+          e.q = P.top > e.o + 1 ? e.b : null;
+          e.b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+        }
+        const b = P.B[c].b,
+          lx = x - 1.7 * t + ((vx + 1.7) * (1 - E)) / kk,
+          lz = z - 1.1 * t + ((vz + 1.1) * (1 - E)) / kk;
+        b[0] = Math.min(b[0], x, lx);
+        b[3] = Math.max(b[3], x, lx);
+        b[2] = Math.min(b[2], z, lz);
+        b[5] = Math.max(b[5], z, lz);
+        b[1] = Math.min(b[1], y, flo);
+        b[4] = Math.max(b[4], y + (vy > 0 ? (vy * vy) / 19.6 : 0));
+      }
       A[j] = x;
       A[j + 1] = y;
       A[j + 2] = z;
@@ -227,6 +289,10 @@ void main(){${FLY}
     }
     Gt.n = PS.top + PG.top;
   };
+  Gt.see = (cam) => {
+    PS.see?.(cam);
+    PG.see?.(cam);
+  };
   Gt.step = () => {
     if (!PS.g) return;
     if (LQ.length) {
@@ -245,7 +311,6 @@ void main(){${FLY}
     for (const P of [PS, PG]) {
       P.bud = (P === PG ? 1.4 : 1) * FR * 0.5;
       if (P.from < 0) continue;
-      P.g.instanceCount = P.top;
       const N = P.n,
         n = Math.min(P.cnt, N),
         a = Math.min(n, N - P.from);
@@ -267,7 +332,8 @@ void main(){${FLY}
     for (const P of [PS, PG]) {
       P.w = P.top = P.cnt = 0;
       P.from = -1;
-      if (P.g) P.g.instanceCount = 0;
+      P.cb = -1;
+      for (const e of P.B || []) (e.g.instanceCount = 0), e.m && (e.m.visible = !1), (e.q = null), (e.b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]);
     }
   };
 }
