@@ -142,13 +142,26 @@ const Gn = { n: 0 };
             k > 0 ? (t1 = Math.min(t1, t)) : (t0 = Math.max(t0, t));
           }
           if (t1 - t0 < 20) continue;
+          /* at the edge of the map an avenue may have no neighbour to end at. It is followed where the map is and no further: nothing is planted
+             beyond it, and two such avenues were followed for a million kilometres each, two thirds of the time this whole function took */
+          let lo = -1e9;
+          for (const [p, d] of [
+            [ox, dx],
+            [oz, dz],
+          ]) {
+            if (!d) continue;
+            const a = (HX - 99 - p) / d,
+              b = (HX + HS + 99 - p) / d;
+            lo = Math.max(lo, Math.min(a, b));
+            t1 = Math.min(t1, Math.max(a, b));
+          }
           /* not every avenue has trees */
           if (hs(Math.round((X + e[0] * e[2]) / 30) + 9, Math.round((Z + e[1] * e[2]) / 30)) > (g.lvl ? 0.85 : 0.5))
             continue;
           /* one avenue in five is planted with cherries */
           const ch = hs(Math.round((X + e[0] * e[2]) / 30), Math.round((Z + e[1] * e[2]) / 30)) < 0.18;
-          let i = 0;
-          for (let t = t0 + 9; t < t1 - 6; t += 8, i++) {
+          let i = t0 === -1e9 ? Math.max(0, Math.ceil((lo - t0 - 9) / 8)) : 0;
+          for (let t = t0 + 9 + i * 8; t < t1 - 6; t += 8, i++) {
             if (i % 4 === 0 || hs(key + i, e[2]) > 0.74 * thin + 0.05) continue;
             const x = ox + dx * t,
               z = oz + dz * t;
