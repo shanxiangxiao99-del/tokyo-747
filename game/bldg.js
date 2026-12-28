@@ -1689,7 +1689,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             j.d += g * (j.wk ?? (j.wk = Math.random() < 0.4 ? 0.55 : 0.12));
         R.n.copy(dv).negate().normalize();
         Wr.ev('crush', p.clone(), dv.clone().multiplyScalar(0.6), b, g * b.L * 1.7, R.n);
-        if (Math.abs(b.cr) > 0.95) R.pulp = !0;
+        if (Math.abs(b.cr) > 0.95) {
+          R.pulp = !0;
+          R.v.copy(dv);
+        }
       } else {
         b.tear = Math.min(0.6, b.tear + sp * got * 3.4e-7);
         if (b.wing) b.u.uC2.value.w = Math.min(1, b.u.uC2.value.w + 0.12);
@@ -2877,7 +2880,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       return;
     }
     /* aim for a steady frame: fewer moving pieces when it runs slowly */ const fdt = G.rdt || 0.016;
-    Bd.act = clamp(Bd.act * (fdt > 0.026 ? 0.985 : fdt < 0.019 ? 1.01 : 1), ACT0 * 0.3, ACT0);
+    /* how many pieces move at once no longer follows the frame rate: nothing is taken away because the computer is slow */
+    Bd.act = ACT0;
     Bd.shm = Math.min(9500, Bd.act * 1.6);
     fc++;
     if (Bd.foc && S.wreck && fc % 10 === 0) Bd.foc.lerp(Wr.focus(t1), 0.1);
@@ -2943,7 +2947,6 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         B = opq.pop();
       Bd.open(B, c);
     }
-    if (opq.length > 4000) opq.length = 0;
     Bd.ct = (Bd.ct || 0) - dt;
     if (Bd.ct <= 0) {
       Bd.ct = 0.07;

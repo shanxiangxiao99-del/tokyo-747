@@ -313,7 +313,7 @@ const Du = { L: [], n: 0 };
   };
   Du.toss = (d, x, y, z, k = 4, br = 0) => {
     if (!d || !d.own) return;
-    d.own = d.z = d.t = 0;
+    d.own = d.z = d.t = d.bt = 0;
     const h = d.h || 1 / 120,
       wx = rn() * k,
       wy = rn() * k,
@@ -506,13 +506,13 @@ const Du = { L: [], n: 0 };
       for (let i = 0; i < NP * 3; i += 3) mv = Math.max(mv, Math.abs(P[i] - O[i]) + Math.abs(P[i + 1] - O[i + 1]) + Math.abs(P[i + 2] - O[i + 2]));
       if (mv / h < 0.5) d.z += dt;
       else d.z = Math.max(0, d.z - dt * 2);
-      if (d.t > 45) d.z = 9;
+      if (d.t > 45 && mv / h < 2) d.z = 9;
     }
     Du.live = live;
   };
   /* struck: the joints nearest the blow part first */
   const blow = (d, sp, i) => {
-    if (d.bt && d.t - d.bt < 0.05) return;
+    if (d.bt && d.t >= d.bt && d.t - d.bt < 0.05) return;
     d.bt = d.t;
     const pr = clamp((sp - 8) / 60, 0, 0.85);
     for (let e = 0; e < JT.length; e++) {

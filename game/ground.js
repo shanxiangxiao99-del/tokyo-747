@@ -113,10 +113,11 @@ void main(){vec2 p=vP.xz,g=(p-uGd.xy)*uGd.z;vec4 k=textureLod(tGd,g,0.);if(max(k
       ux = l > 1 ? v.x / l : 0,
       uz = l > 1 ? v.z / l : 0,
       R = w * 2.1 + 1,
-      i0 = Math.ceil(u - R),
-      i1 = Math.floor(u + R),
-      j0 = Math.ceil(q - R),
-      j1 = Math.floor(q + R),
+      /* a large crater near the edge of the map piece must not run over to the other side of it */
+      i0 = Math.max(0, Math.ceil(u - R)),
+      i1 = Math.min(N - 1, Math.floor(u + R)),
+      j0 = Math.max(0, Math.ceil(q - R)),
+      j1 = Math.min(N - 1, Math.floor(q + R)),
       h = hard(c) ? 255 : 0;
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {
@@ -145,7 +146,7 @@ void main(){vec2 p=vP.xz,g=(p-uGd.xy)*uGd.z;vec4 k=textureLod(tGd,g,0.);if(max(k
         if (D[k] > 0.02 && B[k] > 0 && s < w * 0.9) B[k] *= 0.4;
         F[f] = Math.min(255, (D[k] / MX) * 255);
         F[f + 1] = Math.min(255, (B[k] / MX) * 255);
-        F[f + 2] = Math.max(F[f + 2], t);
+        F[f + 2] = Math.min(255, Math.max(F[f + 2], t));
         F[f + 3] = h;
         mark(i, j);
       }

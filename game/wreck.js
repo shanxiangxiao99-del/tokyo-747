@@ -1362,7 +1362,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
     }
   };
   /* ---------- contact ---------- */
-  const hitR = { n: V3(), r: V3(), pen: 0, wet: !1, soft: 1, pulp: !1 };
+  const hitR = { n: V3(), r: V3(), v: V3(), pen: 0, wet: !1, soft: 1, pulp: !1 };
   Wr.wall = null;
   Wr.solid = null;
   const probe = (p, b) => {
@@ -1389,7 +1389,7 @@ vec3 bmp(vec3 N,vec3 P,float h){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cro
       if (Bd.strike(p, b, hitR)) return !0;
       if (hitR.pulp) {
         hitR.pulp = !1;
-        pulp(b, p.clone(), hitR.n.clone(), dv.clone());
+        pulp(b, p.clone(), hitR.n.clone(), hitR.v.clone());
         return !1;
       }
     }

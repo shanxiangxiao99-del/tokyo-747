@@ -1916,7 +1916,8 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
         if (d < 300) shade(p[0], GY, p[1], yaw, t.H, t.W / 2, t.L / 2);
       }
     for (const o of Cars.D) {
-      if (o.dead) continue;
+      /* full: without this the place of the last car of its kind was written over */
+      if (o.dead || CNT[o.k] >= MAXN) continue;
       const sd = fr(o.q * 53.7);
       put(o.k, 0, 0, 0, o.qx, o.qy, o.qz, o.qw, o.cr, colOf(o.k, o.q), sd, o.fl, o.gl, o.hz, o.bn);
       cq.set(o.qx, o.qy, o.qz, o.qw);
