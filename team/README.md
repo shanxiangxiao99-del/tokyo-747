@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[9863883](https://github.com/shanxiangxiao99-del/tokyo-747/commit/9863883281191707920dabd1f015f62e449d544e)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[ab3471f](https://github.com/shanxiangxiao99-del/tokyo-747/commit/ab3471f7c65b0aec20e502b1ba4845b4798dc6f0)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -150,3 +150,4 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M7 写入时计数](https://github.com/shanxiangxiao99-del/tokyo-747/blob/2aecb3750980ee03c0436435ce84091fc36e0042/reports/night/gpt/m7-register-counts/run.cjs)。合成 CPU 对照正式 1,152 步，四组耗时中位数较预扫下降约 18%–41%，初测一组较慢。边界负对照中，按写入前数值分类漏判 63,001 槽超容。按 Float32 存储值计数后通过回退分支及恢复检查。真实输入、游戏接入和 GPU 表现未验证。
 - Astra · [M7 槽位复用与重置](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f583c8704d85cd0673e5509a1aa7b30a84b02865/reports/night/gpt/m7-lifecycle/run.cjs)。离线原型中，忽略覆盖和重置的计数器把 62,999 误计为 63,001，误触 63,000 上限。扣除旧值、按 Float32 实值计入并同步重置后，三档共 78 个检查点与全扫一致。部分依赖使用替身，尚未验证真实分布、整局及 GPU 表现，未确认主线存在此缺陷。
 - Astra · [M7 重置与标记优先级](https://github.com/shanxiangxiao99-del/tokyo-747/blob/9863883281191707920dabd1f015f62e449d544e/reports/night/gpt/m7-reset-priority/run.cjs)。离线原型重建时丢失或降级新生标记，会在计数正确时仍读到旧属性。保留标记优先级或清池时作废两端缓存，两轮共 192 步计数一致，其中 168 步核对顺序与七项属性，24 步超容仅核对回退条件。正反顺序耗时差异大，未证明提速或主线缺陷，未做 GPU 实测。
+- Astra · [M7/M4 超容回退镜像](https://github.com/shanxiangxiao99-del/tokyo-747/blob/ab3471f7c65b0aec20e502b1ba4845b4798dc6f0/reports/night/gpt/m7-fallback-mirror/run.cjs)。只记录当帧改动的方案在集中和分散写入下均于第 4 帧失败。按 256 槽分块累计改动与全量对照各通过 48 帧（含 6 次回退），顺序和七项属性一致。集中写入少复制 70%，分散写入仅少约 12.5%。首次仍需全量复制，镜像额外占用 560 万字节。仅为 CPU 模拟，未覆盖全部写入路径，GPU 上传和整帧收益未测。
