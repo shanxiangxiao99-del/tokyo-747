@@ -90,8 +90,17 @@ const St = { S: [], B: [], D: [] };
     return r;
   };
   const RS = new Map();
+  /* a big one that is being taken apart ahead of time, a little in every picture */
+  let ahead = null;
   const members = (s) => {
     if (s.mem) return s.mem;
+    if (ahead?.s === s) {
+      /* wanted now: the rest at once */
+      const g = ahead.g;
+      ahead = null;
+      while (!g.next().done);
+      return s.mem;
+    }
     if (s.open && !s.ix.length) {
       if (s.no > G.t && s.no < G.t + 2) return [];
       s.open(s);
@@ -100,10 +109,15 @@ const St = { S: [], B: [], D: [] };
         return [];
       }
     }
-    const L = (s.mem = []);
+    for (const _ of taken(s)) void _;
+    return s.mem;
+  };
+  const taken = function* (s) {
+    const L = [];
     let q = 0;
     const all = s.ix.map((i) => [s.o, i, 0]).concat((s.ex || []).map((e) => [e[0], e[1], 1]));
     for (const [oo, i, ex] of all) {
+      if ((L.length & 63) === 63) yield;
       const A = oo.instanceMatrix.array,
         k = i * 16,
         E = [V3(A[k], A[k + 1], A[k + 2]), V3(A[k + 4], A[k + 5], A[k + 6]), V3(A[k + 8], A[k + 9], A[k + 10])],
@@ -142,6 +156,7 @@ const St = { S: [], B: [], D: [] };
       L.push(m);
     }
     for (const o of s.objs) {
+      yield;
       o.updateMatrix();
       const bx = new THREE.Box3().setFromObject(o),
         c = bx.getCenter(V3()),
@@ -169,9 +184,10 @@ const St = { S: [], B: [], D: [] };
       });
     }
     /* joints: members whose boxes touch */ const n = L.length,
-      E = (s.E = L.map(() => []));
+      E = L.map(() => []);
     const R = L.map((m) => Math.hypot(m.H[0], m.H[1], m.H[2]));
     for (let i = 0; i < n; i++) {
+      yield;
       const p = L[i];
       for (let j = i + 1; j < n; j++) {
         const q = L[j],
@@ -195,10 +211,11 @@ const St = { S: [], B: [], D: [] };
       m.an = s.anc ? (s.anc(m) ? 1 : 0) : m.fl < s.y0 + 2.4 ? 1 : 0;
       k += m.an;
     }
+    s.mem = L;
+    s.E = E;
     s.n0 = s.nan = k;
     s.vis = new Int32Array(n);
     s.vs = 0;
-    return L;
   };
   /* shortest way from a segment to a member's box; v3 is left on the box */
   const pa = [0, 0, 0],
@@ -1541,12 +1558,23 @@ const St = { S: [], B: [], D: [] };
     if (!dt) return;
     St.plane(dt);
     St.wreck(dt);
-    /* prepare what the aircraft is heading for */ if (S.alive && (pre = (pre + 1) % 6) === 0 && S.pos.y < GY + 760) {
+    if (ahead) {
+      const t = performance.now();
+      do {
+        if (ahead.g.next().done) {
+          ahead = null;
+          break;
+        }
+      } while (performance.now() - t < 1.5);
+    }
+    /* prepare what the aircraft is heading for */
+    if (!ahead && S.alive && (pre = (pre + 1) % 6) === 0 && S.pos.y < GY + 760) {
       let q = null;
       nearS(S.pos.x + S.vel.x * 4, S.pos.z + S.vel.z * 4, 420, (s) => {
         if (!s.mem && !q && !s.open) q = s;
       });
-      if (q) members(q);
+      if (q?.ix.length > 150) ahead = { s: q, g: taken(q) };
+      else if (q) members(q);
     }
     if (St.Q?.length) {
       const go = [];
@@ -1583,6 +1611,7 @@ const St = { S: [], B: [], D: [] };
   };
   St.reset = () => {
     City.sk = 0;
+    ahead = null;
     St.B.length = 0;
     DK.length = 0;
     DKN = 0;

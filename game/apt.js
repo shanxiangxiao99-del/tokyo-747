@@ -6140,7 +6140,10 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       yield;
       crew();
       dish();
-      P.fine?.(KT);
+      {
+        const j = P.fine?.(KT);
+        if (j?.next) yield* j;
+      }
       yield;
       /* the terminals: first every kind of bay, then all that are built of them */
       for (const n of new Set(BAYQ.map((q) => q[0]))) yield* bayKit(BAYS[n]);

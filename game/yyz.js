@@ -87,7 +87,7 @@
   /* ---------- things of its own that move or wave ---------- */
   const own = {
     /* a leaf with eleven points, drawn for this airport: right half from the tip down */
-    leaf() {
+    *leaf() {
       const h = [
           [0, 0.98],
           [0.13, 0.7],
@@ -108,7 +108,8 @@
       for (const [x, y] of h.slice().reverse()) r.push(-x, y);
       const n = 128,
         D = new Uint8Array(n * n);
-      for (let j = 0; j < n; j++)
+      for (let j = 0; j < n; j++) {
+        if (j % 8 === 0) yield;
         for (let i = 0; i < n; i++) {
           let c = 0;
           for (let k = 0; k < 16; k++)
@@ -117,6 +118,7 @@
               : 0;
           D[j * n + i] = (c * 255) / 16;
         }
+      }
       const t = new THREE.DataTexture(D, n, n, THREE.RedFormat);
       t.magFilter = THREE.LinearFilter;
       t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -139,7 +141,7 @@
             V +
               `uniform sampler2D tLeaf;varying vec2 vU;void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float w=fwidth(vU.x),r=1.-smoothstep(.25-w,.25+w,.5-abs(vU.x-.5));vec2 q=vec2((vU.x-.5)*2.*1.12,(vU.y-.48)*1.12)+.5;if(abs(q.x-.5)<.5&&abs(q.y-.5)<.5)r=max(r,texture2D(tLeaf,q).r);
  vec3 a=mix(vec3(.76,.75,.73),vec3(.58,.018,.022),r);a*=.95+.05*sin(vU.x*900.)*sin(vU.y*500.);float sv=sunVis(vP,vec3(0.));vec3 c=litv(a,vP,n,1.,sv);c+=a*uSunC*sv*max(dot(-n,uSun),0.)*.35;c+=a*vec3(1.,.94,.82)*uNt*uNt*.55;gl_FragColor=vec4(aerial(c*(1.-burnt(vP)),uCam,vP),1.);}`,
-            { side: THREE.DoubleSide, u: { uO: { value: V3() }, tLeaf: { value: this.leaf() } } },
+            { side: THREE.DoubleSide, u: { uO: { value: V3() }, tLeaf: { value: this.lf } } },
           )),
         );
       m.material.uniforms.uO.value.set(p[0], GY + top, p[1]);
@@ -147,7 +149,7 @@
       return K.put(m);
     },
     /* snow thrown up beside the taxiways: long low heaps, grey towards the pavement */
-    banks(K, L) {
+    *banks(K, L) {
       const P = [],
         N = [],
         I = [],
@@ -161,6 +163,7 @@
           [3, 0],
         ];
       for (const [a0, b0, a1, b1, k = 1] of L) {
+        yield;
         const l = Math.hypot(a1 - a0, b1 - b0),
           u = [(a1 - a0) / l, (b1 - b0) / l],
           n = Math.max(3, Math.round(l / 3.2)),
@@ -1964,9 +1967,12 @@
         });
       part({ near: 4000 });
     },
-    fine(K) {
+    /* in slices, as the rest of the airport: these took 74 ms in one picture (Node) */
+    *fine(K) {
       own.trains(K);
-      own.banks(K, HEAP);
+      yield* own.banks(K, HEAP);
+      own.lf ??= yield* own.leaf();
+      yield;
       own.F = own.flag(K, 1846, 372, 68.6, 26);
     },
     step: (K, dt, d) => own.step(K, dt, d),
