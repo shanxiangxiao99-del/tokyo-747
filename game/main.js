@@ -591,6 +591,7 @@
     Ax.early();
     const [tr] = await Promise.all([City.load(bar), Surfaces.load(), Cab.load(), Fk.load(), Lm.ready()]);
     await Vs.load();
+    await Gn.ready;
     City.build(tr);
     bar(0.7);
     await new Promise((r) => setTimeout(r));

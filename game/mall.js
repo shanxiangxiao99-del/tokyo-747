@@ -15,12 +15,20 @@ const Ml = { S: [-3615, 3459, 0], U: 402, V: 288, cars: [] };
     [-9, 9, -560, -288],
     [150, 162, 288, 520],
   ];
-  City.bare = (x, z, m = 0) => {
-    const [u, v] = L(x, z);
-    if (Math.abs(u) < Ml.U + m && Math.abs(v) < Ml.V + m) return !0;
-    for (const w of WAYS) if (u > w[0] - m && u < w[1] + m && v > w[2] && v < w[3]) return !0;
-    return !1;
+  /* also sent to other cores as text (green.js): it may use nothing from outside but what it is given */
+  City.bareOf = ([SX, SZ, SA], U, V, WAYS) => {
+    const cA = Math.cos(SA),
+      sA = Math.sin(SA);
+    return (x, z, m = 0) => {
+      const u = cA * (x - SX) + sA * (z - SZ),
+        v = -sA * (x - SX) + cA * (z - SZ);
+      if (Math.abs(u) < U + m && Math.abs(v) < V + m) return !0;
+      for (const w of WAYS) if (u > w[0] - m && u < w[1] + m && v > w[2] && v < w[3]) return !0;
+      return !1;
+    };
   };
+  City.site = [Ml.S, Ml.U, Ml.V, WAYS];
+  City.bare = City.bareOf(...City.site);
   for (const [k, u, v, r] of [
     ['mallw', -170, 0, 0],
     ['mallc', 0, 0, 0],

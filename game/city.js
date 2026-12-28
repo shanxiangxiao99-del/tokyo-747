@@ -2265,6 +2265,10 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       bins,
       (x, z, h, r, sd) => (City.gn[(((z - HX) / CH) | 0) * CN + (((x - HX) / CH) | 0)] ??= []).push(x, z, h, r, sd),
       breathe,
+      (k, a) => {
+        const t = (City.gn[k] ??= []);
+        for (const v of a) t.push(v);
+      },
     );
     return trees;
   };

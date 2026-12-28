@@ -3,31 +3,28 @@
    Far away a tree is one quad that always faces the camera. */
 const Gn = { n: 0 };
 {
-  const fr = (v) => v - Math.floor(v);
-  /* h1 of the shaders */
-  const h1 = (x, y) => {
-    let a = fr(x * 0.1031),
-      b = fr(y * 0.1031),
-      c = fr(x * 0.1031);
-    const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33);
-    a += d;
-    b += d;
-    c += d;
-    return fr((a + b) * c);
-  };
-  /* only for what is worked out here; whole numbers are five times as quick as a sine */
-  const hs = (a, b) => {
-    let h = Math.imul((a * 64) | 0, 0x9e3779b1) ^ Math.imul((b * 64) | 0, 0x85ebca6b);
-    h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35);
-    h = Math.imul(h ^ (h >>> 13), 0x27d4eb2f);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
-  /* bins: the houses by chunk, nine numbers each. add(x, z, height, radius, seed) */
-  /* above this number a block is paved; the ground shader has the same table */
-  Gn.top = [0.66, 0.5, 0.4, 0.34];
-  Gn.make = async (bins, add, breathe) => {
-    const SN = 58,
-      thin = G.level > 1 ? 1 : G.level ? 0.8 : 0.3;
+  /* all that the trees need. This function is also sent to other cores as text, so it may use nothing from outside but what comes in E */
+  const grow = (E) => {
+    const { bins, thin, top, plan, cls, bare, clear, clamp, SN, HX, HS, CH, CN } = E;
+    const fr = (v) => v - Math.floor(v);
+    /* h1 of the shaders */
+    const h1 = (x, y) => {
+      let a = fr(x * 0.1031),
+        b = fr(y * 0.1031),
+        c = fr(x * 0.1031);
+      const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33);
+      a += d;
+      b += d;
+      c += d;
+      return fr((a + b) * c);
+    };
+    /* only for what is worked out here; whole numbers are five times as quick as a sine */
+    const hs = (a, b) => {
+      let h = Math.imul((a * 64) | 0, 0x9e3779b1) ^ Math.imul((b * 64) | 0, 0x85ebca6b);
+      h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35);
+      h = Math.imul(h ^ (h >>> 13), 0x27d4eb2f);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
     const boxed = (x, z, m) => {
       const i0 = ((x - 45 - HX) / CH) | 0,
         i1 = ((x + 45 - HX) / CH) | 0,
@@ -52,6 +49,259 @@ const Gn = { n: 0 };
         }
       return false;
     };
+    const free = (x, z) => cls(x, z) === 1 && !bare?.(x, z, 3) && !clear(x, z);
+    /* the trees of the districts in rows j0 to j1, always in the same order. add(x, z, height, radius, seed) */
+    const rows = (j0, j1, add) => {
+      let n = 0;
+      for (let sj = j0; sj < j1; sj++) {
+        for (let si = 0; si < SN; si++) {
+          const g = plan(si, sj);
+          if (!g) continue;
+          const { X, Z, r, bw, bd } = g,
+            key = sj * SN + si;
+          /* along the avenues: the same places as in street.js */
+          for (const e of g.nb) {
+            const dx = e[1],
+              dz = -e[0],
+              el = 11.5,
+              ox = X + e[0] * (e[2] - el),
+              oz = Z + e[1] * (e[2] - el);
+            let t0 = -1e9,
+              t1 = 1e9;
+            for (const f of g.nb) {
+              if (f === e) continue;
+              const c = f[2] - el - ((ox - X) * f[0] + (oz - Z) * f[1]),
+                k = dx * f[0] + dz * f[1];
+              if (Math.abs(k) < 1e-6) {
+                if (c < 0) t1 = -1e9;
+                continue;
+              }
+              const t = c / k;
+              k > 0 ? (t1 = Math.min(t1, t)) : (t0 = Math.max(t0, t));
+            }
+            if (t1 - t0 < 20) continue;
+            /* at the edge of the map an avenue may have no neighbour to end at. It is followed where the map is and no further: nothing is planted
+               beyond it, and two such avenues were followed for a million kilometres each, two thirds of the time this whole function took */
+            let lo = -1e9;
+            for (const [p, d] of [
+              [ox, dx],
+              [oz, dz],
+            ]) {
+              if (!d) continue;
+              const a = (HX - 99 - p) / d,
+                b = (HX + HS + 99 - p) / d;
+              lo = Math.max(lo, Math.min(a, b));
+              t1 = Math.min(t1, Math.max(a, b));
+            }
+            /* not every avenue has trees */
+            if (hs(Math.round((X + e[0] * e[2]) / 30) + 9, Math.round((Z + e[1] * e[2]) / 30)) > (g.lvl ? 0.85 : 0.5))
+              continue;
+            /* one avenue in five is planted with cherries */
+            const ch = hs(Math.round((X + e[0] * e[2]) / 30), Math.round((Z + e[1] * e[2]) / 30)) < 0.18;
+            let i = t0 === -1e9 ? Math.max(0, Math.ceil((lo - t0 - 9) / 8)) : 0;
+            for (let t = t0 + 9 + i * 8; t < t1 - 6; t += 8, i++) {
+              if (i % 4 === 0 || hs(key + i, e[2]) > 0.74 * thin + 0.05) continue;
+              const x = ox + dx * t,
+                z = oz + dz * t;
+              if (!free(x, z)) continue;
+              add(
+                x,
+                z,
+                (ch ? 5 : 6.2) + hs(i, key) * 3.4,
+                (ch ? 2.7 : 2.4) + hs(i, key + 4) * 1.2,
+                (ch ? 2 : 0) + hs(i * 3.1, key) * 0.99,
+              );
+              n++;
+            }
+          }
+          /* and in the blocks */
+          const Mu = Math.ceil(700 / bw),
+            Mv = Math.ceil(700 / bd),
+            leafy = 0.55 + 0.75 * hs(si * 1.7, sj * 2.3);
+          for (let q = -Mv; q < Mv; q++)
+            for (let p = -Mu; p < Mu; p++) {
+              const m = g.warp((p + 0.5) * bw, (q + 0.5) * bd);
+              if (g.edge(m[0], m[1]) < 8 || cls(X + m[0], Z + m[1]) !== 1) continue;
+              const bh = h1(p + Math.floor(r * 613), q + Math.floor(r * 613)),
+                put = (u, v, h, R, sd) => {
+                  const w = g.warp(u, v),
+                    x = X + w[0],
+                    z = Z + w[1];
+                  if (g.edge(w[0], w[1]) < 16 || !free(x, z) || boxed(x, z, R * 0.55)) return;
+                  add(x, z, h, R, sd);
+                  n++;
+                },
+                s = key * 7 + p * 31 + q * 57;
+              const bl = h1(p * 1.7 + Math.floor(r * 419), q * 1.7 + Math.floor(r * 419));
+              if (bh > top[g.lvl] && bl < 0.4) {
+                /* a paved square: one in each round bed */
+                for (let a = Math.floor((p * bw) / 26); a <= Math.ceil(((p + 1) * bw) / 26); a++)
+                  for (let b = Math.floor((q * bd) / 22); b <= Math.ceil(((q + 1) * bd) / 22); b++) {
+                    const u = (a + 0.5) * 26,
+                      v = (b + 0.5) * 22;
+                    if (u < p * bw + 7 || u > (p + 1) * bw - 7 || v < q * bd + 7 || v > (q + 1) * bd - 7) continue;
+                    if (hs(a * 5, b * 3) > 0.7) continue;
+                    put(u, v, 7 + 3 * hs(a, b), 3.6 + 1.2 * hs(b, a), hs(a * 3, b) * 0.9);
+                  }
+                continue;
+              }
+              if (bh > top[g.lvl]) {
+                /* long planters */
+                if (bl < 0.74)
+                  for (let b = Math.floor((q * bd) / 19); b <= Math.ceil(((q + 1) * bd) / 19); b++)
+                    for (let u = p * bw + 11; u < (p + 1) * bw - 9; u += 9.5) {
+                      const v = (b + 0.5) * 19;
+                      if (v < q * bd + 8 || v > (q + 1) * bd - 8 || fr(u / 34) > 0.68 || hs(u, b) > 0.62) continue;
+                      put(u, v, 5 + 2.5 * hs(u, b + 3), 2.3 + hs(u, b + 5), hs(u, b + 7) * 0.9);
+                    }
+                continue;
+              }
+              /* hedgerows of the lots, then groups on the lawn */
+              const N = Math.round(((bw * bd) / (bh < 0.3 ? 1500 : 820)) * leafy * thin);
+              const sak = hs(s, 3) < 0.13;
+              for (let i = 0; i < N; i++) {
+                const rim = hs(s + i, 11) < 0.55,
+                  a = hs(s + i, 5),
+                  b = hs(s + i, 7);
+                let u = a,
+                  v = b;
+                if (rim) {
+                  const w = hs(s + i, 13);
+                  if (w < 0.3) u = 6.5 / bw;
+                  else if (w < 0.6) u = 1 - 6.5 / bw;
+                  else if (w < 0.8) v = 6.5 / bd;
+                  else v = 1 - 6.5 / bd;
+                }
+                const big = hs(s + i, 17);
+                put(
+                  (p + clamp(u, 0.06, 0.94)) * bw,
+                  (q + clamp(v, 0.08, 0.92)) * bd,
+                  sak ? 5.5 + big * 3 : 5 + big * 6.5,
+                  sak ? 3 + big * 1.8 : 2.4 + big * 2.6,
+                  (sak ? 2 : 0) + hs(s + i, 19) * 0.99,
+                );
+              }
+            }
+        }
+      }
+      return n;
+    };
+    return { hs, boxed, free, rows };
+  };
+  /* ---------- the trees are planted by other cores ----------
+     The same functions with the same numbers, two rows of districts at a time, put together in the old order, while the page goes on with the
+     landmarks. Wherever this can't be had (a page that may not start workers, few cores, an error, 10 s without a word) nothing has been
+     planted yet, and the page does it. */
+  const far = function (T) {
+    let rows, HX, CH, CN;
+    self.onmessage = ({ data: d }) => {
+      try {
+        if (d.mask) {
+          ({ HX, CH, CN } = d);
+          Math.hypot = T.hypot(Math.hypot);
+          const cls = T.cls(HX, d.HS, d.MN, d.mask);
+          rows = T.grow({ ...d, bins: T.sorted(d), cls, clamp: T.clamp, plan: T.plan(d.seeds, d.SN, { cls }, T.ss(T.clamp)), clear: T.clear({ P0: d.P0 }), bare: T.bareOf(...d.site) }).rows;
+          return;
+        }
+        const L = [],
+          out = [],
+          n = rows(d.j0, d.j1, (x, z, h, r, sd) => (L[(((z - HX) / CH) | 0) * CN + (((x - HX) / CH) | 0)] ??= []).push(x, z, h, r, sd));
+        L.forEach((a, k) => out.push([k, Float32Array.from(a)]));
+        self.postMessage({ j0: d.j0, n, out }, out.map((q) => q[1].buffer));
+      } catch (e) {
+        self.postMessage({ err: String(e?.stack || e).slice(0, 300) });
+      }
+    };
+  };
+  /* all houses as they stand now, in one list, and where each chunk begins */
+  const listed = (bins, CN) => {
+    const at = new Int32Array(CN * CN + 1);
+    for (let k = 0; k < CN * CN; k++) at[k + 1] = at[k] + (bins[k]?.length || 0);
+    const houses = new Float64Array(at[CN * CN]);
+    bins.forEach((b, k) => houses.set(b, at[k]));
+    return { houses, at };
+  };
+  const sorted = ({ houses, at }) => {
+    const bins = [];
+    for (let k = 0; k < at.length - 1; k++) if (at[k + 1] > at[k]) bins[k] = houses.subarray(at[k], at[k + 1]);
+    return bins;
+  };
+  const hands = (E, put) =>
+    new Promise((done) => {
+      const nc = navigator.hardwareConcurrency || 2,
+        { SN, CN } = E,
+        W = [],
+        got = [];
+      if (nc < 4 || typeof Worker === 'undefined' || !City.bareOf || /[?&]nohands/.test(location.search)) return done(null);
+      let url = null,
+        dog = 0,
+        next = 0,
+        left = 0,
+        over = !1;
+      const end = (v, e) => {
+          if (over) return;
+          over = !0;
+          clearTimeout(dog);
+          for (const w of W) w.terminate();
+          if (url) URL.revokeObjectURL(url);
+          if (e) console.warn('trees: planted in the page', e?.message || e);
+          done(v);
+        },
+        stop = (e) => end(null, e || 'error'),
+        wait = () => {
+          clearTimeout(dog);
+          dog = setTimeout(stop, 10000, 'no word');
+        };
+      try {
+        /* what the functions take from round them comes in as names */
+        const T = `{grow:${grow},sorted:${sorted},clamp:${clamp},ss:(clamp)=>(${ss}),hypot:(slow)=>(${Math.hypot}),cls:(HX,HS,MN,mask)=>(${City.cls}),plan:(seeds,SN,City,ss)=>(${City.plan}),clear:(Vs)=>(${Vs.clear}),bareOf:${City.bareOf}}`;
+        url = URL.createObjectURL(new Blob([`'use strict';(${far})(${T})`], { type: 'text/javascript' }));
+        const job = { mask: City.mask, MN: City.MN, seeds: City.seeds, houses: E.houses, at: E.at, thin: E.thin, top: E.top, SN, HX, HS, CH, CN, P0: { ...Vs.P0 }, site: City.site },
+          STEP = 2,
+          jobs = Math.ceil(SN / STEP);
+        left = jobs;
+        const give = (w) => {
+          if (next < jobs) w.postMessage({ j0: next * STEP, j1: Math.min(SN, ++next * STEP) });
+        };
+        for (let i = 0; i < Math.min(6, nc >> 1); i++) {
+          const w = new Worker(url);
+          W.push(w);
+          w.onerror = (e) => {
+            e.preventDefault?.();
+            stop(e);
+          };
+          w.onmessageerror = stop;
+          w.onmessage = ({ data: d }) => {
+            if (over) return;
+            if (d.err) return stop(d.err);
+            wait();
+            got[d.j0 / STEP] = d;
+            give(w);
+            if (--left) return;
+            let n = 0;
+            for (const g of got) {
+              n += g.n;
+              for (const [k, a] of g.out) put(k, a);
+            }
+            end(n);
+          };
+          w.postMessage(job);
+          give(w);
+          give(w);
+        }
+        wait();
+      } catch (e) {
+        stop(e);
+      }
+    });
+  /* bins: the houses by chunk, nine numbers each. add(x, z, height, radius, seed) */
+  /* above this number a block is paved; the ground shader has the same table */
+  Gn.top = [0.66, 0.5, 0.4, 0.34];
+  Gn.make = async (bins, add, breathe, put) => {
+    const SN = 58,
+      thin = G.level > 1 ? 1 : G.level ? 0.8 : 0.3,
+      E = { bins, thin, top: Gn.top, plan: City.plan, cls: City.cls, bare: City.bare, clear: Vs.clear, clamp, SN, HX, HS, CH, CN },
+      { hs, boxed, free } = grow(E);
     /* the core of a town has no lawns between its towers: shops, offices and small blocks of flats line the streets, the rest is paved */
     let nb = 0;
     const lots = (g, key, p, q) => {
@@ -96,7 +346,6 @@ const Gn = { n: 0 };
         }
       }
     };
-    const free = (x, z) => City.cls(x, z) === 1 && !City.bare?.(x, z, 3) && !Vs.clear(x, z);
     for (let sj = 0; sj < SN; sj++) {
       if (sj % 8 === 0) await breathe();
       for (let si = 0; si < SN; si++) {
@@ -113,140 +362,17 @@ const Gn = { n: 0 };
       }
     }
     Gn.nb = nb;
-    let n = 0;
-    for (let sj = 0; sj < SN; sj++) {
-      if (sj % 6 === 0) await breathe();
-      for (let si = 0; si < SN; si++) {
-        const g = City.plan(si, sj);
-        if (!g) continue;
-        const { X, Z, r, bw, bd } = g,
-          key = sj * SN + si;
-        /* along the avenues: the same places as in street.js */
-        for (const e of g.nb) {
-          const dx = e[1],
-            dz = -e[0],
-            el = 11.5,
-            ox = X + e[0] * (e[2] - el),
-            oz = Z + e[1] * (e[2] - el);
-          let t0 = -1e9,
-            t1 = 1e9;
-          for (const f of g.nb) {
-            if (f === e) continue;
-            const c = f[2] - el - ((ox - X) * f[0] + (oz - Z) * f[1]),
-              k = dx * f[0] + dz * f[1];
-            if (Math.abs(k) < 1e-6) {
-              if (c < 0) t1 = -1e9;
-              continue;
-            }
-            const t = c / k;
-            k > 0 ? (t1 = Math.min(t1, t)) : (t0 = Math.max(t0, t));
-          }
-          if (t1 - t0 < 20) continue;
-          /* at the edge of the map an avenue may have no neighbour to end at. It is followed where the map is and no further: nothing is planted
-             beyond it, and two such avenues were followed for a million kilometres each, two thirds of the time this whole function took */
-          let lo = -1e9;
-          for (const [p, d] of [
-            [ox, dx],
-            [oz, dz],
-          ]) {
-            if (!d) continue;
-            const a = (HX - 99 - p) / d,
-              b = (HX + HS + 99 - p) / d;
-            lo = Math.max(lo, Math.min(a, b));
-            t1 = Math.min(t1, Math.max(a, b));
-          }
-          /* not every avenue has trees */
-          if (hs(Math.round((X + e[0] * e[2]) / 30) + 9, Math.round((Z + e[1] * e[2]) / 30)) > (g.lvl ? 0.85 : 0.5))
-            continue;
-          /* one avenue in five is planted with cherries */
-          const ch = hs(Math.round((X + e[0] * e[2]) / 30), Math.round((Z + e[1] * e[2]) / 30)) < 0.18;
-          let i = t0 === -1e9 ? Math.max(0, Math.ceil((lo - t0 - 9) / 8)) : 0;
-          for (let t = t0 + 9 + i * 8; t < t1 - 6; t += 8, i++) {
-            if (i % 4 === 0 || hs(key + i, e[2]) > 0.74 * thin + 0.05) continue;
-            const x = ox + dx * t,
-              z = oz + dz * t;
-            if (!free(x, z)) continue;
-            add(
-              x,
-              z,
-              (ch ? 5 : 6.2) + hs(i, key) * 3.4,
-              (ch ? 2.7 : 2.4) + hs(i, key + 4) * 1.2,
-              (ch ? 2 : 0) + hs(i * 3.1, key) * 0.99,
-            );
-            n++;
-          }
-        }
-        /* and in the blocks */
-        const Mu = Math.ceil(700 / bw),
-          Mv = Math.ceil(700 / bd),
-          leafy = 0.55 + 0.75 * hs(si * 1.7, sj * 2.3);
-        for (let q = -Mv; q < Mv; q++)
-          for (let p = -Mu; p < Mu; p++) {
-            const m = g.warp((p + 0.5) * bw, (q + 0.5) * bd);
-            if (g.edge(m[0], m[1]) < 8 || City.cls(X + m[0], Z + m[1]) !== 1) continue;
-            const bh = h1(p + Math.floor(r * 613), q + Math.floor(r * 613)),
-              put = (u, v, h, R, sd) => {
-                const w = g.warp(u, v),
-                  x = X + w[0],
-                  z = Z + w[1];
-                if (g.edge(w[0], w[1]) < 16 || !free(x, z) || boxed(x, z, R * 0.55)) return;
-                add(x, z, h, R, sd);
-                n++;
-              },
-              s = key * 7 + p * 31 + q * 57;
-            const bl = h1(p * 1.7 + Math.floor(r * 419), q * 1.7 + Math.floor(r * 419));
-            if (bh > Gn.top[g.lvl] && bl < 0.4) {
-              /* a paved square: one in each round bed */
-              for (let a = Math.floor((p * bw) / 26); a <= Math.ceil(((p + 1) * bw) / 26); a++)
-                for (let b = Math.floor((q * bd) / 22); b <= Math.ceil(((q + 1) * bd) / 22); b++) {
-                  const u = (a + 0.5) * 26,
-                    v = (b + 0.5) * 22;
-                  if (u < p * bw + 7 || u > (p + 1) * bw - 7 || v < q * bd + 7 || v > (q + 1) * bd - 7) continue;
-                  if (hs(a * 5, b * 3) > 0.7) continue;
-                  put(u, v, 7 + 3 * hs(a, b), 3.6 + 1.2 * hs(b, a), hs(a * 3, b) * 0.9);
-                }
-              continue;
-            }
-            if (bh > Gn.top[g.lvl]) {
-              /* long planters */
-              if (bl < 0.74)
-                for (let b = Math.floor((q * bd) / 19); b <= Math.ceil(((q + 1) * bd) / 19); b++)
-                  for (let u = p * bw + 11; u < (p + 1) * bw - 9; u += 9.5) {
-                    const v = (b + 0.5) * 19;
-                    if (v < q * bd + 8 || v > (q + 1) * bd - 8 || fr(u / 34) > 0.68 || hs(u, b) > 0.62) continue;
-                    put(u, v, 5 + 2.5 * hs(u, b + 3), 2.3 + hs(u, b + 5), hs(u, b + 7) * 0.9);
-                  }
-              continue;
-            }
-            /* hedgerows of the lots, then groups on the lawn */
-            const N = Math.round(((bw * bd) / (bh < 0.3 ? 1500 : 820)) * leafy * thin);
-            const sak = hs(s, 3) < 0.13;
-            for (let i = 0; i < N; i++) {
-              const rim = hs(s + i, 11) < 0.55,
-                a = hs(s + i, 5),
-                b = hs(s + i, 7);
-              let u = a,
-                v = b;
-              if (rim) {
-                const w = hs(s + i, 13);
-                if (w < 0.3) u = 6.5 / bw;
-                else if (w < 0.6) u = 1 - 6.5 / bw;
-                else if (w < 0.8) v = 6.5 / bd;
-                else v = 1 - 6.5 / bd;
-              }
-              const big = hs(s + i, 17);
-              put(
-                (p + clamp(u, 0.06, 0.94)) * bw,
-                (q + clamp(v, 0.08, 0.92)) * bd,
-                sak ? 5.5 + big * 3 : 5 + big * 6.5,
-                sak ? 3 + big * 1.8 : 2.4 + big * 2.6,
-                (sak ? 2 : 0) + hs(s + i, 19) * 0.99,
-              );
-            }
-          }
+    Object.assign(E, listed(bins, CN));
+    /* City.build waits for this (main.js) */
+    Gn.ready = hands(E, put).then(async (m) => {
+      Gn.n = m ?? 0;
+      if (m !== null) return;
+      const { rows } = grow({ ...E, bins: sorted(E) });
+      for (let sj = 0; sj < SN; sj += 6) {
+        await breathe();
+        Gn.n += rows(sj, Math.min(sj + 6, SN), add);
       }
-    }
-    Gn.n = n;
+    });
   };
   /* the far trees */
   Gn.far = () => {
