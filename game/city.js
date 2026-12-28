@@ -3003,6 +3003,22 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     }
     return NONE;
   };
+  /* the squares round the aircraft are looked up a few at a time while it flies, so that the picture of the hit doesn't have to do hundreds of them */
+  City.warm = (x, z) => {
+    const i0 = Math.floor((x - HX) / CS),
+      j0 = Math.floor((z - HX) / CS);
+    let n = 0;
+    for (let r = 0; r < 9 && n < 10; r++)
+      for (let j = j0 - r; j <= j0 + r && n < 10; j++) {
+        if (j < 0 || j >= NC) continue;
+        for (let i = i0 - r; i <= i0 + r; i += Math.abs(j - j0) === r ? 1 : 2 * r || 1) {
+          if (i < 0 || i >= NC || cells[j * NC + i]) continue;
+          held++;
+          cells[j * NC + i] = near0(i, j);
+          n++;
+        }
+      }
+  };
   City.fresh = () => {
     cells.fill(null);
     held = 0;

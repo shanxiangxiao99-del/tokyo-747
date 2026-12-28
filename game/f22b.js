@@ -67,66 +67,113 @@
 
   /* ---------- missiles: own designs of the two usual kinds ---------- */
   const missile = (h, k, c = [0, 0, 0], fb = null) => {
+    /* k 0: the long one that is led by radar; 1: the short one with an eye for heat. fb: numbers of the four moving fins when it flies on its own */
     const L = k ? 3.02 : 3.66,
       r = k ? 0.0635 : 0.089,
       z0 = -L / 2,
-      p = (z) => [c[0], c[1], c[2] + z];
-    const nose = k
-      ? [[0, 0.004], [0.012, 0.03], [0.035, 0.045], [0.07, 0.056], [0.1, r]]
-      : [[0, 0.002], [0.1, 0.02], [0.25, 0.043], [0.42, 0.064], [0.58, 0.08], [0.74, r]];
-    if (k) h.mat([0.05, 0.05, 0.06, 0.05, 0.2]);
-    else h.mat([0.72, 0.72, 0.68, 0.35, 0]);
-    h.rev(p(z0), p(z0 + 1), nose, 16, { smooth: true });
-    h.mat('mis');
-    const n1 = nose.at(-1)[0];
-    h.rev(p(z0 + n1), p(L / 2), [[0, r], [L - n1 - 0.03, r], [L - n1, r * 0.86]], 16);
-    /* rings that say what is inside, joints, the nozzle */
-    const ring = (z, w, col, e = 0.0009) => h.mat(col).rev(p(z0 + z), p(z0 + z + w), [[0, r + e], [w, r + e]], 16);
-    ring(k ? 0.75 : 1.02, 0.045, [0.55, 0.36, 0.02, 0.45, 0]);
-    ring(k ? 1.5 : 1.95, 0.045, [0.16, 0.075, 0.03, 0.45, 0]);
-    for (const z of k ? [0.42, 0.68, 1.3] : [0.76, 1.3, 1.88, 3.3]) ring(z, 0.007, 'misD', 0.0006);
-    h.mat('dark').rev(p(L / 2 - 0.12), p(L / 2 + 0.01), [[0.13, r * 0.86], [0.125, r * 0.7], [0.02, r * 0.42]], 14);
+      N = fb ? 32 : 18,
+      p = (z) => [c[0], c[1], c[2] + z],
+      at = (z, a, e = 0) => [c[0] + Math.cos(a) * (r + e), c[1] + Math.sin(a) * (r + e), c[2] + z0 + z];
+    if (fb) h.b = 0;
+    /* the nose: a pointed cap of ceramics, or a small dome of glass in a ring of steel with the eye behind it */
+    if (k) {
+      h.mat([0.03, 0.03, 0.045, 0.04, 0.35]).rev(p(z0), p(z0 + 1), [[0, 0.002], [0.004, 0.016], [0.013, 0.029], [0.026, 0.038], [0.036, 0.0415]], N, { smooth: true });
+      h.mat('steel').rev(p(z0), p(z0 + 1), [[0.036, 0.0415], [0.037, 0.046], [0.052, 0.049], [0.056, 0.0485]], N);
+      h.mat('misD').rev(p(z0), p(z0 + 1), [[0.056, 0.0485], [0.1, 0.0555], [0.17, 0.0612], [0.25, r]], N, { smooth: true });
+    } else h.mat([0.56, 0.55, 0.5, 0.42, 0]).rev(p(z0), p(z0 + 1), [[0, 0.0015], [0.012, 0.007], [0.05, 0.0165], [0.11, 0.028], [0.2, 0.0425], [0.31, 0.057], [0.43, 0.07], [0.56, 0.0805], [0.66, 0.0862], [0.74, r]], N, { smooth: true });
+    const n1 = k ? 0.25 : 0.74;
+    h.mat('mis').rev(p(z0 + n1), p(L / 2), [[0, r], [L - n1 - 0.16, r]], N);
+    /* the last hand's breadth has been hot */
+    h.mat([0.2, 0.185, 0.17, 0.5, 0.35]).rev(p(z0 + n1), p(L / 2), [[L - n1 - 0.16, r], [L - n1 - 0.03, r], [L - n1, r * 0.86]], N);
+    /* sleeves between the sections, coloured bands: yellow for the charge, brown for the motor */
+    const ring = (z, w, col, e = 0.0009) => h.mat(col).rev(p(z0 + z), p(z0 + z + w), [[0, r], [0.0006, r + e], [w - 0.0006, r + e], [w, r]], N);
+    ring(k ? 0.95 : 1.02, 0.04, [0.5, 0.33, 0.03, 0.5, 0]);
+    ring(k ? 1.5 : 1.95, 0.04, [0.14, 0.07, 0.035, 0.5, 0]);
+    const J = k ? [0.25, 0.68, 1.3] : [0.76, 1.3, 1.88, 3.26];
+    for (const z of J) {
+      ring(z, 0.028, 'misD', 0.0012);
+      ring(z + 0.0125, 0.003, 'rpDark', 0.0014);
+    }
+    h.mat('rpDark').rev(p(L / 2 - 0.16), p(L / 2 + 0.01), [[0.168, r * 0.86], [0.166, r * 0.74], [0.09, r * 0.4], [0.02, r * 0.36], [0.02, 0]], N);
+    /* a fin: a flat plate, ground to an edge all round, in a shoe that carries it */
     const fin = (z, a, ro, ri, h1, t, m = 'mis', mv = 0) => {
-      /* flat, with sharp rims */
-      h.mat(m);
       for (let i = 0; i < 4; i++) {
-        if (fb && mv) h.b = fb[i];
         const an = Math.PI / 4 + (i * Math.PI) / 2,
           u = [Math.cos(an), Math.sin(an), 0],
           v = [-u[1], u[0], 0],
           q = (rr, zz, e) => add(add(p(z0 + zz), u, rr), v, e);
-        const O = [[r * 0.95, z], [r + h1, z + ro], [r + h1, z + a - ri], [r * 0.95, z + a]],
-          M = [mix(O[0][0], O[2][0], 0.5), z + a * 0.5];
+        if (fb) h.b = 0;
+        h.mat('misD').block(p(z0 + z + a / 2).map((w, n) => w + u[n] * (r + 0.004)), mul(v, t * 1.9), mul(u, 0.007), [0, 0, a * 0.52]);
+        if (fb && mv) {
+          h.mat('steel').cyl(q(r, z + a * 0.5, 0), q(r + 0.012, z + a * 0.5, 0), 0.017, 12);
+          h.b = fb[i];
+        }
+        h.mat(m);
+        const O = [[r + 0.004, z], [r + h1, z + ro], [r + h1, z + a - ri], [r + 0.004, z + a]],
+          mx = O.reduce((s, o) => s + o[0], 0) / 4,
+          mz = O.reduce((s, o) => s + o[1], 0) / 4,
+          I = O.map((o, n) => [mix(o[0], mx, n === 0 || n === 3 ? 0.02 : 0.2), mix(o[1], mz, 0.24)]);
         for (const e of [1, -1]) {
+          const put = (T) => h.face(e < 0 ? T.reverse() : T);
           for (let j = 0; j < 4; j++) {
-            const A = O[j],
-              C = O[(j + 1) % 4],
-              T = [q(A[0], A[1], 0), q(C[0], C[1], 0), q(M[0], M[1], t * e)];
-            if (e < 0) T.reverse();
-            h.face(T);
+            const n = (j + 1) % 4;
+            put([q(O[j][0], O[j][1], 0), q(O[n][0], O[n][1], 0), q(I[n][0], I[n][1], t * e), q(I[j][0], I[j][1], t * e)]);
           }
+          put(I.map((o) => q(o[0], o[1], t * e)));
         }
       }
+      if (fb) h.b = 0;
     };
     if (k) {
-      fin(0.5, 0.17, 0.12, 0, 0.09, 0.004, 'misD', 1);
-      if (fb) h.b = 0;
-      fin(2.55, 0.4, 0.2, 0, 0.13, 0.005);
-    } else {
-      fin(1.72, 0.42, 0.33, 0.0, 0.135, 0.006);
-      fin(3.27, 0.3, 0.18, 0.02, 0.15, 0.006, 'misD', 1);
-    }
-    /* screws, seams, small lettering, the hooks it hung on */
-    if (h.b === undefined || fb) h.b = fb ? 0 : h.b;
-    h.mat('steel');
-    for (const z of k ? [0.68, 1.3] : [0.76, 1.3, 1.88, 3.3])
-      for (let i = 0; i < 6; i++) {
-        const an = (i / 6) * TAU + 0.2;
-        h.bolt([c[0] + Math.cos(an) * r, c[1] + Math.sin(an) * r, c[2] + z0 + z + 0.02], [Math.cos(an), Math.sin(an), 0], 0.004, 0.001);
+      fin(0.42, 0.2, 0.15, 0, 0.09, 0.0042, 'misD', 1);
+      fin(2.52, 0.42, 0.24, 0, 0.13, 0.005);
+      /* little wheels at the tips of the tail that the wind spins: they keep it from rolling */
+      for (let i = 0; i < 4; i++) {
+        const an = Math.PI / 4 + (i * Math.PI) / 2,
+          a = at(2.88, an, 0.122),
+          v = [-Math.sin(an) * 0.007, Math.cos(an) * 0.007, 0];
+        h.mat('steel').cyl(add(a, v, -1), add(a, v, 1), 0.02, 12);
       }
+    } else {
+      fin(1.7, 0.46, 0.38, 0.0, 0.135, 0.006);
+      fin(3.27, 0.31, 0.2, 0.02, 0.15, 0.006, 'misD', 1);
+    }
+    /* the pipe on its back in which the wires run past the motor, clips over it */
+    const w0 = k ? 1.36 : 1.95,
+      w1 = k ? 2.5 : 3.24;
+    h.mat('mis');
+    for (const a of k ? [0] : [0, Math.PI]) {
+      h.block(at((w0 + w1) / 2, a, 0.003), [0.006, 0, 0], [0, 0.011, 0], [0, 0, (w1 - w0) / 2]);
+      h.mat('misD');
+      for (let z = w0 + 0.12; z < w1; z += 0.3) h.block(at(z, a, 0.0035), [0.0072, 0, 0], [0, 0.017, 0], [0, 0, 0.011]);
+      h.mat('mis');
+    }
+    /* what it hung on, screws in every sleeve, hatches */
     h.mat('misD');
-    for (const z of [L * 0.42, L * 0.62]) h.block([c[0], c[1] + r + 0.006, c[2] + z0 + z], [0.012, 0, 0], [0, 0.008, 0], [0, 0, 0.035]);
-    for (let i = 0; i < 9; i++) h.block([c[0] + r * 0.998, c[1] + 0.012 - (i % 2) * 0.02, c[2] + z0 + L * 0.34 + i * 0.035], [0.0008, 0, 0], [0, 0.0045, 0], [0, 0, 0.012], 0);
+    for (const z of k ? [0.8, 1.42, 2.3] : [L * 0.42, L * 0.62]) h.block([c[0], c[1] + r + 0.007, c[2] + z0 + z], [0.013, 0, 0], [0, 0.009, 0], [0, 0, 0.04]).block([c[0], c[1] + r + 0.017, c[2] + z0 + z], [0.02, 0, 0], [0, 0.003, 0], [0, 0, 0.03]);
+    h.mat('steel');
+    for (const z of J)
+      for (let i = 0; i < (fb ? 12 : 8); i++) {
+        const an = (i / (fb ? 12 : 8)) * TAU + 0.2;
+        h.bolt(at(z + 0.021, an, 0.001), [Math.cos(an), Math.sin(an), 0], 0.0036, 0.001);
+      }
+    /* small words along the side, both sides */
+    const k0 = h.k;
+    const word = (i, z, l, hh, a) => {
+      const cx = (i % 4) / 4,
+        cy = 1 - (((i / 4) | 0) + 1) / 3,
+        s = Math.cos(a) > 0 ? 1 : -1;
+      h.mat([1, 1, 1, 0.55, 0.05]);
+      patch(h, (e, f) => { const q = at(z + (s > 0 ? 1 - e : e) * l, a + s * (0.5 - f) * (hh / r), 0.0012); return [q[0], q[1], q[2] + S0]; }, [0, 1], [0, 0.33, 0.67, 1], { s: 1, k: 13, uv: (q, e, f) => [cx + 0.004 + e * 0.242, cy + 0.01 + (1 - f) * 0.313] });
+      h.k = k0;
+    };
+    for (const a of [0.42, Math.PI - 0.42]) {
+      word(0, k ? 0.75 : 1.12, 0.17, 0.085, a);
+      word(5, k ? 1.12 : 2.3, 0.13, 0.065, a);
+      word(8, k ? 1.7 : 2.6, 0.17, 0.085, a);
+      word(1, k ? 2.0 : 1.4, 0.15, 0.075, a);
+    }
+    if (fb) h.b = 0;
   };
   Rp.missile = missile;
 
@@ -357,7 +404,7 @@
         h.mat('rp');
         patch(h, f, Ul, Vl, { s: sg, uv, k: 7 + id / 10 });
         h.mat('rpIn');
-        patch(h, (u, v) => { const p = f(u, v), e = 1e-3, a = f(u + e, v), c = f(u, v + e * Math.sign(Vl[1] - Vl[0])), N = nrm(crs(sub(a, p), sub(c, p))); return add(p, N, -sg * th); }, Ul, Vl, { s: -sg, k: 7 + (id + 4) / 10 });
+        patch(h, (u, v) => { const p = f(u, v), e = 1e-3, a = f(u + e, v), dv = e * Math.sign(Vl[1] - Vl[0]); let c = sub(f(u, v + dv), p); if (!isFinite(c[0] + c[1] + c[2])) /* past the last edge the hull has no shape: look back instead */ c = mul(sub(f(u, v - dv), p), -1); const N = nrm(crs(sub(a, p), c)); return add(p, N, -sg * th); }, Ul, Vl, { s: -sg, k: 7 + (id + 4) / 10 });
         void hu;
         void hv;
         bn();
@@ -676,9 +723,9 @@
       /* tails: whose they are, and a number */
       const fin = (i, h0, h1, s0, l, nn) => put(i, (a, b) => { const hh = mix(h1, h0, b), s = nn * sd > 0 ? s0 + l * (1 - a) : s0 + l * a, p = FN.at(hh, s, nn * 0.0); const c = clamp((s - FN.le(hh)) / (FN.te(hh) - FN.le(hh)), 0.001, 1), t = 5 * (0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c ** 3 - 0.1036 * c ** 4) * 0.045 * (FN.te(hh) - FN.le(hh)) + 0.006; const q = FN.at(hh, s, nn * t); void p; return [q[0] * sd, q[1], q[2]]; }, 0, nn * sd > 0 ? 1 : 1);
       for (const nn of [1, -1]) {
-        fin(4, 1.05, 1.55, 13.15, 1.15, nn);
-        fin(5, 0.55, 0.95, 13.45, 0.8, nn);
-        fin(10, 2.1, 2.5, 13.35, 0.8, nn);
+        fin(4, 1.2, 1.46, 13.5, 0.62, nn);
+        fin(5, 0.92, 1.16, 13.6, 0.42, nn);
+        fin(10, 1.95, 2.25, 13.75, 0.5, nn);
       }
     }
   };
@@ -701,7 +748,7 @@
         '#include <dithering_fragment>',
         `#include <dithering_fragment>
  {/* what is mirrored is added, what lies behind is seen through smoky gold; the film shines gold where it is met straight and pale where one looks along it */
- float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));vec3 g=mix(vec3(1.,.72,.34),vec3(1.,.95,.86),smoothstep(.3,.95,f));float a=mix(.26,.72,pow(f,2.4));gl_FragColor=vec4(gl_FragColor.rgb*g*mix(3.4,1.5,f),a);}`,
+ float f=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));vec3 g=mix(vec3(1.,.66,.26),vec3(1.,.93,.8),smoothstep(.35,1.,f));float a=mix(.44,.86,pow(f,2.));gl_FragColor=vec4(gl_FragColor.rgb*g*mix(8.5,1.9,smoothstep(0.,.8,f)),a);}`,
       );
     };
     /* one pass: drawn twice, inside and outside would each ask for a program of their own */

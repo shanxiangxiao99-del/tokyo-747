@@ -193,12 +193,12 @@ const Rp = {};
       Ys = (y) => (RO.side[0] + ((1.6 - y) / 2.8) * RO.side[1]) * K2,
       Yf = (h) => (RO.fin[0] + 4 + ((3.05 - h) / 3.3) * (RO.fin[1] - 8)) * K2,
       Xf = (s) => (s - 11) * KS;
-    /* two greys. The dark one lies in broad fields with soft borders */
-    const LG = '#a9afb1',
-      DK = '#727b80';
+    /* two greys, mid and dark, with metal in both. The dark one lies in broad fields that fade into the other over a hand's length */
+    const LG = '#949da1',
+      DK = '#656f75';
     g.fillStyle = LG;
     g.fillRect(0, 0, TW, TH);
-    const blob = (P, f, soft = 0.35) => {
+    const blob = (P, f, soft = 0.62) => {
       g.save();
       g.filter = `blur(${soft * KS * 0.3}px)`;
       g.fillStyle = DK;
@@ -241,19 +241,19 @@ const Rp = {};
       g.restore();
     });
     /* use: streaks along the wind, patches touched up, hands and boots */
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < 2600; i++) {
       const x = R() * TW,
         y = R() * TH,
         w = (0.1 + R() * 1.1) * KS,
-        h = (0.6 + R() * 5) * K2 * 2;
-      g.fillStyle = R() < 0.55 ? `rgba(40,42,44,${0.02 + R() * 0.045})` : `rgba(190,196,200,${0.02 + R() * 0.04})`;
+        h = (0.4 + R() * 2.2) * K2 * 2;
+      g.fillStyle = R() < 0.55 ? `rgba(34,37,40,${0.015 + R() * 0.045})` : `rgba(176,184,190,${0.012 + R() * 0.03})`;
       g.fillRect(x, y, w, h);
     }
     for (let i = 0; i < 90; i++) {
       const x = R() * TW,
         y = R() * TH,
         q = (0.08 + R() * 0.25) * KS;
-      g.fillStyle = R() < 0.5 ? `rgba(84,92,98,${0.1 + R() * 0.2})` : `rgba(160,166,170,${0.08 + R() * 0.16})`;
+      g.fillStyle = R() < 0.5 ? `rgba(84,92,98,${0.08 + R() * 0.16})` : `rgba(140,148,154,${0.06 + R() * 0.12})`;
       g.fillRect(x, y, q, q * (0.3 + R() * 0.5));
     }
     b.fillStyle = '#808080';
@@ -268,8 +268,8 @@ const Rp = {};
       g.lineJoin = b.lineJoin = 'miter';
       if (tape) {
         /* the filler over a joint is a little lighter than the paint */
-        g.strokeStyle = `rgba(196,200,201,${Math.min(0.85, tape * 1.7)})`;
-        g.lineWidth = Math.max(2.4, (w / 1000) * KS * 11);
+        g.strokeStyle = `rgba(158,167,172,${Math.min(0.42, tape * 0.95)})`;
+        g.lineWidth = Math.max(2, (w / 1000) * KS * 5);
         go(g);
       }
       g.strokeStyle = `rgba(28,31,34,${a})`;
@@ -281,11 +281,17 @@ const Rp = {};
     };
     /* line across the body with teeth */
     const saw = (s, q0, q1, f, n, am, o = {}) => {
+      /* small teeth, many of them: large ones look like a drawing */
+      n = Math.max(n, Math.round(n * 1.9));
+      am *= 0.62;
       const P = [];
       for (let i = 0; i <= n * 2; i++) P.push([X(s + (i % 2 ? am : 0)), f(mix(q0, q1, i / (n * 2)))]);
       ln(P, o.w, o.a, o.t);
     };
     const rect = (s0, s1, q0, q1, f, n = 1, am = 0.08, o = {}) => {
+      /* every plate was sprayed on another day: a trace lighter or darker than its neighbours */
+      g.fillStyle = R() < 0.5 ? `rgba(46,52,57,${0.05 + R() * 0.12})` : `rgba(164,173,179,${0.05 + R() * 0.12})`;
+      g.fillRect(X(s0), Math.min(f(q0), f(q1)), X(s1) - X(s0), Math.abs(f(q1) - f(q0)));
       saw(s0, q0, q1, f, n, -am, o);
       saw(s1, q0, q1, f, n, am, o);
       ln([[X(s0), f(q0)], [X(s1), f(q0)]], o.w, o.a, o.t);
@@ -306,6 +312,29 @@ const Rp = {};
         }
       }
     };
+    /* the plates of the skin, each a little different; and what the wind has rubbed bare or the rain has washed down */
+    for (const [k, f, x1] of [['top', Yt, 6.7], ['bot', Yb, 6.7]])
+      clip(k, () => {
+        const S = [2.7, 4.1, 5.6, 6.8, 7.6, 8.6, 9.5, 10.4, 11.3, 12.3, 13.2, 14.1, 14.9, 15.9, 17.2],
+          Q = [0, 0.5, 1.05, 1.6, 2.1, 2.75, 3.6, 4.55, 5.5, x1];
+        for (let i = 0; i < S.length - 1; i++)
+          for (let j = 0; j < Q.length - 1; j++) {
+            const a = 0.02 + R() * 0.085;
+            g.fillStyle = R() < 0.5 ? `rgba(44,50,55,${a})` : `rgba(168,177,183,${a})`;
+            g.fillRect(X(S[i]), f(Q[j]), X(S[i + 1]) - X(S[i]), f(Q[j + 1]) - f(Q[j]));
+          }
+        for (let i = 0; i < 260; i++) {
+          const s0 = 3 + R() * 14,
+            x = R() * 6,
+            l = 0.15 + R() * 0.9,
+            q = g.createLinearGradient(X(s0), 0, X(s0 + l), 0),
+            a = 0.05 + R() * 0.13;
+          q.addColorStop(0, `rgba(30,32,34,${a})`);
+          q.addColorStop(1, 'rgba(30,32,34,0)');
+          g.fillStyle = q;
+          g.fillRect(X(s0), f(x), l * KS, (0.8 + R() * 2) * K2);
+        }
+      });
     /* ---- edges: a band of another stuff runs along every rim ---- */
     const band = (P, w, col) => {
       g.strokeStyle = col;
@@ -320,12 +349,12 @@ const Rp = {};
         const W = [[X(WG.le(1.9)), f(1.9)], [X(WG.le(6.78)), f(6.78)]],
           T = [[X(WG.te(2.1)), f(2.1)], [X(WG.te(6.78)), f(6.78)]],
           Q = [[X(ST.le(2)), f(2)], [X(ST.le(4.42)), f(4.42)], [X(ST.te(4.42)), f(4.42)], [X(ST.te(2.5)), f(2.5)], [X(ST.te(2)), f(2)]];
-        band(W, 0.3 * KS, 'rgba(70,76,80,.88)');
-        band(T, 0.2 * KS, 'rgba(70,76,80,.85)');
-        band(Q, 0.22 * KS, 'rgba(70,76,80,.88)');
+        band(W, 0.3 * KS, 'rgba(84,93,99,.72)');
+        band(T, 0.2 * KS, 'rgba(84,93,99,.66)');
+        band(Q, 0.22 * KS, 'rgba(84,93,99,.72)');
         const E = [];
         for (let s = 0; s <= 6.4; s += 0.2) E.push([X(s), f(fx(s))]);
-        band(E, 0.12 * KS, 'rgba(70,76,80,.85)');
+        band(E, 0.12 * KS, 'rgba(84,93,99,.66)');
         ln([[X(WG.le(1.9) + 0.2), f(1.9)], [X(WG.le(6.78) + 0.17), f(6.78)]], 5, 0.4);
         ln([[X(ST.le(2) + 0.17), f(2)], [X(ST.le(4.42) + 0.14), f(4.42)]], 5, 0.4);
         /* wing: spars and ribs only just show; panels of the fuel cells */
@@ -439,9 +468,9 @@ const Rp = {};
         L.push([Xf(FN.le(h)), Yf(h)]);
         T.push([Xf(FN.te(h)), Yf(h)]);
       }
-      band(L, 0.26 * KS, 'rgba(70,76,80,.88)');
-      band(T, 0.2 * KS, 'rgba(70,76,80,.85)');
-      band([[Xf(FN.le(3.05)), Yf(3.03)], [Xf(FN.te(3.05)), Yf(3.03)]], 0.1 * KS, 'rgba(70,76,80,.88)');
+      band(L, 0.26 * KS, 'rgba(84,93,99,.72)');
+      band(T, 0.2 * KS, 'rgba(84,93,99,.66)');
+      band([[Xf(FN.le(3.05)), Yf(3.03)], [Xf(FN.te(3.05)), Yf(3.03)]], 0.1 * KS, 'rgba(84,93,99,.72)');
       for (const h of [0.75, 1.5, 2.25]) {
         const P = [[Xf(mix(FN.le(h), FN.te(h), 0.1)), Yf(h)], [Xf(mix(FN.le(h), FN.te(h), 0.64)), Yf(h + 0.06)]];
         ln(P, 5, 0.35);
@@ -471,8 +500,8 @@ const Rp = {};
   /* words and signs: own ones */
   const SG = [
     ['CAUTION', '#8a2a20', 34], ['NO STEP', '#2b3034', 34], ['DANGER\nJET INTAKE', '#8a2a20', 30], ['RESCUE \u25b8', '#8a2a20', 34],
-    ['ASAHI', '#343a3f', 62], ['01', '#343a3f', 74], ['02', '#343a3f', 74], ['HOT EXHAUST\nKEEP AWAY', '#8a2a20', 28],
-    ['FUEL JP-8', '#2b3034', 30], ['GROUND\nHERE', '#2b3034', 28], ['\u2606', '#343a3f', 100], ['WALK WAY', '#2b3034', 30],
+    ['ASAHI', '#4c555b', 62], ['01', '#4c555b', 74], ['02', '#4c555b', 74], ['HOT EXHAUST\nKEEP AWAY', '#8a2a20', 28],
+    ['FUEL JP-8', '#2b3034', 30], ['GROUND\nHERE', '#2b3034', 28], ['\u2606', '#4c555b', 100], ['WALK WAY', '#2b3034', 30],
   ];
   const signs = () => {
     const c = document.createElement('canvas');
@@ -526,16 +555,18 @@ bool rpIn(float d,vec3 p){float s=p.z+${S0.toFixed(1)},x=abs(p.x),q,a,b,z;
   else if(sc<2.5){l=smoothstep(e.x,0.,abs(r-.36))+smoothstep(e.x,0.,abs(r-.22))*.6+step(q.y,.72)*step(abs(q.x-.5),.012)*step(.4,q.y);float an=atan(q.x-.5,q.y-.5);l+=.35*smoothstep(.5,.0,mod(an+uT*1.1,6.2832))*step(r,.36);l+=.05;}
   else{l=step(.62,hdh(vec3(floor(q*vec2(22.,14.)),sc)))*step(.2,fract(q.y*14.))*step(abs(q.x-.5),.44)*step(abs(q.y-.5),.42)*.8+.03;c=mix(c,vec3(.2,.7,1.),step(.6,q.y));}
   diffuseColor.rgb=vec3(.004);rpE=c*l;hdR=-.2;}
- else if(k>10.5){/* strips that glow faintly green for the man beside you */diffuseColor.rgb=vec3(.2,.23,.16);rpF=1.;}
- else if(k>9.5){/* what the fire has touched: heat colours in bands */float t=vHk.y;vec3 a=mix(vec3(.23,.19,.16),vec3(.1,.115,.19),smoothstep(.1,.45,t+n1*.2));a=mix(a,vec3(.2,.125,.07),smoothstep(.5,.85,t+n2*.15));diffuseColor.rgb=a*(.75+.4*n2)*(1.-.35*hdD);hdR=.12*n1;/* lit from within while the burner is on */rpE=vec3(1.,.3,.09)*uRb*smoothstep(1.,.1,t)*smoothstep(.55,.35,abs(abs(vHp.x)-.725))*step(vHp.y,.36)*step(-.44,vHp.y)*1.6;}
+ else if(k>10.5){/* strips that glow faintly green for the man beside you */diffuseColor.rgb=vec3(.2,.215,.15);rpF=1.;}
+ else if(k>9.5){/* what the fire has touched: heat colours in bands */float t=vHk.y;vec3 a=mix(vec3(.2,.18,.165),vec3(.15,.155,.19),smoothstep(.1,.45,t+n1*.25));a=mix(a,vec3(.2,.16,.125),smoothstep(.5,.85,t+n2*.2));diffuseColor.rgb=a*(.75+.4*n2)*(1.-.35*hdD);hdR=.12*n1;/* lit from within while the burner is on */rpE=vec3(1.,.26,.06)*uRb*pow(smoothstep(.8,.0,t),2.2)*smoothstep(.55,.3,abs(abs(vHp.x)-.725))*step(vHp.y,.36)*step(-.44,vHp.y)*1.5;}
  else if(k>6.5){float d=floor((k-7.)*10.+.5);
   if(d>8.5){if(rpIn(1.,vHp)||rpIn(2.,vHp)||rpIn(3.,vHp)||rpIn(4.,vHp))discard;}
   else if(d>.5){float e=d>4.5?d-4.:d;if(!rpIn(e,vHp))discard;}
-  if(d<4.5||d>8.5){vec4 t=texture2D(tRp,vHk.xy);diffuseColor.rgb=t.rgb*(.9+.12*n1+.1*(n2-.5));
+  if(d<4.5||d>8.5){vec4 t=texture2D(tRp,vHk.xy);diffuseColor.rgb=t.rgb*(.97+.035*n1+.05*(n2-.5));
    hdH=(t.a-.502)*.0045*smoothstep(.03,.004,fw);
+   /* thin plates over ribs are never quite flat: what is mirrored in them wavers */
+   hdH+=(sin(vHp.z*7.3+sin(vHp.x*3.1)*1.7)*sin(vHp.x*8.9+vHp.y*6.+vHp.z*1.3)*.00042+(n1-.5)*.0005)*smoothstep(.05,.006,fw);
    /* flakes of metal in the paint: bright and dark when one looks along it */
    float fl=mix(.5,hdh(floor(vHp*420.)),smoothstep(.0035,.0012,fw));float gz=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
-   diffuseColor.rgb*=1.+.24*pow(gz,3.)+(fl-.5)*.16;hdR=(n2-.5)*.1+(fl-.5)*.1+.12*(.5-t.a);hdD*=.3;
+   diffuseColor.rgb*=1.+.42*pow(gz,2.6)+(fl-.5)*.2;hdR=(n2-.5)*.09+(fl-.5)*.12+.12*(.5-t.a)+(.36-dot(t.rgb,vec3(.33)))*.12;hdD*=.22;
    if(d>.5&&d<4.5){/* the joint round a shut door */vec3 p=vHp,q=vec3(sign(p.x)*.006,-.006,0.);if(!(rpIn(d,p+vec3(0.,0.,.01))&&rpIn(d,p-vec3(0.,0.,.01))&&rpIn(d,p+q)&&rpIn(d,p-q)))diffuseColor.rgb*=mix(.2,1.,smoothstep(.01,.05,fw));}}
  }
  else if(k>5.5){/* outside paint`,
@@ -554,13 +585,13 @@ bool rpIn(float d,vec3 p){float s=p.z+${S0.toFixed(1)},x=abs(p.x),q,a,b,z;
   };
   Object.assign(Hd.C, {
     /* the paint multiplies the picture: grey one half */
-    rp: [1, 1, 1, 0.47, 0.2],
+    rp: [1, 1, 1, 0.41, 0.52],
     rpIn: [0.62, 0.64, 0.62, 0.5, 0.05],
     rpBay: [0.72, 0.73, 0.71, 0.45, 0],
-    rpDuct: [0.3, 0.31, 0.32, 0.5, 0.05],
+    rpDuct: [0.42, 0.43, 0.43, 0.42, 0.05],
     rpDark: [0.012, 0.012, 0.013, 0.8, 0],
     rpHot: [0.3, 0.26, 0.22, 0.42, 0.85],
-    rpEdge: [0.2, 0.22, 0.235, 0.55, 0.25],
+    rpEdge: [0.17, 0.19, 0.205, 0.5, 0.3],
     sage: [0.12, 0.14, 0.1, 0.85, 0],
     dyY: [0.76, 0.5, 0.04, 0.42, 0],
     mis: [0.62, 0.64, 0.65, 0.42, 0.05],
