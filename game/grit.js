@@ -3,8 +3,8 @@
    so they cost almost nothing while they fly and may lie about for good. */
 const Gt = { n: 0 };
 {
-  const N = G.level > 1 ? 170000 : G.level ? 28000 : 7000,
-    FR = G.level > 1 ? 15000 : G.level ? 2600 : 700 /* thrown per picture at most */,
+  const N = G.level > 1 ? 280000 : G.level ? 60000 : 14000,
+    FR = G.level > 1 ? 11000 : G.level ? 3600 : 1000 /* thrown per picture at most */,
     /* glass has a store of its own: it is seen through, so it is drawn last */
     NG = G.level > 1 ? 90000 : G.level ? 26000 : 6000,
     pool = (n) => ({ n, a: [0, 1, 2, 3].map(() => new Float32Array(n * 4)), at: [], g: null, w: 0, top: 0, from: -1, cnt: 0, bud: FR }),
@@ -124,11 +124,19 @@ void main(){${FLY}
       gl = k === 'glass' || k === 'dice',
       P = gl ? PG : PS;
     if (!P.g || !q) return;
+    /* the skin of an aircraft: five times as much as before 24.46, and among the shreds torn sheets as long as an arm, thinner ones the further they fly.
+       What comes off houses: nearly twice as much */
+    if (!o.late) {
+      if (k === 'skin') {
+        if (!o.sh && n >= 5) Gt.burst('skin', p, v, n * 0.14, sp * 1.1, { ...o, sh: 1, s: (o.s || 1) * (2.6 + 2.6 * Math.random()) });
+        n *= 5;
+      } else if (k === 'chunk' || k === 'plate' || k === 'bar' || k === 'stone') n *= 1.8;
+    }
     if (!o.late) n = Math.round(n * (G.level > 1 ? 1 : G.level ? 0.55 : 0.2) * clamp(14 / (G.phys + 1), 0.35, 1));
     /* what does not fit into this picture comes in one of the next: nothing is lost, and nothing stumbles */
     if (n > P.bud) {
       const m = Math.max(0, P.bud | 0);
-      if (LQ.length < 260) LQ.push([k, { x: p.x, y: p.y, z: p.z }, { x: v.x, y: v.y, z: v.z }, n - m, sp, { ...o, late: 1 }, G.t]);
+      if (LQ.length < 900) LQ.push([k, { x: p.x, y: p.y, z: p.z }, { x: v.x, y: v.y, z: v.z }, n - m, sp, { ...o, late: 1 }, G.t]);
       n = m;
     }
     if (n < 1) return;

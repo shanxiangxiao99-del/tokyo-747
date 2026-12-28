@@ -839,7 +839,7 @@ const Sh = { k: {}, L: [] };
     let b;
     /* more than this nobody can take in, and the machine neither: what is small then flies as a grain, worked out by the graphics card */
     if (!o.park && !o.fire) {
-      const cap = G.level > 1 ? (G.phys > 6 ? 4000 : 6400) : G.level ? 3600 : 1800,
+      const cap = G.level > 1 ? (G.phys > 6 ? 5200 : 9000) : G.level ? 3600 : 1800,
         f = (Sh.live + Sh.nw) / cap;
       if (f > 0.55 && Math.random() < (f - 0.55) * (o.s > 1.6 ? 0.9 : 2.2)) {
         if (Math.random() < 0.5) Gt.burst(GR[k] || (k[0] === 'c' ? 'stone' : k[0] === 's' ? 'skin' : 'dark'), p, v, 2, 1.5, { r: 0.6 });
@@ -910,7 +910,12 @@ const Sh = { k: {}, L: [] };
     LI = ['#e4e4df', '#d5d6d2', '#c9ccd0'].map(COL),
     CO = ['#a8a39a', '#989389', '#b7b1a5', '#8b8880', '#c2b9a8'].map(COL);
   Sh.skin = (p, v, n, spread, size = 1, o = {}) => {
-    if (n > 1) Gt.burst('skin', p, v, n * 7, spread * 1.15, { r: o.r || 2.5 });
+    if (n > 1) {
+      Gt.burst('skin', p, v, n * 7, spread * 1.15, { r: o.r || 2.5 });
+      Gt.burst('dark', p, v, n * 8, spread * 1.25, { r: o.r || 2.5 });
+      Gt.burst('dark', p, v, n * 2, spread * 1.05, { r: o.r || 2.5, s: 3.4 });
+    }
+    n = Math.ceil(n * 2.2);
     for (let i = 0; i < n; i++) {
       const t = Math.random(),
         s = size * (0.35 + Math.pow(Math.random(), 2.2) * 2.6);
@@ -930,11 +935,15 @@ const Sh = { k: {}, L: [] };
       );
     }
   };
+  /* what only aircraft are made of: of these there is far more since 24.46 */
+  const AIR = new Set(['insul', 'liner', 'beam', 'rib', 'cable', 'seat', 'bag', 'cowlp', 'flapp', 'blade']);
   const FINE = { glass: ['glass', 12], insul: ['fluff', 12], liner: ['fluff', 5], beam: ['dark', 5], rib: ['skin', 4], cable: ['dark', 6], bar: ['stone', 8], seat: ['fluff', 5], duct: ['skin', 6] };
   Sh.bits = (k, p, v, n, spread, o = {}) => {
-    const fi = FINE[k];
-    if (fi) Gt.burst(fi[0], p, v, n * fi[1], spread * 1.15, { r: o.r || 2.5 });
-    if (Sh.live > Bd.shm) n = Math.random() < 0.4 ? Math.ceil(n * 0.3) : 0;
+    const fi = FINE[k],
+      air = AIR.has(k);
+    if (fi) Gt.burst(fi[0], p, v, n * fi[1] * (air && fi[0] !== 'skin' ? 5 : 1), spread * 1.15, { r: o.r || 2.5 });
+    if (air) n = Math.ceil(n * 2.2);
+    if (Sh.live > Bd.shm * (air ? 1.5 : 1)) n = Math.random() < 0.4 ? Math.ceil(n * 0.3) : 0;
     const cs = o.c ? null : k === 'bag' ? BG : k === 'insul' ? IN : k === 'cable' ? CB : k === 'liner' ? LI : null;
     for (let i = 0; i < n; i++) {
       const t = Math.random();

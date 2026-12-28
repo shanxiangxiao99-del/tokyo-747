@@ -807,7 +807,9 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       if (Math.random() < 0.3) Rp.shed(s.ac, s.v, 'fin', sd);
       if (Math.random() < 0.6) (Rp.shed(s.ac, s.v, 'can', ''), Rp.headless(s.ac));
       b.copy(s.wd).applyQuaternion(s.q).add(s.p);
-      Sh.skin?.(b, s.v, 26, 17, 0.55, { r: 1.6, c: undefined, fire: 0.25 });
+      Sh.skin?.(b, s.v, 38, 18, 0.55, { r: 1.8, c: undefined, fire: 0.25 });
+      Sh.bits?.('flapp', b, s.v, 3, 14, { r: 1.5, s: 0.45 });
+      Sh.bits?.('blade', b, s.v, 9, 18, { r: 1.2, s: 0.8 });
       Sh.bits?.('rib', b, s.v, 9, 15, { r: 1.2, fire: 0.2 });
       Sh.bits?.('cable', b, s.v, 6, 13, { r: 1.2 });
       Po.bang(b.clone(), s.v, 2.4, 1);
@@ -876,7 +878,8 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         Gt.burst?.('skin', b, s.v, 700, 36, { r: 3 });
         Gt.burst?.('dark', b, s.v, 260, 30, { r: 3 });
         Sh.bits?.('beam', b, s.v, 8, 24, { r: 2, fire: 0.5 });
-        Sh.skin?.(b, s.v, 34, 24, 0.7, { r: 2.5, fire: 0.2 });
+        Sh.skin?.(b, s.v, 60, 27, 0.75, { r: 3.5, fire: 0.2 });
+        for (const [k, n, z] of [['rib', 22, 1], ['flapp', 7, 0.55], ['cowlp', 6, 0.5], ['duct', 9, 0.6], ['cable', 16, 1], ['blade', 26, 0.8], ['insul', 10, 0.8]]) Sh.bits?.(k, b, s.v, n, 25, { r: 3, s: z, fire: 0.16 });
         Snd.at('boom', b, G.cam.position, 1.1, 0.9);
       }
     }
