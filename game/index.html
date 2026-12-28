@@ -117,6 +117,27 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 <div id="esc" hidden><div role="dialog" aria-labelledby="escH"><h2 id="escH" data-k="escT"></h2><p data-k="escP"></p><div id="gx2" hidden></div><button id="escGo" data-k="escGo"></button><button id="escGx"></button><button id="escRe" data-k="escRe"></button><button id="escQ" data-k="escQ"></button></div></div>
 <div id="dg" hidden><div id="dgR"></div><div id="dgB"><span id="dgT"></span><button id="dgX"></button></div><img id="dgP" alt="" hidden></div>
 <div id="card" hidden><div role="dialog" aria-labelledby="cT"><h2 id="cT"></h2><p id="cP"></p><div id="ang" hidden></div><div id="tip" hidden></div><div id="rows"></div><div class="btns"><button id="replay" data-k="replay" hidden></button><button id="again"></button><button id="home"></button></div></div></div>
+<script>
+/* one of the hundred scripts that does not arrive (the server was busy for a moment) leaves the game standing at its loading picture for good: the page is asked for again, three times at most */
+addEventListener('error', (e) => {
+  const s = e.target;
+  if (!s || s.tagName !== 'SCRIPT' || !s.src || window.tkAgain || window.tkAll) return;
+  let n = 3;
+  try {
+    n = +sessionStorage.getItem('tk-again') || 0;
+    if (n < 3) sessionStorage.setItem('tk-again', n + 1);
+  } catch {
+    n = 3;
+  }
+  if (n > 2) return;
+  window.tkAgain = 1;
+  setTimeout(() => location.reload(), 700 + n * 1500);
+}, true);
+addEventListener('load', () => {
+  window.tkAll = 1;
+  if (!window.tkAgain) try { sessionStorage.removeItem('tk-again') } catch {}
+});
+</script>
 <script src="three.min.js"></script>
 <script src="base.js"></script>
 <script src="gfx.js"></script>
