@@ -209,8 +209,8 @@ const Hr = { on: 0, hp: 100, dead: 0, ult: 0, cd: {} },
       V = 20,
       n = U * V,
       LN = o.len || 1.34,
-      P = new Float32Array(n * 3),
-      O = new Float32Array(n * 3),
+      P = new Float64Array(n * 3),
+      O = new Float64Array(n * 3),
       L = [];
     const geo = new THREE.BufferGeometry(),
       pa = new THREE.BufferAttribute(new Float32Array(n * 3), 3),
@@ -279,6 +279,71 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
       A = Array.from({ length: U }, () => V3()),
       BL = [['tor', 0, 0.36, 0.02, 0.185], ['tor', 0, 0.16, 0, 0.165], ['pel', 0, 0, 0, 0.18], ['thR', 0, -0.14, 0, 0.115], ['thR', 0, -0.32, 0, 0.1], ['thL', 0, -0.14, 0, 0.115], ['thL', 0, -0.32, 0, 0.1], ['shR', 0, -0.12, 0, 0.09], ['shR', 0, -0.32, 0, 0.08], ['shL', 0, -0.12, 0, 0.09], ['shL', 0, -0.32, 0, 0.08]],
       BP = BL.map(() => V3());
+    /* the threads and the balls of his body as plain rows of numbers: the same cloth for a quarter of the time (24.48) */
+    const nl = L.length,
+      LA = new Int32Array(nl),
+      LB = new Int32Array(nl),
+      L0 = new Float64Array(nl),
+      LK = new Float64Array(nl),
+      QB = new Float64Array(BL.length * 4);
+    {
+      let q = 0;
+      for (const [i, j, l0, kk] of L) {
+        LA[q] = i * 3;
+        LB[q] = j * 3;
+        L0[q] = l0;
+        LK[q++] = kk;
+      }
+    }
+    const pull = () => {
+      const U3 = U * 3;
+      for (let q = 0; q < nl; q++) {
+        const x = LA[q],
+          y = LB[q],
+          ia = x < U3 ? 0 : 1,
+          ib = y < U3 ? 0 : 1;
+        if (ia + ib === 0) continue;
+        const dx = P[y] - P[x],
+          dy = P[y + 1] - P[x + 1],
+          dz = P[y + 2] - P[x + 2],
+          l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6,
+          e = (((l - L0[q]) / l) * LK[q]) / (ia + ib);
+        if (ia) {
+          P[x] += dx * e;
+          P[x + 1] += dy * e;
+          P[x + 2] += dz * e;
+        }
+        if (ib) {
+          P[y] -= dx * e;
+          P[y + 1] -= dy * e;
+          P[y + 2] -= dz * e;
+        }
+      }
+    };
+    const keepOut = () => {
+      const m3 = n * 3,
+        e4 = QB.length;
+      for (let k = U * 3; k < m3; k += 3) {
+        let x = P[k],
+          y = P[k + 1],
+          z = P[k + 2],
+          hit = 0;
+        for (let s = 0; s < e4; s += 4) {
+          const dx = x - QB[s],
+            dy = y - QB[s + 1],
+            dz = z - QB[s + 2],
+            R = QB[s + 3],
+            d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 >= R * R || d2 < 1e-9) continue;
+          const e = R / Math.sqrt(d2);
+          x = QB[s] + dx * e;
+          y = QB[s + 1] + dy * e;
+          z = QB[s + 2] + dz * e;
+          hit = 1;
+        }
+        if (hit) (P[k] = x), (P[k + 1] = y), (P[k + 2] = z);
+      }
+    };
     const C = { m };
     const anchors = () => {
       M.tor.updateWorldMatrix(true, true);
@@ -286,7 +351,10 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
         const u = i / (U - 1) - 0.5;
         A[i].set(u * 0.4, 0.505 - Math.abs(u) * 0.05, 0.12 + 0.045 * Math.cos(u * 3)).applyMatrix4(M.tor.matrixWorld).sub(S.pos);
       }
-      BL.forEach(([k, x, y, z], i) => BP[i].set(x, y, z).applyMatrix4(M[k].matrixWorld).sub(S.pos));
+      BL.forEach(([k, x, y, z, R], i) => {
+        BP[i].set(x, y, z).applyMatrix4(M[k].matrixWorld).sub(S.pos).toArray(QB, i * 4);
+        QB[i * 4 + 3] = R;
+      });
     };
     C.reset = () => {
       anchors();
@@ -356,47 +424,15 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
           P[k + 1] = O[k + 1] = A[i].y;
           P[k + 2] = O[k + 2] = A[i].z;
         }
-        for (let it = 0; it < 7; it++) {
-          for (const [i, j, l0, kk] of L) {
-            const x = i * 3,
-              y = j * 3,
-              dx = P[y] - P[x],
-              dy = P[y + 1] - P[x + 1],
-              dz = P[y + 2] - P[x + 2],
-              l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6,
-              ia = i < U ? 0 : 1,
-              ib = j < U ? 0 : 1;
-            if (!(ia + ib)) continue;
-            const e = (((l - l0) / l) * kk) / (ia + ib);
-            P[x] += dx * e * ia;
-            P[x + 1] += dy * e * ia;
-            P[x + 2] += dz * e * ia;
-            P[y] -= dx * e * ib;
-            P[y + 1] -= dy * e * ib;
-            P[y + 2] -= dz * e * ib;
-          }
-          if (it % 3 === 2 || it === 6)
-            for (let i = U; i < n; i++) {
-              const k = i * 3;
-              for (let s = 0; s < BP.length; s++) {
-                const R = BL[s][4],
-                  c0 = BP[s],
-                  dx = P[k] - c0.x,
-                  dy = P[k + 1] - c0.y,
-                  dz = P[k + 2] - c0.z,
-                  d2 = dx * dx + dy * dy + dz * dz;
-                if (d2 >= R * R || d2 < 1e-9) continue;
-                const e = R / Math.sqrt(d2);
-                P[k] = c0.x + dx * e;
-                P[k + 1] = c0.y + dy * e;
-                P[k + 2] = c0.z + dz * e;
-              }
-            }
+        for (let it = 0; it < 6; it++) {
+          pull();
+          if (it % 3 === 2) keepOut();
         }
         /* a thread that has run wild is laid back instead of tearing the picture */
         if (!isFinite(P[(n - 1) * 3]) || Math.abs(P[(n - 1) * 3]) > 6) return C.reset();
       }
-      na.array.fill(0);
+      const NA = na.array;
+      NA.fill(0);
       for (let t = 0; t < I.length; t += 3) {
         const x = I[t] * 3,
           y = I[t + 1] * 3,
@@ -410,17 +446,21 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
           X = ay * bz - az * by,
           Y = az * bx - ax * bz,
           Z = ax * by - ay * bx;
-        for (const q of [x, y, z]) {
-          na.array[q] += X;
-          na.array[q + 1] += Y;
-          na.array[q + 2] += Z;
-        }
+        NA[x] += X;
+        NA[x + 1] += Y;
+        NA[x + 2] += Z;
+        NA[y] += X;
+        NA[y + 1] += Y;
+        NA[y + 2] += Z;
+        NA[z] += X;
+        NA[z + 1] += Y;
+        NA[z + 2] += Z;
       }
       for (let i = 0; i < n * 3; i += 3) {
-        const l = Math.hypot(na.array[i], na.array[i + 1], na.array[i + 2]) || 1;
-        na.array[i] /= l;
-        na.array[i + 1] /= l;
-        na.array[i + 2] /= l;
+        const l = Math.sqrt(NA[i] * NA[i] + NA[i + 1] * NA[i + 1] + NA[i + 2] * NA[i + 2]) || 1;
+        NA[i] /= l;
+        NA[i + 1] /= l;
+        NA[i + 2] /= l;
       }
       pa.array.set(P);
       pa.needsUpdate = na.needsUpdate = true;
@@ -441,8 +481,9 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
       add({
         uniforms: { uT: G.u.uT, uP: { value: 1 }, uL: { value: 100 }, uK: { value: 0 } },
         side: THREE.FrontSide,
-        vertexShader: 'varying vec3 vN,vV;varying float vZ;void main(){vec4 p=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*vec3(position.x,position.y,0.));vV=normalize(cameraPosition-p.xyz);vZ=position.z;gl_Position=projectionMatrix*viewMatrix*p;}',
-        fragmentShader: 'uniform float uT,uP,uL,uK;varying vec3 vN,vV;varying float vZ;void main(){vec3 n=normalize(vN);float f=abs(dot(n,normalize(vV)));float c=pow(f,7.),h=pow(f,1.6);float w=.86+.14*sin(vZ*uL*1.7+uT*95.)*sin(vZ*uL*.61+uT*61.);gl_FragColor=vec4(mix(vec3(46.,20.,9.)*c+vec3(11.,1.1,.12)*h*.5,vec3(34.,30.,46.)*c+vec3(3.4,.5,11.)*h*.5,uK)*w*uP,1.);}',
+        /* far away it stays a few points wide on the screen: a line of light, not a hair that vanishes */
+        vertexShader: 'varying vec3 vN,vV,vA;varying float vZ;void main(){vA=normalize(modelMatrix[2].xyz);float r=length(modelMatrix[0].xyz),k=max(1.,distance(cameraPosition,(modelMatrix*vec4(0.,0.,position.z,1.)).xyz)*.0027/r);vec4 p=modelMatrix*vec4(position.xy*k,position.z,1.);vN=normalize(mat3(modelMatrix)*vec3(position.x,position.y,0.));vV=normalize(cameraPosition-p.xyz);vZ=position.z;gl_Position=projectionMatrix*viewMatrix*p;}',
+        fragmentShader: 'uniform float uT,uP,uL,uK;varying vec3 vN,vV,vA;varying float vZ;void main(){vec3 n=normalize(vN),v=normalize(vV),x=normalize(vA);/* one looks along the beam from behind him: only the part of the view across it counts, or its hot middle is never seen */v-=x*dot(v,x);float f=abs(dot(n,v/max(length(v),1e-4)));float c=pow(f,4.),h=pow(f,1.4);float w=.86+.14*sin(vZ*uL*1.7+uT*95.)*sin(vZ*uL*.61+uT*61.);gl_FragColor=vec4(mix(vec3(46.,20.,9.)*c+vec3(11.,1.1,.12)*h*.5,vec3(34.,30.,46.)*c+vec3(3.4,.5,11.)*h*.5,uK)*w*uP,1.);}',
       }),
     );
     beamMake = (k) => {
@@ -668,7 +709,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       b.copy(HIT).sub(a);
       const l = b.length();
       m.quaternion.setFromUnitVectors(c.set(0, 0, -1), b.divideScalar(l || 1));
-      const wd = (0.02 + 0.03 * k) * (0.92 + 0.16 * Math.random()) + G.cam.position.distanceTo(a) * 0.0009;
+      const wd = (0.03 + 0.045 * k) * (0.92 + 0.16 * Math.random()) + G.cam.position.distanceTo(a) * 0.0009;
       m.scale.set(wd, wd, l);
       m.material.uniforms.uP.value = 0.55 + 0.45 * k;
       m.material.uniforms.uL.value = l;
