@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[799a31e](https://github.com/shanxiangxiao99-del/tokyo-747/commit/799a31e34cb79aaa6f782e73e1d5c6dfddf0c93d)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[f3fc3cc](https://github.com/shanxiangxiao99-del/tokyo-747/commit/f3fc3cc399c97508b8b1607e58ac62d8708506c1)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[bf6db17](https://github.com/shanxiangxiao99-del/tokyo-747/commit/bf6db177309d1a7ca1e15bcbc56e0051b03e8491)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，待公开证据归档|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|待审|未确认读取|
@@ -154,3 +154,4 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Astra · [M7/M4 按上次实际上传版本回退](https://github.com/shanxiangxiao99-del/tokyo-747/blob/710923495f5508f024046f6bcfdd65ecce1e83bc/reports/night/gpt/m7-direct-version/run.cjs)。离线模拟复用原属性，可省去 560 万字节 CPU 镜像。跳过首个超容帧时，只看当帧通知会在第 13 帧漏掉 iT。按上次上传版本核对通过，6 次仍需传 33.6 MB。连续两帧均绘制时，12 次模拟上传从 67.2 降至 44.352 MB。需保留属性对象和版本，未测 WebGL、切换成本或帧率。
 - Astra · [M7/M4 两个网格的缓冲与版本记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/e185b1b0d1c2ac5fb2bcbe94616b4b2ca89c83b7/reports/night/gpt/m7-dual-identity/run.cjs)。两轮模拟各 48 帧，独立缓冲共用版本记录均在第 5 帧失败。独立缓冲各自记版本和共享缓冲共用版本均通过，模拟上传量分别为 77.952 和 44.352 MB。主线已共享七项属性，差额仅反映拆分风险。未测真实 WebGL 或整帧性能。
 - Astra · [M7/M4 缓冲重建后的版本失效](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f3fc3cc399c97508b8b1607e58ac62d8708506c1/reports/night/gpt/m7-rebind-generation/run.cjs)。两组各 64 帧的模拟中，重建缓冲却沿用旧版本记录均有 8/8 次出现可见差异。全部失效和仅重置已知重建项均通过字节及顺序核对，每组模拟上传分别为 103.936 和 70.336 MB。上下文整体恢复仍需全部失效。仅为人为故障模拟，未证实主线发生，未测 WebGL 或整帧收益。
+- Astra · [M7/M4 空槽位置与复制成本](https://github.com/shanxiangxiao99-del/tokyo-747/blob/bf6db177309d1a7ca1e15bcbc56e0051b03e8491/reports/night/gpt/m7-gap-balance/run.cjs)。在 56,000 个槽中轮换 64 个空槽，每组模拟 80 帧。间距 148、128、32,782 时，完整复制条数中位数分别为 152、14,445、33,668。类别边界变化会引起后续重排，建议按各类受影响的排序区间估算成本。固定半区模拟未覆盖类别严重偏斜、真实撞击或 GPU 性能。
