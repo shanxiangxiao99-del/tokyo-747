@@ -1058,7 +1058,8 @@ const S = {
   };
   const lose = (k, pt, nr, v, fire = !0, own = 0) => {
     const p = Jet.parts[k];
-    if (!p || !p.userData.on) return;
+    /* the fighter and Zero use the place of the 747 in the code: it flew along with them unseen, as big as it is, and ran into towers, bridges and airliners (24.47) */
+    if (!p || !p.userData.on || Fj.on) return;
     first();
     for (const [a, b] of [
       ['wiL', 'woL'],
@@ -1162,7 +1163,7 @@ const S = {
   S.lose = lose;
   const wreck = (pt, nr, E, why) => {
     /* Zero is no aircraft: nothing he flies into ends the game */
-    if (!S.alive || Fj.hero) return;
+    if (!S.alive || Fj.on) return;
     S.alive = !1;
     S.wreck = !0;
     S.hitT = G.t;

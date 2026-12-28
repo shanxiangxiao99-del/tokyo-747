@@ -868,6 +868,7 @@ vBn=bD.w;{int i=int(iT.z+.5);vDy=dg<.5?vec3(1.):dg<1.5?uTop[i%12]:dg<2.5?uBot[(i
   /* seen: only when the hull is cut open, broken, or the eye is inside it. near: metres within which everything is drawn in full */
   Cab.draw = (cam) => {
     if (!Cab.g) return;
+    if (Fj.on) return void (Cab.g.visible = false);
     const cut = Wr.U.uCut.value.w > 0.5;
     let on = Wr.on && Wr.group.visible && (cut || Cab.seen || Wr.broken > 0 || Dm.hole);
     const F = Wr.fus,

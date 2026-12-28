@@ -905,7 +905,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
       const x = m.p.x,
         y = m.p.y,
         z = m.p.z;
-      if (S.alive && !S.gnd && m.p.distanceTo(S.pos) < 16 + m.r) {
+      if (S.alive && !Fj.on && !S.gnd && m.p.distanceTo(S.pos) < 16 + m.r) {
         S.wreckNow(m.p.clone(), v0.copy(m.v).normalize().negate().clone(), S.V * 0.6, 'air');
         MT.splice(i, 1);
         continue;

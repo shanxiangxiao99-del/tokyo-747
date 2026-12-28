@@ -504,10 +504,11 @@ void main(){float z=TZ(vUv).r;vec4 A=TA(vUv);vec3 ro=uCam,w=wpos(vUv,z);float D=
   Fx.uLo = { value: V3(1, 1, 1) };
   Fx.uHi = { value: V3(1, 1, 1) };
   Fx.uSc = { value: new THREE.Vector2(0, 0) };
+  Fx.uStp = { value: 0 };
   const gradeOptions = { d: { ...(G.enhanced ? { TK_DETAIL: 1 } : {}), ...(G.q.msaa ? { MSA: 1 } : {}), ...(G.level > 0 && !/[?&]taa=0/.test(location.search) ? { SUMUP: 1 } : {}) } };
   const fin = pass(
     REC +
-      `uniform sampler2D tB,tBl,tAE;uniform vec3 uCam,uSunC,uSun,uShk;uniform float uEx,uT,uMb,uMn,uHurt,uNt,uFl;uniform vec3 uSs,uLo,uHi;uniform vec2 uSc;uniform vec4 uOp,uOq;
+      `uniform sampler2D tB,tBl,tAE;uniform vec3 uCam,uSunC,uSun,uShk;uniform float uEx,uT,uMb,uMn,uHurt,uNt,uFl,uStp;uniform vec3 uSs,uLo,uHi;uniform vec2 uSc;uniform vec4 uOp,uOq;
 #define TB(p) textureLod(tB,p,0.)
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*v,0.,1.);}
@@ -557,9 +558,12 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
 #else
  c=aces(c*1.55);float L=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(L),c,1.1);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.18);c+=(j-.5)*.016*(1.-L*.6);
 #endif
+ /* while Zero holds the time, colour drains out of everything he has reached */
+ if(uStp>1.){float sd=lz(TZ(u).r),m=(1.-smoothstep(uStp*.72,uStp,sd))*smoothstep(9.,13.,sd);c=mix(c,vec3(dot(c,vec3(.25,.6,.15)))*vec3(.84,.95,1.08),.84*m);}
  gl_FragColor=vec4(c,1.);}`,
     {
       ...F,
+      uStp: Fx.uStp,
       tB: { value: null },
       tBl: { value: null },
       uCam: G.u.uCam,

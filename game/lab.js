@@ -413,6 +413,76 @@
     D.tests.push(r);
     return r;
   };
+  /* Zero, worked out without drawing: always the same way, the same keys at the same moments. Three seconds of sprint through the houses, the singularity, his domain, the starfall,
+     then the dust settles. Tells which function is slow while a whole quarter breaks. Every part has a line of its own */
+  const heroSteps = async (name = 'Zero without drawing') => {
+    const PART = [['sprint', 0, 180], ['singularity F', 180, 420], ['domain V', 420, 800], ['starfall X', 800, 1160], ['after', 1160, 1400]],
+      key = (t, k) => dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true })),
+      R0 = Math.random;
+    let sd = 7;
+    await still(true, true);
+    const out = [];
+    try {
+      Math.random = () => {
+        sd = (sd + 0x6d2b79f5) | 0;
+        let t = Math.imul(sd ^ (sd >>> 15), 1 | sd);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      T.begin('hero');
+      await wait(60);
+      S.pos.set(-2600, 70, -900);
+      Hr.yaw = -2.5;
+      Hr.pit = -0.02;
+      stepping = 1;
+      for (const [part, i0, i1] of PART) {
+        const L = [],
+          worst = [];
+        prof.sum = {};
+        for (let i = i0; i < i1; i++) {
+          if (i === 5) key('keydown', 'Shift');
+          if (i === 178) key('keyup', 'Shift');
+          for (const [n, k] of [[185, '4'], [425, 'v'], [805, '3']]) {
+            if (i === n) (Hr.ult = Hr.ult2 = 100), (Hr.cd = {}), (Hr.pit = -0.12), key('keydown', k);
+            if (i === n + 4) key('keyup', k);
+          }
+          Hr.hp = 100;
+          prof.now = {};
+          fairT += 16.7;
+          G.phys = 0;
+          const t = now();
+          T.tick(1 / 60, 1 / 60);
+          const d = now() - t;
+          L.push(d);
+          worst.push([d, i, prof.now]);
+          worst.sort((x, y) => y[0] - x[0]);
+          worst.length = Math.min(worst.length, 3);
+          for (const k in prof.now) {
+            const v = prof.now[k],
+              s = prof.sum[k] || (prof.sum[k] = [0, 0, 0, 0]);
+            for (let q = 0; q < 3; q++) s[q] += v[q];
+            s[3] = Math.max(s[3], v[1]);
+          }
+          if (i % 40 === 39) await wait(0);
+        }
+        const n = L.length,
+          s = [...L].sort((x, y) => x - y);
+        const r = { name: name + ': ' + part, kind: 'steps', steps: n, stepMs: { median: r1(pct(s, 0.5)), p95: r1(pct(s, 0.95)), worst: r1(s[n - 1]) }, sumMs: Math.round(L.reduce((x, y) => x + y, 0)), brokenHouses: Bd.L.length, pieces: Sh.live };
+        r.functions = top(prof.sum, 40).map(([k, v]) => ({ name: k, selfMsPerStep: r2(v[1] / n), allMsPerStep: r2(v[0] / n), callsPerStep: r1(v[2] / n), worstSelfMs: r1(v[3]) }));
+        r.worstSteps = worst.map(([d, i, f]) => ({ step: i, ms: r1(d), functions: top(f, 10).map(([k, v]) => `${k} self ${r1(v[1])} ms, all ${r1(v[0])} ms, ${v[2]}x`) }));
+        D.tests.push(r);
+        out.push(r);
+      }
+    } finally {
+      Math.random = R0;
+      stepping = 0;
+      prof.now = {};
+      prof.sum = {};
+      prof.frames = 0;
+      await still(false);
+    }
+    return out;
+  };
   /* ================= many different targets: landmarks, and houses of every kind picked from the town itself ================= */
   const targets = () => {
     const L = [{ name: 'the usual tower', ...place }];
@@ -634,6 +704,7 @@
     again: ['连撞同一座塔 6 次', async () => { for (let i = 1; i < 7; i++) await crash({}, 7, 'same tower ' + i); }],
     steps: ['只算不画（没有显卡也准）', async () => { await steps({}, 300, 'steps without drawing 1'); await steps({}, 300, 'steps without drawing 2'); }],
     buildings: ['轮流撞各种楼（有画面）', () => buildings(true, 47, 8)],
+    hero: ['超人：冲刺、奇点、零域、陨落（只算）', async () => { await heroSteps(); }],
     buildingsteps: ['轮流撞各种楼（只算）', () => buildings(false, 47, 6)],
     flicker: ['画面闪烁', async () => {
       T.begin('free');

@@ -771,7 +771,8 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
      k: region, p: place in aircraft axes, r: size, o: as for wound, plus v: the skin's speed, c: body it sits on (null: the flying aircraft), q: no pieces */
   let sdN = 1;
   Dm.hit = (k, p, r, o = {}) => {
-    if (!A || !k) return 0;
+    /* in the fighter and as Zero there is no 747: what blows up near him used to hole the hull that nobody sees, and its whole cabin came out (24.47) */
+    if (!A || !k || Fj.on) return 0;
     const q = loc(k, p.x, p.y, p.z);
     o.sd ??= sdN = (sdN * 48271 + 11) % 65521;
     Dm.J.length = Dm.n;

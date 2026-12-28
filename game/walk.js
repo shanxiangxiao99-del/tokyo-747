@@ -255,7 +255,7 @@ const Pr = { on: 0, p: 1, f: 0, fog: 0, t: 0 },
   };
   Pr.draw = () => {
     if (!ms) return;
-    const v = S.alive && !Wr.on && (Wk.on || Pr.see || (Dm.hole && !Dm.pit));
+    const v = S.alive && !Wr.on && !Fj.on && (Wk.on || Pr.see || (Dm.hole && !Dm.pit));
     for (const o of ms) {
       o.visible = !!v;
       o.count = 0;

@@ -242,7 +242,12 @@ const Hud = {};
     }
     g.save();
     g.translate(cx, cy);
-    jet(g, 1.45);
+    if (Fj.on && Fj.hero) {
+      /* a man, not an aircraft: an arrowhead */
+      g.beginPath();
+      for (const [x, y] of [[0, -20], [14, 16], [0, 8], [-14, 16]]) g.lineTo(x, y);
+      g.closePath();
+    } else jet(g, 1.45);
     g.fillStyle = '#fff';
     g.strokeStyle = '#0a1014';
     g.lineWidth = 4;
@@ -284,6 +289,7 @@ const Hud = {};
         g.fill();
       }
     };
+    if (Fj.on && Fj.hero) return;
     const I = Hud.health();
     bar(
       3,

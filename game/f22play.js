@@ -216,6 +216,18 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
   /* the corners of the aircraft; between two steps it moves less than two metres */
   const PT = [V3(0, 0.1, -10.4), V3(0, -0.9, -3), V3(6.7, 0, 3.4), V3(-6.7, 0, 3.4), V3(0, 0.2, 6), V3(3.8, 0, 7.6), V3(-3.8, 0, 7.6)];
   const touch = () => {
+    /* into an airliner: the end of both */
+    for (const x of Ft.L) {
+      if (x.o || x.w > 0 || (x.x - S.pos.x) ** 2 + (x.y - S.pos.y) ** 2 + (x.z - S.pos.z) ** 2 > 3600) continue;
+      a.copy(S.pos).sub(b.set(x.x, x.y, x.z));
+      const l = a.length(),
+        along = Math.abs(a.dot(b.set(0, 0, 1).applyQuaternion(x.q))),
+        off = Math.sqrt(Math.max(0, l * l - along * along));
+      if (along > 34 || off > 11) continue;
+      kill({ k: 0, o: x }, S.pos.clone(), S.vel.clone());
+      die(S.pos.clone());
+      return 1;
+    }
     if (S.pos.y > 700 && S.pos.y - City.ground(S.pos.x, S.pos.z) > 60) return 0;
     for (const p of PT) {
       a.copy(p).applyQuaternion(S.q).add(S.pos);

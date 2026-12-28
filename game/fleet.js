@@ -4644,7 +4644,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     struck(p, p.T, dt);
   };
   Ft.plane = (dt) => {
-    if (!S.alive || S.wreck || Rd.on) return;
+    if (Fj.on || !S.alive || S.wreck || Rd.on) return;
     for (const p of Ft.L) if (!(p.w > 0) && !p.o && p.vis && S.alive) close(p, dt);
     for (const p of Ax.P || []) if (p.on && !p.hit && !p.o && S.alive) close(p, dt);
     /* those at the gates */
@@ -4855,6 +4855,21 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
         break;
       }
     }
+  };
+  /* the pieces of every type are worked out while the menu is up: one step of it can take a tenth of a second, and that was felt as a jerk in the middle of a flight (24.47) */
+  Ft.brew = (ms) => {
+    const t = performance.now();
+    for (const T of ALL) {
+      if (T.kit) continue;
+      let j = jobs.get(T);
+      if (!j) jobs.set(T, (j = make1(T)));
+      while (performance.now() - t < ms) if (j.next().done) {
+        jobs.delete(T);
+        break;
+      }
+      if (!T.kit) return false;
+    }
+    return true;
   };
   Ft.reset = () => {
     burn.length = mist.length = 0;

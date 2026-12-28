@@ -941,7 +941,7 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
   const loc = V3(),
     qi = new THREE.Quaternion();
   const plane = () => {
-    if (!S.alive || S.wreck) return;
+    if (Fj.on || !S.alive || S.wreck) return;
     qi.copy(S.q).invert();
     if (S.pos.y < 60)
       for (const b of Lv.B) {

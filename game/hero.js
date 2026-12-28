@@ -1,6 +1,6 @@
 /* Zero: the first of the crash-test dummies, and the only one that got up again. The player flies him himself. He uses the place of the F-22 mode (Fj): S is where he is,
    fighters hunt him with the same code, what he breaks is worked out by the same physics as every other hit.
-   Mouse: where he looks. Left button: heat out of his eyes. 1 2 3 4 Q E: six skills, X: the great one. Walls don't hurt him, only what is shot at him does; left alone he gets his breath back.
+   Mouse: where he looks. Left button: heat out of his eyes, right button: dash. 1 2 3 4 Q R F: skills, E: cars, X (time stands still) and V: the great ones. How fast he gets away, holds and stops was measured on the game Kevin likes best (24.47). Walls don't hurt him, only what is shot at him does; left alone he gets his breath back.
    Tk: the tanks that come for him. */
 const Hr = { on: 0, hp: 100, dead: 0, ult: 0, cd: {} },
   Tk = { L: [], P: [] };
@@ -718,13 +718,15 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
   /* ================= skills ================= */
   const SK = [
     ['1', 'punch', 5, '重拳', 'Shock fist'],
-    ['2', 'dash', 4, '音速冲刺', 'Sonic dash'],
-    ['3', 'slam', 9, '震地', 'Ground slam'],
-    ['4', 'orb', 6, '能量球', 'Energy orb'],
-    ['q', 'sweep', 11, '横扫射线', 'Sweeping beam'],
-    ['e', 'pulse', 12, '护身冲击波', 'Pulse'],
-    ['f', 'well', 13, '奇点', 'Singularity'],
-    ['x', 'fall', 0, '陨落', 'Starfall'],
+    ['2', 'slam', 8, '震地', 'Slam'],
+    ['3', 'fall', 18, '陨落', 'Starfall'],
+    ['4', 'well', 12, '奇点', 'Singularity'],
+    ['q', 'sweep', 10, '横扫', 'Sweep'],
+    ['e', 'grab', 0, '抓车', 'Cars'],
+    ['r', 'orb', 5, '能量球', 'Orb'],
+    ['f', 'pulse', 10, '震击', 'Pulse'],
+    ['rmb', 'dash', 1.6, '冲刺', 'Dash'],
+    ['x', 'stop', 0, '时间停止', 'Time stop'],
     ['v', 'zero', 0, '零域', 'Zero domain'],
   ];
   Hr.SK = SK;
@@ -739,8 +741,12 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
         if (D < 320 && (D < 70 || a.dot(S.F) > D * 0.35)) Object.assign(Hr.act, { bo: 1, T: 1.35 });
       }
     },
+    grab() {
+      if (GR.length) fling();
+      else grab();
+    },
     dash() {
-      Hr.act = { k: 'dash', t: 0, T: 0.85, n: AIM.clone() };
+      Hr.act = { k: 'dash', t: 0, T: 0.55, n: AIM.clone() };
       wave(S.pos, 34, 0.4, [0.8, 0.9, 1], 0.8);
       boomS(0.9, 0.8);
       Bl.shake = Math.max(Bl.shake || 0, 0.8);
@@ -793,20 +799,46 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       Snd.play('impact', 0.8, 0.5);
       Bl.shake = Math.max(Bl.shake || 0, 1.3);
     },
+    stop() {
+      /* everything stands still but him. What he breaks, throws and pushes meanwhile hangs there; it all happens at once when he lets go */
+      Hr.ult = 0;
+      Hr.stop = Hr.ST;
+      Hr.act = { k: 'gather', t: 0, T: 0.45 };
+      wave(S.pos, 420, 0.7, [0.9, 1.3, 1.7], 1.5);
+      boomS(1.1, 0.4);
+      Snd.play('impact', 0.9, 0.45);
+      Bl.shake = Math.max(Bl.shake || 0, 0.9);
+      Hr.zoom = 0.7;
+    },
     fall() {
       ray(EY, AIM, 1500, HIT);
       const p = HIT.clone();
       p.y = gnd(p.x, p.z);
       Hr.act = { k: 'fall', t: 0, T: 30, st: 0, p };
-      Hr.ult = 0;
       boomS(0.9, 0.55);
     },
   };
+  Hr.WK = 0.01;
+  Hr.ST = 6;
+  const hold = (dt) => {
+    const on = Hr.stop > 0;
+    if (on && (Hr.stop -= dt) <= 0) {
+      Hr.stop = 0;
+      wave(S.pos, 520, 0.6, [1.5, 1.4, 1.2], 1.8);
+      boomS(1.3, 0.6);
+      Snd.play('rubble', 1, 0.8);
+      Bl.shake = Math.max(Bl.shake || 0, 1.4);
+      Hr.zoom = 0.5;
+    }
+    /* how far the stillness has spread, metres */
+    const k = (Hr.sk = clamp((Hr.sk || 0) + (Hr.stop > 0.25 ? dt / 0.55 : -dt / 0.3), 0, 1));
+    Fx.uStp.value = k > 0 ? 3 + 2500 * k * k + 9e4 * k ** 8 : 0;
+  };
   const use = (k) => {
     const s = SK.find((x) => x[0] === k);
-    if (k === 'f' && Hr.well && !Hr.dead) return void (Hr.well.t = Math.max(Hr.well.t, Hr.well.T));
-    if (!s || Hr.dead || Hr.act?.k === 'fall' || Hr.act?.k === 'slam') return;
-    if (k === 'x' ? Hr.ult < 100 : k === 'v' ? Hr.ult2 < 100 || Hr.dom : (Hr.cd[k] || 0) > 0) return;
+    if (k === '4' && Hr.well && !Hr.dead) return void (Hr.well.t = Math.max(Hr.well.t, Hr.well.T));
+    if (!s || Hr.dead || Hr.act?.k === 'fall' || (Hr.act?.k === 'slam' && k !== 'rmb')) return;
+    if (k === 'x' ? Hr.ult < 100 || Hr.stop > 0 : k === 'v' ? Hr.ult2 < 100 || Hr.dom : (Hr.cd[k] || 0) > 0) return;
     Hr.cd[k] = s[2];
     DO[s[1]]();
   };
@@ -1099,13 +1131,19 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     Hr.sin = Hr.sinT = 0;
     Hr.ch = Hr.chT = 0;
     Hr.ml = null;
+    Hr.ex = Hr.ey = Hr.mv = Hr.ft = 0;
+    Hr.ck = 1;
+    Hr.stop = Hr.sk = 0;
+    Fx.uStp.value = 0;
     Bo.begin();
     Tk.begin();
     ui().hidden = false;
   };
   Hr.end = () => {
     if (!Hr.on) return;
-    Hr.on = 0;
+    Hr.on = Hr.stop = Hr.sk = 0;
+    Fx.uStp.value = 0;
+    document.body.classList.remove('hrF');
     Fj.hero = 0;
     Fj.view = 0;
     Fj.mg = 0;
@@ -1144,13 +1182,17 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
   const lock = (on) => {
     const v = document.getElementById('view');
     try {
-      if (on) v.requestPointerLock?.()?.catch?.(() => {});
-      else if (document.pointerLockElement) document.exitPointerLock();
+      if (on) {
+        if (!document.pointerLockElement) v.requestPointerLock?.()?.catch?.(() => {});
+      } else if (document.pointerLockElement) (Hr.let = 1), document.exitPointerLock();
     } catch {}
   };
   Hr.lock = lock;
   addEventListener('mousemove', (e) => {
-    if (!Hr.on || !document.pointerLockElement) return;
+    if (!Hr.on) return;
+    /* a page that may not catch the mouse: its movement turns him all the same, and at the edge of the picture he goes on turning */
+    Hr.ex = (e.clientX / innerWidth) * 2 - 1;
+    Hr.ey = 1 - (e.clientY / innerHeight) * 2;
     Hr.ml ??= [0, 0];
     /* some mice throw one mad number now and then */
     if (Math.abs(e.movementX) < 600 && Math.abs(e.movementY) < 600) (Hr.ml[0] += e.movementX), (Hr.ml[1] += e.movementY);
@@ -1159,14 +1201,13 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     const lk = !!document.pointerLockElement;
     if (!Hr.on || !(lk || e.target?.id === 'view')) return;
     if (e.button === 0 && lk) Fj.mg = 1;
-    if (e.button === 2 && !Hr.dead) grab();
+    if (e.button === 2) use('rmb');
   });
   addEventListener('mouseup', (e) => {
     if (!Hr.on) return;
     if (e.button === 0 && document.pointerLockElement) Fj.mg = 0;
-    if (e.button === 2) fling();
   });
-  /* ================= the right button: cars rise from the street and hang round him; let go, they fly where he looks ================= */
+  /* ================= E: cars rise from the street and hang round him; once more, they fly where he looks ================= */
   const GR = [],
     TH = [];
   let cx0 = 1e9,
@@ -1198,8 +1239,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       q.mode = 1;
       GR.push({ c: q, t: 0, a: rnd(0, TAU) });
     }
-    /* an empty street: then he throws himself */
-    if (!GR.length) return void use('2');
+    if (!GR.length) return void Snd.click();
     Hr.gt = 0;
     boomS(0.45, 1.5);
     wave(S.pos, 40, 0.4, [1.4, 1, 0.5], 0.7);
@@ -1220,7 +1260,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     wave(S.pos, 60, 0.35, [1.5, 1.1, 0.6], 1);
     Bl.shake = Math.max(Bl.shake || 0, 0.7);
   };
-  const freight = (dt) => {
+  const freight = (dt, dw = dt) => {
     if (GR.length) {
       Hr.gt += dt;
       GR.forEach((g, i) => {
@@ -1244,6 +1284,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
         q.sl = 0;
       });
     }
+    dt = dw;
     for (let i = TH.length - 1; i >= 0; i--) {
       const g = TH[i],
         q = g.c;
@@ -1295,24 +1336,22 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     if (!(dt > 0)) return;
     for (const k in Hr.cd) Hr.cd[k] = Math.max(0, Hr.cd[k] - dt);
     Hr.red = Math.max(0, (Hr.red || 0) - dt * 1.8);
-    /* where he looks follows the mouse: the further it is from the middle, the faster he turns */
-    const mx = Fj.mx || 0,
-      my = Fj.my || 0,
-      dz = (v, z) => (Math.abs(v) < z ? 0 : ((Math.abs(v) - z) / (1 - z)) * Math.sign(v));
+    /* he looks where the mouse goes, at once; the cross stays in the middle */
+    const dz = (v, z) => (Math.abs(v) < z ? 0 : ((Math.abs(v) - z) / (1 - z)) * Math.sign(v));
     if (!Hr.dead) {
       const lk = document.pointerLockElement === document.getElementById('view');
-      if (lk && Hr.ml) {
+      if (Hr.ml) {
         /* the mouse is held: every bit of it turns him at once, as in a shooter */
         Hr.yaw -= Hr.ml[0] * 0.00215;
         Hr.pit = clamp(Hr.pit - Hr.ml[1] * 0.00195, -1.45, 1.4);
         Hr.mv = Hr.mv * 0.8 + Hr.ml[0] * 0.2 || 0;
         Hr.ml[0] = Hr.ml[1] = 0;
-        Fj.mx = Fj.my = 0;
-      } else Hr.mv = 0;
-      const gx = lk ? 0 : dz(mx, 0.09),
-        gy = lk ? 0 : dz(my, 0.12);
-      Hr.yaw -= Math.sign(gx) * Math.pow(Math.abs(gx), 1.5) * 3.1 * dt;
-      Hr.pit = clamp(Hr.pit + Math.sign(gy) * Math.pow(Math.abs(gy), 1.5) * 2.1 * dt, -1.35, 1.25);
+      }
+      Fj.mx = Fj.my = 0;
+      const gx = lk ? 0 : dz(Hr.ex || 0, 0.8),
+        gy = lk ? 0 : dz(Hr.ey || 0, 0.8);
+      Hr.yaw -= gx * 2.6 * dt;
+      Hr.pit = clamp(Hr.pit + gy * 1.5 * dt, -1.45, 1.4);
       if (K.ArrowLeft) Hr.yaw += 1.9 * dt;
       if (K.ArrowRight) Hr.yaw -= 1.9 * dt;
       if (K.ArrowUp) Hr.pit = Math.min(1.25, Hr.pit + 1.3 * dt);
@@ -1329,7 +1368,9 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       const D = ray(G.cam.position, AIM, 1600, w0) || 1600;
       if (D > 12) AIM.copy(w0).sub(EY).normalize();
     }
+    hold(dt);
     if (Hr.dead) return lie(dt);
+    const dw = Hr.stop > 0 ? dt * Hr.WK : dt;
     /* breath: left in peace for a while, he is whole again */
     if (G.t - Hr.ht > 5) Hr.hp = Math.min(100, Hr.hp + dt * 9);
     Hr.ult = Math.min(100, Hr.ult + dt * 0.55);
@@ -1340,17 +1381,17 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     }
     move(dt);
     act(dt);
-    freight(dt);
-    orbs(dt);
-    well(dt);
-    zone(dt);
+    freight(dt, dw);
+    orbs(dw);
+    well(dw);
+    zone(dw);
     doomStep();
     waves(dt);
-    Tk.step(dt);
-    law(dt);
+    Tk.step(dw);
+    law(dw);
     body(dt);
-    Bo.step(dt);
-    if ((Hr.chT -= dt) < 0) Hr.ch = 0;
+    Bo.step(dw);
+    if ((Hr.chT -= dw) < 0) Hr.ch = 0;
     Hr.chk = Math.max(0, (Hr.chk || 0) - dt * 5);
     if (Hr.capeNew) (Hr.capeNew = 0), Hr.cape.reset();
     Hr.cape.step(dt);
@@ -1361,6 +1402,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       for (const g of GR) g.c.held = 0;
       GR.length = 0;
     }
+    Hr.stop = 0;
     freight(dt);
     Hr.dead += dt;
     Fj.dead = Hr.dead;
@@ -1406,8 +1448,12 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     const A = Hr.act,
       fast = !!(K.Shift || K.shift);
     /* Shift: he bursts away faster than sound, wherever he looks. No other key is needed for it */
-    let sp = fast ? 680 : 46,
-      e = fast ? 2.6 : 3.4;
+    /* two gears, as measured: first to 830 km/h, after a second and a half through the sound to 1700. Let go, he stands within a second */
+    Hr.ft = fast ? (Hr.ft || 0) + dt : 0;
+    Hr.g1 = fast ? (Hr.g1 || 0) + (1 - (Hr.g1 || 0)) * (1 - Math.exp(-dt * 2)) : 0;
+    Hr.g2 = fast && Hr.ft > 1.6 ? (Hr.g2 || 0) + (1 - (Hr.g2 || 0)) * (1 - Math.exp(-dt * 1.2)) : 0;
+    let sp = fast ? Math.max(74, 230 * Hr.g1 + 246 * Hr.g2) : 74,
+      e = 2.35;
     f.set(0, 0, 0);
     r.copy(S.R);
     if (K.w) f.add(S.F);
@@ -1418,12 +1464,13 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     if (K.c) f.sub(UP);
     if (fast && f.lengthSq() < 0.01) f.copy(S.F);
     if (f.lengthSq() > 0.01) f.normalize();
+    else e = 2.8;
     if (fast && !Hr.fast && !A && f.lengthSq() > 0.5) {
       /* the kick at the start: the air bursts where he stood */
-      Hr.v.addScaledVector(f, 150);
-      wave(S.pos, 24, 0.3, [0.9, 0.95, 1], 1);
-      boomS(0.55, 1.35);
-      Bl.shake = Math.max(Bl.shake || 0, 0.45);
+      Hr.v.addScaledVector(f, 24);
+      wave(S.pos, 20, 0.3, [0.9, 0.95, 1], 0.8);
+      boomS(0.5, 1.35);
+      Bl.shake = Math.max(Bl.shake || 0, 0.3);
       const hg = S.pos.y - gnd(S.pos.x, S.pos.z);
       if (hg < 14) {
         Ash.roll?.(S.pos.x, S.pos.z, 4, 14, 22, 1);
@@ -1441,8 +1488,8 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       Hr.pit += (Math.asin(clamp(f.y, -1, 1)) - Hr.pit) * Math.min(1, dt * 9);
     } else if (A?.k === 'dash') {
       f.copy(A.n);
-      sp = 620;
-      e = 14;
+      sp = 420;
+      e = 16;
     } else if (A?.k === 'slam') {
       f.set(0, -1, 0);
       sp = 420;
@@ -1473,6 +1520,14 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     Hr.v.lerp(a.copy(f).multiplyScalar(sp), 1 - Math.exp(-dt * e));
     const V = Hr.v.length(),
       n = Math.max(1, Math.ceil((V * dt) / 2.2));
+    /* an airliner in his way: he goes in on one side and out on the other */
+    if (V > 60) for (const o of Ft.L) {
+      if (o.o || o.w > 0 || Math.hypot(o.x - S.pos.x, o.y - S.pos.y, o.z - S.pos.z) > 15 + V * dt) continue;
+      Ft.wound(o, o.T, S.pos.clone(), Hr.v.clone().multiplyScalar(0.25));
+      boomS(1.1, 0.8);
+      S.shake = 1;
+      pay(20);
+    }
     brk -= dt;
     for (let i = 0; i < n; i++) {
       a.copy(Hr.v).multiplyScalar(dt / n).add(S.pos);
@@ -1510,7 +1565,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
           if (w && Fw.can(w.B) && Math.random() < 0.3 + 0.4 * k) Fw.fell(w.B, a.y, b.x, b.z, 0.12 + 0.16 * k, 0.4);
           Snd.at?.('crunch', a, G.cam.position, 0.8, 0.8 + Math.random() * 0.3);
           S.shake = Math.max(S.shake || 0, 0.35 + 0.3 * k);
-          Hr.v.multiplyScalar(0.985);
+          Hr.v.multiplyScalar(0.997);
           pay(2 + 3 * k);
         }
       }
@@ -1712,7 +1767,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     if (A?.k === 'fall') T = A.st === 2 ? -1.5 : 0;
     if (A?.k === 'punch' || A?.k === 'throw' || A?.k === 'sweep') T *= 0.25;
     Hr.tilt += (T - Hr.tilt) * (1 - Math.exp(-dt * 6));
-    Hr.lean += (clamp(-side * 0.012 - ((Fj.mx || 0) * 0.55 + clamp((Hr.mv || 0) * 0.03, -0.6, 0.6)) * go, -0.9, 0.9) - Hr.lean) * (1 - Math.exp(-dt * 5));
+    Hr.lean += (clamp(-side * 0.012 - (clamp((Hr.mv || 0) * 0.03, -0.6, 0.6)) * go, -0.9, 0.9) - Hr.lean) * (1 - Math.exp(-dt * 5));
     set();
   };
 
@@ -1782,11 +1837,11 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       ultra = ss(345, 640, V),
       z = clamp(zoom, 0.6, 3);
     /* over his right shoulder; the faster, the further behind */
-    let R = (4.3 + 1.3 * go + 0.9 * ultra) * z;
+    let R = (6 + 0.9 * go + 0.7 * ultra) * z;
     if (A?.k === 'fall') R = A.st < 2 ? 9 : 26;
     if (Hr.dead) R = 8;
     b.copy(S.pos).addScaledVector(UP, 0.72 + 0.5 * go);
-    c.copy(b).addScaledVector(S.R, 0.95 * (1 - 0.6 * go)).addScaledVector(S.F, -R).addScaledVector(S.U, 0.35 + 0.9 * go);
+    c.copy(b).addScaledVector(S.R, 0.9 * (1 - 0.5 * go)).addScaledVector(S.F, -R).addScaledVector(S.U, 1.15 + 0.5 * go);
     if (Hr.dead) c.copy(b).add(a.set(Math.cos(Hr.dead * 0.25) * R, 4, Math.sin(Hr.dead * 0.25) * R));
     /* a wall between him and the picture: come nearer */
     let k = 1;
@@ -1797,6 +1852,9 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
         break;
       }
     }
+    /* when he goes through houses the picture goes after him: it does not jump to his neck at every wall */
+    k = Math.max(k, ss(60, 110, V));
+    k = Hr.ck = cut ? k : k < (Hr.ck ?? 1) ? Hr.ck + (k - Hr.ck) * (1 - Math.exp(-dt * 22)) : Hr.ck + (k - Hr.ck) * (1 - Math.exp(-dt * 5));
     c.lerp(b, 1 - k);
     const g = gnd(c.x, c.z) + 0.5;
     if (c.y < g) c.y = g;
@@ -1838,21 +1896,23 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     if (UI) return UI;
     const st = document.createElement('style');
     st.textContent =
-      '#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:46px;height:46px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}#hrU .c.x{width:56px;height:56px;margin-top:-5px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
+      '#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:48px;height:50px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:23px;height:23px;margin-top:-8px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}#hrU .c b.m{font-size:9px;top:3px}body.hrF #view{cursor:none}body:has(#hrU:not([hidden])) #atc{bottom:138px}#hrU .c.on2{box-shadow:0 0 0 2px #ffd06a}#hrU .c.x{width:58px;height:58px;margin-top:-6px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
     document.head.append(st);
     UI = document.createElement('div');
     UI.id = 'hrU';
     UI.hidden = true;
     const IC = {
       1: 'M4 13h8l3-4h3v8h-3l-3-1H4zM19 6l2-2M20 13h3M19 19l2 2',
-      2: 'M3 7h8M2 12h7M3 17h8M12 5l8 7-8 7',
-      3: 'M12 2v11M8 9l4 4 4-4M3 18l4-2 3 3 4-4 3 3 4-2',
-      4: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M5 19l1-1',
+      rmb: 'M3 7h8M2 12h7M3 17h8M12 5l8 7-8 7',
+      e: 'M3 16v-4l3-5h11l4 5v4zM7 16v2M17 16v2M3 12h18M12 5V1M9 3l3-2 3 2',
+      2: 'M12 2v11M8 9l4 4 4-4M3 18l4-2 3 3 4-4 3 3 4-2',
+      r: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M5 19l1-1',
       q: 'M3 6c5-3 13-3 18 0M12 5v3M4 9l4 11M20 9l-4 11M12 9v12',
-      f: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2c6 1 9 5 9 10M12 22c-6-1-9-5-9-10M2 6c3-3 7-3 10 0M22 18c-3 3-7 3-10 0',
-      e: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 1.6a10.4 10.4 0 1 0 0 20.8 10.4 10.4 0 0 0 0-20.8',
+      4: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2c6 1 9 5 9 10M12 22c-6-1-9-5-9-10M2 6c3-3 7-3 10 0M22 18c-3 3-7 3-10 0',
+      f: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 1.6a10.4 10.4 0 1 0 0 20.8 10.4 10.4 0 0 0 0-20.8',
       v: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8.5a2.4 3.5 0 1 0 0 7 2.4 3.5 0 0 0 0-7M5 19l-2 3M19 19l2 3M12 1V0',
-      x: 'M20 3l-9 9M20 3l-3 7M20 3l-7 3M9 11a4 4 0 1 0 4 4M3 22c3-2 5 1 8-1s6 2 10-1',
+      x: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3.5 2.5M4 4l16 16',
+      3: 'M20 3l-9 9M20 3l-3 7M20 3l-7 3M9 11a4 4 0 1 0 4 4M3 22c3-2 5 1 8-1s6 2 10-1',
     };
     const h = document.createElement('div');
     h.className = 'h';
@@ -1862,7 +1922,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     cells = SK.map(([k]) => {
       const c = document.createElement('div');
       c.className = 'c' + (k === 'x' || k === 'v' ? ' x' : '');
-      c.innerHTML = `<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg><u></u><b>${k.toUpperCase()}</b><span></span>`;
+      c.innerHTML = `<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg><u></u><b${k === 'rmb' ? ' class="m"' : ''}>${k === 'rmb' ? '右键' : k.toUpperCase()}</b><span></span>`;
       R.append(c);
       return c;
     });
@@ -1876,6 +1936,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
   };
   Hr.draw = (g, W, H, cm, hide, zh) => {
     UI.hidden = !!hide;
+    document.body.classList.toggle('hrF', !hide);
     if (hide) return;
     bar.style.transform = `scaleX(${clamp(Hr.hp / 100, 0, 1).toFixed(3)})`;
     SK.forEach(([k, , t, a1, a2], i) => {
@@ -1884,8 +1945,8 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       u.style.transform = `scaleY(${clamp(q, 0, 1).toFixed(3)})`;
       if (k === 'x') cells[i].classList.toggle('on', Hr.ult >= 100);
       if (k === 'v') cells[i].classList.toggle('on', Hr.ult2 >= 100);
-      if (uz !== zh) cells[i].children[3].textContent = zh ? a1 : '';
-      void a2;
+      if (uz !== zh) cells[i].children[3].textContent = zh ? a1 : a2;
+      if (k === 'e') cells[i].classList.toggle('on2', GR.length > 0);
     });
     uz = zh;
     const k = clamp(H / 900, 0.7, 1.35);
@@ -1918,10 +1979,10 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       g.shadowBlur = 5;
       g.fillStyle = v > 343 ? 'rgba(255,205,120,.96)' : 'rgba(255,255,255,.92)';
       g.font = `700 ${Math.round(27 * k)}px Barlow,sans-serif`;
-      g.fillText(Math.round(v * 3.6), W - 62 * k, H - 48 * k);
+      g.fillText(Math.round(v * 3.6), W - 62 * k, H - 60 * k);
       g.font = `600 ${Math.round(11 * k)}px Barlow,sans-serif`;
       g.textAlign = 'left';
-      g.fillText('km/h', W - 56 * k, H - 48 * k);
+      g.fillText('km/h', W - 56 * k, H - 60 * k);
       g.shadowBlur = 0;
     }
     if (Hr.dead) return;
