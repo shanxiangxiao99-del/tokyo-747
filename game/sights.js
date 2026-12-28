@@ -1138,6 +1138,7 @@ const Vs = {};
   Vs.M = {};
   Vs.load = async () => {
     await Lm.ready();
+    let nm = 0;
     for (const k in Vs.P0) {
       if (!Lm.K[k]) continue;
       const w = await HD[k]?.M;
@@ -1147,6 +1148,7 @@ const Vs = {};
         continue;
       }
       build(k);
+      if (k.startsWith('mall')) hand?.(k, nm++);
       await new Promise((r) => setTimeout(r));
     }
   };
@@ -1161,24 +1163,29 @@ const Vs = {};
   /* ---------- the landmarks are made on other cores while the city is read ----------
      The same files, the same functions, the same numbers: land.js builds the pieces and break.js works out what holds what. That took 14 s of the
      loading on an i9. Wherever this can't be had (a page that may not start workers, a file from the disk, few cores, an error, 30 s
-     without a word) they are made here, as before. The mall draws its letters on a canvas and is always made here. */
-  const HD = {};
+     without a word) they are made here, as before. The mall draws its letters on a canvas, so its pieces are built here; what holds what in
+     it is worked out over there too. */
+  const HD = {},
+    big = (k) => (k.startsWith('mall') ? { lit: 0.25, span: 13 } : {});
+  let hand = null;
   Vs.early = () => {
     const S = G.src,
       nc = navigator.hardwareConcurrency || 2;
     if (nc < 4 || typeof Worker === 'undefined' || !(S.three && S.base && S.land && S.break) || /[?&]nohands/.test(location.search)) return;
-    const Q = Object.keys(Vs.P0).filter((k) => Lm.K[k] && !k.startsWith('mall')),
+    const here = Object.keys(Vs.P0).filter((k) => Lm.K[k] && k.startsWith('mall')),
+      Q = Object.keys(Vs.P0).filter((k) => Lm.K[k] && !k.startsWith('mall')),
       W = [];
     for (const k of Q) {
       const h = (HD[k] = {});
       h.M = new Promise((r) => (h.gotM = r));
       h.K = new Promise((r) => (h.gotK = r));
     }
-    let left = Q.length,
+    let left = Q.length + here.length,
       url = null,
       quiet = 0;
     const end = () => {
         clearInterval(dog);
+        hand = null;
         for (const w of W) w.terminate();
         W.length = 0;
         if (url) URL.revokeObjectURL(url);
@@ -1225,6 +1232,17 @@ const Vs = {};
         w.postMessage({ src: S, at: location.href, level: G.level });
         next();
       }
+      /* pieces that were built here */
+      hand = (k, i) => {
+        const M = Vs.M[k];
+        try {
+          W[i % n].postMessage({ k, pieces: M.pieces, far: M.far, o: { ...opts(k), ...big(k) } });
+          const h = (HD[k] = { gotM() {} });
+          h.K = new Promise((r) => (h.gotK = r));
+        } catch (e) {
+          stop(e);
+        }
+      };
     } catch (e) {
       stop(e);
     }
@@ -1251,6 +1269,10 @@ const Vs = {};
           return;
         }
         await ready;
+        if (d.pieces) {
+          const K = Br.ship(Br.kit(d.pieces, { ...d.o, far: d.far }));
+          return self.postMessage({ k: d.k, K }, [...buffers(K)]);
+        }
         Lm.fine = d.fine;
         const { pieces, ...M } = Lm.K[d.k].build();
         Lm.fine = 1;
@@ -1320,8 +1342,8 @@ const Vs = {};
     for (const k in Vs.M) {
       const q = Vs.P0[k],
         f = FL[k] || FL.arch;
-      const big = k.startsWith('mall') ? { lit: 0.25, span: 13, spill: Ml.spill, burst: Ml.burst } : {};
-      const o = { ...opts(k, Vs.M[k].far), ...big };
+      const o = { ...opts(k, Vs.M[k].far), ...big(k) };
+      if (k.startsWith('mall')) Object.assign(o, { spill: Ml.spill, burst: Ml.burst });
       let K = await HD[k]?.K;
       if (K) K = Br.unship(K, o);
       else {
