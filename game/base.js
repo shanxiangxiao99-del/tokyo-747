@@ -2,6 +2,18 @@
 const G = { q: {}, u: {}, t: 0 };
 /* where these files came from: the landmarks are made on other cores with the same files (Vs.early in sights.js) */
 G.src = { three: document.currentScript?.previousElementSibling?.src, base: document.currentScript?.src };
+/* a file that does not arrive (the server was busy for a moment) is asked for again, three times at most */
+G.again = (f, n = 0) =>
+  f().catch((e) => {
+    if (n > 2) throw e;
+    return new Promise((r) => setTimeout(r, 700 + n * 1500)).then(() => G.again(f, n + 1));
+  });
+G.get = (u) =>
+  G.again(async () => {
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(u + ' ' + r.status);
+    return r;
+  });
 /* the browser's own Math.hypot is slow and leaves an array behind on every call, tens of thousands of times in a picture of a crash.
    The same sum in the same order, so every bit of the result is the same */
 {

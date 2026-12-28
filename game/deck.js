@@ -571,7 +571,7 @@ radiance=mix(radiance,vec3(dot(radiance,vec3(.3,.55,.15)))*vec3(1.06,1.,.9),.82)
   /* the two bodies come from files; without them the simple ones take over */
   Dk.load = async () => {
     try {
-      const [, t] = await Promise.all([Hm.load('crew'), new THREE.TextureLoader().loadAsync('crew.jpg')]);
+      const [, t] = await Promise.all([Hm.load('crew'), G.again(() => new THREE.TextureLoader().loadAsync('crew.jpg'))]);
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 8;
       Dk.map = t;

@@ -800,11 +800,8 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
     WAIT = {};
   Lm.load = (k) =>
     FILES[k]
-      ? (WAIT[k] ||= fetch(FILES[k])
-          .then((r) => {
-            if (!r.ok) throw new Error(FILES[k] + ' ' + r.status);
-            return r.json();
-          })
+      ? (WAIT[k] ||= G.get(FILES[k])
+          .then((r) => r.json())
           .then((d) => (Lm.D[k] = d))
           .catch((e) => {
             WAIT[k] = null;

@@ -17,9 +17,12 @@ const Surfaces = { count: 0 };
     return t;
   };
   const pixels = async (id, channel) => {
-    const image = new Image();
-    image.src = 'textures/' + id + '_' + channel + '_1k.jpg';
-    await image.decode();
+    const image = await G.again(async () => {
+      const im = new Image();
+      im.src = 'textures/' + id + '_' + channel + '_1k.jpg';
+      await im.decode();
+      return im;
+    });
     if (image.naturalWidth !== 1024 || image.naturalHeight !== 1024) throw Error('Unexpected map size');
     const c = document.createElement('canvas');
     c.width = c.height = size;
@@ -82,9 +85,12 @@ const Surfaces = { count: 0 };
     const data = new Uint8Array(ms * ms * 4 * MATS * 2);
     await Promise.all(
       Array.from({ length: MATS * 2 }, async (_, i) => {
-        const im = new Image();
-        im.src = `textures/mat${i >> 1}${i & 1 ? 'n' : ''}.jpg`;
-        await im.decode();
+        const im = await G.again(async () => {
+          const o = new Image();
+          o.src = `textures/mat${i >> 1}${i & 1 ? 'n' : ''}.jpg`;
+          await o.decode();
+          return o;
+        });
         const c = document.createElement('canvas');
         c.width = c.height = ms;
         const g = c.getContext('2d', { willReadFrequently: true });

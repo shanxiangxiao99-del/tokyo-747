@@ -982,8 +982,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   const breathe = () => new Promise((r) => setTimeout(r));
   City.load = async (say) => {
     const [d, im] = await Promise.all([
-      fetch('tokyo.json').then((r) => r.json()),
-      fetch('mask.png')
+      G.get('tokyo.json').then((r) => r.json()),
+      G.get('mask.png')
         .then((r) => r.blob())
         .then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
     ]);

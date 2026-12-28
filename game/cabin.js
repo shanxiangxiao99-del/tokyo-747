@@ -12,9 +12,11 @@ const Cab = { on: 0, br: 0, seen: 0, S: null };
   Cab.load = () =>
     (Cab.ld ??= Promise.all([
       Hm.load('cabin'),
-      new THREE.ImageBitmapLoader()
-        .setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
-        .loadAsync('people.webp'),
+      G.again(() =>
+        new THREE.ImageBitmapLoader()
+          .setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+          .loadAsync('people.webp'),
+      ),
     ]).then(([h, b]) => {
       H = h;
       const t = (TX = new THREE.Texture(b));

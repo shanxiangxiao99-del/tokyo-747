@@ -4,7 +4,7 @@ const Hm = { D: {}, P: {} };
   const Y1 = V3(0, 1, 0);
   /* ---------- packs ---------- */
   Hm.load = (n) =>
-    (Hm.P[n] ??= fetch(n + '.json')
+    (Hm.P[n] ??= G.get(n + '.json')
       .then((r) => r.json())
       .then((j) => {
         /* the numbers travel as text: some web hosts hand out nothing but text and pictures */
