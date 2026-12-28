@@ -2122,8 +2122,8 @@ void main(){vec2 p=vP.xz,q=vUv2;DUG(p)float px=max(length(fwidth(p))*.7,1e-3);gL
   const DONE = new Map();
   Ml.spill = (o, i, X, Y, Z, a, b, c, d, ux, uy, uz, sp) => {
     const K = o.K,
-      L = LOOT[K.nm[i]];
-    if (!L || !PC) return;
+      LT = LOOT[K.nm[i]];
+    if (!LT || !PC) return;
     let f = DONE.get(o);
     if (!f) DONE.set(o, (f = new Uint8Array(K.n)));
     if (f[i]) return;
@@ -2142,13 +2142,36 @@ void main(){vec2 p=vP.xz,q=vUv2;DUG(p)float px=max(length(fwidth(p))*.7,1e-3);gL
       z = Z + cz + d * tz + a * ty - b * tx,
       up = 2 + Math.min(16, sp * 0.13),
       side = 2 + Math.min(15, sp * 0.16);
-    for (const [k, n0] of L) {
+    for (const [k, n0] of LT) {
       const n = Math.floor(n0 * lim + Math.random());
       for (let e = 0; e < n; e++) {
-        const t = 0.06 + 0.5 * Math.random() ** 1.7;
+        const t = 0.06 + 0.5 * Math.random() ** 1.7,
+          px = x + rn() * K.h[q] * 1.7,
+          py = y + rn() * K.h[q + 1] * 1.7,
+          pz = z + rn() * K.h[q + 2] * 1.7;
+        /* born on whatever is under it -- mall floor, rubble heap, street --
+           not under it: loot from a buried or upper piece used to spawn below
+           the heap/floor and pop up through it when the shards step landed it.
+           The upper floor only counts for a piece that is itself up there and
+           a spawn just under that floor inside the footprint, so ground loot
+           is never lifted upstairs. Outside, floor and heap are both GY and
+           this is the old GY + 0.3 clamp unchanged. */
+        let sup = GY;
+        const fl = Sh.floor(px, pz);
+        if (fl > sup) sup = fl;
+        const pl = Bd.pile(px, pz);
+        if (pl > sup) sup = pl;
+        if (y > GY + F2 - 1 && py > GY + F2 - 2.5 && py < GY + F2 + 0.3) {
+          const [u, v] = L(px, pz);
+          for (const r of FP)
+            if (u > r[0] && u < r[1] && v > r[2] && v < r[3]) {
+              if (GY + F2 > sup) sup = GY + F2;
+              break;
+            }
+        }
         Sh.add(
           k,
-          { x: x + rn() * K.h[q] * 1.7, y: Math.max(y + rn() * K.h[q + 1] * 1.7, GY + 0.3), z: z + rn() * K.h[q + 2] * 1.7 },
+          { x: px, y: Math.max(py, sup + 0.3), z: pz },
           { x: ux * sp * t + rn() * side * 2, y: uy * sp * t + (Math.random() * 1.1 - 0.12) * up, z: uz * sp * t + rn() * side * 2 },
           { s: 0.9 + 0.35 * Math.random(), w: 10, c: k === 'm_tile' || k === 'm_lum' ? undefined : k === 'm_man' ? PC[Math.random() < 0.7 ? 2 : 3] : PC[(Math.random() * PC.length) | 0] },
         );

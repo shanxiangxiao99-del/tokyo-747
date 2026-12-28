@@ -63,12 +63,30 @@ const Fk = { n: 0, on: 0 };
     P = new Float32Array(H.b, H.o + H.hp, H.nq[0] * NP * 3);
     H.clip.forEach((k, i) => (FI[k] ??= i));
     H.ch.forEach((c, i) => {
-      const L = LK[c.n];
+      const L = LK[c.n],
+        J = new Float32Array(c.J.flat()),
+        K = new Float32Array(c.K.flat()),
+        /* joint offsets from the parent, foot and hand offsets: the same subtractions solve() used to redo for every person every frame.
+           Float64 keeps each difference bit-for-bit the double the subtraction produced */
+        DJ = new Float64Array(75),
+        FJ = new Float64Array(12),
+        HJ = new Float64Array([J[75] - J[30], J[76] - J[31], J[77] - J[32]]);
+      for (let j = 0; j < 25; j++) {
+        const p = H.par[j];
+        if (p >= 0) for (let k = 0; k < 3; k++) DJ[j * 3 + k] = J[j * 3 + k] - J[p * 3 + k];
+      }
+      for (let k = 0; k < 4; k++) {
+        const f = k < 2 ? 19 : 23;
+        for (let j = 0; j < 3; j++) FJ[k * 3 + j] = K[k * 3 + j] - J[f * 3 + j];
+      }
       CH.push({
         ...c,
         i,
-        J: new Float32Array(c.J.flat()),
-        K: new Float32Array(c.K.flat()),
+        J,
+        K,
+        DJ,
+        FJ,
+        HJ,
         L: L.map((a) => a && a.map((h) => COL(h))),
         bk: [],
       });
@@ -231,7 +249,7 @@ void main(){vec3 a=vC;${t ? 'vec4 m=texture2D(tFm,vU);if(m.a<.42)discard;a*=m.rg
       GQ[a + 1] = w * x2 + x * W + y * z2 - z * y2;
       GQ[a + 2] = w * y2 - x * z2 + y * W + z * x2;
       GQ[a + 3] = w * z2 + x * y2 - y * x2 + z * W;
-      rot(GQ, e, J[b] - J[p * 3], J[b + 1] - J[p * 3 + 1], J[b + 2] - J[p * 3 + 2], GP, b);
+      rot(GQ, e, c.DJ[b], c.DJ[b + 1], c.DJ[b + 2], GP, b);
       GP[b] += GP[p * 3];
       GP[b + 1] += GP[p * 3 + 1];
       GP[b + 2] += GP[p * 3 + 2];
@@ -246,14 +264,14 @@ void main(){vec3 a=vC;${t ? 'vec4 m=texture2D(tFm,vU);if(m.a<.42)discard;a*=m.rg
       const l = Math.hypot(C[0], C[2]) || 1;
       GQ[100] /= l;
       GQ[102] /= l;
-      rot(GQ, h * 4, J[75] - J[30], J[76] - J[31], J[77] - J[32], T3, 0);
+      rot(GQ, h * 4, c.HJ[0], c.HJ[1], c.HJ[2], T3, 0);
       for (let k = 0; k < 3; k++) GP[75 + k] = GP[30 + k] + T3[k];
     }
     let lo = 1e9;
     for (let k = 0; k < 4; k++) {
       const f = k < 2 ? 19 : 23,
         q = k * 3;
-      rot(GQ, f * 4, c.K[q] - J[f * 3], c.K[q + 1] - J[f * 3 + 1], c.K[q + 2] - J[f * 3 + 2], T3, 0);
+      rot(GQ, f * 4, c.FJ[q], c.FJ[q + 1], c.FJ[q + 2], T3, 0);
       lo = Math.min(lo, GP[f * 3 + 1] + T3[1]);
     }
     const up = lo < 0 ? -lo * Math.min(1, stick * 4) : -lo * stick;
@@ -310,7 +328,8 @@ void main(){vec3 a=vC;${t ? 'vec4 m=texture2D(tFm,vU);if(m.a<.42)discard;a*=m.rg
     Fk.n++;
     e.r.array[e.n++] = n;
     const sx = c.f,
-      bag = lm < 0.5 && Fk.bag(sd),
+      /* Fk.bag(sd) worked out who he is a second time; c is already that figure */
+      bag = lm < 0.5 ? (c.bag ? (c.bag === 2 || fr(sd * 23.1) < 0.72 ? c.bag : 0) : 0) : !1,
       plain = l && (g === 1 || g === 2) && !cr && !lm && (l > 1 || Math.abs(hy) + Math.abs(hp) < 0.05) && (!arm || (l > 1 && aw < 0.5));
     if (plain) {
       /* far away and simply on his way: ready-made moments */
@@ -401,6 +420,8 @@ void main(){vec3 a=vC;${t ? 'vec4 m=texture2D(tFm,vU);if(m.a<.42)discard;a*=m.rg
   };
   Fk.end = () => {
     if (!Fk.on) return;
+    /* nobody this frame and nobody last frame: every mesh was already put away by the end that emptied it */
+    if (!Fk.n && !Fk.was) return;
     if (Fk.n || Fk.was) tex.needsUpdate = !0;
     Fk.was = Fk.n;
     for (const a of M)

@@ -315,7 +315,8 @@ const Bc = {};
         for (const s of [Bc.W - 4, Bc.W + 9, Bc.W + 24]) {
           if (R() < 0.14) continue;
           const [x, z] = spot(u + (s % 3) * 0.0008, s + R() * 1.5);
-          if (City.cls(x, z) !== 1 && City.cls(x, z) !== 3) continue;
+          const cl = City.cls(x, z);
+          if (cl !== 1 && cl !== 3) continue;
           if (City.hit?.(x, GY + 3, z)) continue;
           A.push(x, z, 13 + 9 * R(), R());
         }

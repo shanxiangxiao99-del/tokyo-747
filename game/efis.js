@@ -611,17 +611,38 @@
         [34, 36, 38],
         [18, 66, 26],
       ];
-    for (let j = 0; j < n; j++)
-      for (let i = 0; i < n; i++) {
-        const v = M[(((j + 0.5) * k) | 0) * City.MN + (((i + 0.5) * k) | 0)],
-          o = (j * n + i) * 4,
-          q = Q[v] || Q[1],
-          d = (i + j) & 1 ? 0.42 : 1;
-        im.data[o] = q[0] * d;
-        im.data[o + 1] = q[1] * d;
-        im.data[o + 2] = q[2] * d;
-        im.data[o + 3] = 255;
+    /* MN 6144 / n 1024: k is exactly 6, sample cell is (6j+3, 6i+3).
+       Direct indices + flat palette; same pixels byte for byte.
+       General form kept if sizes change. */
+    if (k === 6) {
+      const Qr = Q.map((q) => q[0]),
+        Qg = Q.map((q) => q[1]),
+        Qb = Q.map((q) => q[2]);
+      for (let j = 0; j < n; j++) {
+        const r = (j * 6 + 3) * City.MN;
+        let o = j * n * 4;
+        for (let i = 0; i < n; i++, o += 4) {
+          const v0 = M[r + i * 6 + 3],
+            v = v0 < 7 ? v0 : 1,
+            d = (i + j) & 1 ? 0.42 : 1;
+          im.data[o] = Qr[v] * d;
+          im.data[o + 1] = Qg[v] * d;
+          im.data[o + 2] = Qb[v] * d;
+          im.data[o + 3] = 255;
+        }
       }
+    } else
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) {
+          const v = M[(((j + 0.5) * k) | 0) * City.MN + (((i + 0.5) * k) | 0)],
+            o = (j * n + i) * 4,
+            q = Q[v] || Q[1],
+            d = (i + j) & 1 ? 0.42 : 1;
+          im.data[o] = q[0] * d;
+          im.data[o + 1] = q[1] * d;
+          im.data[o + 2] = q[2] * d;
+          im.data[o + 3] = 255;
+        }
     g.putImageData(im, 0, 0);
     return c;
   };

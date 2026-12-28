@@ -24,6 +24,7 @@ const Bl = { fires: [] };
     Gs.clear();
     G.u.uImpN.value = 0;
     Fx.parts.length = 0;
+    Fx.du1 = Fx.du2 = 0;
     Bl.fires.length = 0;
     Bl.L = [];
     Bl.V = [];
@@ -184,6 +185,8 @@ const Bl = { fires: [] };
       B = dm.geometry.attributes.iB;
     A.setXYZW(i, p.x, p.z, Math.atan2(v.z, v.x), w);
     B.setXY(i, w * 1.6, Math.random());
+    A.addUpdateRange(i * 4, 4);
+    B.addUpdateRange(i * 2, 2);
     A.needsUpdate = B.needsUpdate = !0;
     dm.geometry.instanceCount = Math.min(nD, DN);
   };
@@ -195,10 +198,12 @@ const Bl = { fires: [] };
       l = Math.hypot(bx - ax, bz - az);
     A.setXYZW(i, (ax + bx) / 2, (az + bz) / 2, Math.atan2(bz - az, bx - ax), w);
     B.setXY(i, l / 2 + 0.05, 3 + clamp(k, 0.02, 0.96));
+    A.addUpdateRange(i * 4, 4);
+    B.addUpdateRange(i * 2, 2);
     A.needsUpdate = B.needsUpdate = !0;
     dm.geometry.instanceCount = Math.min(nD, DN);
   };
-  let sm;
+  let sm, ckOff = 0;
   const scrap = [],
     M = new THREE.Matrix4(),
     Q = new THREE.Quaternion(),
@@ -218,6 +223,11 @@ const Bl = { fires: [] };
         w: V3(rn() * 14, rn() * 14, rn() * 14),
         s: 0.25 + Math.pow(Math.random(), 2.4) * 3.2,
         t: 0,
+        /* support-recheck phase staggered at birth (16 phases over
+           the 0.25 s cycle, deterministic, no random drawn): a
+           whole batch used to share ck=0.25 and come due the same
+           frame -- 240 pile+top query pairs in one step */
+        ck: ((scrap.length * 37) % 16) / 64,
         f: Math.random() < 0.16,
       });
     }
@@ -225,8 +235,16 @@ const Bl = { fires: [] };
   Bl.step = (dt) => {
     if (Bl.next?.length) {
       for (const n of Bl.next) n[1] -= dt;
-      const go = Bl.next.filter((n) => n[1] <= 0);
-      Bl.next = Bl.next.filter((n) => n[1] > 0);
+      /* partition in place (was two filters a frame); due entries
+         keep their order, Bl.big may queue fresh ones after */
+      const go = [];
+      let nn = 0;
+      for (let ni = 0; ni < Bl.next.length; ni++) {
+        const n = Bl.next[ni];
+        if (n[1] <= 0) go.push(n);
+        else Bl.next[nn++] = n;
+      }
+      Bl.next.length = nn;
       for (const n of go) Bl.big(n[0], V3(0, 4, 0), 0.62);
     }
     for (const q of Bl.V) {
@@ -239,11 +257,15 @@ const Bl = { fires: [] };
         q.s * (0.34 + 0.72 * g) + a * 2.6,
       );
     }
-    Bl.V = Bl.V.filter((q) => {
-      const k = q.v.a.x < (q.wet ? 7 : q.v.a.y * 5);
-      if (!k) q.v.p.y = -9999;
-      return k;
-    });
+    {
+      let vn = 0;
+      for (let vi = 0; vi < Bl.V.length; vi++) {
+        const q = Bl.V[vi];
+        if (q.v.a.x < (q.wet ? 7 : q.v.a.y * 5)) Bl.V[vn++] = q;
+        else q.v.p.y = -9999;
+      }
+      Bl.V.length = vn;
+    }
     Bl.feed();
     Bl.burnStep(dt);
     for (const q of Bl.L) {
@@ -259,7 +281,11 @@ const Bl = { fires: [] };
         q.dead = 1;
       }
     }
-    Bl.L = Bl.L.filter((q) => !q.dead);
+    {
+      let ln = 0;
+      for (let li = 0; li < Bl.L.length; li++) if (!Bl.L[li].dead) Bl.L[ln++] = Bl.L[li];
+      Bl.L.length = ln;
+    }
     for (const f of Bl.fires) {
       f.t += dt;
       /* what burned there is gone: the fire falls with it and goes on burning on the heap */
@@ -306,22 +332,64 @@ const Bl = { fires: [] };
         });
       }
     }
-    Bl.fires = Bl.fires.filter((f) => f.t < f.l);
-    let n = 0;
-    for (const c of scrap) {
+    /* in-place, same order/predicate as the old filter */
+    {
+      let fn = 0;
+      for (let fi = 0; fi < Bl.fires.length; fi++) {
+        const f = Bl.fires[fi];
+        if (f.t < f.l) Bl.fires[fn++] = f;
+      }
+      Bl.fires.length = fn;
+    }
+    /* support rechecks budgeted at 32 a frame on top of the birth
+       stagger; a deferred piece keeps ck <= 0 and is due again next
+       frame, and the loop start rotates after any deferral frame
+       so the same first 32 cannot starve the rest when dt > 0.25
+       makes everything due every frame. Normal frames run in the
+       old order (ckOff 0), random consumption unchanged. */
+    const n = scrap.length;
+    let ckB = 32,
+      deferred = 0;
+    for (let q = 0; q < n; q++) {
+      const idx = (q + ckOff) % n,
+        c = scrap[idx];
       c.t += dt;
+      if (c.z && c.s > 0 && c.p.y > GY + 2.5 && ((c.ck = (c.ck ?? 0.25) - dt) < 0)) {
+        if (ckB > 0) {
+          ckB--;
+          /* resting on a roof or heap that has since come down: wake
+             and fall, instead of lying in the air where the roof was */
+          c.ck = 0.25;
+          if (Math.max(Bd.pile(c.p.x, c.p.z), City.top(c.p.x, c.p.z)) + 0.15 < c.p.y - 1.2) {
+            c.z = 0;
+            c.v.y = 0;
+          }
+        } else deferred++;
+      }
       if (!c.z) {
+        const py = c.p.y;
         c.v.y -= 9.81 * dt;
         c.v.multiplyScalar(1 - dt * 0.25);
         c.p.addScaledVector(c.v, dt);
         c.r.addScaledVector(c.w, dt);
         const wat = City.cls(c.p.x, c.p.z) === 0;
-        if (c.p.y < (wat ? -2 : GY + 0.15)) {
+        /* rest on the rubble heap, not sunk into it (same ground line
+           the fires use); flat ground is GY, unchanged. A roof crossed
+           from above this step is a landing too: scrap used to fall
+           through every roof to the street inside the building. Only a
+           crossing from above counts, so scrap thrown inside a building
+           still lands on its floor, never teleports to the roof. */
+        let gy = Math.max(GY, Bd.pile(c.p.x, c.p.z)) + 0.15;
+        if (!wat && c.v.y < 0 && py > gy + 2 && c.p.y < py) {
+          const roof = City.top(c.p.x, c.p.z) + 0.15;
+          if (roof > gy && py >= roof && c.p.y < roof) gy = roof;
+        }
+        if (c.p.y < (wat ? -2 : gy)) {
           if (wat) {
             c.z = 1;
             c.s = 0;
           } else {
-            c.p.y = GY + 0.15;
+            c.p.y = gy;
             c.v.y = Math.abs(c.v.y) * 0.34;
             c.v.x *= 0.55;
             c.v.z *= 0.55;
@@ -342,8 +410,9 @@ const Bl = { fires: [] };
             drag: 1,
           });
       }
-      sm.setMatrixAt(n++, M.compose(c.p, Q.setFromEuler(E.set(c.r.x, c.r.y, c.r.z)), V3(c.s, c.s, c.s)));
+      sm.setMatrixAt(idx, M.compose(c.p, Q.setFromEuler(E.set(c.r.x, c.r.y, c.r.z)), V3(c.s, c.s, c.s)));
     }
+    if (deferred && n) ckOff = (ckOff + 32) % n;
     if (sm) {
       sm.count = n;
       sm.instanceMatrix.needsUpdate = !0;
@@ -572,7 +641,11 @@ const Bl = { fires: [] };
         }
       }
     }
-    Bl.burn = Bl.burn.filter((b) => b.t < b.l);
+    {
+      let bn = 0;
+      for (let bi = 0; bi < Bl.burn.length; bi++) if (Bl.burn[bi].t < Bl.burn[bi].l) Bl.burn[bn++] = Bl.burn[bi];
+      Bl.burn.length = bn;
+    }
   };
   Fx.flSrc.push(() => {
     const c = G.cam.position;

@@ -2577,6 +2577,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       q.frustumCulled = !1;
       hs.add(q);
       City.px = r;
+      City.fresh();
+      City.bins();
     };
     /* trees by chunk */
     const tb = [];
@@ -2898,111 +2900,113 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     }
   };
   /* buildings touching a point: returns [x,z,w,d,h,ang,y0] of the box that contains it */
-  const cache = new Map(),
-    CS = 64;
+  const CS = 64,
+    NC = HS / 64,
+    NONE = [],
+    cells = new Array(NC * NC).fill(null);
+  let held = 0;
   City.forget = (x, z, rad) => {
     /* only the squares within reach, not all of them */
     const i0 = Math.max(0, Math.floor((x - rad - HX) / CS) - 2),
-      i1 = Math.min(4095, Math.ceil((x + rad - HX) / CS) + 2),
-      j0 = Math.floor((z - rad - HX) / CS) - 2,
-      j1 = Math.ceil((z + rad - HX) / CS) + 2;
+      i1 = Math.min(NC - 1, Math.ceil((x + rad - HX) / CS) + 2),
+      j0 = Math.max(0, Math.floor((z - rad - HX) / CS) - 2),
+      j1 = Math.min(NC - 1, Math.ceil((z + rad - HX) / CS) + 2);
     for (let j = j0; j <= j1; j++)
-      for (let i = i0; i <= i1; i++) {
-        const X = HX + (i + 0.5) * CS,
-          Z = HX + (j + 0.5) * CS;
-        if (Math.abs(X - x) < rad + CS && Math.abs(Z - z) < rad + CS) cache.delete(j * 4096 + i);
-      }
+      for (let i = i0; i <= i1; i++) cells[j * NC + i] = null;
   };
-  /* City.grid centers stay fixed: only widths/depths change when pieces
-     take them over or a session resets. Index centers lazily, but read all
-     current instance values when building the near-cache entry. Proxies
-     deliberately keep the original scan. */
-  const nearIndex = new WeakMap();
-  const nearIds = (r, X, Z) => {
-    let index = nearIndex.get(r);
-    const A = r.A;
-    if (!index) {
-      index = [];
-      for (let k = 0; k < r.n; k++)
-        if (Number.isFinite(A[k * 4]) && Number.isFinite(A[k * 4 + 1])) index.push(k);
-      index.sort((a, b) => A[a * 4] - A[b * 4]);
-      nearIndex.set(r, index);
+  /* every house of the city by the square of 64 m its middle stands in (the middles never move; widths change when pieces take over, so they are read afresh).
+     One list for all, made once: so asking what stands near a place costs the same everywhere, also the first time */
+  let BR = null,
+    BO,
+    BK,
+    BS;
+  const allBins = () => {
+    const G0 = City.grid,
+      cell = (r, k) => {
+        const i = Math.floor((r.A[k * 4] - HX) / CS),
+          j = Math.floor((r.A[k * 4 + 1] - HX) / CS);
+        return i < 0 || j < 0 || i >= NC || j >= NC ? -1 : j * NC + i;
+      };
+    BR = [];
+    for (let k = 0; k < CN * CN; k++) if (G0[k]) for (const r of G0[k]) BR.push(r);
+    BS = new Uint32Array(NC * NC + 1);
+    for (const r of BR) for (let k = 0; k < r.n; k++) {
+      const c = cell(r, k);
+      if (c >= 0) BS[c + 1]++;
     }
-    const ids = [],
-      range = CS / 2 + 70,
-      left = X - range,
-      right = X + range;
-    let lo = 0, hi = index.length;
-    while (lo < hi) {
-      const m = (lo + hi) >>> 1;
-      if (A[index[m] * 4] < left) lo = m + 1;
-      else hi = m;
-    }
-    for (let i = lo; i < index.length; i++) {
-      const k = index[i],
-        o = k * 4;
-      if (A[o] > right) break;
-      if (Math.abs(A[o] - X) < range && Math.abs(A[o + 1] - Z) < range) ids.push(k);
-    }
-    /* City.hit chooses the first matching building. Preserve its order. */
-    ids.sort((a, b) => a - b);
-    return ids;
+    for (let c = 0; c < NC * NC; c++) BS[c + 1] += BS[c];
+    const at = BS.slice(0, NC * NC);
+    BO = new Uint16Array(BS[NC * NC]);
+    BK = new Uint32Array(BS[NC * NC]);
+    BR.forEach((r, q) => {
+      for (let k = 0; k < r.n; k++) {
+        const c = cell(r, k);
+        if (c < 0) continue;
+        BO[at[c]] = q;
+        BK[at[c]++] = k;
+      }
+    });
+  };
+  City.bins = allBins;
+  const near0 = (i, j) => {
+    if (!BR) allBins();
+    const l = [],
+      X = HX + (i + 0.5) * CS,
+      Z = HX + (j + 0.5) * CS,
+      take = (r, k) => {
+        const A = r.A,
+          B = r.B,
+          o = k * 4,
+          dx = A[o] - X,
+          dz = A[o + 1] - Z,
+          w = A[o + 2],
+          d = A[o + 3];
+        if (!(w > 0.1) || !(Math.abs(dx) < CS / 2 + 70) || !(Math.abs(dz) < CS / 2 + 70)) return;
+        const q = Math.hypot(w, d) / 2;
+        if (!(Math.hypot(dx, dz) < CS * 0.71 + q)) return;
+        const y = r.Y[k];
+        l.push([
+          A[o],
+          A[o + 1],
+          w,
+          d,
+          City.sunk ? City.sunk(A[o], A[o + 1], B[o + 2], B[o] + y) : B[o] + y,
+          B[o + 1],
+          y > GY + 0.5 ? (City.sunk ? City.sunk(A[o], A[o + 1], B[o + 2], y) : y) - 0.5 : -9,
+          r,
+          k,
+          Math.cos(B[o + 1]),
+          Math.sin(B[o + 1]),
+          q,
+          r === City.px && B[o + 3] > 8.2,
+        ]);
+      };
+    const c = [];
+    for (let b = Math.max(0, j - 2); b <= Math.min(NC - 1, j + 2); b++)
+      for (let a = Math.max(0, i - 2); a <= Math.min(NC - 1, i + 2); a++)
+        for (let q = BS[b * NC + a]; q < BS[b * NC + a + 1]; q++) c.push(BO[q] * 65536 + BK[q]);
+    /* the first house that fits is the one that counts: the same order as in the city's own lists */
+    c.sort((p, q) => p - q);
+    for (const q of c) take(BR[Math.floor(q / 65536)], q % 65536);
+    if (City.px) for (let k = 0; k < City.px.n; k++) take(City.px, k);
+    return l;
   };
   City.near = (x, z) => {
     const i = Math.floor((x - HX) / CS),
-      j = Math.floor((z - HX) / CS),
-      key = j * 4096 + i;
-    let l = cache.get(key);
-    if (l) return l;
-    l = [];
-    const X = HX + (i + 0.5) * CS,
-      Z = HX + (j + 0.5) * CS;
-    const scan = (r) => {
-      const ids = r === City.px ? null : nearIds(r, X, Z);
-      for (let n = 0, count = ids ? ids.length : r.n; n < count; n++) {
-        const k = ids ? ids[n] : n,
-          o = k * 4;
-        if (
-          Math.abs(r.A[o] - X) < CS / 2 + 70 &&
-          Math.abs(r.A[o + 1] - Z) < CS / 2 + 70 &&
-          Math.hypot(r.A[o] - X, r.A[o + 1] - Z) < CS * 0.71 + Math.hypot(r.A[o + 2], r.A[o + 3]) / 2
-        )
-          r.A[o + 2] > 0.1 &&
-            l.push([
-              r.A[o],
-              r.A[o + 1],
-              r.A[o + 2],
-              r.A[o + 3],
-              City.sunk ? City.sunk(r.A[o], r.A[o + 1], r.B[o + 2], r.B[o] + r.Y[k]) : r.B[o] + r.Y[k],
-              r.B[o + 1],
-              r.Y[k] > GY + 0.5 ? (City.sunk ? City.sunk(r.A[o], r.A[o + 1], r.B[o + 2], r.Y[k]) : r.Y[k]) - 0.5 : -9,
-              r,
-              k,
-              Math.cos(r.B[o + 1]),
-              Math.sin(r.B[o + 1]),
-              Math.hypot(r.A[o + 2], r.A[o + 3]) / 2,
-              r === City.px && r.B[o + 3] > 8.2,
-            ]);
-      }
-    };
-    const a = Math.floor((X - HX) / CH),
-      b = Math.floor((Z - HX) / CH);
-    for (let q = -1; q < 2; q++)
-      for (let p = -1; p < 2; p++) {
-        const r = a + p < 0 || a + p >= CN ? null : City.grid[(b + q) * CN + a + p];
-        if (
-          r?.length &&
-          Math.abs(X - (HX + (a + p + 0.5) * CH)) < CH / 2 + 100 &&
-          Math.abs(Z - (HX + (b + q + 0.5) * CH)) < CH / 2 + 100
-        )
-          r.forEach(scan);
-      }
-    if (City.px) scan(City.px);
-    if (cache.size > 5000) cache.clear();
-    cache.set(key, l);
-    return l;
+      j = Math.floor((z - HX) / CS);
+    if (i >= 0 && j >= 0 && i < NC && j < NC) {
+      const c = j * NC + i,
+        l = cells[c];
+      if (l) return l;
+      if (++held > 20000) City.fresh();
+      return (cells[c] = near0(i, j));
+    }
+    return NONE;
   };
-  City.fresh = () => cache.clear();
+  City.fresh = () => {
+    cells.fill(null);
+    held = 0;
+  };
   City.hit = (x, y, z) => {
     if (y > 650) return null;
     for (const b of City.near(x, z)) {
@@ -3022,11 +3026,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   City.top = (x, z) => {
     let h = Math.max(City.ground(x, z), Bd.top(x, z));
     for (const b of City.near(x, z)) {
-      if (b[4] < h || (b[12] && City.sk)) continue;
-      const c = Math.cos(b[5]),
-        s = Math.sin(b[5]),
-        dx = x - b[0],
-        dz = z - b[1];
+      if (b[4] <= h || (b[12] && City.sk)) continue;
+      const dx = x - b[0],
+        dz = z - b[1],
+        q = b[11];
+      if (dx > q || dx < -q || dz > q || dz < -q) continue;
+      const c = b[9],
+        s = b[10];
       if (Math.abs(c * dx + s * dz) < b[2] / 2 && Math.abs(-s * dx + c * dz) < b[3] / 2) h = b[4];
     }
     return h;

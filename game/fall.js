@@ -22,6 +22,18 @@ const Fw = { L: [], on: 0 };
     q0 = new THREE.Quaternion(),
     m4 = new THREE.Matrix4();
   Fw.can = (B) => LV > 0 && !B.hou && B.st < 6.6 && B.ny > 1 && B.nx * B.nz * B.ny < 9000;
+  /* first non-finite value seen anywhere in the fall data flow, kept for
+     diagnosis (lab/console: Fw.nanFirst()). Guards below only ever fire on
+     values that are already broken; finite physics is untouched. The one
+     observed case (house style 2 low, 1 piece) never reproduced, so the
+     record names the birth place instead of guessing: solve weight/node,
+     weigh (u/w), loads eccentricity, balance (centroid/inertia),
+     bodyStep state, pose, foot. */
+  let nanFirst = null;
+  Fw.nanFirst = () => nanFirst;
+  const noteNan = (where, F, extra) => {
+    if (!nanFirst) nanFirst = { where, x: F?.B?.x, z: F?.B?.z, t: G.t, ...extra };
+  };
   /* ---------- the skeleton ---------- */
   const make = (B) => {
     const { nx, nz, ny, su, sv, ys } = B,
@@ -186,8 +198,18 @@ const Fw = { L: [], on: 0 };
           m[p + M + a + 1] += q;
         }
     }
-    const u = F.W[0] || 1;
-    for (let i = 0; i < F.n; i++) w[i] = m[i] > 0 && (i >= M || F.free?.[i]) ? u / m[i] : 0;
+    let u = F.W[0] || 1;
+    if (!isFinite(u)) {
+      noteNan('weigh-u', F, { u });
+      u = 1;
+    }
+    for (let i = 0; i < F.n; i++) {
+      const wi = m[i] > 0 && (i >= M || F.free?.[i]) ? u / m[i] : 0;
+      /* a subnormal corner mass makes wi Infinity, which solve's
+         !(ws > 0) gate passes and turns into NaN corrections */
+      if (!isFinite(wi)) noteNan('weigh-w', F, { i, m: m[i], u });
+      w[i] = isFinite(wi) ? wi : 0;
+    }
     if (F.tp) for (let i = F.tp.j * M; i < F.n; i++) w[i] = 0;
     F.wv = (F.wv || 0) + 1;
   };
@@ -274,6 +296,7 @@ const Fw = { L: [], on: 0 };
         o = j * N;
       let n = 0,
         tot = 0,
+        lost = 0,
         lx = 0,
         lz = 0,
         sx = 0,
@@ -299,9 +322,20 @@ const Fw = { L: [], on: 0 };
           q[i] += L;
           continue;
         }
-        /* the rooms next to a gap take over, the nearest most */
+        /* the rooms next to a gap take over, the nearest most. Rings to 7,
+           not 3: load over a wider gap used to vanish outright (not
+           redistributed, not crushing anything), so a storey with a big
+           hole under-read its own load and buckled late or never. The
+           search still stops at the first ring that has support, so the
+           common case costs the same; only wide gaps scan further.
+           Wider still (no support within 7 cells) the load is not
+           dropped either: it is pooled below and shared over the
+           storey's surviving supports in proportion to what they
+           already carry -- the floor diaphragm spanning the hole --
+           instead of widening the ring search without bound, whose
+           cost grows with the square of the hole width per gap cell. */
         let s = 0;
-        for (let r = 1; r < 4 && !s; r++) {
+        for (let r = 1; r < 8 && !s; r++) {
           for (let pass = 0; pass < 2; pass++)
             for (let dv = -r; dv <= r; dv++)
               for (let du = -r; du <= r; du++) {
@@ -315,8 +349,14 @@ const Fw = { L: [], on: 0 };
                 if (!pass) s += e;
                 else q[k] += (L * e) / s;
               }
-          if (!s) continue;
         }
+        if (!s) lost += L;
+      }
+      if (lost > 0 && n > 0) {
+        let base = 0;
+        for (let i = 0; i < N; i++) if (al[i]) base += q[i];
+        for (let i = 0; i < N; i++)
+          if (al[i]) q[i] += base > 0 ? (lost * q[i]) / base : lost / n;
       }
       if (!n) {
         if (!F.tp && tot > 0 && ny - j > 4) (worst = 99), (wj = j);
@@ -326,8 +366,16 @@ const Fw = { L: [], on: 0 };
       /* off centre: the far edge is relieved, the near edge pressed */
       sx /= n;
       sz /= n;
-      const ex = lx / tot - sx,
-        ez = lz / tot - sz;
+      /* tot 0 (a weightless storey: zero height or zero plan) made ex/ez
+         0/0=NaN, and up[] then carried NaN to every storey below */
+      let ex = tot > 0 ? lx / tot - sx : 0,
+        ez = tot > 0 ? lz / tot - sz : 0;
+      /* tot/lx overflow makes ex NaN: recording it was not enough,
+         k below turned NaN and up[] carried it to every storey */
+      if (!isFinite(ex + ez)) {
+        noteNan('loads-eccentricity', F, { j, tot, n });
+        ex = ez = 0;
+      }
       let ix = 0,
         iz = 0;
       for (let i = 0; i < N; i++)
@@ -372,7 +420,11 @@ const Fw = { L: [], on: 0 };
           const E = B.el.get(c);
           cc *= E ? 0.2 + 0.8 * Math.min(1, E.e.length / Math.max(1, E.n0)) : 0.2;
         }
-        const r = (L * dy) / cc;
+        /* cc can be 0 when the capacity sum above is 0: L*dy/0 is
+           Infinity (overload, buckles) but 0/0 is NaN, which would
+           poison dm[c] forever (NaN > 1 is false, never buckles,
+           never recovers). Keep the overload, drop the NaN. */
+        const r = cc > 0 ? (L * dy) / cc : L > 0 ? Infinity : 0;
         if (r > 1) {
           dm[c] += dt * Math.min(14, 0.35 + (r - 1) * 1.7) * (0.6 + 0.8 * Math.random());
           crit = Math.max(crit, dm[c]);
@@ -608,6 +660,13 @@ const Fw = { L: [], on: 0 };
     x /= m;
     y /= m;
     z /= m;
+    /* centroid overflow: g.c would go NaN and pose() -- whose
+       guard did not look at g.c -- wrote NaN into every node with
+       no first-anomaly record. Keep the previous body state. */
+    if (!isFinite(x + y + z)) {
+      noteNan('balance-centroid', g.L[0]?.F, { m, x, y, z, n });
+      return;
+    }
     let a = 0,
       b = 0;
     it((r, w) => {
@@ -618,8 +677,11 @@ const Fw = { L: [], on: 0 };
     g.m = m;
     g.H = y1 - y0 + 4;
     g.y0 = y0;
-    g.It = a;
-    g.Ia = b;
+    /* bodyStep divides by It/Ia/m: a degenerate body (all weight in one
+       room still gives a,b > 0 from the +4/+8 terms) must not hand it 0/NaN */
+    if (!(a > 0) || !(b > 0) || !isFinite(a + b)) noteNan('balance-inertia', g.L[0]?.F, { m, a, b, n });
+    g.It = a > 0 && isFinite(a) ? a : Math.max(g.It || 1, 1e-6);
+    g.Ia = b > 0 && isFinite(b) ? b : Math.max(g.Ia || 1, 1e-6);
     if (first) g.c.set(x, y, z);
     else {
       r1.set(x, y, z).sub(g.c);
@@ -948,6 +1010,15 @@ const Fw = { L: [], on: 0 };
     noise('rubble', g.p, 1, 0.7, 0);
   };
   const bodyStep = (g, dt) => {
+    /* a body whose state is already non-finite would write it into every
+       node through pose(); freeze it here and keep the record instead */
+    if (!isFinite(g.m + g.It + g.Ia + g.c.x + g.c.y + g.c.z + g.p.x + g.p.y + g.p.z + g.v.x + g.v.y + g.v.z + g.w.x + g.w.y + g.w.z + g.q.x + g.q.y + g.q.z + g.q.w) || !(g.m > 0)) {
+      noteNan('bodyStep-state', g.L[0]?.F, { m: g.m, It: g.It, Ia: g.Ia, n: g.n });
+      g.sl = 1;
+      g.v.set(0, 0, 0);
+      g.w.set(0, 0, 0);
+      return;
+    }
     if (g.sl) {
       if (!g.L.some((s) => s.F.wk)) return;
       g.sl = 0;
@@ -956,7 +1027,10 @@ const Fw = { L: [], on: 0 };
     for (const s of g.L) s.F.wk = 0;
     g.t += dt;
     if ((g.tb -= dt) < 0) {
-      g.tb = 0.12;
+      /* keep the remainder: resetting to 0.12 quantised the period
+         up to the frame grid (0.133 s at 60 fps), so crumble ran
+         ~10% slow against its own dt/0.12 count scaling */
+      g.tb = Math.max(g.tb + 0.12, 0.01);
       const ma = g.ma;
       crumble(g, 0.12);
       balance(g);
@@ -1025,8 +1099,12 @@ const Fw = { L: [], on: 0 };
   const pose = (F) => {
     const { P, O, R, M } = F;
     for (const s of F.tp.L) {
-      const g = s.g,
-        e = M3.makeRotationFromQuaternion(g.q).elements,
+      const g = s.g;
+      if (!isFinite(g.c.x + g.c.y + g.c.z + g.p.x + g.p.y + g.p.z + g.q.x + g.q.y + g.q.z + g.q.w + g.v.x + g.v.y + g.v.z + g.w.x + g.w.y + g.w.z)) {
+        noteNan('pose', F, { n: g.n });
+        continue;
+      }
+      const e = M3.makeRotationFromQuaternion(g.q).elements,
         { x: cx, y: cy, z: cz } = g.c,
         { x: px, y: py, z: pz } = g.p,
         { x: wx, y: wy, z: wz } = g.w,
@@ -1070,8 +1148,11 @@ const Fw = { L: [], on: 0 };
     const B = F.B;
     if (!B.cs[c] || B.cs[c] === 3) return;
     const p = where(F, c, p0).clone(),
-      v = speed(F, c, v0),
-      far = Bd.near(p.x, p.y, p.z),
+      v = speed(F, c, v0);
+    /* same guard as rooms(): pieces freed from a non-finite place/speed
+       would be born non-finite (panel pieces below copy p into X) */
+    if (!isFinite(p.x + p.y + p.z + v.x + v.y + v.z)) return;
+    const far = Bd.near(p.x, p.y, p.z),
       ld = act.length / Bd.act,
       ox = p.x - F.cx,
       oz = p.z - F.cz,
@@ -1237,7 +1318,7 @@ const Fw = { L: [], on: 0 };
         wa = i < fix ? 0 : t === 0 ? w[i] * 0.4 : w[i],
         wb = j < fix ? 0 : w[j],
         ws = wa + wb;
-      if (ws <= 0) continue;
+      if (!(ws > 0)) continue;
       const o = n * 3,
         c = n * 4;
       I[o] = i * 3;
@@ -1267,6 +1348,13 @@ const Fw = { L: [], on: 0 };
         l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6,
         l0 = C[c + 2],
         d = l - l0;
+      /* one non-finite node must not take its partner with it. Check dx/dy/dz
+         themselves: sqrt(NaN) is NaN but NaN || 1e-6 above washes l to 1e-6,
+         so l and d look finite while dx still poisons both ends through g */
+      if (!isFinite(dx + dy + dz)) {
+        noteNan('solve-node', F, { a, b, l0 });
+        continue;
+      }
       if (d < 1e-5 && d > -1e-5) continue;
       if (first) {
         const m = l0 * C[c + 3];
@@ -1355,6 +1443,10 @@ const Fw = { L: [], on: 0 };
         z += e * (K.P[q * 3 + 2] - K.R[q * 3 + 2]);
         s += e * K.s[q];
       }
+      if (!isFinite(x + y + z + s)) {
+        noteNan('foot', F, { i });
+        continue;
+      }
       P[o] = O[o] = R[o] + x;
       P[o + 1] = O[o + 1] = R[o + 1] + y;
       P[o + 2] = O[o + 2] = R[o + 2] + z;
@@ -1385,9 +1477,12 @@ const Fw = { L: [], on: 0 };
       cB = 1 - 0.75 * h;
     for (let q = 0; q < ns; q++) {
       for (let i = i0; i < n; i++) {
-        if (!w[i]) continue;
+        if (!(w[i] > 0)) {
+          if (!isFinite(w[i])) noteNan('move-w', F, { i });
+          continue;
+        }
         const o = i * 3,
-          e = 1 - s[i],
+          e = isFinite(s[i]) ? 1 - s[i] : (noteNan('move-s', F, { i, s: s[i] }), 0),
           c = e > 0.5 ? cA : cB,
           vx = clamp((P[o] - O[o]) * c, -vm, vm),
           vy = clamp((P[o + 1] - O[o + 1]) * c - e * hh, -vm * 1.6, vm * 0.5),
@@ -1494,8 +1589,15 @@ const Fw = { L: [], on: 0 };
         bz = (P[n0 + 2] + P[n1 + 2] + P[n2 + 2] + P[n3 + 2]) / 4,
         tx = (P[n4] + P[n5] + P[n6] + P[n7]) / 4,
         ty = (P[n4 + 1] + P[n5 + 1] + P[n6 + 1] + P[n7 + 1]) / 4,
-        tz = (P[n4 + 2] + P[n5 + 2] + P[n6 + 2] + P[n7 + 2]) / 4,
-        rx = (R[n0] + R[n3]) / 2,
+        tz = (P[n4 + 2] + P[n5 + 2] + P[n6 + 2] + P[n7 + 2]) / 4;
+      /* one non-finite node would write a non-finite place into every
+         piece of this cell below (and poison F.cx/cz): leave the pieces
+         at their last finite place this step. Finite cells are untouched. */
+      if (!isFinite(bx + by + bz + tx + ty + tz)) {
+        noteNan('rooms-cell', F, { c, j });
+        continue;
+      }
+      const rx = (R[n0] + R[n3]) / 2,
         ry = R[n0 + 1],
         rz = (R[n0 + 2] + R[n3 + 2]) / 2,
         h0 = B.ys[j + 1] - B.ys[j],
@@ -1821,7 +1923,12 @@ const Fw = { L: [], on: 0 };
       if (F.at <= 0) {
         const e = 0.05;
         loads(F, Math.max(e, dt));
-        F.at = e;
+        /* keep the remainder: resetting to e quantised the period
+           up to the frame grid (4 frames = 0.067 s at 60/30 fps),
+           so dm/release timing ran ~25% slow against the 0.05 dt
+           loads is called with. dt here is capped at 0.034 < e, so
+           the accumulator can never fall a whole period behind. */
+        F.at = Math.max(F.at + e, 0.01);
         if (F.fall && (F.k9 = (F.k9 || 0) + 1) % 4 === 0) tear(F);
         if (F.sp > 0.05 || F.mx > 0.01) for (const T of tiers(B)) if (!T.F?.up) Fw.touch(T);
         /* does anything hang, move or creak at all? */

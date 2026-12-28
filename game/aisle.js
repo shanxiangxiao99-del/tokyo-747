@@ -248,7 +248,7 @@
       inR('xp', (g, w, h) => seg(g, D.msg?.some((m) => m[1] > 1) ? '7700' : '2747', 16, 10, h - 20, '#ff4a38'));
       const F = ['118.100', '121.700', '126.000', '128.800', '131.450', '121.500'];
       F.forEach((f, i) => inR('r' + i, (g, w, h) => seg(g, f, 34, 14, h - 30, i & 1 ? '#ff6a4a' : '#ff4030')));
-      Pd.pages(D);
+      Pd.pages(D, sel);
     }
     Pd.lt.needsUpdate = !0;
     return 1;
@@ -265,7 +265,8 @@
     Pd.ka = SL.alt;
     return SL;
   };
-  Pd.pages = (D) => {
+  /* sel is what liveDraw already worked out; Pd.sel(D) again would only recompute the same three numbers (it is idempotent for one D) */
+  Pd.pages = (D, sel = Pd.sel(D)) => {
     const nm =
         ((D.wpn || '') + '')
           .replace(/[^\x20-\x7e]/g, '')
@@ -302,7 +303,7 @@
       [8, (nd + 14).toFixed(0), 9],
       [9, 'SEL SPD', 1, 1],
       [9, 'TO T/D', 'r', 1],
-      [10, String(Pd.sel(D).spd), 0],
+      [10, String(sel.spd), 0],
       [11, '-'.repeat(24), 0, 1],
       [12, '<POS REPORT', 0],
       [12, 'POS REF>', 'r'],
@@ -310,10 +311,10 @@
     page('cr', [
       [0, 'ACT RTE 1 LEGS', 'c'],
       [0, '1/2', 'r', 1],
-      [1, f3(Pd.sel(D).hdg) + '°', 1, 1],
+      [1, f3(sel.hdg) + '°', 1, 1],
       [1, nd.toFixed(1) + 'NM', 10, 1],
       [2, nm, 0, 0, '#ff7cff'],
-      [2, Pd.sel(D).spd + '/' + String(Pd.sel(D).alt).padStart(5), 'r'],
+      [2, sel.spd + '/' + String(sel.alt).padStart(5), 'r'],
       [3, '157°', 1, 1],
       [3, '4.2NM', 10, 1],
       [4, 'CI34R', 0],

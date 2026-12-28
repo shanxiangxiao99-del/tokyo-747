@@ -275,7 +275,7 @@
     const p = put();
     await wait(250);
     if (S.pos.distanceTo(p) > 400) put();
-    const r = await watch(name, sec, () => ({ start: c, hit: !!S.wreck, why: S.why || '', hitKmh: Math.round((S.hitV || 0) * 3.6) }));
+    const r = await watch(name, sec, () => ({ start: c, hit: targetHit(c), wreck: !!S.wreck, why: S.why || '', hitKmh: Math.round((S.hitV || 0) * 3.6) }));
     r.drawnNow = draws().slice(0, 20);
     shot(name);
     return r;
@@ -310,6 +310,45 @@
       last = 0;
       for (const f of held.splice(0)) rafN(f);
     }
+  };
+  /* did it hit the target, not just wreck somewhere or smash houses on the way past?
+     S.wreck alone said NOTHING for twins rounds with houses 68 (clipped houses behind
+     the gap, never wrecked) and said hit for rounds that threaded the gap and wrecked
+     hundreds of metres beyond it (houses 68, no marker). The target counts as hit when
+     the wreck impact point lands within r of the aim point, or a smashed building's
+     centre stands within r of it (a clipped target that never wrecked the aircraft).
+     No aim point (plain steps/crash): the old S.wreck meaning, unchanged. */
+  const targetHit = (c) => {
+    if (!c?.at) return !!S.wreck;
+    const pt = S.impact?.pt;
+    /* house targets carry the building's identity (its city set and
+       index, the same pair Bd.smash records as B.r/B.k): the target
+       counts only if that building itself was taken over, or the
+       wreck impact point lands in its own footprint. The old radius
+       rule also counted a neighbour smashed within 90 m, or a wreck
+       80 m past a 20 m house, as hitting it. Landmarks have no city
+       tuple to identify, so they keep the radius rule below. */
+    if (c.id) {
+      if (Bd.L.some((B) => B.r === c.id.set && B.k === c.id.idx)) return true;
+      if (S.wreck && pt) {
+        const [bx, bz, w, d, ang, tp, y0] = c.id.box,
+          dx = pt.x - bx,
+          dz = pt.z - bz,
+          co = Math.cos(ang),
+          si = Math.sin(ang);
+        if (
+          Math.abs(co * dx + si * dz) <= w / 2 + 2 &&
+          Math.abs(-si * dx + co * dz) <= d / 2 + 2 &&
+          pt.y <= tp + 2 &&
+          pt.y >= y0 - 2
+        )
+          return true;
+      }
+      return false;
+    }
+    const R = c.r || 90;
+    if (S.wreck && pt && Math.hypot(pt.x - c.at[0], pt.z - c.at[1]) <= R) return true;
+    return Bd.L.some((B) => Math.hypot(B.x - c.at[0], B.z - c.at[1]) <= R);
   };
   /* the same crash in 300 equal steps, worked out without drawing: tells which function is slow on any computer, with or without a graphics card */
   const steps = async (o = {}, n = 300, name = 'steps without drawing', fair = false) => {
@@ -363,7 +402,7 @@
       await still(false);
     }
     const s = [...L].sort((a, b) => a - b);
-    const r = { name, kind: 'steps', start: c, steps: n, stepMs: { median: r1(pct(s, 0.5)), p95: r1(pct(s, 0.95)), p99: r1(pct(s, 0.99)), worst: r1(s[n - 1]) }, sumMs: Math.round(L.reduce((a, b) => a + b, 0)), hit: !!S.wreck, brokenHouses: Bd.L.length, everyStepMs: L.map(r1) };
+    const r = { name, kind: 'steps', start: c, steps: n, stepMs: { median: r1(pct(s, 0.5)), p95: r1(pct(s, 0.95)), p99: r1(pct(s, 0.99)), worst: r1(s[n - 1]) }, sumMs: Math.round(L.reduce((a, b) => a + b, 0)), hit: targetHit(c), wreck: !!S.wreck, impactM: c.at && S.impact?.pt ? Math.round(Math.hypot(S.impact.pt.x - c.at[0], S.impact.pt.z - c.at[1])) : null, brokenHouses: Bd.L.length, everyStepMs: L.map(r1) };
     if (prof.on) {
       r.functions = top(prof.sum, 40).map(([k, v]) => ({ name: k, selfMsPerStep: r2(v[1] / n), allMsPerStep: r2(v[0] / n), callsPerStep: r1(v[2] / n), worstSelfMs: r1(v[3]) }));
       r.worstSteps = worst.map(([d, i, f]) => ({ step: i, ms: r1(d), functions: top(f, 10).map(([k, v]) => `${k} self ${r1(v[1])} ms, all ${r1(v[0])} ms, ${v[2]}x`) }));
@@ -377,9 +416,11 @@
   /* ================= many different targets: landmarks, and houses of every kind picked from the town itself ================= */
   const targets = () => {
     const L = [{ name: 'the usual tower', ...place }];
-    const aim = (name, x, z, h, w) => {
-      /* from the side with the freest way in, at two thirds of its height, level */
-      const y = Math.max(28, h * 0.66);
+    const aim = (name, x, z, h, w, id) => {
+      /* from the side with the freest way in, at two thirds of its height, level.
+         The 28 m floor must not put a low house's aim above its own roof: house style 8 low
+         (h < 28) was overflown 3/3 in buildingsteps, wrecking on something else with houses 0. */
+      const y = Math.min(Math.max(28, h * 0.66), Math.max(8, h - 6));
       let best = null;
       for (let k = 0; k < 16; k++) {
         const a = (k / 16) * TAU,
@@ -394,14 +435,27 @@
       const up = free ? 0 : best.hi + 40 - y,
         far = 700,
         dive = free ? 0 : Math.atan2(up, far) * 57.3;
-      L.push({ name, x: Math.round(x - best.dx * far), y: Math.round(y + (free ? 0 : up)), z: Math.round(z - best.dz * far), hdg: Math.round((best.a * 57.29578 + 360) % 360), kmh: 800, dive: Math.round(dive * 10) / 10, height: Math.round(h), at: [Math.round(x), Math.round(z)] });
+      L.push({ name, x: Math.round(x - best.dx * far), y: Math.round(y + (free ? 0 : up)), z: Math.round(z - best.dz * far), hdg: Math.round((best.a * 57.29578 + 360) % 360), kmh: 800, dive: Math.round(dive * 10) / 10, height: Math.round(h), at: [Math.round(x), Math.round(z)], r: Math.max(90, w), id });
     };
     try {
+      /* landmarks whose middle is air: p[4] is the clear-circle radius, not the height, so aiming at the
+         centre at two thirds of it flies between the twin towers, through the ring's hole, and between
+         the iron tower's legs (3/3 NOTHING WAS HIT in buildingsteps). Aim at solid parts instead:
+         twins one tower's centre (towers stand +-52 m along 0.5 rad, radius ~32 m at that height),
+         ring the annulus material (hole radius ~81 m, outer ~153 m, hole centre ~134 m up),
+         eiffel the shaft (soft proxy y ~193-336, half width ~28 m). Lab only; game collision untouched. */
+      const SOLID = {
+        twins: [Math.cos(0.5) * 52, Math.sin(0.5) * 52, 260],
+        ring: [102, 56, 206],
+        eiffel: [0, 0, 330],
+      };
       for (const k in Vs.P0) {
         const p = Vs.P0[k];
         if (!(p[4] > 50)) continue;
+        const s = SOLID[k];
+        if (s) aim('landmark ' + k, p[0] + s[0], p[1] + s[1], s[2], 40);
         /* the wide, low ones are met near the ground, the others at two thirds */
-        aim('landmark ' + k, p[0], p[1], ['castle', 'tiananmen', 'opera'].includes(k) ? 36 : p[4], 40);
+        else aim('landmark ' + k, p[0], p[1], ['castle', 'tiananmen', 'opera'].includes(k) ? 36 : p[4], 40);
       }
       aim('landmark tokyoTower', Pl.TOWER[0], Pl.TOWER[1], 220, 40);
       aim('landmark skyTree', Pl.TREE[0], Pl.TREE[1], 400, 40);
@@ -420,7 +474,7 @@
           k = `style ${st} ${size}`;
         if (h < 14 || got[k]) continue;
         got[k] = 1;
-        aim('house ' + k, bx, bz, h, Math.max(w, d));
+        aim('house ' + k, bx, bz, h, Math.max(w, d), { set, idx, box: [bx, bz, w, d, b[5], tp, y0] });
       }
       if (Object.keys(got).length > 26) break;
     }
@@ -437,34 +491,71 @@
       const t = draw ? await crash(c, sec, name) : await steps(c, sec * 60, name);
       t.target = c.name;
       /* what a look at the result can tell */
-      t.checks = checks();
+      t.checks = checks(c);
       out.push(t);
     }
     return out;
   };
   /* mistakes that can be found by counting */
   let aimed = '';
-  const checks = () => {
+  const checks = (c = null) => {
     const bad = [];
     if (![S.pos.x, S.pos.y, S.pos.z, S.V].every(isFinite)) bad.push('the aircraft has a position that is not a number');
     const I = Bd.I || {};
     let hang = 0,
       under = 0,
-      nan = 0;
+      nan = 0,
+      nanFirst = -1;
     const at = Bd.at?.iP?.array,
       dd = Bd.at?.iD?.array,
       n = Bd.m?.[0]?.geometry.instanceCount | 0;
     if (at)
       for (let i = 0; i < n; i++) {
-        const y = at[i * 4 + 1];
-        if (!isFinite(at[i * 4] + y + at[i * 4 + 2])) nan++;
-        else if (y < -60 && y > -400) under++;
+        const x = at[i * 4],
+          y = at[i * 4 + 1],
+          z = at[i * 4 + 2];
+        if (!isFinite(x + y + z)) {
+          nan++;
+          if (nanFirst < 0) nanFirst = i;
+        }
+        /* dead pieces are parked at y=-9999 (bldg.js hide); anything else below -60 is buried,
+           including below the old -400 floor, which the deepest tunnelled pieces fell past uncounted.
+           Shallow burial is judged against the support under the piece, not absolute y:
+           more than 3 m under the heap surface, or under the ground/crater floor, counts.
+           Water (floor -3, no heap, no crater) does not: pieces sink there on purpose.
+           A bridge deck floor is capped at GY, so pieces under a bridge are not "buried".
+           The heap caps at GY+15, so only pieces below GY+12 can be shallow-buried. */
+        else if (y > -9000 && y < GY + 12) {
+          if (y < -60) under++;
+          else {
+            const pile = Bd.pile(x, z);
+            if (pile > GY + 0.02) {
+              if (y < pile - 3) under++;
+            } else if (y < GY - 3) {
+              const fl = Sh.floor(x, z);
+              if ((fl >= 0 || pile < GY - 0.02) && y < Math.min(fl, GY) - 3) under++;
+            }
+          }
+        }
       }
-    if (nan) bad.push(nan + ' pieces of houses have a position that is not a number');
+    if (nan)
+      bad.push(
+        nan +
+          ' pieces of houses have a position that is not a number' +
+          /* which piece, so the next sighting says where it came from:
+             state 1 standing (written by fall.js rooms), 2 flying, 3 rest, 4 riding */
+          (nanFirst >= 0 ? ` (first #${nanFirst}, state ${Bd.ST?.[nanFirst]}, type ${Bd.at?.iD?.array[nanFirst * 4 + 3]})` : ''),
+      );
     if (under) bad.push(under + ' pieces lie under the ground');
     void hang, dd, I;
-    if (!S.wreck) bad.push('the aircraft did not hit anything');
-    if (S.wreck && !Bd.L.length && !/landmark/.test(aimed)) bad.push('a hit, but no house was damaged');
+    /* same targetHit() as the NOTHING marker, so the two cannot disagree:
+       wrecked beyond the target and clipped houses behind it both read as a miss */
+    if (!targetHit(c)) bad.push(S.wreck && c?.at ? 'the aircraft wrecked, but not on the target' : 'the aircraft did not hit anything');
+    else if (
+      (!Bd.L.length || (c?.id && !Bd.L.some((B) => B.r === c.id.set && B.k === c.id.idx))) &&
+      !/landmark/.test(c?.name ?? aimed)
+    )
+      bad.push('a hit, but no house was damaged');
     return bad.length ? bad : ['nothing wrong found by counting: look at the picture as well'];
   };
 

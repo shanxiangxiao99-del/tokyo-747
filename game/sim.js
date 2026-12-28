@@ -1302,11 +1302,8 @@ const S = {
         z = S.pos.z + v.z * s,
         w = 8 + s * 3;
       for (const o of [0, -1, 1]) {
-        if (
-          City.top(x - (v.z / S.V) * o * w, z + (v.x / S.V) * o * w) > y &&
-          City.top(x - (v.z / S.V) * o * w, z + (v.x / S.V) * o * w) > GY + 8
-        )
-          return s;
+        const top = City.top(x - (v.z / S.V) * o * w, z + (v.x / S.V) * o * w);
+        if (top > y && top > GY + 8) return s;
       }
     }
     return 99;

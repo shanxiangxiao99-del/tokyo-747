@@ -1011,19 +1011,26 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
       );
   };
   /* ---------- every frame ---------- */
+  const boatN = new Int32Array(T.length);
   Lv.step = (dt, on) => {
     if (!M.length) return;
     const c = G.cam.position,
       nt = G.u.uNt.value;
     li = 0;
-    for (let i = st.length; i--;) {
-      st[i].t += dt;
-      if (st[i].t >= st[i].l) st.splice(i, 1);
+    /* in-place compaction, same survivors in the same order as the
+       old reverse splice (which shifted the tail per expiry) */
+    {
+      let w = 0;
+      for (let i = 0; i < st.length; i++) {
+        st[i].t += dt;
+        if (st[i].t < st[i].l) st[w++] = st[i];
+      }
+      st.length = w;
     }
     /* the aircraft first: their lamps matter more than those of the boats */
     Ax.fly(dt, on);
     Ft.step(dt, lit);
-    const n = T.map(() => 0);
+    const n = boatN.fill(0);
     for (const b of Lv.B) {
       const t = T[b.k];
       if (!b.on) {
@@ -1099,10 +1106,20 @@ const Lv = { B: [], H: [], P: [], N: 0 }; /* H and P: the helicopters and airlin
       cone.material.uniforms.uI.value = (0.05 / G.expo) * ss(0.35, 0.8, nt);
       cone.updateMatrixWorld();
     }
-    /* the nearest rotor is the one you hear */ let hn = 0;
+    /* the nearest rotor is the one you hear: 1/(1+(d/90)^2) is
+       monotone in d^2, so track the nearest squared distance and
+       divide once (audio gain only; differs from the hypot form by
+       floating-point rounding far below audibility) */
+    let hd = Infinity;
     for (const h of Lv.H)
-      if (h.on && !h.fall) hn = Math.max(hn, 1 / (1 + (Math.hypot(h.x - c.x, h.y - c.y, h.z - c.z) / 90) ** 2));
-    Snd.rotor?.(hn);
+      if (h.on && !h.fall) {
+        const dx = h.x - c.x,
+          dy = h.y - c.y,
+          dz = h.z - c.z,
+          d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < hd) hd = d2;
+      }
+    Snd.rotor?.(hd === Infinity ? 0 : 1 / (1 + hd / 8100));
   };
   const ax = V3();
 }

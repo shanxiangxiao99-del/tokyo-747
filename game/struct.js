@@ -144,6 +144,12 @@ const St = { S: [], B: [], D: [] };
         w: t[0],
         wd: t[1],
         len: l[j],
+        /* axis-prescreen reach parts for St.plane/St.wreck, exact
+           values of len*0.5 and t*1.5 (len/t never change after
+           build); kept separate so cr+r1+r2 rounds exactly like
+           cr+len*0.5+t*1.5 did */
+        r1: l[j] * 0.5,
+        r2: (t[1] / 2) * 1.5,
         m: clamp(vol * (t[0] > 2.5 ? 110 : t[1] > 4 ? 260 : 600), 60, 3e5),
         st: 0,
         fl: c.y - (Math.abs(E[0].y) + Math.abs(E[1].y) + Math.abs(E[2].y)) / 2,
@@ -175,6 +181,8 @@ const St = { S: [], B: [], D: [] };
         w: 3,
         wd: d.y,
         len: d.x,
+        r1: d.x * 0.5,
+        r2: (d.y / 2) * 1.5,
         m: 1.6e5,
         st: 0,
         up: 1,
@@ -221,17 +229,35 @@ const St = { S: [], B: [], D: [] };
   const pa = [0, 0, 0],
     pb = [0, 0, 0];
   const near = (m, a, b) => {
+    /* a-m.c / b-m.c and pb-pa hoisted: every subtraction below is
+       the same operands in the same order as recomputing them per
+       axis and per f() call, so pa/pb, the golden-section path,
+       v3 and the return are bitwise what they were */
+    const ax = a.x - m.c.x,
+      ay = a.y - m.c.y,
+      az = a.z - m.c.z,
+      bx = b.x - m.c.x,
+      by = b.y - m.c.y,
+      bz = b.z - m.c.z;
     for (let i = 0; i < 3; i++) {
       const e = m.E[i];
-      pa[i] = (a.x - m.c.x) * e.x + (a.y - m.c.y) * e.y + (a.z - m.c.z) * e.z;
-      pb[i] = (b.x - m.c.x) * e.x + (b.y - m.c.y) * e.y + (b.z - m.c.z) * e.z;
+      pa[i] = ax * e.x + ay * e.y + az * e.z;
+      pb[i] = bx * e.x + by * e.y + bz * e.z;
     }
+    const d0 = pb[0] - pa[0],
+      d1 = pb[1] - pa[1],
+      d2 = pb[2] - pa[2],
+      h0 = m.H[0],
+      h1 = m.H[1],
+      h2 = m.H[2];
     const f = (t) => {
-      let s = 0;
-      for (let i = 0; i < 3; i++) {
-        const d = Math.abs(pa[i] + (pb[i] - pa[i]) * t) - m.H[i];
-        if (d > 0) s += d * d;
-      }
+      let s = 0,
+        d = Math.abs(pa[0] + d0 * t) - h0;
+      if (d > 0) s += d * d;
+      d = Math.abs(pa[1] + d1 * t) - h1;
+      if (d > 0) s += d * d;
+      d = Math.abs(pa[2] + d2 * t) - h2;
+      if (d > 0) s += d * d;
       return s;
     };
     let lo = 0,
@@ -245,7 +271,9 @@ const St = { S: [], B: [], D: [] };
       }
     const t = a === b ? 0 : (lo + hi) / 2;
     v3.copy(m.c);
-    for (let i = 0; i < 3; i++) v3.addScaledVector(m.E[i], clamp(pa[i] + (pb[i] - pa[i]) * t, -m.H[i], m.H[i]));
+    v3.addScaledVector(m.E[0], clamp(pa[0] + d0 * t, -h0, h0));
+    v3.addScaledVector(m.E[1], clamp(pa[1] + d1 * t, -h1, h1));
+    v3.addScaledVector(m.E[2], clamp(pa[2] + d2 * t, -h2, h2));
     return Math.sqrt(f(t));
   };
   /* ---------- rigid pieces ---------- */
@@ -358,7 +386,20 @@ const St = { S: [], B: [], D: [] };
     const L = members(s),
       off = [],
       sp = v.length();
-    for (const m of L) if (!m.st && !m.fix && near(m, p, p) < r) off.push(m);
+    /* coarse sphere first: a member whose centre is farther than r plus
+       its own bounding radius cannot be within r of p, so near() would
+       only confirm that. H never changes after members() builds it, so
+       the radius is cached on the member. The 1e-6 keeps the reject
+       clear of float rounding at the exact boundary. */
+    for (const m of L) {
+      if (m.st || m.fix) continue;
+      const dx = m.c.x - p.x,
+        dy = m.c.y - p.y,
+        dz = m.c.z - p.z,
+        rr = r + (m.br ??= Math.hypot(m.H[0], m.H[1], m.H[2])) + 1e-6;
+      if (dx * dx + dy * dy + dz * dz > rr * rr) continue;
+      if (near(m, p, p) < r) off.push(m);
+    }
     if (!off.length) return 0;
     let mass = 0;
     HOT.add(s);
@@ -580,7 +621,8 @@ const St = { S: [], B: [], D: [] };
   };
   /* ---------- decks: spans of road or rail between piers ---------- */
   let dk,
-    DKN = 0;
+    DKN = 0,
+    dkDrawn = -1;
   const DMAX = 420,
     DK = (St.DK = []);
   /* cut: section numbers where a pier stands */
@@ -605,6 +647,11 @@ const St = { S: [], B: [], D: [] };
         z1 = Math.max(z1, p[i][1]);
       }
       const e = half + 3;
+      /* a span never moves once built: its length and direction are worked out here, not on every deckHit */
+      q.l = Math.hypot(q.b.x - q.a.x, q.b.z - q.a.z) || 1;
+      q.ux = (q.b.x - q.a.x) / q.l;
+      q.uz = (q.b.z - q.a.z) / q.l;
+      q.dy = q.b.y - q.a.y;
       q.deck = 1;
       put(q, x0 - e, x1 + e, z0 - e, z1 + e);
     });
@@ -847,7 +894,13 @@ const St = { S: [], B: [], D: [] };
   const deckHit = (a, b, r, fn) => {
     const mx = (a.x + b.x) / 2,
       mz = (a.z + b.z) / 2,
-      rr = Math.hypot(a.x - b.x, a.z - b.z) / 2 + r + 2;
+      rr = Math.hypot(a.x - b.x, a.z - b.z) / 2 + r + 2,
+      /* a and b cannot change before a hit: fn runs only with dn already set, and every later span returns on dn.
+         So the sample count is worked out once here, not once per span */
+      n = a.distanceTo(b) > 12 ? 9 : 4,
+      abx = b.x - a.x,
+      aby = b.y - a.y,
+      abz = b.z - a.z;
     let dn = 0;
     each(
       mx,
@@ -855,21 +908,20 @@ const St = { S: [], B: [], D: [] };
       rr,
       (q) => {
         if (q.st || dn) return;
-        const ex = q.b.x - q.a.x,
-          ez = q.b.z - q.a.z,
-          l = Math.hypot(ex, ez) || 1,
-          ux = ex / l,
-          uz = ez / l,
-          n = a.distanceTo(b) > 12 ? 9 : 4;
+        const l = q.l,
+          ux = q.ux,
+          uz = q.uz;
         for (let i = 0; i <= n; i++) {
           const f = i / n,
-            x = mix(a.x, b.x, f),
-            y = mix(a.y, b.y, f),
-            z = mix(a.z, b.z, f),
-            s = (x - q.a.x) * ux + (z - q.a.z) * uz,
-            t = Math.abs(-(x - q.a.x) * uz + (z - q.a.z) * ux);
+            x = a.x + abx * f,
+            y = a.y + aby * f,
+            z = a.z + abz * f,
+            dx = x - q.a.x,
+            dz = z - q.a.z,
+            s = dx * ux + dz * uz,
+            t = Math.abs(-dx * uz + dz * ux);
           if (s < -r || s > l + r || t > q.W.half + r * 0.6) continue;
-          const yy = mix(q.a.y, q.b.y, clamp(s / l, 0, 1)) - 0.7;
+          const yy = q.a.y + q.dy * clamp(s / l, 0, 1) - 0.7;
           if (Math.abs(y - yy) < r + 1) {
             dn = 1;
             fn(q.W, q.k, V3(x, yy, z));
@@ -909,7 +961,7 @@ const St = { S: [], B: [], D: [] };
             cr = ca.distanceTo(cb) / 2 + c.r;
           for (const m of L) {
             if (m.st) continue;
-            const R = cr + m.len * 0.5 + m.t * 1.5;
+            const R = cr + m.r1 + m.r2;
             if (Math.abs(m.c.x - cx) > R || Math.abs(m.c.y - cy) > R || Math.abs(m.c.z - cz) > R) continue;
             if (near(m, ca, cb) > c.r) continue;
             const pt = v3.clone();
@@ -996,7 +1048,7 @@ const St = { S: [], B: [], D: [] };
         if (b.p.y - R > s.h || b.p.y + R < s.y0 || s.shut?.(b.p.x, b.p.y - R, b.p.z, R + 1)) return;
         for (const m of members(s)) {
           if (m.st || (s.fl && m.fix)) continue;
-          const Q = R + rs + m.len * 0.5 + m.t * 1.5;
+          const Q = R + rs + m.r1 + m.r2;
           if (Math.abs(m.c.x - b.p.x) > Q || Math.abs(m.c.y - b.p.y) > Q || Math.abs(m.c.z - b.p.z) > Q) continue;
           if (near(m, ca, cb) > rs) continue;
           const pt = v3.clone();
@@ -1358,17 +1410,24 @@ const St = { S: [], B: [], D: [] };
     for (const [o, d] of DR) up(o, d[0], d[1]);
     DR.clear();
     if (DK.length) {
+      /* settled slabs keep their matrices: re-uploading both instance
+         buffers every frame (2 x DMAX x 16 floats) bought nothing.
+         A new slab starts at rest 0, so it is drawn (dirty) on its
+         first frame; DKN changing is kept as a second guard. */
+      let dirty = DKN !== dkDrawn;
       for (const e of DK) {
         if (e.rest > 1.4 && !e.nw) continue;
         e.nw = 0;
+        dirty = 1;
         M0.compose(e.p, e.q, v0.set(e.hw, 9.2 * 1.15, e.L));
         dk[e.rl].setMatrixAt(e.i, M0);
         dk[1 - e.rl].setMatrixAt(e.i, MZ);
       }
       for (const d of dk) {
         d.count = DKN;
-        d.instanceMatrix.needsUpdate = !0;
+        if (dirty) d.instanceMatrix.needsUpdate = !0;
       }
+      dkDrawn = DKN;
     }
   };
   const stepD = (e, h) => {
@@ -1551,7 +1610,57 @@ const St = { S: [], B: [], D: [] };
     }
   };
   /* ---------- every frame ---------- */
-  let pre = 0;
+  let pre = 0,
+    wkB = 0,
+    wkD = 0;
+  /* A rested body/slab is skipped forever (rest>1.1 / >1.3), but its
+     support can vanish under it: a crater digs the floor down, the heap
+     it lay on is dug away. It only ever rested on ground/pile contact
+     (rest grows only on tc), so recheck that same support, a few per
+     frame round-robin: wake only if every contact point now hangs more
+     than a metre above the support. Pinned and in-water pieces are
+     left alone. */
+  const wakeCheck = () => {
+    for (let k = 0; k < 4 && St.B.length; k++) {
+      const b = St.B[wkB++ % St.B.length];
+      if (!b || b.dead || b.rest <= 1.1 || b.pin || b.sunk > 1 || !b.pts?.length) continue;
+      let held = 0;
+      for (const P of b.pts) {
+        cn.copy(P.l).applyQuaternion(b.q);
+        const x = b.p.x + cn.x,
+          z = b.p.z + cn.z;
+        let g = Sh.floor(x, z);
+        if (g < 0) {
+          held = 1;
+          break;
+        }
+        g = Math.max(g, Bd.pile(x, z));
+        if (g + P.t * 0.8 - (b.p.y + cn.y) >= -1) {
+          held = 1;
+          break;
+        }
+      }
+      if (!held) b.rest = 0;
+    }
+    for (let k = 0; k < 4 && DK.length; k++) {
+      const e = DK[wkD++ % DK.length];
+      if (!e || e.rest <= 1.3 || e.pin) continue;
+      let held = 0;
+      for (let i = 0; i < 8 && !held; i++) {
+        cn.set((i & 1 ? 1 : -1) * e.hw * 0.95, i & 4 ? 0.9 : -1.7, (i & 2 ? 1 : -1) * e.L * 0.48).applyQuaternion(e.q);
+        const x = e.p.x + cn.x,
+          z = e.p.z + cn.z;
+        let g = Sh.floor(x, z);
+        if (g < 0) held = 1;
+        else if (Math.max(g, Bd.pile(x, z)) - (e.p.y + cn.y) >= -1) held = 1;
+      }
+      if (!held) {
+        e.rest = 0;
+        e.nw = 1;
+      }
+    }
+  };
+  const goQ = [];
   St.step = (dt) => {
     City.sk = S.wreck;
     if (!dt) return;
@@ -1576,12 +1685,22 @@ const St = { S: [], B: [], D: [] };
       else if (q) members(q);
     }
     if (St.Q?.length) {
-      const go = [];
-      St.Q = St.Q.filter((q) => (q[2] -= dt) > 0 || (go.push(q), 0));
-      for (const q of go)
+      /* in-place compaction, same order and timer order as the old
+         filter; expired entries run after the scan, and anything
+         they push appends after the survivors, as before */
+      goQ.length = 0;
+      let w = 0;
+      for (let i = 0; i < St.Q.length; i++) {
+        const q = St.Q[i];
+        if ((q[2] -= dt) > 0) St.Q[w++] = q;
+        else goQ.push(q);
+      }
+      St.Q.length = w;
+      for (const q of goQ)
         if (typeof q[0] === 'function') q[0]();
         else if (q[0]) St.span(q[0], q[1], V3(), null, 0);
         else St.hit(q[1], v0.set(q[1].x, Math.min(q[3].y, q[1].h) - 2, q[1].z).clone(), 4, q[4], 0.2);
+      goQ.length = 0;
     }
     if (St.fs?.length) {
       for (const s of St.fs) if (s.fq) s.fq = s.fq.filter((f) => (f.t -= dt) > 0 || (topple(s, f), 0));
@@ -1592,6 +1711,7 @@ const St = { S: [], B: [], D: [] };
       if (s.kind === 'pier' && !s.gone && s.mem.some((m) => m.st)) pierGone(s);
     }
     if (St.B.length || DK.length || SHP.length) {
+      wakeCheck();
       const n = Math.max(1, Math.min(5, Math.ceil(dt / 0.0112))),
         h = dt / n;
       for (let i = 0; i < n; i++) {
@@ -1601,7 +1721,14 @@ const St = { S: [], B: [], D: [] };
           if (!b || b.dead || b.rest > 1.1 || b.sunk > 1) continue;
           stepB(b, h);
         }
-        St.B = St.B.filter((b) => !b.dead);
+        /* in-place dead compaction (was a fresh filter array every
+           substep, up to 5 a frame); bodies pushed during the step
+           loop sit past L and are kept in order, as the filter did */
+        {
+          let w = 0;
+          for (let i = 0; i < St.B.length; i++) if (!St.B[i].dead) St.B[w++] = St.B[i];
+          St.B.length = w;
+        }
         for (let k = DK.length; k--;) stepD(DK[k], h);
       }
       for (const s of SHP) stepS(s, dt);

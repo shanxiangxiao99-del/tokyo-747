@@ -42,6 +42,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
   Ic.born = born;
   /* fly towards a place that itself moves: s.want in the world, s.wv its speed */
   const fly = (s, dt) => {
+    if (!isFinite(s.p.x + s.p.y + s.p.z + s.v.x + s.v.y + s.v.z + s.want.x + s.want.y + s.want.z)) return; /* NaN guard: never poison the jet */
     const kp = s.kp ?? 0.55,
       kd = s.kd ?? 1.45;
     c.copy(s.want).sub(s.p);

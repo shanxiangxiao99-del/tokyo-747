@@ -18,7 +18,14 @@ const Bd = { L: [], busy: 0, fires: [] };
     AGE = new Float32Array(MAXP),
     RT = new Float32Array(MAXP),
     OWN = new Array(MAXP).fill(null),
-    MS = new Float32Array(MAXP);
+    MS = new Float32Array(MAXP),
+    /* where the piece was at its last meet() check, and its AGE then:
+       meet only runs every 2nd/3rd frame, so the segment that may have
+       crossed a roof starts at the last check, not the last step.
+       LCA -1 = none; AGE resets when a slot is reused or freed again,
+       which makes a stale stamp read as AGE < LCA and get ignored. */
+    LC = new Float32Array(MAXP * 3),
+    LCA = new Float32Array(MAXP).fill(-1);
   Bd.X = X;
   Bd.V = V;
   Bd.ST = ST;
@@ -60,9 +67,23 @@ const Bd = { L: [], busy: 0, fires: [] };
     st < 0.5 ? 2.9 : st < 1.5 ? 3 : st < 2.5 ? 3.7 : st < 3.5 ? 3.8 : st < 5.5 ? 4.1 : st < 6.5 ? 6 : 4;
   /* flat grids that cover the disaster area: height of the rubble, and which buildings stand where */
   const PC2 = 3.2,
+    /* pile/heap cell index: multiply by 0.3125 (=5/16, exact) instead of
+       dividing by 3.2 twice per Bd.pile call (once per flying piece per
+       substep, four more in slope()). floor(t*0.3125+0.5) differs from
+       floor(t/3.2+0.5) only within 4.6e-13 m of a cell boundary, and
+       pile() and heap() share the new partition, so reads still land in
+       the cell writes went to (test-bdstep-hoist.js). The mound shader
+       still divides by 3.2; its cell edge can differ by that same
+       sub-picometre band, invisible. */
+    PC2I = 0.3125,
+    SLP = -0.5 / 3.2 /* slope() factor, was divided out on every call */,
     PN = 800,
     PG = new Float32Array(PN * PN).fill(GY),
     HC = 24,
+    IH = 1 / 24 /* listAt/enter cell index: multiply, not divide. Same
+      partition both sides; floor(t*IH) differs from floor(t/HC) only
+      within 4e-12 m below a boundary (one cell up), and monotonicity
+      keeps enter() coverage exact (test-listat-reciprocal.js) */,
     HN = 420 /* ten kilometres: a storm fells houses far apart */,
     HG = new Array(HN * HN);
   let gx0 = 0,
@@ -75,8 +96,8 @@ const Bd = { L: [], busy: 0, fires: [] };
     gz0 = z - (PN * PC2) / 2;
   };
   Bd.pile = (x, z) => {
-    const i = Math.floor((x - gx0) / PC2 + 0.5),
-      k = Math.floor((z - gz0) / PC2 + 0.5);
+    const i = Math.floor((x - gx0) * PC2I + 0.5),
+      k = Math.floor((z - gz0) * PC2I + 0.5);
     const g = i < 0 || k < 0 || i >= PN || k >= PN ? GY : PG[k * PN + i];
     return Gd.on && g < GY + 0.02 ? GY - Gd.at(x, z) : g;
   };
@@ -84,8 +105,8 @@ const Bd = { L: [], busy: 0, fires: [] };
   /* the part of the heap that has grown since it was last drawn */
   const pd = { x0: 1e9, x1: -1, z0: 1e9, z1: -1 };
   const heap = (x, z, r, v, lim) => {
-    const i = Math.floor((x - gx0) / PC2 + 0.5),
-      k = Math.floor((z - gz0) / PC2 + 0.5);
+    const i = Math.floor((x - gx0) * PC2I + 0.5),
+      k = Math.floor((z - gz0) * PC2I + 0.5);
     if (i < r || k < r || i >= PN - r || k >= PN - r) return;
     pd.x0 = Math.min(pd.x0, i - r);
     pd.x1 = Math.max(pd.x1, i + r);
@@ -310,6 +331,15 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     return B.rh * clamp(k, 0, 1);
   };
   const piece = (B, ty, u, y, v, su, sy, sv, rho, st, c) => {
+    const cu = u + su / 2,
+      cv = v + sv / 2,
+      x = B.x + B.c * cu - B.s * cv,
+      z = B.z + B.s * cu + B.c * cv,
+      yy = B.y0 + y + sy / 2 + (ty === 3 && B.hou ? rise(B, cu, cv) : 0);
+    /* a piece born at a non-finite place can never be simulated or drawn,
+       and lab checks count it forever: refuse it before it takes a slot.
+       Finite inputs take exactly the old path with exactly the old values. */
+    if (!isFinite(x + yy + z)) return -1;
     const n = slot();
     if (n < 0) return -1;
     used = Math.max(used, n + 1);
@@ -339,12 +369,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     g[q + 1] = sy;
     g[q + 2] = sv;
     g[q + 3] = ty + 0.001 + Math.min(0.9, B.burn * 0.5);
-    const cu = u + su / 2,
-      cv = v + sv / 2,
-      x = B.x + B.c * cu - B.s * cv,
-      z = B.z + B.s * cu + B.c * cv,
-      yy = B.y0 + y + sy / 2 + (ty === 3 && B.hou ? rise(B, cu, cv) : 0),
-      o = n * 3;
+    const o = n * 3;
     h[q] = x;
     h[q + 1] = yy;
     h[q + 2] = z;
@@ -487,6 +512,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       y0,
       c: Math.cos(r.B[o + 1]),
       s: Math.sin(r.B[o + 1]),
+      rr: Math.hypot(r.A[o + 2], r.A[o + 3]) / 2 + 1e-4,
       falls: [],
       chk: 0,
       burn: 0,
@@ -687,8 +713,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   const at = (B, x, y, z) => {
     if (y < B.y0 || y >= B.y0 + B.h) return -1;
     const dx = x - B.x,
-      dz = z - B.z,
-      u = B.c * dx + B.s * dz,
+      dz = z - B.z;
+    if (dx > B.rr || dx < -B.rr || dz > B.rr || dz < -B.rr) return -1;
+    const u = B.c * dx + B.s * dz,
       v = -B.s * dx + B.c * dz;
     if (Math.abs(u) >= B.w / 2 || Math.abs(v) >= B.d / 2) return -1;
     const j = layer(B, y - B.y0);
@@ -699,17 +726,17 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   };
   const hc = { B: null, c: -1 };
   const listAt = (x, z) => {
-    const a = Math.floor((x - gx0) / HC),
-      b = Math.floor((z - gz0) / HC);
+    const a = Math.floor((x - gx0) * IH),
+      b = Math.floor((z - gz0) * IH);
     return a < 0 || b < 0 || a >= HN || b >= HN ? undefined : HG[b * HN + a];
   };
   const enter = (B) => {
     grid0(B.x, B.z);
     const r = Math.hypot(B.w, B.d) / 2 + 1,
-      a0 = Math.floor((B.x - r - gx0) / HC),
-      a1 = Math.floor((B.x + r - gx0) / HC),
-      b0 = Math.floor((B.z - r - gz0) / HC),
-      b1 = Math.floor((B.z + r - gz0) / HC);
+      a0 = Math.floor((B.x - r - gx0) * IH),
+      a1 = Math.floor((B.x + r - gx0) * IH),
+      b0 = Math.floor((B.z - r - gz0) * IH),
+      b1 = Math.floor((B.z + r - gz0) * IH);
     for (let a = a0; a <= a1; a++)
       for (let b = b0; b <= b1; b++) {
         if (a < 0 || b < 0 || a >= HN || b >= HN) continue;
@@ -722,6 +749,14 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (l)
       for (const B of l) {
         if (!B.left) continue;
+        /* same rejects at() opens with, inlined so far/above/below
+           candidates in the cell skip the call; order and the first
+           hit are unchanged (sorting by distance would change which
+           overlapping building wins, so it is not done) */
+        if (y < B.y0 || y >= B.y0 + B.h) continue;
+        const dx = x - B.x,
+          dz = z - B.z;
+        if (dx > B.rr || dx < -B.rr || dz > B.rr || dz < -B.rr) continue;
         const c = at(B, x, y, z);
         if (c >= 0 && B.cs[c] && !B.F?.mv[c]) {
           hc.B = B;
@@ -742,8 +777,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       for (const B of l) {
         if (!B.left) continue;
         const dx = x - B.x,
-          dz = z - B.z,
-          u = B.c * dx + B.s * dz,
+          dz = z - B.z;
+        if (dx > B.rr || dx < -B.rr || dz > B.rr || dz < -B.rr) continue;
+        const u = B.c * dx + B.s * dz,
           v = -B.s * dx + B.c * dz;
         if (Math.abs(u) >= B.w / 2 || Math.abs(v) >= B.d / 2) continue;
         const i = Math.min(B.nx - 1, ((u / B.w + 0.5) * B.nx) | 0),
@@ -1041,10 +1077,14 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     act.push(n);
     AGE[n] = RT[n] = 0;
     const o = n * 3,
-      k = spin / Math.max(0.8, Math.max(H[o], H[o + 2]) * 0.6);
-    V[o] = vx;
-    V[o + 1] = vy;
-    V[o + 2] = vz;
+      /* every flying piece enters through here (Bd.free, shed, fall.js):
+         a non-finite velocity from a contact upstream would put the piece
+         at a non-finite place on its first step and it would stay counted
+         there. Finite inputs are stored exactly as before. */
+      k = (isFinite(spin) ? spin : 0) / Math.max(0.8, Math.max(H[o], H[o + 2]) * 0.6);
+    V[o] = isFinite(vx) ? vx : 0;
+    V[o + 1] = isFinite(vy) ? vy : 0;
+    V[o + 2] = isFinite(vz) ? vz : 0;
     W[o] = rn() * 4 * k;
     W[o + 1] = rn() * 3 * k;
     W[o + 2] = rn() * 4 * k;
@@ -1318,6 +1358,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     const E = B.el.get(c);
     if (!E) return 0;
     let m = 0;
+    const r2 = r * r;
     for (let i = E.e.length - 1; i >= 0; i--) {
       const n = E.e[i],
         o = n * 3;
@@ -1325,10 +1366,17 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       const dx = X[o] - p.x,
         dy = X[o + 1] - p.y,
         dz = X[o + 2] - p.z,
-        u = Math.max(0, Math.abs(B.c * dx + B.s * dz) - H[o]),
-        v = Math.max(0, Math.abs(-B.s * dx + B.c * dz) - H[o + 2]),
         y = Math.max(0, Math.abs(dy) - H[o + 1]);
-      if (u * u + v * v + y * y > r * r) continue;
+      /* coarse reject before the rotation: vertical gap alone over r, or
+         axis gap over r + Hx + Hz (the rotated rectangle's axis projection
+         is at most Hx + Hz), cannot be within r. 1e-9 keeps float
+         boundary cases on the exact path below. */
+      if (y > r + 1e-9) continue;
+      const ex = r + H[o] + H[o + 2] + 1e-9;
+      if (dx > ex || dx < -ex || dz > ex || dz < -ex) continue;
+      const u = Math.max(0, Math.abs(B.c * dx + B.s * dz) - H[o]),
+        v = Math.max(0, Math.abs(-B.s * dx + B.c * dz) - H[o + 2]);
+      if (u * u + v * v + y * y > r2) continue;
       m += MS[n];
       const f = f0 + Math.random() * f1,
         l = Math.hypot(dx, dy, dz) || 1,
@@ -1767,6 +1815,73 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       if (Math.abs(B.c * dx + B.s * dz) < H[o] + m && Math.abs(B.c * dz - B.s * dx) < H[o + 2] + m) return !0;
     }
     return !1;
+  };
+  /* top of the standing piece that actually supports a point at
+     height y, or -99: an opened cell (cs=2) is mostly air, so
+     Bd.where answering for its volume held shards up after the
+     floor slab under them was smashed -- the cell stays cs=2
+     until shed/grind. Whole cells answer their cell top; opened
+     cells answer only a standing piece (slab/roof/column/
+     partition/wall) whose top is near y and whose footprint
+     holds the point. */
+  Bd.supportTop = (x, y, z) => {
+    const w = Bd.where(x, y - 0.2, z);
+    if (!w) return -99;
+    const { B, c } = w;
+    if (B.cs[c] !== 2) return B.y0 + B.ys[((c / (B.nx * B.nz)) | 0) + 1];
+    const E = B.el.get(c);
+    if (!E) return -99;
+    const dx = x - B.x,
+      dz = z - B.z,
+      u = B.c * dx + B.s * dz,
+      v = -B.s * dx + B.c * dz;
+    let best = -99;
+    for (const n of E.e) {
+      if (ST[n] !== 1 || TY[n] < 2) continue;
+      const o = n * 3,
+        top = X[o + 1] + H[o + 1];
+      if (top > y + 0.6 || top < y - 1.25 || top <= best) continue;
+      const pdx = X[o] - B.x,
+        pdz = X[o + 2] - B.z;
+      if (Math.abs(u - (B.c * pdx + B.s * pdz)) <= H[o] + 0.2 && Math.abs(v - (-B.s * pdx + B.c * pdz)) <= H[o + 2] + 0.2)
+        best = top;
+    }
+    /* a settled piece (ST=3) lying in the opened cell is support
+       too: it left E.e when it loosened, so shards resting on a
+       fallen slab were woken, fell back to the same storey floor
+       Bd.floor answers by arithmetic, rested, and were woken again
+       -- a jitter loop. B.rs lists settled pieces inside this
+       building; only scanned when no standing piece already
+       supports the point. Footprint in the piece's own frame
+       (inverse quaternion, then inverse building yaw, as split()
+       composes them); top is the tilted top plane at the point. */
+    if (best < y - 1.25 && B.rs)
+      for (const n of B.rs) {
+        if (ST[n] !== 3 || TY[n] < 2) continue;
+        const o = n * 3,
+          dx = x - X[o],
+          dy = y - X[o + 1],
+          dz = z - X[o + 2],
+          rr = H[o] + H[o + 1] + H[o + 2] + 1.3;
+        if (dx > rr || dx < -rr || dy > rr || dy < -rr || dz > rr || dz < -rr) continue;
+        const qo = n * 4,
+          qx = -Q[qo],
+          qy = -Q[qo + 1],
+          qz = -Q[qo + 2],
+          qw = Q[qo + 3],
+          tx = 2 * (qy * dz - qz * dy),
+          ty = 2 * (qz * dx - qx * dz),
+          tz = 2 * (qx * dy - qy * dx),
+          ux = dx + qw * tx + (qy * tz - qz * ty),
+          uy = dy + qw * ty + (qz * tx - qx * tz),
+          uz = dz + qw * tz + (qx * ty - qy * tx),
+          lx = B.c * ux + B.s * uz,
+          lz = -B.s * ux + B.c * uz;
+        if (Math.abs(lx) > H[o] + 0.2 || Math.abs(lz) > H[o + 2] + 0.2) continue;
+        const top = y - (uy - H[o + 1]);
+        if (top <= y + 0.6 && top >= y - 1.25 && top > best) best = top;
+      }
+    return best;
   };
   Bd.floor = (x, y, z) => {
     const w = Bd.where(x, y, z);
@@ -2518,10 +2633,21 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       hung.add(n);
       return;
     }
-    const lo = X[o + 1] - Bd.pile(X[o], X[o + 2]);
+    const pl = Bd.pile(X[o], X[o + 2]),
+      lo = X[o + 1] - pl;
     if (lo > 6 || (HR[n] < 2 && lo - Math.min(H[o], H[o + 1], H[o + 2]) > 1.5)) {
       hung.add(n);
       return;
+    }
+    /* a piece that tunnelled under the ground or the heap must not freeze
+       down there: lift it to rest on the heap, the same height flyS uses.
+       Water is left alone (floor -3 while the heap grid still says land
+       level): it sinks and is killed there. A deep crater has both below
+       zero, so it still clamps to the crater floor. */
+    const fl = Sh.floor(X[o], X[o + 2]);
+    if (fl >= 0 || pl < 0) {
+      const g = Math.max(fl, pl) + Math.min(H[o], H[o + 1], H[o + 2]) * 0.95;
+      if (X[o + 1] < g) X[o + 1] = g;
     }
     heap(X[o], X[o + 2], 2, H[o] * H[o + 1] * H[o + 2] * 8 * (TY[n] < 2 ? 0.17 : 0.62), 15);
   };
@@ -2529,7 +2655,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   const slope = (x, z) =>
     gx
       .set(Bd.pile(x + PC2, z) - Bd.pile(x - PC2, z), 0, Bd.pile(x, z + PC2) - Bd.pile(x, z - PC2))
-      .multiplyScalar(-0.5 / PC2);
+      .multiplyScalar(SLP);
   /* ---------- flying pieces ---------- */
   const cn = V3(),
     rr = V3(),
@@ -2539,16 +2665,110 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     vv = V3(),
     pp = V3(),
     up = V3();
-  /* meets a building that is still standing. h: half thickness downwards. Returns true if it rests on a floor */
-  const meet = (n, sp, h) => {
+  /* meets a building that is still standing. h: half thickness downwards. Returns true if it rests on a floor.
+     px,py,pz: where the piece was before this step's move (real previous
+     position, far pieces step 2-4x). Only used when the old shallow window
+     missed: a fast piece can tunnel metres past a low roof in one step, and
+     top<1.6/2.4 then never catches it. The segment must cross the roof
+     plane inside the footprint, so entering through a wall below the roof
+     is never teleported up. */
+  const meet = (n, sp, h, px, py, pz) => {
     const i = n * 3;
+    /* a heavy piece punches through a roof on its downward speed, not its
+       total speed: the old test used sp, so a 3 t slab sliding sideways
+       across a roof at 20 m/s with vy=-1 fell through it instead of
+       resting and sliding. Downward-fast heavy pieces keep the
+       poke-through below (and Bd.poke opens the roof cell). */
+    const heavyDown = MS[n] > 2500 && V[i + 1] < -16;
+    const cross = (roofY) => {
+      if (px === undefined || V[i + 1] > 0 || AGE[n] < 0.1) return null;
+      const y0 = py - h,
+        y1 = X[i + 1] - h;
+      if (y0 < roofY || y1 >= roofY) return null;
+      const t = (y0 - roofY) / (y0 - y1);
+      return [px + (X[i] - px) * t, pz + (X[i + 2] - pz) * t];
+    };
+    /* the piece may have crossed a roof and left the footprint sideways
+       before this check: the current point then finds no building and
+       cross() never runs. Sample the last-check segment (only when it
+       moved sideways at least 3 m, at most 25 samples) for the roof
+       height over each sample point: City.top answers above the roof
+       too, where a hit test at the sample height would miss until the
+       piece is already inside, which is why sampling hit tests only
+       caught 81% in simulation and top sampling catches 97% with
+       fewer queries (each top query scans more than a hit test,
+       though). Samples are spaced by sideways travel (1.5 m, at most
+       25 of them): at 3 m spacing a roof narrower than about 6 m can
+       fall wholly between two samples, and no bisection on a top
+       change can find a roof neither end sample saw. A long sideways
+       jump (over 18 m: a long check gap at speed) samples every
+       0.75 m instead, at most 50 -- in simulation that only costs
+       queries on those long scans (open-air worst 49 against 24),
+       while narrow-roof catches at a 0.3 s gap rise from 75% to
+       86% at 3 m wide; typical gaps under 18 m are untouched.
+       cross() still
+       judges: the start must be above that
+       roof and the crossing inside its footprint, verified at the
+       crossing point, so a side entry below the roof is refused.
+       Heavy fast pieces keep their poke-through behaviour. */
+    const scan = () => {
+      if (px === undefined || V[i + 1] > 0 || AGE[n] < 0.1 || heavyDown) return !1;
+      const dx = X[i] - px,
+        dz = X[i + 2] - pz;
+      if (dx * dx + dz * dz < 9) return !1;
+      const side = Math.hypot(dx, dz),
+        steps = side > 18 ? Math.min(50, Math.ceil(side / 0.75)) : Math.min(25, Math.max(2, Math.ceil(side / 1.5)));
+      /* cross(roofY) and everything judged from it (Bd.top, Bd.where,
+         City.hit at the crossing) depend only on the roof height, not
+         on which sample saw it, so a height tried once never needs a
+         second verdict -- the old code only deduped against the
+         previous sample, and a 20 m roof seen again past a 30 m one
+         re-ran all three queries for the identical crossing. Heights
+         outside (y1, y0] cannot cross at all (cross() would return
+         null), so they are not recorded either. indexOf, not
+         includes: a NaN height must not match itself. */
+      const tried = [],
+        y0 = py - h,
+        y1 = X[i + 1] - h;
+      for (let k = 1; k < steps; k++) {
+        const t = k / steps,
+          roofY = City.top(px + dx * t, pz + dz * t);
+        if (roofY <= GY || roofY <= y1 || roofY > y0 || tried.indexOf(roofY) >= 0) continue;
+        tried.push(roofY);
+        const cr = cross(roofY);
+        if (!cr) continue;
+        /* a smashed building keeps its city box at full height: if a Bd
+           column stands at the crossing, only its remaining top cell
+           may catch, never the invisible full roof. That remaining top
+           is lower, so it gets its own crossing try. */
+        const bdTop = Bd.top(cr[0], cr[1]);
+        let at = cr,
+          ry = roofY,
+          w2 = Bd.where(cr[0], roofY - 0.01, cr[1]);
+        if (bdTop > 0 && !(w2 && w2.B.cs[w2.c] !== 2)) {
+          if (bdTop >= roofY) continue;
+          at = cross(bdTop);
+          if (!at) continue;
+          ry = bdTop;
+          w2 = Bd.where(at[0], ry - 0.01, at[1]);
+          if (!(w2 && w2.B.cs[w2.c] !== 2)) continue;
+        } else if (!w2 && !City.hit(cr[0], roofY - 0.01, cr[1])) continue;
+        X[i] = at[0];
+        X[i + 1] = ry + h;
+        X[i + 2] = at[1];
+        V[i + 1] = 0;
+        V[i] *= 0.6;
+        V[i + 2] *= 0.6;
+        return !0;
+      }
+      return !1;
+    };
     let w = Bd.where(X[i], X[i + 1] - h, X[i + 2]);
     if (!w) {
-      if (X[i + 1] > GY + 330) return !1;
-      const q = City.hit(X[i], X[i + 1] - h, X[i + 2]);
-      if (!q) return !1;
+      const q = X[i + 1] > GY + 330 ? null : City.hit(X[i], X[i + 1] - h, X[i + 2]);
+      if (!q) return scan();
       const top = q.b[4] - X[i + 1] + h;
-      if (top < 2.4 && V[i + 1] <= 0 && !(MS[n] > 2500 && sp > 16)) {
+      if (top < 2.4 && V[i + 1] <= 0 && !heavyDown) {
         X[i + 1] += top;
         V[i + 1] = 0;
         V[i] *= 0.6;
@@ -2570,6 +2790,17 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           return !1;
         }
       }
+      const cr = top >= 2.4 && !heavyDown && cross(q.b[4]);
+      if (cr && City.hit(cr[0], q.b[4] - 0.01, cr[1])?.b === q.b) {
+        X[i] = cr[0];
+        X[i + 1] = q.b[4] + h;
+        X[i + 2] = cr[1];
+        V[i + 1] = 0;
+        V[i] *= 0.6;
+        V[i + 2] *= 0.6;
+        return !0;
+      }
+      if (scan()) return !0;
       X[i] -= V[i] * 0.03;
       X[i + 2] -= V[i + 2] * 0.03;
       V[i] *= -0.2;
@@ -2617,11 +2848,54 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       V[i + 2] *= 0.6;
       return !0;
     }
+    const roofY = B.y0 + B.h,
+      cr = top >= 1.6 && cross(roofY);
+    if (cr && Bd.where(cr[0], roofY - 0.01, cr[1])?.B === B) {
+      X[i] = cr[0];
+      X[i + 1] = roofY + h;
+      X[i + 2] = cr[1];
+      V[i + 1] = 0;
+      V[i] *= 0.6;
+      V[i + 2] *= 0.6;
+      return !0;
+    }
+    if (scan()) return !0;
     X[i] -= V[i] * 0.03;
     X[i + 2] -= V[i + 2] * 0.03;
     V[i] *= -0.22;
     V[i + 2] *= -0.22;
     return !1;
+  };
+  /* meet with the segment since the last check: a piece that crossed a
+     roof on a frame meet did not run is still caught, because cross()
+     sees the whole last-check -> now segment. The stamp and the length
+     cap keep a reused slot or a teleported piece from borrowing an old
+     start point; side entry is still refused by cross() itself (the
+     start must be above the roof and the crossing inside the footprint).
+     The check point is stored after meet, so a caught piece restarts
+     from the roof it now rests on. */
+  const meetCheck = (n, sp, h, px, py, pz) => {
+    const i = n * 3,
+      gap = AGE[n] - LCA[n];
+    let sx = px,
+      sy = py,
+      sz = pz;
+    if (LCA[n] >= 0 && gap >= 0 && gap <= 0.5) {
+      const dx = X[i] - LC[i],
+        dy = X[i + 1] - LC[i + 1],
+        dz = X[i + 2] - LC[i + 2];
+      if (dx * dx + dy * dy + dz * dz <= 1600) {
+        sx = LC[i];
+        sy = LC[i + 1];
+        sz = LC[i + 2];
+      }
+    }
+    const hit = meet(n, sp, h, sx, sy, sz);
+    LC[i] = X[i];
+    LC[i + 1] = X[i + 1];
+    LC[i + 2] = X[i + 2];
+    LCA[n] = AGE[n];
+    return hit;
   };
   /* slabs and panels end up lying flat, a little tilted by what is under them */
   const lay = (n, k) => {
@@ -2639,7 +2913,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     qq.premultiply(q0.identity().slerp(q1, k)).normalize();
     void o;
   };
-  const flyS = (n, dt) => {
+  const flyS = (n, dt, tk) => {
     const i = n * 3,
       o = n * 4;
     AGE[n] += dt;
@@ -2649,6 +2923,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     V[i] *= dr;
     V[i + 1] *= dr;
     V[i + 2] *= dr;
+    const px = X[i],
+      py = X[i + 1],
+      pz = X[i + 2];
     X[i] += V[i] * dt;
     X[i + 1] += V[i + 1] * dt;
     X[i + 2] += V[i + 2] * dt;
@@ -2669,7 +2946,22 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         w - a * x - b * y - c * z,
       ).normalize();
     }
-    const r = Math.min(H[i], H[i + 1], H[i + 2]) * 0.95;
+    /* how far the piece reaches downwards as it is turned now: the support
+       radius of the box, owning building's yaw first as in fly()/lay().
+       The old radius was the smallest half extent, so a long slab landing
+       tilted rested with its low corner up to a metre under the street.
+       Same 0.95 shrink as before, so a piece already lying flat rests at
+       exactly the old height; a tilted one rests on its corner and lay()
+       tips it flat from there. */
+    const B = OWN[n]?.[0],
+      ca = B ? B.c : 1,
+      sa = B ? B.s : 0,
+      r10 = 2 * (qq.x * qq.y + qq.z * qq.w),
+      r11 = 1 - 2 * (qq.x * qq.x + qq.z * qq.z),
+      r12 = 2 * (qq.y * qq.z - qq.x * qq.w),
+      r =
+        0.95 *
+        (Math.abs(ca * r10 + sa * r12) * H[i] + Math.abs(r11) * H[i + 1] + Math.abs(-sa * r10 + ca * r12) * H[i + 2]);
     let g = Sh.floor(X[i], X[i + 2]);
     if (g < 0) {
       if (X[i + 1] < -2) {
@@ -2690,7 +2982,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       V[i] = V[i] * 0.72 + s.x * 0.7;
       V[i + 2] = V[i + 2] * 0.72 + s.z * 0.7;
       on = 1;
-    } else if ((n + ((G.t * 60) | 0)) % 3 === 0 && X[i + 1] > g + 0.4) on = meet(n, sp, r) ? 1 : 0;
+    } else if ((n + tk) % 3 === 0 && X[i + 1] > g + 0.4) on = meetCheck(n, sp, r, px, py, pz) ? 1 : 0;
     if (on) {
       W[i] *= 0.55;
       W[i + 1] *= 0.55;
@@ -2704,9 +2996,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Q[o + 3] = qq.w;
     if (RT[n] > 0.28 || AGE[n] > 14) settle(n);
   };
-  const fly = (n, dt) => {
+  const fly = (n, dt, tk) => {
     const i = n * 3;
-    if (Math.max(H[i], H[i + 2], H[i + 1]) < 1.35) return flyS(n, dt);
+    if (Math.max(H[i], H[i + 2], H[i + 1]) < 1.35) return flyS(n, dt, tk);
     const o = n * 4;
     AGE[n] += dt;
     V[i + 1] -= 9.81 * dt;
@@ -2715,6 +3007,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     V[i] *= dr;
     V[i + 1] *= dr;
     V[i + 2] *= dr;
+    const px = X[i],
+      py = X[i + 1],
+      pz = X[i + 2];
     X[i] += V[i] * dt;
     X[i + 1] += V[i + 1] * dt;
     X[i + 2] += V[i + 2] * dt;
@@ -2794,8 +3089,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         W[i + 1] *= k * k;
         W[i + 2] *= k * k;
       }
-    } else if (sp > 1 && (n + ((G.t * 60) | 0)) % 2 === 0) {
-      if (meet(n, sp, Math.min(hx, hy, hz))) {
+    } else if (sp > 1 && (n + tk) % 2 === 0) {
+      if (meetCheck(n, sp, Math.min(hx, hy, hz), px, py, pz)) {
         tc = 1;
         W[i] *= 0.6;
         W[i + 1] *= 0.6;
@@ -2887,11 +3182,23 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (Bd.foc && S.wreck && fc % 10 === 0) Bd.foc.lerp(Wr.focus(t1), 0.1);
     const cp = G.cam.position,
       n = Math.max(1, Math.ceil(dt / 0.034)),
-      h = dt / n;
+      h = dt / n,
+      /* fly/flyS meet-check phase: G.t only moves in main.js, never
+         during Bd.step, so (G.t*60)|0 is one value for every piece */
+      tk = (G.t * 60) | 0;
     Fw.step(dt);
     for (let s = 0; s < n; s++) {
       for (const w of Bd.waves) waveStep(w, h);
-      if (Bd.waves.length) Bd.waves = Bd.waves.filter((w) => w.f < w.r || !w.gl);
+      /* in-place compaction, same order and predicate as the old
+         filter: a fresh array per substep was pure GC fodder */
+      if (Bd.waves.length) {
+        let wn = 0;
+        for (let wi = 0; wi < Bd.waves.length; wi++) {
+          const w = Bd.waves[wi];
+          if (w.f < w.r || !w.gl) Bd.waves[wn++] = w;
+        }
+        Bd.waves.length = wn;
+      }
       for (const B of Bd.L) for (const F of B.falls) if (!F.done && !F.fw) fallStep(F, h);
       for (let i = act.length - 1; i >= 0; i--) {
         const k = act[i];
@@ -2900,10 +3207,11 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           const o = k * 3,
             dx = X[o] - cp.x,
             dz = X[o + 2] - cp.z,
+            d2 = dx * dx + dz * dz,
             fo = Bd.foc;
-          if (dx * dx + dz * dz > (G.phys > 7 ? 3600 : 28000) && (G.phys > 7 || !fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
+          if (d2 > (G.phys > 7 ? 3600 : 28000) && (G.phys > 7 || !fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
             /* far away: worked out every second or fourth time; in between it glides on, so nothing is seen to step */
-            const m = dx * dx + dz * dz > (G.phys > 7 ? 32000 : 160000) ? 4 : 2;
+            const m = d2 > (G.phys > 7 ? 32000 : 160000) ? 4 : 2;
             if ((k + fc) & (m - 1)) {
               X[o] += V[o] * h;
               X[o + 1] += V[o + 1] * h;
@@ -2913,8 +3221,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             X[o] -= V[o] * h * (m - 1);
             X[o + 1] -= V[o + 1] * h * (m - 1);
             X[o + 2] -= V[o + 2] * h * (m - 1);
-            fly(k, h * m);
-          } else fly(k, h);
+            fly(k, h * m, tk);
+          } else fly(k, h, tk);
         }
         if (ST[k] !== 2 && act[i] === k) {
           act[i] = act[act.length - 1];
@@ -2992,7 +3300,18 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       Bd.tm.needsUpdate = !0;
     }
     let up2 = act.length || Bd.fin;
-    for (const B of Bd.L) for (const F of B.falls) if (!F.done) up2 = 1;
+    /* the falls scan only matters when nothing else already forces the
+       instance upload, and one unfinished fall settles it: the old scan
+       walked every fall of every building every frame regardless */
+    if (!up2)
+      for (const B of Bd.L) {
+        for (const F of B.falls)
+          if (!F.done) {
+            up2 = 1;
+            break;
+          }
+        if (up2) break;
+      }
     Bd.fin = 0;
     if (up2 || Bd.dirty) {
       const P = Bd.at.iP.array,

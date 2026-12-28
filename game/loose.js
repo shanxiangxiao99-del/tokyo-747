@@ -4,18 +4,18 @@ const Lo = { k: {}, live: 0, U: { uLt: { value: 0 } }, n: 0 };
 {
   const { add, mul, crs, nrm, lp, sub } = Hd.v,
     rn = () => Math.random() - 0.5;
-  /* ---------- how it moves: iA place and moment of the throw, iB speed and size, iC axis and rate of the spin, iD floor, fall speed, moment of landing, own number ---------- */
+  /* ---------- how it moves: iA place and moment of the throw, iB speed and size, iC axis and rate of the spin, iD floor, fall speed, moment of landing, own number (seed in 1/512 steps, low 3 bits: slide brake 0..7) ---------- */
   const GL = `attribute vec4 iA,iB,iC,iD,iT;uniform float uLt;varying vec4 vTi;varying vec4 vUl;uniform float uLr;
-vec4 lq;vec3 lp0;
+vec4 lq;vec3 lp0;float lseed;float lbrake;
 vec3 lrot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
-void loose(){float t=max(uLt-iA.w,0.),k=9.81/iD.y,tl=iD.z,a=min(t,tl);vec3 vt=vec3(0.,-iD.y,0.),d=iB.xyz-vt;float e=exp(-k*a);lp0=iA.xyz+vt*a+d*(1.-e)/k;
- float ang=iC.w*a;float s=t-tl;vec4 q2=vec4(0.,sin(iD.w*3.1416),0.,cos(iD.w*3.1416));if(fract(iD.w*7.)>.5)q2=vec4(q2.w,0.,-q2.y,0.);
+void loose(){lseed=floor(iD.w*512.)/512.;lbrake=fract(iD.w*512.)*8.;float t=max(uLt-iA.w,0.),k=9.81/iD.y,tl=iD.z,a=min(t,tl);vec3 vt=vec3(0.,-iD.y,0.),d=iB.xyz-vt;float e=exp(-k*a);lp0=iA.xyz+vt*a+d*(1.-e)/k;
+ float ang=iC.w*a;float s=t-tl;vec4 q2=vec4(0.,sin(lseed*3.1416),0.,cos(lseed*3.1416));if(fract(lseed*7.)>.5)q2=vec4(q2.w,0.,-q2.y,0.);
  if(s>0.){vec3 vl=vt+d*e;float u=min(-vl.y,22.)*.26,tb=u/4.905,h=0.;if(s<tb)h=u*s-4.905*s*s;else{float r=s-tb,w=u*.4;if(r<w/4.905)h=w*r-4.905*r*r;}
-  float sl=(1.-exp(-2.6*s))/2.6;lp0.xz+=vl.xz*sl*.62;lp0.y=iD.x+max(h,0.);ang+=iC.w*(1.-exp(-3.5*s))/3.5;}
+  float sl=(1.-exp(-2.6*s))/2.6;lp0.xz+=vl.xz*sl*.62*(1.-lbrake/7.);lp0.y=iD.x+max(h,0.);ang+=iC.w*(1.-exp(-3.5*s))/3.5;}
  vec4 q1=vec4(iC.xyz*sin(ang*.5),cos(ang*.5));float f=s>0.?smoothstep(0.,.75,s):0.;if(dot(q1,q2)<0.)q2=-q2;lq=normalize(mix(q1,q2,f));lp0.y+=uLr*iB.w*(s>0.?1.:0.);}
 `;
   const VN = '#include <beginnormal_vertex>\nloose();objectNormal=lrot(lq,objectNormal);',
-    VB = '#include <begin_vertex>\nvTi=iT;vUl=vec4(iT.xy,iB.w,iD.w);transformed=lp0+lrot(lq,transformed*iB.w);';
+    VB = '#include <begin_vertex>\nvTi=iT;vUl=vec4(iT.xy,iB.w,lseed);transformed=lp0+lrot(lq,transformed*iB.w);';
   const mat = (r) => {
     const base = Hd.mat(2),
       m = base.clone();
@@ -1174,16 +1174,54 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
       K.hi = -1;
     }
     Lo.U.uLt.value = 0;
-    Q.length = W.length = 0;
+    Q.length = W.length = R.length = 0;
     Lo.n = Lo.live = Lo.end = 0;
     if (Lo.grp) Lo.grp.visible = false;
   };
   /* ---------- throwing ---------- */
   const Q = [] /* thrown a little later, so that one picture never has to bear them all */,
-    W = []; /* will strike a wall at a known moment */
+    W = [], /* will strike a wall at a known moment */
+    R = []; /* came to rest on a raised support: asked again later */
+  let rAt = 0,
+    rW = 0,
+    LMQ = 600,
+    LM = null,
+    LMsrc = null;
   const fl = (x, z) => {
     const g = Sh.floor(x, z);
     return g < 0 ? -1.1 : Math.max(g, Sh.pile ? Sh.pile(x, z) : g);
+  };
+  /* highest landmark face under ceilY at x,z: City.top knows no
+     landmarks (they stand as Br pieces, yaw only). Each Br.under ask
+     counts against a per-frame budget; bounding-circle and whole-top
+     rejects are free. Smashed pieces are skipped inside Br.under, so
+     a landmark that has come down stops answering. */
+  const lmTop = (x, z, ceilY, skipBelow) => {
+    if (Vs.O !== LMsrc) {
+      LMsrc = Vs.O;
+      LM = LMsrc ? Object.values(LMsrc) : null;
+    }
+    let best = -Infinity;
+    if (!LM) return best;
+    for (const o of LM) {
+      const dx = x - o.cx,
+        dz = z - o.cz,
+        rr = o.cr + 1;
+      if (dx * dx + dz * dz > rr * rr) continue;
+      if (o.y + o.K.hi[1] * o.s <= Math.max(best, skipBelow)) continue;
+      if (LMQ <= 0) break;
+      LMQ--;
+      const ca = o.qw * o.qw - o.qy * o.qy,
+        sa = -2 * o.qy * o.qw,
+        mx = (ca * (x - o.x) + sa * (z - o.z)) / o.s,
+        mz = (-sa * (x - o.x) + ca * (z - o.z)) / o.s,
+        my = (ceilY - o.y) / o.s;
+      if (Br.under(o, mx, my, mz, 0, my - (GY - o.y) / o.s + 2) >= 0) {
+        const lt = o.y + Br.fy * o.s;
+        if (lt < ceilY && lt > best) best = lt;
+      }
+    }
+    return best;
   };
   const place = (k, p, v, o, re) => {
     const K = Lo.k[k];
@@ -1209,31 +1247,122 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
     };
     let g = GY,
       tl = 20,
+      brake = 0,
       a = 0,
       b = 0,
-      hit = 0;
+      hit = 0,
+      restX = null,
+      restZ = 0;
     const P = pT;
     const st = clamp(0.35 + 6 / (4 + Math.hypot(v.x, v.y, v.z)), 0.12, 0.5);
     let w0 = null;
+    /* landmark side faces: City.hit knows no landmarks and lmTop
+       only answers upward faces, so a piece thrown at a landmark's
+       side used to pass through it. Br.at says what piece of a
+       landmark stands at a point, with its face normal: a side or
+       underside face (|ny| <= 0.7) is a wall, a top face is the
+       roof branch's business. Thrown from inside a landmark (its
+       own debris) never counts as entering it. */
+    const lmSide = (x, y, z) => {
+        const r = Br.at(x, y, z);
+        return r && Math.abs(r.ny) <= 0.7 ? r : null;
+      },
+      inLm0 = !!Br.at(p.x, p.y, p.z);
+    /* a piece falling onto a landmark roof is inside the piece,
+       under its top skin, at the first sample that sees it, and
+       that piece's face normal need not point up: without this
+       check it would bounce off the roof it was landing on. Same
+       segment test as city roofs: crossing the top plane inside
+       the footprint is a roof entry, left to the roof branch. */
+    let lmRoof = 0;
+    const lmFromAbove = (tEnd, P) => {
+      /* samples are seconds apart, so the previous sample may
+         already be below the top and outside the footprint: walk
+         the whole analytic path for where it crosses the top
+         plane going down, and ask whether that crossing stands
+         over the landmark. Only asked on a landmark-inside sample,
+         so the 32-step walk is rare. */
+      const ceil = Math.max(p.y, P.y) + 0.5,
+        top = lmTop(P.x, P.z, ceil, GY);
+      if (!(top > GY)) return false;
+      let t0 = -1,
+        t1 = -1,
+        yPrev = at(0, pV).y;
+      for (let e = 1; e <= 32; e++) {
+        const t = (tEnd * e) / 32,
+          y = at(t, pV).y;
+        if (yPrev >= top && y < top) {
+          t0 = (tEnd * (e - 1)) / 32;
+          t1 = t;
+          break;
+        }
+        yPrev = y;
+      }
+      if (t1 < 0) return false;
+      for (let e = 0; e < 8; e++) {
+        const c = (t0 + t1) / 2;
+        at(c, pV).y >= top ? (t0 = c) : (t1 = c);
+      }
+      at(t1, pV);
+      return Math.abs(lmTop(pV.x, pV.z, ceil, GY) - top) < 0.01;
+    };
     for (let j = 1; j < 60; j++) {
       b = j * st * (1 + j * 0.05);
       at(b, P);
       const f = fl(P.x, P.z);
       if (P.y <= f + 0.02) {
-        g = f;
+        /* the samples get sparser as it flies (b grows with j), so the
+           crossing sample can be metres past a heap or floor edge and g
+           was the floor over there, not where it comes down: quarter the
+           last interval and take the first sub-crossing's floor */
+        let pa = a;
+        for (let e = 1; e <= 4; e++) {
+          const c = a + ((b - a) * e) / 4;
+          at(c, P);
+          const fc = fl(P.x, P.z);
+          if (P.y <= fc + 0.02) {
+            g = fc;
+            b = c;
+            break;
+          }
+          pa = c;
+        }
+        a = pa;
         break;
       }
       if (P.y < GY + 340 && j < 24 && j & 1) {
         const h = City.hit(P.x, P.y, P.z);
         if (h) {
           const top = h.b?.[4] ?? P.y;
-          if (top - P.y < 2.5 && P.y - at(a, pU).y < 0) {
-            g = top;
-            break;
+          /* entered through the roof or through the wall? The samples
+             are seconds apart at speed, so a falling piece can be
+             metres inside before a sample sees it: the old test
+             (within 2.5 m under the top) called that a wall and
+             bounced it off a roof it had already fallen through.
+             Judge by the segment: if it crosses the roof plane
+             inside this building's footprint, it lands on the roof;
+             a segment that crosses the plane outside the footprint
+             came through the wall and keeps the wall bounce. */
+          const pv = at(a, pU);
+          if (P.y < pv.y && pv.y >= top - 0.02) {
+            const t = pv.y > P.y ? (pv.y - top) / (pv.y - P.y) : 0,
+              cx = pv.x + (P.x - pv.x) * t,
+              cz = pv.z + (P.z - pv.z) * t;
+            if (City.hit(cx, top - 0.01, cz)?.b === h.b) {
+              g = top;
+              break;
+            }
           }
           if (!w0) w0 = b;
           hit = 1;
           break;
+        } else if (!inLm0 && !lmRoof && lmSide(P.x, P.y, P.z)) {
+          if (lmFromAbove(b, P)) lmRoof = 1;
+          else {
+            if (!w0) w0 = b;
+            hit = 1;
+            break;
+          }
         }
       }
       a = b;
@@ -1249,13 +1378,296 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
         hit = 0;
         tl = Math.sqrt((2 * Math.max(0.2, p.y - fl(p.x, p.z))) / 9.81) * 1.15;
         g = fl(p.x, p.z);
-      } else W.push({ k, i, t: T + t, s, sd: o.sd, n: (o.n || 0) + 1, vt });
+      } else W.push({ k, i, t: T + t, s, sd: Math.floor(o.sd * 512) / 512, n: (o.n || 0) + 1, vt });
     } else {
+      /* the wall/roof samples above run every other sample and stop at
+         j=24, seconds apart at speed: a piece can cross a whole roof
+         between samples and the ground sample then lands it inside
+         the building. One look at what stands over the ground landing
+         point catches that: if a roof is there and the throw started
+         above it, find where the path crosses that roof plane going
+         down and check the crossing is inside the footprint (a path
+         that crosses the plane outside it came through the wall and
+         keeps its old landing). */
+      if (p.y > g + 6 && b > 0.3) {
+        at(b, P);
+        /* a fast shallow throw can cross a whole roof and land beyond
+           it, where the landing point has no roof over it: sample the
+           roof along the second half of the path too. The crossing
+           check below still has to land inside that footprint, so a
+           taller neighbour beside the path cannot claim it. */
+        /* City.top knows no landmarks: a piece thrown over one used
+           to fall through its roof to the street inside, however
+           fast or slow. lmTop asks the landmark faces under the
+           throw height, budgeted per frame like grit's roof asks. */
+        let top = Math.max(City.top(P.x, P.z), lmTop(P.x, P.z, p.y, g + 2));
+        if (Math.hypot(v.x, v.z) > 15)
+          /* landmark roofs can be narrow against a fast path: four
+             samples for them, the old two for city roofs */
+          for (const f of [0.35, 0.5, 0.65, 0.8]) {
+            at(b * f, pU);
+            top = Math.max(top, lmTop(pU.x, pU.z, p.y, g + 2));
+            if (f === 0.5 || f === 0.8) top = Math.max(top, City.top(pU.x, pU.z));
+          }
+        if (top > g + 2 && top < p.y) {
+          let t0 = -1,
+            t1 = -1,
+            yPrev = at(0, pU).y;
+          for (let e = 1; e <= 32; e++) {
+            const t = (b * e) / 32,
+              y = at(t, pU).y;
+            if (yPrev >= top && y < top) {
+              t0 = (b * (e - 1)) / 32;
+              t1 = t;
+            }
+            yPrev = y;
+          }
+          if (t1 > 0) {
+            for (let e = 0; e < 8; e++) {
+              const c = (t0 + t1) / 2;
+              at(c, pU).y >= top ? (t0 = c) : (t1 = c);
+            }
+            at(t1, pU);
+            const h = City.hit(pU.x, top - 0.01, pU.z);
+            if (
+              (h && Math.abs(h.b[4] - top) < 0.01) ||
+              Math.abs(lmTop(pU.x, pU.z, p.y, g + 2) - top) < 0.01
+            ) {
+              g = top;
+              a = t0;
+              b = t1;
+            }
+          }
+        }
+      }
+      /* side entry the wall samples missed (they run every other
+         sample and stop at j=24, so a fast piece can be through the
+         wall between samples, or past the last sample): it used to
+         land on the street inside the building, or pass clean
+         through and land beyond -- slow pieces too: at 0.35-15 m/s
+         the wall samples are metres apart and a thin building fits
+         between them (a long fall at 2-3 m/s sideways travels
+         6-20 m under drag, through a 4-8 m building and out). If
+         the landing point is inside a building, or the throw moves
+         sideways at over 0.35 m/s, walk the path once for the first
+         entry. At or under 0.35 m/s the whole sideways travel is
+         bounded by v*vt/9.81 <= 3.94 m (vt <= 110.4: kind max 92,
+         size factor under 1.2), so a piece starting outside cannot
+         cross a 4 m building and land beyond it; landing inside
+         still scans at any speed. An entry through a wall (previous
+         sample outside, roof plane crossed outside the footprint)
+         goes to the same wall-bounce queue the samples use. An
+         entry through the roof plane inside the footprint is a
+         roof landing the roof branch missed -- it only samples the
+         top at the landing point and, over 15 m/s, along the path,
+         so a slow piece could cross the roof, exit the side and
+         land beyond: land it on that roof instead. Thrown from
+         inside, the first sample is already in and nothing
+         changes. */
       for (let j = 0; j < 9; j++) {
         const c = (a + b) / 2;
         at(c, P).y > g ? (a = c) : (b = c);
       }
       tl = b;
+      if (g <= GY + 3) {
+        at(tl, P);
+        const hIn = City.hit(P.x, g + 0.5, P.z);
+        if ((hIn && hIn.b[4] > g + 2) || Math.hypot(v.x, v.z) > 0.35) {
+          let tPrev = 0,
+            prevIn = !!City.hit(p.x, p.y, p.z) || inLm0;
+          const startIn = prevIn;
+          for (let e = 1; e <= 32; e++) {
+            const t = (tl * e) / 32;
+            at(t, pU);
+            const hE = City.hit(pU.x, pU.y, pU.z),
+              rLm = hE || inLm0 ? null : Br.at(pU.x, pU.y, pU.z),
+              lmE = rLm && Math.abs(rLm.ny) <= 0.7 ? rLm : null;
+            if ((hE || lmE) && !prevIn) {
+              at(t, pV);
+              const yPrev = at(tPrev, pU).y;
+              if (hE && yPrev >= hE.b[4] - 0.02 && tPrev >= 0.02) {
+                const top = hE.b[4],
+                  f = Math.min(1, Math.max(0, (yPrev - top) / Math.max(1e-6, yPrev - pV.y))),
+                  cx = pU.x + (pV.x - pU.x) * f,
+                  cz = pU.z + (pV.z - pU.z) * f;
+                if (City.hit(cx, top - 0.01, cz)?.b === hE.b) {
+                  g = top;
+                  a = tPrev;
+                  b = t;
+                  tl = tPrev + (t - tPrev) * f;
+                  break;
+                }
+              }
+              if ((hE || !lmFromAbove(t, pV)) && tPrev >= 0.02) {
+                let lo = tPrev,
+                  hi = t;
+                for (let q = 0; q < 6; q++) {
+                  const c = (lo + hi) / 2;
+                  at(c, pU);
+                  City.hit(pU.x, pU.y, pU.z) || (!inLm0 && lmSide(pU.x, pU.y, pU.z)) ? (hi = c) : (lo = c);
+                }
+                a = lo;
+                hit = 1;
+                tl = 60;
+                W.push({ k, i, t: T + a, s, sd: Math.floor(o.sd * 512) / 512, n: (o.n || 0) + 1, vt });
+              }
+              break;
+            }
+            prevIn = !!hE || !!rLm;
+            tPrev = t;
+          }
+          /* landmark corner clip: city footprints get the analytic
+             slab test below, landmark pieces have no candidate
+             enumeration to intersect, so a short chord through a
+             landmark corner can fall between the 32 samples. On
+             long paths (sample spacing over ~0.75 m) walk the
+             offset phase -- the 32 midpoints -- asking Br.at only:
+             a chord longer than half a step is then always seen.
+             Br.at is a 128 m grid lookup, empty cells return at
+             once; place cap 420 bounds the worst frame. */
+          if (!hit && g <= GY + 3 && !startIn && !inLm0) {
+            at(tl, pU);
+            if (Math.hypot(pU.x - p.x, pU.z - p.z) > 24) {
+              let tPrevO = 0,
+                prevInO = false;
+              for (let e = 0; e < 32 && !hit; e++) {
+                const t = (tl * (e + 0.5)) / 32;
+                at(t, pU);
+                const inO = !!lmSide(pU.x, pU.y, pU.z);
+                if (inO && !prevInO && (e === 0 || tPrevO >= 0.02)) {
+                  at(t, pV);
+                  if (!lmFromAbove(t, pV)) {
+                    let lo = tPrevO,
+                      hi = t;
+                    for (let q = 0; q < 6; q++) {
+                      const c = (lo + hi) / 2;
+                      at(c, pU);
+                      lmSide(pU.x, pU.y, pU.z) ? (hi = c) : (lo = c);
+                    }
+                    a = lo;
+                    hit = 1;
+                    tl = 60;
+                    W.push({ k, i, t: T + a, s, sd: Math.floor(o.sd * 512) / 512, n: (o.n || 0) + 1, vt });
+                  }
+                }
+                prevInO = inO;
+                tPrevO = t;
+              }
+            }
+          }
+          /* corner clip the 32 samples can jump: the inside chord
+             at a roof corner is shorter than one sample step, both
+             neighbouring samples outside, so the piece crossed the
+             corner and landed beyond (item 72 grid: 1 in 5040).
+             The analytic path is a straight xz segment in
+             e=(1-exp(-kk t))/kk, so intersect it exactly with each
+             candidate footprint (slab test in building-local u/v).
+             Entry below the roof plane is a wall entry for the
+             same bounce queue; entry above it that exits below it
+             crossed the roof plane inside the footprint and lands
+             on that roof. Only when the sample walk found nothing
+             and the landing is still street level; normal roof
+             landings (g raised) never reach here. Landmark corners
+             rely on the Br.at samples plus the offset phase above. */
+          if (!hit && g <= GY + 3 && !startIn) {
+            const eTl = (1 - Math.exp(-kk * tl)) / kk,
+              seen = new Set();
+            let best = null;
+            for (const f of [0, 0.5, 1]) {
+              at(tl * f, pU);
+              for (const b of City.near(pU.x, pU.z) || []) {
+                if (seen.has(b) || b[12] || b[4] <= g + 2) continue;
+                seen.add(b);
+                const dx = p.x - b[0],
+                  dz = p.z - b[1],
+                  u0 = b[9] * dx + b[10] * dz,
+                  v0 = -b[10] * dx + b[9] * dz,
+                  du = b[9] * v.x + b[10] * v.z,
+                  dv = -b[10] * v.x + b[9] * v.z;
+                let eIn = 0,
+                  eOut = eTl;
+                for (const [o0, d0, hw] of [
+                  [u0, du, b[13]],
+                  [v0, dv, b[14]],
+                ]) {
+                  if (Math.abs(d0) < 1e-9) {
+                    if (Math.abs(o0) >= hw) eIn = Infinity;
+                  } else {
+                    const e1 = (-hw - o0) / d0,
+                      e2 = (hw - o0) / d0;
+                    eIn = Math.max(eIn, Math.min(e1, e2));
+                    eOut = Math.min(eOut, Math.max(e1, e2));
+                  }
+                }
+                if (!(eIn > 0) || eIn >= eOut || eIn >= eTl) continue;
+                const tIn = -Math.log(1 - kk * eIn) / kk,
+                  tOut = eOut >= eTl ? tl : -Math.log(1 - kk * eOut) / kk;
+                if (tIn < 0.02 || tIn > tl) continue;
+                const yIn = at(tIn, pU).y;
+                if (yIn < b[4] - 0.02) {
+                  if (yIn > b[6] + 0.1 && (!best || tIn < best.t)) best = { t: tIn, roof: 0 };
+                } else if (at(tOut, pU).y < b[4]) {
+                  let lo = tIn,
+                    hi = tOut;
+                  for (let q = 0; q < 8; q++) {
+                    const c = (lo + hi) / 2;
+                    at(c, pU).y > b[4] ? (lo = c) : (hi = c);
+                  }
+                  if (!best || hi < best.t) best = { t: hi, roof: b[4], tIn, tOut };
+                }
+              }
+            }
+            if (best && best.roof) {
+              g = best.roof;
+              a = best.tIn;
+              b = best.tOut;
+              tl = best.t;
+            } else if (best) {
+              a = best.t;
+              hit = 1;
+              tl = 60;
+              W.push({ k, i, t: T + a, s, sd: Math.floor(o.sd * 512) / 512, n: (o.n || 0) + 1, vt });
+            }
+          }
+        }
+      }
+      if (!hit) {
+      /* after landing the shader slides it vl.xz * 0.62/2.6 further (metres
+         at speed): if that slide ends on a heap, rest on the heap, not
+         buried in it. Sliding off an edge keeps the old g (it floats
+         there as before -- lowering g would snap it down at tl). */
+      at(tl, P);
+      const e2 = Math.exp(-kk * tl),
+        gEnd = fl(P.x + v.x * e2 * 0.2385, P.z + v.z * e2 * 0.2385);
+      if (gEnd > g) g = gEnd;
+      /* the slide after landing runs vl.xz * 0.62/2.6 further: on a roof or
+         heap that can carry it off the edge (then it floats at roof height
+         over the street) or into a higher heap. Sample the floor ahead and
+         brake the slide in the shader (low bits of iD.w) to stop short.
+         Flat street landings never sample and never brake. */
+      const sdx = v.x * e2 * 0.2385,
+        sdz = v.z * e2 * 0.2385;
+      if (g > GY + 3 && sdx * sdx + sdz * sdz > 4) {
+        const g0 = fl(P.x, P.z);
+        for (let e = 1; e <= 8; e++) {
+          const f = e / 8,
+            gf = fl(P.x + sdx * f, P.z + sdz * f);
+          if (gf < g0 - 3 || gf > g + 3) {
+            brake = [7, 7, 6, 5, 4, 3, 2, 1][e - 1];
+            break;
+          }
+        }
+        if (brake) {
+          /* rest at the floor where the braked slide actually stops, not at
+             the heap height it no longer reaches (never below landing level) */
+          const f = (7 - brake) / 7,
+            gf = fl(P.x + sdx * f, P.z + sdz * f);
+          if (gf < g && gf >= g0 - 3) g = gf;
+        }
+      }
+      restX = P.x + sdx * (1 - brake / 7);
+      restZ = P.z + sdz * (1 - brake / 7);
+      }
     }
     const A = K.A,
       wr = (o.w ?? 7) / Math.max(0.6, s);
@@ -1263,7 +1675,29 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
     A.iB.setXYZW(i, v.x, v.y, v.z, s);
     pT.set(rn(), rn(), rn()).normalize();
     A.iC.setXYZW(i, pT.x, pT.y, pT.z, wr * (0.3 + Math.random() * 1.4));
-    A.iD.setXYZW(i, g, vt, tl, o.sd);
+    A.iD.setXYZW(i, g, vt, tl, Math.floor(o.sd * 512) / 512 + brake / 4096);
+    if (restX !== null && g > GY + 3) {
+      /* raised rest: remember it, so if the roof or heap under it is
+         smashed later it can be dropped instead of hovering at the
+         old height for good (the flight is analytic in the shader).
+         Bounded ring of the most recent 2048 (doubled from 1024 with the recheck rate, cycle unchanged); identity is the exact
+         iD.w written here, so a reused slot is never woken. */
+      const e = { k, i, sd: o.sd, idw: A.iD.getW(i), x: restX, z: restZ, y: g, t: T + tl, s };
+      /* overflow eviction by worth (height minus capped camera
+         distance), victim over 25 s old always replaceable --
+         same policy as grit's RT ring; identity unchanged */
+      const cp = G.cam?.position;
+      e.sc = e.y - Math.min(cp ? Math.hypot(e.x - cp.x, e.z - cp.z) : 500, 1000) * 0.05;
+      if (R.length < 2048) R.push(e);
+      else {
+        const v = R[rW % 2048];
+        /* victim score refreshed against the camera now, as in
+           grit's RT ring: stale near-camera scores must not squat */
+        if (cp && v.x !== undefined) v.sc = v.y - Math.min(Math.hypot(v.x - cp.x, v.z - cp.z), 1000) * 0.05;
+        if (e.sc >= (v.sc ?? -1e9) || T - v.t > 25 || v.t > 1e17) R[rW % 2048] = e; /* v.t=1e18: spent entry, already re-placed */
+      }
+      rW++;
+    }
     if (re === undefined) A.iT.setXYZW(i, o.u ?? 0.3, o.v ?? 0.9, +o.g || 0, o.burn ?? 0);
     K.lo = Math.min(K.lo, i);
     K.hi = Math.max(K.hi, i);
@@ -1378,9 +1812,15 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
   };
   Lo.step = (dt) => {
     if (!Lo.grp) return;
+    LMQ = 600;
     const T = (Lo.U.uLt.value += dt);
     if (Q.length) {
-      const n = Math.min(Q.length, 150 + (Q.length >> 4));
+      /* drain faster as the backlog grows, but bounded: each place()
+         runs up to ~60 floor samples plus building queries, so an
+         unbounded drain (1150 places in one frame at Q=16000) is
+         exactly the stumble the queue exists to avoid. Queues up to
+         about 4300 drain exactly as before. */
+      const n = Math.min(Q.length, 90 + (Q.length >> 4), 260);
       for (let i = 0; i < n; i++) {
         const q = Q[i];
         pU.set(q.x, q.y, q.z);
@@ -1414,6 +1854,31 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
       );
       if (w.n > 2) pV.x = pV.z = 0;
       place(w.k, pU, pV, { s: w.s, sd: w.sd, n: w.n }, w.i);
+    }
+    /* raised rests whose support has since been smashed: drop them.
+       A few dozen checks a frame round the ring (2048 at 96 a frame
+       is a full cycle in about a third of a second at 60 fps); each
+       check is a floor/top query plus landmark asks inside their
+       bounding circles only. Re-placing from rest with no speed
+       lands it on whatever is under it now -- lower roof, heap or
+       street -- through the same landing rules as a fresh throw. */
+    if (R.length) {
+      const checks = Math.min(96, R.length);
+      for (let c = 0; c < checks; c++) {
+        const e = R[rAt % R.length];
+        rAt++;
+        if (T < e.t + 0.05) continue;
+        const K = Lo.k[e.k];
+        if (!K || Math.abs(K.A.iD.getW(e.i) - e.idw) > 1e-9) continue;
+        let sup = Math.max(fl(e.x, e.z), City.top(e.x, e.z));
+        const lt = lmTop(e.x, e.z, e.y + 0.5, e.y - 1.2);
+        if (lt > sup) sup = lt;
+        if (sup >= e.y - 1.2) continue;
+        e.t = 1e18;
+        pU.set(e.x, e.y, e.z);
+        pV.set(0, 0, 0);
+        place(e.k, pU, pV, { s: e.s, sd: e.sd }, e.i);
+      }
     }
     let any = 0;
     for (const k in Lo.k) {
