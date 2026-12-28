@@ -41,9 +41,8 @@ const Str = { F: [], n: 0, off: 0 };
           const o = sd * 2.05,
             w = vert ? g.warp(q * bw + o, t) : g.warp(t, q * bd + o),
             x = X + w[0],
-            z = Z + w[1],
-            e = g.edge(w[0], w[1]);
-          if (e > 15.5 && ok(x, z)) {
+            z = Z + w[1];
+          if (g.edgeGreater(w[0], w[1], 15.5) && ok(x, z)) {
             if (!cur) {
               cur = {
                 p: [],
@@ -71,9 +70,8 @@ const Str = { F: [], n: 0, off: 0 };
       for (let t = -lim + 7; t <= lim; t += 27) {
         const w = vert ? g.warp(q * bw - 2.75, t) : g.warp(t, q * bd - 2.75),
           x = X + w[0],
-          z = Z + w[1],
-          e = g.edge(w[0], w[1]);
-        if (e > 17 && ok(x, z)) {
+          z = Z + w[1];
+        if (g.edgeGreater(w[0], w[1], 17) && ok(x, z)) {
           const p = { x, z };
           pr('pole', x, z, g.A + w[2] + (vert ? 0 : Math.PI / 2));
           const c = P.props.at(-1);
@@ -90,7 +88,7 @@ const Str = { F: [], n: 0, off: 0 };
           w = vert ? g.warp(q * bw + o, t) : g.warp(t, q * bd + o),
           x = X + w[0],
           z = Z + w[1];
-        if (g.edge(w[0], w[1]) < 17 || !ok(x, z)) continue;
+        if (g.edgeLess(w[0], w[1], 17) || !ok(x, z)) continue;
         const fi = g.A + w[2],
           ux = vert ? -sd * Math.cos(fi) : sd * Math.sin(fi),
           uz = vert ? -sd * Math.sin(fi) : -sd * Math.cos(fi),
@@ -175,8 +173,7 @@ const Str = { F: [], n: 0, off: 0 };
     const mk = (f) => {
         const m = new Wr.Mesh2();
         f(m);
-        const g = m.geo().toNonIndexed();
-        g.computeVertexNormals();
+        const g = m.flatGeo();
         return g;
       },
       C = COL,
@@ -589,6 +586,28 @@ const Str = { F: [], n: 0, off: 0 };
       }
     return o;
   };
+  /* District paths are built once. The visibility sample stride stays
+     exactly as before; reject a path only when its sampled bounds are far away. */
+  const pathBounds = new WeakMap();
+  const pathNear = (p, x, z, R) => {
+    let b = pathBounds.get(p);
+    if (!b) {
+      b = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < p.p.length; i += 3) {
+        const q = p.p[i];
+        b[0] = Math.min(b[0], q[0]);
+        b[1] = Math.min(b[1], q[1]);
+        b[2] = Math.max(b[2], q[0]);
+        b[3] = Math.max(b[3], q[1]);
+      }
+      pathBounds.set(p, b);
+    }
+    const far = R + 1e-7;
+    if (b[0] - x > far || b[1] - z > far || x - b[2] > far || z - b[3] > far) return false;
+    for (let i = 0; i < p.p.length; i += 3)
+      if (Math.hypot(p.p[i][0] - x, p.p[i][1] - z) < R) return true;
+    return false;
+  };
   const gather = (x, z) => {
     cx = x;
     cz = z;
@@ -606,16 +625,17 @@ const Str = { F: [], n: 0, off: 0 };
       }
       for (const w of P.wires)
         if ((w[0].x - x) ** 2 + (w[0].z - z) ** 2 < R2 && !GONE.has(uk(w[0])) && !GONE.has(uk(w[1]))) bz.push(w);
-      for (const p of P.paths) {
-        let hit = 0;
-        for (let i = 0; i < p.p.length && !hit; i += 3) if (Math.hypot(p.p[i][0] - x, p.p[i][1] - z) < RP + 60) hit = 1;
-        if (hit) PT.push(p);
-      }
+      for (const p of P.paths) if (pathNear(p, x, z, RP + 60)) PT.push(p);
     }
     /* trees: those of the parks and gardens, and those along the avenues */
     TN.length = 0;
+    const treeRange = 1024 * 0.72 + RT0,
+      treeWide = treeRange + 1e-7;
     for (const t of City.trees) {
-      if (Math.hypot(t.cx - x, t.cz - z) > 1024 * 0.72 + RT0) continue;
+      const dx = t.cx - x, dz = t.cz - z;
+      /* A distant chunk cannot contain any of the original circle's
+         candidates; retain the exact hypot test for the boundary. */
+      if (Math.abs(dx) > treeWide || Math.abs(dz) > treeWide || Math.hypot(dx, dz) > treeRange) continue;
       const A = t.m.geometry.attributes.iA.array,
         S = t.m.geometry.attributes.iS.array;
       for (let i = 0; i < t.n; i++) {
@@ -1766,8 +1786,7 @@ const Str = { F: [], n: 0, off: 0 };
       })();
     Sh.reg('soil', g0, SM, 220, { sh: 1, vt: 30, r: 0.12 });
     m.quad([-0.16, 0, -0.07], [0.16, 0, -0.07], [0.16, 0.02, 0.07], [-0.16, 0.02, 0.07], COL('#ffffff'));
-    const g = m.geo().toNonIndexed();
-    g.computeVertexNormals();
+    const g = m.flatGeo();
     Sh.reg('leaf', g, SM, q0 > 1 ? 900 : 350, { vt: 5, r: 0.03, flut: 1 });
   };
   Str.dbg = {

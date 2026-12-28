@@ -680,6 +680,9 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     beam(a, b, t, c, t2) {
       const d = V3().subVectors(b, a),
         l = d.length();
+      /* A coincident endpoint pair cannot form a beam. Do not store a
+         nonfinite transform or a zero-scale member in the instance batch. */
+      if (l === 0) return;
       d.divideScalar(l);
       const r = Math.abs(d.y) > 0.98 ? V3(1, 0, 0) : V3(0, 1, 0).cross(d).normalize(),
         f = V3().crossVectors(r, d);
@@ -696,9 +699,18 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           G.mat(svs, sfs, { d, u: { uEm: { value: COL(em).multiplyScalar(k) }, uGl: { value: gl }, uPix: pixU } }),
           this.m.length,
         );
+      /* Repeated static material colours occur throughout each batch.
+         setColorAt copies the components, so the parsed Color can be shared. */
+      const palette = new Map();
       this.m.forEach((m, i) => {
         o.setMatrixAt(i, m);
-        o.setColorAt(i, COL(this.c[i]));
+        const key = this.c[i];
+        let color = palette.get(key);
+        if (!color) {
+          color = COL(key);
+          if (typeof key === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(key)) palette.set(key, color);
+        }
+        o.setColorAt(i, color);
       });
       o.frustumCulled = !1;
       o.userData.g = this.g;
@@ -709,10 +721,14 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   City.Solid = Solid;
   City.solidMesh = (g, c, o = {}) => {
     const n = g.attributes.position.count,
-      a = new Float32Array(n * 3),
       k = COL(c);
     if (!g.attributes.color) {
-      for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3);
+      const a = new Float32Array(n * 3);
+      for (let i = 0; i < a.length; i += 3) {
+        a[i] = k.r;
+        a[i + 1] = k.g;
+        a[i + 2] = k.b;
+      }
       g.setAttribute('color', new THREE.BufferAttribute(a, 3));
     }
     const m = new THREE.Mesh(
@@ -741,10 +757,37 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       }),
       M.length,
     );
-    M.forEach((m, i) => {
-      o.setMatrixAt(i, m);
-      o.setColorAt(i, COL(cols[i]));
-    });
+    // Large batches with a repeating palette benefit from reusing parsed
+    // colors; varied-color or small batches retain the original path.
+    let palette;
+    if (M.length >= 64) {
+      const seen = new Set();
+      let repeats = 0;
+      for (let i = 0; i < 32; i++) {
+        const key = cols[i];
+        if (typeof key !== 'string' || !/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(key)) continue;
+        if (seen.has(key)) repeats++;
+        else seen.add(key);
+      }
+      if (repeats >= 8) palette = new Map();
+    }
+    if (palette) {
+      M.forEach((m, i) => {
+        o.setMatrixAt(i, m);
+        const key = cols[i];
+        let color = palette.get(key);
+        if (!color) {
+          color = COL(key);
+          if (palette.size < 32 && typeof key === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(key)) palette.set(key, color);
+        }
+        o.setColorAt(i, color);
+      });
+    } else {
+      M.forEach((m, i) => {
+        o.setMatrixAt(i, m);
+        o.setColorAt(i, COL(cols[i]));
+      });
+    }
     o.frustumCulled = !1;
     City.group.add(o);
     return o;
@@ -900,14 +943,17 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       warp = (U, V) => {
         let u = U,
           v = V;
+        // Each iteration moves at most 10 m on either axis, so outside
+        // this conservative bound the original smoothstep stays exactly 1.
+        const far = Number.isFinite(U) && Number.isFinite(V) && (Math.abs(U) > 224 || Math.abs(V) > 224);
         for (let i = 0; i < 5; i++) {
-          const k = ss(70, 210, Math.hypot(u, v));
+          const k = far ? 1 : ss(70, 210, Math.hypot(u, v));
           const a = U - 10 * Math.sin(v / 88 + f1) * k,
             b = V - 8 * Math.sin(u / 112 + f2) * k;
           u = a;
           v = b;
         }
-        const k = ss(70, 210, Math.hypot(u, v));
+        const k = far ? 1 : ss(70, 210, Math.hypot(u, v));
         wp[0] = c * u - s * v;
         wp[1] = s * u + c * v;
         wp[2] = ((10 / 88) * Math.cos(v / 88 + f1) - (8 / 112) * Math.cos(u / 112 + f2)) * 0.5 * k;
@@ -931,6 +977,18 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           if (t < e) e = t;
         }
         return e;
+      },
+      /* Threshold-only callers don't need the smallest value when a plane
+         already fails the same strict comparison. */
+      edgeLess: (x, z, limit) => {
+        if (1e9 < limit) return true;
+        for (const q of nb) if (q[2] - (x * q[0] + z * q[1]) < limit) return true;
+        return false;
+      },
+      edgeGreater: (x, z, limit) => {
+        if (!(1e9 > limit)) return false;
+        for (const q of nb) if (q[2] - (x * q[0] + z * q[1]) <= limit) return false;
+        return true;
       },
     };
   };
@@ -980,34 +1038,57 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       i.src = u;
     });
   const breathe = () => new Promise((r) => setTimeout(r));
+  /* The 6144-square land canvas needs a single byte per pixel; reading the
+     whole RGBA image in one go transiently allocates another ~144 MiB.
+     Read complete rows in small strips and retain exactly the red channel. */
+  const readMask = (ctx, n) => {
+    const out = new Uint8Array(n * n);
+    for (let y = 0; y < n; y += 256) {
+      const h = Math.min(256, n - y),
+        px = ctx.getImageData(0, y, n, h).data,
+        o = y * n;
+      for (let i = 0; i < n * h; i++) out[o + i] = px[i * 4];
+    }
+    return out;
+  };
   City.load = async (say) => {
-    const [d, im] = await Promise.all([
+    let im;
+    const [d, im0] = await Promise.all([
       G.get('tokyo.json').then((r) => r.json()),
       G.get('mask.png')
         .then((r) => r.blob())
         .then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
     ]);
+    im = im0;
     City.data = d;
     /* the detailed mask covers the middle; round it the outlines of the land are filled in */
     MN = HS / 8;
-    const c = document.createElement('canvas');
-    c.width = c.height = MN;
-    const g = c.getContext('2d', { willReadFrequently: !0 });
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, MN, MN);
-    g.fillStyle = 'rgb(1,1,1)';
-    for (const rg of d.land) {
-      g.beginPath();
-      for (const r of rg) {
-        for (let i = 0; i < r.length; i += 2) g[i ? 'lineTo' : 'moveTo']((r[i] - HX) / 8, (r[i + 1] - HX) / 8);
-        g.closePath();
+    let c;
+    try {
+      c = document.createElement('canvas');
+      c.width = c.height = MN;
+      const g = c.getContext('2d', { willReadFrequently: !0 });
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, MN, MN);
+      g.fillStyle = 'rgb(1,1,1)';
+      for (const rg of d.land) {
+        g.beginPath();
+        for (const r of rg) {
+          for (let i = 0; i < r.length; i += 2) g[i ? 'lineTo' : 'moveTo']((r[i] - HX) / 8, (r[i + 1] - HX) / 8);
+          g.closePath();
+        }
+        g.fill('evenodd');
       }
-      g.fill('evenodd');
+      g.drawImage(im, (-16884 - HX) / 8, (-16884 - HX) / 8);
+      const bitmap = im;
+      im = null;
+      bitmap.close();
+      mask = readMask(g, MN);
+    } finally {
+      // Also release both resources if a canvas operation throws.
+      im?.close();
+      if (c) c.width = c.height = 0;
     }
-    g.drawImage(im, (-16884 - HX) / 8, (-16884 - HX) / 8);
-    const px = g.getImageData(0, 0, MN, MN).data;
-    mask = new Uint8Array(MN * MN);
-    for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4];
     /* hairlines of water where two outlines meet at 20 km */
     for (const L of [-20000, 20000]) {
       const q = Math.round((L - HX) / 8);
@@ -2388,22 +2469,35 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       i: new THREE.Uint16BufferAttribute(I, 1),
     };
   };
-  const inst = (base, a) => {
-    const n = a.length / 9,
+  const inst = (base, a, offsets) => {
+    const n = offsets ? offsets.length : a.length / 9,
       A = new Float32Array(n * 4),
       B = new Float32Array(n * 4),
       Y = new Float32Array(n),
-      id = Array.from({ length: n }, (_, i) => i).sort(
-        (p, q) => a[q * 9 + 4] + a[q * 9 + 8] - (a[p * 9 + 4] + a[p * 9 + 8]),
-      );
+      top = new Float64Array(n),
+      id = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const o = offsets ? offsets[i] : i * 9;
+      top[i] = a[o + 4] + a[o + 8];
+      id[i] = i;
+    }
+    id.sort((p, q) => top[q] - top[p]);
     let mx = 0;
-    id.forEach((k, i) => {
-      const o = k * 9;
-      A.set([a[o], a[o + 1], a[o + 2], a[o + 3]], i * 4);
-      B.set([a[o + 4], a[o + 5], a[o + 6], a[o + 7]], i * 4);
+    for (let i = 0; i < n; i++) {
+      const k = id[i],
+        o = offsets ? offsets[k] : k * 9,
+        y = i * 4;
+      A[y] = a[o];
+      A[y + 1] = a[o + 1];
+      A[y + 2] = a[o + 2];
+      A[y + 3] = a[o + 3];
+      B[y] = a[o + 4];
+      B[y + 1] = a[o + 5];
+      B[y + 2] = a[o + 6];
+      B[y + 3] = a[o + 7];
       Y[i] = a[o + 8];
-      mx = Math.max(mx, a[o + 4] + a[o + 8]);
-    });
+      mx = Math.max(mx, top[k]);
+    }
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', base.p);
     g.setAttribute('normal', base.n);
@@ -2435,11 +2529,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const cx = HX + ((k % CN) + 0.5) * CH,
         cz = HX + (((k / CN) | 0) + 0.5) * CH,
         sp = [[], []];
-      for (let i = 0; i < a.length; i += 9) sp[a[i + 7] < 0.5 ? 0 : 1].push(...a.slice(i, i + 9));
+      // Keep only source offsets for each type; inst writes the same sorted buffers.
+      for (let i = 0; i < a.length; i += 9)
+        sp[a[i + 7] < 0.5 ? 0 : 1].push(i);
       City.grid[k] = [];
       sp.forEach((b, t) => {
         if (!b.length) return;
-        const r = inst(base, b);
+        const r = inst(base, a, b);
         r.g.boundingSphere = new THREE.Sphere(V3(cx, r.mx / 2, cz), Math.hypot(CH * 0.75, r.mx / 2) + 40);
         City.chunks.push({ t, n: r.n, cx, cz, r, s: r.g.boundingSphere, d: 0 });
         City.grid[k].push(r);
@@ -2557,6 +2653,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       /* in no order, so that any share of them is spread over the whole chunk */
       for (let i = n - 1; i > 0; i--) {
         const j = (R() * (i + 1)) | 0;
+        if (i === j) continue;
         for (let q = 0; q < 5; q++) {
           const t = a[i * 5 + q];
           a[i * 5 + q] = a[j * 5 + q];
@@ -2566,8 +2663,13 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const A = new Float32Array(n * 4),
         S = new Float32Array(n);
       for (let i = 0; i < n; i++) {
-        A.set(a.slice(i * 5, i * 5 + 4), i * 4);
-        S[i] = a[i * 5 + 4];
+        const j = i * 5,
+          k = i * 4;
+        A[k] = a[j];
+        A[k + 1] = a[j + 1];
+        A[k + 2] = a[j + 2];
+        A[k + 3] = a[j + 3];
+        S[i] = a[j + 4];
       }
       nt += n;
       const iA = new THREE.InstancedBufferAttribute(A, 4),
@@ -2622,7 +2724,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   /* things that never move: a ball round each, so that what is out of sight is not sent to the card at all */
   City.still = () => {
     const s = new THREE.Sphere(),
-      m = new THREE.Matrix4();
+      m = new THREE.Matrix4(),
+      point = V3();
     let n = 0;
     for (const o of City.group.children) {
       const g = o.geometry;
@@ -2642,8 +2745,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           o.getMatrixAt(i, m);
           s.copy(g.boundingSphere).applyMatrix4(m);
           if (!isFinite(s.radius) || s.radius < 1e-6) continue;
-          B.expandByPoint(V3(s.center.x - s.radius, s.center.y - s.radius, s.center.z - s.radius));
-          B.expandByPoint(V3(s.center.x + s.radius, s.center.y + s.radius, s.center.z + s.radius));
+          B.expandByPoint(point.set(s.center.x - s.radius, s.center.y - s.radius, s.center.z - s.radius));
+          B.expandByPoint(point.set(s.center.x + s.radius, s.center.y + s.radius, s.center.z + s.radius));
         }
         if (B.isEmpty()) continue;
         o.boundingSphere = B.getBoundingSphere(new THREE.Sphere());
@@ -2778,8 +2881,16 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       seen.l !== G.q.lod
     )
       gather(c);
+    /* A tree well beyond every threshold is already at the saturated LOD.
+       Its exact distance cannot affect any property set below. */
+    const saturated = Math.max(G.q.trees, 1100) + 500 + 1e-7,
+      dy = cam.y * 0.6,
+      finiteCam = Number.isFinite(cam.x) && Number.isFinite(cam.y) && Number.isFinite(cam.z);
     for (const t of City.trees) {
-      const d = Math.hypot(t.cx - cam.x, t.cz - cam.z, cam.y * 0.6) - 500;
+      const dx = t.cx - cam.x, dz = t.cz - cam.z,
+        d = finiteCam && (Math.abs(dx) > saturated || Math.abs(dz) > saturated || Math.abs(dy) > saturated)
+          ? saturated
+          : Math.hypot(dx, dz, dy) - 500;
       t.m.visible = d < G.q.trees;
       t.sh.visible = d < 1100 && cam.y < 900;
       t.m.geometry = d < 900 ? t.g : t.g1;
@@ -2802,6 +2913,41 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         if (Math.abs(X - x) < rad + CS && Math.abs(Z - z) < rad + CS) cache.delete(j * 4096 + i);
       }
   };
+  /* City.grid centers stay fixed: only widths/depths change when pieces
+     take them over or a session resets. Index centers lazily, but read all
+     current instance values when building the near-cache entry. Proxies
+     deliberately keep the original scan. */
+  const nearIndex = new WeakMap();
+  const nearIds = (r, X, Z) => {
+    let index = nearIndex.get(r);
+    const A = r.A;
+    if (!index) {
+      index = [];
+      for (let k = 0; k < r.n; k++)
+        if (Number.isFinite(A[k * 4]) && Number.isFinite(A[k * 4 + 1])) index.push(k);
+      index.sort((a, b) => A[a * 4] - A[b * 4]);
+      nearIndex.set(r, index);
+    }
+    const ids = [],
+      range = CS / 2 + 70,
+      left = X - range,
+      right = X + range;
+    let lo = 0, hi = index.length;
+    while (lo < hi) {
+      const m = (lo + hi) >>> 1;
+      if (A[index[m] * 4] < left) lo = m + 1;
+      else hi = m;
+    }
+    for (let i = lo; i < index.length; i++) {
+      const k = index[i],
+        o = k * 4;
+      if (A[o] > right) break;
+      if (Math.abs(A[o] - X) < range && Math.abs(A[o + 1] - Z) < range) ids.push(k);
+    }
+    /* City.hit chooses the first matching building. Preserve its order. */
+    ids.sort((a, b) => a - b);
+    return ids;
+  };
   City.near = (x, z) => {
     const i = Math.floor((x - HX) / CS),
       j = Math.floor((z - HX) / CS),
@@ -2812,8 +2958,10 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     const X = HX + (i + 0.5) * CS,
       Z = HX + (j + 0.5) * CS;
     const scan = (r) => {
-      for (let k = 0; k < r.n; k++) {
-        const o = k * 4;
+      const ids = r === City.px ? null : nearIds(r, X, Z);
+      for (let n = 0, count = ids ? ids.length : r.n; n < count; n++) {
+        const k = ids ? ids[n] : n,
+          o = k * 4;
         if (
           Math.abs(r.A[o] - X) < CS / 2 + 70 &&
           Math.abs(r.A[o + 1] - Z) < CS / 2 + 70 &&
@@ -2886,14 +3034,14 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
 
   /* ================= ribbons: expressways and rail viaducts ================= */
   City.ribbon = (pts, wd, yf, th, kind) => {
-    const P = [],
-      N = [],
-      Rr = [],
-      S = [],
-      I = [],
-      C = [];
-    let s = 0;
-    const n = pts.length;
+    // Every point emits eight vertices. Pack the final attributes directly.
+    const n = pts.length,
+      P = new Float32Array(n * 24),
+      N = new Float32Array(n * 24),
+      Rr = new Float32Array(n * 32),
+      S = new Float32Array(n * 8),
+      I = [];
+    let s = 0, o = 0;
     for (let i = 0; i < n; i++) {
       const a = pts[Math.max(0, i - 1)],
         b = pts[Math.min(n - 1, i + 1)],
@@ -2909,10 +3057,18 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       const y = yf(p[0], p[1], s, i),
         half = wd.call ? wd(i) : wd;
       const v = (t, yy, nx, ny, nz) => {
-        P.push(p[0] + rx * t, yy, p[1] + rz * t);
-        N.push(nx, ny, nz);
-        Rr.push(t, half, ux, uz);
-        S.push(s);
+        const j = o * 3, k = o * 4;
+        P[j] = p[0] + rx * t;
+        P[j + 1] = yy;
+        P[j + 2] = p[1] + rz * t;
+        N[j] = nx;
+        N[j + 1] = ny;
+        N[j + 2] = nz;
+        Rr[k] = t;
+        Rr[k + 1] = half;
+        Rr[k + 2] = ux;
+        Rr[k + 3] = uz;
+        S[o++] = s;
       };
       v(-half, y, 0, 1, 0);
       v(half, y, 0, 1, 0);
@@ -2934,11 +3090,11 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       }
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    g.setAttribute('aR', new THREE.Float32BufferAttribute(Rr, 4));
-    g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(S.length * 2), 2));
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    g.setAttribute('aR', new THREE.BufferAttribute(Rr, 4));
+    g.setAttribute('aS', new THREE.BufferAttribute(S, 1));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(S.length * 2), 2));
     g.setIndex(I);
     return g;
   };

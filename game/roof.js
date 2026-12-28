@@ -13,8 +13,7 @@ const Rf = { n: 0 };
   const mk = (f) => {
     const m = new Wr.Mesh2();
     f(m, COL);
-    const g = m.geo().toNonIndexed();
-    g.computeVertexNormals();
+    const g = m.flatGeo();
     return g;
   };
   const wh = '#dedcd4',

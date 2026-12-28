@@ -138,15 +138,18 @@ G.get = (u) =>
     G.smkI = Math.min(2, +(localStorage.getItem('tk-smk') ?? 0) || 0);
   } catch {}
   G.smk = G.SMK[G.smkI];
+  // An unfinished graphics-initialization attempt is evidence for this tab
+  // only. Confirmed diagnostics and user preferences remain origin-wide.
+  const storageFor = (k) => k === 'tk-try1' || k === 'tk-try2' ? sessionStorage : localStorage;
   G.save = (k, v) => {
     try {
-      localStorage.setItem(k, v);
+      storageFor(k).setItem(k, v);
     } catch {}
   };
   G.phys = 0;
   G.load = (k, d) => {
     try {
-      return localStorage.getItem(k) ?? d;
+      return storageFor(k).getItem(k) ?? d;
     } catch {
       return d;
     }
@@ -280,46 +283,90 @@ G.sky = {
     Re = 6371e3,
     Ra = 6471e3,
     bR = [5.802e-6, 13.558e-6, 33.1e-6],
-    oz = [0.65e-6, 1.881e-6, 0.085e-6];
+    oz = [0.65e-6, 1.881e-6, 0.085e-6],
+    scatter = [0.92, 0.96, 1];
   const sph = (r, mu, R) => {
     const b = r * mu,
       c = r * r - R * R,
       d = b * b - c;
     return d < 0 ? -1 : -b + Math.sqrt(d);
   };
-  S.compute = (p) => {
-    const mE = 4.4e-6 * p.haze * 0.5,
-      mS = 4.0e-6 * p.haze * 0.5,
-      W = S.W,
-      H = S.H;
-    const dens = (h) => [Math.exp(-h / 8000), Math.exp(-h / 1200), Math.max(0, 1 - Math.abs(h - 25000) / 15000)];
-    const TH = 40,
-      TM = 96,
-      tab = new Float32Array(TH * TM * 3);
-    for (let i = 0; i < TH; i++)
+  const dens = (h, out) => {
+      out[0] = Math.exp(-h / 8000);
+      out[1] = Math.exp(-h / 1200);
+      out[2] = Math.max(0, 1 - Math.abs(h - 25000) / 15000);
+      return out;
+    },
+    TH = 40,
+    TM = 96;
+  let atmosphere;
+  /* Density integrals depend on altitude and view angle, not on the weather
+     preset. Retain their original double precision and operation order. */
+  const airColumns = () => {
+    if (atmosphere) return atmosphere;
+    const tab = new Float64Array(TH * TM * 4), D = [0, 0, 0];
+    // The fixed table's angular and quadrature samples do not depend on
+    // altitude. Keep their double precision and the original multiply order.
+    const mus = new Float64Array(TM), ts = new Float64Array(32), dts = new Float64Array(32);
+    for (let j = 0; j < TM; j++) mus[j] = -0.22 + 1.22 * (j / (TM - 1)) ** 1.6;
+    for (let k = 0; k < 32; k++) {
+      ts[k] = ((k + 0.5) / 32) ** 2;
+      dts[k] = (2 * (k + 0.5)) / 32;
+    }
+    for (let i = 0; i < TH; i++) {
+      const h = (i / (TH - 1)) ** 2 * 99e3,
+        r = Re + h + 1,
+        hor = -Math.sqrt(Math.max(0, 1 - (Re / r) ** 2));
       for (let j = 0; j < TM; j++) {
-        const h = (i / (TH - 1)) ** 2 * 99e3,
-          r = Re + h + 1,
-          mu = -0.22 + 1.22 * (j / (TM - 1)) ** 1.6,
-          o = (i * TM + j) * 3;
-        const hor = -Math.sqrt(Math.max(0, 1 - (Re / r) ** 2));
-        if (mu < hor - 0.004) continue;
+        const mu = mus[j], o = (i * TM + j) * 4;
+        if (mu < hor - 0.004) {
+          tab[o + 3] = -1;
+          continue;
+        }
         const L = sph(r, mu, Ra);
         let a = 0,
           b = 0,
           c = 0;
         for (let k = 0; k < 32; k++) {
-          const t = ((k + 0.5) / 32) ** 2 * L,
-            dt = (L * ((2 * (k + 0.5)) / 32)) / 32,
+          const t = ts[k] * L,
+            dt = (L * dts[k]) / 32,
             hh = Math.max(0, Math.sqrt(r * r + t * t + 2 * r * mu * t) - Re),
-            d = dens(hh);
+            d = dens(hh, D);
           a += d[0] * dt;
           b += d[1] * dt;
           c += d[2] * dt;
         }
-        const ed = ss(hor - 0.004, hor + 0.004, mu);
-        for (let q = 0; q < 3; q++) tab[o + q] = Math.exp(-(bR[q] * a + mE * b + oz[q] * c)) * ed;
+        tab[o] = a;
+        tab[o + 1] = b;
+        tab[o + 2] = c;
+        tab[o + 3] = ss(hor - 0.004, hor + 0.004, mu);
       }
+    }
+    return (atmosphere = tab);
+  };
+  S.compute = (p) => {
+    const mE = 4.4e-6 * p.haze * 0.5,
+      mS = 4.0e-6 * p.haze * 0.5,
+      W = S.W,
+      H = S.H,
+      overcast = p.rain || p.lid,
+      M = 32,
+      skySteps = overcast ? 0 : M;
+    const sampleT = new Float64Array(skySteps),
+      sampleDt = new Float64Array(skySteps);
+    for (let k = 0; k < skySteps; k++) {
+      sampleT[k] = ((k + 0.5) / M) ** 2.4;
+      sampleDt[k] = ((k + 0.5) / M) ** 1.4;
+    }
+    const D = overcast ? null : [0, 0, 0];
+    const columns = airColumns(),
+      tab = new Float32Array(TH * TM * 3);
+    for (let i = 0; i < TH * TM; i++) {
+      const p = i * 4, o = i * 3,
+        a = columns[p], b = columns[p + 1], c = columns[p + 2], ed = columns[p + 3];
+      if (ed < 0) continue;
+      for (let q = 0; q < 3; q++) tab[o + q] = Math.exp(-(bR[q] * a + mE * b + oz[q] * c)) * ed;
+    }
     const Tr = (h, mu, out) => {
       const y = clamp(Math.sqrt(clamp(h, 0, 99e3) / 99e3) * (TH - 1), 0, TH - 1.001),
         x = clamp(Math.pow(clamp((mu + 0.22) / 1.22, 0, 1), 1 / 1.6) * (TM - 1), 0, TM - 1.001),
@@ -338,95 +385,125 @@ G.sky = {
       el = p.el * DEG,
       sy = Math.sin(el),
       sx = Math.cos(el),
-      d = new Float32Array(W * H * 4),
+      d = overcast ? null : new Float32Array(W * H * 4),
+      h16 = new Uint16Array(W * H * 4),
       T = [0, 0, 0],
       r0 = Re + 150;
+    // Exact double-precision angle and ray factors are shared by all
+    // azimuths/elevations that originally evaluated the same expression.
+    const azCos = overcast ? null : new Float64Array(W), azSin = overcast ? null : new Float64Array(W),
+      rayT = overcast ? null : new Float64Array(skySteps), rayDt = overcast ? null : new Float64Array(skySteps);
+    if (!overcast) for (let i = 0; i < W; i++) {
+      const az = (i / (W - 1)) * Math.PI;
+      azCos[i] = Math.cos(az);
+      azSin[i] = Math.sin(az);
+    }
     const amb = [0, 0, 0],
       side = [0, 0, 0];
-    for (let j = 0; j < H; j++)
-      for (let i = 0; i < W; i++) {
-        const az = (i / (W - 1)) * Math.PI,
-          e = ((j / (H - 1)) ** 2 * Math.PI) / 2 + 0.0006,
-          vy = Math.sin(e),
-          vx = Math.cos(e) * Math.cos(az),
-          vz = Math.cos(e) * Math.sin(az),
-          nu = vx * sx + vy * sy;
-        const L = sph(r0, vy, Ra),
-          pr = 0.0597 * (1 + nu * nu),
-          g = 0.76,
-          pm = (0.1194 * (1 - g * g) * (1 + nu * nu)) / ((2 + g * g) * Math.pow(1 + g * g - 2 * g * nu, 1.5));
-        let a = 0,
-          b = 0,
-          c = 0,
-          R = [0, 0, 0];
-        const M = 32;
-        for (let k = 0; k < M; k++) {
-          const t = ((k + 0.5) / M) ** 2.4 * L,
-            dt = (L * 2.4 * ((k + 0.5) / M) ** 1.4) / M,
-            x = vx * t,
-            y = r0 + vy * t,
-            z = vz * t,
-            r = Math.sqrt(x * x + y * y + z * z),
-            h = Math.max(0, r - Re),
-            D = dens(h);
-          a += D[0] * dt * 0.5;
-          b += D[1] * dt * 0.5;
-          c += D[2] * dt * 0.5;
-          const ms = (x * sx + y * sy) / r;
-          Tr(h, ms, T);
-          const mf = 0.05 * ss(-0.16, 0.25, ms) * (1 + 0.6 * ss(0, 0.5, ms));
-          for (let q = 0; q < 3; q++) {
-            const tv = Math.exp(-(bR[q] * a + mE * b + oz[q] * c));
-            R[q] +=
-              tv *
-              dt *
-              E *
-              (T[q] * (bR[q] * D[0] * pr + mS * D[1] * pm) +
-                mf * [0.92, 0.96, 1][q] * (bR[q] * D[0] + mS * D[1]) * (T[q] * 0.6 + 0.4));
-          }
-          a += D[0] * dt * 0.5;
-          b += D[1] * dt * 0.5;
-          c += D[2] * dt * 0.5;
+    for (let j = 0; j < H; j++) {
+      const e = ((j / (H - 1)) ** 2 * Math.PI) / 2 + 0.0006,
+        vy = Math.sin(e), ce = Math.cos(e);
+      if (!overcast) {
+        const L = sph(r0, vy, Ra);
+        for (let k = 0; k < skySteps; k++) {
+          rayT[k] = sampleT[k] * L;
+          rayDt[k] = (L * 2.4 * sampleDt[k]) / M;
         }
-        if (p.rain || p.lid) {
-          /* a closed grey lid; at night the city lights it from below */ const v = Math.exp(-vy * 4.5);
-          if (p.k === 'rain' || p.day) {
-            const l = 0.62 * (0.5 + 0.5 * vy) + 0.3 * v;
-            R = [l * 0.88, l * 0.95, l * 1.04];
-          } else {
-            /* a cold dark lid, warm only low over the city */
-            const w = Math.exp(-vy * 15);
-            R = [0.0023 + 0.0042 * v + 0.0105 * w, 0.0033 + 0.0046 * v + 0.0068 * w, 0.0061 + 0.0062 * v + 0.0032 * w];
+      }
+      // Closed-lid radiance is independent of azimuth. Share it across
+      // the row, but keep the original per-pixel ambient summation order.
+      let lid, lidR, lidG, lidB;
+      if (overcast) {
+        const v = Math.exp(-vy * 4.5);
+        if (p.k === 'rain' || p.day) {
+          const l = 0.62 * (0.5 + 0.5 * vy) + 0.3 * v;
+          lid = [l * 0.88, l * 0.95, l * 1.04];
+        } else {
+          const w = Math.exp(-vy * 15);
+          lid = [0.0023 + 0.0042 * v + 0.0105 * w, 0.0033 + 0.0046 * v + 0.0068 * w, 0.0061 + 0.0062 * v + 0.0032 * w];
+        }
+        if (p.tint) lid = lid.map((q, i) => q * mix(p.tint[i], p.glow[i], v * v));
+        // Match the old Float32 staging and half rounding, once per row.
+        const half = THREE.DataUtils.toHalfFloat;
+        lidR = half(Math.min(Math.fround(lid[0]), 6e4));
+        lidG = half(Math.min(Math.fround(lid[1]), 6e4));
+        lidB = half(Math.min(Math.fround(lid[2]), 6e4));
+      }
+      for (let i = 0; i < W; i++) {
+        let R = lid;
+        if (!overcast) {
+          const vx = ce * azCos[i], vz = ce * azSin[i],
+            nu = vx * sx + vy * sy;
+          const pr = 0.0597 * (1 + nu * nu),
+            g = 0.76,
+            pm = (0.1194 * (1 - g * g) * (1 + nu * nu)) / ((2 + g * g) * Math.pow(1 + g * g - 2 * g * nu, 1.5));
+          let a = 0, b = 0, c = 0;
+          R = [0, 0, 0];
+          /* Only clear skies need this directional radiance integral. */
+          for (let k = 0; k < skySteps; k++) {
+            const t = rayT[k],
+              dt = rayDt[k],
+              x = vx * t,
+              y = r0 + vy * t,
+              z = vz * t,
+              r = Math.sqrt(x * x + y * y + z * z),
+              h = Math.max(0, r - Re),
+              density = dens(h, D);
+            a += density[0] * dt * 0.5;
+            b += density[1] * dt * 0.5;
+            c += density[2] * dt * 0.5;
+            const ms = (x * sx + y * sy) / r;
+            Tr(h, ms, T);
+            const mf = 0.05 * ss(-0.16, 0.25, ms) * (1 + 0.6 * ss(0, 0.5, ms));
+            for (let q = 0; q < 3; q++) {
+              const tv = Math.exp(-(bR[q] * a + mE * b + oz[q] * c));
+              R[q] +=
+                tv *
+                dt *
+                E *
+                (T[q] * (bR[q] * density[0] * pr + mS * density[1] * pm) +
+                  mf * scatter[q] * (bR[q] * density[0] + mS * density[1]) * (T[q] * 0.6 + 0.4));
+            }
+            a += density[0] * dt * 0.5;
+            b += density[1] * dt * 0.5;
+            c += density[2] * dt * 0.5;
           }
-          if (p.tint) R = R.map((q, i) => q * mix(p.tint[i], p.glow[i], v * v));
-        } else if (p.k === 'night') {
-          const v = Math.exp(-vy * 4.5),
-            v2 = Math.exp(-vy * 14);
-          R[0] = R[0] * 0.5 + 0.0028 * v + 0.0118 * v2 + 0.0006;
-          R[1] = R[1] * 0.75 + 0.0027 * v + 0.0071 * v2 + 0.0011;
-          R[2] = R[2] * 1.1 + 0.0042 * v + 0.0036 * v2 + 0.0027;
-        } else if (p.k === 'blue') {
-          const v = Math.exp(-vy * 16);
-          R[0] += 0.003 * v;
-          R[1] += 0.002 * v;
-          R[2] += 0.0012 * v;
+          if (p.k === 'night') {
+            const v = Math.exp(-vy * 4.5),
+              v2 = Math.exp(-vy * 14);
+            R[0] = R[0] * 0.5 + 0.0028 * v + 0.0118 * v2 + 0.0006;
+            R[1] = R[1] * 0.75 + 0.0027 * v + 0.0071 * v2 + 0.0011;
+            R[2] = R[2] * 1.1 + 0.0042 * v + 0.0036 * v2 + 0.0027;
+          } else if (p.k === 'blue') {
+            const v = Math.exp(-vy * 16);
+            R[0] += 0.003 * v;
+            R[1] += 0.002 * v;
+            R[2] += 0.0012 * v;
+          }
         }
         const o = (j * W + i) * 4;
-        d[o] = R[0];
-        d[o + 1] = R[1];
-        d[o + 2] = R[2];
-        d[o + 3] = 1;
+        if (overcast) {
+          h16[o] = lidR;
+          h16[o + 1] = lidG;
+          h16[o + 2] = lidB;
+          h16[o + 3] = 15360; // half-float 1
+        } else {
+          d[o] = R[0];
+          d[o + 1] = R[1];
+          d[o + 2] = R[2];
+          d[o + 3] = 1;
+        }
         const dw =
           (((i === 0 || i === W - 1 ? 0.5 : 1) * 2 * Math.PI) / (W - 1)) *
-          Math.cos(e) *
+          ce *
           ((((2 * (j / (H - 1))) / (H - 1)) * Math.PI) / 2);
         for (let q = 0; q < 3; q++) {
           amb[q] += R[q] * dw * vy;
-          side[q] += R[q] * dw * Math.cos(e) * 0.32;
+          side[q] += R[q] * dw * ce * 0.32;
         }
       }
-    const h16 = new Uint16Array(d.length);
-    for (let i = 0; i < d.length; i++) h16[i] = THREE.DataUtils.toHalfFloat(Math.min(d[i], 6e4));
+    }
+    if (d) for (let i = 0; i < d.length; i++) h16[i] = THREE.DataUtils.toHalfFloat(Math.min(d[i], 6e4));
     Tr(150, sy, T);
     const sun = T.map((v) => v * E * (p.k === 'blue' || p.rain || p.lid ? 0 : 1));
     return { h16, sun, amb, side };
@@ -445,40 +522,55 @@ G.noise2 = () => {
       for (let i = 0; i < m * m; i++) a[i] = hashI(i % m, (i / m) | 0, s);
       return a;
     };
-  const oct = (m, s) => {
+  const oct = function* (m, s) {
     const L = lat(m, s),
-      o = new Float32Array(n * n),
+      o = new Float32Array(n),
       k = n / m;
     const w = new Float32Array(k);
     for (let i = 0; i < k; i++) {
       const f = i / k;
       w[i] = f * f * (3 - 2 * f);
     }
-    for (let y = 0; y < n; y++) {
-      const j = (y / k) | 0,
-        fy = w[y % k],
-        a = j * m,
-        b = ((j + 1) % m) * m;
-      for (let x = 0; x < n; x++) {
-        const i = (x / k) | 0,
-          i1 = (i + 1) % m,
-          fx = w[x % k],
-          p = L[a + i] + (L[a + i1] - L[a + i]) * fx,
-          q = L[b + i] + (L[b + i1] - L[b + i]) * fx;
-        o[y * n + x] = p + (q - p) * fy;
+    /* Reuse adjacent horizontally interpolated lattice rows. Keep double
+       precision intermediates so the final Float32 write is unchanged. */
+    let p = new Float64Array(n),
+      q = new Float64Array(n);
+    const row = (j, dst) => {
+      const a = j * m;
+      for (let i = 0, x = 0; i < m; i++) {
+        const lo = L[a + i],
+          d = L[a + (i + 1) % m] - lo;
+        for (let t = 0; t < k; t++) dst[x++] = lo + d * w[t];
       }
+    };
+    row(0, p);
+    for (let j = 0; j < m; j++) {
+      row((j + 1) % m, q);
+      for (let t = 0; t < k; t++) {
+        const fy = w[t];
+        for (let x = 0; x < n; x++) o[x] = p[x] + (q[x] - p[x]) * fy;
+        yield o;
+      }
+      const tmp = p;
+      p = q;
+      q = tmp;
     }
-    return o;
   };
   const A = oct(128, 1),
     B = oct(128, 2),
     C = [oct(64, 3), oct(128, 4), oct(256, 5), oct(512, 6)],
     D = oct(256, 7);
-  for (let i = 0; i < n * n; i++) {
-    d[i * 4] = H(A[i]);
-    d[i * 4 + 1] = H(B[i]);
-    d[i * 4 + 2] = H(C[0][i] * 0.5 + C[1][i] * 0.27 + C[2][i] * 0.15 + C[3][i] * 0.08);
-    d[i * 4 + 3] = H(D[i]);
+  // Consume one row from every octave at a time. Each row retains the
+  // original Float32 rounding; the final channel blending order is unchanged.
+  for (let y = 0; y < n; y++) {
+    const a = A.next().value, b = B.next().value, c0 = C[0].next().value, c1 = C[1].next().value,
+      c2 = C[2].next().value, c3 = C[3].next().value, e = D.next().value, o = y * n * 4;
+    for (let i = 0; i < n; i++) {
+      d[o + i * 4] = H(a[i]);
+      d[o + i * 4 + 1] = H(b[i]);
+      d[o + i * 4 + 2] = H(c0[i] * 0.5 + c1[i] * 0.27 + c2[i] * 0.15 + c3[i] * 0.08);
+      d[o + i * 4 + 3] = H(e[i]);
+    }
   }
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat, THREE.HalfFloatType);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
