@@ -163,18 +163,36 @@ const Jet = {
     ];
   const LEN = 70.3,
     Z0 = -33;
+  /* the outline is mostly asked for many angles at the same place: what depends on the place alone is kept from the last call */
+  let sS = NaN,
+    sT = 0,
+    sB = 0,
+    sW = 0,
+    sU = 0,
+    sR = 0;
   const sect = (s, th) => {
-    const t = cub(TM, s),
-      b = cub(TB, s),
-      w = cub(TW, s),
+    if (s !== sS) {
+      sS = s;
+      sT = cub(TM, s);
+      sB = cub(TB, s);
+      sW = cub(TW, s);
+      sU = NaN;
+    }
+    const t = sT,
+      b = sB,
+      w = sW,
       yc = (t + b) / 2,
       hh = (t - b) / 2,
       sn = Math.sin(th),
       cs = Math.cos(th);
     let r = 1 / Math.sqrt((sn / w) ** 2 + (cs / hh) ** 2);
     if (s > 0.02 && s < 31.5 && cs > -0.2) {
-      const tu = cub(TU, s),
-        ru = Math.min(cub(TR, s), w * 0.98),
+      if (sU !== sU) {
+        sU = cub(TU, s);
+        sR = cub(TR, s);
+      }
+      const tu = sU,
+        ru = Math.min(sR, w * 0.98),
         c = tu - ru - yc,
         q = ru * ru - c * c * sn * sn;
       if (tu > t && q > 0) {

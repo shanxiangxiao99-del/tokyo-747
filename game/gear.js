@@ -41,7 +41,23 @@ const Gr = { on: 1, t: [0, 0, 0, 0, 0], c: [0.4, 0.4, 0.4, 0.4, 0.4], st: 0 };
     const p = Gr.belly(z, th);
     return [p[0], p[1] - DY];
   };
+  /* the same places are asked for again and again while the aircraft is built: each is searched for once */
+  const TH = new Map();
+  let nTH = 0;
   const thOf = (x, z) => {
+    let M = TH.get(z);
+    if (!M) TH.set(z, (M = new Map()));
+    let a = M.get(x);
+    if (a === undefined) {
+      a = thAt(x, z);
+      if (++nTH > 50000) {
+        TH.clear();
+        nTH = 0;
+      } else M.set(x, a);
+    }
+    return a;
+  };
+  const thAt = (x, z) => {
     let a = Math.PI,
       b = Math.PI / 2 + 0.25;
     for (let i = 0; i < 22; i++) {
