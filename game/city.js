@@ -877,6 +877,35 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     [-6900, -10400, 460, 180],
     [600, -10800, 460, 180],
   );
+  /* 26 more of them (24.45), on free land between the others, away from landmarks and runways */
+  City.MEGA.push(
+    [-3600, 6000, 560, 340],
+    [-2800, 2800, 560, 300],
+    [-2800, -12000, 500, 280],
+    [-10800, 1600, 500, 260],
+    [5600, -9200, 560, 360],
+    [8800, -4400, 560, 320],
+    [-1200, -9200, 500, 290],
+    [-6400, 7200, 500, 250],
+    [-10000, 5600, 500, 240],
+    [-5200, -13600, 560, 300],
+    [-10000, -10800, 500, 270],
+    [-7600, -7600, 560, 330],
+    [-400, -14400, 500, 260],
+    [-4000, 8800, 500, 230],
+    [-13200, -6000, 500, 250],
+    [6400, -12000, 560, 310],
+    [800, -8400, 500, 280],
+    [2400, -12800, 500, 240],
+    [-12400, 4000, 500, 220],
+    [11600, -3200, 500, 270],
+    [-9200, 8400, 500, 230],
+    [-12800, -9600, 500, 240],
+    [4800, -14400, 500, 250],
+    [-3200, -16000, 500, 230],
+    [-5600, -7600, 560, 300],
+    [-12000, -800, 500, 260],
+  );
   City.HUBS.push(...City.MEGA);
   const NEON = (City.NEON = [
     [139.7012, 35.6595, 330, 0.62],
@@ -1719,15 +1748,15 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     const estate = (X, Z, lx, lz, iw, id, A, warp, edge, up, wv, t) => {
       const v = R(),
         /* most of the town stays between six and fifteen floors; where a wave crests, real towers stand together */
-        peak = ss(0.52, 0.95, wv) * (0.35 + 0.65 * up),
+        peak = ss(0.4, 0.86, wv) * (0.45 + 0.55 * up),
         halo = shy(X + lx * Math.cos(A) - lz * Math.sin(A), Z + lx * Math.sin(A) + lz * Math.cos(A)),
-        top = Math.min(halo, 27 + 26 * wv + peak * (70 + 190 * R() * (0.6 + 0.4 * R()))),
+        top = Math.min(halo, 27 + 26 * wv + peak * (90 + 240 * R() * (0.6 + 0.4 * R()))),
         L = [];
-      if (v < 0.14 + 0.34 * peak) {
+      if (v < 0.16 + 0.44 * peak) {
         /* one tower, or a pair, on a low base */
         const m = iw > 98 ? 2 : 1;
         for (let i = 0; i < m; i++) L.push([(i - (m - 1) / 2) * iw * 0.5, (i % 2 ? 1 : -1) * id * 0.05 * (m - 1), 25 + R() * 10, 24 + R() * 8, top * (0.78 + 0.4 * R()), 1]);
-      } else if (v < 0.14 + 0.34 * peak + 0.27) {
+      } else if (v < 0.16 + 0.44 * peak + 0.24) {
         /* two long slabs that face each other over the garden */
         const h = Math.min(20 + top * 0.36, 68);
         L.push([-iw * 0.05, -id * 0.33, iw * (0.62 + 0.22 * R()), 13.5, h * (0.8 + 0.4 * R()), 0]);
@@ -2948,6 +2977,20 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     });
   };
   City.bins = allBins;
+  /* the same for the plain boxes of City.px: their middles never move either. -1: those outside the squares */
+  let PF = null;
+  const PB = new Map();
+  const pxBins = () => {
+    PF = City.px;
+    PB.clear();
+    for (let k = 0; k < PF.n; k++) {
+      const i = Math.floor((PF.A[k * 4] - HX) / CS),
+        j = Math.floor((PF.A[k * 4 + 1] - HX) / CS),
+        c = i < 0 || j < 0 || i >= NC || j >= NC ? -1 : j * NC + i;
+      const e = PB.get(c);
+      e ? e.push(k) : PB.set(c, [k]);
+    }
+  };
   const near0 = (i, j) => {
     if (!BR) allBins();
     const l = [],
@@ -2984,11 +3027,32 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     const c = [];
     for (let b = Math.max(0, j - 2); b <= Math.min(NC - 1, j + 2); b++)
       for (let a = Math.max(0, i - 2); a <= Math.min(NC - 1, i + 2); a++)
-        for (let q = BS[b * NC + a]; q < BS[b * NC + a + 1]; q++) c.push(BO[q] * 65536 + BK[q]);
+        for (let q = BS[b * NC + a]; q < BS[b * NC + a + 1]; q++) {
+          /* most of the squares around are too far away: out before they are put in order */
+          const A = BR[BO[q]].A,
+            o = BK[q] * 4,
+            dx = A[o] - X,
+            dz = A[o + 1] - Z;
+          if (dx < CS / 2 + 70 && dx > -CS / 2 - 70 && dz < CS / 2 + 70 && dz > -CS / 2 - 70) {
+            const r = CS * 0.71 + (Math.abs(A[o + 2]) + Math.abs(A[o + 3])) / 2;
+            if (dx * dx + dz * dz < r * r + 1) c.push(BO[q] * 65536 + BK[q]);
+          }
+        }
     /* the first house that fits is the one that counts: the same order as in the city's own lists */
-    c.sort((p, q) => p - q);
+    if (c.length > 1) c.sort((p, q) => p - q);
     for (const q of c) take(BR[Math.floor(q / 65536)], q % 65536);
-    if (City.px) for (let k = 0; k < City.px.n; k++) take(City.px, k);
+    if (City.px) {
+      if (PF !== City.px) pxBins();
+      c.length = 0;
+      for (let b = Math.max(0, j - 2); b <= Math.min(NC - 1, j + 2); b++)
+        for (let a = Math.max(0, i - 2); a <= Math.min(NC - 1, i + 2); a++) {
+          const e = PB.get(b * NC + a);
+          if (e) for (const k of e) c.push(k);
+        }
+      for (const k of PB.get(-1) || NONE) c.push(k);
+      if (c.length > 1) c.sort((p, q) => p - q);
+      for (const k of c) take(City.px, k);
+    }
     return l;
   };
   City.near = (x, z) => {

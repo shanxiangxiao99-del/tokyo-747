@@ -819,6 +819,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
       g: !!o.bounce,
       st: o.streak || 0.03,
       du: o.du,
+      fl: undefined,
     });
   };
   Fx.stepParts = (dt) => {
@@ -848,6 +849,30 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
         p.vy = Math.abs(p.vy) * 0.35;
         p.vx *= 0.6;
         p.vz *= 0.6;
+      }
+      if (p.du && p.b >= 0 && p.vy < 0) {
+        /* collapse dust (rain spray has buoy -3) reaching the street:
+           floor follows the ground under the dust; only falling dust is
+           clamped, by at most one frame of penetration */
+        p.fl = Math.max(City.ground(p.x, p.z), 0) + Math.min(p.s * 0.35, 4);
+        if (p.y < p.fl) {
+          /* it does not jump up to its height, it is lifted there */
+          p.y += (p.fl - p.y) * Math.min(1, dt * 5);
+          /* sideways, away from where it came from. The wind is not a direction of its own: all of it ran off downwind */
+          const ux = p.vx - wx,
+            uz = p.vz - wz,
+            sp = Math.hypot(ux, uz),
+            push = -p.vy * 0.55;
+          if (sp > 1.5) {
+            p.vx += (ux / sp) * push;
+            p.vz += (uz / sp) * push;
+          } else {
+            p.vx += Math.cos(p.r) * push;
+            p.vz += Math.sin(p.r) * push;
+          }
+          p.vy = 0;
+          p.d = Math.max(0.3, p.d * 0.45);
+        }
       }
       p.s += (p.gs * dt) / (1 + p.t * 0.35);
       p.r += p.w * dt;
@@ -993,9 +1018,20 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
   };
   /* every frame the things that burn say where their flames are */
   Fx.flSrc = [];
-  const FL = [];
+  const FL = [],
+    LT = new Map();
+  let filling = 0,
+    lateUsed = 0,
+    lateT = 0;
   Fx.flame = (x, y, z, qx, qy, qz, qw, r, l, f, sd, rt) => {
-    if (f > 0.01) FL.push([x, y, z, qx, qy, qz, qw, r, l, f, sd - Math.floor(sd), rt, 0]);
+    if (!(f > 0.01)) return;
+    const q = [x, y, z, qx, qy, qz, qw, r, l, f, sd - Math.floor(sd), rt, 0];
+    if (filling) return void FL.push(q);
+    /* asked for in a step, between two pictures: kept for the next one. (Before 24.45 these were thrown away unseen: a fighter that was "on fire" had no fire.)
+       The same flame asked for again in a later step of the same picture replaces the first */
+    if (lateUsed) LT.clear(), (lateUsed = 0);
+    LT.set(q[10].toFixed(3), q);
+    lateT = G.t;
   };
   /* a flame that rises, leaning with the wind and away from its own movement */
   Fx.fire = (x, y, z, r, l, f, sd, vx = 0, vy = 0, vz = 0) => {
@@ -1024,7 +1060,12 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
   };
   const fillF = (cam) => {
     FL.length = 0;
+    filling = 1;
     for (const f of Fx.flSrc) f();
+    filling = 0;
+    if (Math.abs(G.t - lateT) > 0.15) LT.clear();
+    for (const q of LT.values()) FL.push(q);
+    lateUsed = 1;
     for (const q of FL) q[12] = (q[0] - cam.x) ** 2 + (q[1] - cam.y) ** 2 + (q[2] - cam.z) ** 2;
     if (FL.length > FM) {
       FL.sort((a, b) => a[12] / (a[7] * a[8]) - b[12] / (b[7] * b[8]));
@@ -1668,7 +1709,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     if (jt) {
       const q = taa.uniforms,
         J = Jet.root,
-        on = S.alive && (J.visible || (Fj.on && !Fj.dead));
+        on = S.alive && (J.visible || (Fj.on && !Fj.dead && !Fj.hero));
       q.tB.value = B.texture;
       q.tQ.value = Q0.texture;
       q.uK.value = cut ? 0 : 1;

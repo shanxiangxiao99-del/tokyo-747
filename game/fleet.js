@@ -4353,7 +4353,9 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     if (Math.abs(l.x) > T.D * 0.55) mist.push({ o, i: near(o, p, 'wing'), t: 7 });
     const sd = l.x < 0 ? -1 : 1,
       wing = Math.abs(l.x) > T.D * 0.55 && !T.B;
-    WD.push({ o, T, i: j, k2: i, l, sd, t: 0, big, nx: 0.1, b2: 0.9 + Math.random() * 2, end: T.B ? 1.4 + Math.random() * 2.5 : 3.6 + Math.random() * 4, wing, ro: 0, tr: Rx.trail(1, { life: 10, w: 1.5 * big, gr: 1.9, a: 3.4, step: 6.5, swirl: 1.5, thin: 0.55, k: 2 }) });
+    WD.push((b.wd = { b, o, T, i: j, k2: i, l, sd, t: 0, big, nx: 0.1, b2: 0.9 + Math.random() * 2, end: T.B ? 1.4 + Math.random() * 2.5 : 3.6 + Math.random() * 4, wing, ro: 0, tr: Rx.trail(1, { life: 10, w: 1.5 * big, gr: 1.9, a: 3.4, step: 6.5, swirl: 1.5, thin: 0.55, k: 2 }) }));
+    /* now and then the first one already finds the tank */
+    if (Math.random() < 0.16) (b.wd.b2 = 0.12), (b.wd.pop = 0.35 + Math.random() * 0.8);
     const c = G.cam.position;
     Snd.at?.('boom', p, c, 1.3, 1);
     Snd.at?.('tear', p, c, 1.1, 0.8);
@@ -4370,6 +4372,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       const dead = !m || !Br.L.includes(o) || w.t > 40 || m.y < City.ground(m.x, m.z) + 5;
       if (dead) {
         w.tr.live = 0;
+        w.b.wd = null;
         WD.splice(n, 1);
         continue;
       }
@@ -4389,6 +4392,14 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       Rx.lay(w.tr, P, 1, vel);
       w.P = P;
       w.v = vel;
+      /* it can still be aimed at and hit again */
+      w.b.x = m.x;
+      w.b.y = m.y;
+      w.b.z = m.z;
+      w.b.vx = vel.x;
+      w.b.vy = vel.y;
+      w.b.vz = vel.z;
+      if (w.pop > 0 && (w.pop -= dt) <= 0) apart(w);
       const young = 1 - ss(0.5, 5, w.t);
       if (Math.random() < dt * (14 + 60 * young)) spark(P, vel.clone().multiplyScalar(0.8), 2 + ((Math.random() * 4) | 0), 1.2);
       if ((w.nx -= dt) < 0) {
@@ -4457,6 +4468,68 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     }
   };
   Ft.WD = WD;
+  /* struck once more while it falls: a new hole at the new place, a new fire. How much it can take is not known beforehand: it may fly on, lose a wing, or go to pieces in the air */
+  Ft.again = (w, p, v) => {
+    const o = w.o;
+    if (!w.P || !Br.L.includes(o)) return;
+    w.hits = (w.hits || 1) + 1;
+    const vel = w.v.clone(),
+      g = { o, i: 0 };
+    let bd = 1e9,
+      q = -1;
+    /* the piece that lies nearest to where it struck and still hangs on */
+    for (let i = 0; i < o.K.n; i++) {
+      if (o.D[i * 8 + 3] !== 1) continue;
+      g.i = i;
+      if (!where(g, 0)) continue;
+      const e = (g.x - p.x) ** 2 + (g.y - p.y) ** 2 + (g.z - p.z) ** 2;
+      if (e < bd) (bd = e), (q = i);
+    }
+    if (q < 0) return;
+    g.i = q;
+    where(g, 0);
+    const P = V3(g.x, g.y, g.z);
+    Po.bang(P.clone(), vel, 3 * w.big, 1);
+    Rx.blast(P.clone(), vel, 7 + 3 * w.big);
+    Br.tear(o, P, 1 + 0.35 * w.hits);
+    burn.push({ o, i: q, t: 34, s: clamp(w.T.D * 0.22, 0.5, 1.4) });
+    spark(P, vel, 110, 3);
+    Sh.skin?.(P, vel, Math.round(46 * w.big), 22, 0.9, { r: 3, fire: 0.25 });
+    for (const [k, c] of [['rib', 14], ['beam', 7], ['cable', 10], ['insul', 12]]) Sh.bits?.(k, P, vel, Math.round(c * w.big), 18, { r: 2.6, fire: 0.25 });
+    Gt.burst?.('skin', P, vel, 800, 30, { r: 3 });
+    Snd.at?.('boom', P, G.cam.position, 1.3, 0.95);
+    Snd.at?.('tear', P, G.cam.position, 1.1, 0.75);
+    w.end = Math.min(w.end, w.t + 0.3 + Math.random() * 1.6);
+    if (w.hits > 2 || Math.random() < 0.45) w.pop = 0.05 + Math.random() * 0.45;
+    void v;
+  };
+  /* the tanks go up: it ends there, in the air, and comes down in many burning pieces */
+  const apart = (w) => {
+    const o = w.o,
+      P = w.P.clone(),
+      vel = w.v.clone();
+    if (w.ap) return;
+    w.ap = w.gone = 1;
+    Bl.big?.(P.clone(), vel.clone().multiplyScalar(0.5), 2.2 + w.big);
+    Rx.blast(P.clone(), vel, 17);
+    Br.cut(o, w.l.z, 1, w.T.D * 0.4);
+    const g = { o, i: 0 };
+    for (let k = 0; k < 7; k++) {
+      for (let t = 0; t < 20; t++) {
+        g.i = (Math.random() * o.K.n) | 0;
+        if (o.D[g.i * 8 + 3] === 1 && where(g, 0)) break;
+      }
+      if (!where(g, 0)) continue;
+      const q = V3(g.x, g.y, g.z);
+      Br.tear(o, q, 1.4);
+      if (k < 4) burn.push({ o, i: near(o, q, null), t: 26, s: 1 });
+      Sh.skin?.(q, vel, Math.round(26 * w.big), 34, 1, { r: 3, fire: 0.35 });
+    }
+    spark(P, vel, 240, 4);
+    Gt.burst?.('skin', P, vel, 1600, 44, { r: 5 });
+    Snd.at?.('boom', P, G.cam.position, 1.6, 0.65);
+    Bl.shake = Math.max(Bl.shake || 0, 1.1 * ss(1400, 100, P.distanceTo(G.cam.position)));
+  };
   const near = (o, p, nm) => {
     let b = 0,
       d = 1e9;
@@ -4798,6 +4871,9 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
   Fx.flSrc?.push(() => {
     for (const w of WD)
       if (w.P) {
+        /* where the hole is in this very picture, not where it was one step ago: at three hundred metres a second that is a wing's breadth */
+        const at = { o: w.o, i: w.i };
+        if (where(at, 0)) w.P.set(at.x, at.y, at.z);
         /* fed with kerosene in three hundred knots of wind: a torch as long as a bus, that roots all along the torn edge */
         const g = Math.min(1, w.t * 3) * (0.85 + 0.15 * Math.sin(w.t * 17 + w.i)),
           v = w.v;
@@ -4807,7 +4883,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
         }
       }
     for (const b of burn)
-      if (b.x !== undefined) {
+      if (b.x !== undefined && where(b, 0)) {
         const k = Math.min(1, b.t * 0.25);
         Fx.fire(b.x, b.y, b.z, b.s * 0.55, b.s * 2.4 * k, 0.5 + 0.5 * k, b.i * 0.37, (b.vx || 0) * 0.35, (b.vy || 0) * 0.35, (b.vz || 0) * 0.35);
       }

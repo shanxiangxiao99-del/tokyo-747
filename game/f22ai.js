@@ -681,7 +681,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
   /* against the fighter of the player */
   const roundJ = (from, to) => {
     const t = clamp(a.copy(S.pos).sub(from).dot(b.copy(to).sub(from)) / Math.max(1, b.lengthSq()), 0, 1);
-    if (c.copy(from).lerp(to, t).distanceTo(S.pos) > 4.5) return false;
+    if (c.copy(from).lerp(to, t).distanceTo(S.pos) > (Fj.hero ? 2.6 : 4.5)) return false;
     spark(c);
     Fj.gh = (Fj.gh || 0) + 1;
     S.shake = 0.6;
@@ -820,6 +820,37 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     void v;
   };
   Ic.crash = crash;
+  /* fire on what falls: worked out for every picture from where the aircraft and its pieces are drawn in it, so that it never comes loose from them */
+  const fp = V3();
+  Ic.burning = (s) => {
+    const ac = s.ac,
+      g = ac.g;
+    g.updateMatrixWorld();
+    const n = s.dead ? Math.min(1, s.dead * 4) : 1,
+      fk = (i) => (0.78 + 0.22 * Math.sin(G.t * (23 + i * 5) + i * 2 + s.seed)) * n,
+      v = s.v;
+    if (s.lim) {
+      for (let i = 0; i < 4; i++) {
+        fp.set(mix(s.wd.x, Math.sign(s.wd.x) * 0.9, i / 3), 0.4, mix(s.wd.z, 6.8, i / 3)).applyMatrix4(g.matrixWorld);
+        Fx.fire(fp.x, fp.y, fp.z, 1.7 * fk(i), (2 + 0.7 * i) * fk(i), 1.1, s.seed + 0.17 * i, v.x * 0.9, v.y * 0.9, v.z * 0.9);
+      }
+      return;
+    }
+    for (let i = 0; i < 3; i++) {
+      fp.set((i - 1) * 0.9, 0.3, 2 + i * 1.8).applyMatrix4(g.matrixWorld);
+      Fx.fire(fp.x, fp.y, fp.z, 1.9 * fk(i), 2.6 * fk(i), 1, s.seed + 0.21 * i, v.x * 0.8, v.y * 0.8, v.z * 0.8);
+    }
+    /* and on the pieces that fly beside it */
+    if (ac.pcs)
+      ac.pcs.forEach((p, i) => {
+        if (i > 5 || (i & 1 && i > 2) || !p.p) return;
+        Fx.fire(p.p.x, p.p.y, p.p.z, 0.95 * fk(i + 3), 1.7 * fk(i + 3), 0.9, (s.seed + 0.13 * i) % 1, p.v.x * 0.7, p.v.y * 0.7, p.v.z * 0.7);
+      });
+  };
+  Fx.flSrc.push(() => {
+    for (const s of Ic.L) if (s && s.dead && s.ac?.g.visible) Ic.burning(s);
+    if (Fj.on && Fj.dead && !Fj.hero && Fj.s && Fj.dead < 3.3) Ic.burning(Object.assign(Fj.s, { dead: Fj.dead, lim: 0 }));
+  });
   const fall = (s, dt) => {
     s.dead += dt;
     if (s.lim) {
@@ -827,7 +858,6 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       s.v.y += 9.81 * dt * 0.62;
       s.w.z *= 1 + 0.16 * dt;
       b.copy(s.wd).applyQuaternion(s.q).add(s.p);
-      Fx.fire(b.x, b.y, b.z, 1.1, 5.5, 1, s.seed + 0.3, s.v.x * 0.9, s.v.y * 0.9, s.v.z * 0.9);
       for (let i = 0; i < 3; i++) if (Math.random() < dt * 46) Fx.emit({ p: b, v: V3(s.v.x * 0.72 + rn() * 34, s.v.y * 0.72 + rn() * 34, s.v.z * 0.72 + rn() * 34), s: 0.03 + Math.random() * 0.03, type: 2, life: 0.4 + Math.random() * 0.8, a: 1.7, c: [1, 0.68, 0.32], drag: 0.8, streak: 0.022 });
       if ((s.nx -= dt) < 0) {
         s.nx = 0.12 + Math.random() * 0.5;
@@ -839,7 +869,13 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         s.lim = 0;
         s.w.set(rn() * 3, rn() * 2, rn() * 8);
         Rp.breakup(s.ac, s.v);
-        Rx.blast(b.clone(), s.v, 11);
+        Rx.blast(b.clone(), s.v, 14);
+        /* the fuel goes up: a real ball of fire, black smoke that stays behind, hundreds of small pieces */
+        Bl.big?.(b.clone(), s.v.clone().multiplyScalar(0.45), 1.8);
+        for (let i = 0; i < 22; i++) Fx.emit({ p: V3(b.x + rn() * 9, b.y + rn() * 9, b.z + rn() * 9), v: V3(s.v.x * 0.45 + rn() * 30, s.v.y * 0.45 + rn() * 26 + 3, s.v.z * 0.45 + rn() * 30), s: 2.4, gs: 5, type: 0, life: 6 + Math.random() * 5, a: 0.62, c: [0.045, 0.042, 0.04], drag: 1.2 });
+        Gt.burst?.('skin', b, s.v, 700, 36, { r: 3 });
+        Gt.burst?.('dark', b, s.v, 260, 30, { r: 3 });
+        Sh.bits?.('beam', b, s.v, 8, 24, { r: 2, fire: 0.5 });
         Sh.skin?.(b, s.v, 34, 24, 0.7, { r: 2.5, fire: 0.2 });
         Snd.at('boom', b, G.cam.position, 1.1, 0.9);
       }
@@ -854,7 +890,6 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     a.set(0, 0, 4).applyQuaternion(s.q).add(s.p);
     Rx.lay(s.tr, a, 1, s.v);
     const e = s.v.length();
-    Fx.fire(a.x, a.y, a.z, 1.5, 5, 0.9, s.seed, s.v.x, s.v.y, s.v.z);
     s.ac.pcs ? Rp.tumble(s, dt) : Rp.drift(s.ac, s.p, s.q, dt);
     void e;
     if (s.p.y < Bd.top0G(s.p.x, s.p.z) + 1) {
@@ -1067,6 +1102,87 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     if (Ic.nd > 9 && (Ic.coolR || 0) <= 0) come('rescue');
   };
 
+  /* what goes on in their heads. Every few seconds one looks at where everybody is and chooses what to try next:
+     saddle: sit behind him; cut: fly to where he is going to be, guns first; zoom: climb away above him and come down on him; head: turn round far ahead and come at him face to face;
+     bait: fly temptingly across his nose while the other one gets behind him */
+  const trick = (s, k, dt, D, on, rage, mate) => {
+    if (Fj.hero) return;
+    s.tt = (s.tt ?? 1.5) - dt;
+    const V = Math.max(60, S.vel.length());
+    f.copy(S.vel).divideScalar(V);
+    r.crossVectors(f, d.set(0, 1, 0)).normalize();
+    c.copy(s.p).sub(S.pos);
+    const fw = c.dot(f),
+      up = c.y;
+    if (s.tt < 0) {
+      const L = [];
+      if (fw < 0) L.push('saddle', 'cut', 'cut');
+      if (fw > 900) L.push('head', 'head');
+      if (D > 900) L.push('zoom', 'cut');
+      if (mate && !mate.dead && mate.tac !== 'bait' && fw > -200 && D < 1800) L.push('bait');
+      if (!L.length) L.push('saddle', 'zoom');
+      let n = L[(Math.random() * L.length) | 0];
+      if (n === s.tac) n = L[(Math.random() * L.length) | 0];
+      /* never both the same */
+      if (mate && mate.tac === n && n !== 'cut') n = 'cut';
+      s.tac = n;
+      s.zs = 0;
+      s.tt = { saddle: 6, cut: 7, zoom: 13, head: 9, bait: 6 }[n] * (0.8 + 0.5 * Math.random());
+    }
+    const T = s.tac,
+      sp = Math.max(150, s.v.length());
+    if (T === 'cut') {
+      const t = clamp(D / (sp + 60), 0.25, 3.2);
+      s.want.copy(S.pos).addScaledVector(S.vel, t).addScaledVector(f, -70);
+      if (D < 260) s.want.addScaledVector(r, k * 120).add(d.set(0, 60, 0));
+      s.wv.copy(S.vel).multiplyScalar(1.12);
+      s.vmax = D > 700 ? 360 : V + 45;
+      s.kp = 0.85;
+      s.kd = 1.4;
+      s.burn = D > 500 ? 1 : 0;
+    } else if (T === 'zoom') {
+      if (!s.zs) {
+        s.want.copy(S.pos).addScaledVector(f, -500).addScaledVector(r, k * 500);
+        s.want.y = S.pos.y + 1000;
+        s.wv.copy(S.vel);
+        s.vmax = 350;
+        s.burn = 1;
+        if (up > 780) s.zs = 1;
+      } else {
+        const t = clamp(D / 330, 0.2, 3);
+        s.want.copy(S.pos).addScaledVector(S.vel, t);
+        s.wv.copy(s.want).sub(s.p).normalize().multiplyScalar(330);
+        s.vmax = 360;
+        s.kp = 1;
+        s.kd = 1.5;
+        s.burn = 1;
+        if (D < 240) (s.zs = 0), (s.tt = 0);
+      }
+    } else if (T === 'head') {
+      if (!s.zs) {
+        s.want.copy(S.pos).addScaledVector(f, 3000).addScaledVector(r, k * 350);
+        s.wv.copy(f).multiplyScalar(300);
+        s.vmax = 380;
+        s.burn = 1;
+        if (fw > 1700) s.zs = 1;
+      } else {
+        s.want.copy(S.pos).addScaledVector(S.vel, D / (sp + V)).add(d.set(0, D < 500 ? 45 : 0, 0)).addScaledVector(r, D < 500 ? k * 30 : 0);
+        s.wv.copy(s.want).sub(s.p).normalize().multiplyScalar(270);
+        s.vmax = 290;
+        s.kp = 1;
+        s.kd = 1.5;
+        if (D < 260 || fw < 0) (s.zs = 0), (s.tt = 0);
+      }
+    } else if (T === 'bait') {
+      s.want.copy(S.pos).addScaledVector(f, 780).addScaledVector(r, 260 * Math.sin(Ic.t * 0.9)).add(d.set(0, 120 * Math.sin(Ic.t * 0.6), 0));
+      s.wv.copy(S.vel);
+      s.vmax = V + 70;
+      s.kp = 0.8;
+    }
+    /* never into the houses for it */
+    s.want.y = Math.max(s.want.y, City.top(s.want.x, s.want.z) + 60, 90);
+    s.ff = null;
+  };
   const PH = {
     /* the player flies a fighter himself: now it is a real fight. Each gets behind him, fires when it can see him, and takes its time between two shots */
     hunt(dt, A, B) {
@@ -1094,6 +1210,17 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
            dives or climbs away, and the other one uses the time to get behind him */
         c.copy(s.p).sub(S.pos);
         const mine = c.dot(S.F) / (D || 1);
+        /* one of his missiles is on its way to this one: decoys, and a hard turn so that it has to look at his side. Early enough it saves him, late it does not */
+        const mi = Rx.M.find((m) => m.lit && m.tgt?.upd === s && m.p.distanceTo(s.p) < 2300);
+        if (mi && s.mis !== mi) {
+          s.mis = mi;
+          s.df = 2.6;
+          s.rv = 1;
+          c.copy(mi.v).cross(b.set(0, 1, 0));
+          s.dk = c.dot(s.v) > 0 ? 1 : -1;
+          s.dy = s.p.y < 450 ? 0.5 : -0.35;
+          if (Math.random() < (rage ? 0.85 : 0.6)) drop(s, 6);
+        }
         if (!(s.df > 0) && mine > 0.94 && D < 1700 && (s.dfc = (s.dfc ?? 0.7) - dt) < 0) {
           s.df = rnd(3, 6);
           s.dfc = rnd(0.5, 2);
@@ -1123,6 +1250,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
           continue;
         }
         const back = 380 + 160 * Math.sin(Ic.t * 0.11 + k);
+        if (!(Fj.hero && Hr.chase(s, k, dt, D))) {
         s.want.copy(S.pos).addScaledVector(f, -back).addScaledVector(r, k * 90).add(c.set(0, 40 + 60 * Math.sin(Ic.t * 0.23 + k * 2), 0));
         s.wv.copy(S.vel);
         s.ff = null;
@@ -1131,20 +1259,25 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         s.vmax = D > 2500 ? 330 : 210;
         s.burn = D > 900 ? 1 : 0;
         s.look = 1;
-        s.mt = (s.mt ?? rnd(5, 9)) - dt;
-        if (s.mt < 0 && on > 0.93 && D > 520 && D < 3800 && inb < (rage ? 2 : 1) && !s.push?.length) {
-          s.mt = rage ? rnd(9, 15) : rnd(15, 24);
+        }
+        trick(s, k, dt, D, on, rage, s === A ? B : A);
+        s.mt = (s.mt ?? rnd(4, 7)) - dt;
+        if (s.mt < 0 && on > 0.9 && D > 480 && D < 4200 && inb < (rage ? 3 : 2) && !s.push?.length) {
+          s.mt = rage ? rnd(6, 10) : rnd(10, 16);
+          /* now and then two, one shortly after the other: the second comes when the decoys are gone */
+          if (Math.random() < (rage ? 0.5 : 0.28)) s.mt = 0.8, (s.twice = !s.twice), !s.twice && (s.mt = rnd(8, 13));
           const sh = D < 1500 ? 1 : 0;
           sh ? (s.sbT = 1.5) : (s.bT = 1.6);
           launch(s, sh, me);
           if (Math.random() < 0.6) say(sh ? 'jH2' : 'jH1', { pri: 6, wait: 3 });
         }
         if (on > 0.93 && D < 4200) s.lk = s.mt < 3 ? 2 : D < 3000 ? 1 : 0;
-        s.gt2 = (s.gt2 ?? rnd(3, 8)) - dt;
-        const gun = on > 0.988 && D < 620 && s.gt2 < 0;
-        s.gunOn = s.gt2 < 0.4 && D < 900;
+        /* the gun: they use it whenever their nose is on him, in short bursts */
+        s.gt2 = (s.gt2 ?? rnd(2, 4)) - dt;
+        const gun = on > (D < 420 ? 0.965 : 0.982) && D < 1050 && s.gt2 < 0;
+        s.gunOn = s.gt2 < 0.4 && D < 1300;
         s.aim = gun ? 'me' : '';
-        if (s.gt2 < -1.3) s.gt2 = rnd(rage ? 4 : 7, 12);
+        if (s.gt2 < -1.5 || (s.gt2 < -0.5 && !gun)) s.gt2 = rage ? rnd(1.2, 3) : rnd(2.2, 4.8);
       }
       if (!A && !B) return;
       if (Ic.t > 6) {
@@ -1986,7 +2119,11 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         if (s.aim) {
           a.set(1.72, 0.32, -2.4).applyQuaternion(s.q).add(s.p);
           if (s.aim === 'bow') b.copy(S.pos).addScaledVector(S.F, 62).add(c.set(0, 6, 0));
-          else if (s.aim === 'me') b.copy(S.pos).add(c.set(rn() * 5, rn() * 5, rn() * 5));
+          else if (s.aim === 'me') {
+            /* the further, the wider the stream */
+            const w = 3 + S.pos.distanceTo(a) * 0.006;
+            b.copy(S.pos).add(c.set(rn() * w, rn() * w, rn() * w));
+          }
           else {
             const e = (Ic.ph === 'strike' && mark(Ic.goal)) || Ic.te || Jet.eng[0];
             b.set(e.x, e.y, e.z).applyQuaternion(S.q).add(S.pos);
@@ -2024,13 +2161,14 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
   Ic.show = (dt) => {
     Fx.esc = Ic.L.length ? [0, 1].map((k) => (Ic.L[k] && !Ic.L[k].dead && Ic.L[k].ac.near.visible ? Ic.L[k].ac.g.matrixWorld : null)) : null;
     for (const s of Ic.L) if (s && !s.dead) show(s, dt);
-    if (Fj.on && Fj.s && !Fj.dead) {
+    if (Fj.on && Fj.s && !Fj.dead && !Fj.hero) {
       show(Fj.s, dt);
       Rp.sit(Fj.view === 1, dt, Fj.s);
       if (Fj.view === 1) Rp.headless(Fj.ac);
       else if (Fj.oh) Rp.headless(Fj.ac), (Fj.ac.dirty = true);
       Fj.oh = Fj.view === 1;
     }
+    if (Fj.hero && !Hr.dead) Hr.mist();
     Rp.uRe && (Rp.uRe.value = G.expo);
     Rp.U.uRb.value = Math.max(Fj.on && Fj.s ? Math.max(Fj.s.ab, Fj.flt.eng > 0 ? 0.03 : 0.1 + 0.3 * S.thr) : 0.16, ...Ic.L.map((s) => (s && !s.dead ? s.ab : 0)));
     Rp.U.uRn.value = ss(0.25, 0.8, G.u.uNt.value) * (1.2 / Math.max(G.expo, 0.05));
@@ -2239,7 +2377,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     Ic.now = (Ic.now || 0) + Ic.dt;
     [0, 1, 2].forEach((i) => {
       const v = sn.V[i],
-        s = i === 2 ? (Fj.on && !Fj.dead ? Fj.s : null) : Ic.L[i],
+        s = i === 2 ? (Fj.on && !Fj.dead && !Fj.hero ? Fj.s : null) : Ic.L[i],
         set = (p, x, k = 0.05) => p.setTargetAtTime(x, t, k);
       if (!s || s.dead) {
         for (const k of v.keys) set(v[k].g, 0, 0.15);
@@ -2336,7 +2474,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     Tn.th = Ic.th || 0;
     Tn.near = m ? ss(1900, 260, D) : 0;
     /* what the own missiles say about the target */
-    const tg = Fj.on && !Fj.dead && Fj.msl > 0 ? Fj.tgt : null;
+    const tg = Fj.on && !Fj.hero && !Fj.dead && Fj.msl > 0 ? Fj.tgt : null;
     Tn.sk = tg ? (Fj.lock > 0.99 ? 1 : Fj.lock * 0.98) : -1;
     Tn.kind = tg && tg.k < 3 && tg.p.distanceTo(S.pos) < 1900 ? 1 : 0;
     Tn.step(Ic.dt, quiet > 0.2);

@@ -25,7 +25,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
   const cdn = {};
   const one = (L) => L[(Math.random() * L.length) | 0];
   Fj.say = (g, L, cd = 10, p = 1, o = {}) => {
-    if ((cdn[g] || -99) > G.t || Math.random() > p || !Fj.on) return;
+    if ((cdn[g] || -99) > G.t || Math.random() > p || !Fj.on || Fj.hero) return;
     cdn[g] = G.t + cd * (0.8 + Math.random() * 0.5);
     /* never the same one twice running */
     let k = one(L);
@@ -92,10 +92,11 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     hud().hidden = false;
     for (const k in cdn) delete cdn[k];
     cdn.view = G.t + 25;
-    Fj.say('go', ['fB1', 'fB2', 'fB3', ['fB4', 'fB1']], 99, 1, { delay: 2.5 });
+    if (!Fj.hero) Fj.say('go', ['fB1', 'fB2', 'fB3', ['fB4', 'fB1']], 99, 1, { delay: 2.5 });
   };
   Fj.end = () => {
     if (!Fj.on) return;
+    Hr.end();
     Fj.on = 0;
     Fj.ac.g.visible = false;
     for (const t of Fj.s?.tip || []) if (t) t.live = 0;
@@ -107,6 +108,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
 
   /* ================= flying ================= */
   Fj.step = (dt, keys) => {
+    if (Fj.hero) return Hr.step(dt, keys);
     K = keys;
     const s = Fj.s;
     if (!s) return;
@@ -240,6 +242,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     else (S.shake = Math.max(S.shake || 0, k), (Bl.shake = Math.max(Bl.shake || 0, k)));
   };
   Fj.hurt = (n, p, full) => {
+    if (Fj.hero) return Hr.hurt(n, p);
     if (Fj.dead || !Fj.s) return;
     const s = Fj.s,
       F = Fj.flt,
@@ -288,6 +291,45 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
   };
   Fj.hit = () => Fj.hurt(1, S.pos.clone().add(V3(rn() * 8, rn() * 8, rn() * 8)), 1);
   /* the crew chief in its computers: what failed is started again; what burns, burns */
+  /* flames are asked for anew for every picture (what is put in during a step is thrown away before it is drawn: that is why it never burned before 24.45) */
+  Fx.flSrc.push(() => {
+    const s = Fj.s,
+      B = Fj.flt?.bn || 0;
+    if (Fj.on && !Fj.hero && !Fj.dead && s?.wd && B > 0.02) {
+      const w0 = s.wd,
+        gx = Math.sign(w0.x) || 1,
+        big = 0.35 + 0.65 * B,
+        k = 0.9;
+      Fj.ac.g.updateMatrixWorld();
+      for (let i = 0; i < 7; i++) {
+        const t = i / 6,
+          fl = 0.72 + 0.28 * Math.sin(G.t * (31 + i * 7) + i * 2.1) * Math.sin(G.t * (19 + i * 5)) + 0.16 * Math.random();
+        d2.set(mix(w0.x, gx * 0.95, t) + 0.25 * Math.sin(G.t * 13 + i * 1.7), 0.5 + 0.2 * Math.sin(G.t * 17 + i), mix(w0.z, 7.4, t)).applyMatrix4(Fj.ac.g.matrixWorld);
+        Fx.fire(d2.x, d2.y, d2.z, (2 - 0.7 * Math.abs(t - 0.45)) * fl * big, (1.5 + 1.6 * t) * fl * big, 1.25 * big, 0.13 + i * 0.137, S.vel.x * k, S.vel.y * k, S.vel.z * k);
+      }
+    }
+    for (const q of SC) {
+      const e = ss(0, 1.2, q.t) * ss(q.T, q.T - 7, q.t);
+      for (let i = 0; i < 3; i++) Fx.fire(q.p.x + Math.sin(i * 2.1 + q.sd) * 2.2, q.p.y + i * 0.9 - 1, q.p.z + Math.cos(i * 2.1 + q.sd) * 2.2, (1.5 + 0.5 * i) * e * q.k, (3 + 1.3 * Math.sin(G.t * (5 + i) + q.sd)) * e * q.k, 0.95 * e, (q.sd + i * 0.31) % 1);
+    }
+  });
+  /* places on landmarks that burn: black smoke stands over them, embers and bits still fall out for a while */
+  const SC = [],
+    d2 = V3();
+  const scars = (dt) => {
+    for (let i = SC.length; i--; ) {
+      const q = SC[i];
+      if ((q.t += dt) > q.T || !(q.o.st ? Br.L.includes(q.o) : 1)) {
+        SC.splice(i, 1);
+        continue;
+      }
+      if (Math.random() < dt * 7) Fx.emit({ p: q.p.clone().add(V3(rn() * 4, 2 + rn() * 2, rn() * 4)), v: V3(rn() * 2 - 1, 5 + Math.random() * 3, rn() * 2), s: 2.4, gs: 3.4, type: 0, life: 7, a: 0.5 * ss(q.T, q.T - 6, q.t), c: [0.05, 0.047, 0.045], drag: 0.35 });
+      if (Math.random() < dt * 1.6 * (1 - q.t / q.T)) Gt.burst('stone', q.p, V3(q.n.x * -6, 1, q.n.z * -6), 12, 4, { r: 2.5 });
+      if (Math.random() < dt * 5) Fx.emit({ p: q.p.clone(), v: V3(rn() * 8, rn() * 4, rn() * 8), s: 0.03, type: 2, life: 1.1, a: 1.5, c: [1, 0.62, 0.26], drag: 0.5, streak: 0.02 });
+    }
+  };
+  Fj.scars = SC;
+  Fj.testBurst = (p, v) => burst(p, v, 40, 0);
   const ail = (dt) => {
     const s = Fj.s,
       F = Fj.flt;
@@ -306,12 +348,25 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     if (F.ctl > 0 && F.ctl - dt <= 0 && !(F.eng > 0)) Fj.say('back', ['fY8', 'fD7'], 4, 0.9, { pri: 6, wait: 3 });
     F.ctl -= dt;
     F.hud -= dt;
-    if (Fj.hp < 2.3 && !s.sm) s.sm = Rx.trail(1, { life: 5, w: 0.4, gr: 0.9, a: 0.75, step: 6, swirl: 1, thin: 0.8, k: 2 });
+    if (Fj.hp < 2.3 && !s.sm) s.sm = Rx.trail(1, { life: 5, w: 0.75, gr: 1.5, a: 1.6, step: 5, swirl: 1.3, thin: 0.6, k: 2 });
+    F.bn = clamp((F.bn || 0) + (Fj.hp < 1.2 ? dt * 0.7 : -dt * 0.8), 0, 1);
     if (s.sm && s.wd) {
       a.copy(s.wd).applyQuaternion(S.q).add(S.pos);
       Rx.lay(s.sm, a, Fj.hp < 1.2 ? 1 : 0.55, null);
       if (Fj.hp < 1.2) {
-        Fx.fire(a.x, a.y, a.z, 0.5, 2.4, 0.9, 0.7, S.vel.x * 0.93, S.vel.y * 0.93, S.vel.z * 0.93);
+        /* it burns out of the hole and along the back to the nozzles: tongues of flame that the wind lays flat, every one with a life of its own,
+           black smoke that rolls off them, and their light on the skin */
+        const w0 = s.wd,
+          gx = Math.sign(w0.x) || 1,
+          big = 0.35 + 0.65 * F.bn;
+        for (let i = 0; i < 5; i++) {
+          const t = i / 4,
+            fl = 0.72 + 0.28 * Math.sin(G.t * (31 + i * 7) + i * 2.1) * Math.sin(G.t * (19 + i * 5)) + 0.16 * Math.random();
+          d.set(mix(w0.x, gx * 0.95, t) + 0.22 * Math.sin(G.t * 13 + i * 1.7), 0.55 + 0.18 * Math.sin(G.t * 17 + i), mix(w0.z, 7.2, t)).applyQuaternion(S.q).add(S.pos);
+void fl;
+          if (Math.random() < dt * 13 * big) Fx.emit({ p: d.clone(), v: V3(S.vel.x * 0.72 + rn() * 7, S.vel.y * 0.72 + 3 + rn() * 5, S.vel.z * 0.72 + rn() * 7), s: 0.9, gs: 5.5, type: 0, life: 1.9 + Math.random(), a: 0.6 * big, c: [0.035, 0.032, 0.03], drag: 1.3 });
+        }
+        if (Math.random() < dt * 24) Fx.emit({ p: a.clone(), v: b.copy(S.vel).clone(), s: 3.4 * big, type: 4, life: 0.07, a: 0.34, c: [1, 0.46, 0.14], drag: 0 });
         if (Math.random() < dt * 22) Fx.emit({ p: a, v: V3(S.vel.x * 0.8 + rn() * 16, S.vel.y * 0.8 + rn() * 16, S.vel.z * 0.8 + rn() * 16), s: 0.03, type: 2, life: 0.7, a: 1.6, c: [1, 0.68, 0.32], drag: 0.8, streak: 0.02 });
         if (Math.random() < dt * 1.1) Sh.skin?.(a, S.vel, 1, 5, 0.3, { r: 0.5 });
       }
@@ -352,7 +407,6 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     Fj.ac.g.quaternion.copy(s.q);
     Fj.ac.g.updateMatrixWorld();
     Rp.tumble(s, dt);
-    if (Fj.dead < 2.5) Fx.fire(s.p.x, s.p.y, s.p.z, 1.3, 4.5, 1 - Fj.dead / 3, 0.4, s.v.x, s.v.y, s.v.z);
     /* straight back into the air, a little way back and higher: nobody wants to wait */
     if (Fj.dead > 3.4) {
       f.copy(S.vel).setY(0).normalize();
@@ -370,7 +424,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
 
   /* ================= what one can aim at ================= */
   const each = (fn) => {
-    for (const p of Ft.L) if (!(p.w > 0) && !p.o) fn(p, 0, p.x, p.y, p.z, p.vx || 0, p.vy || 0, p.vz || 0);
+    for (const p of Ft.L) if ((p.o && p.wd?.P) || (!(p.w > 0) && !p.o)) fn(p, 0, p.x, p.y, p.z, p.vx || 0, p.vy || 0, p.vz || 0);
     for (const p of Ft.H) if (p.on && !p.fall && !p.o) fn(p, 1, p.x, p.y, p.z, p.vx, p.vy, p.vz);
     for (const s of Ic.L) if (s && !s.dead) fn(s, 2, s.p.x, s.p.y, s.p.z, s.v.x, s.v.y, s.v.z);
     for (const o of Br.L) if (!o.air && o.cr > 14) fn(o, 3, o.cx, o.cy, o.cz, 0, 0, 0);
@@ -383,7 +437,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       const o = T.o;
       if (T.k === 2) (T.p.copy(o.p), T.v.copy(o.v));
       else if (T.k < 2) (T.p.set(o.x, o.y, o.z), T.v.set(o.vx || 0, o.vy || 0, o.vz || 0));
-      if ((T.k === 2 && o.dead) || (T.k < 2 && (o.o || o.fall || o.w > 0))) Fj.tgt = null;
+      if ((T.k === 2 && o.dead) || (T.k < 2 && !(o.o && o.wd) && (o.o || o.fall || o.w > 0))) Fj.tgt = null;
       else {
         a.copy(T.p).sub(S.pos);
         const l = a.length();
@@ -455,6 +509,28 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     for (const o of [...Br.near(p.x, p.z, big ? 30 : 14)]) {
       const l = Math.hypot(o.cx - p.x, o.cy - p.y, o.cz - p.z) - o.cr;
       if (l > (big ? 20 : 9)) continue;
+      if (o.cr > 14 && !o.air) {
+        /* a landmark is built for storms and earthquakes. One warhead makes a hole and a fire; it takes a good dozen in the same thing until its bones are so weak that a blow goes right through */
+        o.mh = (o.mh || 0) + (big ? 1.6 : 1);
+        const f = ss(3, 15, o.mh);
+        Br.hit(o, V3(p.x, p.y, p.z), mix(big ? 6 : 4, big ? 15 : 9, f), n.clone().multiplyScalar(mix(38, 80, f)), mix(0.8, big ? 2.8 : 2.2, f));
+        if (!big && f > 0.45) Br.bore(o, V3(p.x, p.y, p.z), v.clone(), 1.6 + 2 * f, 6000 + 20000 * f);
+        /* what one sees of it: pieces fly out towards him, dust, sheets and rods, glass, and it goes on burning there */
+        const P0 = V3(p.x, p.y, p.z),
+          bk = n.clone().multiplyScalar(-24).add(V3(0, 9, 0));
+        Gt.burst('chunk', P0, bk, 190, 26, { r: 3.5, s: 1.1 });
+        Gt.burst('stone', P0, bk, 420, 34, { r: 4 });
+        Gt.burst('plate', P0, bk, 70, 30, { r: 3 });
+        Gt.burst('glass', P0, bk, 320, 30, { r: 5 });
+        Sh.bits?.('beam', P0, bk, 10, 20, { r: 3, fire: 0.3 });
+        Sh.bits?.('rib', P0, bk, 14, 22, { r: 3, fire: 0.3 });
+        for (let i = 0; i < 9; i++) Br.dust?.(P0.x + rn() * 9, P0.y + rn() * 7, P0.z + rn() * 9, 5 + Math.random() * 4, 2);
+        Bl.shake = Math.max(Bl.shake || 0, 0.7 * ss(2600, 200, P0.distanceTo(S.pos)));
+        Snd.at?.('rubble', P0, G.cam.position, 1.2, 0.6);
+        if (SC.length > 9) SC.shift();
+        SC.push({ o, p: P0, n: n.clone(), t: 0, T: 26 + Math.random() * 18, sd: Math.random() * 6, k: big ? 1.5 : 1 });
+        continue;
+      }
       Br.hit(o, V3(p.x, p.y, p.z), big ? 17 : 9.5, n.clone().multiplyScalar(big ? 85 : 70), big ? 3 : 2.2);
       if (!big) Br.bore(o, V3(p.x, p.y, p.z), v.clone(), 3.6, 26000);
     }
@@ -466,6 +542,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     if (T.k === 2) Ic.crash(o, p.clone(), v);
     else if (T.k === 1) Ft.down(o, v, p.clone());
     else if (T.k === 0 && !o.o) Ft.wound(o, o.T, p.clone(), v);
+    else if (T.k === 0 && o.o && o.wd) Ft.again(o.wd, p, v);
     if (T.k === 2) {
       const left = Ic.L.filter((x) => x && !x.dead).length;
       Fj.say('kill', left ? ['fX1', 'fX2', 'fX3', 'fX4', ['fX6', 'fX3']] : ['fX5', 'fX2', ['fX1', 'fX7']], 3, 1, { pri: 7, delay: 1.2 });
@@ -496,7 +573,13 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       g.p.copy(g.loc).applyQuaternion(o.q).add(o.p);
       g.v.copy(o.v);
     } else {
-      if (o.o || o.w > 0) return void (g.upd = null);
+      if (!(o.o && o.wd) && (o.o || o.w > 0)) return void (g.upd = null);
+      if (o.wd) {
+        /* it tumbles now: the missile goes for the middle of what is left */
+        g.p.set(o.x, o.y, o.z);
+        g.v.set(o.vx, o.vy, o.vz);
+        return;
+      }
       g.p.copy(g.loc).applyQuaternion(o.q);
       g.p.x += o.x;
       g.p.y += o.y;
@@ -552,6 +635,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     Snd.play('thud', 0.6, 1.4);
     pay(1);
   };
+  const BG = 52;
   const bombs = (dt) => {
     for (let i = B.length - 1; i >= 0; i--) {
       const o = B[i];
@@ -560,7 +644,8 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       let hit = 0;
       for (let k = 0; k < n && !hit; k++) {
         const h = dt / n;
-        o.v.y -= 9.81 * h;
+        /* a motor in its tail drives it down (24.45): it strikes in less than half the time */
+        o.v.y -= BG * h;
         o.v.multiplyScalar(1 - 0.02 * h);
         o.p.addScaledVector(o.v, h);
         if (solid(o.p.x, o.p.y, o.p.z)) hit = 1;
@@ -586,7 +671,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     b.copy(S.pos);
     c.copy(S.vel).addScaledVector(S.U, -5);
     for (let i = 0; i < 90; i++) {
-      c.y -= 9.81 * 0.16;
+      c.y -= BG * 0.16;
       b.addScaledVector(c, 0.16);
       if (b.y < 700 && solid(b.x, b.y, b.z)) return b;
     }
@@ -618,14 +703,14 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
         return true;
       }
     }
-    for (const x of Ft.L) if (!x.o && !(x.w > 0) && (x.x - p1.x) ** 2 + (x.y - p1.y) ** 2 + (x.z - p1.z) ** 2 < 2500) {
+    for (const x of Ft.L) if (((x.o && x.wd?.P) || (!x.o && !(x.w > 0))) && (x.x - p1.x) ** 2 + (x.y - p1.y) ** 2 + (x.z - p1.z) ** 2 < 2500) {
       a.set(x.x, x.y, x.z);
       const t = clamp(b.copy(a).sub(p0).dot(d.copy(p1).sub(p0)) / Math.max(1, d.lengthSq()), 0, 1);
       if (c.copy(p0).lerp(p1, t).distanceTo(a) < 9) {
         x.gh = (x.gh || 0) + 1;
         pop(c, d.set(x.vx || 0, x.vy || 0, x.vz || 0), 1);
         if (Math.random() < 0.3) Sh.skin?.(c, V3(x.vx || 0, x.vy || 0, x.vz || 0), 1, 7, 0.35, { r: 0.6 });
-        if (x.gh > 16) kill({ k: 0, o: x }, c.clone(), s.v);
+        if (x.gh > 16) (x.gh = 0), kill({ k: 0, o: x }, c.clone(), s.v);
         return true;
       }
     }
@@ -705,6 +790,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     Fj.kq = K.q;
     if (K.x || K.g) drop();
     bombs(dt);
+    scars(dt);
     /* the ground crew never sleeps */
     Fj.rel += dt;
     if (Fj.msl < 8 && Fj.rel > (Fj.msl ? 5 : 3)) {
@@ -783,6 +869,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     cu = V3(0, 1, 0),
     lk = V3();
   Fj.camera = (cm, dt, cut, look, zoom, still) => {
+    if (Fj.hero) return Hr.camera(cm, dt, cut, look, zoom);
     const s = Fj.s;
     if (Fj.cut) {
       cut = true;
@@ -1249,6 +1336,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     ht = now;
     const g = hx;
     g.clearRect(0, 0, W, H);
+    if (Fj.hero) return Hr.draw(g, W, H, cm, hide, zh);
     if (hide || Fj.dead) return;
     /* shaken, the picture on the glass tears and comes back */
     if (Fj.flt.hud > 0 && Math.sin(now * 0.021) + Math.sin(now * 0.0537) * 1.3 < 0.5 * Fj.flt.hud) return;

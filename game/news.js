@@ -103,6 +103,11 @@ body.nw #map,body.nw #dial,body.nw #inst,body.nw #task,body.nw #tb,body.nw #stat
   };
   /* one more headline at the end of the roll; [[...]] stands out. Late news jumps the queue */
   const say = (z, e, k = 0) => {
+    /* he flies in the place of the fighter: the reporters see a man */
+    if (Fj.hero) {
+      z = z.replace(/一架 F-22/g, '实验体「零」').replace(/F-22/g, '实验体「零」');
+      e = e.replace(/\b(An|The|the|an) F-22/g, 'Experiment Zero').replace(/F-22/g, 'Experiment Zero');
+    }
     /* on the worst day nobody jokes */
     if (Nk.on && !F.gr) {
       if (!/增至|突发|最新|已不复存在|正在倒塌/.test(z)) return;

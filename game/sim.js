@@ -1161,7 +1161,8 @@ const S = {
   };
   S.lose = lose;
   const wreck = (pt, nr, E, why) => {
-    if (!S.alive) return;
+    /* Zero is no aircraft: nothing he flies into ends the game */
+    if (!S.alive || Fj.hero) return;
     S.alive = !1;
     S.wreck = !0;
     S.hitT = G.t;

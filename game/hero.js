@@ -1,0 +1,2191 @@
+/* Zero: the first of the crash-test dummies, and the only one that got up again. The player flies him himself. He uses the place of the F-22 mode (Fj): S is where he is,
+   fighters hunt him with the same code, what he breaks is worked out by the same physics as every other hit.
+   Mouse: where he looks. Left button: heat out of his eyes. 1 2 3 4 Q E: six skills, X: the great one. Walls don't hurt him, only what is shot at him does; left alone he gets his breath back.
+   Tk: the tanks that come for him. */
+const Hr = { on: 0, hp: 100, dead: 0, ult: 0, cd: {} },
+  Tk = { L: [], P: [] };
+{
+  const rn = () => Math.random() - 0.5,
+    rnd = (a, b) => a + Math.random() * (b - a),
+    a = V3(),
+    b = V3(),
+    c = V3(),
+    d = V3(),
+    f = V3(),
+    r = V3(),
+    w0 = V3(),
+    UP = V3(0, 1, 0),
+    q0 = new THREE.Quaternion(),
+    q1 = new THREE.Quaternion(),
+    E = new THREE.Euler();
+  let K = {};
+  const solid = (x, y, z) => Fj.solid(x, y, z),
+    gnd = (x, z) => City.ground(x, z);
+
+  /* ================= his body =================
+     limbs hang on groups; every part is made of the same hard-surface builder as the aircraft */
+  const M = {};
+  /* C: other colours and another face, for the experiments that come after him */
+  const build = (C = {}) => {
+    const M = {},
+      g = new THREE.Group(),
+      mat = Hd.mat(),
+      SUIT = C.SUIT || [0.028, 0.031, 0.036, 0.46, 0.55],
+      PLATE = C.PLATE || [0.075, 0.082, 0.09, 0.34, 0.85],
+      EDGE = C.EDGE || [0.32, 0.33, 0.34, 0.28, 0.95],
+      RUB = [0.012, 0.012, 0.013, 0.82, 0],
+      SKIN = C.SKIN || [0.62, 0.42, 0.035, 0.46, 0.02],
+      MARK = [0.01, 0.01, 0.01, 0.5, 0];
+    const part = (name, parent, p, fn) => {
+      const o = new THREE.Group();
+      o.position.set(...p);
+      (parent || g).add(o);
+      const h = new Hd.Hard();
+      fn(h);
+      const m = new THREE.Mesh(h.geo(false), mat);
+      m.castShadow = m.receiveShadow = true;
+      m.userData.fz = 1;
+      m.frustumCulled = false;
+      o.add(m);
+      M[name] = o;
+      return o;
+    };
+    const glow = (o, geo, x, y, z, k) => {
+      const m = new THREE.Mesh(geo, k);
+      m.position.set(x, y, z);
+      m.frustumCulled = false;
+      m.userData.fz = 1;
+      o.add(m);
+      return m;
+    };
+    const HOT = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 2.2, 0.5) }),
+      CORE = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 5, 8) });
+    /* a disc of the four-part mark that every dummy wears */
+    const mark = (h, p, n, R) => {
+      const N = V3(...n).normalize(),
+        X = V3().crossVectors(Math.abs(N.y) > 0.9 ? V3(1, 0, 0) : UP, N).normalize(),
+        Y = V3().crossVectors(N, X);
+      for (let i = 0; i < 4; i++) {
+        h.mat(i % 2 ? MARK : SKIN);
+        const P = [[p[0] + N.x * 0.002, p[1] + N.y * 0.002, p[2] + N.z * 0.002]];
+        for (let j = 0; j <= 5; j++) {
+          const t = ((i + j / 5) * Math.PI) / 2;
+          P.push([0, 1, 2].map((q) => p[q] + N.getComponent(q) * 0.002 + (X.getComponent(q) * Math.cos(t) + Y.getComponent(q) * Math.sin(t)) * R));
+        }
+        h.face(P);
+      }
+    };
+    /* hips are the origin; he stands 1.92 high, faces -z */
+    const pel = part('pel', null, [0, 0, 0], (h) => {
+      h.mat(SUIT).rev([0, -0.13, 0], [0, 0.13, 0], [[0, 0.03], [0.03, 0.125], [0.12, 0.165], [0.2, 0.152], [0.26, 0.135]], 26, { smooth: true });
+      h.mat(PLATE).rev([0, 0.05, 0], [0, 0.12, 0], [[0, 0.16], [0.008, 0.172], [0.05, 0.166], [0.058, 0.15]], 26);
+      h.mat(EDGE).block([0, 0.085, -0.17], [0.034, 0, 0], [0, 0.022, 0], [0, 0, 0.008]);
+      for (const s of [-1, 1]) {
+        h.mat(PLATE).block([s * 0.15, -0.02, -0.02], [0.018, 0, 0], [0, 0.075, 0], [0, 0, 0.07], 0.3);
+        h.mat(RUB).block([s * 0.166, 0.055, 0.03], [0.02, 0, 0], [0, 0.035, 0], [0, 0, 0.04], 0.2);
+      }
+    });
+    const tor = part('tor', pel, [0, 0.12, 0], (h) => {
+      /* belly of rubber rings, then the chest */
+      h.mat(SUIT).tube([[0, -0.02, 0], [0, 0.08, -0.004], [0, 0.16, -0.006], [0, 0.24, 0]], (s) => 0.142 - 0.014 * Math.sin(s * 13) , 26);
+      h.mat(RUB);
+      for (let i = 0; i < 5; i++) h.rev([0, 0.02 + i * 0.038, -0.004], [0, 0.03 + i * 0.038, -0.004], [[0, 0.13], [0.002, 0.145], [0.008, 0.145], [0.01, 0.13]], 26);
+      h.mat(SUIT).tube([[0, 0.2, 0], [0, 0.27, -0.006], [0, 0.35, -0.012], [0, 0.43, -0.006], [0, 0.49, 0.008], [0, 0.53, 0.016]], (s) => [0.15, 0.172, 0.186, 0.176, 0.125, 0.075][Math.min(5, Math.round(s / 0.066))], 28, { cap: 1 });
+      for (const s of [-1, 1]) {
+        /* breast plates, collar, ribs, shoulder blades */
+        h.mat(PLATE).block([s * 0.092, 0.375, -0.166], [0.083, 0, s * 0.028], [0, 0.074, -0.006], [s * -0.004, 0.002, 0.021], 0.36);
+        h.mat(EDGE).block([s * 0.092, 0.297, -0.166], [0.078, s * 0.012, s * 0.028], [0, 0.0045, 0], [0, 0, 0.016], 0.2);
+        for (let i = 0; i < 3; i++) h.mat(PLATE).block([s * (0.135 - i * 0.012), 0.255 - i * 0.05, -0.095], [0.02, 0, s * 0.05], [0, 0.018, 0], [0.012, 0, -0.02], 0.3);
+        h.mat(PLATE).block([s * 0.095, 0.39, 0.155], [0.075, 0, s * -0.02], [0, 0.095, 0.004], [0, 0, 0.024], 0.34);
+        h.mat(PLATE).block([s * 0.13, 0.505, 0.0], [0.09, s * -0.026, 0], [0, 0.016, 0], [0, 0, 0.07], 0.36);
+      }
+      /* the spine: a row of links */
+      for (let i = 0; i < 9; i++) h.mat(i % 2 ? RUB : EDGE).block([0, 0.03 + i * 0.054, 0.148 + 0.03 * Math.sin(i * 0.42)], [0.021, 0, 0], [0, 0.02, 0], [0, 0, 0.016], 0.3);
+      /* ring round the heart */
+      h.mat(EDGE).rev([0, 0.365, -0.176], [0, 0.365, -0.2], [[0, 0.03], [0.002, 0.05], [0.014, 0.05], [0.018, 0.042], [0.018, 0.034], [0.006, 0.032]], 30);
+      mark(h, [0.196, 0.36, 0.02], [1, 0.05, 0], 0.03);
+      mark(h, [-0.196, 0.36, 0.02], [-1, 0.05, 0], 0.03);
+    });
+    glow(tor, new THREE.CircleGeometry(0.033, 26).rotateY(Math.PI), 0, 0.365, -0.1865, CORE);
+    for (const s of [-1, 1]) glow(tor, new THREE.BoxGeometry(0.004, 0.085, 0.004), s * 0.014, 0.44, -0.176, CORE).rotation.set(-0.16, 0, s * -0.5);
+    const head = part('head', tor, [0, 0.55, 0.008], (h) => {
+      h.mat(RUB).tube([[0, -0.03, 0.006], [0, 0.04, 0.0], [0, 0.09, -0.004]], 0.058, 18);
+      for (let i = 0; i < 3; i++) h.mat(EDGE).rev([0, 0.0 + i * 0.026, 0.003], [0, 0.007 + i * 0.026, 0.002], [[0, 0.055], [0.001, 0.062], [0.006, 0.062], [0.007, 0.055]], 20);
+      /* skull and jaw: the yellow of the dummies */
+      h.mat(SKIN).tube([[0, 0.045, -0.03], [0, 0.075, -0.03], [0, 0.115, -0.018], [0, 0.165, -0.008], [0, 0.215, -0.002], [0, 0.255, 0.002], [0, 0.283, 0.004], [0, 0.297, 0.004]], (s) => { const L = [0.036, 0.058, 0.08, 0.094, 0.1, 0.09, 0.062, 0.006]; const t = Math.min(6.999, (s / 0.255) * 7), i = t | 0; return L[i] + (L[i + 1] - L[i]) * (t - i); }, 30, { cap: 1 });
+      if (C.face) {
+        /* no face at all: a mask in one piece with a ridge down the middle, two fins swept back over the ears */
+        h.mat(PLATE).tube([[0, 0.052, -0.062], [0, 0.085, -0.075], [0, 0.13, -0.07], [0, 0.18, -0.058], [0, 0.23, -0.04], [0, 0.262, -0.022]], (s) => [0.022, 0.05, 0.062, 0.064, 0.056, 0.028][Math.min(5, Math.round(s / 0.045))], 26, { cap: 1 });
+        for (let i = 0; i < 6; i++) h.mat(EDGE).block([0, 0.085 + i * 0.03, -0.133 + i * i * 0.0022], [0.004, 0, 0], [0, 0.014, 0.002 * i], [0, 0, 0.008], 0.3);
+        for (const s of [-1, 1]) {
+          h.mat(MARK).block([s * 0.034, 0.168, -0.121], [0.024, s * 0.006, s * 0.009], [0, 0.006, 0], [0, 0, 0.007], 0.3);
+          for (let i = 0; i < 4; i++) h.mat(i % 2 ? EDGE : PLATE).block([s * (0.094 + i * 0.006), 0.19 + i * 0.03, 0.02 + i * 0.038], [0.006, 0, 0], [0, 0.024 - i * 0.003, 0.01], [0, 0.012, 0.03 - i * 0.003], 0.36);
+        }
+        return;
+      }
+      /* half of him has been repaired in steel */
+      h.mat(PLATE).block([0, 0.092, -0.09], [0.043, 0, 0], [0, 0.021, 0], [0, 0.004, 0.02], 0.4);
+      h.mat(MARK).block([0, 0.112, -0.108], [0.03, 0, 0], [0, 0.0022, 0], [0, 0, 0.004], 0);
+      h.mat(SKIN).block([0, 0.15, -0.106], [0.0115, 0, 0], [0, 0.026, 0.007], [0, 0.002, 0.012], 0.42);
+      h.mat(PLATE).block([0, 0.196, -0.092], [0.075, 0, 0], [0, 0.011, -0.004], [0, 0, 0.02], 0.4);
+      for (const s of [-1, 1]) {
+        h.mat(MARK).block([s * 0.037, 0.174, -0.1], [0.021, 0, s * 0.006], [0, 0.0105, 0], [0, 0, 0.006], 0.4);
+        h.mat(PLATE).rev([s * 0.088, 0.16, 0.005], [s * 0.112, 0.16, 0.005], [[0, 0.035], [0.012, 0.032], [0.02, 0.02], [0.02, 0]], 20);
+      }
+      mark(h, [0, 0.247, -0.0905], [0, 0.42, -1], 0.017);
+      /* crest over the head */
+      for (let i = 0; i < 7; i++) {
+        const t = -0.75 + i * 0.36;
+        h.mat(i % 2 ? RUB : PLATE).block([0, 0.198 + Math.cos(t) * 0.101, 0.002 + Math.sin(t) * 0.101], [0.012, 0, 0], [0, Math.sin(t) * -0.018, Math.cos(t) * 0.018], [0, Math.cos(t) * 0.007, Math.sin(t) * 0.007], 0.3);
+      }
+    });
+    [-1, 1].map((s) => (C.face ? glow(head, new THREE.BoxGeometry(0.03, 0.0045, 0.004), s * 0.034, 0.169, -0.1275, HOT).rotation.set(0, s * -0.36, s * 0.24) : glow(head, new THREE.SphereGeometry(0.0085, 12, 8), s * 0.036, 0.174, -0.1065, HOT)));
+    for (const [n, s] of [['R', 1], ['L', -1]]) {
+      const up = part('ua' + n, tor, [s * 0.215, 0.465, 0.004], (h) => {
+        h.mat(RUB).ball([0, 0, 0], 0.062, 20);
+        h.mat(PLATE).rev([s * -0.02, 0.055, 0], [s * 0.075, -0.05, 0], [[0, 0.03], [0.02, 0.066], [0.06, 0.083], [0.1, 0.08], [0.105, 0.07]], 24, { smooth: true });
+        h.mat(EDGE).rev([s * 0.05, -0.022, 0], [s * 0.075, -0.05, 0], [[0, 0.08], [0.004, 0.085], [0.012, 0.084], [0.014, 0.076]], 24);
+        h.mat(SUIT).tube([[0, -0.03, 0], [s * 0.006, -0.1, 0], [s * 0.004, -0.18, 0], [0, -0.27, 0]], (q) => 0.05 + 0.012 * Math.sin(Math.min(1, q / 0.24) * Math.PI), 20);
+        h.mat(PLATE).block([s * 0.052, -0.155, 0], [0.011, 0, 0], [0, 0.062, 0], [0, 0, 0.034], 0.36);
+      });
+      const lo = part('fa' + n, up, [0, -0.29, 0], (h) => {
+        h.mat(EDGE).cyl([-0.052, 0, 0], [0.052, 0, 0], 0.034, 18);
+        h.mat(SUIT).tube([[0, -0.01, 0], [0, -0.09, 0], [0, -0.18, 0], [0, -0.255, 0]], (q) => 0.045 + 0.011 * Math.sin(Math.min(1, q / 0.15) * 2.2) - q * 0.045, 20);
+        h.mat(PLATE).rev([0, -0.045, 0], [0, -0.225, 0], [[0, 0.05], [0.006, 0.0615], [0.09, 0.06], [0.17, 0.049], [0.18, 0.042]], 22);
+        for (let i = 0; i < 4; i++) h.mat(i % 2 ? RUB : EDGE).block([s * 0.055, -0.08 - i * 0.034, 0], [0.007, 0, 0], [0, 0.011, 0], [0, 0, 0.026], 0.3);
+        /* the hand: a fist */
+        h.mat(RUB).block([0, -0.292, -0.004], [0.026, 0, 0], [0, 0.037, 0], [0, 0, 0.042], 0.4);
+        for (let i = 0; i < 4; i++) h.mat(PLATE).block([s * -0.002, -0.334 + 0.004 * Math.abs(i - 1.4), -0.035 + i * 0.0215], [0.027, 0, 0], [0, 0.014, 0], [0, 0, 0.0095], 0.42);
+        h.mat(PLATE).block([s * -0.022, -0.31, -0.044], [0.013, 0, 0], [0, 0.028, 0], [0, 0, 0.012], 0.42);
+      });
+      glow(lo, new THREE.BoxGeometry(0.004, 0.12, 0.005), s * 0.0605, -0.14, -0.018, CORE);
+      const th = part('th' + n, pel, [s * 0.092, -0.09, 0], (h) => {
+        h.mat(RUB).ball([0, 0, 0], 0.078, 20);
+        h.mat(SUIT).tube([[0, 0, 0], [s * 0.004, -0.13, -0.006], [s * 0.002, -0.28, -0.004], [0, -0.42, 0]], (q) => 0.093 - q * 0.082 + 0.01 * Math.sin(Math.min(1, q / 0.3) * Math.PI), 24);
+        h.mat(PLATE).block([s * 0.012, -0.19, -0.083], [0.05, 0, 0.006], [0, 0.115, 0.008], [0, 0, 0.013], 0.38);
+        h.mat(PLATE).block([s * 0.083, -0.17, 0], [0.012, 0, 0], [0, 0.1, 0], [0, 0, 0.045], 0.36);
+      });
+      const sh = part('sh' + n, th, [0, -0.44, 0], (h) => {
+        h.mat(EDGE).cyl([-0.06, 0, 0.004], [0.06, 0, 0.004], 0.043, 20);
+        h.mat(PLATE).block([0, 0.006, -0.055], [0.04, 0, 0], [0, 0.048, -0.004], [0, 0, 0.014], 0.42);
+        h.mat(SUIT).tube([[0, -0.01, 0], [0, -0.12, 0.012], [0, -0.25, 0.008], [0, -0.38, 0]], (q) => 0.058 + 0.014 * Math.sin(Math.min(1, q / 0.24) * Math.PI) - q * 0.05, 22);
+        h.mat(PLATE).rev([0, -0.13, 0.006], [0, -0.385, 0], [[0, 0.055], [0.008, 0.074], [0.1, 0.068], [0.24, 0.05], [0.25, 0.044]], 22);
+        /* boot */
+        h.mat(RUB).block([0, -0.442, -0.052], [0.042, 0, 0], [0, 0.013, 0], [0, 0, 0.135], 0.3);
+        h.mat(PLATE).block([0, -0.41, -0.05], [0.04, 0, 0], [0, 0.026, 0.004], [0, -0.012, 0.115], 0.42);
+        h.mat(EDGE).block([0, -0.42, -0.165], [0.036, 0, 0], [0, 0.017, 0], [0, 0, 0.016], 0.42);
+      });
+      glow(sh, new THREE.BoxGeometry(0.005, 0.15, 0.004), 0, -0.24, -0.0655, CORE);
+    }
+    g.visible = false;
+    G.scene.add(g);
+    return { g, M, HOT, CORE, now: {} };
+  };
+  /* what every limb does: [x, y, z] turns. Poses are mixed, never switched */
+  const POSE = {
+    hover: { tor: [-0.04, 0, 0], head: [0.02, 0, 0], uaR: [0.1, 0, 0.3], uaL: [0.1, 0, -0.3], faR: [0.42, 0, 0], faL: [0.42, 0, 0], thR: [0.12, 0, 0.07], thL: [0.34, 0, -0.07], shR: [-0.3, 0, 0], shL: [-0.8, 0, 0] },
+    fly: { tor: [0.1, 0, 0], head: [0.95, 0, 0], uaR: [2.95, 0, 0.1], uaL: [-0.12, 0, -0.16], faR: [0.08, 0, 0], faL: [0.3, 0, 0], thR: [-0.1, 0, 0.04], thL: [-0.02, 0, -0.04], shR: [-0.12, 0, 0], shL: [-0.36, 0, 0] },
+    punch: { tor: [-0.1, 0.55, 0], head: [0, -0.4, 0], uaR: [1.62, 0, 0.05], uaL: [-0.6, 0, -0.4], faR: [0.05, 0, 0], faL: [1.7, 0, 0], thR: [-0.35, 0, 0.1], thL: [0.6, 0, -0.1], shR: [-0.3, 0, 0], shL: [-0.7, 0, 0] },
+    slam: { tor: [-0.25, 0, 0], head: [-0.3, 0, 0], uaR: [2.6, 0, 0.35], uaL: [2.6, 0, -0.35], faR: [0.7, 0, 0], faL: [0.7, 0, 0], thR: [0.7, 0, 0.12], thL: [0.2, 0, -0.12], shR: [-1.3, 0, 0], shL: [-1.0, 0, 0] },
+    gather: { tor: [0.22, 0, 0], head: [0.35, 0, 0], uaR: [0.35, 0, 1.25], uaL: [0.35, 0, -1.25], faR: [0.35, 0, 0], faL: [0.35, 0, 0], thR: [-0.12, 0, 0.1], thL: [0.1, 0, -0.1], shR: [-0.25, 0, 0], shL: [-0.5, 0, 0] },
+    throw: { tor: [-0.05, -0.2, 0], head: [0, 0.1, 0], uaR: [1.5, 0, 0.15], uaL: [1.5, 0, -0.15], faR: [0.15, 0, 0], faL: [0.15, 0, 0], thR: [0.1, 0, 0.1], thL: [0.4, 0, -0.1], shR: [-0.4, 0, 0], shL: [-0.7, 0, 0] },
+    limp: { tor: [-0.3, 0, 0.2], head: [-0.5, 0.3, 0], uaR: [1.1, 0, 0.8], uaL: [0.9, 0, -0.9], faR: [0.6, 0, 0], faL: [0.8, 0, 0], thR: [0.5, 0, 0.2], thL: [0.2, 0, -0.25], shR: [-0.7, 0, 0], shL: [-0.9, 0, 0] },
+  };
+  const NOW = {};
+  const pose = (P, dt, k = 9, NW = NOW, ML = M) => {
+    const e = 1 - Math.exp(-dt * k);
+    for (const n in P) {
+      const o = (NW[n] ??= [0, 0, 0]);
+      for (let i = 0; i < 3; i++) o[i] += (P[n][i] - o[i]) * e;
+      ML[n].rotation.set(o[0], o[1], o[2]);
+    }
+  };
+
+  /* ================= the cape =================
+     real cloth: a net of points held apart by threads, blown by the air that he flies through, kept out of his back and legs.
+     It is worked out in a room that travels with him, so that nothing is lost far away from the middle of the map */
+  const capeMake = (o = {}) => {
+    const U = 11,
+      V = 20,
+      n = U * V,
+      LN = o.len || 1.34,
+      P = new Float32Array(n * 3),
+      O = new Float32Array(n * 3),
+      L = [];
+    const geo = new THREE.BufferGeometry(),
+      pa = new THREE.BufferAttribute(new Float32Array(n * 3), 3),
+      na = new THREE.BufferAttribute(new Float32Array(n * 3), 3),
+      uv = new Float32Array(n * 2),
+      I = [];
+    pa.setUsage(THREE.DynamicDrawUsage);
+    na.setUsage(THREE.DynamicDrawUsage);
+    const rest = (i, j, out) => {
+      /* narrow at the shoulders, wide below; the hem is torn: every strip has its own length */
+      const u = i / (U - 1) - 0.5,
+        v = j / (V - 1),
+        l = LN * (1 - 0.1 * v * v * (0.5 + 0.5 * Math.sin(i * 4.7 + 1.3) * Math.cos(i * 2.1)));
+      return out.set(u * (0.36 + 0.62 * Math.pow(v, 0.8)), -v * l, 0);
+    };
+    const id = (i, j) => j * U + i;
+    for (let j = 0; j < V; j++)
+      for (let i = 0; i < U; i++) {
+        uv[id(i, j) * 2] = i / (U - 1);
+        uv[id(i, j) * 2 + 1] = j / (V - 1);
+        const add = (i2, j2, k) => {
+          if (i2 < 0 || i2 >= U || j2 >= V) return;
+          rest(i, j, a);
+          rest(i2, j2, b);
+          L.push([id(i, j), id(i2, j2), a.distanceTo(b), k]);
+        };
+        add(i + 1, j, 1);
+        add(i, j + 1, 1);
+        add(i + 1, j + 1, 0.5);
+        add(i - 1, j + 1, 0.5);
+        add(i + 2, j, 0.12);
+        add(i, j + 2, 0.12);
+        if (i < U - 1 && j < V - 1) I.push(id(i, j), id(i, j + 1), id(i + 1, j), id(i + 1, j), id(i, j + 1), id(i + 1, j + 1));
+      }
+    geo.setAttribute('position', pa);
+    geo.setAttribute('normal', na);
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(I);
+    const mt = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0, side: THREE.DoubleSide, color: 0xffffff });
+    mt.onBeforeCompile = (s) => {
+      s.vertexShader = 'varying vec2 vCu;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCu=uv;');
+      /* dark outside, the yellow of the dummies inside, a border in both; the weave catches the light, the hem is worn */
+      s.fragmentShader =
+        'varying vec2 vCu;\n' +
+        s.fragmentShader
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+{vec2 q=vCu*vec2(150.,260.);float we=.5+.5*sin(q.x*6.283)*sin(q.y*6.283);float e=min(vCu.x,1.-vCu.x);float bd=smoothstep(.052,.045,e)*step(.018,e);float hem=smoothstep(.9,1.,vCu.y+.03*sin(vCu.x*61.)+.02*sin(vCu.x*143.));
+vec3 ou=vec3(.021,.023,.028),nn=vec3(.40,.235,.02);vec3 k=gl_FrontFacing?mix(ou,vec3(.50,.32,.03),bd*.9):mix(nn,vec3(.02),bd*.8);
+float ha=step(.5,fract((vCu.x*5.2+vCu.y*7.)*1.));k=mix(k,mix(vec3(.018),vec3(.46,.30,.025),ha),gl_FrontFacing?smoothstep(.868,.872,vCu.y)*smoothstep(.958,.954,vCu.y):0.);
+diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
+          )
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=gl_FrontFacing?.78:.6;');
+    };
+    const m = new THREE.Mesh(geo, mt);
+    m.castShadow = m.receiveShadow = true;
+    m.frustumCulled = false;
+    m.userData.fz = 1;
+    m.visible = false;
+    G.scene.add(m);
+    const w = V3(),
+      p = V3(),
+      v0 = V3(),
+      ac = V3(),
+      A = Array.from({ length: U }, () => V3()),
+      BL = [['tor', 0, 0.36, 0.02, 0.185], ['tor', 0, 0.16, 0, 0.165], ['pel', 0, 0, 0, 0.18], ['thR', 0, -0.14, 0, 0.115], ['thR', 0, -0.32, 0, 0.1], ['thL', 0, -0.14, 0, 0.115], ['thL', 0, -0.32, 0, 0.1], ['shR', 0, -0.12, 0, 0.09], ['shR', 0, -0.32, 0, 0.08], ['shL', 0, -0.12, 0, 0.09], ['shL', 0, -0.32, 0, 0.08]],
+      BP = BL.map(() => V3());
+    const C = { m };
+    const anchors = () => {
+      M.tor.updateWorldMatrix(true, true);
+      for (let i = 0; i < U; i++) {
+        const u = i / (U - 1) - 0.5;
+        A[i].set(u * 0.4, 0.505 - Math.abs(u) * 0.05, 0.12 + 0.045 * Math.cos(u * 3)).applyMatrix4(M.tor.matrixWorld).sub(S.pos);
+      }
+      BL.forEach(([k, x, y, z], i) => BP[i].set(x, y, z).applyMatrix4(M[k].matrixWorld).sub(S.pos));
+    };
+    C.reset = () => {
+      anchors();
+      for (let j = 0; j < V; j++)
+        for (let i = 0; i < U; i++) {
+          rest(i, j, a);
+          const k = id(i, j) * 3;
+          b.copy(A[i]).addScaledVector(S.R, a.x * 0.4);
+          P[k] = O[k] = b.x + 0;
+          P[k + 1] = O[k + 1] = b.y + a.y;
+          P[k + 2] = O[k + 2] = b.z;
+        }
+      v0.copy(Hr.v);
+    };
+    C.step = (dt) => {
+      if (!(dt > 0)) return;
+      dt = Math.min(dt, 0.05);
+      anchors();
+      const N = Math.max(1, Math.ceil(dt * 120)),
+        h = dt / N;
+      /* the air that comes towards him, no more than cloth can stand; and the jerk when he takes off or stops */
+      w.copy(Hr.v).multiplyScalar(-1);
+      w.x += -3 + (Fx.wx || 0) * 0.3;
+      w.z += -2 + (Fx.wz || 0) * 0.3;
+      const l = w.length(),
+        k0 = l > 1 ? (Math.min(l, 24) + 9 * Math.log(1 + Math.max(0, l - 24) / 40)) / l : 1;
+      w.multiplyScalar(k0);
+      const wl = w.length();
+      ac.copy(v0).sub(Hr.v).multiplyScalar(1 / dt);
+      if (ac.length() > 60) ac.setLength(60);
+      v0.copy(Hr.v);
+      for (let q = 0; q < N; q++) {
+        const T = G.t + q * h,
+          dr = Math.exp(-h * 1.6);
+        for (let j = 1; j < V; j++)
+          for (let i = 0; i < U; i++) {
+            const k = id(i, j) * 3,
+              t = j / V;
+            /* waves run down the cloth, quicker the quicker the air is */
+            const f = Math.sin(T * (5 + wl * 0.75) - j * 0.72 + Math.sin(i * 0.9 + T * 2.3)) * (0.18 + 0.32 * t),
+              g2 = Math.sin(T * (3.1 + wl * 0.4) + i * 1.1 - j * 0.4) * 0.22;
+            const nx = na.array[k],
+              ny = na.array[k + 1],
+              nz = na.array[k + 2],
+              vx = (P[k] - O[k]) / h,
+              vy = (P[k + 1] - O[k + 1]) / h,
+              vz = (P[k + 2] - O[k + 2]) / h;
+            const rx = w.x - vx,
+              ry = w.y - vy,
+              rz = w.z - vz,
+              dn = rx * nx + ry * ny + rz * nz + wl * (f + g2 * 0.6);
+            const e = 4.2 * dn,
+              tg = 0.9;
+            const X = P[k],
+              Y = P[k + 1],
+              Z = P[k + 2];
+            P[k] += (P[k] - O[k]) * dr + (nx * e + rx * tg + ac.x * 0.35) * h * h;
+            P[k + 1] += (P[k + 1] - O[k + 1]) * dr + (ny * e + ry * tg - 9.81 + ac.y * 0.35) * h * h;
+            P[k + 2] += (P[k + 2] - O[k + 2]) * dr + (nz * e + rz * tg + ac.z * 0.35) * h * h;
+            O[k] = X;
+            O[k + 1] = Y;
+            O[k + 2] = Z;
+          }
+        for (let i = 0; i < U; i++) {
+          const k = i * 3;
+          P[k] = O[k] = A[i].x;
+          P[k + 1] = O[k + 1] = A[i].y;
+          P[k + 2] = O[k + 2] = A[i].z;
+        }
+        for (let it = 0; it < 7; it++) {
+          for (const [i, j, l0, kk] of L) {
+            const x = i * 3,
+              y = j * 3,
+              dx = P[y] - P[x],
+              dy = P[y + 1] - P[x + 1],
+              dz = P[y + 2] - P[x + 2],
+              l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6,
+              ia = i < U ? 0 : 1,
+              ib = j < U ? 0 : 1;
+            if (!(ia + ib)) continue;
+            const e = (((l - l0) / l) * kk) / (ia + ib);
+            P[x] += dx * e * ia;
+            P[x + 1] += dy * e * ia;
+            P[x + 2] += dz * e * ia;
+            P[y] -= dx * e * ib;
+            P[y + 1] -= dy * e * ib;
+            P[y + 2] -= dz * e * ib;
+          }
+          if (it % 3 === 2 || it === 6)
+            for (let i = U; i < n; i++) {
+              const k = i * 3;
+              for (let s = 0; s < BP.length; s++) {
+                const R = BL[s][4],
+                  c0 = BP[s],
+                  dx = P[k] - c0.x,
+                  dy = P[k + 1] - c0.y,
+                  dz = P[k + 2] - c0.z,
+                  d2 = dx * dx + dy * dy + dz * dz;
+                if (d2 >= R * R || d2 < 1e-9) continue;
+                const e = R / Math.sqrt(d2);
+                P[k] = c0.x + dx * e;
+                P[k + 1] = c0.y + dy * e;
+                P[k + 2] = c0.z + dz * e;
+              }
+            }
+        }
+        /* a thread that has run wild is laid back instead of tearing the picture */
+        if (!isFinite(P[(n - 1) * 3]) || Math.abs(P[(n - 1) * 3]) > 6) return C.reset();
+      }
+      na.array.fill(0);
+      for (let t = 0; t < I.length; t += 3) {
+        const x = I[t] * 3,
+          y = I[t + 1] * 3,
+          z = I[t + 2] * 3,
+          ax = P[y] - P[x],
+          ay = P[y + 1] - P[x + 1],
+          az = P[y + 2] - P[x + 2],
+          bx = P[z] - P[x],
+          by = P[z + 1] - P[x + 1],
+          bz = P[z + 2] - P[x + 2],
+          X = ay * bz - az * by,
+          Y = az * bx - ax * bz,
+          Z = ax * by - ay * bx;
+        for (const q of [x, y, z]) {
+          na.array[q] += X;
+          na.array[q + 1] += Y;
+          na.array[q + 2] += Z;
+        }
+      }
+      for (let i = 0; i < n * 3; i += 3) {
+        const l = Math.hypot(na.array[i], na.array[i + 1], na.array[i + 2]) || 1;
+        na.array[i] /= l;
+        na.array[i + 1] /= l;
+        na.array[i + 2] /= l;
+      }
+      pa.array.set(P);
+      pa.needsUpdate = na.needsUpdate = true;
+      void p;
+    };
+    C.set = () => m.position.copy(S.pos);
+    C.P = P;
+    return C;
+  };
+
+  /* ================= light and heat ================= */
+  let beams, ball, ring, core, dome, domeMake, beamMake, ballMake;
+  const fxMake = () => {
+    const add = (o) => ({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...o });
+    /* a beam: a tube one looks through, hot in the middle, thin air glowing round it */
+    const bg = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true).translate(0, 0.5, 0).rotateX(-Math.PI / 2);
+    const bm = new THREE.ShaderMaterial(
+      add({
+        uniforms: { uT: G.u.uT, uP: { value: 1 }, uL: { value: 100 }, uK: { value: 0 } },
+        side: THREE.FrontSide,
+        vertexShader: 'varying vec3 vN,vV;varying float vZ;void main(){vec4 p=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*vec3(position.x,position.y,0.));vV=normalize(cameraPosition-p.xyz);vZ=position.z;gl_Position=projectionMatrix*viewMatrix*p;}',
+        fragmentShader: 'uniform float uT,uP,uL,uK;varying vec3 vN,vV;varying float vZ;void main(){vec3 n=normalize(vN);float f=abs(dot(n,normalize(vV)));float c=pow(f,7.),h=pow(f,1.6);float w=.86+.14*sin(vZ*uL*1.7+uT*95.)*sin(vZ*uL*.61+uT*61.);gl_FragColor=vec4(mix(vec3(46.,20.,9.)*c+vec3(11.,1.1,.12)*h*.5,vec3(34.,30.,46.)*c+vec3(3.4,.5,11.)*h*.5,uK)*w*uP,1.);}',
+      }),
+    );
+    beamMake = (k) => {
+      const m = new THREE.Mesh(bg, bm.clone());
+      m.material.uniforms.uT = G.u.uT;
+      m.material.uniforms.uK.value = k;
+      m.frustumCulled = false;
+      m.visible = false;
+      m.renderOrder = 6;
+      m.userData.fz = 1;
+      G.scene.add(m);
+      return m;
+    };
+    beams = [beamMake(0), beamMake(0)];
+    /* a ball of light that he throws */
+    const sm = new THREE.ShaderMaterial(
+      add({
+        uniforms: { uT: G.u.uT, uP: { value: 1 }, uK: { value: 0 } },
+        vertexShader: 'varying vec3 vN,vV,vO;void main(){vec4 p=modelMatrix*vec4(position,1.);vO=position;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}',
+        fragmentShader: 'uniform float uT,uP,uK;varying vec3 vN,vV,vO;float h(vec3 p){return sin(p.x*7.+uT*9.)*sin(p.y*8.-uT*7.)*sin(p.z*7.+uT*11.);}void main(){float f=max(dot(normalize(vN),normalize(vV)),0.);float t=abs(h(vO)+.5*h(vO*2.1));float l=smoothstep(.16,.0,t);vec3 q=vec3(3.,14.,26.)*pow(f,5.)+vec3(4.,16.,30.)*l*pow(f,.7)+vec3(.3,1.6,3.4)*pow(1.-f,1.4)*smoothstep(0.,.25,f);gl_FragColor=vec4(mix(q,q.grb*vec3(1.1,.35,1.)+q.b*vec3(.5,.03,.35),uK)*uP,1.);}',
+      }),
+    );
+    ball = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), sm);
+    ballMake = (k) => {
+      const m = new THREE.Mesh(ball.geometry, sm.clone());
+      m.material.uniforms.uT = G.u.uT;
+      m.material.uniforms.uK.value = k;
+      m.visible = m.frustumCulled = false;
+      m.renderOrder = 6;
+      m.userData.fz = 1;
+      G.scene.add(m);
+      return m;
+    };
+    /* a wave of pressure: only its rim can be seen, where the light goes through most of it */
+    const rm = new THREE.ShaderMaterial(
+      add({
+        uniforms: { uP: { value: 1 }, uC: { value: V3(1, 1, 1) } },
+        side: THREE.DoubleSide,
+        vertexShader: 'varying vec3 vN,vV;void main(){vec4 p=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}',
+        fragmentShader: 'uniform float uP;uniform vec3 uC;varying vec3 vN,vV;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(uC*(pow(f,5.)*1.6+pow(f,18.)*3.)*uP,1.);}',
+      }),
+    );
+    ring = [0, 1, 2].map(() => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 28), rm.clone());
+      m.userData.w = null;
+      return m;
+    });
+    /* the point: a hole without light, a thin burning rim, and what falls into it as a disc that turns */
+    const cu = { uT: G.u.uT, uP: { value: 1 } };
+    core = new THREE.Mesh(
+      new THREE.PlaneGeometry(9, 9),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendSrcAlpha: THREE.ZeroFactor,
+        blendDstAlpha: THREE.OneFactor,
+        uniforms: cu,
+        vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader: `uniform float uT,uP;varying vec2 vP;float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+void main(){float r=length(vP),a=atan(vP.y,vP.x);if(r>4.4)discard;float hole=smoothstep(1.03,.97,r);
+ float rim=exp(-pow((r-1.07)*17.,2.))*3.2+exp(-max(r-1.,0.)*5.5)*step(1.,r)*.55;
+ float sw=a*2.+log(max(r,.2))*5.5+uT*7.;vec2 q=vec2(cos(sw),sin(sw))*1.7+vec2(r*1.6-uT*2.6,r*.7);float d=n(q*1.4)*.6+n(q*3.4)*.4;float disc=smoothstep(.42,.82,d)*smoothstep(4.3,1.5,r)*smoothstep(1.,1.25,r);
+ vec3 c=vec3(9.,6.6,3.6)*rim+mix(vec3(7.,2.6,.5),vec3(9.,7.,4.4),smoothstep(2.6,1.1,r))*disc*.55;gl_FragColor=vec4(c*uP,clamp(hole+disc*.3,0.,1.));}`,
+      }),
+    );
+    core.userData.u = cu;
+    /* the shell of his space: from inside a night with slow threads of light in it, from outside a dark drop with a bright rim */
+    domeMake = (tint) => {
+    const du = { uT: G.u.uT, uP: { value: 1 }, uK: { value: tint } };
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 64, 40),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendSrcAlpha: THREE.ZeroFactor,
+        blendDstAlpha: THREE.OneFactor,
+        uniforms: du,
+        vertexShader: 'varying vec3 vO,vV,vN;void main(){vec4 p=modelMatrix*vec4(position,1.);vO=position;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}',
+        fragmentShader: `uniform float uT,uP,uK;varying vec3 vO,vV,vN;float h(vec3 p){return fract(sin(dot(p,vec3(12.7,78.2,37.7)))*43758.5);}float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+1.),f.x),f.y),f.z);}
+void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q=normalize(vO);float a=n(q*3.+uT*.12),b=n(q*7.-uT*.2+a*2.);float th=smoothstep(.055,.0,abs(b-.5))*smoothstep(.35,.7,a);float st=step(.9975,h(floor(q*110.)));
+ vec3 col=vec3(.55,.75,1.5)*th*1.5+vec3(3.)*st+vec3(1.6,1.9,3.2)*r*(gl_FrontFacing?1.3:.5)+vec3(.012,.014,.03);col=mix(col,vec3(1.9,.10,.16)*th*2.2+vec3(3.2,.35,.45)*r*(gl_FrontFacing?1.3:.5)+vec3(.035,.004,.008),uK);float al=gl_FrontFacing?.30+.5*r:.86;gl_FragColor=vec4(col*uP,al*min(uP,1.));}`,
+      }),
+    );
+    dome.userData.u = du;
+    dome.visible = dome.frustumCulled = false;
+    dome.renderOrder = 6;
+    dome.userData.fz = 1;
+    G.scene.add(dome);
+    return dome;
+    };
+    dome = domeMake(0);
+    for (const m of [ core, ball, ...ring]) {
+      m.visible = false;
+      m.frustumCulled = false;
+      m.renderOrder = 6;
+      m.userData.fz = 1;
+      G.scene.add(m);
+    }
+  };
+  /* a wave that runs out from p to R metres in t seconds */
+  const wave = (p, R, t, col = [1, 1, 1], pw = 1) => {
+    const m = ring.find((x) => !x.userData.w) || ring[0];
+    m.userData.w = { p: p.clone(), R, t, T: 0, pw };
+    m.material.uniforms.uC.value.set(...col);
+    m.visible = true;
+  };
+
+  /* ================= what he does to things ================= */
+  const pay = (n) => {
+    if (Bo.busy) return void (Hr.who = 0);
+    Fj.harm += n;
+    /* what the city will not forget, and the chain: every blow within three seconds of the last one counts */
+    Hr.sin += n;
+    if (n > 0.6) {
+      Hr.ch++;
+      Hr.chT = 3;
+      Hr.chk = 1;
+    }
+    const g = n * 0.35 * (1 + Math.min(1, Hr.ch / 80));
+    Hr.ult = Math.min(100, Hr.ult + g);
+    Hr.ult2 = Math.min(100, Hr.ult2 + g * 0.7);
+  };
+  /* a blow at p that goes the way n: r how far it reaches, k how hard (1: a warhead) */
+  const smash = (p, n, r, k) => {
+    if (k > 0.8 && p.y < gnd(p.x, p.z) + 40) Hr.street(p.x, p.z);
+    const v = c.copy(n).multiplyScalar(210 * k).clone();
+    Bd.blast(p, r, 55 * k, n);
+    Bd.poke(p, v, Math.min(330, 200 * k), clamp(r * 0.16, 1.6, 6), 1);
+    Db.blast(p, r);
+    Cars.blast?.(p, r * 0.7, 26 * k);
+    const w = Bd.where(p.x + n.x * 2, p.y, p.z + n.z * 2) || Bd.where(p.x, p.y, p.z);
+    if (w && k > 0.8 && Fw.can(w.B)) {
+      const l = Math.hypot(n.x, n.z) || 1;
+      Fw.fell(w.B, p.y, n.x / l, n.z / l, 0.26 * k, 0.9 * k);
+      if (w.B.F) w.B.F.hit = { t: G.t, dx: n.x / l, dz: n.z / l, om: 0.045 };
+    }
+    for (const o of [...Br.near(p.x, p.z, r)]) {
+      if (Math.hypot(o.cx - p.x, o.cy - p.y, o.cz - p.z) - o.cr > r * 0.6) continue;
+      Br.hit(o, p.clone(), Math.min(17, r * 0.6), n.clone().multiplyScalar(80 * k), 2.4 * k);
+    }
+    St.blast?.(p, r, k);
+    harm(p, r * 1.3, k);
+    if (p.y < gnd(p.x, p.z) + 9) Bl.mark(p, Math.min(18, r * 0.6));
+    pay(8 * k);
+  };
+  /* fighters, helicopters, airliners and tanks near a blow */
+  const harm = (p, r, k) => {
+    if (Bo.busy) return;
+    Bo.near(p, r, k);
+    for (const s of Ic.L) if (s && !s.dead && s.p.distanceTo(p) < r + 8) down(s);
+    for (const o of Ft.H) if (o.on && !o.fall && !o.o && Math.hypot(o.x - p.x, o.y - p.y, o.z - p.z) < r + 6) Ft.down(o, V3(rn() * 20, 10, rn() * 20), V3(o.x, o.y, o.z));
+    for (const o of Ft.L) if (!o.o && !(o.w > 0) && Math.hypot(o.x - p.x, o.y - p.y, o.z - p.z) < r + 22) Ft.wound(o, o.T, V3(o.x, o.y, o.z), V3(rn() * 30, -10, rn() * 30));
+    for (const t of Tk.L) if (!t.dead && t.p.distanceTo(p) < r + 4) tankHurt(t, k * 2 * ss(r + 4, 0, t.p.distanceTo(p)) + 0.4, p);
+  };
+  const down = (s) => {
+    Ic.crash(s, s.p.clone(), s.v.clone().multiplyScalar(0.4).add(V3(rn() * 40, 20, rn() * 40)));
+    Fj.shot = (Fj.shot || 0) + 1;
+    Fj.kills++;
+    Hr.ult = Math.min(100, Hr.ult + 12);
+  };
+  /* where he looks: the first hard thing along the line, or the air at the end of it */
+  const ray = (o, n, L, out) => {
+    let t = 1.2;
+    while (t < L) {
+      const st = 1.6 + t * 0.006;
+      out.copy(n).multiplyScalar(t).add(o);
+      if (solid(out.x, out.y, out.z)) {
+        let lo = Math.max(0, t - st),
+          hi = t;
+        for (let i = 0; i < 5; i++) {
+          const m = (lo + hi) / 2;
+          out.copy(n).multiplyScalar(m).add(o);
+          solid(out.x, out.y, out.z) ? (hi = m) : (lo = m);
+        }
+        out.copy(n).multiplyScalar(hi).add(o);
+        return hi;
+      }
+      t += st;
+    }
+    out.copy(n).multiplyScalar(L).add(o);
+    return 0;
+  };
+  const EY = V3(),
+    AIM = V3(0, 0, -1),
+    HIT = V3();
+  let bt = 0,
+    bn = 0;
+  const laser = (dt, k, n) => {
+    M.head.updateWorldMatrix(true, false);
+    EY.set(0, 0.174, -0.11).applyMatrix4(M.head.matrixWorld);
+    const L = 1600;
+    let hit = ray(EY, n, L, HIT),
+      D = hit || L;
+    /* what flies in the way: first come, first burnt */
+    let got = null;
+    const look = (x, p, R, kind) => {
+      a.copy(p).sub(EY);
+      const t = a.dot(n);
+      if (t < 2 || t > D) return;
+      if (a.addScaledVector(n, -t).length() < R + t * 0.004) {
+        D = t;
+        got = [x, kind];
+      }
+    };
+    for (const s of Ic.L) if (s && !s.dead) look(s, s.p, 7, 0);
+    for (const o of Ft.H) if (o.on && !o.fall && !o.o) look(o, b.set(o.x, o.y, o.z), 5, 1);
+    for (const o of Ft.L) if (!o.o && !(o.w > 0)) look(o, b.set(o.x, o.y, o.z), 16, 2);
+    for (const t of Tk.L) if (!t.dead) look(t, b.copy(t.p).setY(t.p.y + 1.3), 2.6, 3);
+    for (const m of Rx.M) if (m.tgt === Ic.me) look(m, m.p, 3, 4);
+    if (Bo.live) look(Bo, b.copy(Bo.p).setY(Bo.p.y + 0.3), 1.7, 5);
+    if (got) HIT.copy(n).multiplyScalar(D).add(EY);
+    beams.forEach((m, i) => {
+      const s = i ? 1 : -1;
+      a.set(s * 0.036, 0.174, -0.108).applyMatrix4(M.head.matrixWorld);
+      m.position.copy(a);
+      b.copy(HIT).sub(a);
+      const l = b.length();
+      m.quaternion.setFromUnitVectors(c.set(0, 0, -1), b.divideScalar(l || 1));
+      const wd = (0.02 + 0.03 * k) * (0.92 + 0.16 * Math.random()) + G.cam.position.distanceTo(a) * 0.0009;
+      m.scale.set(wd, wd, l);
+      m.material.uniforms.uP.value = 0.55 + 0.45 * k;
+      m.material.uniforms.uL.value = l;
+      m.visible = true;
+    });
+    const l = G.cam.position.distanceTo(HIT);
+    if (got) {
+      const [x, q] = got;
+      x.burnt = (x.burnt || 0) + dt * k;
+      Fx.emit({ p: HIT.clone(), s: 1.6 + l * 0.002, type: 4, life: 0.05, a: 1.2, c: [1, 0.6, 0.3], drag: 0 });
+      if (q === 5) Bo.hurt(dt * k * 5.5, n, 0);
+      else if (q === 4) {
+        x.tgt = { p: x.p.clone().add(V3(0, 4000, 0)), v: V3() };
+        Rx.blast(x.p, x.v, 6);
+        x.t = 99;
+      } else if (x.burnt > [0.5, 0.35, 1.1, 0.55, 9, 1e9][q]) {
+        x.burnt = 0;
+        if (q === 0) down(x);
+        else if (q === 1) Ft.down(x, V3(rn() * 10, 0, rn() * 10), HIT.clone());
+        else if (q === 2) Ft.wound(x, x.T, HIT.clone(), n.clone().multiplyScalar(90));
+        else tankHurt(x, 3, HIT);
+        pay(12);
+      }
+    } else if (hit) {
+      const wet = HIT.y < GY + 1 && City.cls(HIT.x, HIT.z) <= 0;
+      if (Math.random() < dt * 40) Fx.emit({ p: HIT.clone(), s: 1.1 * k + l * 0.0022, type: 4, life: 0.05, a: 1.1, c: [1, 0.55, 0.22], drag: 0 });
+      for (let i = 0; i < 2; i++) Fx.emit({ p: HIT.clone(), v: V3(rn() * 26 - n.x * 14, rn() * 22 + 9 - n.y * 14, rn() * 26 - n.z * 14), s: 0.03 + l * 2e-5, type: 2, life: 0.3 + Math.random() * 0.6, a: 1.7, c: wet ? [0.8, 0.9, 1] : [1, 0.6, 0.24], drag: 1.2, streak: 0.02 });
+      if ((bt -= dt) <= 0) {
+        bt = 0.075;
+        Fx.emit({ p: HIT.clone(), v: V3(rn() * 4, 4 + Math.random() * 3, rn() * 4), s: 0.5 * k, gs: 3, type: 0, life: 1.8, a: 0.4, c: wet ? [0.86, 0.9, 0.93] : [0.17, 0.155, 0.145], drag: 1 });
+        if (!wet) {
+          /* it cuts: a deep narrow hole, and the columns behind it give way when it has been cut through */
+          a.copy(HIT).addScaledVector(n, 0.8);
+          Bd.poke(a.clone(), n.clone().multiplyScalar(60 * k), 170 * k, 1.5 + 1.3 * k, k > 1.4 ? 1 : 0);
+          if (++bn % 3 === 0) Bd.blast(a, 5 + 4 * k, 12 * k, n);
+          for (const q of Br.near(HIT.x, HIT.z, 2)) if (Br.at(a.x, a.y, a.z)) Br.hit(q, a.clone(), 1.6 * k, n.clone().multiplyScalar(26), 0.9 * k);
+          Cars.blast?.(HIT, 3, 9 * k);
+          const w = Bd.where(a.x, a.y, a.z);
+          if (w && bn % 8 === 0 && Fw.can(w.B)) Fw.fell(w.B, a.y, n.x, n.z, 0.05 * k, 0.15);
+          pay(0.5 * k);
+        }
+      }
+      if (Math.random() < dt * 5) Bl.mark(HIT, 1.5);
+    }
+  };
+
+  /* ================= skills ================= */
+  const SK = [
+    ['1', 'punch', 5, '重拳', 'Shock fist'],
+    ['2', 'dash', 4, '音速冲刺', 'Sonic dash'],
+    ['3', 'slam', 9, '震地', 'Ground slam'],
+    ['4', 'orb', 6, '能量球', 'Energy orb'],
+    ['q', 'sweep', 11, '横扫射线', 'Sweeping beam'],
+    ['e', 'pulse', 12, '护身冲击波', 'Pulse'],
+    ['f', 'well', 13, '奇点', 'Singularity'],
+    ['x', 'fall', 0, '陨落', 'Starfall'],
+    ['v', 'zero', 0, '零域', 'Zero domain'],
+  ];
+  Hr.SK = SK;
+  const O = [];
+  const boomS = (v, r = 1, n = 'boom') => Snd.play(n, v, r);
+  const DO = {
+    punch() {
+      Hr.act = { k: 'punch', t: 0, T: 0.55, d: 0 };
+      /* against the other one the fist goes where he is: a leap and a blow */
+      if (Bo.live) {
+        const D = a.copy(Bo.p).sub(S.pos).length();
+        if (D < 320 && (D < 70 || a.dot(S.F) > D * 0.35)) Object.assign(Hr.act, { bo: 1, T: 1.35 });
+      }
+    },
+    dash() {
+      Hr.act = { k: 'dash', t: 0, T: 0.85, n: AIM.clone() };
+      wave(S.pos, 34, 0.4, [0.8, 0.9, 1], 0.8);
+      boomS(0.9, 0.8);
+      Bl.shake = Math.max(Bl.shake || 0, 0.8);
+    },
+    slam() {
+      Hr.act = { k: 'slam', t: 0, T: 9 };
+      boomS(0.5, 1.6);
+    },
+    orb() {
+      Hr.act = { k: 'throw', t: 0, T: 0.5, d: 0 };
+    },
+    sweep() {
+      Hr.act = { k: 'sweep', t: 0, T: 2.4 };
+    },
+    pulse() {
+      Hr.act = { k: 'gather', t: 0, T: 0.4 };
+      wave(S.pos, 170, 0.75, [0.5, 1.6, 2.6], 1.2);
+      Bl.shake = Math.max(Bl.shake || 0, 1);
+      boomS(0.8, 0.7);
+      for (const m of Rx.M) if (m.tgt === Ic.me && m.p.distanceTo(S.pos) < 420) {
+        m.tgt = { p: m.p.clone().addScaledVector(m.v, 4).add(V3(rn() * 900, 500, rn() * 900)), v: V3() };
+      }
+      Tk.S.length = 0;
+      harm(S.pos, 95, 1.2);
+      Cars.blast?.(S.pos, 34, 22);
+      Gs.shock?.(S.pos, 90);
+      Hr.hp = Math.min(100, Hr.hp + 12);
+      if (S.pos.y - gnd(S.pos.x, S.pos.z) < 60) Bd.blast(S.pos, 24, 34, UP);
+    },
+    well() {
+      /* a point that draws everything in, and then lets go of it all at once. Pressed again it lets go earlier */
+      const D = Math.min(ray(EY, AIM, 300, HIT) || 170, 300);
+      const p = EY.clone().addScaledVector(AIM, Math.max(26, D - 9));
+      p.y = Math.max(p.y, gnd(p.x, p.z) + 16);
+      street(p.x, p.z);
+      Hr.act = { k: 'throw', t: 0, T: 0.6, d: 1 };
+      Hr.well = { p, t: 0, T: 2.9, b: 0, s: 0 };
+      wave(p, 90, 0.5, [1.6, 1.1, 0.5], -1);
+      boomS(0.7, 0.45);
+    },
+    zero() {
+      /* his own space: inside it nothing has weight */
+      Hr.ult2 = 0;
+      const p = S.pos.clone();
+      street(p.x, p.z);
+      Hr.dom = { p, t: 0, b: 0, R: 0 };
+      Hr.act = { k: 'gather', t: 0, T: 0.9 };
+      wave(p, DR * 1.5, 0.9, [1.6, 1.8, 2.4], 1.6);
+      boomS(1.1, 0.42);
+      Snd.play('impact', 0.8, 0.5);
+      Bl.shake = Math.max(Bl.shake || 0, 1.3);
+    },
+    fall() {
+      ray(EY, AIM, 1500, HIT);
+      const p = HIT.clone();
+      p.y = gnd(p.x, p.z);
+      Hr.act = { k: 'fall', t: 0, T: 30, st: 0, p };
+      Hr.ult = 0;
+      boomS(0.9, 0.55);
+    },
+  };
+  const use = (k) => {
+    const s = SK.find((x) => x[0] === k);
+    if (k === 'f' && Hr.well && !Hr.dead) return void (Hr.well.t = Math.max(Hr.well.t, Hr.well.T));
+    if (!s || Hr.dead || Hr.act?.k === 'fall' || Hr.act?.k === 'slam') return;
+    if (k === 'x' ? Hr.ult < 100 : k === 'v' ? Hr.ult2 < 100 || Hr.dom : (Hr.cd[k] || 0) > 0) return;
+    Hr.cd[k] = s[2];
+    DO[s[1]]();
+  };
+  /* his space: a dark shell runs out from him. In it everything floats, whoever hunts him can't move, and he himself is quicker and heals. Then the weight comes back all at once */
+  const DR = 145,
+    DT = 5.4;
+  const zone = (dt) => {
+    const w = Hr.dom;
+    if (!w) return void (dome.visible = false);
+    w.t += dt;
+    const p = w.p,
+      out = ss(0, 0.75, w.t),
+      end = w.t - DT;
+    w.R = DR * (1 - (1 - out) ** 3) * (end > 0 ? Math.max(0, 1 - end / 0.28) : 1);
+    dome.visible = w.R > 1;
+    dome.position.copy(p);
+    dome.scale.setScalar(Math.max(1, w.R));
+    dome.userData.u.uP.value = end > 0 ? 1 + end * 9 : out;
+    if (end <= 0) {
+      Hr.hp = Math.min(100, Hr.hp + dt * 7);
+      for (const k in Hr.cd) Hr.cd[k] = Math.max(0, Hr.cd[k] - dt * 2);
+      Bd.lift(p, w.R, dt, 22);
+      for (const c0 of Cars.D) {
+        if (Math.hypot(c0.x - p.x, c0.z - p.z) > w.R || c0.y > p.y + 70) continue;
+        if (!c0.mode) (c0.vx = c0.dx * c0.sp), (c0.vz = c0.dz * c0.sp), (c0.vy = 0);
+        c0.mode = 1;
+        c0.sl = 0;
+        const e = Math.exp(-dt * 1.2);
+        c0.vx *= e;
+        c0.vz *= e;
+        c0.vy = c0.vy * e + (9.81 + 6 + 5 * Math.sin(c0.q * 40)) * dt;
+        c0.wx += rn() * 1.6 * dt;
+        c0.wz += rn() * 1.6 * dt;
+      }
+      for (const t of Tk.L) if (!t.dead && Math.hypot(t.p.x - p.x, t.p.z - p.z) < w.R) (t.up = Math.min(26, (t.up || 0) + dt * 5)), (t.ft = Math.max(t.ft, 1)), (t.v = 0);
+      for (const s of Ic.L) if (s && !s.dead && s.p.distanceTo(p) < w.R * 1.4) s.v.multiplyScalar(Math.exp(-dt * 1.2));
+      for (const m of Rx.M) if (m.tgt === Ic.me && m.p.distanceTo(p) < w.R) m.tgt = { p: m.p.clone().add(V3(rn() * 200, 900, rn() * 200)), v: V3() };
+      Bo.hold(p, w.R, dt);
+      if ((w.b -= dt) <= 0 && out > 0.9) {
+        w.b = 0.07;
+        /* rooms, fronts and slabs come loose and rise */
+        for (let i = 0; i < 2; i++) {
+          const t = rnd(0, TAU),
+            q = DR * Math.sqrt(Math.random()) * 0.95,
+            x = p.x + Math.cos(t) * q,
+            z = p.z + Math.sin(t) * q,
+            top = City.top(x, z);
+          b.set(x, rnd(gnd(x, z) + 3, Math.max(gnd(x, z) + 5, Math.min(top, p.y + 60))), z);
+          if (!solid(b.x, b.y, b.z)) continue;
+          Bd.poke(b.clone(), V3(rn() * 20, 55, rn() * 20), 230, 2.8, 1);
+          Bd.blast(b, 9, 16, UP);
+          pay(1.4);
+        }
+        if (Math.random() < 0.12) Snd.at?.('rubble', b, G.cam.position, 0.6, 0.5);
+      }
+      return;
+    }
+    if (!w.d) {
+      /* the weight comes back */
+      w.d = 1;
+      Bd.lift(p, DR, 0.016, 0, 95);
+      for (const c0 of Cars.D) if (c0.mode === 1 && Math.hypot(c0.x - p.x, c0.z - p.z) < DR) c0.vy = -60;
+      for (const t of [...Tk.L]) if (!t.dead && Math.hypot(t.p.x - p.x, t.p.z - p.z) < DR) tankHurt(t, 9, t.p);
+      for (const s of Ic.L) if (s && !s.dead && s.p.distanceTo(p) < DR * 1.4) down(s);
+      Bo.drop(p, DR);
+      const g = p.clone().setY(gnd(p.x, p.z));
+      wave(g, DR * 2.2, 1.1, [2.4, 2.2, 2.6], 1.8);
+      Gs.shock?.(g, DR);
+      Bl.boom(g.clone(), 40, {});
+      for (const [q, v] of [['boom', 1.4], ['rubble', 1.1], ['impact', 1.3]]) Snd.play(q, v, 0.5);
+      Bl.shake = S.shake = 2.3;
+      Hr.zoom = 0.8;
+      const seen = new Set(),
+        L = [];
+      for (let x = -DR; x <= DR; x += 60)
+        for (let z = -DR; z <= DR; z += 60)
+          for (const o of City.near(p.x + x, p.z + z)) {
+            const id = o[7] && o[0] + '|' + o[1];
+            if (!o[7] || o[7] === City.px || o[6] > 0 || seen.has(id)) continue;
+            seen.add(id);
+            const l = Math.hypot(o[0] - p.x, o[1] - p.z);
+            if (l < DR + o[11] * 0.5) L.push([l, o]);
+          }
+      L.sort((x, y) => x[0] - y[0]);
+      L.slice(0, 16).forEach(([l, o], i) => Q.push({ t: G.t + 0.03 + i * 0.075, x: o[0], z: o[1], h: o[4], l, p: g }));
+      Q.sort((x, y) => x.t - y.t);
+      for (const o of Br.near(p.x, p.z, DR * 0.7)) Q.push({ t: G.t + 0.2, o, p: g, l: 1 });
+      pay(60);
+    }
+    if (end > 0.4) Hr.dom = null;
+  };
+  /* the point: first it draws, then for a moment there is nothing at all, then it bursts */
+  const WR = 125;
+  const well = (dt) => {
+    const w = Hr.well;
+    if (!w) return void (core.visible = false);
+    w.t += dt;
+    const p = w.p;
+    core.visible = true;
+    core.position.copy(p);
+    core.rotation.y += dt * 2;
+    core.lookAt(G.cam.position);
+    if (w.t < w.T) {
+      const k = ss(0, 0.9, w.t),
+        r = (2.2 + 4.6 * k + 0.25 * Math.sin(G.t * 31)) * 1;
+      core.scale.setScalar(r);
+      core.userData.u.uP.value = 0.5 + 0.9 * k;
+      Bl.shake = Math.max(Bl.shake || 0, 0.55 * k * ss(600, 60, p.distanceTo(S.pos)));
+      Bd.pull(p, WR, 190 * k + 30, dt, 14);
+      for (const c0 of Cars.D) {
+        a.set(p.x - c0.x, p.y - c0.y, p.z - c0.z);
+        const d0 = a.length();
+        if (d0 > WR) continue;
+        if (!c0.mode) (c0.vx = c0.dx * c0.sp), (c0.vz = c0.dz * c0.sp), (c0.vy = c0.vy || 0);
+        c0.mode = 1;
+        c0.sl = 0;
+        const q = ((60 * k * dt) / (d0 || 1)) * (1.2 - d0 / WR);
+        c0.vx += a.x * q - a.z * q * 0.4;
+        c0.vy += (a.y / (d0 || 1)) * 42 * k * dt * (1.2 - d0 / WR) + 7 * dt;
+        c0.vz += a.z * q + a.x * q * 0.4;
+        c0.wx += rn() * 3 * dt;
+        c0.wz += rn() * 3 * dt;
+      }
+      for (const s of Ic.L) if (s && !s.dead && s.p.distanceTo(p) < WR * 2.4) s.v.addScaledVector(a.copy(p).sub(s.p).normalize(), 150 * k * dt);
+      for (const t of Tk.L) if (!t.dead) {
+        a.copy(p).sub(t.p).setY(0);
+        const l = a.length();
+        if (l < WR && l > 7) t.p.addScaledVector(a.divideScalar(l), 16 * k * dt), (t.rock = 1);
+      }
+      Bo.pull(p, WR * 1.2, k, dt);
+      /* it tears at the houses round it: pieces of their fronts come off towards it */
+      if ((w.b -= dt) <= 0) {
+        w.b = 0.085;
+        for (let i = 0; i < 2; i++) {
+          d.set(rn(), rn() * 0.7 - 0.1, rn()).normalize();
+          const L = ray(p, d, WR * 0.85, w0);
+          if (!L) continue;
+          c.copy(d).negate();
+          Bd.poke(w0.clone().addScaledVector(d, 0.8), c.clone().multiplyScalar(80), 230, 2.4 + k, 1);
+          Bd.blast(w0, 8 + 3 * k, 14 + 14 * k, c.clone());
+          Gt.burst('stone', w0, c.clone().multiplyScalar(45), 26, 9, { r: 3 });
+          pay(1.2);
+        }
+        for (let i = 0; i < 5; i++) {
+          d.set(rn(), rn(), rn()).normalize();
+          const q = rnd(20, 70);
+          b.copy(p).addScaledVector(d, q);
+          if (b.y < gnd(b.x, b.z)) continue;
+          Fx.emit({ p: b.clone(), v: d.clone().multiplyScalar(-q * 1.9).add(V3(-d.z * 24, 0, d.x * 24)), s: 0.05, type: 2, life: 0.5, a: 1.1, c: [1, 0.72, 0.34], drag: 0, streak: 0.03 });
+          if (i < 2) Fx.emit({ p: b.clone(), v: d.clone().multiplyScalar(-q * 1.2).add(V3(-d.z * 16, 0, d.x * 16)), s: 2, gs: -0.8, type: 0, life: 0.85, a: 0.22, c: [0.44, 0.42, 0.39], drag: 0 });
+        }
+        if ((w.s -= 0.085) <= 0) (w.s = 0.34), Snd.at?.('tear', p, G.cam.position, 0.55 + 0.4 * k, 0.35 + 0.35 * (w.t / w.T));
+      }
+      return;
+    }
+    const e = w.t - w.T;
+    if (e < 0.2) {
+      /* the breath before it */
+      core.scale.setScalar(6.8 * Math.max(0.02, 1 - e / 0.2));
+      core.userData.u.uP.value = 2 + e * 20;
+      Bd.pull(p, WR, 420, dt, 0);
+      return;
+    }
+    Hr.well = null;
+    for (const g of [...GR, ...TH]) g.c.held = 0;
+    GR.length = TH.length = 0;
+    cx0 = 1e9;
+    core.visible = false;
+    Bl.big(p.clone(), V3(0, 4, 0), 2.6);
+    Rx.strike(p.clone(), V3(0, -60, 0), 3);
+    wave(p, 330, 1.1, [2.8, 2, 1], 1.8);
+    wave(p, 150, 0.5, [3.4, 3, 2.4], 1.6);
+    Gs.shock?.(p, 170);
+    for (const [q, v] of [['boom', 1.4], ['impact', 1.2], ['rubble', 0.9]]) Snd.play(q, v, 0.62);
+    Bl.shake = S.shake = 2;
+    Hr.zoom = 0.6;
+    smash(p.clone(), UP.clone(), 44, 2.3);
+    harm(p, 105, 2.4);
+    Cars.blast?.(p, 60, 55);
+    if (p.y - gnd(p.x, p.z) < 30) Gd.crater(p.clone().setY(gnd(p.x, p.z)), 16, 4);
+    const seen = new Set();
+    let m = 0;
+    for (let x = -60; x <= 60; x += 60)
+      for (let z = -60; z <= 60; z += 60)
+        for (const o of City.near(p.x + x, p.z + z)) {
+          const id = o[7] && o[0] + '|' + o[1];
+          if (!o[7] || o[7] === City.px || o[6] > 0 || seen.has(id)) continue;
+          seen.add(id);
+          const l = Math.hypot(o[0] - p.x, o[1] - p.z);
+          if (l < 62 + o[11] && m++ < 7) Q.push({ t: G.t + 0.05 + l / 300, x: o[0], z: o[1], h: o[4], l, p: p.clone() });
+        }
+    Q.sort((x, y) => x.t - y.t);
+  };
+  /* the great one: the ground under a circle of streets jumps, and what stands on it falls one after the other as the wave goes by */
+  const Q = [];
+  const doom = (p) => {
+    const R = 210;
+    Bl.big(p.clone().setY(p.y + 4), V3(0, 6, 0), 3.4);
+    Rx.strike(p.clone(), V3(0, -300, 0), 4);
+    Gd.crater(p, 24, 6);
+    wave(p, 420, 1.5, [1.2, 1.1, 1], 1.6);
+    wave(p, 230, 0.8, [3, 1.8, 0.9], 1.2);
+    Gs.shock?.(p, 200);
+    for (const [q, e] of [['boom', 1.4], ['rubble', 1], ['impact', 1.2]]) Snd.play(q, e, 0.6);
+    Bl.shake = S.shake = 2.2;
+    smash(p.clone().setY(p.y + 3), UP.clone(), 30, 2);
+    harm(p, 260, 3);
+    Cars.blast?.(p, 80, 60);
+    const seen = new Set();
+    for (let x = -R; x <= R; x += 60)
+      for (let z = -R; z <= R; z += 60)
+        for (const o of City.near(p.x + x, p.z + z)) {
+          const id = o[7] && o[8] + '|' + o[0] + '|' + o[1];
+          if (!o[7] || o[7] === City.px || o[6] > 0 || seen.has(id)) continue;
+          seen.add(id);
+          const l = Math.hypot(o[0] - p.x, o[1] - p.z);
+          if (l < R + o[11]) Q.push({ t: G.t + l / 260, x: o[0], z: o[1], h: o[4], l, p });
+        }
+    Q.sort((x, y) => x.t - y.t);
+    for (const o of Br.near(p.x, p.z, 160)) Q.push({ t: G.t + Math.hypot(o.cx - p.x, o.cz - p.z) / 260, o, p, l: 1 });
+  };
+  const doomStep = () => {
+    let n = 0;
+    for (let i = 0; i < Q.length && n < 3; i++) {
+      const e = Q[i];
+      if (e.t > G.t) continue;
+      Q.splice(i--, 1);
+      n++;
+      if (e.o) {
+        a.set(e.o.cx, Math.min(e.o.cy, GY + 14), e.o.cz);
+        Br.hit(e.o, a.clone(), 14, a.clone().sub(e.p).setY(8).normalize().multiplyScalar(90), 3);
+        continue;
+      }
+      const dx = (e.x - e.p.x) / (e.l || 1),
+        dz = (e.z - e.p.z) / (e.l || 1),
+        k = 1.5 * ss(250, 20, e.l) + 0.35;
+      b.set(e.x - dx * 4, GY + Math.min(9, (e.h - GY) * 0.35), e.z - dz * 4);
+      c.set(dx, 0.1, dz);
+      Bd.blast(b, 16 + 10 * k, 60 * k, c.clone());
+      Bd.poke(b.clone(), c.clone().multiplyScalar(170 * k), 300, 4, 1);
+      const w = Bd.where(b.x, b.y, b.z) || Bd.where(e.x, b.y, e.z);
+      if (w && Fw.can(w.B)) {
+        Fw.fell(w.B, b.y, dx, dz, 0.5 * k, 1.6 * k);
+        if (w.B.F) w.B.F.hit = { t: G.t, dx, dz, om: 0.05 };
+      }
+      if (i % 2) Snd.at?.('boom', b, G.cam.position, 0.6, 0.7 + Math.random() * 0.4);
+    }
+  };
+
+  /* ================= getting in and out ================= */
+  Hr.prep = () => {
+    const me = build();
+    Object.assign(M, me.M);
+    Hr.g = me.g;
+    Hr.mHot = me.HOT;
+    Hr.mCore = me.CORE;
+    fxMake();
+    Hr.cape = capeMake();
+    Tk.prep();
+    /* what the other experiments share with him */
+    Hr.kit = { build, pose, POSE, wave, smash, ray, solid, gnd, boomS, beam: () => beamMake(1), ball: () => ballMake(1), dome: () => domeMake(1), M };
+    Bo.prep();
+  };
+  Hr.begin = () => {
+    Hr.on = 1;
+    const g = Math.max(City.top(S.pos.x, S.pos.z), 0) + 130;
+    S.pos.y = Math.max(150, g);
+    Hr.yaw = (-S.hdg() * Math.PI) / 180;
+    Hr.pit = -0.12;
+    Hr.v = V3();
+    Hr.dead = 0;
+    Hr.hp = 100;
+    Hr.ult = 35;
+    Hr.ult2 = 60;
+    Hr.cd = {};
+    Hr.act = null;
+    Hr.ht = -99;
+    Hr.wt = 14;
+    Hr.kr = {};
+    Hr.cut = 1;
+    Hr.tilt = 0;
+    Hr.lean = 0;
+    Q.length = O.length = 0;
+    Fj.view = 1;
+    Fj.mx = Fj.my = 0;
+    Fj.mg = 0;
+    Hr.g.visible = Hr.cape.m.visible = true;
+    Hr.capeNew = 1;
+    Fj.ac.g.visible = false;
+    Hr.sin = Hr.sinT = 0;
+    Hr.ch = Hr.chT = 0;
+    Hr.ml = null;
+    Bo.begin();
+    Tk.begin();
+    ui().hidden = false;
+  };
+  Hr.end = () => {
+    if (!Hr.on) return;
+    Hr.on = 0;
+    Fj.hero = 0;
+    Fj.view = 0;
+    Fj.mg = 0;
+    Hr.g.visible = Hr.cape.m.visible = false;
+    Bo.end();
+    lock(0);
+    for (const m of [...beams, core, dome, ball, ...ring]) m.visible = false;
+    Hr.well = Hr.dom = null;
+    for (const m of ring) m.userData.w = null;
+    Q.length = O.length = 0;
+    Tk.end();
+    ui().hidden = true;
+  };
+  Hr.hurt = (n, p) => {
+    if (Hr.dead || !Hr.on) return;
+    /* in the middle of a great blow nothing stops him */
+    const k = Hr.act?.k === 'fall' || Hr.act?.k === 'dash' ? 0.25 : 1;
+    Hr.hp -= n * 15 * k;
+    Hr.ht = G.t;
+    Hr.red = 1;
+    S.shake = Math.max(S.shake || 0, 0.5 + n * 0.4);
+    if (p) Hr.v.addScaledVector(a.copy(S.pos).sub(p).normalize(), 14 * Math.min(1.5, n) * k);
+    for (let i = 0; i < 16; i++) Fx.emit({ p: S.pos.clone().add(V3(rn(), rn(), rn())), v: V3(rn() * 30, rn() * 30, rn() * 30), s: 0.02, type: 2, life: 0.3 + Math.random() * 0.5, a: 1.6, c: [1, 0.72, 0.36], drag: 1, streak: 0.02 });
+    Snd.play('impact', 0.5, 1.2);
+    if (Hr.hp <= 0) {
+      Hr.hp = 0;
+      Hr.dead = 1e-3;
+      Fj.dead = 1e-3;
+      Hr.act = null;
+      beams.forEach((m) => (m.visible = false));
+      Snd.play('tear', 0.7, 0.8);
+    }
+  };
+
+  /* the mouse is caught with the first click and let go with Esc. Where a page may not catch it, he steers with where it points, as before */
+  const lock = (on) => {
+    const v = document.getElementById('view');
+    try {
+      if (on) v.requestPointerLock?.()?.catch?.(() => {});
+      else if (document.pointerLockElement) document.exitPointerLock();
+    } catch {}
+  };
+  Hr.lock = lock;
+  addEventListener('mousemove', (e) => {
+    if (!Hr.on || !document.pointerLockElement) return;
+    Hr.ml ??= [0, 0];
+    /* some mice throw one mad number now and then */
+    if (Math.abs(e.movementX) < 600 && Math.abs(e.movementY) < 600) (Hr.ml[0] += e.movementX), (Hr.ml[1] += e.movementY);
+  });
+  addEventListener('mousedown', (e) => {
+    const lk = !!document.pointerLockElement;
+    if (!Hr.on || !(lk || e.target?.id === 'view')) return;
+    if (e.button === 0 && lk) Fj.mg = 1;
+    if (e.button === 2 && !Hr.dead) grab();
+  });
+  addEventListener('mouseup', (e) => {
+    if (!Hr.on) return;
+    if (e.button === 0 && document.pointerLockElement) Fj.mg = 0;
+    if (e.button === 2) fling();
+  });
+  /* ================= the right button: cars rise from the street and hang round him; let go, they fly where he looks ================= */
+  const GR = [],
+    TH = [];
+  let cx0 = 1e9,
+    cz0 = 1e9;
+  /* the traffic near by becomes real cars, each one by itself */
+  const street = (x, z) => {
+    const l = Math.hypot(x - cx0, z - cz0);
+    if (l < 80) return;
+    if (Cars.D.length > 120 && l > 420 && !GR.length && !TH.length) Cars.reset();
+    cx0 = x;
+    cz0 = z;
+    Cars.region(x, z, 200);
+  };
+  Hr.street = street;
+  const grab = () => {
+    if (GR.length || Hr.act?.k === 'fall') return;
+    ray(EY, AIM, 260, w0);
+    street(S.pos.x + (w0.x - S.pos.x) * 0.5, S.pos.z + (w0.z - S.pos.z) * 0.5);
+    const L = [];
+    for (const q of Cars.D) {
+      if (q.dead || q.held) continue;
+      const l = Math.min(Math.hypot(q.x - S.pos.x, q.y - S.pos.y, q.z - S.pos.z), Math.hypot(q.x - w0.x, q.z - w0.z) + 20);
+      if (l < 150) L.push([l, q]);
+    }
+    L.sort((x, y) => x[0] - y[0]);
+    for (const [, q] of L.slice(0, 6)) {
+      if (!q.mode) (q.vx = q.dx * q.sp), (q.vz = q.dz * q.sp);
+      q.held = 1;
+      q.mode = 1;
+      GR.push({ c: q, t: 0, a: rnd(0, TAU) });
+    }
+    /* an empty street: then he throws himself */
+    if (!GR.length) return void use('2');
+    Hr.gt = 0;
+    boomS(0.45, 1.5);
+    wave(S.pos, 40, 0.4, [1.4, 1, 0.5], 0.7);
+  };
+  const fling = () => {
+    if (!GR.length) return;
+    GR.forEach((g, i) => {
+      g.c.held = 0;
+      d.set(rn(), rn(), rn()).multiplyScalar(i ? 0.07 : 0);
+      d.add(AIM).normalize();
+      g.v = d.clone().multiplyScalar(230 - i * 14);
+      g.t = -i * 0.05;
+      TH.push(g);
+    });
+    GR.length = 0;
+    if (!Hr.act) Hr.act = { k: 'throw', t: 0, T: 0.45, d: 1 };
+    boomS(0.9, 1.05);
+    wave(S.pos, 60, 0.35, [1.5, 1.1, 0.6], 1);
+    Bl.shake = Math.max(Bl.shake || 0, 0.7);
+  };
+  const freight = (dt) => {
+    if (GR.length) {
+      Hr.gt += dt;
+      GR.forEach((g, i) => {
+        const q = g.c;
+        if (q.dead) return;
+        const t = G.t * 1.1 + (i / GR.length) * TAU;
+        a.copy(S.pos).addScaledVector(S.F, 7.5 + 2 * Math.sin(t * 0.7)).addScaledVector(S.R, Math.cos(t) * 8).addScaledVector(UP, 1.5 + Math.sin(t) * 4.6);
+        a.x -= q.x;
+        a.y -= q.y;
+        a.z -= q.z;
+        const l = a.length(),
+          k = Math.min(9, 260 / (l + 1));
+        q.vx = a.x * k + Hr.v.x;
+        q.vy = a.y * k + Hr.v.y;
+        q.vz = a.z * k + Hr.v.z;
+        /* pulled through walls it would hang there: near him it goes where it is wanted */
+        if (l < 60 || Hr.gt > 1.2) (q.x += q.vx * dt), (q.y += q.vy * dt), (q.z += q.vz * dt), (q.vx = q.vy = q.vz = 0);
+        q.wx = Math.sin(t) * 0.8;
+        q.wz = Math.cos(t) * 0.8;
+        q.mode = 1;
+        q.sl = 0;
+      });
+    }
+    for (let i = TH.length - 1; i >= 0; i--) {
+      const g = TH[i],
+        q = g.c;
+      g.t += dt;
+      if (g.t < 0) {
+        q.vx = q.vz = 0;
+        q.vy = 0.2;
+        continue;
+      }
+      g.v.y -= 6 * dt;
+      const n = Math.max(1, Math.ceil((g.v.length() * dt) / 3));
+      let hit = 0;
+      a.set(q.x, q.y + 0.7, q.z);
+      for (let j = 0; j < n && !hit; j++) {
+        a.addScaledVector(g.v, dt / n);
+        if (solid(a.x, a.y, a.z) || a.y < gnd(a.x, a.z) + 0.3) hit = 1;
+        for (const s of Ic.L) if (s && !s.dead && s.p.distanceToSquared(a) < 260) hit = 1;
+        for (const t of Tk.L) if (!t.dead && Math.hypot(t.p.x - a.x, t.p.y + 1.4 - a.y, t.p.z - a.z) < 5) hit = 1;
+        if (Bo.live && Bo.p.distanceToSquared(a) < 26) hit = 1;
+      }
+      q.x = a.x;
+      q.y = a.y - 0.7;
+      q.z = a.z;
+      q.vx = q.vy = q.vz = 0;
+      q.wx = 9;
+      q.wy = 4;
+      q.mode = 1;
+      q.sl = 0;
+      if (!hit && g.t < 4) continue;
+      TH.splice(i, 1);
+      if (!hit) continue;
+      const p = a.clone(),
+        v = g.v.clone().normalize();
+      smash(p, v, 12, 0.85);
+      Bl.boom(p.clone(), 13, {});
+      Rx.strike(p.clone(), g.v, 0.8);
+      Snd.at?.('boom', p, G.cam.position, 1, 0.95);
+      Snd.at?.('crunch', p, G.cam.position, 1, 0.8);
+      q.vx = v.x * -9 + rn() * 8;
+      q.vy = 7;
+      q.vz = v.z * -9 + rn() * 8;
+      Cars.wreck?.(q, 40);
+    }
+  };
+
+  /* ================= every picture ================= */
+  Hr.step = (dt, keys) => {
+    K = keys;
+    if (!(dt > 0)) return;
+    for (const k in Hr.cd) Hr.cd[k] = Math.max(0, Hr.cd[k] - dt);
+    Hr.red = Math.max(0, (Hr.red || 0) - dt * 1.8);
+    /* where he looks follows the mouse: the further it is from the middle, the faster he turns */
+    const mx = Fj.mx || 0,
+      my = Fj.my || 0,
+      dz = (v, z) => (Math.abs(v) < z ? 0 : ((Math.abs(v) - z) / (1 - z)) * Math.sign(v));
+    if (!Hr.dead) {
+      const lk = document.pointerLockElement === document.getElementById('view');
+      if (lk && Hr.ml) {
+        /* the mouse is held: every bit of it turns him at once, as in a shooter */
+        Hr.yaw -= Hr.ml[0] * 0.00215;
+        Hr.pit = clamp(Hr.pit - Hr.ml[1] * 0.00195, -1.45, 1.4);
+        Hr.mv = Hr.mv * 0.8 + Hr.ml[0] * 0.2 || 0;
+        Hr.ml[0] = Hr.ml[1] = 0;
+        Fj.mx = Fj.my = 0;
+      } else Hr.mv = 0;
+      const gx = lk ? 0 : dz(mx, 0.09),
+        gy = lk ? 0 : dz(my, 0.12);
+      Hr.yaw -= Math.sign(gx) * Math.pow(Math.abs(gx), 1.5) * 3.1 * dt;
+      Hr.pit = clamp(Hr.pit + Math.sign(gy) * Math.pow(Math.abs(gy), 1.5) * 2.1 * dt, -1.35, 1.25);
+      if (K.ArrowLeft) Hr.yaw += 1.9 * dt;
+      if (K.ArrowRight) Hr.yaw -= 1.9 * dt;
+      if (K.ArrowUp) Hr.pit = Math.min(1.25, Hr.pit + 1.3 * dt);
+      if (K.ArrowDown) Hr.pit = Math.max(-1.35, Hr.pit - 1.3 * dt);
+    }
+    E.set(Hr.pit, Hr.yaw, 0, 'YXZ');
+    S.q.setFromEuler(E);
+    S.basis();
+    M.head.updateWorldMatrix(true, false);
+    EY.set(0, 0.174, -0.11).applyMatrix4(M.head.matrixWorld);
+    if (G.cam) AIM.set(Fj.mx || 0, Fj.my || 0, 0.5).unproject(G.cam).sub(G.cam.position).normalize();
+    /* the line of sight starts at the camera, his eyes are somewhere else: both meet on what is aimed at */
+    if (!Hr.dead) {
+      const D = ray(G.cam.position, AIM, 1600, w0) || 1600;
+      if (D > 12) AIM.copy(w0).sub(EY).normalize();
+    }
+    if (Hr.dead) return lie(dt);
+    /* breath: left in peace for a while, he is whole again */
+    if (G.t - Hr.ht > 5) Hr.hp = Math.min(100, Hr.hp + dt * 9);
+    Hr.ult = Math.min(100, Hr.ult + dt * 0.55);
+    Hr.ult2 = Math.min(100, Hr.ult2 + dt * 0.8);
+    for (const [k] of SK) {
+      if (K[k] && !Hr.kr[k]) use(k);
+      Hr.kr[k] = !!K[k];
+    }
+    move(dt);
+    act(dt);
+    freight(dt);
+    orbs(dt);
+    well(dt);
+    zone(dt);
+    doomStep();
+    waves(dt);
+    Tk.step(dt);
+    law(dt);
+    body(dt);
+    Bo.step(dt);
+    if ((Hr.chT -= dt) < 0) Hr.ch = 0;
+    Hr.chk = Math.max(0, (Hr.chk || 0) - dt * 5);
+    if (Hr.capeNew) (Hr.capeNew = 0), Hr.cape.reset();
+    Hr.cape.step(dt);
+    Hr.cape.set();
+  };
+  const lie = (dt) => {
+    if (GR.length) {
+      for (const g of GR) g.c.held = 0;
+      GR.length = 0;
+    }
+    freight(dt);
+    Hr.dead += dt;
+    Fj.dead = Hr.dead;
+    Hr.v.y -= 14 * dt;
+    Hr.v.multiplyScalar(1 - 0.4 * dt);
+    a.copy(Hr.v).multiplyScalar(dt).add(S.pos);
+    const g = gnd(a.x, a.z) + 0.35;
+    if (a.y < g) {
+      a.y = g;
+      if (Hr.v.y < -18) Bl.boom(a.clone(), 8, {});
+      Hr.v.multiplyScalar(0.2);
+      Hr.v.y = 0;
+    }
+    if (!solid(a.x, a.y + 0.5, a.z)) S.pos.copy(a);
+    else S.pos.y = Math.max(a.y, g);
+    S.vel.copy(Hr.v).addScaledVector(S.F, 0.5);
+    pose(POSE.limp, dt, 5);
+    Hr.tilt += (-1.35 - Hr.tilt) * Math.min(1, dt * 3);
+    set();
+    orbs(dt);
+    well(dt);
+    zone(dt);
+    doomStep();
+    waves(dt);
+    Tk.step(dt);
+    Bo.step(dt);
+    Hr.cape.step(dt);
+    Hr.cape.set();
+    if (Hr.dead > 4.2) {
+      /* he gets up again. He always does */
+      Hr.dead = Fj.dead = 0;
+      Hr.hp = 60;
+      Hr.ht = G.t - 2;
+      Hr.v.set(0, 32, 0);
+      wave(S.pos, 60, 0.5, [0.5, 1.6, 2.6], 1);
+      for (const m of Rx.M) if (m.tgt === Ic.me) m.tgt = { p: m.p.clone().add(V3(0, 5000, 0)), v: V3() };
+    }
+  };
+  let tr = null,
+    brk = 0,
+    sonic = 0;
+  const move = (dt) => {
+    const A = Hr.act,
+      fast = !!(K.Shift || K.shift);
+    /* Shift: he bursts away faster than sound, wherever he looks. No other key is needed for it */
+    let sp = fast ? 680 : 46,
+      e = fast ? 2.6 : 3.4;
+    f.set(0, 0, 0);
+    r.copy(S.R);
+    if (K.w) f.add(S.F);
+    if (K.s) f.addScaledVector(S.F, -0.8);
+    if (K.d) f.add(r);
+    if (K.a) f.sub(r);
+    if (K[' ']) f.add(UP);
+    if (K.c) f.sub(UP);
+    if (fast && f.lengthSq() < 0.01) f.copy(S.F);
+    if (f.lengthSq() > 0.01) f.normalize();
+    if (fast && !Hr.fast && !A && f.lengthSq() > 0.5) {
+      /* the kick at the start: the air bursts where he stood */
+      Hr.v.addScaledVector(f, 150);
+      wave(S.pos, 24, 0.3, [0.9, 0.95, 1], 1);
+      boomS(0.55, 1.35);
+      Bl.shake = Math.max(Bl.shake || 0, 0.45);
+      const hg = S.pos.y - gnd(S.pos.x, S.pos.z);
+      if (hg < 14) {
+        Ash.roll?.(S.pos.x, S.pos.z, 4, 14, 22, 1);
+        Gt.burst('stone', a.copy(S.pos).setY(S.pos.y - hg + 0.3), V3(0, 7, 0), 60, 12, { r: 3 });
+      }
+    }
+    Hr.fast = fast;
+    if (A?.k === 'punch' && A.bo && !A.d) {
+      f.copy(Bo.p).sub(S.pos);
+      const l = f.length();
+      f.divideScalar(l || 1);
+      sp = Math.min(760, 40 + l * 9);
+      e = 16;
+      Hr.yaw += Math.atan2(Math.sin(Math.atan2(-f.x, -f.z) - Hr.yaw), Math.cos(Math.atan2(-f.x, -f.z) - Hr.yaw)) * Math.min(1, dt * 9);
+      Hr.pit += (Math.asin(clamp(f.y, -1, 1)) - Hr.pit) * Math.min(1, dt * 9);
+    } else if (A?.k === 'dash') {
+      f.copy(A.n);
+      sp = 620;
+      e = 14;
+    } else if (A?.k === 'slam') {
+      f.set(0, -1, 0);
+      sp = 420;
+      e = 6;
+    } else if (A?.k === 'fall') {
+      if (A.st === 0) {
+        /* up into the sky, over the place */
+        f.copy(A.p).setY(Math.max(620, A.p.y + 560)).sub(S.pos);
+        const l = f.length();
+        f.normalize();
+        sp = Math.min(520, l * 2.6);
+        e = 5;
+        if (l < 25 || A.t > 3) (A.st = 1), (A.t0 = A.t);
+      } else if (A.st === 1) {
+        sp = 0;
+        e = 6;
+        if (A.t - A.t0 > 1.15) {
+          A.st = 2;
+          boomS(1, 0.6);
+          wave(S.pos, 120, 0.5, [1, 1, 1], 1.2);
+        }
+      } else {
+        f.copy(A.p).sub(S.pos).normalize();
+        sp = 980;
+        e = 9;
+      }
+    }
+    Hr.v.lerp(a.copy(f).multiplyScalar(sp), 1 - Math.exp(-dt * e));
+    const V = Hr.v.length(),
+      n = Math.max(1, Math.ceil((V * dt) / 2.2));
+    brk -= dt;
+    for (let i = 0; i < n; i++) {
+      a.copy(Hr.v).multiplyScalar(dt / n).add(S.pos);
+      const g = gnd(a.x, a.z) + 1.05;
+      if (a.y < g) {
+        if (A?.k === 'fall' && A.st === 2) {
+          S.pos.set(a.x, g, a.z);
+          Hr.v.set(0, 0, 0);
+          Hr.act = null;
+          doom(S.pos.clone().setY(g - 1));
+          return;
+        }
+        if (Hr.v.y < -70 || A?.k === 'slam') {
+          land(a.setY(g).clone(), -Hr.v.y);
+          if (A?.k === 'slam') Hr.act = null;
+        }
+        a.y = g;
+        Hr.v.y = Math.max(0, Hr.v.y);
+      }
+      if (solid(a.x, a.y, a.z) || solid(a.x, a.y + 0.7, a.z)) {
+        const k = V / 330;
+        if (V < 30) {
+          /* slowly, he only leans on the wall */
+          Hr.v.multiplyScalar(0.15);
+          break;
+        }
+        /* fast, there is no wall: he comes out on the other side. It costs him nothing but a little speed */
+        if (brk <= 0) {
+          brk = 0.02 + 5 / Math.max(60, V);
+          b.copy(Hr.v).divideScalar(V);
+          Bd.poke(a.clone(), Hr.v.clone().multiplyScalar(0.5), Math.min(330, 120 + V * 0.6), 2 + 1.2 * k, 1);
+          Bd.blast(a, 7 + 7 * k, 14 + 26 * k, b.clone());
+          for (const o of Br.near(a.x, a.z, 3)) if (Br.at(a.x, a.y, a.z)) (Br.hit(o, a.clone(), 3 + 2 * k, Hr.v.clone().multiplyScalar(0.4), 1.4), Br.bore(o, a.clone(), Hr.v.clone(), 2, 21000));
+          const w = Bd.where(a.x, a.y, a.z);
+          if (w && Fw.can(w.B) && Math.random() < 0.3 + 0.4 * k) Fw.fell(w.B, a.y, b.x, b.z, 0.12 + 0.16 * k, 0.4);
+          Snd.at?.('crunch', a, G.cam.position, 0.8, 0.8 + Math.random() * 0.3);
+          S.shake = Math.max(S.shake || 0, 0.35 + 0.3 * k);
+          Hr.v.multiplyScalar(0.985);
+          pay(2 + 3 * k);
+        }
+      }
+      S.pos.copy(a);
+    }
+    if (S.pos.y > 3200) S.pos.y = 3200;
+    S.vel.copy(Hr.v).addScaledVector(S.F, 0.5);
+    S.V = V;
+    S.gnd = false;
+    /* through the wall of sound: a cone of cloud and a bang */
+    if (V > 343 && !sonic) {
+      sonic = 1;
+      wave(S.pos, 46, 0.42, [0.9, 0.95, 1], 1);
+      boomS(0.9, 0.7);
+      Bl.shake = Math.max(Bl.shake || 0, 0.7);
+      if (S.pos.y - gnd(S.pos.x, S.pos.z) < 130) Gs.shock?.(S.pos, 70);
+    }
+    if (V < 300) sonic = 0;
+    /* cloud only while he goes through it, and a breath of it while he stays near */
+    Hr.cone = Math.max(ss(290, 345, V) * ss(470, 360, V), (Hr.cone || 0) - dt * 1.5);
+    if (V > 140) {
+      tr ??= Rx.trail(1, { life: 2.2, w: 0.22, gr: 0.5, a: 0.34, step: 5, swirl: 0.6, thin: 0.9 });
+      Rx.lay(tr, S.pos, ss(140, 330, V), null);
+    } else if (tr) {
+      tr.live = 0;
+      tr = null;
+    }
+    /* the air tears past in thin threads: only at the edge of what one sees, never before his face */
+    if (V > 260 && Math.random() < dt * 90 * ss(260, 600, V)) {
+      const t = Math.random() * TAU,
+        q = rnd(5, 15);
+      a.copy(Hr.v).divideScalar(V);
+      b.copy(S.pos).addScaledVector(a, rnd(20, 60)).addScaledVector(S.R, Math.cos(t) * q).addScaledVector(S.U, Math.sin(t) * q);
+      Fx.emit({ p: b.clone(), v: Hr.v.clone().multiplyScalar(0.12), s: 0.018, type: 2, life: 0.22, a: 0.32, c: [0.9, 0.95, 1], drag: 0, streak: 0.03 });
+    }
+    /* near the street his wind takes the dust along */
+    const hg = S.pos.y - gnd(S.pos.x, S.pos.z);
+    if (hg < 16 && V > 60 && Math.random() < dt * 40) Fx.emit({ p: V3(S.pos.x + rn() * 5, S.pos.y - hg + 0.4, S.pos.z + rn() * 5), v: V3(Hr.v.x * 0.1 + rn() * 5, 3, Hr.v.z * 0.1 + rn() * 5), s: 1, gs: 4, type: 0, life: 2, a: 0.24, c: [0.55, 0.52, 0.47], drag: 1.1 });
+  };
+  const land = (p, v) => {
+    const k = clamp(v / 300, 0.35, 1.5);
+    Gd.crater(p, 7 + 8 * k, 1.6 + 1.9 * k);
+    Bl.boom(p.clone(), 12 + 14 * k, {});
+    Gt.burst('chunk', p, V3(0, 14, 0), 160 * k, 24, { r: 5, s: 1.2 });
+    Gt.burst('stone', p, V3(0, 10, 0), 200 * k, 22, { r: 6 });
+    wave(p, 60 + 60 * k, 0.55, [1.2, 1.1, 1], 1.1);
+    Gs.shock?.(p, 70 * k + 25);
+    Snd.play('boom', 1.1, 0.7);
+    Snd.play('rubble', 0.8, 0.9);
+    Bl.shake = Math.max(Bl.shake || 0, 0.9 + k);
+    smash(p.clone().setY(p.y + 2), UP.clone(), 22 + 16 * k, 0.9 + 0.7 * k);
+    /* the houses round the crater are hit at their feet */
+    for (let i = 0; i < 8; i++) {
+      const t = (i / 8) * TAU,
+        R = 14 + 14 * k;
+      Q.push({ t: G.t + 0.04 + i * 0.012, x: p.x + Math.cos(t) * R, z: p.z + Math.sin(t) * R, h: GY + 20, l: R + 70, p });
+    }
+  };
+  const act = (dt) => {
+    const A = Hr.act;
+    let on = 0;
+    if (A) {
+      A.t += dt;
+      if (A.k === 'punch' && A.bo && !A.d) {
+        const D = Bo.p.distanceTo(S.pos);
+        if (!Bo.live || A.t > 1.2) (A.bo = 0), (A.d = 1), (A.T = 0);
+        else if (D < 8) {
+          A.d = 1;
+          A.T = A.t + 0.4;
+          a.copy(Bo.p).sub(S.pos).normalize();
+          a.lerp(AIM, 0.5).normalize();
+          Bo.hurt(26, a, 330);
+          wave(Bo.p, 70, 0.45, [1.2, 1.1, 1], 1.5);
+          Hr.v.multiplyScalar(0.12);
+          boomS(1.1, 0.8);
+          Snd.play('impact', 1.2, 0.6);
+          Bl.shake = Math.max(Bl.shake || 0, 1.5);
+          Hr.zoom = 1;
+        }
+      } else if (A.k === 'punch' && !A.d && A.t > 0.13) {
+        A.d = 1;
+        /* the air in front of his fist hits like a train: three blows one behind the other along the line */
+        wave(a.copy(S.pos).addScaledVector(AIM, 8), 30, 0.3, [1, 1, 1], 1.2);
+        const D = ray(S.pos, AIM, 150, HIT) || 150;
+        for (const l of [0, 14, 30, 48]) O.push({ k: 'air', t: 0.03 + (Math.min(D, 60) + l) / 600, p: S.pos.clone().addScaledVector(AIM, Math.min(D, 60) + l), n: AIM.clone(), pw: 1.25 - l * 0.012 });
+        boomS(1, 0.85);
+        Snd.play('impact', 1, 0.7);
+        Bl.shake = Math.max(Bl.shake || 0, 0.9);
+      }
+      if (A.k === 'throw' && !A.d && A.t > 0.16) {
+        A.d = 1;
+        O.push({ k: 'orb', t: 9, p: S.pos.clone().addScaledVector(AIM, 2).add(V3(0, 0.4, 0)), v: AIM.clone().multiplyScalar(270).addScaledVector(Hr.v, 0.4) });
+        Snd.play('boom', 0.5, 1.8);
+      }
+      if (A.k === 'sweep') {
+        const t = A.t / A.T,
+          an = Math.sin(t * Math.PI * 2) * 0.62;
+        d.copy(AIM).applyAxisAngle(UP, an);
+        laser(dt, 1.9, d);
+        on = 1;
+      }
+      if (A.t > A.T) Hr.act = null;
+    }
+    if (!on && Fj.mg && !(A && (A.k === 'fall' || A.k === 'slam'))) {
+      laser(dt, 1.15, AIM);
+      on = 1;
+    }
+    if (!on) beams.forEach((m) => (m.visible = false));
+    if (on && !(Hr.hum > G.t)) {
+      Hr.hum = G.t + 0.22;
+      Snd.play('tear', 0.16, 2.3);
+    }
+    Hr.heat = (Hr.heat || 0) + ((on ? 1 : 0) - (Hr.heat || 0)) * (1 - Math.exp(-dt * 12));
+    const h = 2.5 + 32 * Hr.heat;
+    Hr.mHot.color.setRGB(h, h * (0.2 + 0.16 * Hr.heat), h * (0.04 + 0.08 * Hr.heat));
+    const u = 0.7 + 0.3 * Math.sin(G.t * 3) + (Hr.ult >= 100 ? 1.4 + Math.sin(G.t * 9) : 0) + (A?.k === 'fall' ? 5 : 0);
+    Hr.mCore.color.setRGB(1.1 * u, 4.6 * u, 7.4 * u);
+  };
+  const orbs = (dt) => {
+    ball.visible = false;
+    for (let i = O.length - 1; i >= 0; i--) {
+      const o = O[i];
+      o.t -= dt;
+      if (o.k === 'air') {
+        if (o.t > 0) continue;
+        O.splice(i, 1);
+        smash(o.p, o.n, 15, o.pw);
+        if (solid(o.p.x, o.p.y, o.p.z)) Gt.burst('chunk', o.p, o.n.clone().multiplyScalar(30), 90, 20, { r: 4, s: 1.1 });
+        continue;
+      }
+      const n = Math.max(1, Math.ceil((o.v.length() * dt) / 3));
+      let hit = 0;
+      for (let j = 0; j < n && !hit; j++) {
+        o.p.addScaledVector(o.v, dt / n);
+        if (solid(o.p.x, o.p.y, o.p.z)) hit = 1;
+        for (const s of Ic.L) if (s && !s.dead && s.p.distanceToSquared(o.p) < 500) hit = 1;
+        for (const t of Tk.L) if (!t.dead && t.p.distanceToSquared(o.p) < 26) hit = 1;
+        if (Bo.live && Bo.p.distanceToSquared(o.p) < 30) hit = 1;
+      }
+      ball.visible = true;
+      ball.position.copy(o.p);
+      ball.scale.setScalar(1.25 + 0.12 * Math.sin(G.t * 40));
+      ball.rotation.y += dt * 5;
+      if (hit || o.t < 0) {
+        O.splice(i, 1);
+        ball.visible = false;
+        c.copy(o.v).normalize();
+        Rx.blast(o.p, V3(), 15);
+        if (hit) Rx.strike(o.p.clone(), o.v, 1.9);
+        wave(o.p, 60, 0.45, [0.5, 1.7, 2.8], 1.4);
+        smash(o.p.clone(), c.clone(), 27, 1.6);
+        Bl.shake = Math.max(Bl.shake || 0, 0.9 * ss(500, 40, o.p.distanceTo(S.pos)));
+        Snd.at?.('boom', o.p, G.cam.position, 1.1, 0.75);
+      }
+    }
+  };
+  const waves = (dt) => {
+    for (const m of ring) {
+      const w = m.userData.w;
+      if (!w) continue;
+      w.T += dt;
+      const t = w.T / w.t;
+      if (t >= 1) {
+        m.userData.w = null;
+        m.visible = false;
+        continue;
+      }
+      m.position.copy(w.p);
+      m.scale.setScalar(Math.max(0.1, w.R * (1 - (1 - t) ** 2.2)));
+      m.material.uniforms.uP.value = w.pw * 0.5 * (1 - t) ** 1.6;
+    }
+  };
+  const set = () => {
+    /* he lies along the way he flies when he is fast, and stands in the air when he is slow */
+    E.set(Hr.dead ? 0 : Hr.pit * (0.25 + 0.75 * clamp(Hr.tilt / -1.4, 0, 1)), Hr.yaw, Hr.lean, 'YXZ');
+    q0.setFromEuler(E);
+    q1.setFromAxisAngle(a.set(1, 0, 0), Hr.tilt);
+    Hr.g.quaternion.copy(q0).multiply(q1);
+    Hr.g.position.copy(S.pos);
+    Hr.g.updateMatrixWorld(true);
+  };
+  const body = (dt) => {
+    const A = Hr.act,
+      V = Hr.v.length(),
+      fw = Hr.v.dot(S.F),
+      side = Hr.v.dot(S.R),
+      go = ss(30, 130, fw);
+    let P = go > 0.5 ? POSE.fly : POSE.hover;
+    if (A) P = A.k === 'punch' ? POSE.punch : A.k === 'throw' ? POSE.throw : A.k === 'slam' ? POSE.slam : A.k === 'gather' || (A.k === 'fall' && A.st < 2) ? POSE.gather : P;
+    pose(P, dt, A ? 16 : 7);
+    /* he breathes, his legs drift */
+    if (!A && go < 0.5) {
+      M.tor.rotation.x += Math.sin(G.t * 1.7) * 0.02;
+      M.thR.rotation.x += Math.sin(G.t * 1.1) * 0.06;
+      M.thL.rotation.x += Math.sin(G.t * 1.1 + 1.4) * 0.06;
+    }
+    let T = -1.38 * go + clamp(-fw * 0.004, -0.25, 0.3) * (1 - go);
+    if (A?.k === 'slam') T = 0.25;
+    if (A?.k === 'fall') T = A.st === 2 ? -1.5 : 0;
+    if (A?.k === 'punch' || A?.k === 'throw' || A?.k === 'sweep') T *= 0.25;
+    Hr.tilt += (T - Hr.tilt) * (1 - Math.exp(-dt * 6));
+    Hr.lean += (clamp(-side * 0.012 - ((Fj.mx || 0) * 0.55 + clamp((Hr.mv || 0) * 0.03, -0.6, 0.6)) * go, -0.9, 0.9) - Hr.lean) * (1 - Math.exp(-dt * 5));
+    set();
+  };
+
+  /* the skirt of cloud round him while he breaks through the sound */
+  const mq = new THREE.Quaternion();
+  Hr.mist = () => {
+    if (!(Hr.cone > 0.03)) return;
+    const l = Hr.v.length();
+    if (l < 50) return;
+    mq.setFromUnitVectors(a.set(0, 0, -1), b.copy(Hr.v).divideScalar(l));
+    a.copy(S.pos).addScaledVector(b, 0.6);
+    Rx.mist(a, mq, 3.1, 3.1, 3.4, 1.5 * Hr.cone, 4.7, 3);
+  };
+
+  /* ================= who comes =================
+     nobody at first. When he starts to break things, tanks roll out and two fighters come; more of them after every wave */
+  const law = (dt) => {
+    if (Atc.mood === 'calm') return;
+    if (Bo.law(dt)) return;
+    Hr.wt -= dt;
+    /* peace: nobody, ever. Normal: a good deal has to be broken first. Rage: a short while of fun, then they are there */
+    if (Hr.sin - (Bo.base || 0) > (Atc.mood === 'mad' ? 60 : 300)) {
+      Tk.want = Math.min(6, 2 + (Fj.wave || 0));
+      if (!Ic.ph && Hr.wt <= 0) {
+        Hr.wt = 24;
+        Fj.wave = (Fj.wave || 0) + 1;
+        Ic.hunt();
+        if (Fj.wave < 2) Nw.tell?.('hr', '[[实验体「零」攻击市区]]，空军和装甲部队出动', '[[Experiment Zero attacks the city]], fighters and tanks sent out', 1);
+      }
+    }
+  };
+  /* fighters can't stand still behind a man who stands still: they circle him, and one after the other comes in. s: the fighter, k: its side */
+  Hr.chase = (s, k, dt, D) => {
+    s.hw = (s.hw ?? rnd(2, 6)) - dt;
+    if (s.hw < -9) s.hw = rnd(5, 10);
+    const slow = Hr.v.length() < 110;
+    if (!slow) return false;
+    if (s.hw < 0) {
+      /* the run: straight at him, off over his head at the end */
+      s.want.copy(S.pos).add(c.set(k * 30, D < 420 ? 130 : 25, k * -20));
+      if (D < 330) s.hw = rnd(6, 10);
+      s.wv.copy(a.copy(S.pos).sub(s.p).normalize()).multiplyScalar(190);
+      s.kp = 0.9;
+      s.kd = 1.2;
+    } else {
+      const t = Ic.t * 0.2 * k + k;
+      s.want.set(S.pos.x + Math.cos(t) * 1050, Math.max(S.pos.y + 170, 330), S.pos.z + Math.sin(t) * 1050);
+      s.wv.set(-Math.sin(t) * 210 * k, 0, Math.cos(t) * 210 * k);
+      s.kp = 0.35;
+      s.kd = 1;
+    }
+    s.ff = null;
+    s.vmax = 240;
+    s.burn = D > 1500 ? 1 : 0;
+    s.look = 1;
+    return true;
+  };
+
+  /* ================= the picture ================= */
+  const cp = V3(),
+    cl = V3();
+  Hr.camera = (cm, dt, cut, look, zoom) => {
+    if (Hr.cut) (cut = true), (Hr.cut = 0);
+    const V = Hr.v.length(),
+      A = Hr.act,
+      go = ss(60, 330, V),
+      ultra = ss(345, 640, V),
+      z = clamp(zoom, 0.6, 3);
+    /* over his right shoulder; the faster, the further behind */
+    let R = (4.3 + 1.3 * go + 0.9 * ultra) * z;
+    if (A?.k === 'fall') R = A.st < 2 ? 9 : 26;
+    if (Hr.dead) R = 8;
+    b.copy(S.pos).addScaledVector(UP, 0.72 + 0.5 * go);
+    c.copy(b).addScaledVector(S.R, 0.95 * (1 - 0.6 * go)).addScaledVector(S.F, -R).addScaledVector(S.U, 0.35 + 0.9 * go);
+    if (Hr.dead) c.copy(b).add(a.set(Math.cos(Hr.dead * 0.25) * R, 4, Math.sin(Hr.dead * 0.25) * R));
+    /* a wall between him and the picture: come nearer */
+    let k = 1;
+    for (let t = 0.15; t <= 1; t += 0.12) {
+      a.copy(b).lerp(c, t);
+      if (solid(a.x, a.y, a.z)) {
+        k = Math.max(0.12, t - 0.16);
+        break;
+      }
+    }
+    c.lerp(b, 1 - k);
+    const g = gnd(c.x, c.z) + 0.5;
+    if (c.y < g) c.y = g;
+    /* the picture hangs on him by a spring: he pulls away when he takes off, it catches up */
+    if (cut) cp.copy(c).sub(S.pos);
+    else cp.lerp(a.copy(c).sub(S.pos), 1 - Math.exp(-dt * 13));
+    cm.position.copy(S.pos).add(cp).addScaledVector(Hr.v, -0.0032 * (1 - go * 0.45));
+    cm.up.set(0, 1, 0);
+    if (Hr.dead) {
+      cm.lookAt(S.pos);
+    } else {
+      cm.quaternion.copy(S.q);
+      cm.rotateZ(-Hr.lean * 0.12 * go);
+      cm.rotateX(look.y * -0.6);
+      cm.rotateY(-look.x);
+    }
+    const sh = clamp((S.shake || 0) * 0.8 + (Bl.shake || 0) * 0.7 + go * 0.1 + ultra * 0.16, 0, 2.2);
+    if (sh > 0.01) {
+      const t = G.t * 23;
+      cm.rotateX((Math.sin(t * 1.3) + Math.sin(t * 2.17 + 1)) * 0.0034 * sh);
+      cm.rotateY((Math.sin(t * 1.1 + 2) + Math.sin(t * 1.9)) * 0.0034 * sh);
+      cm.rotateZ(Math.sin(t * 0.8) * 0.0024 * sh);
+    }
+    S.shake = Math.max(0, (S.shake || 0) - dt * 2);
+    cm.near = 0.14;
+    Hr.zoom = Math.max(0, (Hr.zoom || 0) - dt * 2.4);
+    const fv = 62 + 20 * go + 7 * ultra + (A?.k === 'dash' ? 6 : 0) - 14 * Hr.zoom;
+    cm.fov = cut ? fv : cm.fov + (fv - cm.fov) * (1 - Math.exp(-dt * 6));
+    cm.updateProjectionMatrix();
+    void cl;
+  };
+
+  /* ================= what one sees of it on the glass: small, at the lower edge ================= */
+  let UI = null,
+    cells = [],
+    bar,
+    uz = null;
+  const ui = () => {
+    if (UI) return UI;
+    const st = document.createElement('style');
+    st.textContent =
+      '#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:46px;height:46px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}#hrU .c.x{width:56px;height:56px;margin-top:-5px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
+    document.head.append(st);
+    UI = document.createElement('div');
+    UI.id = 'hrU';
+    UI.hidden = true;
+    const IC = {
+      1: 'M4 13h8l3-4h3v8h-3l-3-1H4zM19 6l2-2M20 13h3M19 19l2 2',
+      2: 'M3 7h8M2 12h7M3 17h8M12 5l8 7-8 7',
+      3: 'M12 2v11M8 9l4 4 4-4M3 18l4-2 3 3 4-4 3 3 4-2',
+      4: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M5 19l1-1',
+      q: 'M3 6c5-3 13-3 18 0M12 5v3M4 9l4 11M20 9l-4 11M12 9v12',
+      f: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2c6 1 9 5 9 10M12 22c-6-1-9-5-9-10M2 6c3-3 7-3 10 0M22 18c-3 3-7 3-10 0',
+      e: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 1.6a10.4 10.4 0 1 0 0 20.8 10.4 10.4 0 0 0 0-20.8',
+      v: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8.5a2.4 3.5 0 1 0 0 7 2.4 3.5 0 0 0 0-7M5 19l-2 3M19 19l2 3M12 1V0',
+      x: 'M20 3l-9 9M20 3l-3 7M20 3l-7 3M9 11a4 4 0 1 0 4 4M3 22c3-2 5 1 8-1s6 2 10-1',
+    };
+    const h = document.createElement('div');
+    h.className = 'h';
+    h.append((bar = document.createElement('i')));
+    const R = document.createElement('div');
+    R.className = 'r';
+    cells = SK.map(([k]) => {
+      const c = document.createElement('div');
+      c.className = 'c' + (k === 'x' || k === 'v' ? ' x' : '');
+      c.innerHTML = `<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg><u></u><b>${k.toUpperCase()}</b><span></span>`;
+      R.append(c);
+      return c;
+    });
+    UI.append(h, R);
+    document.body.append(UI);
+    return UI;
+  };
+  const scr = (p, cm) => {
+    b.copy(p).project(cm);
+    return b.z < 1 && b.z > -1;
+  };
+  Hr.draw = (g, W, H, cm, hide, zh) => {
+    UI.hidden = !!hide;
+    if (hide) return;
+    bar.style.transform = `scaleX(${clamp(Hr.hp / 100, 0, 1).toFixed(3)})`;
+    SK.forEach(([k, , t, a1, a2], i) => {
+      const u = cells[i].children[1],
+        q = k === 'x' ? 1 - Hr.ult / 100 : k === 'v' ? 1 - Hr.ult2 / 100 : t ? (Hr.cd[k] || 0) / t : 0;
+      u.style.transform = `scaleY(${clamp(q, 0, 1).toFixed(3)})`;
+      if (k === 'x') cells[i].classList.toggle('on', Hr.ult >= 100);
+      if (k === 'v') cells[i].classList.toggle('on', Hr.ult2 >= 100);
+      if (uz !== zh) cells[i].children[3].textContent = zh ? a1 : '';
+      void a2;
+    });
+    uz = zh;
+    const k = clamp(H / 900, 0.7, 1.35);
+    if (Hr.red > 0) {
+      const q = g.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 0.95);
+      q.addColorStop(0, 'rgba(255,40,20,0)');
+      q.addColorStop(1, `rgba(255,40,20,${0.34 * Hr.red})`);
+      g.fillStyle = q;
+      g.fillRect(0, 0, W, H);
+    }
+    if (Hr.ch > 4) {
+      const q = Math.min(1, Hr.chT / 0.8);
+      g.textAlign = 'right';
+      g.fillStyle = `rgba(255,255,255,${0.95 * q})`;
+      g.shadowColor = 'rgba(0,0,0,.55)';
+      g.shadowBlur = 6;
+      g.font = `700 ${Math.round((34 + 8 * Hr.chk) * k)}px Barlow,sans-serif`;
+      g.fillText(Hr.ch, W - 74 * k, H * 0.42);
+      g.font = `600 ${Math.round(12 * k)}px Barlow,"Microsoft YaHei",sans-serif`;
+      g.textAlign = 'left';
+      g.fillText(zh ? '连锁' : 'chain', W - 68 * k, H * 0.42);
+      g.fillStyle = `rgba(255,190,90,${0.9 * q})`;
+      g.fillRect(W - 134 * k, H * 0.42 + 8 * k, 100 * k * clamp(Hr.chT / 3, 0, 1), 2 * k);
+      g.shadowBlur = 0;
+    }
+    {
+      const v = Hr.v.length();
+      g.textAlign = 'right';
+      g.shadowColor = 'rgba(0,0,0,.55)';
+      g.shadowBlur = 5;
+      g.fillStyle = v > 343 ? 'rgba(255,205,120,.96)' : 'rgba(255,255,255,.92)';
+      g.font = `700 ${Math.round(27 * k)}px Barlow,sans-serif`;
+      g.fillText(Math.round(v * 3.6), W - 62 * k, H - 48 * k);
+      g.font = `600 ${Math.round(11 * k)}px Barlow,sans-serif`;
+      g.textAlign = 'left';
+      g.fillText('km/h', W - 56 * k, H - 48 * k);
+      g.shadowBlur = 0;
+    }
+    if (Hr.dead) return;
+    const line = (...p) => {
+      g.beginPath();
+      for (let i = 0; i < p.length; i += 2) i ? g.lineTo(p[i], p[i + 1]) : g.moveTo(p[i], p[i + 1]);
+      g.stroke();
+    };
+    /* where he aims */
+    const x = ((Fj.mx || 0) * 0.5 + 0.5) * W,
+      y = (0.5 - (Fj.my || 0) * 0.5) * H,
+      s = (Fj.mg ? 6 : 9) * k;
+    g.lineWidth = 2 * k;
+    g.strokeStyle = 'rgba(255,255,255,.92)';
+    g.shadowColor = 'rgba(0,0,0,.6)';
+    g.shadowBlur = 3;
+    for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line(x + i * s, y + j * s, x + i * (s + 6 * k), y + j * (s + 6 * k));
+    g.fillStyle = '#fff';
+    g.fillRect(x - k, y - k, 2 * k, 2 * k);
+    /* those who are after him */
+    const M1 = Ic.inb;
+    Bo.draw(g, W, H, cm, k, zh);
+    for (const e of [...Ic.L.map((q) => q && !q.dead && [q.p, 0]), ...Tk.L.map((t) => !t.dead && [t.p, 0]), Bo.live && [Bo.p, 1], M1 && [M1.p, 1]]) {
+      if (!e) continue;
+      g.strokeStyle = g.fillStyle = e[1] ? 'rgba(255,92,74,.95)' : 'rgba(255,176,74,.85)';
+      a.copy(e[0]).sub(cm.position).applyQuaternion(q0.copy(cm.quaternion).conjugate());
+      const an = Math.atan2(a.x, a.y),
+        v = scr(e[0], cm);
+      if (v && Math.abs(b.x) < 0.95 && Math.abs(b.y) < 0.95) {
+        const X = (b.x * 0.5 + 0.5) * W,
+          Y = (0.5 - b.y * 0.5) * H - 14 * k,
+          w = 5.5 * k;
+        g.beginPath();
+        g.moveTo(X - w, Y - w);
+        g.lineTo(X + w, Y - w);
+        g.lineTo(X, Y + w * 0.7);
+        g.closePath();
+        g.fill();
+      } else {
+        g.save();
+        g.translate(W / 2 + Math.sin(an) * 190 * k, H / 2 - Math.cos(an) * 190 * k);
+        g.rotate(an);
+        g.beginPath();
+        g.moveTo(0, -10 * k);
+        g.lineTo(6 * k, 5 * k);
+        g.lineTo(-6 * k, 5 * k);
+        g.closePath();
+        g.fill();
+        g.restore();
+      }
+    }
+    g.shadowBlur = 0;
+  };
+
+  /* ================= tanks =================
+     the shape is Astra's (tank.js), an own design: hull and tower are two meshes, the gun is a third that can rise */
+  Tk.S = [];
+  const R0 = 1.62;
+  Tk.prep = () => {
+    const mt = Hd.mat(),
+      G1 = TankModel();
+    Tk.P = Array.from({ length: 6 }, () => {
+      const m = G1.map((g) => {
+        const o = new THREE.Mesh(g, mt);
+        o.castShadow = o.receiveShadow = true;
+        o.userData.fz = 1;
+        return o;
+      });
+      const T = new THREE.Group();
+      T.add(m[0]);
+      const t2 = new THREE.Group();
+      t2.position.set(0, 1.49, 0);
+      t2.add(m[1]);
+      const t3 = new THREE.Group();
+      t3.position.set(0, 0.54, -1.37);
+      t3.add(m[2]);
+      t2.add(t3);
+      G.scene.add(T);
+      G.scene.add(t2);
+      T.visible = t2.visible = false;
+      return { T, tw: t2, gun: t3 };
+    });
+  };
+  Tk.begin = () => {
+    Tk.want = 0;
+    Tk.nt = 0;
+  };
+  Tk.end = () => {
+    for (const t of Tk.L) t.m.T.visible = t.m.tw.visible = false;
+    Tk.L.length = Tk.S.length = 0;
+    for (const m of Tk.P) m.used = 0;
+  };
+  /* open street: ground, nothing over it, room round about */
+  const free = (x, z, R = 4) => {
+    if (City.cls(x, z) <= 0) return false;
+    for (const [i, j] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (City.top(x + i * R, z + j * R) > gnd(x, z) + 0.7) return false;
+    return Bd.pile(x, z) < GY + 1;
+  };
+  const come = () => {
+    const m = Tk.P.find((x) => !x.used);
+    if (!m) return;
+    for (let i = 0; i < 30; i++) {
+      const t = Math.random() * TAU,
+        R = rnd(170, 430),
+        x = S.pos.x + Math.cos(t) * R,
+        z = S.pos.z + Math.sin(t) * R;
+      if (!free(x, z)) continue;
+      /* not where one looks */
+      a.set(x - S.pos.x, 0, z - S.pos.z).normalize();
+      if (R < 260 && a.dot(S.F) > 0.5) continue;
+      let h = 0,
+        best = -1;
+      for (let j = 0; j < 12; j++) {
+        let n = 0;
+        while (n < 14 && free(x + Math.sin((j / 12) * TAU) * n * 8, z - Math.cos((j / 12) * TAU) * n * 8, 2.5)) n++;
+        if (n > best) (best = n), (h = (j / 12) * TAU);
+      }
+      if (best < 3) continue;
+      m.used = 1;
+      m.T.visible = m.tw.visible = true;
+      Tk.L.push({ m, p: V3(x, gnd(x, z), z), h, v: 0, ta: h, el: 0, hp: 3, dead: 0, ft: rnd(2.5, 5), rc: 0, rock: 0, tv: null });
+      return;
+    }
+  };
+  const tankHurt = (t, n, p) => {
+    if (t.dead) return;
+    t.hp -= n;
+    if (t.hp > 0) return void (t.rock = 0.4);
+    t.dead = 1e-3;
+    const q = t.p.clone().setY(t.p.y + 1.6);
+    Bl.boom(q, 17, {});
+    Rx.strike(q.clone(), V3(0, -90, 0), 1.3);
+    Bd.blast(q, 12, 30, UP);
+    Snd.at?.('boom', q, G.cam.position, 1.2, 0.8);
+    /* what it carried goes off: the tower flies */
+    t.tv = { v: V3(rn() * 9, rnd(13, 21), rn() * 9), w: V3(rn() * 5, rn() * 3, rn() * 5) };
+    Hr.ult = Math.min(100, Hr.ult + 8);
+    Fj.shot = (Fj.shot || 0) + 0.06;
+    void p;
+  };
+  const SH = Tk.S;
+  Fx.flSrc.push(() => {
+    if (!Hr.on) return;
+    Tk.L.forEach((t, i) => {
+      if (!t.dead || t.p.distanceTo(S.pos) > 900) return;
+      const k = ss(45, 6, t.dead);
+      Fx.fire(t.p.x, t.p.y + 1.3, t.p.z, 1.3 * k + 0.2, 3.8 * k + 0.4, 0.95 * k, (i * 0.37) % 1);
+      Fx.fire(t.p.x + 0.8, t.p.y + 1.1, t.p.z + 1.6, 0.8 * k + 0.1, 2.6 * k + 0.3, 0.85 * k, (i * 0.37 + 0.4) % 1);
+    });
+  });
+  Tk.step = (dt) => {
+    if (!Tk.L.length && !Tk.want) return;
+    if ((Tk.nt -= dt) < 0) {
+      Tk.nt = 2.2;
+      if (Tk.L.filter((t) => !t.dead).length < Tk.want) come();
+    }
+    for (let i = Tk.L.length - 1; i >= 0; i--) {
+      const t = Tk.L[i],
+        m = t.m,
+        D = t.p.distanceTo(S.pos);
+      if (D > 1500 || t.dead > 45) {
+        m.T.visible = m.tw.visible = false;
+        m.used = 0;
+        Tk.L.splice(i, 1);
+        continue;
+      }
+      if (t.dead) {
+        t.dead += dt;
+        if (t.tv) {
+          t.tv.v.y -= 9.81 * dt;
+          m.tw.position.addScaledVector(t.tv.v, dt);
+          const l = t.tv.w.length();
+          m.tw.quaternion.premultiply(q0.setFromAxisAngle(a.copy(t.tv.w).divideScalar(l || 1), l * dt));
+          const g = Math.max(gnd(m.tw.position.x, m.tw.position.z), GY) + 0.35;
+          if (m.tw.position.y < g) {
+            m.tw.position.y = g;
+            t.tv = null;
+            Snd.at?.('thud', m.tw.position, G.cam.position, 1, 0.8);
+          }
+        }
+        const k = ss(45, 6, t.dead);
+        if ((t.sm = (t.sm || 0) - dt) < 0) {
+          t.sm = 0.09;
+          Fx.emit({ p: V3(t.p.x + rn(), t.p.y + 2.4, t.p.z + rn()), v: V3(rn() * 1.5 - 1, 5.5, rn() * 1.5), s: 1.1, gs: 2.6, type: 0, life: 6, a: 0.55 * k, c: [0.05, 0.047, 0.045], drag: 0.4 });
+        }
+        continue;
+      }
+      /* it drives while the way is free, turns away where it isn't, and stops to shoot */
+      a.set(Math.sin(t.h), 0, -Math.cos(t.h));
+      const ok = free(t.p.x + a.x * 9, t.p.z + a.z * 9, 2.2),
+        go = ok && t.ft > 1.1 && D > 120;
+      t.v += ((go ? 7.5 : 0) - t.v) * Math.min(1, dt * 1.4);
+      if (!ok) t.h += dt * 0.6 * (t.sd ??= Math.random() < 0.5 ? 1 : -1);
+      t.p.addScaledVector(a, t.v * dt);
+      t.p.y = gnd(t.p.x, t.p.z);
+      /* the tower follows him, with a little lead */
+      const T = D / 1100;
+      b.copy(S.pos).addScaledVector(Hr.v, T);
+      c.copy(t.p).setY(t.p.y + 2.03);
+      b.sub(c);
+      let da = Math.atan2(b.x, -b.z) - t.ta;
+      da = ((((da + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+      t.ta += clamp(da, -0.8 * dt, 0.8 * dt);
+      const el = Math.atan2(b.y, Math.hypot(b.x, b.z));
+      t.el += clamp(clamp(el, -0.12, 0.95) - t.el, -0.5 * dt, 0.5 * dt);
+      t.ft -= dt;
+      if (t.ft < 0 && Math.abs(da) < 0.05 && Math.abs(el - t.el) < 0.06 && D < 1100 && !Hr.dead) {
+        t.ft = rnd(4, 6.5);
+        t.rc = 1;
+        t.rock = 1;
+        d.set(Math.sin(t.ta) * Math.cos(t.el), Math.sin(t.el), -Math.cos(t.ta) * Math.cos(t.el));
+        c.addScaledVector(d, 6.1);
+        d.x += rn() * 0.012;
+        d.y += rn() * 0.012;
+        d.z += rn() * 0.012;
+        SH.push({ p: c.clone(), v: d.clone().normalize().multiplyScalar(1100), t: 0 });
+        Po.bang(c.clone(), d.clone().multiplyScalar(30), 1.6, 1);
+        Fx.emit({ p: c.clone(), s: 4, type: 4, life: 0.06, a: 1.5, c: [1, 0.8, 0.5], drag: 0 });
+        for (let j = 0; j < 8; j++) Fx.emit({ p: V3(t.p.x + rn() * 6, t.p.y + 0.4, t.p.z + rn() * 6), v: V3(rn() * 12, 2, rn() * 12), s: 1.2, gs: 3, type: 0, life: 1.8, a: 0.3, c: [0.5, 0.47, 0.42], drag: 1.6 });
+        Snd.at?.('boom', c, G.cam.position, 1, 1.15);
+      }
+      t.rc *= Math.exp(-dt * 5);
+      t.rock *= Math.exp(-dt * 4);
+      if (t.up) {
+        if (!Hr.dom) t.up = Math.max(0, t.up - dt * 60);
+        t.p.y += t.up;
+      }
+      m.T.position.copy(t.p);
+      E.set(Math.sin(G.t * 14) * 0.05 * t.rock * Math.cos(t.ta - t.h), -t.h, 0, 'YXZ');
+      m.T.quaternion.setFromEuler(E);
+      m.tw.position.set(t.p.x, t.p.y + 1.49, t.p.z);
+      E.set(0, -t.ta, 0);
+      m.tw.quaternion.setFromEuler(E);
+      m.gun.rotation.x = t.el;
+      m.gun.position.z = -1.37 + 0.42 * t.rc;
+    }
+    /* shells: they are fast, one sees a spark go by */
+    for (let i = SH.length - 1; i >= 0; i--) {
+      const s = SH[i];
+      s.t += dt;
+      const l = s.v.length() * dt,
+        n = Math.max(1, Math.ceil(l / 4));
+      let hit = 0;
+      a.copy(s.p);
+      for (let j = 0; j < n && !hit; j++) {
+        s.p.addScaledVector(s.v, dt / n);
+        if (s.p.distanceToSquared(S.pos) < 5.5) hit = 2;
+        else if (solid(s.p.x, s.p.y, s.p.z)) hit = 1;
+      }
+      Fx.emit({ p: s.p.clone(), v: s.v.clone().multiplyScalar(0.02), s: 0.16, type: 2, life: 0.05, a: 2, c: [1, 0.66, 0.3], drag: 0, streak: 0.05 });
+      if (hit || s.t > 2.6) {
+        SH.splice(i, 1);
+        if (!hit) continue;
+        c.copy(s.v).normalize();
+        Rx.strike(s.p.clone(), s.v, 0.9);
+        Rx.blast(s.p, V3(), 6);
+        if (hit === 2) Hr.hurt(1.1, s.p);
+        else {
+          Bd.poke(s.p.clone(), s.v.clone().multiplyScalar(0.3), 280, 2.1, 1);
+          Bd.blast(s.p, 9, 24, c.clone());
+          const e = s.p.distanceTo(S.pos);
+          if (e < 14) Hr.hurt(0.6 * ss(14, 2, e), s.p);
+        }
+      }
+    }
+  };
+}

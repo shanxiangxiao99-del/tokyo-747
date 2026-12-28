@@ -1880,7 +1880,7 @@ Atc.T = {
       if (cur || q.length) Atc.cut();
       return;
     }
-    if (c.mode === 'fly' && S.alive && !c.rep && c.game !== 'jet') {
+    if (c.mode === 'fly' && S.alive && !c.rep && c.game !== 'jet' && c.game !== 'hero') {
       F.t += dt;
       chk += dt;
       if (chk > 0.11) {

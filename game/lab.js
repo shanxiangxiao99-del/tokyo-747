@@ -511,6 +511,8 @@
       n = Bd.m?.[0]?.geometry.instanceCount | 0;
     if (at)
       for (let i = 0; i < n; i++) {
+        /* an empty place still holds where its last piece lay (found by Dot) */
+        if (dd?.[i * 4] === 0) continue;
         const x = at[i * 4],
           y = at[i * 4 + 1],
           z = at[i * 4 + 2];
@@ -547,7 +549,7 @@
           (nanFirst >= 0 ? ` (first #${nanFirst}, state ${Bd.ST?.[nanFirst]}, type ${Bd.at?.iD?.array[nanFirst * 4 + 3]})` : ''),
       );
     if (under) bad.push(under + ' pieces lie under the ground');
-    void hang, dd, I;
+    void hang, I;
     /* same targetHit() as the NOTHING marker, so the two cannot disagree:
        wrecked beyond the target and clipped houses behind it both read as a miss */
     if (!targetHit(c)) bad.push(S.wreck && c?.at ? 'the aircraft wrecked, but not on the target' : 'the aircraft did not hit anything');
@@ -848,6 +850,10 @@
   window.LAB = {
     help: () => 'LAB.run("all"|"' + Object.keys(JOBS).join('"|"') + '")  LAB.mode("free|tour|land|fire|jet",seconds)  LAB.crash({x,y,z,hdg,kmh,dive},seconds,"name")  LAB.steps({x,y,z,hdg,kmh,dive},300,"name")  LAB.go(x,y,z,hdg,kmh,dive)  LAB.key("w",seconds)  LAB.watch("name",seconds)  LAB.targets()  LAB.buildings(true|false,howMany,seconds)  LAB.compare("name",()=>LAB.swap(Bd,"step",(old)=>function(dt){return old.call(this,dt)}))  LAB.checks()  LAB.flicker("name",metresPerFrame)  LAB.draws()  LAB.memory()  LAB.shot("name")  LAB.profile(true|false)  LAB.state()  LAB.summary()  LAB.bundle()  LAB.save()  LAB.data. All tests return promises.',
     data: D, run, mode, crash, steps, targets, buildings, compare, swap, checks, stop: () => (stopAll = true), watch, flicker, draws, memory, shot, profile, summary, bundle, save,
+    /* n equal steps, without drawing: the whole fight in a few seconds, on any computer */
+    tick: (n = 60) => {
+      for (let i = 0; i < n; i++) T.tick(1 / 60, 1 / 60);
+    },
     go: (x, y, z, h = 0, kmh = 600, dive = 0) => S.set(x, y, z, h, kmh / 3.6, { thr: 0.8, gear: 0, pitch: -dive, path: -dive }),
     key: async (k, sec = 1) => {
       dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));

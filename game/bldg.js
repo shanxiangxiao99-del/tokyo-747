@@ -522,7 +522,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
          different layouts in memory: the browser then looks every name up instead of knowing where it is, and throws away its fast code for a
          function each time a new layout turns up, in the middle of the crash */
       sy: undefined, F: undefined, ln: undefined, on: undefined, s0: undefined, wt: undefined, wr: undefined, wl: undefined, hitV: undefined,
-      fell: undefined, hs: undefined, fp: undefined, nosup: undefined, rs: undefined, rh: undefined, hj: undefined, hip: undefined,
+      fell: undefined, hs: undefined, fp: undefined, nosup: undefined, rs: undefined, rh: undefined, hj: undefined, hjT: undefined, hip: undefined,
     };
     /* how this one takes it: 0 goes over, 1 comes straight down, 2 tough, 3 holds on for a while */ {
       const T0 = grp?.[0],
@@ -1489,6 +1489,77 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     B.rs.length = 0;
   };
   /* ---------- pressure wave: walls first, then partitions, floors last, always away from the seat of the explosion ---------- */
+  /* everything loose is drawn to one point and goes round it before it gets there. a: how hard, in m/s2 */
+  Bd.pull = (p, R, a, dt, wakeUp) => {
+    const e = Math.exp(-dt * 1.4);
+    let got = 0;
+    for (const n of act) {
+      if (ST[n] !== 2) continue;
+      const o = n * 3,
+        dx = p.x - X[o],
+        dy = p.y - X[o + 1],
+        dz = p.z - X[o + 2],
+        d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+      if (d > R) continue;
+      const k = (a * (0.25 + 0.75 * (1 - d / R)) * dt) / d,
+        s = d < 9 ? 0.9 : 0.45;
+      V[o] = V[o] * e + dx * k - dz * k * s;
+      V[o + 1] = V[o + 1] * e + dy * k + 9.81 * dt;
+      V[o + 2] = V[o + 2] * e + dz * k + dx * k * s;
+      got++;
+    }
+    /* what lies about gets up, a few at a time */
+    let left = wakeUp || 0;
+    for (let i = 0, n = (Math.random() * MAXP) | 0; i < MAXP && left > 0; i++, n = n + 1 < MAXP ? n + 1 : 0) {
+      if (ST[n] !== 3) continue;
+      const o = n * 3,
+        dx = p.x - X[o],
+        dy = p.y - X[o + 1],
+        dz = p.z - X[o + 2];
+      if (dx * dx + dy * dy + dz * dz > R * R * 0.8) continue;
+      ST[n] = 2;
+      AGE[n] = 6;
+      RT[n] = 0;
+      V[o] = dx * 0.1;
+      V[o + 1] = 5 + Math.random() * 5;
+      V[o + 2] = dz * 0.1;
+      act.push(n);
+      left--;
+    }
+    return got;
+  };
+  /* no weight any more within R of p: what is loose floats up slowly and turns, what lies about gets up. dn > 0: all of it is thrown down again */
+  Bd.lift = (p, R, dt, wakeUp, dn = 0) => {
+    const e = Math.exp(-dt * 1.1);
+    for (const n of act) {
+      if (ST[n] !== 2) continue;
+      const o = n * 3,
+        dx = p.x - X[o],
+        dz = p.z - X[o + 2];
+      if (dx * dx + dz * dz > R * R || X[o + 1] > p.y + R) continue;
+      if (dn) {
+        V[o + 1] = -dn * (0.7 + 0.5 * Math.random());
+        continue;
+      }
+      V[o] = V[o] * e - dz * 0.05 * dt;
+      V[o + 1] = V[o + 1] * e + (9.81 + 6 * Math.sin(n * 1.7) + 5) * dt;
+      V[o + 2] = V[o + 2] * e + dx * 0.05 * dt;
+    }
+    let left = wakeUp || 0;
+    for (let i = 0, n = (Math.random() * MAXP) | 0; i < MAXP && left > 0; i++, n = n + 1 < MAXP ? n + 1 : 0) {
+      if (ST[n] !== 3) continue;
+      const o = n * 3,
+        dx = p.x - X[o],
+        dz = p.z - X[o + 2];
+      if (dx * dx + dz * dz > R * R) continue;
+      ST[n] = 2;
+      AGE[n] = 6;
+      RT[n] = 0;
+      V[o + 1] = 2 + Math.random() * 5;
+      act.push(n);
+      left--;
+    }
+  };
   Bd.waves = [];
   Bd.blast = (p, r, pw, dir) => {
     for (const b of City.near(p.x, p.z)) {
@@ -2262,15 +2333,22 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   const crush = (B, c, vy, vx, vz) => {
     const N = B.nx * B.nz,
       j = (c / N) | 0,
-      e = Math.min(24, 3 - vy * 0.55),
+      e = Math.min(4, Math.max(0, -vy * 0.35)), /* crushed storey goes down, not out */
       go = (k) => {
         mid(B, k, t1);
         outw(B, t1.x, t1.z, e * (0.5 + Math.hypot(t1.x - B.x, t1.z - B.z) / Math.hypot(B.w, B.d)), t1);
-        shed(B, k, t1.x + vx * 0.4, vy * 0.35, t1.z + vz * 0.4, 2 + e * 0.2);
+        shed(B, k, t1.x + vx * 0.4, Math.max(-16, Math.min(vy, 0) * 0.8), t1.z + vz * 0.4, 2 + e * 0.2);
       };
+    const h = B.hj || (B.hj = new Uint16Array(B.ny)),
+      ht = B.hjT || (B.hjT = new Float64Array(B.ny));
+    /* per-storey crush count; only cells actually present count. It is forgotten after 6 s of peace: after one second a storey that was ground
+       down slowly never reached a third and a few of its rooms were left hanging in the air */
+    if (G.t - ht[j] > 6) h[j] = 0;
+    ht[j] = G.t;
+    if (B.cs[c] === 1 || B.cs[c] === 2) h[j]++;
     go(c);
-    const h = B.hj || (B.hj = new Uint16Array(B.ny));
-    if (++h[j] > N * 0.3) {
+    if (h[j] > N * 0.3) {
+      h[j] = 0;
       for (let k = j * N; k < (j + 1) * N; k++) if (B.cs[k]) go(k);
     }
     B.fell = 1;
@@ -2438,12 +2516,15 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
     const tilt = 1 - t0.set(0, 1, 0).applyQuaternion(F.q).y,
       lo2 = tilt > 0.06,
-      ease = F.slow ? Math.min(1, 0.03 + F.t * F.t * 0.55) : 1;
+      ease = F.slow ? Math.min(1, 0.03 + F.t * F.t * 0.55) : 1; /* pivot giving way, for turning only */
     if (!F.spl && !B.hou && F.L.length > 90 && tilt > 0.012 + 0.06 * F.cut && F.t > 0.6) {
       snapF(F);
       if (F.done) return;
     }
-    F.v.y -= 9.81 * dt * (lo2 ? 1 : 0.72) * ease;
+    /* slow release: what it still hangs on carries it at first, so the weight begins at almost nothing (as before) and is all there after
+       about 6 degrees of turning or 1.3 seconds (idea by Muse; begun at a third of its weight it dropped 2.6 m in the first second before it turned at all) */
+    const free = F.slow && !lo2 ? Math.max(ease, ss(0.012, 0.105, Math.acos(clamp(1 - tilt, -1, 1)))) : 1;
+    F.v.y -= 9.81 * dt * (F.slow ? free * (lo2 ? 1 : 0.72 + 0.28 * free) : lo2 ? 1 : 0.72);
     ax.set(F.lean.z, 0, -F.lean.x).normalize();
     if (!lo2 || tilt < 0.6)
       F.w.addScaledVector(

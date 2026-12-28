@@ -1508,9 +1508,12 @@ const Fw = { L: [], on: 0 };
             dy = P[o + 1] - P[b + 1],
             l0 = L0[k];
           if (dy < l0 && dx * dx + dz * dz < lim2) {
-            /* what is left of walls and stumps brakes a little on the way down */
-            const y = O[o + 1] + (P[o + 1] - O[o + 1]) * 0.0022;
-            O[o + 1] = y;
+            /* storey landing on storey: braking grows with compression,
+               so floors pancake one onto the next instead of free-falling
+               to the 13% hard stop */
+            const xc = clamp(1 - dy / l0, 0, 1),
+              rel = (P[o + 1] - O[o + 1]) - (P[b + 1] - O[b + 1]);
+            if (rel < 0) O[o + 1] += rel * (1 - Math.exp(-(1.2 + 3.8 * xc) * h)); /* damp approach speed only, not shared fall */
             const g = l0 * 0.13 - dy;
             if (g > 0) {
               const wa = w[i - M],
@@ -1610,7 +1613,7 @@ const Fw = { L: [], on: 0 };
       mx = Math.max(mx, d);
       sp = Math.max(sp, Math.abs(vy), vh);
       if (j < low && (d > 0.003 || vh > 0.02 || bk[c] || F.dm[c] > 0 || cs[c] === 2)) low = j;
-      if (d < 0.004) continue;
+      if (d < 0.004 && F.dm[c] < 0.3) continue; /* overloaded-but-undeformed rooms must still crack */
       wr = 1;
       const hy = ty - by,
         shx = tx - bx,
@@ -1709,7 +1712,7 @@ const Fw = { L: [], on: 0 };
         myy = (by + ty) / 2,
         mzz = (bz + tz) / 2;
       /* panes crack with the strain of the frame round them */
-      let cr = Math.min(1, wide * 7 + sh * 5 + (1 - Math.min(1, hr)) * 2.2 + (bk[c] ? 0.5 : 0));
+      let cr = Math.min(1, wide * 7 + sh * 5 + (1 - Math.min(1, hr)) * 2.2 + (bk[c] ? 0.5 : 0) + F.dm[c] * 0.85); /* overloaded rooms crack before they buckle */
       if (F.tp && j >= F.tp.j) {
         /* it turns without being bent: only near the crushed end the panes go, and some here and there */
         cr = 0;

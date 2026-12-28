@@ -17,6 +17,8 @@
       free: '自由飞行',
       free2: '每次从不同的地标旁边开始，想怎么飞都行',
       jet: '开 F-22',
+      hero: '超人：零',
+      hero2: '超音速穿楼，七个技能，两个大招。破坏太多，「一」会来找你',
       jet2: '机炮、导弹、炸弹，整座城市随便你炸',
       fire: '发动机起火',
       fire2: '2 号发动机着火，灭火并迫降',
@@ -213,6 +215,8 @@
       free: 'Free flight',
       free2: 'Starts beside another landmark every time. Go anywhere',
       jet: 'Fly the F-22',
+      hero: 'Superhuman: Zero',
+      hero2: 'Faster than sound, through walls, seven skills and two great ones. Break too much and One will come',
       jet2: 'Gun, missiles, bombs, and a whole city',
       fire: 'Engine fire',
       fire2: 'Engine 2 burns. Put it out and land',
@@ -516,7 +520,7 @@
     if (t - penT < (now === 2 ? 0 : now ? 250 : 700)) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.44 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.45 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -528,7 +532,7 @@
     /* loaded anew while it was still loading: nothing has died */
     if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
     /* the note is from an older version: the page was exchanged, nothing has died */
-    if (cur.split(' ')[0] !== '24.44') cur = '';
+    if (cur.split(' ')[0] !== '24.45') cur = '';
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
@@ -561,7 +565,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.44 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.45 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -667,6 +671,7 @@
     Rx.init();
     Ic.prep();
     Fj.prep();
+    Hr.prep();
     Rn.init();
     Rn.sky();
     Wd.init();
@@ -939,9 +944,11 @@
       Ax.rw('34R');
       Ct.begin();
       step = 'test';
-    } else if (g === 'jet') {
+    } else if (g === 'jet' || g === 'hero') {
       Ax.use(0);
+      Fj.hero = g === 'hero' ? 1 : 0;
       Fj.begin(spot());
+      if (Fj.hero) Hr.begin();
       step = 'jet';
     } else if (g === 'tour') {
       const c = goAp(),
@@ -1186,7 +1193,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.44',
+    ver: '版本 24.45',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -3333,7 +3340,7 @@
     rawKey = (e) => NP[e.code] || (/^Numpad/.test(e.code) ? '' : e.key.length === 1 ? e.key.toLowerCase() : e.key),
     keyOf = (e) => {
       const k = rawKey(e);
-      return Fj.on && mode === 'fly' && !still() && !S.wreck ? fkOf(k) : k;
+      return Fj.on && !Fj.hero && mode === 'fly' && !still() && !S.wreck ? fkOf(k) : k;
     };
   /* the keys of the fighter: every action keeps its own name inside, FK says which key stands for it */
   const FA = [
@@ -3588,8 +3595,8 @@
     K[k] = !0;
     if (e.repeat) return;
     if (Fj.on) {
-      if (k === 'f') Fj.flare();
-      else if (k === 'v') {
+      if (k === 'f' && !Fj.hero) Fj.flare();
+      else if (k === 'v' && !Fj.hero) {
         Fj.view = Fj.view === 1 ? 0 : 1; /* chase and seat, nothing else */
         look.x = look.y = 0;
         cut = !0;
@@ -3827,9 +3834,11 @@
         Fj.mx = (e.clientX / innerWidth) * 2 - 1;
         Fj.my = 1 - (e.clientY / innerHeight) * 2;
         Fj.mg = Fj.mh = 1;
+        if (Fj.hero) return void (document.pointerLockElement || Hr.lock(1));
         v.setPointerCapture(e.pointerId);
         return;
       }
+      if (Fj.on && Fj.hero) return;
       if (e.button === 2 && !orbK()) {
         mfly.on = !0;
         mfly.x = mfly.y = 0;
@@ -3846,6 +3855,7 @@
       v.setPointerCapture(e.pointerId);
     });
     v.addEventListener('pointermove', (e) => {
+      if (document.pointerLockElement) return;
       if (Fj.on && Fj.view === 1 && !mfly.on) {
         Fj.mx = (e.clientX / innerWidth) * 2 - 1;
         Fj.my = 1 - (e.clientY / innerHeight) * 2;
@@ -3927,7 +3937,7 @@
       { passive: !1 },
     );
   }
-  for (const g of ['tour', 'land', 'free', 'jet', 'fire', 'test'])
+  for (const g of ['tour', 'land', 'free', 'jet', 'hero', 'fire', 'test'])
     $('m_' + g).onclick = async () => {
       if (!ready) return;
       await Snd.init();
@@ -4337,7 +4347,7 @@
       if ((inT -= dt) > 0) return;
       inT = 0.05;
       $('dial').hidden = $('inst').hidden = !0;
-      $('map').hidden = hide || Fj.view === 1;
+      $('map').hidden = hide || (Fj.view === 1 && !Fj.hero);
       if (!hide) Hud.map($('map'), D, { boost: Fj.s?.ab || 0, boosting: Fj.s?.ab > 0.1 });
       return;
     }
@@ -4867,7 +4877,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.44  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.45  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

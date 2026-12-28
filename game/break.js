@@ -6,7 +6,7 @@ G.src.break = document.currentScript?.src;
 const Br = { L: [], C: [], n: 0, ev: null },
   /* whoever is inside: guests.js */ Gu = {};
 {
-  const MS = G.level > 1 ? 1500 : G.level ? 900 : 400 /* single pieces on the move at once */,
+  const MS = G.level > 1 ? 3000 : G.level ? 1800 : 700 /* single pieces on the move at once */,
     MC = G.level > 1 ? 48 : 28 /* lumps */,
     GR = 9.81,
     rn = () => Math.random() - 0.5;
@@ -1524,7 +1524,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
       const D = o.D,
         j = i * 8,
         q = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1,
-        m = clamp(5 + vol * 5 + r * 5, 5, 60) * (nS > MS * 0.6 ? 0.6 : 1);
+        m = clamp(10 + vol * 10 + r * 10, 10, 120) * (nS > MS * 0.6 ? 0.6 : 1);
       if (D[j + 4] ** 2 + D[j + 5] ** 2 + D[j + 6] ** 2 + D[j + 7] ** 2 > 0.5)
         Bu.chips(
           o,
@@ -3564,6 +3564,8 @@ const Br = { L: [], C: [], n: 0, ev: null },
   Br.shatter = (o, i, ux, uy, uz, sp, n, cone = 0.6, big = 1) => {
     if (o.st[i] || o.air) return 0;
     unjoin(o, i);
+    /* twice as many since 24.45 */
+    n *= 2;
     /* a part of it only drops where it was */
     if (n > 20)
       Bu.chips(
