@@ -1138,7 +1138,6 @@ const Vs = {};
   Vs.M = {};
   Vs.load = async () => {
     await Lm.ready();
-    let nm = 0;
     for (const k in Vs.P0) {
       if (!Lm.K[k]) continue;
       const w = await HD[k]?.M;
@@ -1148,7 +1147,7 @@ const Vs = {};
         continue;
       }
       build(k);
-      if (k.startsWith('mall')) hand?.(k, nm++);
+      if (k.startsWith('mall')) Vs.hand?.(k, Vs.M[k].pieces, Vs.M[k].far, { ...opts(k), ...big(k) });
       await new Promise((r) => setTimeout(r));
     }
   };
@@ -1167,7 +1166,7 @@ const Vs = {};
      it is worked out over there too. */
   const HD = {},
     big = (k) => (k.startsWith('mall') ? { lit: 0.25, span: 13 } : {});
-  let hand = null;
+  Vs.hand = null;
   Vs.early = () => {
     const S = G.src,
       nc = navigator.hardwareConcurrency || 2;
@@ -1180,12 +1179,13 @@ const Vs = {};
       h.M = new Promise((r) => (h.gotM = r));
       h.K = new Promise((r) => (h.gotK = r));
     }
-    let left = Q.length + here.length,
+    const idle = [];
+    let left = Q.length + here.length + Ax.bays(),
       url = null,
       quiet = 0;
     const end = () => {
         clearInterval(dog);
-        hand = null;
+        Vs.hand = null;
         for (const w of W) w.terminate();
         W.length = 0;
         if (url) URL.revokeObjectURL(url);
@@ -1205,15 +1205,16 @@ const Vs = {};
       dog = setInterval(() => ++quiet > 6 && stop('no word'), 5000);
     try {
       url = URL.createObjectURL(new Blob(['(' + far + ')()'], { type: 'text/javascript' }));
-      const n = nc < 8 ? 1 : 3;
+      const n = nc < 8 ? 1 : 3,
+        next = (w) => {
+          const k = Q.shift();
+          if (!k) idle.push(w);
+          else w.postMessage(k.pieces ? k : { k, fine: fine(k), o: opts(k) });
+        };
       G.hands = n;
       for (let i = 0; i < n; i++) {
         const w = new Worker(url);
         W.push(w);
-        const next = () => {
-          const k = Q.shift();
-          if (k) w.postMessage({ k, fine: fine(k), o: opts(k) });
-        };
         w.onerror = (e) => {
           e.preventDefault?.();
           stop(e);
@@ -1225,23 +1226,28 @@ const Vs = {};
           if (d.M) HD[d.k].gotM(d);
           if (d.K) {
             HD[d.k].gotK(d.K);
-            next();
+            try {
+              next(w);
+            } catch (e) {
+              return stop(e);
+            }
             if (!--left) end();
           }
         };
         w.postMessage({ src: S, at: location.href, level: G.level });
-        next();
+        next(w);
       }
-      /* pieces that were built here */
-      hand = (k, i) => {
-        const M = Vs.M[k];
+      /* pieces that were built here: the promise of their kit, or of null */
+      Vs.hand = (k, pieces, far, o) => {
+        const h = (HD[k] = { gotM() {} });
+        h.K = new Promise((r) => (h.gotK = r));
+        Q.push({ k, pieces, far, o });
         try {
-          W[i % n].postMessage({ k, pieces: M.pieces, far: M.far, o: { ...opts(k), ...big(k) } });
-          const h = (HD[k] = { gotM() {} });
-          h.K = new Promise((r) => (h.gotK = r));
+          if (idle.length) next(idle.pop());
         } catch (e) {
           stop(e);
         }
+        return h.K;
       };
     } catch (e) {
       stop(e);

@@ -1798,8 +1798,8 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
     }
   };
   /* in slices */
-  const bayKit = function* (b) {
-    if (b.K) return b.K;
+  /* its pieces, and what is asked of break.js */
+  const bayPrep = function* (b) {
     const { pieces, clear } = bayPieces(b.o);
     yield;
     const P = [];
@@ -1880,14 +1880,30 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
       far.n.push(...m.n);
       far.c.push(...m.c);
     }
-    const j = Br.kitJob(P, {
-      far: { p: Float32Array.from(far.p), n: far.n, c: far.c, a: far.a },
-      farKind: 'metal',
-      name: 'bay',
-      lod: o.lod ?? (G.level > 1 ? 520 : 380),
-      ao: 0,
+    return {
+      P,
       clear,
-    });
+      o: {
+        far: { p: Float32Array.from(far.p), n: far.n, c: far.c, a: far.a },
+        farKind: 'metal',
+        name: 'bay',
+        lod: o.lod ?? (G.level > 1 ? 520 : 380),
+        ao: 0,
+        clear,
+      },
+    };
+  };
+  const bayKit = function* (b) {
+    if (b.K) return b.K;
+    const { P, o, clear } = b.prep ?? (yield* bayPrep(b)),
+      got = b.got;
+    b.prep = b.got = null;
+    if (got) {
+      b.K = Br.unship(got, o);
+      b.K.clearFrom = clear;
+      return b.K;
+    }
+    const j = Br.kitJob(P, o);
     for (;;) {
       const r = j.next();
       if (r.done) {
@@ -1902,6 +1918,21 @@ void main(){vC=color;vM=aM;vec3 q=position,n=normal;float w=instanceColor.x*4.,r
   /* kinds only the airports have: glowing trays and screens; for breaking they are metal and glass */
   const KIND2 = { glow: 'metal', screen: 'metal', white: 'steel' },
     LIT = { glow: 20, screen: 21, white: 22 };
+  /* while the city is read, the kits are worked out on other cores (sights.js). What does not come back is made in Ax.ready as before */
+  Ax.bays = () => Object.keys(BAYS).length;
+  Ax.early = () => {
+    Ax.kits = [];
+    for (const k in BAYS) {
+      if (!Vs.hand) break;
+      const b = BAYS[k];
+      if (b.K) continue;
+      const j = bayPrep(b);
+      let r;
+      while (!(r = j.next()).done);
+      b.prep = r.value;
+      Ax.kits.push(Vs.hand('bay ' + k, r.value.P, r.value.o.far, { ...r.value.o, far: null }).then((K) => (b.got = K)));
+    }
+  };
   /* for tests: the kit of a bay at once */
   Ax.bayT = (n) => {
     for (const _ of bayKit(BAYS[n])) void _;

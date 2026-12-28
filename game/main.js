@@ -588,6 +588,7 @@
     Pl.before();
     Pl.terminals();
     Vs.early();
+    Ax.early();
     const [tr] = await Promise.all([City.load(bar), Surfaces.load(), Cab.load(), Fk.load(), Lm.ready()]);
     await Vs.load();
     City.build(tr);
@@ -656,6 +657,7 @@
     Gu.init();
     await Vs.place();
     Ml.place();
+    await Promise.all(Ax.kits);
     Ax.ready();
     Sk.init();
     Ar.init();
