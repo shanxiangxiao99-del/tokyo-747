@@ -1064,7 +1064,7 @@ const Sh = { k: {}, L: [] };
     wk = Bd.wk?.size ? Bd.wk : null;
     let lv = 0;
     /* how hard the breaking is for this machine right now */
-    const busy = G.phys > 13 ? 2 : G.phys > 6 ? 1 : 0;
+    const busy = G.phys > 9 ? 2 : G.phys > 5 ? 1 : 0;
     Sh.hot.length = 0;
     fr++;
     const cx = G.cam.position.x,
@@ -1132,7 +1132,7 @@ const Sh = { k: {}, L: [] };
           /* what is further off is worked out every second or fourth time, and glides on in between, so that nothing is seen to step */
           const q = dx * dx + dz * dz;
           if ((q > 3600 || busy) && b.t > 0.3) {
-            const m = q > 25600 || (busy > 1 && q > 3600) ? 3 : 1;
+            const m = q > 25600 || (busy > 1 && q > 900) ? 3 : 1;
             if ((i + fr) & m) {
               const o = i * 16 + 12;
               if (b.wi === i) {

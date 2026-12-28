@@ -1906,6 +1906,12 @@ const Fw = { L: [], on: 0 };
       }
       if (F.base && B.on?.F?.up) F.up = 1;
       if (!F.up) continue;
+      /* a house that only creaks is asked every third picture when there is much to do: the time goes to those that are falling */
+      if (G.phys > 6 && F.live && !F.fall && F.sp < 0.6 && !F.dirty && (F.sk = (F.sk || 0) + 1) % 3) {
+        F.own = Math.min(0.1, (F.own || 0) + dt);
+        F.at -= dt;
+        continue;
+      }
       if (work && performance.now() - T0 > ((F.own || 0) < 0.026 ? (G.phys > 7 ? 2.8 : 4.5) : G.phys > 9 ? 4.2 : 7)) {
         /* too much at once: the farther ones wait their turn */ F.own = (F.own || 0) + dt;
         continue;
@@ -1924,7 +1930,7 @@ const Fw = { L: [], on: 0 };
       }
       F.at -= dt;
       if (F.at <= 0) {
-        const e = 0.05;
+        const e = Math.min(0.1, 0.05 + Math.max(0, -F.at));
         loads(F, Math.max(e, dt));
         /* keep the remainder: resetting to e quantised the period
            up to the frame grid (4 frames = 0.067 s at 60/30 fps),
@@ -1994,7 +2000,7 @@ const Fw = { L: [], on: 0 };
       }
       /* at rest again */
       F.quiet = F.sp < 0.05 && !(F.crit > 0.02 && F.crit < 1) && !F.dirty ? F.quiet + dt : 0;
-      if (F.quiet > 1.2) rest(F);
+      if (F.quiet > (G.phys > 9 ? 0.6 : 1.2)) rest(F);
       dt = dt0;
     }
     Fw.on = work;
