@@ -513,11 +513,12 @@ void main(){float z=textureLod(tZ,vU,0.).r;vec4 h4=uIVP*vec4(vU*2.-1.,z*2.-1.,1.
       });
     });
     if (!T3.length) return null;
-    const N = 16000,
+    const rnd = RNG(1747),
+      N = 16000,
       A = new Float32Array(N * 4),
       B = new Float32Array(N * 4);
     for (let i = 0; i < N; i++) {
-      const u = Math.random() * sum;
+      const u = rnd() * sum;
       let lo = 0,
         hi = T3.length - 1;
       while (lo < hi) {
@@ -526,8 +527,8 @@ void main(){float z=textureLod(tZ,vU,0.).r;vec4 h4=uIVP*vec4(vU*2.-1.,z*2.-1.,1.
         else hi = k;
       }
       const t = T3[lo];
-      let p = Math.random(),
-        q = Math.random();
+      let p = rnd(),
+        q = rnd();
       if (p + q > 1) {
         p = 1 - p;
         q = 1 - q;
@@ -536,7 +537,7 @@ void main(){float z=textureLod(tZ,vU,0.).r;vec4 h4=uIVP*vec4(vU*2.-1.,z*2.-1.,1.
         A[i * 4 + k] = t[1][k] + (t[2][k] - t[1][k]) * p + (t[3][k] - t[1][k]) * q;
         B[i * 4 + k] = t[4][k];
       }
-      A[i * 4 + 3] = Math.random();
+      A[i * 4 + 3] = rnd();
       B[i * 4 + 3] = t[5];
     }
     const g = new THREE.InstancedBufferGeometry();
@@ -577,6 +578,12 @@ void main(){float z=textureLod(tZ,vU,0.).r;vec4 h4=uIVP*vec4(vU*2.-1.,z*2.-1.,1.
     Fx.pScene.add(o);
     (Fx.extra ??= []).push(M);
     return o;
+  };
+  /* made while loading, not in the first picture of the first rain */
+  Rn.prep = () => {
+    if (mst || !Fx.pScene) return;
+    mst = mkMist();
+    if (mst) mst.visible = false;
   };
   const mist = (k, dt) => {
     const on = k > 0 && S.alive && !Ar.in && G.cam.position.distanceTo(S.pos) < 230;

@@ -690,6 +690,8 @@
     So.free();
     /* what is seen on the first walk through the cabin or behind the first hole is made now, not in the middle of the flight */
     Dm.prep();
+    Bm.prep();
+    Rn.prep();
     Cw.make();
     Hud.prep();
     City.still();

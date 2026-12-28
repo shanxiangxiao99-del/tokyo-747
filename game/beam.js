@@ -54,6 +54,10 @@ void main(){vec2 s=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,s,0.).r,l=2.*uNF.x*uNF
       o.push(k);
     }
   };
+  /* made while loading: a program made later is built in the very picture it is first used in */
+  Bm.prep = () => {
+    if (!o.length && Fx.pScene) make();
+  };
   const LP = [
     [-4.2, -1.7, -9.6, 'wiL'],
     [4.2, -1.7, -9.6, 'wiR'],
