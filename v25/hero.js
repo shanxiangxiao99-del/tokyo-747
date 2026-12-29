@@ -1955,12 +1955,30 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       if (l < 150) L.push([l, q]);
     }
     L.sort((x, y) => x[0] - y[0]);
-    /* tanks first: they are what one wants to throw */
-    for (const t of Tk.L) {
-      if (t.dead || t.held || GR.length >= 3 || Math.min(t.p.distanceTo(S.pos), Math.hypot(t.p.x - w0.x, t.p.z - w0.z) + 20) > 190) continue;
-      t.held = 1;
-      GR.push({ c: { tank: t, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, get x() { return t.p.x; }, set x(v) { t.p.x = v; }, get y() { return t.p.y; }, set y(v) { t.p.y = v; }, get z() { return t.p.z; }, set z(v) { t.p.z = v; }, get dead() { return !!t.dead; }, set held(v) { t.held = v; } }, t: 0, a: rnd(0, TAU) });
+    /* what flies and what shoots comes first: fighters, helicopters, tanks. Shells and missiles are caught out of the air */
+    const near = (x, y, z, R) => Math.min(Math.hypot(x - S.pos.x, y - S.pos.y, z - S.pos.z), Math.hypot(x - w0.x, y - w0.y, z - w0.z) + 20) < R,
+      take = (o, p, k, hurt) => {
+        o.held = 1;
+        GR.push({ c: { of: o, k, hurt, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, get x() { return p.x; }, set x(v) { p.x = v; }, get y() { return p.y; }, set y(v) { p.y = v; }, get z() { return p.z; }, set z(v) { p.z = v; }, get dead() { return !!(o.dead || o.fall); }, set held(v) { o.held = v; } }, t: 0, a: rnd(0, TAU) });
+      };
+    for (const s of Ic.L) if (s && !s.dead && !s.held && GR.length < 3 && near(s.p.x, s.p.y, s.p.z, 420)) take(s, s.p, 'jet', () => down(s));
+    for (const o of Ft.H) if (o.on && !o.fall && !o.o && !o.held && GR.length < 4 && near(o.x, o.y, o.z, 320)) take(o, o, 'heli', (p) => Ft.down(o, V3(rn() * 20, 10, rn() * 20), p));
+    for (const t of Tk.L) if (!t.dead && !t.held && GR.length < 5 && near(t.p.x, t.p.y, t.p.z, 220)) take(t, t.p, 'tank', (p) => ((t.p.y = Math.max(t.p.y, gnd(t.p.x, t.p.z))), t.dead || tankHurt(t, 9, p)));
+    for (let i = Tk.S.length - 1; i >= 0; i--) {
+      const s = Tk.S[i];
+      if (s.p.distanceTo(S.pos) > 260 || GR.length > 7) continue;
+      Tk.S.splice(i, 1);
+      const o = { p: s.p.clone() };
+      take(o, o.p, 'shell', () => {});
     }
+    for (const m of Rx.M)
+      if (m.tgt === Ic.me && m.p.distanceTo(S.pos) < 420) {
+        /* a missile is sent where he looks */
+        const e = w0.clone();
+        m.tgt = { p: e, v: V3() };
+        m.v.copy(AIM).multiplyScalar(Math.max(300, m.v.length()));
+        wave(m.p.clone(), 16, 0.25, [1.4, 1, 0.5], 1);
+      }
     for (const [, q] of L.slice(0, 7 - GR.length)) {
       if (!q.mode) (q.vx = q.dx * q.sp), (q.vz = q.dz * q.sp);
       q.held = 1;
@@ -1976,7 +1994,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (!GR.length) return;
     GR.forEach((g, i) => {
       g.c.held = 0;
-      if (g.c.tank) g.c.tank.air = 1;
+      if (g.c.of) g.c.of.air = 1;
       d.set(rn(), rn(), rn()).multiplyScalar(i ? 0.07 : 0);
       d.add(AIM).normalize();
       g.v = d.clone().multiplyScalar(230 - i * 14);
@@ -1996,7 +2014,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         const q = g.c;
         if (q.dead) return;
         const t = G.t * 1.1 + (i / GR.length) * TAU;
-        a.copy(S.pos).addScaledVector(S.F, 7.5 + 2 * Math.sin(t * 0.7)).addScaledVector(S.R, Math.cos(t) * 8).addScaledVector(UP, 1.5 + Math.sin(t) * 4.6);
+        a.copy(S.pos).addScaledVector(S.F, (q.of && q.k !== 'shell' ? 17 : 7.5) + 2 * Math.sin(t * 0.7)).addScaledVector(S.R, Math.cos(t) * (q.of && q.k !== 'shell' ? 21 : 8)).addScaledVector(UP, 1.5 + Math.sin(t) * (q.of && q.k !== 'shell' ? 11 : 4.6));
         a.x -= q.x;
         a.y -= q.y;
         a.z -= q.z;
@@ -2009,6 +2027,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         if (l < 60 || Hr.gt > 1.2) (q.x += q.vx * dt), (q.y += q.vy * dt), (q.z += q.vz * dt), (q.vx = q.vy = q.vz = 0);
         q.wx = Math.sin(t) * 0.8;
         q.wz = Math.cos(t) * 0.8;
+        if (q.k === 'shell') Fx.emit({ p: V3(q.x, q.y, q.z), s: 1.3, type: 4, life: 0.05, a: 1.2, c: [1, 0.55, 0.2], drag: 0 });
+        else if (q.k === 'jet' || q.k === 'heli') q.of.v?.set?.(0, 0, 0);
         q.mode = 1;
         q.sl = 0;
       });
@@ -2030,8 +2050,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       for (let j = 0; j < n && !hit; j++) {
         a.addScaledVector(g.v, dt / n);
         if (solid(a.x, a.y, a.z) || a.y < gnd(a.x, a.z) + 0.3) hit = 1;
-        for (const s of Ic.L) if (s && !s.dead && s.p.distanceToSquared(a) < 260) hit = 1;
-        for (const t of Tk.L) if (!t.dead && Math.hypot(t.p.x - a.x, t.p.y + 1.4 - a.y, t.p.z - a.z) < 5) hit = 1;
+        for (const s of Ic.L) if (s && s !== q.of && !s.dead && !s.air && !s.held && s.p.distanceToSquared(a) < 260) hit = 1;
+        for (const t of Tk.L) if (t !== q.of && !t.dead && !t.air && !t.held && Math.hypot(t.p.x - a.x, t.p.y + 1.4 - a.y, t.p.z - a.z) < 5) hit = 1;
         if (Bo.live && Bo.gap(a) < 5) hit = 1;
       }
       q.x = a.x;
@@ -2042,14 +2062,19 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       q.wy = 4;
       q.mode = 1;
       q.sl = 0;
+      if (q.k === 'shell') Fx.emit({ p: a.clone(), s: 2.4, type: 4, life: 0.05, a: 1.3, c: [1, 0.6, 0.25], drag: 0 });
       if (!hit && g.t < 4) continue;
       TH.splice(i, 1);
-      if (!hit) continue;
+      if (!hit) {
+        if (q.of) q.of.held = q.of.air = 0;
+        continue;
+      }
       const p = a.clone(),
         v = g.v.clone().normalize();
-      const tk = q.tank;
-      smash(p, v, tk ? 22 : 15, tk ? 1.5 : 1.05);
-      Bl.boom(p.clone(), tk ? 26 : 15, {});
+      const tk = q.of,
+        big = q.k === 'jet' ? 1.35 : q.k === 'shell' ? 0.8 : 1;
+      smash(p, v, tk ? 22 * big : 15, tk ? 1.5 : 1.05);
+      Bl.boom(p.clone(), tk ? 26 * big : 15, {});
       if (tk) Rx.blast(p.clone(), V3(0, 8, 0), 14), Gs.shock?.(p, 110), (Bl.shake = Math.max(Bl.shake || 0, 1.2));
       Rx.strike(p.clone(), g.v, 0.8);
       Snd.at?.('boom', p, G.cam.position, 1, 0.95);
@@ -2057,7 +2082,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       q.vx = v.x * -9 + rn() * 8;
       q.vy = 7;
       q.vz = v.z * -9 + rn() * 8;
-      if (tk) (tk.held = tk.air = 0), (tk.p.y = Math.max(tk.p.y, gnd(tk.p.x, tk.p.z))), tk.dead || tankHurt(tk, 9, p);
+      if (tk) (tk.held = tk.air = 0), tk.dead || q.hurt(p);
       else Cars.wreck?.(q, 40);
     }
   };
