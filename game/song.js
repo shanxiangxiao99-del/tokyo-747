@@ -1,11 +1,7 @@
-/* When Zero is nearly done for, a song starts by itself, and it plays to its end whatever happens then.
-   Nothing of it is ever seen: no player, no button. The song is his own file, dropped on the page once; it is kept in this browser alone and sent nowhere.
-   To try it: with ?low=1 Zero is held at 25 for thirty seconds, from three seconds after he has begun, and nothing can kill him in that time
-   No song that belongs to somebody may be put into the game or into the repository */
+/* Shared low-health music with optional local override. */
 const Sng = { on: 0 };
 {
   let own = null,
-    held = 0,
     low = 0,
     weak = /[?&]low=1/.test(location.search) ? 33 : 0,
     t0 = performance.now();
@@ -15,7 +11,7 @@ const Sng = { on: 0 };
     if (own) own.pause(), (own.currentTime = 0);
     Sng.on = 0;
   };
-  Sng.stop = done;
+  Sng.stop = () => { if (own?.ended) done(); };
   const poll = () => {
     const m = G.mode(),
       p = m === 'pause',
@@ -26,15 +22,17 @@ const Sng = { on: 0 };
       if (weak < 30) (Hr.hp = 25), (Hr.inv = 0.5);
     }
     if (!own) return;
-    if (m === 'menu') return void (Sng.on && done());
-    /* a hard blow takes him from forty to nothing at once: then it begins there */
-    if (Hr.on && Hr.hp <= 30) {
-      if (!low && !Sng.on) (Sng.on = 1), (own.volume = loud()), own.play().catch(() => (Sng.on = low = 0));
-      low = 1;
-    } else if (Hr.hp > 40) low = 0;
-    if (!Sng.on) return;
+    const below = Hr.on && Hr.hp < 30;
+    if (Sng.on) {
+      own.volume = loud();
+      low = below ? 1 : 0;
+      return;
+    }
+    if (!below) { low = 0; return; }
+    if (low || p || m === 'menu') return;
+    low = Sng.on = 1;
     own.volume = loud();
-    if (p !== !!held) (held = p ? 1 : 0), p ? own.pause() : own.play().catch(() => {});
+    own.play().catch(() => { Sng.on = low = 0; });
   };
   setInterval(poll, 180);
   const db = (w, f) =>
