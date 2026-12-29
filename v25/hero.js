@@ -698,6 +698,19 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       }
       return dome;
     };
+    /* the light in there: factors for the sun and for the sky */
+    const LA = V3(),
+      LB = V3(),
+      ONE3 = V3(1, 1, 1);
+    Hr.light = () => {
+      const w = Bo.dm || Hr.dom,
+        k = w ? ss(w.R + 3, w.R - 12, G.cam.position.distanceTo(w.p)) * ss(10, 60, w.R) : 0;
+      if (k < 0.01) return null;
+      const b = w === Bo.dm;
+      LA.set(b ? 0.75 : 0.1, b ? 0.09 : 0.15, b ? 0.06 : 0.34).lerp(ONE3, 1 - k);
+      LB.set(b ? 1.15 : 0.5, b ? 0.26 : 0.62, b ? 0.22 : 1.35).lerp(ONE3, 1 - k);
+      return [LA, LB];
+    };
     /* put it there: centre, radius, how bright */
     Hr.space = (m, p, R, u) => {
       const fl = m.userData.floor;
@@ -1039,6 +1052,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       boomS(0.9, 0.55);
     },
   };
+  Hr.light ??= () => null;
   Hr.WK = 0.01;
   Hr.ST = 6;
   const hold = (dt) => {

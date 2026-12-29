@@ -1159,6 +1159,7 @@
   };
   /* stop everything where it is, also in the middle of a crash: nothing moves, nothing makes a sound, the camera still turns */
   let froze = !1;
+  const DS = [V3(), V3(), V3()];
   const still = () => froze || mode === 'pause';
   const freeze = (v) => {
     if (v === froze) return;
@@ -4714,6 +4715,16 @@
       sun.position.distanceTo(sun.target.position) + sun.target.position.y / Math.max(u.uSun.value.y, 0.06) + 400,
     );
     sun.shadow.camera.updateProjectionMatrix();
+    /* inside somebody's own space his sky gives the light, not the sun of Tokyo. Only for this picture: what the time of day has set stays as it is */
+    const dm0 = Fj.on ? Hr.light() : null;
+    if (dm0) {
+      DS[0].copy(u.uSunC.value);
+      DS[1].copy(u.uAmb.value);
+      DS[2].copy(u.uSide.value);
+      u.uSunC.value.multiply(dm0[0]);
+      u.uAmb.value.multiply(dm0[1]);
+      u.uSide.value.multiply(dm0[1]);
+    }
     sun.color.setRGB(...u.uSunC.value.toArray());
     Dm.U.uNl.value = u.uNt.value > 0.2 ? (u.uNt.value * 1.1) / G.expo : 0;
     {
@@ -4838,6 +4849,11 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
           ? Math.max(0, 0.4 - crashT * 0.1)
           : 0,
     });
+    if (dm0) {
+      u.uSunC.value.copy(DS[0]);
+      u.uAmb.value.copy(DS[1]);
+      u.uSide.value.copy(DS[2]);
+    }
     Nw.shot();
     cut = !1;
     const ev = Jet.eng.filter((e) => e.p.userData.on),
