@@ -156,6 +156,47 @@ const Mv = {};
     if (i + 2 >= K.length) return K[i + 1];
     return Mv.mix(o, K[i + 1], K[i + 3], ss(K[i], K[i + 2], t));
   };
+  /* the great one. Before, it went from one pose straight into the next; a body of that weight first sinks and turns away, then hip, shoulder and arm come one after the other,
+     the arm swings on past the place it hit, and only then it stands up again. w: how long it draws back; bob, lx, lz: hips down, leaning forward, leaning sideways */
+  const g1 = {},
+    g2 = {},
+    GR = { bob: 0, lx: 0, lz: 0, P: null, k: 8 };
+  const over = (o, A, B, u) => {
+    /* beyond B, seen from A */
+    for (const j of N) for (let i = 0; i < 3; i++) (o[j] ??= [0, 0, 0])[i] = A[j][i] + (B[j][i] - A[j][i]) * u;
+    return o;
+  };
+  const rest = {};
+  Mv.great = (A, w, P) => {
+    const k = A.k,
+      odd = A.i & 1,
+      [W, H] = k === 'toss' ? [P.lift, P.tossed] : k === 'grab' ? [P.wide, P.reach] : k === 'combo' ? (odd ? [P.raise, P.swing] : [P.wide, P.back]) : k === 'swipe' ? [P.raise, P.swing] : k === 'stomp' ? [P.knee, P.swing] : [P.knee, P.up],
+      o = (GR.o ??= Mv.blank()),
+      t = A.t;
+    for (const j of N) rest[j] ??= [0, 0, 0];
+    over(rest, P.stand, H, 0.3);
+    if (!A.s) {
+      const u = Math.min(1.1, t / w);
+      /* first a little the other way, then back as far as it goes, and a moment before the blow the hips already turn */
+      over(g1, P.stand, W, k === 'combo' && A.i ? 0.55 : -0.12);
+      over(g2, P.stand, W, 1.14);
+      GR.P = Mv.seq(o, u, [0, g1, 0.16, g1, 0.72, g2, 0.9, g2, 1.1, W]);
+      GR.k = 7 + 2.5 * u;
+      const d = ss(0.05, 0.7, u);
+      GR.bob = -1.7 * d;
+      GR.lx = 0.1 * d;
+      GR.lz = (odd ? 0.08 : -0.08) * d;
+    } else {
+      over(g1, W, H, 1.16);
+      GR.P = Mv.seq(o, t, [0, H, 0.1, g1, 0.24, g1, 0.62, rest]);
+      GR.k = 13 - 6 * ss(0.1, 0.45, t);
+      const d = 1 - ss(0.16, 0.6, t);
+      GR.bob = -2.6 * d;
+      GR.lx = -0.2 * d;
+      GR.lz = (odd ? -0.1 : 0.1) * d;
+    }
+    return GR;
+  };
   /* the same for the other side */
   const mir = (P) => {
     const o = {};
@@ -277,6 +318,11 @@ const Mv = {};
         R.P = !A.s ? Mv.seq(o1, u, [0, Q.sign, 0.75, Q.sign, 0.95, Q.open]) : Mv.mix(o1, Mv.mix(o1, Q.open, Q.up, 0.5 + 0.5 * Math.sin(A.t * 2.1)), Q.idle, 0.18 + 0.18 * Math.sin(A.t * 1.27));
         R.k = A.s ? 6.5 : 12;
         R.hot = A.s ? 0.4 : u;
+        break;
+      case 'mesh':
+        /* one net from each hand, and the third from both */
+        R.P = !A.s ? Mv.seq(o1, u, [0, Q.sign, 0.5, Q.a0, 1, Q.b0]) : A.N === 2 ? Q.a1 : A.N === 1 ? Q.b1 : Q.open;
+        R.k = A.s ? 16 : 12;
         break;
       case 'web':
         R.P = last ? Q.open : Q.cross;

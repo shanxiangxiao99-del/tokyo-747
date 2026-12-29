@@ -626,6 +626,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     rain: { w: 1.6 },
     spear: { w: 1.7 },
     web: { w: 0.8 },
+    mesh: { w: 0.42 },
     line: { w: 0.75 },
     crown: { w: 0.85 },
     moon: { w: 1.1 },
@@ -658,6 +659,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     const low = S.pos.y - K.gnd(S.pos.x, S.pos.z) < 45;
     L.push('rush', 'rush');
     for (const k of Bo.w.at) if (D > (k === 'cut' ? 14 : 38)) L.push(k);
+    if (D > 24) L.push('mesh', 'mesh', 'mesh');
     /* blades from everywhere: only when he is angry, and not twice running */
     if (Bo.w.rain && Bo.ph > 1 && D < 88 && !Hr.dom && !Tn.on && G.t - (Bo.lastR || -99) > 34) return (Bo.lastR = G.t), 'rain';
     /* the last thing he has: only as what he really is */
@@ -850,6 +852,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       } else if (A.k === 'orbs') {
         A.N = 2 + Bo.ph;
         A.h = 0;
+      } else if (A.k === 'mesh') {
+        A.N = 2 + (Bo.ph > 1);
+        A.h = 0;
       } else if (A.k === 'web') {
         net();
         return done(1.3);
@@ -876,8 +881,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         Bo.w1 = 1;
         Bo.sub = null;
         letGo(Bo.p, n, A.roll, 0);
-        /* and once more, crosswise, from where he stands then: one has to get away from both */
-        later(0.5, () => letGo(Bo.p, a.copy(tp).sub(Bo.p).normalize().clone(), A.roll + Math.PI / 2, 0));
+        /* and right behind it the great net, and a second one turned by half a hole: one has to find the hole in both */
+        later(0.55, () => Bo.live && cage(Bo.p.clone(), a.copy(tp).addScaledVector(tv, 0.12).sub(Bo.p).normalize().clone(), A.roll + 0.4, 2));
+        later(1.35, () => Bo.live && !Hr.dead && cage(Bo.p.clone(), a.copy(tp).addScaledVector(tv, 0.12).sub(Bo.p).normalize().clone(), A.roll + 1.1, 2));
         return done(3);
       } else if (A.k === 'crown') {
         A.N = 3;
@@ -1137,6 +1143,18 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       }
       /* what his blades have ground to dust he sets on fire */
       if (A.t > A.T) (Bo.dm = null), done(2.4), Bo.ph > 1 && !Bo.rp && ((Bo.nx = 'spear'), (Bo.cd = 0.35));
+    } else if (A.k === 'mesh') {
+      /* his ordinary blow: hardly a word, and nets fly, one after the other, each turned a little */
+      want(-f.z * 26 * Bo.side, 0, f.x * 26 * Bo.side, dt, 4);
+      plow(dt, 0);
+      if ((A.h -= dt) <= 0) {
+        if (A.N <= 0) return done(0.9);
+        A.N--;
+        A.h = A.N ? 0.42 : 0.35;
+        A.e = (A.e ?? rnd(-0.4, 0.4)) + 0.52;
+        net(2, 8.5, 200 + 25 * Bo.ph, A.e);
+        Bo.glow = 1.4;
+      }
     } else if (A.k === 'spear') {
       /* fire drawn out like a bow, and let go */
       Bo.glow = 2;
@@ -1222,7 +1240,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         vertexShader: 'uniform float uB;varying vec2 vP;void main(){vP=vec2(position.x,position.y*2.);vec3 p=position;p.y-=uB*p.x*p.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
         fragmentShader: 'uniform float uL,uG;varying vec2 vP;void main(){float x=abs(vP.x),w=pow(max(1.-x*x,0.),.8);float y=vP.y;float e=smoothstep(w*.34+.02,0.,abs(y-.25*w)),k=smoothstep(w*.95,0.,abs(y))*.5;vec3 c=mix(vec3(9.,7.6,8.4)*e+vec3(2.6,.25,.6)*k,vec3(5.,4.5,3.7)*e+vec3(.95,.6,.24)*k,uG);gl_FragColor=vec4(c*uL*w,clamp(k*.75*uL,0.,1.)*w);}',
       });
-    SL = Array.from({ length: 46 }, () => {
+    SL = Array.from({ length: 120 }, () => {
       const o = new THREE.Mesh(g, m.clone());
       o.visible = o.frustumCulled = false;
       o.renderOrder = 6;
@@ -1264,19 +1282,19 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     BL.push(q);
     return q;
   };
-  /* a net of them: he has to go through one of its holes */
-  const net = () => {
-    a.copy(tp).addScaledVector(tv, Math.min(0.5, Bo.p.distanceTo(tp) / 230) * 0.7).sub(Bo.p).normalize();
+  /* a net of them: he has to go through one of its holes. n edges each way, gap metres apart, V how fast */
+  const net = (n0 = 2, gap = 9.5, V = 150, e = rnd(-0.5, 0.5), lead = 0.5) => {
+    a.copy(tp).addScaledVector(tv, Math.min(lead, Bo.p.distanceTo(tp) / V) * 0.85).sub(Bo.p).normalize();
     const n = a.clone(),
       u = V3().crossVectors(n, UP).normalize(),
       v = V3().crossVectors(u, n),
-      e = rnd(-0.5, 0.5);
+      L = (n0 + 0.4) * gap;
     u.applyAxisAngle(n, e);
     v.applyAxisAngle(n, e);
     const o = Bo.p.clone().addScaledVector(n, 5);
-    for (let i = -2; i <= 2; i++) {
-      blade(o.clone().addScaledVector(v, i * 9.5), n.clone(), e, 23, 150, 0, 1);
-      blade(o.clone().addScaledVector(u, i * 9.5), n.clone(), e + Math.PI / 2, 23, 150, 0, 1);
+    for (let i = -n0; i <= n0; i++) {
+      blade(o.clone().addScaledVector(v, i * gap), n.clone(), e, L, V, 0, 1);
+      blade(o.clone().addScaledVector(u, i * gap), n.clone(), e + Math.PI / 2, L, V, 0, 1);
     }
     Snd.at?.('tear', Bo.p, G.cam.position, 1.2, 1.5);
     Snd.at?.('impact', Bo.p, G.cam.position, 0.8, 1.6);
@@ -1554,8 +1572,37 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     if (k > 0.76) {
       a.copy(A.tg).addScaledVector(A.tv, Math.min(0.35, D / 560)).sub(A.o).normalize();
       const u = V3().crossVectors(a, UP).normalize().applyAxisAngle(a, A.roll);
-      if ((A.g = (A.g || 0) - dt) < 0) (A.g = 0.05), mesh(A.tg.clone(), a.clone(), u, 1100, 0.6, 0.09, 0), mesh(A.tg.clone(), a.clone(), V3().crossVectors(a, u), 1100, 0.3, 0.09, 0);
+      if ((A.g = (A.g || 0) - dt) < 0) {
+        A.g = 0.05;
+        mesh(A.tg.clone(), a.clone(), u, 1100, 0.6, 0.09, 0);
+        /* and the net that comes after it, drawn in the air as fine as hair */
+        const e = V3().crossVectors(a, UP).normalize().applyAxisAngle(a, A.roll + 0.4),
+          h = V3().crossVectors(a, e);
+        if (!A.me)
+          for (let i = -2; i <= 2; i++) {
+            mesh(A.tg.clone().addScaledVector(h, i * GAP), a.clone(), e, 140, 0.25, 0.09, 0);
+            mesh(A.tg.clone().addScaledVector(e, i * GAP), a.clone(), h, 140, 0.25, 0.09, 0);
+          }
+      }
     }
+  };
+  /* the great net: three hundred metres of it, each edge of it the last cut. Holes of forty metres, nothing else */
+  const GAP = 58;
+  const cage = (o, n, e, N) => {
+    const u = V3().crossVectors(n, UP).normalize(),
+      v = V3().crossVectors(u, n),
+      L = (N + 0.45) * GAP;
+    u.applyAxisAngle(n, e);
+    v.applyAxisAngle(n, e);
+    for (let i = -N; i <= N; i++)
+      for (const s of [0, 1]) {
+        const q = blade(o.clone().addScaledVector(n, 4).addScaledVector(s ? u : v, i * GAP), n.clone(), e + (s * Math.PI) / 2, L, 520, 1);
+        q.cg = 1;
+      }
+    for (const [r1, t1, c1, p1] of [[90, 0.25, [7, 5, 4.6], 2.4], [420, 0.8, [5, 2.4, 2], 2.1]]) K.wave(o, r1, t1, c1, p1);
+    for (const [n1, v1, e1] of [['tear', 1.5, 0.5], ['impact', 1.5, 0.42], ['boom', 1.4, 0.42], ['glass', 0.8, 0.5]]) Snd.play(n1, v1, e1);
+    Bl.shake = S.shake = 2;
+    Gs.shock?.(o, 220);
   };
   /* the last cut leaves him */
   const letGo = (o, n, roll, me) => {
@@ -1687,9 +1734,9 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       q.p.addScaledVector(q.n, V);
       const wd = Math.min(1, 0.5 + q.t * 3);
       q.m.position.copy(q.p);
-      q.m.scale.set(q.L * wd, q.kill ? 26 : q.lite ? 3 : 5 + 3 * wd, 1);
-      if (q.m2) q.m2.position.copy(q.p), q.m2.scale.set(q.L * wd, 13 + 5 * Math.sin(G.t * 61), 1);
-      if (q.kill) {
+      q.m.scale.set(q.L * wd, q.cg ? 14 : q.kill ? 26 : q.lite ? 3 : 5 + 3 * wd, 1);
+      if (q.m2) q.m2.position.copy(q.p), q.m2.scale.set(q.L * wd, (q.cg ? 6 : 13) + 5 * Math.sin(G.t * 61), 1);
+      if (q.kill && (!q.cg || Math.random() < 0.15)) {
         Bl.shake = Math.max(Bl.shake || 0, 1.4 * ss(600, 60, q.p.distanceTo(G.cam.position)));
         for (let i = 0; i < 5; i++) {
           const x = rnd(-1, 1) * q.L * wd;
@@ -1725,7 +1772,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         q.l = 0;
         let m = 0;
         const st = q.kill ? 24 : 5.5,
-          mm = q.kill ? 15 : q.lite ? 1 : 5;
+          mm = q.cg ? 3 : q.kill ? 15 : q.lite ? 1 : 5;
         for (let s = -q.L * wd + Math.random() * st; s < q.L * wd && m < mm; s += st) {
           b.copy(q.p).addScaledVector(q.u, s).addScaledVector(q.n, -8 * (s / q.L) ** 2);
           if (b.y < K.gnd(b.x, b.z)) {
@@ -2183,9 +2230,9 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     a.copy(tp).sub(Tn.p);
     const y = Math.atan2(-a.x, -a.z);
     if (Tn.st !== 'die') turnTo(Tn, y, Tn.a ? 8 : 4.2, dt);
-    Tn.lx = (Tn.lx || 0) + ((Tn.st === 'air' ? 0.12 : Tn.st === 'run' ? -0.34 : 0) - (Tn.lx || 0)) * (1 - Math.exp(-dt * 6));
+    Tn.lx = (Tn.lx || 0) + ((Tn.st === 'air' ? 0.12 : Tn.st === 'run' ? -0.34 : Tn.st === 'free' ? Tn.tx || 0 : 0) - (Tn.lx || 0)) * (1 - Math.exp(-dt * 6));
     const wv = Tn.st === 'free' && !Tn.a ? Math.min(1, Math.hypot(Tn.v.x, Tn.v.z) / 24) : 0;
-    Tn.lz = (Tn.lz || 0) + (0.05 * wv * Math.sin(Tn.ph) - (Tn.lz || 0)) * (1 - Math.exp(-dt * 9));
+    Tn.lz = (Tn.lz || 0) + (0.05 * wv * Math.sin(Tn.ph) + (Tn.st === 'free' ? Tn.tz || 0 : 0) - (Tn.lz || 0)) * (1 - Math.exp(-dt * 9));
     E.set(Tn.st === 'die' ? -Math.min(1.5, (Tn.t / 2.2) ** 3 * 1.5) : Tn.lx, Tn.yaw, Tn.lz, 'YXZ');
     TB.g.quaternion.setFromEuler(E);
     T0.set(0, 0.945 * TS + (Tn.bob || 0), 0);
@@ -2529,8 +2576,9 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         /* what flies near it as it comes down is swept away */
       }
     } else {
-      Tn.bob += (0 - Tn.bob) * (1 - Math.exp(-dt * 5));
       const A = Tn.a;
+      if (!A) Tn.bt = Tn.tx = Tn.tz = 0;
+      Tn.bob += ((Tn.bt || 0) - Tn.bob) * (1 - Math.exp(-dt * 7));
       if (!A) {
         const go = D > 22 ? clamp((D - 16) * 1.1, 8, 58) : 0;
         Tn.v.lerp(T0.copy(f).multiplyScalar(go), 1 - Math.exp(-dt * 3));
@@ -2552,7 +2600,12 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         WK.shL[0] = -0.2 - 0.7 * Math.max(0, -Math.cos(Tn.ph)) * k;
         WK.uaR[0] = 0.12 - 0.5 * s1 * k;
         WK.uaL[0] = 0.12 + 0.5 * s1 * k;
-        WK.tor[1] = 0.16 * s1 * k;
+        WK.tor[1] = 0.26 * s1 * k;
+        WK.head[1] = -0.2 * s1 * k;
+        WK.faR[0] = 0.5 + 0.35 * Math.max(0, -s1) * k;
+        WK.faL[0] = 0.5 + 0.35 * Math.max(0, s1) * k;
+        /* the weight comes down on the leg in front */
+        Tn.bt = -0.55 * k * (0.5 - 0.5 * Math.cos(2 * Tn.ph + 0.6));
         P = WK;
         kp = 14;
         Tn.bob = -0.7 * Math.abs(s1) * k;
@@ -2594,9 +2647,16 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         }
       } else {
         A.t += dt;
-        kp = Mv.raw ? 11 : 9;
+        kp = 9;
         const w = { swipe: 0.7, toss: 0.95, leap: 0.6, combo: 0.42, stomp: 0.85, run: 0.4, pounce: 0.42, grab: 0.4 }[A.k] * (Tn.hp < 50 ? 0.82 : 1);
-        P = A.k === 'toss' ? (A.s ? POS.tossed : POS.lift) : A.k === 'grab' ? POS.reach : A.k === 'combo' ? (A.s ? (A.i & 1 ? POS.swing : POS.back) : A.i & 1 ? POS.raise : POS.wide) : A.s ? POS.swing : A.k === 'leap' || A.k === 'stomp' || A.k === 'pounce' || A.k === 'run' ? POS.knee : POS.raise;
+{
+          const g = Mv.great(A, w, POS);
+          P = g.P;
+          kp = g.k;
+          Tn.bt = g.bob;
+          Tn.tx = g.lx;
+          Tn.tz = g.lz;
+        }
         /* while it cuts it keeps coming */
         if (A.k === 'combo' || A.k === 'grab') {
           const go = clamp((D - 10) * 3, 0, 46);
