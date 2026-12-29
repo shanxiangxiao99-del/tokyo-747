@@ -278,8 +278,12 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
     const z = document.documentElement.lang[0] === 'z',
       c = Dg.make(),
       b = new Promise((r) => c.toBlob(r, 'image/png'));
+    let over = 0;
     const done = (ok) => {
-      if (ok) $('dgT').textContent = z ? '已经复制好了，回聊天框按 Ctrl+V。想标出位置就点一下画面' : 'Copied: press Ctrl+V in the chat. Click the picture to mark a spot';
+      /* the browser may ask first and wait for ever: after four seconds the picture is shown, to be copied by hand */
+      if (over && !ok) return;
+      over = 1;
+      if (ok) ($('dgP').hidden = !0), $('dgT').textContent = z ? '已经复制好了，回聊天框按 Ctrl+V。想标出位置就点一下画面' : 'Copied: press Ctrl+V in the chat. Click the picture to mark a spot';
       else {
         $('dgT').textContent = z ? '浏览器不让自动复制：在下面的图上点右键，选“复制图片”' : 'Right click the picture below and choose "Copy image"';
         const im = $('dgP');
@@ -292,6 +296,7 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
         () => done(1),
         () => done(0),
       );
+      setTimeout(() => over || !Dg.on || done(0), 4000);
     } catch {
       done(0);
     }
