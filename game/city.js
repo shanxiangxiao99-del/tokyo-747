@@ -115,6 +115,10 @@ void main(){
  float sd=vS.x*977.,st=vS.y,D=length(vP-uCam);vec3 n=normalize(vN),V=(vP-uCam)/D,em=vec3(0.),a=vec3(.4);vec3 dpx=dFdx(vP),dpy=dFdy(vP);float dux=dFdx(vL.x);
  float r1=h1(vec2(sd,1.)),r2=h1(vec2(sd,2.)),r3=h1(vec2(sd,3.)),r4=h1(vec2(sd,4.));vec2 pxy=max(fwidth(vL.xy),vec2(1e-3));gL=log2(max(length(dpx)+length(dpy),1e-3)*.6);
  float ao=skyAO(vP,n),soot=burnt(vP),w=0.,sv=sunVis(vP,n);vec3 gc=vec3(0.),lp=vec3(0.);float aom=1.;
+#ifndef HOUSE
+ /* the room behind the pane: where one looks in (rU, rD, rX), its light (rA, rL, rP), and how much of it shows (rK through the glass, rB where the glass is gone) */
+ float rk=0.,rB=0.;vec2 rX=vec2(0.);vec3 rD=vec3(0.),rA=vec3(0.),rL=vec3(0.),rP=vec3(0.),rK=vec3(0.);vec4 rU=vec4(0.);
+#endif
 #ifdef PIECE
 #include_piece
 #endif
@@ -232,7 +236,7 @@ void main(){
    if(bk>0.&&bk<1.5&&hb<bk*bk*1.9)pg=pane(fm,hf,bc,h1(c+sd+71.)*97.,clamp(bk*.95,.05,1.),bel,max(pxy.x,pxy.y),ptl);}
   if(w>.002){
    vec3 N2=normalize(n+(vec3(h2(c+sd),cr)-.5)*.03*nr+(vec3(vn(vP.xz*.35+vP.y*.2),vn(vP.yx*.3),.5)-.5)*.014*gl+(normalize(cross(vec3(0,1,0),n))*fm.x/hf.x+vec3(0.,fm.y/hf.y,0.))*(.003+.009*cr)*gl*nr);/* each pane hangs a hair off true and bulges a little */if(ptl.x!=0.)N2=normalize(N2+normalize(cross(vec3(0,1,0),n))*ptl.x+vec3(0.,ptl.y,0.));vec3 R=reflect(V,N2);
-   float rk=vF>3.5?0.:(1.-smoothstep(430.,680.,D))*smoothstep(1.,.4,max(px.x,px.y)),rn=1.-smoothstep(60.,300.,D);float ndv=max(dot(-V,N2),0.),F=mix(mix(mix(.06,r2>.52&&r2<.72?.62:.42,gl),mix(.06,mix(r2>.52&&r2<.72?.56:.44,r2>.52&&r2<.72?.36:.24,rn),gl),rk),1.,pow(1.-ndv,5.)),ht=-1.;
+   rk=vF>3.5?0.:(1.-smoothstep(430.,680.,D))*smoothstep(1.,.4,max(px.x,px.y));float rn=1.-smoothstep(60.,300.,D);float ndv=max(dot(-V,N2),0.),F=mix(mix(mix(.06,r2>.52&&r2<.72?.62:.42,gl),mix(.06,mix(r2>.52&&r2<.72?.56:.44,r2>.52&&r2<.72?.36:.24,rn),gl),rk),1.,pow(1.-ndv,5.)),ht=-1.;
    vec3 env,Rs=vec3(R.x,max(R.y,.01),R.z);
 #ifdef TRACE
    
@@ -256,23 +260,23 @@ void main(){
      float sh=t==t3.y?(d.y>0.?.9+2.4*step(abs(fract(hp.x/2.4)-.5),.09):.34):t==t3.z?.75-.3*step(hp.y,1.1)*step(.4,h1(floor(hp.xx*1.3)+c)):.5;li*=mix(sh,1.,smoothstep(500.,900.,D))/(1.+t*.05);}
    if(gr>.5){li=uNt*.24*step(.45,ur);lc=mix(vec3(1.,.8,.55),vec3(.95,.97,1.),h1(vec2(uc,sd+6.)));}
    vec3 raw=inn;
-   if(rk>0.){vec3 T=normalize(cross(vec3(0,1,0),n));if(dot(dpx,T)*dux<0.)T=-T;vec3 dl=vec3(dot(V,T),V.y,max(-dot(V,n),.02));
+   if(rk>0.){vec3 T=normalize(cross(vec3(0,1,0),n));if(dot(dpx,T)*dux<0.)T=-T;rD=vec3(dot(V,T),V.y,max(-dot(V,n),.02));
 #ifdef PIECE
-    {vec3 e=normalize(vH-vE);dl=vF>1.5?vec3(e.z,e.y,vF<2.5?-e.x:e.x):vec3(e.x,e.y,vF<.5?-e.z:e.z);}
+    {vec3 e=normalize(vH-vE);rD=vF>1.5?vec3(e.z,e.y,vF<2.5?-e.x:e.x):vec3(e.x,e.y,vF<.5?-e.z:e.z);}
 #endif
     float H=gr>.5?4.3:fh,W=st<1.5?bw*2.:gr>.5?10.4:st<2.5?max(bw*2.,5.):9.+floor(h1(vec2(c.y,sd+41.))*3.)*3.,rh=h1(vec2(c.y+floor(u/W)*7.,sd+43.)),ty=gr>.5?(st<1.5&&ur>.5?4.:5.):st<1.5?4.:rh<.62?0.:rh<.75?1.:rh<.9?2.:3.;
-    float o2=step(1.-p,h1(vec2(c.y*3.1+floor(u/W)*7.3,sd+51.)));vec3 lp2=lc*(uNt*.42*(gr>.5?1.:st<1.5?on:mix(on,o2,.9))*(.6+.8*h1(c.yy+sd+17.))+.085*dot(Ein,vec3(.34)));
-    raw=room(vec2(u,gr>.5?v:v-c.y*fh),dl,H,W,h1(vec2(c.y,sd+47.))*61.,ty,Ein,uSunC*sv/PI,vec3(dot(uSun,T),uSun.y,-dot(uSun,n)),lp2)*(1.-soot*.5);
-    /* blinds and curtains hang in front of it */float cv=max(cur*.8*cw*step(st,2.6),st>1.5?.8*dt*step(hf.y*(1.-1.7*bh),fm.y)*step(.01,bh):0.)*(1.-step(.5,gr));inn=mix(inn,mix(raw*mix(vec3(1.),tint,.45*gl),inn,cv),rk);li*=1.-rk;}
+    float o2=step(1.-p,h1(vec2(c.y*3.1+floor(u/W)*7.3,sd+51.)));rP=lc*(uNt*.42*(gr>.5?1.:st<1.5?on:mix(on,o2,.9))*(.6+.8*h1(c.yy+sd+17.))+.085*dot(Ein,vec3(.34)));
+    rU=vec4(u,gr>.5?v:v-c.y*fh,H,W);rX=vec2(h1(vec2(c.y,sd+47.))*61.,ty);rA=Ein;rL=vec3(dot(uSun,T),uSun.y,-dot(uSun,n));
+    /* blinds and curtains hang in front of it */float cv=max(cur*.8*cw*step(st,2.6),st>1.5?.8*dt*step(hf.y*(1.-1.7*bh),fm.y)*step(.01,bh):0.)*(1.-step(.5,gr));cv=(1.-cv)*rk;rK=mix(vec3(1.),tint,.45*gl)*cv*(1.-soot*.6);inn*=1.-cv;li*=1.-rk;}
 #ifdef TK_SURFACE
    // Slight panel-to-panel variation without adding any new ray marches.
    F=clamp(F*(1.+(cr-.5)*.16*nr*gl),0.,1.);
    env*=mix(vec3(1.),vec3(.86,.96,1.04),gl*.55*(1.-uNt));
 #endif
-   gc=mix(env*tint*F+inn*(1.-F),vec3(.012),soot*.6)+lc*li*(1.-soot*.8);
-   /* the rubber that holds it, and the lip of the frame above it */if(gl>.3&&gr<.5&&dt>0.){vec2 e=hf-abs(fm);float g=1.-smoothstep(.018,.018+pxy.x,min(e.x,e.y));gc*=1.-.75*g*dt;gc+=Ein*.5*dt*bar(e.x-.026,.004,pxy.x)*step(0.,e.y);}
+   rK*=1.-F;gc=mix(env*tint*F+inn*(1.-F),vec3(.012),soot*.6)+lc*li*(1.-soot*.8);
+   /* the rubber that holds it, and the lip of the frame above it */if(gl>.3&&gr<.5&&dt>0.){vec2 e=hf-abs(fm);float g=1.-smoothstep(.018,.018+pxy.x,min(e.x,e.y));g=1.-.75*g*dt;gc*=g;rK*=g;gc+=Ein*.5*dt*bar(e.x-.026,.004,pxy.x)*step(0.,e.y);}
    /* blown-out windows around an impact */
-   if(bk>0.){vec3 op=max(raw*1.25,Ein*.07)*(1.-soot*.45)+lc*li*.5;gc=mix(gc,op,pg.x);gc+=crackL(pg,Ein,sv,rs)*(1.-soot);}
+   if(bk>0.){vec3 op=lc*li*.5;if(rk>0.){rK*=1.-pg.x;rB=pg.x*(1.-soot*.45);}else op+=max(raw*1.25,Ein*.07)*(1.-soot*.45);gc=mix(gc,op,pg.x);gc+=crackL(pg,Ein,sv,rs)*(1.-soot);}
   }
   /* towers with a lit crown: a line under the edge, light washing down, now and then the corners as well */
   if(uNt>.3&&vP.y>92.&&vL.w>12.&&st<5.5){float q0=h1(vec2(floor(sd*911.),71.));if(q0<.44){float tp=vL.w-v;vec3 k=q0<.2?vec3(1.,.83,.6):q0<.29?vec3(.4,.65,1.):q0<.38?vec3(.88,.95,1.):q0<.41?vec3(1.,.4,.18):vec3(.62,.42,1.);
@@ -341,11 +345,19 @@ void main(){
   float q1=vn(vP.xz*.9+vP.y*1.3),q2=vn(vP.xz*3.1+vP.y*2.7),q3=vn(vP.zx*.21+9.);
   if(vNk.x>.02){float e=smoothstep(.0,.55,vNk.x);vec3 rb=mix(vec3(.30,.27,.235),vec3(.47,.43,.375),q2)*(.55+.75*q1);rb=mix(rb,vec3(.34,.17,.11),step(.78,q2)*.6);rb=mix(rb,vec3(.03),smoothstep(.62,.9,q3)*.8);a=mix(a,rb,e);w*=1.-e;em*=1.-e;n=normalize(n+vec3(q1-.5,.35,q2-.5)*1.5*e);
    float ck=abs(vn(vP.xz*1.7+vP.y*1.1)-.5)*2.,fl=(1.-smoothstep(.0,.13,ck))*smoothstep(.5,.75,q3*.7+vn(vP.xz*.31)*.45)*e;em+=vec3(1.,.2,.03)*fl*(.35+.65*vn(vP.xz*.9+uT*.35))*(.9+9.*uSunC.g*.02);}
-  else{float s=smoothstep(6500.,uNk2.x,vNk.z),f=max(dot(n.xz,normalize(nkP(vP.xz).xy-vP.xz)),0.);a*=mix(1.,.16+.2*q2,s*(.3+.7*f)*smoothstep(.25,.6,q1*.6+q3*.4+s*.3));gc=mix(gc,vec3(.004),w*step(vn(floor(vL.xy/vec2(2.9,3.4))+vS.x*77.),s*1.3));}
+  else{float s=smoothstep(6500.,uNk2.x,vNk.z),f=max(dot(n.xz,normalize(nkP(vP.xz).xy-vP.xz)),0.);a*=mix(1.,.16+.2*q2,s*(.3+.7*f)*smoothstep(.25,.6,q1*.6+q3*.4+s*.3));f=w*step(vn(floor(vL.xy/vec2(2.9,3.4))+vS.x*77.),s*1.3);gc=mix(gc,vec3(.004),f);
+#ifndef HOUSE
+   rK*=1.-f;rB*=1.-f;
+#endif
+  }
  }
 #endif
 #ifdef PIECE
  if(vDs>0.){float dn=vn(vP.xz*2.1+vP.y*1.7)*.6+vn(vP.xz*.5+vP.y*.4)*.5;a=mix(a,vec3(.47,.45,.41),(1.-w)*vDs*(.1+.34*smoothstep(.4,.9,dn)));}
+#endif
+ /* the room is looked at last and outside every branch: deep inside them the compiler of the graphics card carried forty variables through it and took three times as long */
+#ifndef HOUSE
+ if(rk>0.&&w>.002){vec3 r=room(rU.xy,rD,rU.z,rU.w,rX.x,rX.y,rA,uSunC*sv/PI,rL,rP)*(1.-soot*.5);gc+=r*rK+max(r*1.25,rA*.07)*rB;}
 #endif
  vec3 col=mix(litv(a,vP,n,ao*aom,sv),gc,w)+em;
  gl_FragColor=vec4(aerial(col,uCam,vP),1.);

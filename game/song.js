@@ -3,6 +3,7 @@ const Sng = { on: 0 };
 {
   let own = null,
     low = 0,
+    gone = 0,
     weak = /[?&]low=1/.test(location.search) ? 33 : 0,
     t0 = performance.now();
   /* it has to be heard above falling houses */
@@ -24,6 +25,10 @@ const Sng = { on: 0 };
     if (!own) return;
     const below = Hr.on && Hr.hp < 30;
     if (Sng.on) {
+      /* back in the menu, or in another aircraft: silence. Paused: it waits, and goes on from there */
+      gone = m === 'menu' || !Hr.on ? gone + dt : 0;
+      if (m === 'menu' || gone > 1) return (gone = 0), (low = below ? 1 : 0), done();
+      if (p !== own.paused && !own.ended) p ? own.pause() : own.play().catch(() => {});
       own.volume = loud();
       low = below ? 1 : 0;
       return;
