@@ -986,8 +986,7 @@
       // Keep the worst step untouched. Recycle the other table outside the timer.
       let work={}, houses=Bd.L.length;
       const startAim=[Hr.yaw,Hr.pit], initialHouses=houses;
-      const priorF=Hr.cd.f||0, priorDomain=Hr.dom;
-      let previousF=priorF;
+      const priorPulse=Hr.pu, priorDomain=Hr.dom;
       const checkpoints=[],inputMs=new Float64Array(n),tickMs=new Float64Array(n);
       for(let i=0;i<n;i+=60) checkpoints.push([0,0,0,0]);
       const start=S.pos.toArray();
@@ -1033,8 +1032,7 @@
           }
           vio=Nk.vio===1;
         }
-        if(i>=5 && Hr.cd.f>previousF) seen.fCooldown??=i;
-        previousF=Hr.cd.f||0;
+        if(i>=5 && Hr.pu && Hr.pu!==priorPulse) seen.pulse??=i;
         if(i>=5 && Hr.dom && Hr.dom!==priorDomain) seen.domain??=i;
         if(dir && Bo.giant.on) seen.asura??=i;
         if(attack?.s===1) seen.world??=i;
@@ -1043,7 +1041,7 @@
         if(i%40===39) await wait(0);
       }
       if(interrupted || document.hidden || (Hr.dead && seen.world==null)) throw Error('Interrupted');
-      const signal={shift:changes>=2,red:seen.orbit!=null,fuse:seen.burst!=null && n===seen.burst+601,f:seen.fCooldown!=null,v:seen.domain!=null,world:seen.world!=null,asura:seen.asura===0}[scene];
+      const signal={shift:changes>=2,red:seen.orbit!=null,fuse:seen.burst!=null && n===seen.burst+601,f:seen.pulse!=null,v:seen.domain!=null,world:seen.world!=null,asura:seen.asura===0}[scene];
       checkpoints.length=Math.floor(n/60);
       const a=ms.slice(0,n).sort(),tail=a.slice(-Math.ceil(n/100));
       const result={schema:10,dead:!!Hr.dead,inputMs:Array.from(inputMs.subarray(0,n)),tickMs:Array.from(tickMs.subarray(0,n)),runId,startAim,initialHouses,checkpoints,scene,signal,build:D.about?.game,picture:Fx.W+"x"+Fx.H,detail,live,seed:7,n,start,end:S.pos.toArray(),changes,seen,
