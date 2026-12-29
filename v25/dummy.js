@@ -708,7 +708,12 @@ const Du = { L: [], n: 0 };
       const M = Du.M[k];
       M.count = N[k];
       M.visible = N[k] > 0;
-      if (N[k]) M.instanceMatrix.needsUpdate = M.instanceColor.needsUpdate = !0;
+      if (N[k]) {
+        /* only as many as there are, not the whole list */
+        M.instanceMatrix._updateRange.count = N[k] * 16;
+        M.instanceColor._updateRange.count = N[k] * 3;
+        M.instanceMatrix.needsUpdate = M.instanceColor.needsUpdate = !0;
+      }
     }
   };
   Du.reset = () => {

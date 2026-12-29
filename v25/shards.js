@@ -895,10 +895,10 @@ const Sh = { k: {}, L: [] };
         s,
         o.burn ?? (Math.random() < 0.2 ? Math.random() * 0.8 : Math.random() * 0.12),
       );
-      K.u.needsUpdate = !0;
+      part8(K.u, i * 4, 4);
     }
     K.m.setColorAt(i, c0.copy(o.c || c0.setRGB(1, 1, 1)));
-    K.m.instanceColor.needsUpdate = !0;
+    part8(K.m.instanceColor, i * 3, 3);
     K.d = !0;
     (K.cd ??= new Uint8Array(K.n))[i] = 0;
     return b;
@@ -1075,9 +1075,9 @@ const Sh = { k: {}, L: [] };
       const K = Sh.k[k],
         L = K.L;
       if (!L.length) continue;
-      const A = K.m.instanceMatrix.array,
+      const IM = K.m.instanceMatrix,
+        A = IM.array,
         all = K.d;
-      let live = K.d;
       const vt = K.vt,
         flat =
           K.flat ||
@@ -1116,6 +1116,7 @@ const Sh = { k: {}, L: [] };
             const sg = b.x + b.y * 3.1 + b.z * 7.3 + b.a + b.c * 5.7 + b.s * 11.9;
             if (b.sg !== sg || b.wi !== i) {
               wm(A, i * 16, b);
+              part8(IM, i * 16, 16);
               b.sg = sg;
               b.wi = i;
             }
@@ -1123,7 +1124,6 @@ const Sh = { k: {}, L: [] };
           }
           continue;
         }
-        live = !0;
         lv++;
         let dt = dt0;
         {
@@ -1141,6 +1141,7 @@ const Sh = { k: {}, L: [] };
                 A[o + 2] += b.vz * dt0;
               } else {
                 wm(A, i * 16, b);
+                part8(IM, i * 16, 16);
                 b.wi = i;
               }
               if (b.f > 0 && Sh.hot.length < 60) Sh.hot.push(b);
@@ -1273,17 +1274,12 @@ const Sh = { k: {}, L: [] };
           if (b.f > 0 && Sh.hot.length < 60) Sh.hot.push(b);
         }
         wm(A, i * 16, b);
+        part8(IM, i * 16, 16);
         b.wi = i;
         b.sg = NaN;
         if (b.z0 === 2 && !(b.f > 0)) cd[i] = b.el ? 2 : 1;
       }
       K.m.count = L.length;
-      if (live) {
-        const m = K.m.instanceMatrix;
-        m._updateRange.offset = 0;
-        m._updateRange.count = L.length * 16;
-        m.needsUpdate = !0;
-      }
       K.d = !1;
     }
     Sh.live = lv;
