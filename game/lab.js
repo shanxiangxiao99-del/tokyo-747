@@ -932,14 +932,17 @@
   // For live encounters capture the current world, without spawning actors.
   async function duet25(scene='shift', detail=true, live=false) {
     const sizes={shift:1800,red:480,f:360,v:720,asura:600,cut:600};
-    if (!Object.hasOwn(sizes,scene) || measuring25 || hold || stepping || document.hidden || G.level!==2)
+    if (!Object.hasOwn(sizes,scene) || measuring25 || busy || hold || stepping || document.hidden || G.level!==2)
       throw Error('Check scene, idle LAB, foreground and q=2');
     const n=sizes[scene], ms=new Float64Array(n), prior=!!prof.on,
       key=(k,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{key:k,bubbles:true})),
       events={shift:[[0,'Shift']],red:[[5,'2'],[65,'r']],f:[[5,'f']],v:[[5,'v']],asura:[],cut:[]}[scene],
       down=new Set(), seen={}, oldRandom=Math.random;
     live=live||scene==='asura'||scene==='cut';
-    measuring25=true;
+    const hidden=()=>{if(document.hidden) interrupted=true;};
+    let interrupted=false;
+    document.addEventListener('visibilitychange',hidden);
+    measuring25=true; busy='duet25';
     let worst=-1,index=-1,functions={}, changes=0, blue=false;
     try {
       await still(true,true);
@@ -956,12 +959,12 @@
         Hr.ult=Hr.ult2=100; Hr.cd={};
       }
       stepping=1;
-      if (!prior) { reg('Hr',()=>Hr); reg('Bo',()=>Bo); }
+      profile(false); reg('Hr',()=>Hr); reg('Bo',()=>Bo);
       profile(detail);
       let houses=Bd.L.length;
       const start=S.pos.toArray();
       for(let i=0;i<n;i++){
-        if(document.hidden || Hr.dead) throw Error('Invalid run: hidden or dead');
+        if(interrupted || document.hidden || Hr.dead) throw Error('Invalid run: hidden or dead');
         for(const [at,k] of events){
           if(i===at){down.add(k);key(k,true);}
           if(i===at+4 && k!=='Shift'){key(k,false);down.delete(k);}
@@ -981,14 +984,18 @@
         if(typeof Bo!=='undefined' && Bo.a?.k==='cut') seen.cut??=i;
         if(i%40===39) await wait(0);
       }
+      if(interrupted || document.hidden || Hr.dead) throw Error('Interrupted');
+      const signal={shift:changes>=2,red:seen.comboCandidate!=null,f:seen.fCooldown!=null,v:seen.domain!=null,cut:seen.cut!=null,asura:null}[scene];
       const a=ms.slice().sort(),tail=a.slice(-Math.ceil(n/100));
-      const result={scene,detail,live,seed:7,n,start,end:S.pos.toArray(),changes,seen,
+      const result={scene,signal,build:D.about?.game,picture:Fx.W+"x"+Fx.H,detail,live,seed:7,n,start,end:S.pos.toArray(),changes,seen,
         verify:'Confirm effect and route separately before accepting',median:(a[n/2-1]+a[n/2])/2,
         p99:a[Math.ceil(.99*n)-1],tailMean:tail.reduce((s,x)=>s+x,0)/tail.length,
         over16:a.filter(x=>x>16).length,over50:a.filter(x=>x>50).length,worst,index,
         top5:top(functions,5).map(([name,[total,self,calls]])=>({name,self,total,calls})),ms:Array.from(ms)};
-      D.tests.push(result); return result;
+      (D.duet25??=[]).push(result); return result;
     } finally {
+      document.removeEventListener('visibilitychange',hidden);
+      busy='';
       for(const k of down) key(k,false);
       profile(prior); stepping=0; prof.now={}; prof.sum={}; prof.frames=0;
       await still(false); Math.random=oldRandom; measuring25=false;
