@@ -332,6 +332,8 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
 
   /* ================= blasts ================= */
   Rx.blast = (p, v, sz = 9, o = {}) => {
+    Str.strike(p, sz * 1.6, 0.9);
+    Du.push(p, sz * 1.8, 26, 0.6);
     if (!Ic.pb) Ic.note({ k: 'blast', p: p.clone(), v: v ? v.clone() : V3(), sz });
     Rx.BL.length >= 4 && Rx.BL.shift();
     Rx.BL.push({ p: p.clone(), v: v ? v.clone().multiplyScalar(0.3) : V3(), t: 0, sz, sd: Math.random() });
@@ -533,6 +535,23 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
     for (let i = Rx.M.length - 1; i >= 0; i--) {
       const s = Rx.M[i];
       s.t += dt;
+      /* before his Infinity it gets slower and slower, and hangs there; when that ends it is thrown back and goes off */
+      if (Fj.hero && (s.hg || (Hr.inf > 0 && s.tgt === Ic.me && s.p.distanceToSquared(S.pos) < 900))) {
+        const o = (s.hg ??= s.p.clone().sub(S.pos));
+        if (!s.hu) (s.hu = 1), s.T && (s.T.live = 0), Hr.touch(s.p);
+        if (Hr.inf > 0) {
+          const l = o.length();
+          o.setLength(l + (4.6 + (i % 4) * 0.9 - l) * (1 - Math.exp(-dt * 7)));
+          s.p.copy(S.pos).add(o);
+          s.v.set(0, 0, 0);
+          s.t -= dt;
+          s.m.position.copy(s.p);
+        } else {
+          s.p.addScaledVector(o.normalize(), 26);
+          done(s, i, 'self');
+        }
+        continue;
+      }
       F0.set(0, 0, -1).applyQuaternion(s.q);
       const sp = s.v.length();
       if (s.t < s.fall) {

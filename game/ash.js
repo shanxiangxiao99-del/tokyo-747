@@ -40,6 +40,8 @@ const Ash = { n: 0 };
   Ash.billow = billow;
   /* out over the street from x,z: w and d are the sides of what fell */
   Ash.roll = (x, z, r, n, sp, k = 1) => {
+    /* where this much comes down nobody is left standing */
+    if (n > 4) Str.strike({ x, y: GY, z }, r * 1.15, 0.8);
     const g = Math.max(City.ground(x, z), 0);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * TAU,

@@ -32,7 +32,7 @@ void lane(float s,float l,float id,float dens,float sp,float px,vec2 dir,inout v
   const bvs =
     VCOM +
     `invariant gl_Position;
-uniform vec4 uNk,uNk2;uniform vec4 uNkB;vec4 nkP(vec2 p){if(uNkB.w<.5)return uNk;float a=distance(p,uNk.xy),b=distance(p,uNkB.xy);if(b>uNk2.y*1.15)return uNk;return uNk.w>.5&&uNk.z-a>560.&&a<b?uNk:uNkB;}attribute vec4 iA,iB;attribute float iY;attribute vec2 aK;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;
+uniform vec4 uNk,uNk2;uniform vec4 uNkB[4];vec4 nkP(vec2 p){if(uNkB[0].w<.5)return uNk;float a=distance(p,uNk.xy),m=uNk2.y*1.15;vec4 r=uNk;for(int i=0;i<4;i++){if(uNkB[i].w<.5)break;float b=distance(p,uNkB[i].xy);if(b<m){m=b;r=uNkB[i];}}return uNk.w>.5&&uNk.z-a>560.&&a<m?uNk:r;}attribute vec4 iA,iB;attribute float iY;attribute vec2 aK;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;
 #ifdef NKV
 flat varying vec3 vNk;
 #endif
@@ -607,7 +607,7 @@ void main(){vec3 n=normalize(vN),a=vec3(.33,.32,.3),em=vec3(0.);float s=vS2,t=vR
   /* a crown is eight lobes round a trunk; leaves break up the outline */
   const tvs =
     VCOM +
-    `attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vH;uniform vec4 uTr,uNk,uNk2;uniform vec4 uNkB;vec4 nkP(vec2 p){if(uNkB.w<.5)return uNk;float a=distance(p,uNk.xy),b=distance(p,uNkB.xy);if(b>uNk2.y*1.15)return uNk;return uNk.w>.5&&uNk.z-a>560.&&a<b?uNk:uNkB;}
+    `attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vH;uniform vec4 uTr,uNk,uNk2;uniform vec4 uNkB[4];vec4 nkP(vec2 p){if(uNkB[0].w<.5)return uNk;float a=distance(p,uNk.xy),m=uNk2.y*1.15;vec4 r=uNk;for(int i=0;i<4;i++){if(uNkB[i].w<.5)break;float b=distance(p,uNkB[i].xy);if(b<m){m=b;r=uNkB[i];}}return uNk.w>.5&&uNk.z-a>560.&&a<m?uNk:r;}
 void main(){vec4 uNk=nkP(iA.xy);if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||uNk.w>.5&&uNk.z>distance(iA.xy,uNk.xy)&&distance(iA.xy,uNk.xy)<uNk2.y*1.05){gl_Position=vec4(2.,2.,2.,1.);return;}float a=iS*6.28,c=cos(a),s=sin(a),gy=max(isl4(iA.xy).r,4.)-4.;vec3 p,n;float r=h1(vec2(iS*91.,3.));
  vC=iS>1.5?mix(vec3(.62,.36,.43),vec3(.78,.6,.64),r):r<.55?vec3(.082,.122,.032):r<.8?vec3(.118,.145,.042):r<.93?vec3(.05,.088,.038):vec3(.3,.15,.032);
  if(position.y>4.){p=vec3(position.x*iA.z*.024,4.+(position.y-5.)*iA.z*.42,position.z*iA.z*.024);n=normal;vC=vec3(.12,.095,.07);vH=vec2(-1.,.6);}
@@ -630,7 +630,7 @@ void main(){vec4 uNk=nkP(iA.xy);if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||uNk.w
 void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);float ct=length(o);vec2 d=o/max(ct,1e-3),e=c.xz+o*max(c.y-4.,0.)-b.xz;float L=length(e);if(L>.3)d=e/L;float A=sqrt(r*r+hv*hv*min(ct*ct,9.));vec2 q=vec2(position.x>0.?L+A*1.15:-A*1.15,position.z*r*1.15);vE=vec4(L,A,r,fract(b.x*.37+b.z*.53));vW=q;vec2 w=b.xz+d*q.x+vec2(-d.y,d.x)*q.y;vP=vec3(w.x,4.1,w.y);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const tsv =
     tss +
-    `attribute vec4 iA;attribute float iS;uniform vec4 uTr,uNk,uNk2;uniform vec4 uNkB;vec4 nkP(vec2 p){if(uNkB.w<.5)return uNk;float a=distance(p,uNk.xy),b=distance(p,uNkB.xy);if(b>uNk2.y*1.15)return uNk;return uNk.w>.5&&uNk.z-a>560.&&a<b?uNk:uNkB;}void main(){vec4 uNk=nkP(iA.xy);if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||uNk.w>.5&&uNk.z>distance(iA.xy,uNk.xy)&&distance(iA.xy,uNk.xy)<uNk2.y*1.05||isl4(iA.xy).r>4.3){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(vec3(iA.x,4.,iA.y),vec3(iA.x,4.+iA.z*.66,iA.y),iA.w*.92,iA.z*.4);}`;
+    `attribute vec4 iA;attribute float iS;uniform vec4 uTr,uNk,uNk2;uniform vec4 uNkB[4];vec4 nkP(vec2 p){if(uNkB[0].w<.5)return uNk;float a=distance(p,uNk.xy),m=uNk2.y*1.15;vec4 r=uNk;for(int i=0;i<4;i++){if(uNkB[i].w<.5)break;float b=distance(p,uNkB[i].xy);if(b<m){m=b;r=uNkB[i];}}return uNk.w>.5&&uNk.z-a>560.&&a<m?uNk:r;}void main(){vec4 uNk=nkP(iA.xy);if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||uNk.w>.5&&uNk.z>distance(iA.xy,uNk.xy)&&distance(iA.xy,uNk.xy)<uNk2.y*1.05||isl4(iA.xy).r>4.3){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(vec3(iA.x,4.,iA.y),vec3(iA.x,4.+iA.z*.66,iA.y),iA.w*.92,iA.z*.4);}`;
   const tsn =
     tss +
     `attribute vec4 iP,iQ,iC;vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}void main(){if(iP.y>4.6){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(iP.xyz,iP.xyz+rq(vec3(0.,iP.w*.58,0.),iQ),iC.x*.86*(1.-iC.w*.4),iP.w*.34);}`;

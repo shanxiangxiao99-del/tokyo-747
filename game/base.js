@@ -617,7 +617,7 @@ Object.assign(G.u, {
   /* the bomb: middle, how far its wave has run, 1 while there is one; the radii within which nothing and within which half of the houses stand; its light */
   uNk: { value: V4(0, 0, 0, 0) },
   /* and an earlier one, where the fighter has dropped two */
-  uNkB: { value: V4(0, 0, 0, 0) },
+  uNkB: { value: [V4(0, 0, 0, 0), V4(0, 0, 0, 0), V4(0, 0, 0, 0), V4(0, 0, 0, 0)] },
   uNk2: { value: V4(2100, 5200, 130, 0) },
   uNb: { value: V4(0, -9999, 0, 0) },
   uNbc: { value: V3() },
@@ -695,7 +695,7 @@ uniform vec3 uRf;uniform vec4 uGd,uWx,uWv,uQk;
 float PWR=1.;/* 0 where the lamps are out */
 #define GDT .008
 #define DUG(p) if(uGd.w>.5){vec2 gq=((p)-uGd.xy)*uGd.z;if(gq.x>0.&&gq.y>0.&&gq.x<1.&&gq.y<1.){vec4 gk=textureLod(tGd,gq,0.);if(max(gk.r,gk.g)>GDT)discard;}}
-uniform vec4 uNk,uNk2,uNb;uniform vec4 uNkB;vec4 nkP(vec2 p){if(uNkB.w<.5)return uNk;float a=distance(p,uNk.xy),b=distance(p,uNkB.xy);if(b>uNk2.y*1.15)return uNk;return uNk.w>.5&&uNk.z-a>560.&&a<b?uNk:uNkB;}uniform vec3 uNbc;uniform vec4 uL[4],uSp,uSd,uJt,uOp,uOq;uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[10];
+uniform vec4 uNk,uNk2,uNb;uniform vec4 uNkB[4];vec4 nkP(vec2 p){if(uNkB[0].w<.5)return uNk;float a=distance(p,uNk.xy),m=uNk2.y*1.15;vec4 r=uNk;for(int i=0;i<4;i++){if(uNkB[i].w<.5)break;float b=distance(p,uNkB[i].xy);if(b<m){m=b;r=uNkB[i];}}return uNk.w>.5&&uNk.z-a>560.&&a<m?uNk:r;}uniform vec3 uNbc;uniform vec4 uL[4],uSp,uSd,uJt,uOp,uOq;uniform vec3 uLc[4];uniform vec4 uImp[10];uniform float uImT[10];
 #define T3(p) textureLod(tN3,p,0.)
 #define TSK(p) textureLod(uSky,p,0.)
 #define TSH(p) textureLod(tSh,p,0.)

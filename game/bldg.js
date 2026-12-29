@@ -1068,6 +1068,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     UP3 = V3(0, 1, 0);
   const spill = (E, B, vx, vy, vz, sp) => {
     if (E.men) {
+      /* how badly it goes for them follows from the blow itself: what an airliner tears out of its seat does not stay in one piece */
+      const hard = clamp((Math.max(sp * 1.25, Math.hypot(vx, vy, vz) * 0.5) - 5) / 30, 0, 0.9);
       for (const d of E.men)
         Du.toss(
           d,
@@ -1075,7 +1077,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           vy * 0.6 + Math.random() * sp * 0.6,
           vz * (0.5 + Math.random() * 0.5) + rn() * sp,
           3 + sp * 0.2,
-          clamp((sp - 6) / 60, 0, 0.3),
+          hard * (0.45 + 0.55 * Math.random()),
         );
       E.men = null;
     }
@@ -1357,13 +1359,13 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       const R = Of.room(B, g.i, g.l, Math.round(g.y0 / B.fh), B.su, B.sv, g.H1),
         dr = lite ? (far < 90 ? 0.5 : 0.78) : 0.2;
       for (const [k, u, h, v, t, co] of R) {
-        if (SEAT[k] && far < 200 && (Du.live || 0) < Bd.men && Math.random() < (lite ? 0.22 : 0.5)) {
+        if (SEAT[k] && far < 200 && (Du.live || 0) < Bd.men && Math.random() < (lite ? (S.wreck ? 0.4 : 0.22) : 0.6)) {
           const p = place(g.u0 + u, g.y0 + 0.9 + h, g.v0 + v);
           Du.add(
             t2.set(cx + p.x, cy + p.y, cz + p.z),
             q0.setFromAxisAngle(UP3, -B.a - t),
             V3(vx + rn() * sp, vy + Math.random() * sp * 0.6, vz + rn() * sp),
-            { k: 3 + sp * 0.2, w: 6, br: clamp((sp - 6) / 60, 0, 0.3) },
+            { k: 3 + sp * 0.2, w: 6, br: clamp((Math.max(sp * 1.25, Math.hypot(vx, vy, vz) * 0.5) - 5) / 30, 0, 0.9) * (0.45 + 0.55 * Math.random()) },
           );
         }
         if (Math.random() < dr || !Sh.k[k]) continue;
@@ -1883,6 +1885,22 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       }
     }
   };
+  /* those in the rooms beside the hole: knocked off their chairs by what comes through the wall, some of them badly */
+  const near1 = (B, p, v, sp) => {
+    const R = 5 + sp * 0.03;
+    for (const E of B.el.values()) {
+      if (!E.men) continue;
+      for (let i = E.men.length - 1; i >= 0; i--) {
+        const d = E.men[i],
+          l = Math.hypot(d.P[0] - p.x, d.P[1] - p.y, d.P[2] - p.z);
+        if (l > R || Math.random() < 0.3) continue;
+        const k = 1 - l / R;
+        Du.toss(d, v.x * 0.32 * k + rn() * 7, 2 + Math.random() * 5 * k, v.z * 0.32 * k + rn() * 7, 5 + 9 * k, clamp(0.12 + 0.75 * k * (sp / 90), 0, 0.85));
+        E.men.splice(i, 1);
+      }
+      if (!E.men.length) E.men = null;
+    }
+  };
   Bd.strike = (p, b, R) => {
     /* called for every contact point of the airframe */
     let w = Bd.where(p.x, p.y, p.z);
@@ -1936,6 +1954,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       } else got = knock(B, c, p, b.hull ? 2.5 : b.wing ? 1.5 : 2, dv, sp);
       if (!got) return !1;
       around(B, c);
+      if (sp > 20) near1(B, p, dv, sp);
       B.chk = 1;
       Fw.push(B, p, dv, got);
       /* a heavy, fast blow: the part above the hole is shoved the way the aircraft flew and goes over on that side (lean) */

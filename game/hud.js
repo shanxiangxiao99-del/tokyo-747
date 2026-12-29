@@ -184,6 +184,28 @@ const Hud = {};
         g.restore();
       }
     }
+    /* the one who tears the city down: a small red point, at the rim when he is further off */
+    if (typeof Bo !== 'undefined' && Bo.on === 2 && Bo.p) {
+      const [x0, y0] = P(Bo.p.x, Bo.p.z),
+        h1 = D.hdg * DEG,
+        cs = Math.cos(h1),
+        sn = Math.sin(h1);
+      /* the frame does not turn with the map */
+      let x1 = x0 * cs + y0 * sn,
+        y1 = -x0 * sn + y0 * cs;
+      const q = Math.min(1, 278 / Math.max(1, Math.abs(x1)), (y1 < 0 ? 240 : 116) / Math.max(1, Math.abs(y1)));
+      (x1 *= q), (y1 *= q);
+      const x = x1 * cs - y1 * sn,
+        y = x1 * sn + y1 * cs;
+      g.fillStyle = `rgba(255,70,58,${0.1 + 0.1 * Math.sin(G.t * 3)})`;
+      g.beginPath();
+      g.arc(x, y, 17, 0, TAU);
+      g.fill();
+      g.fillStyle = q < 1 ? 'rgba(235,70,58,.75)' : '#eb463a';
+      g.beginPath();
+      g.arc(x, y, 7, 0, TAU);
+      g.fill();
+    }
     /* places worth seeing */ for (const [k, q] of LM()) {
       const [x, y] = P(...q);
       if (Math.abs(x) > 430 || Math.abs(y) > 430) continue;

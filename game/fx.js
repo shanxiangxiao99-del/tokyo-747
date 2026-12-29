@@ -645,8 +645,9 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
  float ok=step(0.,h.x)*step(0.,h.y)*step(h.x,1.)*step(h.y,1.)*step(.001,H.a);if(z<FAR&&(H.a<want*.72-2.||ha<want*.6-2.))ok=0.;
  if(z>=FAR&&(H.a<uNF.y*.5||(ac<=0.&&ha<uNF.y*.5)))ok=0.;
  /* it must lie within what is round here now; far off, where single lamps and leaves come and go, it is trusted more */
- float far=jet?0.:smoothstep(180.,700.,L)*(1.-.35*ac)*(1.-mis),g=mix(1.15,1.7,far)*(1.-.25*mis);vec3 a=max(m1-m2*g,mn-far*.02),b=min(m1+m2*g,mx+far*.02);vec3 k=clamp(hc,a,b);hc=mix(k,hc,far*.62);
- float mv=length((h-vUv)*uRes),/* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more *//* and what stands still is the mean of the last twenty: its edges then stand still, too */al=mix(uHz*.42,max(uHz*1.5,.27),smoothstep(.5,8.,mv)*(1.-far*.2));al=mix(al,max(al,.3),mis);
+ float far=jet?0.:smoothstep(180.,700.,L)*(1.-.35*ac)*(1.-mis),g=mix(1.15,1.7,far)*(1.-.25*mis);vec3 a=max(m1-m2*g,mn-far*.02),b=min(m1+m2*g,mx+far*.02);vec3 k=clamp(hc,a,b);float mv=length((h-vUv)*uRes);hc=mix(k,hc,far*.62*smoothstep(26.,5.,mv));
+ float /* what moves across the picture is looked up anew each time and would get softer each time: there the newest one counts for more *//* and what stands still is the mean of the last twenty: its edges then stand still, too */al=mix(uHz*.42,max(uHz*1.5,.27),smoothstep(.5,8.,mv)*(1.-far*.2));al=mix(al,max(al,.3),mis);
+ /* what rushes across the picture (a sprint, the camera thrown about by a blast) leaves no trail: there only this picture counts, and the eye sees no grain in it */al=mix(al,.86,smoothstep(20.,85.,mv)*(jet?0.:1.));
  /* the world has been stopped and nobody moves the camera: every picture adds to the last ones and nothing is thrown away. It gets sharper and sharper, and nothing trembles */
  if(uSt>0.&&uK>.5){vec4 q=textureLod(tQ,vUv,0.);if(q.a>0.){gl_FragColor=vec4(min(mix(q.rgb,c,uSt),vec3(.998)),z>=FAR?uNF.y:L);return;}}
  if(ok<.5||uK<.5){al=1.;/* nothing to go by yet: the neighbours lend a hand */c=mix(c,m1,uK*.12);}
@@ -1686,7 +1687,14 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     Fx.wild?.(C);
     rM.uniforms.tR.value = C.texture;
     rM.uniforms.tH.value = H0.texture;
-    rM.uniforms.uKeep.value = cut ? 0 : nS ? 1 - 1 / Math.min(nS + 10, 90) : Fx.keep || 0.9;
+    /* turned quickly, the clouds and the dust of the last picture lie in the wrong place: they are not smeared across this one */
+    {
+      const q = cam.quaternion,
+        w = Math.min(1, Math.abs(q.dot(Fx.cq ??= q.clone())));
+      Fx.cw = 2 * Math.acos(w);
+      Fx.cq.copy(q);
+    }
+    rM.uniforms.uKeep.value = cut ? 0 : nS ? 1 - 1 / Math.min(nS + 10, 90) : (Fx.keep || 0.9) * (1 - 0.7 * ss(0.012, 0.06, Fx.cw));
     run(rM, H1);
     {
       const t = H0;

@@ -1,6 +1,6 @@
 # 总任务单（所有 AI 都看这一份）
 
-更新：2026 年 12 月 28 日晚上（洛杉矶）｜main 是 24.56
+更新：2026 年 12 月 28 日晚上（洛杉矶）｜main 是 25.0
 每次开工先拉最新的 main，再读这一页。规矩和代码结构在 `HANDOFF.md`、`AI-GUIDE.md`。
 
 ## 现在（12 月 28 日起，盖过下面所有旧的安排）
@@ -13,6 +13,10 @@
 核弹：`Nk.burst(x,z)`；两个爆点 `uNk`、`uNkB`，着色器里用 `nkP(位置)` 选；冲击波打到人是 `Nk.slam`，镜头是 `Nk.eye`。
 **24.55：** `Bo.loose(1)` 从天气菜单放出「一」；不在超人模式时 `Bo.rp=1`，他追的是 `tp / tv`，不是 `S.pos / Hr.v`，由 `main.js` 每步叫 `Bo.step`。汽车：`Cars.near(x,z)` 让附近的车变成真的，远的会还回去（`letGo`），`Cars.ram(a,b,v,r)` 撞，`Cars.shot(p)` 机炮；高架上的车用 `offRoad` 一辆一辆拿下来，`WG` 记着。
 **24.56：** 2 = 苍（`azure`、`suck`），R = 赫（`apart`），Q = Murasaki（`purple`、`gone`），赫打进苍 = `both`。`Bd.erase(p,R)` 让房间直接消失，不留碎石；`Bd.shove(p,R,v)` 把飞着的碎块往外推。旧的震地、能量球、横扫没有了。三颗球的样子在 `pow` 里，是自己的设计。
+**25.0：** 按键 Q 苍 / R 赫 / G Murasaki（`violet`、`purple`）/ 2 无下限（`Hr.inf`、`infinity`、`Hr.touch`）/ F 气爆（`Hr.pu`、`gust`，尘墙是 `Nk.gw`）。赫进苍 = `both`→`burstV`→`O` 里带 `nk` 的紫球→`last`→`Nk.burst(x,z,62,1)`，`Nk.vio`/`uVi` 是紫色。旧爆点最多四个（`uNkB[4]`）。
+领域有墙：`wallOf / crack / walls / wallHit`，他的是 `Hr.dom`，boss 的是 `Bo.dm`；外壳和地面用 `Hr.space(m,p,R,u)` 摆。`owe(B,y,n)`：撞过的楼排队，一层一层塌。
+boss：血条四段，一下最多打掉一段（`broke`）；`Bo.bar` 直接打掉一段。50% 叫「修罗」（`Tn`，会适应 `Hr.last`），这时 `Bo.p` 是修罗的胸口，他自己在 `Bo.bp`；判断距离用 `Bo.gap(p)`。25% `turn()` 显原身。大招 `world`（`chant`，`blade(...,kill)`）。
+街上的人（`folk.js`）全是假人，两种身材共用两套网格。`Str.strike(p,R,k,v)` 打到谁谁就变成 `Du` 里有重量的假人；`Du.push / Du.pull`。
 Kevin 定的顺序：1. 超人模式（零）和寒霜式破坏；2. 全部的整体优化；3. TAA 和 3A 画质。
 
 24.45 新加的文件：`hero.js`（零：身体、披风、技能、坦克的行为）、`boss.js`（一、二、三）、`tank.js`（两种坦克的外形，一种是 Astra 做的）。

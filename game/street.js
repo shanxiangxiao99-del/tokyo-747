@@ -1038,7 +1038,10 @@ const Str = { F: [], n: 0, off: 0 };
       }
   };
   /* every walker within R of a point */
-  const each = (x, z, R, fn) => {
+  /* who has been struck is not in the street any more (by his number) */
+  const OUT = new Set();
+  const each = (x, z, R, fn0) => {
+    const fn = OUT.size ? (...a) => void (OUT.has(a[5]) || fn0(...a)) : fn0;
     green(x, z, R, fn);
     for (const p of PT) {
       const L = p.s.at(-1);
@@ -1118,7 +1121,7 @@ const Str = { F: [], n: 0, off: 0 };
         }
     }
   };
-  /* nobody in the street comes to harm: they are knocked over, get up, or sit and wait for somebody to help them up */
+  /* those a little further off are knocked over, get up, or sit and wait for somebody to help them up */
   const HURT = [
       ['没事', '吓了一跳', '一身灰', '马上站起来'],
       ['坐着缓一缓', '等人来扶', '有点晕', '等救护员'],
@@ -1127,6 +1130,83 @@ const Str = { F: [], n: 0, off: 0 };
       ['Unhurt', 'Startled', 'Covered in dust', 'Getting up'],
       ['Catching breath', 'Waiting for a hand', 'A bit dizzy', 'Waiting for the medics'],
     ];
+  const YA = V3(0, 1, 0),
+    qy = new THREE.Quaternion(),
+    sv = V3(),
+    sp3 = V3();
+  /* struck: from here on he is a dummy with weight. k: how hard, 0..1.5: so many joints give */
+  const fling = (x, y, z, yaw, sd, v, k) => {
+    OUT.add(sd);
+    const [c1, c2] = Fk.wear(sd);
+    sp3.set(x, y + 0.93, z);
+    const d = Du.add(sp3, qy.setFromAxisAngle(YA, yaw + Math.PI), v, { up: 1, c1, c2, k: 2 + 5 * k, w: 5 + 6 * k, br: clamp((k - 0.2) * 0.8, 0, 0.85) });
+    if (d && k > 0.3 && Math.hypot(x - G.cam.position.x, z - G.cam.position.z) < 160) {
+      sp3.y += 0.25;
+      Gt.burst('dark', sp3, sv.copy(v).multiplyScalar(0.5), 16, 6, { r: 0.35, s: 0.4 });
+      Gt.burst('bar', sp3, sv, 5, 5, { r: 0.3, s: 0.2 });
+      Fx.emit({ p: sp3.clone(), v: sv.clone(), s: 0.9, gs: 2.6, type: 0, life: 0.9, a: 0.3, c: [0.62, 0.55, 0.42], drag: 2 });
+    }
+  };
+  /* a blow in the street, from whoever deals it: gathered here, worked out once a picture. v: which way it takes them, else away from p */
+  const BLOW = [];
+  Str.strike = (p, R, k = 1, v = null) => {
+    if (!RP || S.wreck || p.y > GY + R + 2) return;
+    const c = G.cam.position;
+    if (Math.hypot(p.x - c.x, p.z - c.z) > RP + R) return;
+    if (BLOW.length < 24) BLOW.push([p.x, p.y, p.z, R, k, v && v.clone()]);
+  };
+  const blows = () => {
+    const c = G.cam.position;
+    let n = 0,
+      far = 0;
+    const one = (x, z, dx, dz, sd) => {
+      for (const b of BLOW) {
+        const ex = x - b[0],
+          ey = GY + 0.9 - b[1],
+          ez = z - b[2],
+          l = Math.sqrt(ex * ex + ey * ey + ez * ez);
+        if (l > b[3]) continue;
+        if (n++ > 26) return (far = 1);
+        const q = b[4] * (1.15 - l / b[3]),
+          s = b[5] ? 0 : (4 + 24 * q) / (l || 1);
+        mw.set(ex * s + rn() * 4, 3 + 9 * q * Math.random() + Math.max(0, ey * s * 0.4), ez * s + rn() * 4);
+        if (b[5]) mw.addScaledVector(b[5], 0.7 + 0.6 * Math.random()).add(sv.set(ex, 0, ez).multiplyScalar((9 * b[4]) / (l || 1)));
+        fling(x, GY + 0.02, z, Math.atan2(dx, dz), sd, mw.clone(), q);
+        return 1;
+      }
+      return 0;
+    };
+    if (crashed) {
+      for (const f of Str.F) if (f.st !== 6 && one(f.x, f.z, Math.sin(f.yaw), Math.cos(f.yaw), f.sd)) f.st = 6;
+    } else each(c.x, c.z, RP, (x, z, dx, dz, v, sd) => void one(x, z, dx, dz, sd));
+    void far;
+    /* the others run */
+    let m = null;
+    for (const b of BLOW) if (b[4] > 0.45 && (!m || b[4] > m[4])) m = b;
+    BLOW.length = 0;
+    if (m) fear(m[0], m[2]);
+  };
+  const fear = (x, z) => {
+    const c = G.cam.position;
+    if (!crashed) {
+      crashed = Str.fr = 1;
+      Str.o = V3(x, GY, z);
+      Str.fo = c.clone();
+      collect(c.x, c.z);
+      for (const f of Str.F) f.wt *= 0.45;
+    } else if (Str.fr && Math.hypot(x - Str.o.x, z - Str.o.z) > 40) {
+      Str.o.set(x, GY, z);
+      for (const f of Str.F) if (f.st === 1 && Math.hypot(f.x - x, f.z - z) < 115) (f.st = 2), (f.t = 0);
+    }
+  };
+  /* he is somewhere else by now: there they go about their business */
+  const ease = () => {
+    if (!Str.fr) return;
+    const c = G.cam.position;
+    if (!S.wreck && Math.hypot(c.x - Str.fo.x, c.z - Str.fo.z) < 130) return;
+    Str.fr = crashed = 0;
+    Str.F.length = 0;
+  };
   const wake = () => {
     if (crashed) return;
     crashed = 1;
@@ -1188,8 +1268,12 @@ const Str = { F: [], n: 0, off: 0 };
       });
   };
   const down = (f, vx, vy, vz, lv) => {
-    /* right in the way of the wreck or of a blast: he is simply not shown any more */
+    /* right in the way of the wreck or of a blast */
     if (lv > 1) {
+      if (f.st !== 6 && !OUT.has(f.sd)) {
+        const s = Math.hypot(vx, vy, vz);
+        fling(f.x, f.y, f.z, f.yaw, f.sd, sv.set(vx * 1.5, vy + 2, vz * 1.5).clone(), clamp(s / 26, 0.3, 1.3));
+      }
       f.st = 6;
       return;
     }
@@ -1486,7 +1570,7 @@ const Str = { F: [], n: 0, off: 0 };
     blast(p, r, pw) {
       if (!RP) return;
       if (p.y < GY + r * 1.1) hitProps(p, r * 1.25 + 6, pw * 0.8);
-      if (!S.wreck) return;
+      if (!S.wreck) return Str.strike(p, r * 1.5 + 2, clamp(pw / 24, 0.3, 1.4));
       wake();
       for (const f of Str.F) {
         const dx = f.x - p.x,
@@ -1544,6 +1628,8 @@ const Str = { F: [], n: 0, off: 0 };
       return;
     }
     Str.n = 1;
+    ease();
+    if (BLOW.length) blows();
     if (!crashed) FT += dt;
     if (Math.hypot(c.x - cx, c.z - cz) > 26 || Str.late) gather(c.x, c.z);
     if (Str.pl) {
@@ -1753,7 +1839,9 @@ const Str = { F: [], n: 0, off: 0 };
   Str.reset = () => {
     Str.F.length = 0;
     TOP.length = 0;
-    crashed = 0;
+    crashed = Str.fr = 0;
+    OUT.clear();
+    BLOW.length = 0;
     GONE.clear();
     for (const t of City.trees) t.cut = null;
     for (const [a, i] of Str.ct || []) {

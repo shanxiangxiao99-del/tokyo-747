@@ -24,15 +24,26 @@ const Nk = { on: 0, ex: 1, t: 0, F: 0 };
       const t = clamp((x - a) / (b - a), 0, 1);
       return t * t * (3 - 2 * t);
     };
-  /* the fighter has two of them: which of the two decides about this place (nkP in the shaders does the same) */
+  /* there can be several, one after the other: which of them decides about this place (nkP in the shaders does the same) */
   const which = (x, z) => {
     const A = U.uNk.value,
-      B = U.uNkB.value;
-    if (B.w < 0.5) return A;
-    const a = Math.hypot(x - A.x, z - A.y),
-      b = Math.hypot(x - B.x, z - B.y);
-    if (b > U.uNk2.value.y * 1.15) return A;
-    return A.w > 0.5 && A.z - a > 560 && a < b ? A : B;
+      L = U.uNkB.value;
+    if (L[0].w < 0.5) return A;
+    const a = Math.hypot(x - A.x, z - A.y);
+    let m = U.uNk2.value.y * 1.15,
+      r = A;
+    for (const B of L) {
+      if (B.w < 0.5) break;
+      const b = Math.hypot(x - B.x, z - B.y);
+      if (b < m) (m = b), (r = B);
+    }
+    return A.w > 0.5 && A.z - a > 560 && a < m ? A : r;
+  };
+  /* the last one becomes one of the earlier ones: its ruins stay */
+  const shelve = () => {
+    const L = U.uNkB.value;
+    for (let i = 3; i > 0; i--) L[i].copy(L[i - 1]);
+    L[0].copy(U.uNk.value);
   };
   const sunk = (x, z, sd, y) => {
     const N = which(x, z);
@@ -49,10 +60,12 @@ const Nk = { on: 0, ex: 1, t: 0, F: 0 };
     return GY + (y - GY) * mix(1, 0.035 + 0.17 * k * k, e);
   };
   /* ================= the cloud ================= */
+  /* 1: it burns violet (what Zero makes of Blue and Red) */
+  const Vi = { value: 0 };
   const mkCloud = (u, d = {}) => {
     const m = Fx.pass(
       Fx.REC +
-        `uniform vec4 uNq,uNs,uNg,uNh,uVk,uVl;/* uVk: height of its foot, how the foot spreads, how thin it is, how near the haze lets it be */
+        `uniform float uVi;uniform vec4 uNq,uNs,uNg,uNh,uVk,uVl;/* uVk: height of its foot, how the foot spreads, how thin it is, how near the haze lets it be */
 float hill(float r){return 5290.*exp(-pow(max(r,520.)/10300.,.93)*1.32)-5290.*exp(-pow(520./10300.,.93)*1.32);}
 vec2 rot(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x-s*v.y,s*v.x+c*v.y);}
 /* its shape without the folds: how far outside of everything (metres), for long steps through clear air */
@@ -111,11 +124,11 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
    vec3 al=mix(mix(vec3(.2,.13,.095),vec3(.5,.44,.39),smoothstep(6.,75.,uNq.z)),vec3(.27,.2,.15),clamp(du,0.,1.));
    vec3 S=al*(uSunC*ph*sv*.34+(uAmb*(.55+.45*lo)+uSide*.6)*sk*.36+uNt*uNt*vec3(.01,.007,.005));
    /* the fire: first all of it, then only what glows through the folds, from white to dull red */
-   float H=uNh.x*mix(.3,1.25,he)+uNh.y*pow(smoothstep(.12,1.,he),1.7);vec3 E=(H>0.?vec3(1.,.09+.27*smoothstep(.1,2.4,H)+.5*smoothstep(3.,15.,H),.012+.07*smoothstep(1.,4.,H)+.72*smoothstep(4.,17.,H)):vec3(0.))*H*H;S+=E*uNh.w;if(uVl.w>0.){vec3 lq=p-uVl.xyz;S+=vec3(.62,.6,1.)*uVl.w*exp(-dot(lq,lq)/(1500.*1500.));}
+   float H=uNh.x*mix(.3,1.25,he)+uNh.y*pow(smoothstep(.12,1.,he),1.7);vec3 E=(H>0.?vec3(1.,.09+.27*smoothstep(.1,2.4,H)+.5*smoothstep(3.,15.,H),.012+.07*smoothstep(1.,4.,H)+.72*smoothstep(4.,17.,H)):vec3(0.))*H*H;if(uVi>0.){E=mix(E,vec3(.52+.5*smoothstep(3.,16.,H),.1+.8*smoothstep(4.,18.,H),1.25+.3*smoothstep(3.,14.,H))*H*H*.9,uVi);S=mix(S,S*vec3(.86,.62,1.5)+al*uSide*.12,uVi*.85);}S+=E*uNh.w;if(uVl.w>0.){vec3 lq=p-uVl.xyz;S+=vec3(.62,.6,1.)*uVl.w*exp(-dot(lq,lq)/(1500.*1500.));}
    C+=T*a*S;T*=1.-a;tm+=t*a;wm+=a;}
   t+=st*(e>.01?1.:1.6);}
  if(T>.997)discard;float tt=wm>0.?tm/wm:t1;vec3 at=airT(ro,ro+rd*min(tt,1e5)*uVk.w);vec3 hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C=C*mix(at,vec3(1.),.25*min(uNh.x,1.))+hz*(1.-at)*(1.-T);gl_FragColor=vec4(min(C,vec3(6e4)),T);}`,
-      { ...Fx.U, uVk: { value: V4(4, 1.9, 1, 1) }, uVl: { value: V4(0, 0, 0, 0) }, ...u },
+      { ...Fx.U, uVk: { value: V4(4, 1.9, 1, 1) }, uVl: { value: V4(0, 0, 0, 0) }, uVi: Vi, ...u },
       { g: !0, d: { NS: LV > 1 ? 84 : LV ? 58 : 30, ...d } },
     );
     Fx.over(m);
@@ -126,15 +139,17 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
   const mkWall = (u) => {
     const m = Fx.pass(
       Fx.REC +
-        `uniform vec4 uNq,uNh;uniform float uExI,uF,uSc;uniform vec3 uA0,uA1;uniform vec4 uTg;
+        `uniform float uVi;uniform vec4 uNq,uNh;uniform float uExI,uF,uSc,uSk;uniform vec3 uA0,uA1;uniform vec4 uTg;
 float wall(vec3 q,float F,out float e){q/=uSc;F/=uSc;float r=length(q.xz),h=q.y,x=F-r;e=0.;if(x<-8.||h<0.)return 0.;vec2 d=q.xz/max(r,1.);float ar=uTg.y>0.?atan(d.y*uTg.z-d.x*uTg.w,d.x*uTg.z+d.y*uTg.w)*uTg.y:atan(d.y,d.x)*F/6.28318;/* it rolls over itself as it runs */
  vec3 s=vec3(ar,h,x*1.1);vec4 a=T3(s/vec3(430.,300.,330.)+vec3(0.,-uNq.z*.05,uNq.z*.02)),b=T3(s/vec3(150.,120.,130.)+vec3(0.,-uNq.z*.13,uNq.z*.05)),c=T3(s/vec3(47.,42.,45.)+vec3(0.,-uNq.z*.3,0.));float k=a.b*.45+b.g*.35+c.g*.2;
  float H=(70.+230.*smoothstep(0.,130.,x)*exp(-x/420.))*(.55+.95*a.b),f=smoothstep(-8.,14.,x+(k-.5)*70.)*exp(-max(x-90.,0.)/260.);e=smoothstep(40.,0.,x);return smoothstep(.2,.55,(1.-h/H)*.9*f+(k-.52)*1.7)*f;}
 void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);vec3 rd=(w-ro)/D;bool sky=z>=FAR;if(sky)D=1e9;if(rd.y<0.)D=min(D,-(ro.y-2.)/rd.y);
- vec3 o=ro-vec3(uNq.x,4.,uNq.y);float F=uF,A=dot(rd.xz,rd.xz),B=dot(o.xz,rd.xz),RR=dot(o.xz,o.xz);if(F<150.)discard;vec3 C=vec3(0.);float T=1.;
+ vec3 o=ro-vec3(uNq.x,4.,uNq.y);float F=uF,A=dot(rd.xz,rd.xz),B=dot(o.xz,rd.xz),RR=dot(o.xz,o.xz);if(F<min(150.,150.*uSc))discard;vec3 C=vec3(0.);float T=1.;
  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uFr,vec2(.06711056,.00583715))));
  /* mist in the thin air behind the front: a bubble, seen where one looks along its skin */
  {float b=dot(o,rd),c=dot(o,o)-F*F,q=b*b-c;if(q>0.&&uNh.z>.02){q=sqrt(q);for(int i=uZ;i<2;i++){float t=i==0?-b-q:-b+q;if(t<20.||t>D)continue;vec3 p=o+rd*t,n=p/F;if(p.y<10.)continue;float g=abs(dot(n,rd)),k=T3(p/vec3(1900.,700.,1900.)).b*.6+T3(p/520.).g*.4,a=clamp(.028/(g+.045)-.03,0.,1.)*uNh.z*smoothstep(.25,.6,k)*smoothstep(2600.,300.,p.y);C+=T*a*(uSunC*.2+uAmb*.4+uSide*.25)*airT(ro,ro+rd*t);T*=1.-a;}}}
+ /* close to it the skin has a body: air pressed so hard that it turns white, torn into sheets that stream away from the fire, dust in its lower part */
+ if(uSk>.01){float b=dot(o,rd),c0=dot(o,o),Ro=F+12.,Ri=max(F-240.,0.),q1=b*b-c0+Ro*Ro;if(q1>0.){q1=sqrt(q1);float s0=max(-b-q1,0.),s1=min(-b+q1,D),qi=b*b-c0+Ri*Ri;if(qi>0.){qi=sqrt(qi);float i0=-b-qi,i1=-b+qi;if(i0>0.)s1=min(s1,i0);else if(i1>0.)s0=max(s0,i1);}s1=min(s1,s0+1500.);if(s1>s0){float dt=(s1-s0)/12.,t=s0+dt*j;for(int i=uZ;i<12;i++){if(T<.03)break;vec3 p=o+rd*t;float r=length(p),x=F-r;vec3 n=p/r;if(p.y>-2.&&x>0.){vec3 s=n*F;vec4 a=T3(vec3(s.xz/430.,s.y/300.)+n*uNq.z*.05),e=T3(vec3(s.xz/120.,s.y/90.-x*.0015)+n*uNq.z*.11);float k=a.b*.55+e.g*.45,f=smoothstep(0.,16.,x)*exp(-max(x-20.,0.)/70.),lo=smoothstep(420.,40.,p.y),d=smoothstep(.40,.72,k+.12*f)*f*(.35+.65*lo+.25*smoothstep(1500.,500.,p.y))*smoothstep(1900.,1200.,p.y);if(d>.003){float A2=1.-exp(-d*dt*.016*uSk);vec3 S=mix(vec3(.82,.84,.88),mix(uA1,vec3(.55,.47,.38),.5),lo*.85)*mix(vec3(1.),vec3(.86,.66,1.25),uVi)*(uSunC*(.12+.2*pow(max(dot(rd,uSun),0.),6.))+uAmb*.5+uSide*.35+uNbc*uNb.w/(F*F+uNb.w)*.03);vec3 at=airT(ro,ro+rd*t),hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C+=T*A2*(S*at+hz*(1.-at));T*=1.-A2;}}t+=dt;}}}}
  /* the wall: only the ring in which it stands is marched, once on this side and once beyond */
  float HW=420.*uSc,Ro=F+10.*uSc,Ri=max(F-640.*uSc,0.);float ty0=0.,ty1=D;if(abs(rd.y)>1e-4){float a=-o.y/rd.y,b=(HW-o.y)/rd.y;ty0=max(min(a,b),0.);ty1=min(max(a,b),D);}else if(o.y>HW)ty1=-1.;
  float qo=B*B-A*(RR-Ro*Ro),qi=B*B-A*(RR-Ri*Ri);if(qo>0.&&ty1>ty0){qo=sqrt(qo);float a0=(-B-qo)/A,a1=(-B+qo)/A,b0=1e9,b1=1e9;if(qi>0.){qi=sqrt(qi);b0=(-B-qi)/A;b1=(-B+qi)/A;}
@@ -142,11 +157,11 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
    if(s==1){/* the city behind the front burns: low smoke that leans with the wind, fires in it */float R2=min(F-250.,uNh.y),qf=B*B-A*(RR-R2*R2);if(uNh.x<=0.||R2<200.||qf<=0.)continue;qf=sqrt(qf);float f0=max((-B-qf)/A,0.),f1=min((-B+qf)/A,D),HF=620.*uSc;if(abs(rd.y)>1e-4){float a=-o.y/rd.y,b=(HF-o.y)/rd.y;f0=max(f0,min(a,b));f1=min(f1,max(a,b));}else if(o.y>HF)continue;if(f1<=f0)continue;
     float n=float(WS),dt=(f1-f0)/n,t=f0+dt*j;for(int i=uZ;i<WS;i++){if(t>f1||T<.03)break;vec3 p=o+rd*t;float r=length(p.xz),ed=smoothstep(R2,R2*.72,r+uTg.x*900.*(T3(p/1300.).b-.4));p/=uSc;vec2 w=p.xz-vec2(.5,.23)*p.y;vec4 a=T3(vec3(w.x/900.,p.y/1700.-uNq.z*.008,w.y/900.)),b=T3(vec3(w.x/260.,p.y/420.-uNq.z*.035,w.y/260.));float hh=p.y/620.,k=a.b*.6+b.g*.4,d=smoothstep(.5+.16*hh,.78,k)*ed*(1.-hh)*smoothstep(0.,1.,uNh.x*uExI);
      float fb0=smoothstep(.6-uTg.x,.78-uTg.x*.7,T3(vec3(p.x/170.,uNq.z*.05,p.z/170.)).g*.55+a.b*.45)*exp(-p.y/38.)*ed*(1.+uTg.x*9.*smoothstep(R2*.5,R2*.86,r));
-     float A2=1.-exp(-d*dt*(.0034+.012*uTg.x));vec3 S=vec3(.16,.13,.11)*(uSunC*.16+uAmb*.5+uSide*.4)*(.4+.6*hh)+vec3(1.,.26,.05)*uNh.x*.16*exp(-p.y/160.)*smoothstep(.45,.75,a.b);vec3 at=airT(ro,ro+rd*t),hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C+=T*(A2*(S*at+hz*(1.-at))+vec3(1.,.3,.055)*fb0*uNh.x*min(dt,60.)*.02*at);T*=1.-A2;t+=dt;}continue;}
+     float A2=1.-exp(-d*dt*(.0034+.012*uTg.x));vec3 S=vec3(.16,.13,.11)*(uSunC*.16+uAmb*.5+uSide*.4)*(.4+.6*hh)+mix(vec3(1.,.26,.05),vec3(.62,.16,1.2),uVi)*uNh.x*.16*exp(-p.y/160.)*smoothstep(.45,.75,a.b);vec3 at=airT(ro,ro+rd*t),hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C+=T*(A2*(S*at+hz*(1.-at))+mix(vec3(1.,.3,.055),vec3(.66,.2,1.3),uVi)*fb0*uNh.x*min(dt,60.)*.02*at);T*=1.-A2;t+=dt;}continue;}
    if(uNh.w<=.01)continue;float t0=s==0?a0:max(b1,a0),t1=s==0?min(b0,a1):a1;if(s==2&&qi<=0.)break;t0=max(t0,ty0);t1=min(t1,ty1);if(t1<=t0||uTg.y>0.&&t0>3e4)continue;float n=float(WS),dt=min((t1-t0)/n,70.*uSc),t=t0+dt*j;
-   for(int i=uZ;i<WS;i++){if(t>t1||T<.02)break;vec3 p=o+rd*t;float e,d=wall(p,F,e);if(d>.01){float a=1.-exp(-d*dt*.03/uSc*uNh.w),e2,sh=wall(p+uSun*42.*uSc,F,e2)*42.+wall(p+uSun*105.*uSc,F,e2)*75.;float py=p.y/uSc,lt=.18+.82*smoothstep(-30.,230.,py),sv=exp(-sh*.026)+.06;vec3 S=mix(uA0,uA1,smoothstep(0.,250.,py))*(dot(uSunC,vec3(.3,.5,.2))*vec3(1.,.93,.84)*.15*sv+(uAmb*.42+uSide*.4)*lt+uNbc*uNb.w/(F*F+uNb.w)*.03);vec3 at=airT(ro,ro+rd*t),hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C+=T*a*(S*at+hz*(1.-at));T*=1.-a;}t+=dt;}}}
+   for(int i=uZ;i<WS;i++){if(t>t1||T<.02)break;vec3 p=o+rd*t;float e,d=wall(p,F,e);if(d>.01){float a=1.-exp(-d*dt*.03/uSc*uNh.w),e2,sh=wall(p+uSun*42.*uSc,F,e2)*42.+wall(p+uSun*105.*uSc,F,e2)*75.;float py=p.y/uSc,lt=.18+.82*smoothstep(-30.,230.,py),sv=exp(-sh*.026)+.06;vec3 S=mix(uA0,uA1,smoothstep(0.,250.,py))*mix(vec3(1.),vec3(.82,.66,1.35),uVi)*(dot(uSunC,vec3(.3,.5,.2))*vec3(1.,.93,.84)*.15*sv+(uAmb*.42+uSide*.4)*lt+uNbc*uNb.w/(F*F+uNb.w)*.03);vec3 at=airT(ro,ro+rd*t),hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C+=T*a*(S*at+hz*(1.-at));T*=1.-a;}t+=dt;}}}
  if(T>.997)discard;gl_FragColor=vec4(min(C,vec3(6e3)),T);}`,
-      { ...Fx.U, uF: { value: 0 }, uSc: { value: 1 }, uTg: { value: V4(0, 0, 1, 0) }, uA0: { value: V3(0.15, 0.125, 0.105) }, uA1: { value: V3(0.31, 0.285, 0.26) }, uNh: { value: V4() }, uExI: { value: 1 }, ...u },
+      { ...Fx.U, uF: { value: 0 }, uSc: { value: 1 }, uSk: { value: 0 }, uTg: { value: V4(0, 0, 1, 0) }, uA0: { value: V3(0.15, 0.125, 0.105) }, uA1: { value: V3(0.31, 0.285, 0.26) }, uVi: Vi, uNh: { value: V4() }, uExI: { value: 1 }, ...u },
       { g: !0, d: { WS: LV > 1 ? 22 : LV ? 16 : 9 } },
     );
     Fx.over(m);
@@ -165,32 +180,54 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     if (c) veil.style.background = c;
   };
   /* the sound of it: nothing for a long time, then the ground itself */
-  const thunder = (I) => {
+  /* its sounds are worked out beforehand, a little in every pause: sixteen seconds of noise at once would stop the picture for a tenth of a second */
+  const NOISE = {
+    thunder: [16, (st) => (s, w) => {
+      st.a += (w - st.a) * 0.012;
+      st.b += (w - st.b) * 0.09;
+      return Math.tanh((st.a * 11 * Math.exp(-s * 0.3) * (0.6 + 0.4 * Math.sin(s * 5.3 + 2 * Math.sin(s * 1.7))) + st.b * 2.6 * Math.exp(-s * 5) + w * 0.5 * Math.exp(-s * 26)) * 1.5);
+    }],
+    gale: [9, (st) => (s, w) => {
+      st.a += (w - st.a) * (0.05 + 0.16 * Math.exp(-s * 0.7) * (0.6 + 0.4 * Math.sin(s * 9 + 3 * Math.sin(s * 2.3))));
+      st.b += (st.a - st.b) * 0.02;
+      return Math.tanh((st.a - st.b) * 3.4 * (1 - Math.exp(-s * 40)) * Math.exp(-s * 0.42) * (0.62 + 0.38 * Math.sin(s * 23 + 5 * Math.sin(s * 3.1)))) * Math.min(1, (9 - s) * 1.5);
+    }],
+  };
+  const BF = {};
+  const fill = (k, ac, n) => {
+    const B = (BF[k] ??= { b: ac.createBuffer(1, ac.sampleRate * NOISE[k][0], ac.sampleRate), i: 0, f: NOISE[k][1]({ a: 0, b: 0 }) }),
+      d = B.b.getChannelData(0),
+      e = Math.min(d.length, B.i + n),
+      r = ac.sampleRate;
+    for (let i = B.i; i < e; i++) d[i] = B.f(i / r, rn() * 2);
+    B.i = e;
+    return e >= d.length;
+  };
+  let wt = 0;
+  Nk.warm = () => {
+    if (wt) return;
+    wt = 1;
+    const go = () => {
+      const n = Wd.audio();
+      if (!n) return void setTimeout(go, 2000);
+      if (fill('gale', n.ac, 9000) && fill('thunder', n.ac, 9000)) return;
+      setTimeout(go, 40);
+    };
+    setTimeout(go, 3000);
+  };
+  const play = (k, g0, dl) => {
     const n = Wd.audio();
     if (!n) return;
-    const { ac, mas } = n,
-      t = ac.currentTime + 0.02,
-      L = 16,
-      buf = ac.createBuffer(1, ac.sampleRate * L, ac.sampleRate),
-      d = buf.getChannelData(0);
-    let a = 0,
-      b = 0;
-    for (let i = 0; i < d.length; i++) {
-      const s = i / ac.sampleRate,
-        w = rn() * 2;
-      a += (w - a) * 0.012;
-      b += (w - b) * 0.09;
-      const e = Math.exp(-s * 0.3) * (0.6 + 0.4 * Math.sin(s * 5.3 + 2 * Math.sin(s * 1.7))),
-        k = Math.exp(-s * 5);
-      d[i] = Math.tanh((a * 11 * e + b * 2.6 * k + w * 0.5 * Math.exp(-s * 26)) * 1.5);
-    }
+    const { ac, mas } = n;
+    fill(k, ac, 1e9);
     const s = ac.createBufferSource(),
       g = ac.createGain();
-    s.buffer = buf;
-    g.gain.value = 0.95 * I;
+    s.buffer = BF[k].b;
+    g.gain.value = g0;
     s.connect(g).connect(mas);
-    s.start(t);
+    s.start(ac.currentTime + dl);
   };
+  const thunder = (I) => play('thunder', 0.95 * I, 0.02);
   /* ================= one after another ================= */
   let W = null,
     cl = null,
@@ -233,7 +270,10 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     l: 230,
     go(w) {
       W = w;
-      if (!Nk.own) U.uNkB.value.w = 0;
+      if (!Nk.own) {
+        Nk.vio = Vi.value = 0;
+        for (const B of U.uNkB.value) B.w = 0;
+      }
       Object.assign(Nk, { on: 1, t: -T0, F: 0, hit: 0, slow: 0, done: 0, bake: 0, x: 0, z: 0 });
       w.s = 1.5;
       w.k = 0;
@@ -286,7 +326,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         if (Fj.on) {
           const D = Math.hypot(S.pos.x - Nk.x, S.pos.z - Nk.z);
           if (D < 1500 && !Fj.hero) Fj.hurt(9, V3(Nk.x, 500, Nk.z), 1);
-          if (Bo.live) {
+          if (Bo.live && !Nk.vio) {
             const D = Math.hypot(Bo.p.x - Nk.x, Bo.p.z - Nk.z);
             if (D < 3000) Bo.hurt((Bo.w?.hp || 8) * mix(75, 12, ss(500, 3000, D)), v0.set(Bo.p.x - Nk.x, 260, Bo.p.z - Nk.z).clone(), 420, 1);
           }
@@ -300,12 +340,13 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
       const w0 = Nk.own ? ss(2.6, 0.55, t) * (0.72 + 0.28 * fc) * Math.min(1, nr * 1.3) : 0;
       if (Nk.own && !w.hs) (w.hs = 1), Snd.daze(2);
       if (w.hs === 1 && t > 2.4) (w.hs = 2), !Nk.hit && Snd.daze(0);
-      white(Math.max(w0, Math.min(1, (t < 0.09 ? 1 : Math.min(1, E * 1.7) * Math.exp(-Math.max(0, t - 0.5) * 1.05)) * (0.4 + 0.6 * fc) * nr)), t < 0.7 ? '#fff' : t < 1.6 ? '#fff6e0' : '#ffdcae');
+      white(Math.max(w0, Math.min(1, (t < 0.09 ? 1 : Math.min(1, E * 1.7) * Math.exp(-Math.max(0, t - 0.5) * 1.05)) * (0.4 + 0.6 * fc) * nr)), Nk.vio ? (t < 0.35 ? '#fff' : t < 1.2 ? '#f0e2ff' : '#c9a2ff') : t < 0.7 ? '#fff' : t < 1.6 ? '#fff6e0' : '#ffdcae');
       /* eyes that have seen it see little for a while */
       Nk.ex = mix(0.2, 1, ss(0.4, 9, t)) * (1 + 0.1 * Math.sin(t * 9) * Math.exp(-t));
       U.uNb.value.set(Nk.x, 420 + 60 * t, Nk.z, (900 + 40 * t) ** 2);
       const li = (E * 420 + 9 * Math.exp(-t / 11)) / Math.max(0.05, G.expo);
-      U.uNbc.value.set(li, li * mix(0.93, 0.52, ss(0.5, 5, t)), li * mix(0.86, 0.2, ss(0.4, 4, t)));
+      if (Nk.vio) U.uNbc.value.set(li * mix(0.9, 0.52, ss(0.2, 2, t)), li * mix(0.8, 0.2, ss(0.2, 2, t)), li * 1.15);
+      else U.uNbc.value.set(li, li * mix(0.93, 0.52, ss(0.5, 5, t)), li * mix(0.86, 0.2, ss(0.4, 4, t)));
       /* ---------- the cloud ---------- */
       const T = 95 * (1 - Math.exp(-t / 95)) /* it rises for minutes, slower and slower */,
         rr = 90 + 330 * (1 - Math.exp(-t / 0.5)) + 88 * Math.pow(T, 0.58),
@@ -315,7 +356,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
       /* the one he has thrown himself is the greater one: the cap stands four kilometres high */
       const M = Nk.own ? 1.55 : 1;
       Sz.value.set(Hc * M, R * M, rr * M, (110 + 40 * Math.pow(T, 0.6)) * M);
-      Gx.value.set(-(1.1 * Math.pow(t, 0.62)), 74 * Math.pow(t, 0.9), (760 * (1 - Math.exp(-t / 1.8)) + 30 * T) * (Nk.own ? 1.3 : 1), ss(0, 0.12, t) * (1 - 0.75 * ss(170, 228, t)));
+      Gx.value.set(-(1.1 * Math.pow(t, 0.62)), 74 * Math.pow(t, 0.9), (760 * (1 - Math.exp(-t / 1.8)) + 30 * T) * (Nk.own ? 1.3 : 1), ss(0, 0.12, t) * (1 - (Nk.vio ? ss(36, 60, t) : 0.75 * ss(170, 228, t))));
       const e0 = 1 / Math.max(0.05, G.expo);
       Hx.value.set(17 * Math.exp(-t * 1.25) + 1.5 * Math.exp(-t / 3.4), 5.2 * Math.exp(-t / 24) * ss(0.2, 2.2, t), 0, e0 * 0.9);
       /* ---------- the wave ---------- */
@@ -328,9 +369,10 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
       Nk.V = sp;
       Fq.value = U.uNk.value.z = Nk.F;
       Fx.keep = Math.abs(gap) < 800 || t < 1.5 ? 0.6 : 0.9;
+      wl.uniforms.uSk.value = ss(1500, 700, Math.abs(gap)) * ss(9000, 5000, Nk.F);
       const str = ss(10500, 7000, Nk.F);
       wl.uniforms.uExI.value = 1.4 * G.expo;
-      wl.uniforms.uNh.value.set((ss(3, 26, t) * (1 - 0.6 * ss(150, 228, t))) / Math.max(0.05, G.expo), U.uNk2.value.y * 0.86, 0.75 * ss(300, 900, Nk.F) * ss(6200, 3000, Nk.F), str);
+      wl.uniforms.uNh.value.set((ss(3, 26, t) * (1 - (Nk.vio ? ss(34, 58, t) : 0.6 * ss(150, 228, t)))) / Math.max(0.05, G.expo), U.uNk2.value.y * 0.86, 0.75 * ss(300, 900, Nk.F) * ss(6200, 3000, Nk.F), str);
       if ((Nk.bake -= dt) < 0) {
         Nk.bake = 0.5;
         if (Nk.F < 6400) City.fresh();
@@ -343,7 +385,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
       sweep(dt, F0, Nk.F, cam);
       story(t, d, w);
       /* the lid closes: the sun goes out behind what was a city */
-      if (t > 26 && !w.sky) {
+      if (t > 26 && !w.sky && !Nk.vio) {
         w.sky = 1;
         Wd.fade(Wd.SKY.aft[Wd.cold() ? 1 : 0], 28);
       }
@@ -558,31 +600,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     gale(clamp(J, 0.4, 1.2));
   };
   /* wind that tears at everything, for as long as the air runs past */
-  const gale = (I) => {
-    const n = Wd.audio();
-    if (!n) return;
-    const { ac, mas } = n,
-      t = ac.currentTime,
-      L = 9,
-      buf = ac.createBuffer(1, ac.sampleRate * L, ac.sampleRate),
-      d = buf.getChannelData(0);
-    let a = 0,
-      b = 0;
-    for (let i = 0; i < d.length; i++) {
-      const s = i / ac.sampleRate,
-        w = rn() * 2,
-        k = 0.05 + 0.16 * Math.exp(-s * 0.7) * (0.6 + 0.4 * Math.sin(s * 9 + 3 * Math.sin(s * 2.3)));
-      a += (w - a) * k;
-      b += (a - b) * 0.02;
-      d[i] = Math.tanh((a - b) * 3.4 * (1 - Math.exp(-s * 40)) * Math.exp(-s * 0.42) * (0.62 + 0.38 * Math.sin(s * 23 + 5 * Math.sin(s * 3.1)))) * Math.min(1, (L - s) * 1.5);
-    }
-    const s = ac.createBufferSource(),
-      g = ac.createGain();
-    s.buffer = buf;
-    g.gain.value = 0.8 * I;
-    s.connect(g).connect(mas);
-    s.start(t);
-  };
+  const gale = (I) => play('gale', 0.8 * I, 0);
   /* what the air does to the one who flies: m/s in its way, and how it twists him (radians a second) */
   Nk.push = (o) => {
     if (!sl) return 0;
@@ -644,21 +662,22 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     /* dirt in the face */
     if (!dust) {
       dust = document.createElement('div');
-      dust.style.cssText = 'position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 46%,#c2ab8a 0,#9a8466 38%,#5d4e3c 100%)';
+      dust.style.cssText = 'position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:#b8a68c';
       document.body.append(dust);
     }
-    const o = clamp(J, 0.3, 1) * (0.9 * Math.min(1, t / 0.045) * Math.exp(-Math.max(0, t - 0.1) / 0.42) + 0.22 * Math.exp(-t / 2.6) * (0.75 + 0.25 * Math.sin(T * 0.21)));
+    const o = clamp(J, 0.3, 1) * 0.62 * Math.min(1, t / 0.045) * Math.exp(-Math.max(0, t - 0.06) / 0.16);
+    dust.style.background = Nk.vio ? '#cdb8e6' : '#b8a68c';
     dust.style.opacity = o < 0.004 ? 0 : o;
     dust.style.display = o < 0.004 ? 'none' : '';
     if (dt > 0 && t < 5) {
       const m = Math.exp(-t / 1.3) * J;
-      for (sl.e += dt * 420 * m; sl.e >= 1; sl.e--) {
+      for (sl.e += dt * 260 * m; sl.e >= 1; sl.e--) {
         /* splinters and grit tear past, straight at the eye */
         const D = 40 + Math.random() * 90,
           y = rn() * 46;
         v0.set(c.position.x - sl.x * D - sl.z * y, c.position.y + rn() * 34, c.position.z - sl.z * D + sl.x * y);
-        Fx.emit({ p: v0.clone(), v: V3(sl.x * (240 + 160 * Math.random()) + rn() * 24, rn() * 26, sl.z * (240 + 160 * Math.random()) + rn() * 24).add(S.vel), s: 0.03 + Math.random() * 0.05, type: 2, life: 0.5, a: 0.75, c: [0.46, 0.38, 0.29], drag: 0.1, streak: 0.03 });
-        if (Math.random() < 0.16) Fx.emit({ p: v0.clone(), v: V3(sl.x * 210 + rn() * 30, rn() * 24, sl.z * 210 + rn() * 30).addScaledVector(S.vel, 0.8), s: 3 + Math.random() * 4, gs: 16, type: 0, life: 1.1, a: 0.5 * Math.min(1, m * 1.4), c: [0.44, 0.37, 0.29], drag: 0.5 });
+        Fx.emit({ p: v0.clone(), v: V3(sl.x * (240 + 160 * Math.random()) + rn() * 24, rn() * 26, sl.z * (240 + 160 * Math.random()) + rn() * 24).add(S.vel), s: 0.03 + Math.random() * 0.05, type: 2, life: 0.5, a: 0.55, c: Nk.vio ? [0.6, 0.4, 0.9] : [0.46, 0.38, 0.29], drag: 0.1, streak: 0.018 });
+        if (Math.random() < 0.2) Fx.emit({ p: v0.clone(), v: V3(sl.x * 170 + rn() * 40, rn() * 30, sl.z * 170 + rn() * 40).addScaledVector(S.vel, 0.85), s: 2 + Math.random() * 5, gs: 22, type: 0, life: 1.4, a: 0.26 * Math.min(1, m * 1.4), c: Nk.vio ? [0.42, 0.32, 0.55] : [0.5, 0.44, 0.36], drag: 0.7 });
       }
       /* pieces of the city that it has carried along */
       if (t < 1.6 && (sl.w -= dt) < 0) {
@@ -676,10 +695,11 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
   };
   /* everything as it was */
   Nk.stop = () => {
+    Nk.vio = Vi.value = 0;
     Nk.unslam();
     if (!Nk.on && !U.uNk.value.w) return;
-    if (U.uNkB.value.w) {
-      const B = U.uNkB.value;
+    for (const B of U.uNkB.value) {
+      if (!B.w) continue;
       B.w = 0;
       Fx.rebake?.(B.x - 6000, B.y - 6000, B.x + 6000, B.y + 6000);
     }
@@ -701,6 +721,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
   };
   /* one that was dropped by the fighter: the fire and the cloud go, the ruins stay */
   const calm = () => {
+    Nk.vio = Vi.value = 0;
     if (!U.uNk.value.w) return;
     Nk.on = 0;
     Fx.keep = 0;
@@ -715,15 +736,16 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     Cars.sl = 1;
   };
   /* here and now, at this place */
-  Nk.burst = (x, z) => {
+  Nk.burst = (x, z, T = 230, vio = 0) => {
     if (Wd.on) {
       Wd.go('');
-      if (U.uNk.value.w) U.uNkB.value.copy(U.uNk.value);
-    } else if (U.uNk.value.w && Nk.own) U.uNkB.value.copy(U.uNk.value);
+      if (U.uNk.value.w) shelve();
+    } else if (U.uNk.value.w && Nk.own) shelve();
     Nk.own = 1;
+    Nk.vio = Vi.value = vio;
     const t = Wd.toast;
     Wd.toast = null;
-    Wd.go('nuke', 230);
+    Wd.go('nuke', T);
     Wd.toast = t;
     Object.assign(Nk, { t: -1e-4, x, z, own: 1 });
     Wd.TG.wi = 0;
@@ -733,16 +755,28 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     Nk.stop();
     r0();
   };
-  Object.assign(Nk, { mkCloud, mkWall, thunder, sunk, say, tell });
+  Object.assign(Nk, { gale, mkCloud, mkWall, thunder, sunk, say, tell });
   /* ================= in the picture ================= */
   Nk.init = () => {
     cl = mkCloud({ uNq: Q, uNs: Sz, uNg: Gx, uNh: Hx });
     wl = mkWall({ uNq: Q, uF: Fq });
     Nk.cl = cl;
+    /* the gust that Zero sends out (F): the same wall, a fifth as high */
+    const PQ = (Hr.puF = V4(0, 0, 0, 0)),
+      gw = mkWall({ uNq: { value: PQ }, uF: { value: 0 }, uSc: { value: 0.2 }, uA0: { value: V3(0.2, 0.18, 0.155) }, uA1: { value: V3(0.42, 0.4, 0.37) } });
+    Nk.gw = gw;
     Nk.wl = wl;
     const old = Fx.wild;
     Fx.wild = (C) => {
       old?.(C);
+      const g0 = Hr.pu;
+      if (g0 && PQ.w > 0.02) {
+        PQ.set(g0.p.x, g0.p.z, g0.t * 3, PQ.w);
+        gw.uniforms.uF.value = g0.F;
+        gw.uniforms.uNh.value.set(0, 0, 0.5 * PQ.w, PQ.w);
+        gw.uniforms.uSk.value = 0.55 * PQ.w;
+        Fx.run(gw, C);
+      }
       if (!Q.value.w) return;
       /* what is nearer comes last */
       const c = G.cam.position,

@@ -43,6 +43,7 @@ const Bl = { fires: [] };
     G.u.uImpN.value = Math.min(10, ii);
   };
   Bl.boom = (p, s, o = {}) => {
+    Str.strike(p, s * 1.2, 0.9);
     const wet = o.wet,
       cam = G.cam.position;
     if (wet || G.smk > 0.5) {

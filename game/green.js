@@ -378,7 +378,7 @@ const Gn = { n: 0 };
   Gn.far = () => {
     const VC = City.shaders.VCOM;
     return G.mat(
-      `${VC}attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vQ;varying float vR;uniform vec4 uTr,uNk,uNk2;uniform vec4 uNkB;vec4 nkP(vec2 p){if(uNkB.w<.5)return uNk;float a=distance(p,uNk.xy),b=distance(p,uNkB.xy);if(b>uNk2.y*1.15)return uNk;return uNk.w>.5&&uNk.z-a>560.&&a<b?uNk:uNkB;}uniform float uNr0,uFr0;
+      `${VC}attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vQ;varying float vR;uniform vec4 uTr,uNk,uNk2;uniform vec4 uNkB[4];vec4 nkP(vec2 p){if(uNkB[0].w<.5)return uNk;float a=distance(p,uNk.xy),m=uNk2.y*1.15;vec4 r=uNk;for(int i=0;i<4;i++){if(uNkB[i].w<.5)break;float b=distance(p,uNkB[i].xy);if(b<m){m=b;r=uNkB[i];}}return uNk.w>.5&&uNk.z-a>560.&&a<m?uNk:r;}uniform float uNr0,uFr0;
 void main(){vec4 uNk=nkP(iA.xy);vec3 b=vec3(iA.x,max(isl4(iA.xy).r,4.),iA.y);float D=distance(b,uCam),f=fract(iS*7.31+iA.x*.013);
  /* they thin out with the distance, those that stay grow a little */float k=smoothstep(uFr0,uNr0*1.2,D);if(D<uNr0||D>uFr0||f>.35+.65*k||uNk.w>.5&&uNk.z>distance(iA.xy,uNk.xy)&&distance(iA.xy,uNk.xy)<uNk2.y*1.05){gl_Position=vec4(2.,2.,2.,1.);return;}
  float h=iA.z*.54,w=iA.w*(1.12+.45*(1.-k)),r=h1(vec2(iS*91.,3.));vec3 e=normalize(b-uCam),s=normalize(vec3(-e.z,0.,e.x)),u=normalize(cross(s,e));if(u.y<0.)u=-u;

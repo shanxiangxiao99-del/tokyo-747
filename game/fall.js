@@ -578,7 +578,7 @@ const Fw = { L: [], on: 0 };
         L.push([w + rn() * 0.25, c]);
       }
     L.sort((p, q) => q[0] - p[0]);
-    const n = Math.ceil(L.length * k);
+    const n = Math.min(L.length, Math.ceil(L.length * k));
     for (let i = 0; i < n; i++) buckle(F, L[i][1]);
     if (push) {
       const { P, O, w } = F;

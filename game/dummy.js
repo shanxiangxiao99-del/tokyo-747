@@ -108,6 +108,7 @@ const Du = { L: [], n: 0 };
       return g;
     },
     ball = (g, x, y, z, r, k, n = 8) => {
+      if (S < 7) return g;
       const P = [];
       for (let i = 0; i <= 5; i++) {
         const a = (i / 5) * Math.PI;
@@ -123,6 +124,7 @@ const Du = { L: [], n: 0 };
     },
     /* the round target: four quarters, yellow and black */
     mark = (g, x, y, z, r, ax, sg) => {
+      if (S < 5) return;
       for (let q = 0; q < 4; q++)
         for (let s = 0; s < 3; s++) {
           const o = g.p.length / 3,
@@ -223,6 +225,7 @@ const Du = { L: [], n: 0 };
       },
     };
   Du.GEO = GEO;
+  Du.C = C;
   /* the same limbs for others, s sides round */
   Du.geo = (k, s) => {
     const o = S;
@@ -271,8 +274,8 @@ const Du = { L: [], n: 0 };
     d.q = 0;
     d.wet = 0;
     d.J.fill(1);
-    d.c1 = COL(Cab.TOP[(Math.random() * 12) | 0]);
-    d.c2 = COL(Cab.BOT[(Math.random() * 8) | 0]);
+    d.c1 = o.c1 || COL(Cab.TOP[(Math.random() * 12) | 0]);
+    d.c2 = o.c2 || COL(Cab.BOT[(Math.random() * 8) | 0]);
     d.top = -99;
     const h = 1 / 120,
       k = o.k ?? 4,
@@ -284,7 +287,7 @@ const Du = { L: [], n: 0 };
       ky = rn() * k + k * 0.2,
       kz = rn() * k;
     for (let i = 0; i < NP; i++) {
-      v0.set(...SIT[i]);
+      v0.set(...(o.up ? REST : SIT)[i]);
       if (q) v0.applyQuaternion(q);
       d.P[i * 3] = p.x + v0.x;
       d.P[i * 3 + 1] = p.y + v0.y;
@@ -329,6 +332,48 @@ const Du = { L: [], n: 0 };
     }
     if (br) for (let j = 0; j < JT.length; j++) if (Math.random() < br) off(d, j, 3 + k * 0.5);
   };
+  /* a blow that runs out from p: those within R fly, v at the middle; br: share of joints that give there */
+  Du.push = (p, R, v, br = 0) => {
+    for (const d of Du.L) {
+      if (d.own) continue;
+      const x = d.P[0] - p.x,
+        y = d.P[1] - p.y,
+        z = d.P[2] - p.z,
+        l2 = x * x + y * y + z * z;
+      if (l2 > R * R) continue;
+      const l = Math.sqrt(l2) || 1,
+        k = 1.1 - l / R,
+        h = d.h || 1 / 120,
+        s = (v * k * h) / l;
+      for (let i = 0; i < NP; i++) {
+        const q = 0.75 + 0.5 * Math.random();
+        d.O[i * 3] -= x * s * q;
+        d.O[i * 3 + 1] -= (y * s + v * k * 0.3 * h) * q;
+        d.O[i * 3 + 2] -= z * s * q;
+      }
+      d.z = 0;
+      if (br && d.t > 0.15) for (let j = 0; j < JT.length; j++) if (Math.random() < br * k * 0.7) off(d, j, 3 + v * 0.08);
+    }
+  };
+  /* drawn to p and round it */
+  Du.pull = (p, R, a, dt) => {
+    for (const d of Du.L) {
+      if (d.own) continue;
+      const x = p.x - d.P[0],
+        y = p.y - d.P[1],
+        z = p.z - d.P[2],
+        l = Math.sqrt(x * x + y * y + z * z) || 1;
+      if (l > R) continue;
+      const h = d.h || 1 / 120,
+        s = (a * (1.25 - l / R) * dt * h) / l;
+      for (let i = 0; i < NP; i++) {
+        d.O[i * 3] -= (x - z * 0.4) * s;
+        d.O[i * 3 + 1] -= y * s + 9 * dt * h;
+        d.O[i * 3 + 2] -= (z + x * 0.4) * s;
+      }
+      d.z = 0;
+    }
+  };
   /* a joint gives: the limb is thrown clear with a shower of small parts */
   const off = (d, j, k) => {
     if (!d.J[j]) return;
@@ -349,7 +394,8 @@ const Du = { L: [], n: 0 };
     }
     if (d.t > 0.02) {
       v2.set((P[a * 3] - O[a * 3]) / h, (P[a * 3 + 1] - O[a * 3 + 1]) / h, (P[a * 3 + 2] - O[a * 3 + 2]) / h);
-      Gt.burst('dark', v0.set(P[a * 3], P[a * 3 + 1], P[a * 3 + 2]), v2.multiplyScalar(0.7), 7, 3, { r: 0.15, s: 0.35 });
+      Gt.burst('dark', v0.set(P[a * 3], P[a * 3 + 1], P[a * 3 + 2]), v2.multiplyScalar(0.7), 12, 3.4, { r: 0.15, s: 0.35 });
+      Gt.burst('bar', v0, v2, 3, 3, { r: 0.12, s: 0.16 });
     }
   };
   let fr = 0;
@@ -387,6 +433,30 @@ const Du = { L: [], n: 0 };
           else gx = 1;
         } else if (d.top > 0 && P[1] < d.top - 3) d.top = -99;
       }
+      /* a piece of the aircraft on its way through */
+      if (Wr.on && (fr + di) % 3 === 0)
+        for (const b of Wr.B) {
+          if (!b.on || b.rest > 0.5) continue;
+          const R = Math.max(b.x[0], b.x[1], b.x[2]) + 0.5,
+            x = P[0] - b.p.x,
+            y = P[1] - b.p.y,
+            z = P[2] - b.p.z;
+          if (Math.abs(x) > R || Math.abs(y) > R || Math.abs(z) > R) continue;
+          const wx = b.v.x - (P[0] - O[0]) / h,
+            wy = b.v.y - (P[1] - O[1]) / h,
+            wz = b.v.z - (P[2] - O[2]) / h,
+            sp = Math.hypot(wx, wy, wz);
+          if (sp < 11) continue;
+          const l = Math.hypot(x, y, z) || 1;
+          for (let i = 0; i < NP; i++) {
+            const k = 0.35 + 0.5 * Math.random();
+            O[i * 3] -= (wx * k + (x / l) * 3) * h;
+            O[i * 3 + 1] -= (wy * k + 2) * h;
+            O[i * 3 + 2] -= (wz * k + (z / l) * 3) * h;
+          }
+          blow(d, sp, -1);
+          break;
+        }
       if (gx) {
         let sp = 0;
         for (let i = 0; i < NP; i++) {
@@ -514,7 +584,7 @@ const Du = { L: [], n: 0 };
   const blow = (d, sp, i) => {
     if (d.bt && d.t >= d.bt && d.t - d.bt < 0.05) return;
     d.bt = d.t;
-    const pr = clamp((sp - 8) / 60, 0, 0.85);
+    const pr = clamp((sp - 6.5) / 40, 0, 0.9);
     for (let e = 0; e < JT.length; e++) {
       const near = i < 0 || JT[e][0] === i || JT[e][0] + 1 === i ? 1 : 0.35;
       if (d.J[e] && Math.random() < (pr * near) / JT[e][4]) off(d, e, 3 + sp * 0.12);

@@ -1,4 +1,5 @@
-/* The people in the streets: twelve passers-by and three crews from the free MakeHuman figures (CC0), pack street.json, made by tools/people.
+/* Those in the streets: crash-test dummies in clothes of many colours. They move as people do: the skeletons and movements come from pack street.json
+   (MakeHuman, CC0, made by tools/people); the bodies are those of dummy.js, a hard limb on every bone. Two builds, three grades of detail.
    Every frame each visible person gets a pose of 26 joints, mixed from recorded walking, running, standing and gestures; the joints of all
    of them travel in one small table to the card, which bends the bodies. Three grades of detail; colours of the clothes by the person's number. */
 const Fk = { n: 0, on: 0 };
@@ -51,6 +52,94 @@ const Fk = { n: 0, on: 0 };
   };
   let Q, P, NP; /* turns and hip places of all poses, both sexes */
   const FI = {};
+  let MU = [];
+  /* a dummy on the bones of this skeleton, standing as the skeleton stands. s: sides of every limb */
+  const body = (J, s) => {
+    const p = [],
+      n = [],
+      col = [],
+      dye = [],
+      bj = [],
+      bw = [],
+      ix = [],
+      at = (i) => V3(J[i * 3], J[i * 3 + 1], J[i * 3 + 2]),
+      W = Du.C.c,
+      z0 = V3(0, 0, -1);
+    /* piece k: its point y=0 at A, its y along Y, stretched by sy (sx across); bone: which bone carries a height; own: another place for some of it */
+    const add = (k, A, Y, sy, sx, dy, bone, own) => {
+      const g = Du.geo(k, s),
+        P = g.attributes.position.array,
+        N = g.attributes.normal.array,
+        C = g.attributes.color.array,
+        o = p.length / 3,
+        X = V3().crossVectors(Y, z0).normalize(),
+        Z = V3().crossVectors(X, Y);
+      for (let i = 0; i < P.length; i += 3) {
+        const x = P[i] * sx,
+          y = P[i + 1],
+          z = P[i + 2] * sx,
+          q = own?.(P[i], y, P[i + 2]);
+        if (q) p.push(...q);
+        else p.push(A.x + X.x * x + Y.x * y * sy + Z.x * z, A.y + X.y * x + Y.y * y * sy + Z.y * z, A.z + X.z * x + Y.z * y * sy + Z.z * z);
+        for (const e of ['x', 'y', 'z']) n.push(X[e] * N[i] + Y[e] * N[i + 1] + Z[e] * N[i + 2]);
+        col.push(C[i], C[i + 1], C[i + 2]);
+        dye.push(dy && C[i] === W.r && C[i + 1] === W.g && C[i + 2] === W.b ? dy : 0);
+        bj.push(bone(y), 0, 0);
+        bw.push(255, 0, 0);
+      }
+      for (const i of g.index.array) ix.push(o + i);
+      g.dispose();
+    };
+    const hip = at(0),
+      sh = at(6),
+      up = V3(0, 1, 0),
+      k = (sh.y - hip.y) / 0.47;
+    add('torso', V3(0, hip.y, hip.z + 0.012), up, k, 0.98, 1, (y) => (y < 0.07 ? 0 : y < 0.125 ? 1 : 2));
+    add('head', V3(0, hip.y + 0.575 * k, at(3).z + 0.02), up, 0.94, 1, 0, () => 4);
+    for (const [u, f, h, t, l, a] of [
+      [6, 8, 10, 17, 18, 19],
+      [12, 14, 16, 21, 22, 23],
+    ]) {
+      const S0 = at(u),
+        E0 = at(f),
+        Ha = at(h),
+        T0 = at(t),
+        K0 = at(l),
+        A0 = at(a),
+        d1 = E0.clone().sub(S0),
+        d2 = Ha.clone().sub(E0),
+        d3 = K0.clone().sub(T0),
+        d4 = A0.clone().sub(K0),
+        l1 = d1.length(),
+        l2 = d2.length(),
+        l3 = d3.length(),
+        l4 = d4.length();
+      add('uarm', S0, d1.divideScalar(l1), l1 / 0.29, 0.95, 1, () => u + 1);
+      add('farm', E0, d2.divideScalar(l2), l2 / 0.25, 0.95, 0, (y) => (y > 0.262 ? h : f));
+      add('thigh', T0, d3.divideScalar(l3), l3 / 0.42, 0.95, 2, () => t);
+      /* the shoe stands flat on the ground, whatever the shin does above it */
+      add('shin', K0, d4.divideScalar(l4), l4 / 0.42, 0.95, 0, (y) => (y > 0.4 ? a : l), (x, y, z) => (y > 0.4 ? [A0.x + x, Math.max(0, A0.y * (1 - (y - 0.42) / 0.06)), A0.z - z] : null));
+    }
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('g', new THREE.BufferAttribute(new Uint8Array(dye), 1));
+    g.setAttribute('bj', new THREE.BufferAttribute(new Uint8Array(bj), 3));
+    g.setAttribute('bw', new THREE.BufferAttribute(new Uint8Array(bw), 3, !0));
+    g.setIndex(ix);
+    return g;
+  };
+  /* what this one wears: top, trousers */
+  Fk.wear = (sd) => {
+    const L = CH[Fk.who(sd)]?.L;
+    if (!L) return [];
+    const q = (k) => {
+      const a = L[k] || L[0];
+      return a[Math.floor(fr(sd * (k === 1 && !L[1] ? 53.31 : 53.31 + k * 18.77)) * a.length)];
+    };
+    return [q(0), q(1)];
+  };
   Fk.init = (max) => {
     if (!H) return;
     MAX = max;
@@ -62,8 +151,10 @@ const Fk = { n: 0, on: 0 };
     for (let i = 0; i < q.length; i++) Q[i] = q[i] / 32767;
     P = new Float32Array(H.b, H.o + H.hp, H.nq[0] * NP * 3);
     H.clip.forEach((k, i) => (FI[k] ??= i));
-    H.ch.forEach((c, i) => {
-      const L = LK[c.n],
+    H.ch.forEach((c0, i) => {
+      const e = H.ch.find((q) => q.f === c0.f),
+        c = { ...c0, J: e.J, K: e.K, bag: 0 },
+        L = LK[c.n],
         J = new Float32Array(c.J.flat()),
         K = new Float32Array(c.K.flat()),
         /* joint offsets from the parent, foot and hand offsets: the same subtractions solve() used to redo for every person every frame.
@@ -88,7 +179,7 @@ const Fk = { n: 0, on: 0 };
         FJ,
         HJ,
         L: L.map((a) => a && a.map((h) => COL(h))),
-        bk: [],
+        bk: CH.find((q) => q.f === c.f)?.bk || [],
       });
     });
     D = new Float32Array(TW * MAX * 4);
@@ -124,24 +215,18 @@ void main(){vec3 a=vC;${t ? 'vec4 m=texture2D(tFm,vU);if(m.a<.42)discard;a*=m.rg
         uniforms: { tFk: U.tFk },
         side: THREE.DoubleSide,
       });
-    H.ch.forEach((c, i) => {
+    CH.forEach((c, i) => {
+      /* one body for each build: all others of that build share it, only colours and size differ */
+      const b0 = CH.findIndex((e) => e.f === c.f);
+      if (b0 < i) return void (M[i] = M[b0]);
       M[i] = [];
       for (let l = 0; l < 3; l++) {
-        const k = c.n + l,
-          d = H.m[k],
-          s = Hm.geo(H, k),
-          g = new THREE.InstancedBufferGeometry(),
-          A = (o, n) => new Uint8Array(H.b, H.o + o, n);
-        for (const a in s.attributes) g.setAttribute(a, s.attributes[a]);
-        g.setIndex(s.index);
-        g.setAttribute('g', new THREE.BufferAttribute(A(d.g, d.nv), 1));
-        g.setAttribute('bj', new THREE.BufferAttribute(A(d.j, d.nv * 3), 3));
-        g.setAttribute('bw', new THREE.BufferAttribute(A(d.w, d.nv * 3), 3, !0));
+        const g = body(c.J, [11, 7, 4][l]);
         const r = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1);
         r.setUsage(THREE.DynamicDrawUsage);
         g.setAttribute('row', r);
         g.instanceCount = 0;
-        const m = new THREE.Mesh(g, mt[l ? 1 : 0]);
+        const m = new THREE.Mesh(g, mt[1]);
         m.frustumCulled = !1;
         m.visible = !1;
         if (l < 2) {
@@ -152,6 +237,7 @@ void main(){vec3 a=vC;${t ? 'vec4 m=texture2D(tFm,vU);if(m.a<.42)discard;a*=m.rg
         M[i][l] = { m, g, r, n: 0 };
       }
     });
+    MU = [...new Set(M)];
     Fk.on = 1;
     Fk.M = M;
     Fk.CH = CH;
@@ -313,7 +399,7 @@ void main(){vec3 a=vC;${t ? 'vec4 m=texture2D(tFm,vU);if(m.a<.42)discard;a*=m.rg
   };
   Fk.begin = () => {
     Fk.n = 0;
-    for (const a of M) for (const o of a) o.n = 0;
+    for (const a of MU) for (const o of a) o.n = 0;
   };
   /* one person. ph: how many cycles he has walked; g: 0 stands, 1 walks, 2 runs; arm: name of a gesture and its strength; cr crouches; hy, hp: head;
      lm: 0..1 on the way to lying in the pose lp.lp (from lp.lq by lp.lk); d: distance as it looks */
@@ -424,7 +510,7 @@ void main(){vec3 a=vC;${t ? 'vec4 m=texture2D(tFm,vU);if(m.a<.42)discard;a*=m.rg
     if (!Fk.n && !Fk.was) return;
     if (Fk.n || Fk.was) tex.needsUpdate = !0;
     Fk.was = Fk.n;
-    for (const a of M)
+    for (const a of MU)
       for (const o of a) {
         o.m.visible = o.n > 0;
         o.g.instanceCount = o.n;
