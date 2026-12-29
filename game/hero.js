@@ -696,12 +696,15 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     const LA = V3(),
       LB = V3(),
       ONE3 = V3(1, 1, 1);
+    Hr.dusk = 1;
     Hr.light = () => {
+      Hr.dusk = 1;
       /* the great ball over the town takes the day with it */
       const hv = Hr.hv || (Hr.vc?.dk ? Hr.vc : null);
       if (hv) {
-        LA.set(0.09, 0.05, 0.2).lerp(ONE3, 1 - hv.dk);
-        LB.set(0.26, 0.2, 0.52).lerp(ONE3, 1 - hv.dk);
+        LA.set(0.1, 0.085, 0.13).lerp(ONE3, 1 - hv.dk);
+        LB.set(0.3, 0.28, 0.4).lerp(ONE3, 1 - hv.dk);
+        Hr.dusk = 1 - 0.5 * hv.dk;
         return [LA, LB];
       }
       const w = Bo.dm || Hr.dom,
@@ -711,6 +714,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         const A = Bo.live && Bo.a?.k === 'world' && !Bo.a.s ? Bo.a.t / 4.2 : 0,
           q = (Hr.dim = Math.max(Math.min(1, A), (Hr.dim || 0) - 0.02));
         if (q < 0.01) return null;
+        Hr.dusk = 1 - 0.42 * ss(0, 1, q);
         LA.set(0.3, 0.07, 0.05).lerp(ONE3, 1 - ss(0, 1, q));
         LB.set(0.42, 0.2, 0.2).lerp(ONE3, 1 - ss(0, 1, q));
         return [LA, LB];
@@ -1156,7 +1160,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         w = Math.random() * 2 - 1;
       lo += (w - lo) * 0.09;
       if (s > 0) (p0 += (TAU * (30 + 90 * Math.exp(-s * 6))) / r), (f[i] += Math.tanh((1.2 * Math.sin(p0) + lo * 1.6) * Math.exp(-s * 4.2)) * Math.min(1, s / 0.003));
-      f[i] *= 0.85 * Math.min(1, (1.5 - t) * 8);
+      f[i] *= 0.72 * Math.min(1, (1.5 - t) * 8);
     }
     CK.halt = { d: h };
     CK.free = { d: f };
@@ -2735,7 +2739,8 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     u.uK.value = k;
     u.uH.value = w.h;
     u.uP.value = 1 / Math.max(0.35, G.expo ** 0.5);
-    lampOn(p, 1500, 1.5 + 2.6 * k + 5 * w.h, 0.8 + 1.1 * k + 2 * w.h, 3 + 4.4 * k + 8 * w.h);
+    /* its light falls on what lies under it, not on the whole town */
+    lampOn(p, 900, 0.7 + 1.1 * k + 1.9 * w.h, 0.5 + 0.7 * k + 1.2 * w.h, 1 + 1.5 * k + 2.6 * w.h);
     /* the beat */
     if (w.t > UPT * 0.8 && (w.b -= dt) < 0) {
       w.b = mix(1.05, 0.2, k ** 0.75);
@@ -2815,7 +2820,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       glow(2, w.p, w.R * (1 - k) ** 2 + 1.1);
       /* a cold star, and nothing else */
       Fx.emit({ p: w.p.clone(), s: 190 * (1 - k) + 30, type: 4, life: 0.05, a: 0.9, c: [0.75, 0.45, 1.2], drag: 0 });
-      lampOn(w.p, 1500, 1 + 3 * (1 - k), 0.7 + 2 * (1 - k), 2 + 6 * (1 - k));
+      lampOn(w.p, 900, 0.5 + 1.6 * (1 - k), 0.4 + 1.2 * (1 - k), 0.7 + 2.2 * (1 - k));
       if (k < 1 && (w.s = (w.s || 0) - dt) < 0) (w.s = 0.12), wave(w.p, 520, 0.4, [2, 0.8, 3.8], -2.2);
       return;
     }
@@ -3713,12 +3718,12 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
         c.copy(s.v).normalize();
         Rx.strike(s.p.clone(), s.v, 0.9);
         Rx.blast(s.p, V3(), 6);
-        if (hit === 2) Hr.hurt(1.1, s.p);
+        if (hit === 2) Hr.hurt(0.35, s.p);
         else {
           Bd.poke(s.p.clone(), s.v.clone().multiplyScalar(0.3), 280, 2.1, 1);
           Bd.blast(s.p, 9, 24, c.clone());
           const e = s.p.distanceTo(S.pos);
-          if (e < 14) Hr.hurt(0.6 * ss(14, 2, e), s.p);
+          if (e < 14) Hr.hurt(0.2 * ss(14, 2, e), s.p);
         }
       }
     }

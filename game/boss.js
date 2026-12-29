@@ -18,9 +18,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     E = new THREE.Euler(),
     /* who comes, one after the other */
     WHO = [
-      { zh: '一', en: 'ONE', sub: ['比零更早醒来，被关了十一年', 'Awake before Zero. Locked away for eleven years'], hp: 15, k: 0.85, at: ['cut', 'cut', 'web', 'line'], big: 'spear', rain: 1 },
-      { zh: '二', en: 'TWO', sub: ['用一的残骸重新造的', 'Rebuilt from what was left of One'], hp: 18, k: 1, at: ['beam', 'orbs', 'line', 'web'], big: 'fall', rain: 1, sky: 1 },
-      { zh: '三', en: 'THREE', sub: ['没有人记得什么时候造过它', 'Nobody remembers building this one'], hp: 21, k: 1.15, at: ['cut', 'beam', 'orbs', 'cut', 'web', 'line'], big: 'spear', rain: 1 },
+      { zh: '一', en: 'ONE', sub: ['比零更早醒来，被关了十一年', 'Awake before Zero. Locked away for eleven years'], hp: 15, k: 1.6, at: ['cut', 'cut', 'web', 'line'], big: 'spear', rain: 1 },
+      { zh: '二', en: 'TWO', sub: ['用一的残骸重新造的', 'Rebuilt from what was left of One'], hp: 18, k: 1.8, at: ['beam', 'orbs', 'line', 'web'], big: 'fall', rain: 1, sky: 1 },
+      { zh: '三', en: 'THREE', sub: ['没有人记得什么时候造过它', 'Nobody remembers building this one'], hp: 21, k: 2, at: ['cut', 'beam', 'orbs', 'cut', 'web', 'line'], big: 'spear', rain: 1 },
     ],
     SC = 1.36,
     /* how much has to be broken before they come: first word, second word, the door opens */

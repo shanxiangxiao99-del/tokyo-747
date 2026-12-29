@@ -4847,7 +4847,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       pitCam: Pit.cam,
       shock: sw && sw.s > 20 ? { p: sw.p, r: sw.t * 343 } : null,
       flash: Bl.flash || 0,
-      ex: Nk.ex,
+      ex: Nk.ex * (dm0 ? Hr.dusk : 1),
       still: still(),
       hurt: Eye.on
         ? -(S.wreck ? clamp(0.3 + Dk.gf * 0.018, 0, 1) : clamp(0.42 - Dk.tti * 0.14, 0, 0.42))
