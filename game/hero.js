@@ -1828,8 +1828,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Hr.wt = 14;
     Hr.kr = {};
     Hr.cut = 1;
-    Hr.tilt = 0;
-    Hr.lean = 0;
+    Hr.tilt = Hr.tiltv = 0;
+    Hr.lean = Hr.leanv = 0;
     Q.length = O.length = 0;
     Fj.view = 1;
     Fj.mx = Fj.my = 0;
@@ -3371,18 +3371,25 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       fw = Hr.v.dot(S.F),
       side = Hr.v.dot(S.R),
       go = ss(30, 130, fw);
-    let P = go > 0.5 ? POSE.fly : POSE.hover;
+    let P = Mv.rest(go, V, POSE);
     if (A) P = A.k === 'jab' ? [POSE.punch, POSE.jab, POSE.kick][A.i] : A.k === 'wind' ? POSE.wind : A.k === 'seize' ? (A.st ? POSE.choke : POSE.fly) : A.k === 'punch' ? POSE.punch : A.k === 'throw' || A.k === 'violet' ? POSE.throw : A.k === 'slam' ? POSE.slam : A.k === 'gather' || (A.k === 'fall' && A.st < 2) ? POSE.gather : P;
     const z = A ? Mv.zero(A, POSE) : null;
     Mv.sway(NOW, Hr.v, Hr.g.quaternion, dt);
-    pose(z?.P || P, dt, z ? z.k : go > 0.5 ? 8 : 6);
+    Hr.yw = (Hr.yw || 0) + ((dt > 0 ? Math.atan2(Math.sin(Hr.yaw - (Hr.y0 ?? Hr.yaw)), Math.cos(Hr.yaw - (Hr.y0 ?? Hr.yaw))) / dt : 0) - (Hr.yw || 0)) * (1 - Math.exp(-dt * 9));
+    Hr.y0 = Hr.yaw;
+    pose(Mv.air(NOW, z?.P || P, side, Hr.v.y, fw, Hr.yw, dt, z ? 0.45 : 1 - 0.45 * go), dt, z ? z.k : 6.5 + 2 * go);
     let T = -1.38 * go + clamp(-fw * 0.004, -0.25, 0.3) * (1 - go);
     if (A?.k === 'slam') T = 0.25;
     if (A?.k === 'fall') T = A.st === 2 ? -1.5 : 0;
     if (['punch', 'throw', 'violet', 'jab', 'wind', 'gather'].includes(A?.k)) T *= 0.25;
     if (A?.k === 'seize') T = A.st ? 0 : -1.3;
-    Hr.tilt += (T - Hr.tilt) * (1 - Math.exp(-dt * 6));
-    Hr.lean += (clamp(-side * 0.012 - (clamp((Hr.mv || 0) * 0.03, -0.6, 0.6)) * go, -0.9, 0.9) - Hr.lean) * (1 - Math.exp(-dt * 5));
+    /* on springs that swing a little past: he has a weight */
+    const sp = (n, to, w) => {
+      const h = Math.min(dt, 0.05) / 2;
+      for (let i = 0; i < 2; i++) (Hr[n + 'v'] = (Hr[n + 'v'] || 0) + ((to - Hr[n]) * w * w - 2 * 0.72 * w * (Hr[n + 'v'] || 0)) * h), (Hr[n] += Hr[n + 'v'] * h);
+    };
+    sp('tilt', T, 9);
+    sp('lean', clamp(-side * 0.012 - clamp((Hr.mv || 0) * 0.03, -0.6, 0.6) * go, -0.9, 0.9), 7.5);
     set();
     /* bands of light behind his fists, images behind him when he dashes, and what gathers in his hands */
     const hit = A && ['jab', 'punch', 'throw', 'violet'].includes(A.k) ? 1 : 0;

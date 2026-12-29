@@ -1982,7 +1982,12 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     if (Bo.h0 - Bo.hp > 0.4) Mv.kick(R.now, Math.min(1.3, 0.3 + (Bo.h0 - Bo.hp) * 0.08));
     Bo.h0 = Bo.hp;
     Mv.sway(R.now, Bo.v, R.g.quaternion, dt, A?.m ? 0.3 : 0.8);
-    K.pose(mv.P, dt, mv.k, R.now, R.M);
+    {
+      /* his speed in his own axes */
+      const cy = Math.cos(Bo.yaw),
+        sn = Math.sin(Bo.yaw);
+      K.pose(Mv.air(R.now, mv.P, Bo.v.x * cy - Bo.v.z * sn, Bo.v.y, -Bo.v.x * sn - Bo.v.z * cy, Bo.yv || 0, dt, k ? 0.2 : A ? 0.45 : 1 - 0.45 * go), dt, mv.k, R.now, R.M);
+    }
     /* he looks at Zero; when he flies he lies along his way */
     a.copy(tp).sub(Bo.p);
     if (go > 0.5) a.lerp(b.copy(Bo.v), 0.85);
@@ -2001,6 +2006,8 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       const u = A.t / (A.wd || 1);
       if (A.k === 'cut' && A.s && A.i % 3 === 0 && A.N > 0) sy = TAU * ss(0.1, 0.85, 1 - A.h / (0.52 - 0.05 * Bo.ph));
       else if (A.k === 'dance' && !A.m && A.w1 > 0 && A.i % 4 === 1) sy = -TAU * ss(0, 0.95, 1 - A.w1 / (0.3 - 0.03 * Bo.ph));
+      else if (A.k === 'crown' && A.s && A.N >= 0) sy = TAU * ss(0.3, 0.95, 1 - A.h / 0.5);
+      else if (A.k === 'fan' && !A.s) sy = -TAU * ss(0.2, 0.9, u);
       else if (A.k === 'line' && !A.s) sx = -TAU * ss(0.2, 0.88, u);
       else if (A.k === 'fall' && !A.s) sy = 2 * TAU * ss(0.05, 0.95, u);
       else if (A.k === 'web' && !A.s) sy = TAU * ss(0.15, 0.9, u);
@@ -2013,6 +2020,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     q1.setFromAxisAngle(c.set(1, 0, 0), Bo.tilt);
     R.g.quaternion.copy(q0).multiply(q1);
     R.g.position.copy(Bo.st === 'held' ? Bo.p : Mv.glide(Bo, Bo.p, dt, 24, 2.2));
+    if (!k && Bo.st !== 'held') R.g.position.y += (0.13 * Math.sin(G.t * 1.35) + 0.05 * Math.sin(G.t * 2.3)) * (1 - go);
     R.g.updateMatrixWorld(true);
     if (R === R1) {
       const c1 = capes.one;

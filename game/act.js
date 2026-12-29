@@ -24,7 +24,7 @@ const Mv = {};
     const w0 = k * 1.55,
       n = Math.max(1, Math.ceil((dt * w0 * 1.2) / 0.4)),
       h = dt / n;
-    s.q += ((k < 9.5 ? 1 : 0.22) - s.q) * (1 - Math.exp(-dt * 4));
+    s.q += ((k < 9.5 ? 1 : 0.5) - s.q) * (1 - Math.exp(-dt * 4));
     const af = clampA(ac.z),
       as = clampA(ac.x),
       au = clampA(ac.y);
@@ -252,7 +252,22 @@ const Mv = {};
     v4: p([0.1, 0, 0], [0, 0, 0], [1.9, 0, 0.12], [1.9, 0, -0.12], 0.4, 0.4, -0.05, 0.3, -0.3, -0.7),
     halt: p([-0.02, 0.4, 0], [0, -0.35, 0], [1.62, 0, 0.36], [-0.25, 0, -0.45], 0.1, 0.7, -0.1, 0.4, -0.25, -0.8),
   });
+  Object.assign(Q, {
+    /* flying fast: the arms swept back like wings, one knee a little drawn up */
+    dive: p([0.16, 0.05, 0], [0.92, 0, 0], [-0.42, 0, 0.34], [-0.3, 0, -0.26], 0.16, 0.22, -0.14, 0.12, -0.12, -0.5),
+    /* the other way of standing in the air */
+    idl2: p([0.02, 0.24, -0.03], [-0.02, -0.2, 0], [0.42, 0, 0.18], [0.08, 0, -0.46], 1.0, 0.35, 0.46, -0.02, -1.05, -0.25),
+    /* before a fist, the fist, and the hands up again */
+    j0: p([0.02, -0.72, 0.04], [0, 0.62, 0], [-0.75, 0, 0.42], [1.15, 0, -0.12], 2.15, 1.25, -0.25, 0.62, -0.55, -0.95),
+    j1: p([-0.2, 0.78, 0.05], [0.08, -0.66, 0], [1.62, 0, 0.0], [-0.75, 0, -0.42], 0.0, 1.95, -0.5, 0.62, -0.35, -0.8),
+    gd: p([-0.08, 0.18, 0], [0.04, -0.15, 0], [0.95, 0, 0.12], [0.8, 0, -0.2], 1.75, 1.6, 0.05, 0.5, -0.5, -0.95),
+    k2: p([0.05, -0.55, 0], [0, 0.4, 0], [0.55, 0, 0.5], [0.6, 0, -0.45], 1.4, 1.3, 0.85, 0.1, -0.9, -0.75),
+    /* throwing with the whole body: over the shoulder, and through */
+    h0: p([0.3, -0.62, 0.08], [-0.15, 0.55, 0], [2.7, 0, 0.55], [1.1, 0, -0.35], 1.55, 0.5, -0.4, 0.75, -0.6, -1.15),
+    h1: p([-0.42, 0.62, 0.06], [0.3, -0.5, 0], [0.95, 0, -0.35], [-0.65, 0, -0.55], 0.15, 0.8, 0.45, -0.4, -1.0, -0.4),
+  });
   Q.f2 = mir(Q.f1);
+  for (const k of ['j0', 'j1', 'gd', 'h0', 'h1']) Q[k + 'L'] = mir(Q[k]);
   Q.y0 = mir(Q.z0);
   Q.y1 = mir(Q.z1);
   Q.pullL = mir(Q.pull);
@@ -263,8 +278,69 @@ const Mv = {};
     ],
     o1 = Mv.blank(),
     o2 = Mv.blank(),
+    o3 = Mv.blank(),
+    o4 = Mv.blank(),
     ret = { P: null, k: 7, hot: 0 };
 
+  /* beyond a pose, as an arm swings a little further than where it stops */
+  const past = (P, k = 1.13) => (P.$o ??= Object.fromEntries(N.map((j) => [j, P[j].map((x, i) => (j[0] === 'f' || j[0] === 's' ? x : x * k))])));
+  /* what flying does to a body, on top of any pose. L: speed to the right, up, forward (m/s, in his own axes), w how fast he turns; k how much of it.
+     The legs trail behind the way he goes, the trunk leans into it; when he brakes he sits back against the air with his arms out; rising he stretches, falling he draws up his knees */
+  Mv.air = (NW, P, x, y, z, w, dt, k = 1) => {
+    const s = st(NW),
+      e = 1 - Math.exp(-Math.min(dt, 0.05) * 7),
+      A = (s.air ??= [0, 0, 0, 0, 0, 0, 0]),
+      th = Math.tanh,
+      gx = th(x / 38),
+      gy = th(y / 34),
+      gz = th(z / 60);
+    /* how much slower or faster he just became: the slow copy of his speed against the quick one */
+    A[4] += (gz - A[4]) * (1 - Math.exp(-dt * 2.4));
+    A[5] += (gx - A[5]) * (1 - Math.exp(-dt * 2.4));
+    A[0] += (gx - A[0]) * e;
+    A[1] += (gy - A[1]) * e;
+    A[2] += (gz - A[2]) * e;
+    A[3] += (th(w / 3) - A[3]) * e;
+    const br = Math.max(0, A[4] - A[2]) * 1.5,
+      go = Math.max(0, A[2] - A[4]) * 1.5,
+      sx = A[0],
+      up = Math.max(0, A[1]),
+      dn = Math.max(0, -A[1]),
+      f = Math.max(0, A[2]),
+      b = Math.max(0, -A[2]),
+      sd = A[5] - A[0],
+      o = Mv.mix(o4, P, P, 0),
+      a = (j, i, v) => (o[j][i] += v * k);
+    a('tor', 0, -0.2 * f + 0.22 * b + 0.3 * br - 0.26 * go + 0.1 * up - 0.12 * dn);
+    a('tor', 1, 0.16 * sx + 0.26 * A[3]);
+    a('tor', 2, -0.2 * sx + 0.16 * sd);
+    a('head', 0, 0.16 * f - 0.16 * b - 0.2 * br + 0.2 * go);
+    a('head', 1, -0.12 * sx + 0.2 * A[3]);
+    for (const [n, m] of [['R', 1], ['L', -1]]) {
+      a('ua' + n, 0, -0.35 * f + 0.4 * b + 0.75 * br - 0.55 * go - 0.12 * up + 0.2 * dn);
+      a('ua' + n, 2, m * (0.5 * br - 0.12 * up + 0.42 * dn + 0.16 * go) - 0.2 * sx);
+      a('fa' + n, 0, 0.35 * br + 0.2 * dn - 0.15 * go);
+      a('th' + n, 0, -0.34 * f + 0.4 * b + 0.75 * br - 0.42 * go - 0.18 * up + 0.42 * dn + m * (0.2 * sd - 0.12 * A[3]));
+      a('th' + n, 2, -0.3 * sx + m * 0.05 * dn);
+      a('sh' + n, 0, -0.32 * f - 0.25 * b - 0.35 * br - 0.5 * go + 0.18 * up - 0.7 * dn - 0.2 * Math.abs(sx));
+      if (o['sh' + n][0] > 0) o['sh' + n][0] = 0;
+    }
+    return o;
+  };
+  /* standing in the air: never the same for long. go: how much he flies instead, V how fast */
+  Mv.rest = (go, V, X, ph = 0) => {
+    const t = G.t + ph,
+      a = ss(-0.35, 0.55, Math.sin(t * 0.37)),
+      b = ss(0.1, 0.85, Math.sin(t * 0.23 + 1.7)),
+      R0 = Mv.mix(o3, Mv.mix(o3, Q.hover, Q.idle, a), Q.idl2, b);
+    if (go < 0.01) return R0;
+    /* one fist ahead, and the faster he gets the more both arms lie back */
+    const k = ss(170, 330, V);
+    for (const j of N) for (let i = 0; i < 3; i++) R0[j][i] += (X.fly[j][i] + (Q.dive[j][i] - X.fly[j][i]) * k - R0[j][i]) * go;
+    return R0;
+  };
+  /* how long ago the last of several blows was: N counts them down */
+  const since = (A, dt) => (A.n9 !== A.N ? ((A.n9 = A.N), (A.t9 = 0)) : (A.t9 += dt));
   /* One. W: how long the drawing back takes; X: the plain poses; go: how much he flies */
   Mv.one = (Bo, A, st0, go, X, dt) => {
     const R = ret;
@@ -277,12 +353,17 @@ const Mv = {};
       return (R.P = Mv.seq(o1, t, [0, Q.hurt, 0.35, Q.curl, 1.5, Q.curl, 1.85, Q.burst])), (R.k = t > 1.4 && t < 2.2 ? 13 : 6), R;
     }
     if (st0 === 'stag') return (R.P = Q.hurt), (R.k = 13), R;
-    if (st0 === 'thrown' || st0 === 'dazed' || Bo.on === 3) return (R.P = X.limp), (R.k = 8), R;
+    if (st0 === 'thrown' || st0 === 'dazed' || Bo.on === 3) {
+      /* thrown about: arms and legs fly this way and that */
+      X.limpL ??= mir(X.limp);
+      return (R.P = Mv.mix(o1, X.limp, X.limpL, 0.5 + 0.5 * Math.sin(G.t * (st0 === 'thrown' ? 5.2 : 1.5)))), (R.k = st0 === 'thrown' ? 9 : 6.5), R;
+    }
     if (!A) {
       const f = Bo.fo;
-      if (f && f.t < f.T) return (R.P = f.P), (R.k = 15 - (9 * f.t) / f.T), R;
-      if (go > 0.5) return (R.P = X.fly), (R.k = 8), R;
-      return (R.P = Mv.mix(o1, Q.hover, Q.idle, ss(-0.4, 0.5, Math.sin(G.t * 0.37)))), (R.k = 5.5), R;
+      const Z = Mv.rest(go, Bo.v.length(), { fly: Q.dive });
+      /* after a blow the arm swings through and only then sinks */
+      if (f && f.t < f.T) return (R.P = Mv.seq(o1, f.t, [0, past(f.P), 0.1, past(f.P), f.T * 0.55, f.P, f.T, Z])), (R.k = 14 - (6 * f.t) / f.T), R;
+      return (R.P = Z), (R.k = 6 + 2 * go), R;
     }
     const w = A.wd || 1,
       u = A.s ? 1 : A.t / w,
@@ -294,14 +375,21 @@ const Mv = {};
         const i = A.i || 0,
           near = A.s ? A.h < 0.08 && A.N > 0 : last,
           held = A.s && (A.h > 0.26 || A.N <= 0);
-        R.P = near ? CUT[(i + 1) % 3][1] : held ? CUT[i % 3][1] : CUT[(i + 1) % 3][0];
+        /* he does not stand and wait with his arm drawn back: it goes back slowly and a little further all the time */
+        R.P = near ? past(CUT[(i + 1) % 3][1]) : held ? CUT[i % 3][1] : !A.s ? Mv.seq(o1, u, [0, Q.gd, 0.3, Q.gd, 0.62, CUT[(i + 1) % 3][0], 0.94, past(CUT[(i + 1) % 3][0], 1.2)]) : CUT[(i + 1) % 3][0];
         R.k = near || held ? 18 : 12;
         R.hot = near ? 1 : 0.6;
         break;
       }
       case 'orbs':
-        R.P = !A.s ? (last ? Q.f1 : Q.low) : A.N % 2 ? Q.f1 : Q.f2;
-        R.k = A.s ? 17 : 11;
+        /* thrown over the shoulder, right and left in turn */
+        if (!A.s) R.P = Mv.seq(o1, u, [0, Q.low, 0.35, Q.low, 0.8, Q.h0, 1, Q.h0]);
+        else {
+          const q = since(A, dt),
+            r = A.N % 2;
+          R.P = Mv.seq(o1, q, [0, r ? Q.h1 : Q.h1L, 0.09, past(r ? Q.h1 : Q.h1L), 0.3, r ? Q.h0L : Q.h0]);
+        }
+        R.k = A.s ? 15 : 11;
         break;
       case 'world': {
         /* four words, four signs */
@@ -326,30 +414,34 @@ const Mv = {};
         R.k = A.s ? 16 : 12;
         break;
       case 'web':
-        R.P = last ? Q.open : Q.cross;
-        R.k = last ? 22 : 11;
+        R.P = last ? Q.open : Mv.seq(o1, u, [0, Q.sign, 0.3, Q.sign, 0.65, Q.cross]);
+        R.k = last ? 20 : 11;
         break;
       case 'line':
-        R.P = last ? Q.c1 : Q.c0;
-        R.k = last ? 22 : 10;
+        R.P = last ? Q.c1 : Mv.seq(o1, u, [0, Q.low, 0.25, Q.low, 0.6, Q.high, 0.92, past(Q.c0)]);
+        R.k = last ? 21 : 11;
         break;
       case 'fan':
       case 'crown':
       case 'drop':
       case 'moon':
-        R.P = Mv.seq(o1, u, [0, Q.low, 0.55, Q.low, 0.95, Q.up]);
+        if (A.k === 'crown' && A.s) {
+          /* each wheel is thrown with the whole body: arms in, then flung out */
+          const q = since(A, dt);
+          R.P = Mv.seq(o1, q, [0, Q.burst, 0.1, past(Q.open), 0.26, Q.cross, 0.42, Q.curl, 0.5, Q.burst]);
+        } else R.P = Mv.seq(o1, u, [0, Q.low, 0.4, Q.low, 0.8, Q.up, 0.96, past(Q.up)]);
         R.k = 13;
         break;
       case 'beam':
       case 'purple':
       case 'sphere':
       case 'halt':
-        R.P = A.s ? Q.beam : Mv.seq(o1, u, [0, Q.cross, 0.6, Q.cross, 0.9, Q.beam]);
-        R.k = 10;
+        R.P = A.s ? Mv.mix(o1, Q.beam, Q.burst, 0.16 + 0.14 * Math.sin(A.t * 5.3) + 0.08 * Math.sin(A.t * 12.1)) : Mv.seq(o1, u, [0, Q.sign, 0.2, Q.cross, 0.6, Q.cross, 0.86, Q.beam, 1, past(Q.beam)]);
+        R.k = A.s ? 9 : 11;
         break;
       case 'rush':
-        R.P = A.s ? X.fly : Q.coil;
-        R.k = A.s ? 18 : 11;
+        R.P = A.s ? X.fly : Mv.seq(o1, u, [0, Q.gd, 0.3, Q.coil, 0.8, Q.coil, 1, past(Q.coil)]);
+        R.k = A.s ? 16 : 11;
         break;
       case 'dance':
       case 'rev': {
@@ -405,7 +497,21 @@ const Mv = {};
       else if (A.m === 's') (R.P = Q.halt), (R.k = 20);
       else (R.P = Mv.seq(o2, t, [0, Q.curl, 0.04, Q.burst, 0.35, Q.burst, 0.55, Q.open])), (R.k = 19);
     } else if (A.k === 'fall') R.P = A.st < 2 ? Q.curl : X.fly;
-    else if (A.k === 'jab') (R.P = [X.punch, X.jab, Q.kick1][A.i]), (R.k = 25);
+    else if (A.k === 'jab') {
+      /* right, left, foot. While he is still on his way the fist stays drawn back; it lands when he does, goes on a little and comes back to his guard */
+      const i = A.i,
+        W0 = [Q.j0, Q.j0L, Q.kick0][i],
+        H = [Q.j1, Q.j1L, Q.kick1][i],
+        E = [Q.j0L, Q.k2, Q.gd][i],
+        T = i === 2 ? 0.34 : 0.2;
+      R.P = A.d ? Mv.seq(o2, Math.max(0, t - (A.T - T)), [0, H, 0.06, past(H), T * 0.62, H, T + 0.08, E]) : A.bo ? W0 : Mv.seq(o2, t, [0, W0, 0.03, W0, 0.075, H]);
+      R.k = A.d ? 21 : 24;
+    } else if (A.k === 'punch') {
+      const q = A.d ? t - (A.bo ? A.T - 0.4 : 0.13) : -1;
+      R.P = A.d ? Mv.seq(o2, Math.max(0, q), [0, Q.j1, 0.08, past(Q.j1), 0.24, Q.j1, 0.5, Q.gd]) : A.bo ? Q.coil : Mv.seq(o2, t, [0, Q.j0, 0.08, past(Q.j0), 0.13, Q.j1]);
+      R.k = A.d ? 19 : 22;
+    } else if (A.k === 'wind') (R.P = Mv.mix(o2, Q.j0, past(Q.j0), 0.5 + 0.5 * Math.sin(t * 9))), (R.k = 12);
+    else if (A.k === 'dash') (R.P = Q.dive), (R.k = 17);
     return R;
   };
 
