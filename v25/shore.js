@@ -139,6 +139,47 @@ const So = {};
     LT.clear();
     TT = null;
   };
+  /* metres to the water line, for the ground and for whoever asks */
+  const depth = (T, MN) => {
+    const M = MN >> 1,
+      m2 = (HS / MN) * 2;
+    const t = new THREE.DataTexture(T, M, M, THREE.RGFormat, THREE.UnsignedByteType);
+    t.minFilter = t.magFilter = THREE.LinearFilter;
+    t.unpackAlignment = 1;
+    t.needsUpdate = !0;
+    G.u.tBk.value = t;
+    So.sd = (x, z) => {
+      const u = clamp((x - HX) / m2 - 0.5, 0, M - 1.01),
+        v = clamp((z - HX) / m2 - 0.5, 0, M - 1.01),
+        i = u | 0,
+        j = v | 0,
+        a = u - i,
+        b = v - j,
+        o = (j * M + i) * 2;
+      return mix(mix(T[o], T[o + 2], a), mix(T[o + M * 2], T[o + M * 2 + 2], a), b) - 128;
+    };
+  };
+  /* asked for at the very start, so that it is there when it is needed */
+  So.early = () => (So.kept ??= Kp.get('coast'));
+  /* kept from last time, if nothing that goes in has changed */
+  So.load = async (d, mask, MN) => {
+    const key = await Kp.key(...['base', 'shore', 'beach', 'sights', 'places', 'knot'].map(Kp.src), mask, d.land, d.rivers, d.rail, d.roads, MN),
+      g = await So.early();
+    So.kept = null;
+    if (key && g?.key === key) {
+      const { v } = g;
+      mask.set(v.mask);
+      W = v.W;
+      W2 = v.W2;
+      So.dock = v.dock;
+      v.land.forEach((r, i) => r.forEach((q, k) => (d.land[i][k] = q)));
+      depth(v.T, MN);
+      return 1;
+    }
+    const T = So.make(d, mask, MN);
+    if (key) void Kp.put('coast', key, { mask: mask.slice(), W, W2, dock: So.dock, land: d.land.map((r) => r.map((q) => q.slice())), T });
+    return 0;
+  };
   So.make = (d, mask, MN) => {
     const st = HS / MN,
       per = Math.round(C / st);
@@ -495,21 +536,8 @@ const So = {};
           for (const q of [0, 1, MN, MN + 1]) if (mask[j * 2 * MN + i * 2 + q] === 1) mask[j * 2 * MN + i * 2 + q] = 3;
         T[o * 2 + 1] = Math.abs(v) < 130 ? Math.round(bk > 0.02 ? 127 + 128 * bk : 127 * So.w(bx, bz)) : 0;
       }
-    const t = new THREE.DataTexture(T, M, M, THREE.RGFormat, THREE.UnsignedByteType);
-    t.minFilter = t.magFilter = THREE.LinearFilter;
-    t.unpackAlignment = 1;
-    t.needsUpdate = !0;
-    G.u.tBk.value = t;
-    So.sd = (x, z) => {
-      const u = clamp((x - HX) / m2 - 0.5, 0, M - 1.01),
-        v = clamp((z - HX) / m2 - 0.5, 0, M - 1.01),
-        i = u | 0,
-        j = v | 0,
-        a = u - i,
-        b = v - j,
-        o = (j * M + i) * 2;
-      return mix(mix(T[o], T[o + 2], a), mix(T[o + M * 2], T[o + M * 2 + 2], a), b) - 128;
-    };
+    depth(T, MN);
+    return T;
   };
   /* ---- the bank itself: from the edge of the land down under the water; edges: [ax, az, cx, cz, ...] with the land to the left ---- */
   So.bank = (rings) => {

@@ -1222,6 +1222,7 @@ const Vs = {};
         w.onmessageerror = stop;
         w.onmessage = ({ data: d }) => {
           quiet = 0;
+          if (d.kept && d.K) G.keptK = (G.keptK || 0) + 1;
           if (d.err) return stop(d.err);
           if (d.M) HD[d.k].gotM(d);
           if (d.K) {
@@ -1234,7 +1235,7 @@ const Vs = {};
             if (!--left) end();
           }
         };
-        w.postMessage({ src: S, at: location.href, level: G.level });
+        w.postMessage({ src: S, at: location.href, level: G.level, off: Kp.off });
         next(w);
       }
       /* pieces that were built here: the promise of their kit, or of null */
@@ -1260,7 +1261,8 @@ const Vs = {};
       else if (o && typeof o === 'object') for (const k in o) buffers(o[k], S);
       return S;
     };
-    let ready = null;
+    let ready = null,
+      key = null;
     self.onmessage = async ({ data: d }) => {
       try {
         if (d.src) {
@@ -1270,13 +1272,25 @@ const Vs = {};
           self.fetch = (u) => f0(new URL(u, d.at));
           importScripts(d.src.three, d.src.base);
           (0, eval)('(l)=>{G.level=l}')(d.level);
+          Kp.off = d.off;
           importScripts(d.src.land, d.src.break);
           ready = Lm.ready();
+          /* what they are made from: these files, and the shapes that land.js reads */
+          key = Kp.key('url:' + d.src.three, 'url:' + d.src.base, 'url:' + d.src.land, 'url:' + d.src.break, d.level, ...Lm.files.map((f) => 'url:' + new URL(f, d.at)));
           return;
+        }
+        const k0 = await key,
+          ky = k0 && (d.pieces ? k0 + ' ' + (await Kp.key(d.pieces, d.far || 0, d.o)) : k0 + ' ' + d.fine + JSON.stringify(d.o)),
+          was = ky && (await Kp.get('lm ' + d.k));
+        if (was?.key === ky && ky) {
+          const { M, people, K } = was.v;
+          if (M) self.postMessage({ k: d.k, M, people, kept: 1 });
+          return self.postMessage({ k: d.k, K, kept: 1 }, [...buffers(K)]);
         }
         await ready;
         if (d.pieces) {
           const K = Br.ship(Br.kit(d.pieces, { ...d.o, far: d.far }));
+          await Kp.put('lm ' + d.k, ky, { K });
           return self.postMessage({ k: d.k, K }, [...buffers(K)]);
         }
         Lm.fine = d.fine;
@@ -1285,6 +1299,7 @@ const Vs = {};
         /* copied, as the kit still needs it */
         self.postMessage({ k: d.k, M, people: Lm.K[d.k].people });
         const K = Br.ship(Br.kit(pieces, { ...d.o, far: M.far }));
+        await Kp.put('lm ' + d.k, ky, { M, people: Lm.K[d.k].people, K });
         self.postMessage({ k: d.k, K }, [...buffers(K)]);
       } catch (e) {
         self.postMessage({ err: String(e?.stack || e).slice(0, 300) });

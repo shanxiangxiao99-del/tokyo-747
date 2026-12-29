@@ -1167,8 +1167,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     TT('C:Vs.isle(mask, MN);');
     Kn.ring(d);
     TT('C:Kn.ring(d);');
-    So.make(d, mask, MN);
-    TT('C:So.make(d, mask, MN);');
+    G.coast = await So.load(d, mask, MN);
+    TT('C:G.coast = await So.load(d, mask, MN);');
     Kn.plan(d, mask, MN);
     TT('C:Kn.plan(d, mask, MN);');
     Kn.lay(d);

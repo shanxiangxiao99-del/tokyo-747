@@ -1229,7 +1229,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         }
         gl.deleteSync(f);
       };
-    R.setRenderTarget(T);
+    window.WM=[performance.now(),s.children.length];R.setRenderTarget(T);
     for (const q of s.children) {
       Fx.box.at = '开场第一轮 ' + s.children.indexOf(q) + ' ' + idOf(q.material, '') + ' ' + (q.material.fragmentShader || '').length;
       run(q.material, T);
@@ -1243,7 +1243,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       for (const k in A) s += k + (A[k].data || A[k]).array?.constructor.name + A[k].itemSize + (A[k].normalized ? 'n' : '');
       return s;
     };
-    for (const [sc, cam] of sets) {
+    WM.push(performance.now());for (const [sc, cam] of sets) {
       const L = [],
         P = [],
         M = new Map();
@@ -1259,17 +1259,24 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
               if (!M.has(k)) M.set(k, [o, m, h]);
             }
           o.visible = !1;
-        } else if (!o.visible && !o.isLight) {
-          P.push(o);
-          o.visible = !0;
-        }
+        } else if (!o.isLight) P.push(o, o.visible);
       });
+      /* one thing is drawn at a time, so only the groups above it need to be looked through, not the whole town each time. The groups with lamps in them stay:
+         without a lamp the same material would be another program */
+      const lit = new Set();
+      sc.traverse((o) => {
+        if (o.isLight) for (let p = o.parent; p; p = p.parent) lit.add(p);
+      });
+      for (let i = 0; i < P.length; i += 2) P[i].visible = P[i] === sc || lit.has(P[i]);
+      sc.updateMatrixWorld();
+      const au = sc.matrixWorldAutoUpdate;
+      sc.matrixWorldAutoUpdate = !1;
       Fx.list = (Fx.list || []).concat([...M].map(([k, [o, m]]) => [o, m, idOf(m, k)]));
       let n = 0;
       for (const [key, [o, m, hw]] of M) {
         n++;
         /* what killed the graphics process last time is not touched again */
-        const id = idOf(m, hw);
+        const w0=performance.now();const id = idOf(m, hw);
         if (BAD.has(id)) {
           SKIP.add(m);
           continue;
@@ -1286,6 +1293,12 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
           om = o.material,
           g = o.geometry,
           ic = g.instanceCount;
+        const up = [];
+        for (let p = o.parent; p; p = p.parent)
+          if (!p.visible && !(p.isMesh || p.isPoints || p.isLine)) {
+            up.push(p);
+            p.visible = !0;
+          }
         o.visible = !0;
         o.frustumCulled = !1;
         /* one triangle is enough */
@@ -1305,13 +1318,14 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         } catch (e) {
           Dg.ev?.('warm ' + e.message);
         }
+        for (const p of up) p.visible = !1;
         o.visible = !1;
         o.frustumCulled = fc;
         g.setDrawRange(ds, dc);
         o.material = om;
         if (c === 0) o.count = 0;
         if (ic === 0) g.instanceCount = 0;
-        await frame();
+        const w1=performance.now();await frame();(window.WT??=[]).push([+(w1-w0).toFixed(1),+(performance.now()-w1).toFixed(1),(m.name||m.type)+' '+(m.fragmentShader||'').length+' '+(bytes(g)/1e6).toFixed(1)]);
         say(1 + n / M.size, 9);
       }
       for (let i = 0; i < L.length; i += 2) {
@@ -1319,13 +1333,14 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         for (const m of [].concat(L[i].material)) know(L[i], L[i].geometry, m, sc);
         if (L[i].customDepthMaterial) know(L[i], L[i].geometry, L[i].customDepthMaterial, sc);
       }
-      for (const o of P) o.visible = !1;
+      for (let i = 0; i < P.length; i += 2) P[i].visible = P[i + 1];
+      sc.matrixWorldAutoUpdate = au;
     }
     R.setRenderTarget(null);
     T.dispose();
     Fx.box.id = '';
     G.save('tk-try2', '');
-    Fx.box.at = '开场做完';
+    WM.push(performance.now());Fx.box.at = '开场做完';
     learn = 0;
   };
   /* sends shapes to the graphics card before they are first needed. One triangle of each is drawn outside a tiny picture: three.js sends the whole shape for that */

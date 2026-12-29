@@ -597,6 +597,8 @@
     TT('M:Pl.before();');
     Pl.terminals();
     TT('M:Pl.terminals();');
+    So.early();
+    TT('M:So.early();');
     Vs.early();
     TT('M:Vs.early();');
     Ax.early();
