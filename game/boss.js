@@ -1115,6 +1115,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     if (u.lengthSq() < 0.1) u.set(1, 0, 0);
     u.applyAxisAngle(n, roll);
     const q = { p, n, u, L, v, kill, lite, T, t: 0, l: 9, seen: new Set(), m: mesh(p, n, u, L * 0.5, 5, 99, kill ? 0.25 : 0.55) };
+    /* seen from the front an edge is a hair: the last cut also has a face, a sheet of light across its way */
+    if (kill) q.m2 = mesh(p, V3().crossVectors(u, n).normalize(), u, L * 0.5, 9, 99, 0);
     BL.push(q);
     return q;
   };
@@ -1277,6 +1279,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       const wd = Math.min(1, 0.5 + q.t * 3);
       q.m.position.copy(q.p);
       q.m.scale.set(q.L * wd, q.kill ? 26 : q.lite ? 3 : 5 + 3 * wd, 1);
+      if (q.m2) q.m2.position.copy(q.p), q.m2.scale.set(q.L * wd, 13 + 5 * Math.sin(G.t * 61), 1);
       if (q.kill) {
         Bl.shake = Math.max(Bl.shake || 0, 1.4 * ss(600, 60, q.p.distanceTo(G.cam.position)));
         for (let i = 0; i < 5; i++) {
@@ -1335,6 +1338,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       }
       if (q.t > (q.T || (q.lite ? 1.6 : 2.2)) || q.v < 90) {
         q.m.userData.sl = { t: 0, T: q.kill ? 0.5 : 0.12 };
+        if (q.m2) q.m2.userData.sl = { t: 0, T: 0.4 };
         BL.splice(i, 1);
       }
     }
