@@ -2336,9 +2336,13 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     else strike2(0.95, 220);
   };
   const pounce = (D, up, f) => {
+    /* no leap is longer than this, and it does not fly on past him (it did: each leap from far away went several times too far, the next one started further off still) */
+    D = Math.min(D, 420);
+    Tn.far = D + 25;
+    Tn.from = Tn.p.clone();
     const T = clamp(Math.hypot(D, up) / 170, 0.5, 1.5),
       u = clamp(up - 15, 0, 260);
-    a.copy(tv).setY(0).multiplyScalar(T * 0.5);
+    a.copy(tv).setY(0).multiplyScalar(T * 0.5).clampLength(0, 120);
     Tn.v.set((f.x * Math.max(0, D - 5) + a.x) / T, (u + 31 * T * T) / T, (f.z * Math.max(0, D - 5) + a.z) / T);
     Tn.st = 'air';
     Tn.a = null;
@@ -2386,6 +2390,27 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     f.y = 0;
     const D = f.length() || 1;
     f.divideScalar(D);
+    /* left behind for good: it goes into the ground there and comes up again near him */
+    Tn.lost = D > 850 ? (Tn.lost || 0) + dt0 : 0;
+    if ((Tn.lost > 1.2 || !isFinite(Tn.p.x + Tn.p.y + Tn.p.z)) && Tn.st !== 'in' && Tn.st !== 'die' && !(Tn.hold > 0) && !Hr.dead) {
+      c.copy(S.F).setY(0).normalize();
+      for (let i = 0; i < 24; i++) {
+        const t = Math.atan2(c.z, c.x) + (i & 1 ? 1 : -1) * i * 0.26,
+          q = 170 + i * 3;
+        Tn.p.set(S.pos.x + Math.cos(t) * q, 0, S.pos.z + Math.sin(t) * q);
+        if (City.cls(Tn.p.x, Tn.p.z) > 0) break;
+      }
+      Tn.p.y = Tn.g = K.gnd(Tn.p.x, Tn.p.z);
+      Tn.v.set(0, 0, 0);
+      Tn.a = null;
+      Tn.lost = Tn.t = 0;
+      Tn.st = 'free';
+      Tn.cd = 1;
+      K.wave(T1.copy(Tn.p).setY(Tn.g + 2), 160, 0.8, [3, 1.7, 0.5], 1.8);
+      foot(1);
+      Bo.bp?.copy(Tn.p).setY(Tn.g + 46);
+      return;
+    }
     lumps(dt0);
     if (Tn.hold > 0) grip(dt0, f);
     if (Tn.st === 'in') {
@@ -2480,6 +2505,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       /* a leap: where it comes down no street is left */
       P = Tn.v.y > 0 ? POS.up : POS.raise;
       Tn.v.y -= 62 * dt;
+      if (Tn.from && Math.hypot(Tn.p.x - Tn.from.x, Tn.p.z - Tn.from.z) > Tn.far) (Tn.v.x *= Math.exp(-dt * 5)), (Tn.v.z *= Math.exp(-dt * 5));
       Tn.p.addScaledVector(Tn.v, dt);
       if ((Tn.stp -= dt) < 0) (Tn.stp = 0.07), tread(Tn.p.x + rn() * 6, Tn.p.y + rnd(1, 22), Tn.p.z + rn() * 6, 13, f);
       if (Tn.pn && !Hr.dead && Tn.gap(S.pos) < 7) {
@@ -2605,6 +2631,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
               L = Math.min(D - 6, 330);
             Tn.v.set((f.x * L) / T, 31 * T, (f.z * L) / T);
             Tn.st = 'air';
+            Tn.from = null;
             Tn.a = null;
             foot(1);
           } else if (A.k === 'combo') cutArm(D, up);
@@ -2773,6 +2800,13 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     fight(dt);
     if (!Bo.live) return;
     if (!isFinite(Bo.p.x + Bo.p.y + Bo.p.z)) Bo.p.copy(S.pos).add(V3(40, 20, 0)), Bo.v.set(0, 0, 0), (Bo.st = 'free'), (Bo.a = null);
+    /* and one does not lose him either */
+    if (Bo.on === 2 && Bo.live && !(Tn.up() && Bo.lock) && Bo.st === 'free' && !Bo.a && !Hr.dead && Bo.p.distanceTo(S.pos) > 2600) {
+      Bo.p.copy(S.F).setY(0).normalize().multiplyScalar(420).add(S.pos);
+      Bo.p.y = Math.max(S.pos.y, K.gnd(Bo.p.x, Bo.p.z) + 12);
+      Bo.v.set(0, 0, 0);
+      K.wave(Bo.p, 60, 0.3, [3, 0.7, 0.5], 1.6);
+    }
     shots(dt);
     blades(dt);
     show(dt);
