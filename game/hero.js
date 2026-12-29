@@ -957,7 +957,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     ['e', 'grab', 0, '抓取', 'Grab'],
     ['r', 'red', 6, '赫', 'Red'],
     ['f', 'violet', 14, 'Murasaki', 'Murasaki'],
-    ['g', 'pulse', 45, '觉醒', 'Awaken'],
+    ['g', 'pulse', 45, '反转', 'Reversal'],
     ['x', 'stop', 0, '时间停止', 'Time stop'],
     ['v', 'zero', 0, '零域', 'Zero domain'],
   ];
@@ -971,7 +971,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     ['e', 'grab', 0, '抓取', 'Grab'],
     ['r', 'arrow', 10, '燃尽', 'Burn'],
     ['f', 'net', 12, '刃网', 'Net'],
-    ['g', 'pulse', 45, '觉醒', 'Awaken'],
+    ['g', 'pulse', 45, '反转', 'Reversal'],
     ['x', 'chain', 0, '连闪', 'Everywhere'],
     ['v', 'zero', 0, '斩域', 'Domain of cuts'],
   ];
