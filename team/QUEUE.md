@@ -12,8 +12,8 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |M2|Muse 物理|pulp 连续帧验证|运行中|未核实|
 |M3|Muse 实验室|buildingsteps|运行中|未核实|
 |M4|Duet|同镜头三角形构成|运行中|Duet 未核实 · [Dot 辅证](inbox/M4-Dot-20261226-0224.md) · [Astra 离线](inbox/M4-Astra-upload-ranges-20261226.md)|
-|M5|Duet|首撞 0021 A/B|待办|未核实|
-|M6|Duet|GC 长帧时间线|待办|未核实|
+|M5|Duet|首撞 0021 A/B|待办|Duet 本项未核实，已收 [Astra 离线辅证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1ddd100f69a03375ab55b4f4c118d9a7fcf7c192/reports/night/gpt/astra-impact-isolate-2451/suite.cjs)，未验收|
+|M6|Duet|GC 长帧时间线|待办|Duet 本项未核实，已收 [Astra 离线辅证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1ddd100f69a03375ab55b4f4c118d9a7fcf7c192/reports/night/gpt/astra-impact-isolate-2451/suite.cjs)，未验收|
 |M7|Astra|碎件池容量精确统计|运行中|[Astra 已读](inbox/M7-M8-Astra-receipt.md) · [离线验证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m7-capacity/slots.cjs)|
 |M8|Astra|建筑整组转换设计|待办|[Astra 已读](inbox/M7-M8-Astra-receipt.md) · [离线验证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m8-group/README.md)|
 |M9|[Dot · 接入说明](inbox/DOT-M9-handoff.md)|地标资源生命周期|运行中|[Dot 已接收](inbox/M9-Dot-receipt-5aeb291.md)|
