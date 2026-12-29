@@ -1177,6 +1177,15 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     scene.add(q);
   };
   /* build every GPU program up front. Nothing is drawn with a program until the driver reports it finished: a blocked draw is what makes Windows restart the graphics process */
+  /* which programs, on which card */
+  Fx.sign = () => {
+    let h = 5381;
+    const gl = R.getContext(),
+      e = gl.getExtension('WEBGL_debug_renderer_info'),
+      t = (e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '') + navigator.userAgent + G.level + R.info.programs.map((p) => p.cacheKey.length + p.name).join();
+    for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0;
+    return (document.querySelector('#new b')?.textContent || '') + h.toString(36);
+  };
   Fx.warm = async (sets, say) => {
     const s = new THREE.Scene();
     for (const m of [...passes, ...(Fx.extra || []), pm, Fx.flM]) {
@@ -1229,7 +1238,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         }
         gl.deleteSync(f);
       };
-    window.WM=[performance.now(),s.children.length];R.setRenderTarget(T);
+    R.setRenderTarget(T);
     for (const q of s.children) {
       Fx.box.at = '开场第一轮 ' + s.children.indexOf(q) + ' ' + idOf(q.material, '') + ' ' + (q.material.fragmentShader || '').length;
       run(q.material, T);
@@ -1243,7 +1252,12 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       for (const k in A) s += k + (A[k].data || A[k]).array?.constructor.name + A[k].itemSize + (A[k].normalized ? 'n' : '');
       return s;
     };
-    WM.push(performance.now());for (const [sc, cam] of sets) {
+    /* the last time all of them went through on this card, with these very programs: now six at a time are handed to it, and the recorder writes once for each six */
+    const sure = G.load('tk-warm', '') === Fx.sign();
+    G.save('tk-warm', '');
+    let six = 0,
+      ms = 0;
+    for (const [sc, cam] of sets) {
       const L = [],
         P = [],
         M = new Map();
@@ -1276,7 +1290,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       for (const [key, [o, m, hw]] of M) {
         n++;
         /* what killed the graphics process last time is not touched again */
-        const w0=performance.now();const id = idOf(m, hw);
+        const id = idOf(m, hw);
         if (BAD.has(id)) {
           SKIP.add(m);
           continue;
@@ -1284,7 +1298,8 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         /* what is hidden and very large would fill the memory for nothing */
         if (!L[L.indexOf(o) + 1] && bytes(o.geometry) > 6e6) continue;
         Fx.box.id = id;
-        G.save('tk-try2', id);
+        const t1 = performance.now();
+        if (!sure || !six) G.save('tk-try2', id);
         const gp = Array.isArray(o.material) ? o.geometry.groups.find((q) => o.material[q.materialIndex] === m) : null,
           ds = o.geometry.drawRange.start,
           dc = o.geometry.drawRange.count;
@@ -1311,7 +1326,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
           o.boundingSphere = new THREE.Sphere(new THREE.Vector3(NaN, NaN, NaN), NaN);
         if (ic === 0) g.instanceCount = 1;
         Fx.box.at = '开场第二轮 ' + n + '/' + M.size + ' ' + id + ' ' + (bytes(g) / 1e6).toFixed(1) + 'MB ' + (m.name || m.type) + ' ' + ((g.index || g.attributes.position).count / 1e3).toFixed(0) + 'k×' + (o.count ?? ic ?? 1);
-        Fx.pen?.(Fx.box.at, 2);
+        if (!sure || !six) Fx.pen?.(Fx.box.at, 2);
         R.setRenderTarget(T);
         try {
           R.render(sc, cam);
@@ -1325,7 +1340,10 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         o.material = om;
         if (c === 0) o.count = 0;
         if (ic === 0) g.instanceCount = 0;
-        const w1=performance.now();await frame();(window.WT??=[]).push([+(w1-w0).toFixed(1),+(performance.now()-w1).toFixed(1),(m.name||m.type)+' '+(m.fragmentShader||'').length+' '+(bytes(g)/1e6).toFixed(1)]);
+        ms += performance.now() - t1;
+        if (sure && ++six < 6 && ms < 12 && n < M.size) continue;
+        six = ms = 0;
+        await frame();
         say(1 + n / M.size, 9);
       }
       for (let i = 0; i < L.length; i += 2) {
@@ -1340,7 +1358,8 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     T.dispose();
     Fx.box.id = '';
     G.save('tk-try2', '');
-    WM.push(performance.now());Fx.box.at = '开场做完';
+    G.save('tk-warm', Fx.sign());
+    Fx.box.at = '开场做完';
     learn = 0;
   };
   /* sends shapes to the graphics card before they are first needed. One triangle of each is drawn outside a tiny picture: three.js sends the whole shape for that */

@@ -599,6 +599,8 @@
     TT('M:Pl.terminals();');
     So.early();
     TT('M:So.early();');
+    City.early();
+    TT('M:City.early();');
     Vs.early();
     TT('M:Vs.early();');
     Ax.early();
