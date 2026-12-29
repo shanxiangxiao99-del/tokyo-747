@@ -2352,6 +2352,10 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     };
     return { A, V, wet: wet.gain };
   };
+  /* its voices are made when a flight begins: done at the first sound, one saw it stop for 40 ms */
+  Ic.tune = () => {
+    sn ??= build();
+  };
   Ic.sound = () => {
     if (!Ic.L.some((s) => s) && !Rx.M.length && !Fj.on) {
       if (sn && sn.on) {

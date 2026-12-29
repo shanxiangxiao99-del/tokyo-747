@@ -955,6 +955,7 @@
       Fj.begin(spot());
       if (Fj.hero) Hr.begin();
       if (Fj.hero) Hl.begin();
+      Ic.tune();
       step = 'jet';
     } else if (g === 'tour') {
       const c = goAp(),
