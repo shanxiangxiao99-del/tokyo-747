@@ -29,11 +29,11 @@ try {
  await mark('zeroStart'); console.error('GO');
  await sleep(60000);await mark('zeroEnd');
  const {profile}=await call('HeapProfiler.stopSampling');
- await call('Tracing.end');await complete;
+ await call('Tracing.end');await Promise.race([complete,new Promise((_,reject)=>setTimeout(()=>reject(Error('Trace timeout')),30000).unref())]);
  const a=trace.find(e=>e.name==='zeroStart'),b=trace.find(e=>e.name==='zeroEnd'&&e.ts>a?.ts);
  if(lost||!a||!b||a.pid!==b.pid)throw Error('Invalid trace');
- const gc=trace.filter(e=>e.pid===a.pid&&e.tid===a.tid&&/^(Minor|Major)GC$/.test(e.name)&&e.ph==='X'&&e.ts>=a.ts&&e.ts<b.ts)
+ const gc=trace.filter(e=>e.pid===a.pid&&e.tid===a.tid&&/^(Minor|Major)GC$/.test(e.name)&&e.ph==='X'&&Number.isFinite(e.dur)&&e.ts>=a.ts&&e.ts<b.ts)
  .map(e=>({kind:e.name,startMs:(e.ts-a.ts)/1000,durationMs:e.dur/1000}));
  const sum=n=>n.selfSize+n.children.reduce((s,c)=>s+sum(c),0);
- console.log(JSON.stringify({seconds:(b.ts-a.ts)/1e6,interval,sampledObjects:profile.samples.length,estimatedJSBytes:sum(profile.head),gcCount:gc.length,gc,warning:'Sampling includes boundary overhead. Empty GC list needs trace verification. No exact object count.'},null,2));
+ console.log(JSON.stringify({seconds:(b.ts-a.ts)/1e6,interval,sampledObjects:profile.samples.length,estimatedJSBytes:sum(profile.head),gcCount:gc.length||null,gc,warning:'Sampling includes boundary overhead. Empty GC list needs trace verification. No exact object count.'},null,2));
 } finally {ws.close();}
