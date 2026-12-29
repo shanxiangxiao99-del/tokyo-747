@@ -19,6 +19,7 @@ boss：血条四段，一下最多打掉一段（`broke`）；`Bo.bar` 直接打
 修罗（`Tn`）：招有 run / pounce / combo / grab / toss / stomp / leap / swipe；`learn(k)` 适应并回血，`notch()` 转环，`Tn.pass()` 决定打不打得穿无下限（第三次学会），`st='heal'` 自愈一次，`lump` 是它扔的石头。「一」：`Bo.nx` 指定下一招（领域后接 spear），五秒没挨打会回血到这一段的顶。
 `song.js`（`Sng`）：残血放歌，首页按钮选他自己的文件（IndexedDB）；不选就没有歌，取消选择才会用 YouTube 小窗。**不要把有版权的歌放进仓库。**
 **优化：** `part8(属性, 起点, 个数)`（base.js）只把改过的几段送给显卡，碎块（`shards.js`）全部用它；谁再写「整个缓冲区 needsUpdate」就会把它吃回去。战斗机和零模式里 `Fx.frame` 不再问藏起来的东西在哪（`seenOnly`）。4080 极致连冲 1500 帧：30.3 → 17 毫秒。领域里的光是 `Hr.light()`。
+**每次更新都要改 `index.html` 里所有脚本后面的 `?v=`**（一起换成新版本号）。GitHub 的文件会在玩家的浏览器里留 10 分钟，不改就会新旧混着跑，直接坏掉。放到 Claude 链接的那份要去掉 `?v=`。
 街上的人（`folk.js`）全是假人，两种身材共用两套网格。`Str.strike(p,R,k,v)` 打到谁谁就变成 `Du` 里有重量的假人；`Du.push / Du.pull`。
 Kevin 定的顺序：1. 超人模式（零）和寒霜式破坏；2. 全部的整体优化；3. TAA 和 3A 画质。
 
