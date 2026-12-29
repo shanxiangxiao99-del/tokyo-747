@@ -18,24 +18,38 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     E = new THREE.Euler(),
     /* who comes, one after the other */
     WHO = [
-      { zh: '一', en: 'ONE', sub: ['比零更早醒来，被关了十一年', 'Awake before Zero. Locked away for eleven years'], hp: 15, k: 1.6, at: ['cut', 'cut', 'web', 'line'], big: 'spear', rain: 1 },
-      { zh: '二', en: 'TWO', sub: ['用一的残骸重新造的', 'Rebuilt from what was left of One'], hp: 18, k: 1.8, at: ['beam', 'orbs', 'line', 'web'], big: 'fall', rain: 1, sky: 1 },
-      { zh: '三', en: 'THREE', sub: ['没有人记得什么时候造过它', 'Nobody remembers building this one'], hp: 21, k: 2, at: ['cut', 'beam', 'orbs', 'cut', 'web', 'line'], big: 'spear', rain: 1 },
+      { zh: '一', en: 'ONE', sub: ['比零更早醒来，被关了十一年', 'Awake before Zero. Locked away for eleven years'], hp: 15, k: 1.6, at: ['cut', 'cut', 'web', 'line'], big: 'spear', rain: 1, gi: 1 },
+      { zh: '二', en: 'TWO', sub: ['用一的残骸重新造的', 'Rebuilt from what was left of One'], hp: 18, k: 1.8, at: ['beam', 'orbs', 'line', 'web', 'moon', 'drop'], big: 'fall', rain: 1, sky: 1, tm: 1, x2: 1 },
+      { zh: '三', en: 'THREE', sub: ['没有人记得什么时候造过它', 'Nobody remembers building this one'], hp: 21, k: 2, at: ['cut', 'beam', 'orbs', 'crown', 'moon', 'line', 'purple'], big: 'purple', rain: 1, gi: 1, tm: 1, x2: 1, sph: 1 },
     ],
     SC = 1.36,
     /* how much has to be broken before they come: first word, second word, the door opens */
     LIM = [1000, 2000, 3000];
+  /* what One wears: his enemy sees it, or the one who plays him */
+  Bo.CLOTH = {
+    face: 1,
+    SUIT: [0.05, 0.05, 0.056, 0.42, 0.7],
+    PLATE: [0.66, 0.67, 0.68, 0.24, 0.08],
+    EDGE: [0.4, 0.035, 0.05, 0.3, 0.6],
+    SKIN: [0.5, 0.03, 0.04, 0.4, 0.1],
+  };
+  /* Zero as the enemy: he stands on the side of the town */
+  const NIL = { zh: '零', en: 'ZERO', sub: ['他站在人类这一边，来阻止你', 'He stands with the people, and has come to stop you'], hp: 18, k: 1.8, at: ['beam', 'orbs', 'beam', 'orbs', 'line'], big: 'purple', rain: 1, sky: 1, z: 1, tm: 1 };
+  let R1 = null,
+    R0 = null;
+  const dress = () => {
+    const z = !!Bo.w?.z,
+      q = z ? R0 : R1;
+    if (R !== q) (R.g.visible = false), (R = q);
+    ghost?.off();
+    ghost = q.gh;
+    dome = K.domes()[z ? 0 : 1];
+  };
   let K, R, beams, orb, dome, tr = null, wing = null, arcs = null, ghost = null;
   Bo.LIM = LIM;
   Bo.prep = () => {
     K = Hr.kit;
-    R = K.build({
-      face: 1,
-      SUIT: [0.05, 0.05, 0.056, 0.42, 0.7],
-      PLATE: [0.66, 0.67, 0.68, 0.24, 0.08],
-      EDGE: [0.4, 0.035, 0.05, 0.3, 0.6],
-      SKIN: [0.5, 0.03, 0.04, 0.4, 0.1],
-    });
+    R = R1 = K.build(Bo.CLOTH);
     R.g.scale.setScalar(SC);
     R.HOT.color.setRGB(9, 1.2, 7);
     R.CORE.color.setRGB(7, 0.7, 4.6);
@@ -43,7 +57,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     beams = [K.beam(), K.beam()];
     orb = [0, 1, 2, 3, 4].map(() => K.ball());
     Bo.mkSlash();
-    dome = K.dome();
+    dome = K.domes()[1];
     /* what opens behind his back at the end: eight blades */
     wing = new THREE.Group();
     for (let i = 0; i < 8; i++) {
@@ -66,12 +80,17 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     wing.visible = false;
     R.M.tor.add(wing);
     arcs = [Mv.arc([3.2, 0.55, 0.5], -0.24, -1.7, 0.24), Mv.arc([3.2, 0.55, 0.5], -0.24, -1.25, 0.2, 0.8), Mv.arc([3.2, 0.55, 0.5], -0.22, -0.95, 0.2)];
-    ghost = Mv.ghost(R.g, [2.1, 0.22, 0.5], 9, 0.36);
+    R1.gh = ghost = Mv.ghost(R.g, [2.1, 0.22, 0.5], 9, 0.36);
+    R0 = K.build({});
+    R0.g.scale.setScalar(SC);
+    R0.g.visible = false;
+    R0.gh = Mv.ghost(R0.g, [0.3, 0.8, 2.2], 9, 0.36);
     Tn.make();
   };
   const hide = () => {
     for (const m of [...beams, ...orb, ...SL]) m.visible = false;
     BL.length = Bo.nx = 0;
+    Bo.calm?.();
     Bo.sp = null;
     if (dome) dome.visible = dome.userData.floor.visible = false;
     Bo.dm = null;
@@ -94,7 +113,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.on = Bo.live = 0;
     Bo.L.length = 0;
     Tn.off();
-    if (R) R.g.visible = false;
+    if (R) R1.g.visible = R0.g.visible = false;
     if (beams) hide();
   };
 
@@ -104,10 +123,10 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   Bo.law = (dt) => {
     if (Bo.on) return Bo.on > 0;
     const s = (Hr.sin - Bo.base) / (Atc.mood === 'mad' ? 0.36 : 1) / (1 + 0.2 * Bo.no),
-      w = WHO[Math.min(Bo.no, 2)];
+      w = Hr.one ? NIL : WHO[Math.min(Bo.no, 2)];
     if (s > LIM[0] && Bo.said < 1) {
       Bo.said = 1;
-      tell('a', '[[政府紧急声明]]：实验体「零」造成的破坏已超出容忍范围', '[[Emergency statement]]: the damage done by Zero is past all tolerance');
+      tell('a', '[[政府紧急声明]]：实验体「' + (Hr.one ? '一' : '零') + '」造成的破坏已超出容忍范围', '[[Emergency statement]]: the damage done by ' + (Hr.one ? 'One' : 'Zero') + ' is past all tolerance');
     } else if (s > LIM[1] && Bo.said < 2) {
       Bo.said = 2;
       tell('b', `内阁批准 [[最后手段]]，另一个实验体「${w.zh}」的舱门正在解锁`, `Cabinet approves the [[last resort]]: the cell of experiment ${w.en} is being unlocked`);
@@ -116,7 +135,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     return false;
   };
   Bo.come = () => {
-    const w = WHO[Math.min(Bo.no, 2)];
+    const w = Hr.one ? NIL : WHO[Math.min(Bo.no, 2)];
     Bo.w = w;
     Bo.on = 1;
     Bo.t = 0;
@@ -151,7 +170,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.tilt = Bo.glow = Bo.hitT = 0;
     Bo.yaw = Math.atan2(c.x, c.z);
     Bo.ph = 1;
-    Bo.tf = Bo.tk = Bo.jb = Bo.gr = Bo.cz = 0;
+    Bo.tf = Bo.tk = Bo.jb = Bo.gr = Bo.cz = Bo.ar = Bo.ab = 0;
+    dress();
     Bo.lock = 0;
     Bo.sub = null;
     Bo.lastW = Bo.lastR = Bo.lastF = -99;
@@ -254,6 +274,24 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     if (Hr.stop > 0) n *= 0.45;
     const says = Bo.a?.k === 'world' && !Bo.a.s;
     if (says) n *= 0.4;
+    /* over his last bar lies the armour of what he really is. First that has to go */
+    if (Bo.ph > 2 && Bo.ar > 0 && !Bo.rp) {
+      if (Hr.on) Hl.dealt('boss', n, jabbed() ? 'jab' : null);
+      Bo.lh = G.t;
+      Bo.hitT = 1;
+      if (!(Hr.stop > 0)) Hr.ult = Math.min(100, Hr.ult + Math.min(6, n * 0.12));
+      Bo.ar -= n / (Bo.w.hp * 0.3);
+      if (n > 3) {
+        Hr.ch++;
+        Hr.chT = 3;
+        Hr.chk = 1;
+        spark(Bo.p, dir, 30, [2.4, 2, 1.5]);
+        Gt.burst('plate', Bo.p, V3(dir.x * 26, 12, dir.z * 26), 26, 18, { r: 1.2 });
+        Snd.play('impact', 0.8, 2.4);
+      }
+      if (Bo.ar <= 0) bare(dir);
+      return;
+    }
     /* four bars. No blow goes through more than one of them */
     const lo = Math.max(0, Math.ceil(Bo.hp / 25 - 1e-6) - 1) * 25,
       /* he does not go before he has made his last cut once */
@@ -302,10 +340,28 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     if (!Bo.live) return;
     if (Tn.up() && (Bo.gt || Bo.lock)) return Tn.hurt(75 * Tn.TH, dir, 1);
     if (Bo.st === 'turn') return;
-    const lo = Math.max(0, Math.ceil(Bo.hp / 25 - 1e-6) - 1) * 25;
     Bo.gr = 0;
     Bo.arm = 0;
+    if (Bo.ph > 2 && Bo.ar > 0 && !Bo.rp) return bare(dir);
+    const lo = Math.max(0, Math.ceil(Bo.hp / 25 - 1e-6) - 1) * 25;
     Bo.hurt((Bo.hp - lo + 0.01) * Bo.w.hp, dir, 420, 1);
+  };
+  /* the armour is broken: from here on it is his own life */
+  const bare = (dir) => {
+    Bo.ar = 0;
+    Bo.ab = 1;
+    Bo.hp = Math.max(Bo.hp, 25);
+    Bo.gr = G.t + 0.6;
+    if (Bo.a?.k !== 'world' && Bo.a?.k !== 'sphere') (Bo.dzn = 1), (Bo.dzt = G.t), (Bo.a = null);
+    for (const [r1, t1, c1, p1] of [[60, 0.2, [8, 6, 4], 2.6], [260, 0.7, [4.4, 2.2, 1], 2], [520, 1.3, [2, 0.6, 0.3], 1.4]]) K.wave(Bo.p, r1, t1, c1, p1);
+    for (const k of ['plate', 'dark', 'chunk']) Gt.burst(k, Bo.p, V3(0, 10, 0), k === 'plate' ? 260 : 120, 52, { r: 2, s: 0.8 });
+    for (let i = 0; i < 90; i++) a.set(rn(), rn(), rn()).normalize(), Fx.emit({ p: Bo.p.clone(), v: a.clone().multiplyScalar(rnd(40, 190)), s: 0.09, type: 2, life: 0.5 + Math.random() * 0.6, a: 2, c: i % 3 ? [3, 1.4, 0.5] : [3, 2.6, 2], drag: 1.6, streak: 0.04 });
+    for (const [n1, v1, e1] of [['crunch', 1.4, 0.6], ['impact', 1.4, 0.7], ['glass', 1, 0.6], ['boom', 1.1, 0.6]]) Snd.play(n1, v1, e1);
+    Gs.shock?.(Bo.p, 130);
+    Bl.shake = Math.max(Bl.shake || 0, 2);
+    Hr.zoom = 1;
+    tell('ar', `「${Bo.w.zh}」的 [[护甲碎了]]`, `The [[armour]] of ${Bo.w.en} is broken`);
+    void dir;
   };
   /* a bar has gone */
   const broke = (lo) => {
@@ -321,7 +377,12 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bl.shake = Math.max(Bl.shake || 0, 1.2);
     if (lo <= 0) return die();
     if (lo === 75) (Bo.ph = 2), rage(`「${Bo.w.zh}」的 [[限制器失效]]`, `The [[limiter]] of ${Bo.w.en} has failed`, 'd');
-    else if (lo === 50) (Bo.ph = 2), Bo.rp ? 0 : Tn.come();
+    else if (lo === 50) {
+      Bo.ph = 2;
+      if (Bo.rp) 0;
+      else if (Bo.w.gi) Tn.come();
+      else (Bo.nx = 'halt'), (Bo.lastH = G.t), (Bo.cd = 0.4), rage(`「${Bo.w.zh}」[[让时间停住了]]`, `${Bo.w.en} [[stops time]]`, 'ti');
+    }
     else if (Tn.on) {
       /* the last bar is his only when the great one has fallen */
       Bo.lock = 1;
@@ -565,6 +626,12 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     spear: { w: 1.7 },
     web: { w: 0.8 },
     line: { w: 0.75 },
+    crown: { w: 0.85 },
+    moon: { w: 1.1 },
+    drop: { w: 0.7 },
+    purple: { w: 1.5 },
+    sphere: { w: 1.4 },
+    halt: { w: 0.7 },
     dance: { w: 0.45 },
     fan: { w: 0.8 },
     rev: { w: 0.16 },
@@ -593,9 +660,16 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     /* blades from everywhere: only when he is angry, and not twice running */
     if (Bo.w.rain && Bo.ph > 1 && D < 88 && !Hr.dom && !Tn.on && G.t - (Bo.lastR || -99) > 34) return (Bo.lastR = G.t), 'rain';
     /* the last thing he has: only as what he really is */
-    if (Bo.ph > 2 && !Hr.dom && G.t - (Bo.lastW || -99) > 32) return (Bo.lastW = G.t), 'world';
-    if (Bo.ph > 1) L.push('dance', 'dance', 'fan');
-    if (Bo.ph > 2) L.push('dance', 'fan', 'web');
+    if (Bo.ph > 2 && !Hr.dom && !Hr.hv && G.t - (Bo.lastW || -99) > 34) return (Bo.lastW = G.t), Bo.w.z || (Bo.w.sph && Math.random() < 0.5) ? 'sphere' : 'world';
+    /* those who can stop time do it, but not often */
+    if (Bo.w.tm && Bo.ph > 1 && D < 260 && G.t - (Bo.lastH || -99) > 24) return (Bo.lastH = G.t), 'halt';
+    if (Bo.w.z) {
+      if (Bo.ph > 1) L.push('dance', 'dance', 'purple', 'drop');
+      if (Bo.ph > 2) L.push('dance', 'purple', 'drop');
+    } else {
+      if (Bo.ph > 1) L.push('dance', 'dance', 'fan', 'drop', 'moon');
+      if (Bo.ph > 2) L.push('dance', 'fan', 'web', 'crown', 'crown', 'moon', 'drop');
+    }
     if (low && D < 220) L.push('slam', 'slam');
     if (Bo.ph > 2 && G.t - (Bo.lastF || -99) > 22) return (Bo.lastF = G.t), Bo.w.big;
     let k = L[(Math.random() * L.length) | 0];
@@ -634,7 +708,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       Bo.p.addScaledVector(Bo.v, dt);
       Bo.glow = 0.6 + 2.4 * k1;
       R.g.scale.setScalar(SC * (1 + 0.62 * k1));
-      wing.visible = k1 > 0.02;
+      wing.visible = k1 > 0.02 && !Bo.w.z;
       wing.userData.k = k1;
       Bo.tf = k1;
       Bl.shake = Math.max(Bl.shake || 0, 0.5 + 0.9 * k1);
@@ -655,7 +729,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         Bo.card = 4.2;
         Bo.gr = 0;
         /* and the first thing he does as what he really is: his words, and the last cut */
-        Bo.nx = 'world';
+        Bo.nx = Bo.w.z ? 'sphere' : 'world';
+        Bo.ar = 1;
         Bo.w1 = 0;
         Bo.lastW = G.t;
         Bo.cd = 1.2;
@@ -740,7 +815,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       const u = A.k === 'fall' ? 190 : A.k === 'rain' ? 1 : A.k === 'slam' ? 70 : -9;
       want(-f.x * 12, u > 0 ? u : f.y * -9, -f.z * 12, dt, 6);
       plow(dt, 0);
-      if (A.k === 'world') chant(A, w, dt, D);
+      if (A.k === 'world') (A.o = Bo.p), (A.tg = tp), (A.tv = tv), chant(A, w, dt, D);
       if (A.k === 'spear') {
         /* fire gathers between his hands and is drawn out, longer and longer, into an arrow */
         if (!A.w) (A.w = 1), Bo.sub = { t: 0, z: '燃尽', e: 'Burn it all', last: 1 };
@@ -792,30 +867,43 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         Snd.at?.('tear', Bo.p, G.cam.position, 1, 0.8);
         return done(1.5);
       } else if (A.k === 'dance' || A.k === 'rev') {
-        A.N = A.k === 'rev' ? 1 : 2 + Bo.ph;
+        A.N = A.k === 'rev' ? 1 : A.qk ? 4 : 2 + Bo.ph;
         A.h = 0;
       } else if (A.k === 'world') {
         a.copy(tp).addScaledVector(tv, Math.min(0.35, D / 560)).sub(Bo.p).normalize();
-        const n = a.clone(),
-          u = V3().crossVectors(n, UP).normalize().applyAxisAngle(n, A.roll);
-        blade(Bo.p.clone().addScaledVector(n, 4), n.clone(), A.roll, 420, 620, 1);
+        const n = a.clone();
         Bo.w1 = 1;
         Bo.sub = null;
-        for (const [r1, t1, c1, p1] of [[90, 0.25, [7, 5, 4.6], 2.4], [340, 0.7, [5, 3, 2.6], 2.2], [900, 1.7, [2.6, 0.5, 0.35], 1.5]]) K.wave(Bo.p, r1, t1, c1, p1);
-        for (const [n1, v1, e1] of [['tear', 1.5, 0.42], ['impact', 1.5, 0.38], ['boom', 1.5, 0.4], ['rubble', 1.1, 0.55]]) Snd.play(n1, v1, e1);
-        Bl.shake = S.shake = 2.4;
-        Bl.flash = Math.max(Bl.flash || 0, 0.1);
-        Gs.shock?.(Bo.p, 260);
-        /* the air stays parted for a while where it went, and along its way the ground bursts a breath later */
-        for (let i = 0; i < 6; i++) {
-          const l = 90 + i * 170,
-            p = Bo.p.clone().addScaledVector(n, l);
-          mesh(p, n, u, 420, 2.2, 1.5 + i * 0.16, 0);
-          const x = p.x + rn() * 60,
-            z = p.z + rn() * 60;
-          WQ.push({ t: 0.42 + l / 620, p: V3(x, K.gnd(x, z) + 2, z), n });
-        }
+        letGo(Bo.p, n, A.roll, 0);
+        /* and once more, crosswise, from where he stands then: one has to get away from both */
+        later(0.5, () => letGo(Bo.p, a.copy(tp).sub(Bo.p).normalize().clone(), A.roll + Math.PI / 2, 0));
         return done(3);
+      } else if (A.k === 'crown') {
+        A.N = 3;
+        A.h = 0;
+      } else if (A.k === 'moon') {
+        RG.push({ c: tp.clone(), R: 150, h: 0 });
+        K.wave(tp, 320, 0.8, [4, 0.8, 0.5], -1.8);
+        Snd.play('tear', 1, 0.6);
+        return done(2.2);
+      } else if (A.k === 'drop') {
+        for (let i = 0; i < 6 + 2 * Bo.ph; i++) later(0.17 * i, () => (Bo.live && !Hr.dead ? sky(0) : 0));
+        return done(2.6);
+      } else if (A.k === 'purple') {
+        a.copy(tp).addScaledVector(tv, Math.min(0.5, D / 420)).sub(Bo.p).normalize();
+        Hr.shoot(Bo.p.clone().addScaledVector(a, 24), a.clone().multiplyScalar(300));
+        K.wave(Bo.p, 160, 0.5, [3.2, 1.3, 5], 2);
+        for (const [n1, v1, e1] of [['boom', 1.3, 0.4], ['impact', 1.1, 0.6]]) Snd.play(n1, v1, e1);
+        Bl.shake = Math.max(Bl.shake || 0, 1.5);
+        return done(2.4);
+      } else if (A.k === 'sphere') {
+        Bo.w1 = 1;
+        Hr.sphere(Bo.p.clone(), tp);
+        return done(2);
+      } else if (A.k === 'halt') {
+        Hr.freeze(1.5);
+        Bo.a = { k: 'dance', t: 0, s: 0, qk: 1 };
+        return;
       } else if (A.k === 'slam') A.y = Bo.p.y;
       else if (A.k === 'fall') A.to = tp.clone();
       return;
@@ -918,6 +1006,26 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         Snd.at?.('impact', Bo.p, G.cam.position, 0.5, 1.9);
       }
       if (A.N <= 0 && A.h < -0.15) done(1.5);
+    } else if (A.k === 'crown') {
+      /* a wheel of blades, thrown out to all sides, three times, each turned a little against the last */
+      Bo.glow = 1.3;
+      want(0, 3, 0, dt, 5);
+      plow(dt, 0);
+      if ((A.h -= dt) <= 0) {
+        if (A.N-- <= 0) return done(1.4);
+        A.h = 0.5;
+        A.i = (A.i || 0) + 1;
+        const m = 10,
+          pt = Math.atan2(tp.y - Bo.p.y, Math.hypot(tp.x - Bo.p.x, tp.z - Bo.p.z));
+        for (let i = 0; i < m; i++) {
+          const e = ((i + (A.i % 2) * 0.5) / m) * TAU + Math.atan2(tp.z - Bo.p.z, tp.x - Bo.p.x);
+          a.set(Math.cos(e) * Math.cos(pt), Math.sin(pt) * Math.cos(e - Math.atan2(tp.z - Bo.p.z, tp.x - Bo.p.x)), Math.sin(e) * Math.cos(pt)).normalize();
+          blade(Bo.p.clone().addScaledVector(a, 4), a.clone(), A.i % 2 ? 1.2 : 0.2, 11, 150, 0, 1);
+        }
+        K.wave(Bo.p, 120, 0.4, [4, 0.8, 0.6], 1.5);
+        Snd.at?.('tear', Bo.p, G.cam.position, 1.2, 1.2);
+        Snd.at?.('impact', Bo.p, G.cam.position, 1, 0.9);
+      }
     } else if (A.k === 'dance' || A.k === 'rev') {
       /* he is gone; a line of light, and he comes from another side */
       A.h -= dt;
@@ -1209,7 +1317,53 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     }
   };
   /* the ground splits towards him, blades of light stand up out of the crack */
-  const rift = (p, n) => RF.push({ x: p.x, z: p.z, n, l: 6, h: 0, L: 230 });
+  const rift = (p, n, me = 0) => RF.push({ x: p.x, z: p.z, n, l: 6, h: 0, L: me ? 330 : 230, me });
+  /* a ring of edges that closes round one place from all sides. Over it or under it, or through it with a dash */
+  const RG = [];
+  const moons = (dt) => {
+    for (let i = RG.length - 1; i >= 0; i--) {
+      const o = RG[i];
+      o.R -= (74 + 40 * ss(150, 30, o.R)) * dt;
+      if ((o.h -= dt) < 0) {
+        o.h = 0.045;
+        const n = 18;
+        for (let j = 0; j < n; j++) {
+          const e = ((j + 0.5) / n) * TAU + o.R * 0.02;
+          a.set(Math.cos(e), 0, Math.sin(e));
+          mesh(b.copy(o.c).addScaledVector(a, o.R).clone(), a.clone().negate(), V3(-a.z, 0, a.x), (o.R * Math.PI) / n + 1.5, 2.4, 0.09, 0.3);
+        }
+        for (let j = 0; j < 3; j++) {
+          const e = Math.random() * TAU;
+          b.set(o.c.x + Math.cos(e) * o.R, o.c.y + rn() * 6, o.c.z + Math.sin(e) * o.R);
+          if (K.solid(b.x, b.y, b.z)) part(b, V3(-Math.cos(e), 0, -Math.sin(e)), 1), Math.random() < 0.3 && slash(b.clone(), 9);
+        }
+        Fx.emit({ p: o.c.clone(), s: 9, type: 4, life: 0.06, a: 0.5, c: [1, 0.25, 0.2], drag: 0 });
+      }
+      const l = Math.hypot(tp.x - o.c.x, tp.z - o.c.z);
+      if (!o.hit && Math.abs(l - o.R) < 5 && Math.abs(tp.y - o.c.y) < 8) (o.hit = 1), strike(0.7, 60), slash(tp.clone(), 8);
+      if (o.R > 5) continue;
+      RG.splice(i, 1);
+      K.wave(o.c, 150, 0.5, [5, 1.4, 0.8], 2);
+      Rx.blast(o.c.clone(), V3(0, 4, 0), 12);
+      Snd.at?.('boom', o.c, G.cam.position, 1.3, 0.5);
+      if (tp.distanceTo(o.c) < 26) strike(0.5, 120);
+    }
+  };
+  /* a cut that comes down out of the sky where he will be: first a hair of light, then it */
+  const sky = (me) => {
+    const T = me ? Bo.p : tp,
+      p = V3(T.x + (me ? 0 : tv.x * 0.6) + rn() * 9, T.y, T.z + (me ? 0 : tv.z * 0.6) + rn() * 9),
+      e = rn() * 3;
+    mesh(p.clone(), V3(1, 0, 0).applyAxisAngle(UP, e), UP.clone(), 260, 0.4, 0.42, 0);
+    later(0.42, () => {
+      const q = blade(p.clone().setY(p.y + 90), V3(0.02, -1, 0.02).normalize(), e, 26, 460);
+      q.me = me;
+      q.v0 = 1;
+      Snd.at?.('tear', p, G.cam.position, 1, 1.5);
+      Snd.at?.('impact', p, G.cam.position, 0.9, 0.8);
+      Bl.shake = Math.max(Bl.shake || 0, 0.7);
+    });
+  };
   const rifts = (dt) => {
     for (let i = RF.length - 1; i >= 0; i--) {
       const o = RF[i];
@@ -1231,7 +1385,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       const w = Bd.where(x, g + 6, z) || (K.solid(x, g + 6, z) && (Bd.blast(b.clone().setY(g + 6), 8, 26, UP), Bd.where(x, g + 6, z)));
       if (w) Hr.owe(w.B, g + 8, o.n);
       if (Math.random() < 0.4) Snd.at?.('crunch', b, G.cam.position, 0.8, 0.9);
-      if (!o.hit && Math.hypot(tp.x - x, tp.z - z) < 8 && tp.y - g < 34) (o.hit = 1), strike(0.55, 70), Hr.v.setY(70);
+      if (o.me) {
+        if (!o.hit && Bo.live && Math.hypot(Bo.p.x - x, Bo.p.z - z) < 11 && Bo.p.y - g < 60) (o.hit = 1), Bo.hit(26, o.n.clone().setY(0.8).normalize(), 150);
+      } else if (!o.hit && Math.hypot(tp.x - x, tp.z - z) < 8 && tp.y - g < 34) (o.hit = 1), strike(0.55, 70), Hr.v.setY(70);
       if (o.l > o.L) RF.splice(i, 1);
     }
   };
@@ -1282,18 +1438,21 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     sun.renderOrder = 5;
     G.scene.add(sun);
   };
-  const halo = (k, roll) => {
+  const halo = (k, roll, o = Bo.p, up = 26, out = 90) => {
     const u = sun.material.uniforms;
     sunT = G.t;
     sun.visible = true;
-    a.copy(Bo.p).sub(G.cam.position).normalize();
-    sun.position.copy(Bo.p).addScaledVector(a, 90);
-    sun.position.y += 26;
+    a.copy(o).sub(G.cam.position).normalize();
+    sun.position.copy(o).addScaledVector(a, out);
+    sun.position.y += up;
     u.uK.value = k;
     u.uA.value = roll;
     u.uR.value = mix(26, 62, ss(0, 0.5, k));
     u.uP.value = 1 / Math.max(0.35, G.expo ** 0.5);
   };
+  /* what is to happen a moment later */
+  const MQ = [],
+    later = (t, f) => MQ.unshift({ t, f });
   const wake = (dt) => {
     /* it goes out when he is done, or when he has been stopped */
     if (sun?.visible && G.t > sunT + 0.02) {
@@ -1302,6 +1461,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       sun.material.uniforms.uP.value = Math.max(0, q) / Math.max(0.35, G.expo ** 0.5);
       if (q <= 0) sun.visible = false;
     }
+    for (let i = MQ.length - 1; i >= 0; i--) if ((MQ[i].t -= dt) <= 0) MQ.splice(i, 1)[0].f();
     for (let i = WQ.length - 1; i >= 0; i--) {
       const o = WQ[i];
       if ((o.t -= dt) > 0) continue;
@@ -1316,7 +1476,9 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     }
   };
   Bo.calm = () => {
-    WQ.length = 0;
+    WQ.length = MQ.length = RG.length = RF.length = 0;
+    Bo.sq = null;
+    Hr.wd = null;
     if (sun) sun.visible = false;
   };
   const chant = (A, w, dt, D) => {
@@ -1326,11 +1488,11 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     if (A.i !== i) {
       A.i = i;
       Bo.sub = { t: 0, z: WORD[i][0], e: WORD[i][1], last: i === 4 };
-      if (!i) Bo.cz = 0;
+      if (!i && !A.me) Bo.cz = 0;
       /* with every line the sky is cut from one end to the other, and houses round about simply come apart */
       for (let j = 0; j < 2 + i; j++) {
         const an = Math.random() * TAU,
-          q = V3(Bo.p.x + Math.cos(an) * rnd(200, 700), 260 + Math.random() * 420, Bo.p.z + Math.sin(an) * rnd(200, 700)),
+          q = V3(A.o.x + Math.cos(an) * rnd(200, 700), 260 + Math.random() * 420, A.o.z + Math.sin(an) * rnd(200, 700)),
           e = Math.random() * TAU,
           u = V3(Math.cos(e), rn() * 0.5, Math.sin(e)).normalize();
         mesh(q, V3().crossVectors(u, UP).normalize().addScaledVector(UP, rn()).normalize(), u, 1500, 5 + i, 0.5 + 0.12 * i, 0);
@@ -1338,8 +1500,8 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       for (let j = 0, m = 0; j < 40 && m < 3 + i; j++) {
         const an = Math.random() * TAU,
           r = rnd(40, 260),
-          x = Bo.p.x + Math.cos(an) * r,
-          z = Bo.p.z + Math.sin(an) * r,
+          x = A.o.x + Math.cos(an) * r,
+          z = A.o.z + Math.sin(an) * r,
           h = City.top(x, z) - K.gnd(x, z);
         if (h < 12) continue;
         m++;
@@ -1351,24 +1513,24 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       K.boomS(0.9 + 0.12 * i, 0.32 + 0.04 * i);
       Snd.play('impact', 0.8 + 0.15 * i, 0.5 + 0.12 * i);
       Snd.play('tear', 0.5, 0.35 + 0.15 * i);
-      K.wave(Bo.p, 90 + 50 * i, 0.7, [3.2, 0.7, 0.5], -1.3);
+      K.wave(A.o, 90 + 50 * i, 0.7, [3.2, 0.7, 0.5], -1.3);
     }
-    Bo.glow = 1 + 1.6 * k;
+    if (!A.me) Bo.glow = 1 + 1.6 * k;
     Bl.shake = Math.max(Bl.shake || 0, 0.25 + 0.7 * k * k);
-    halo(k, A.roll);
+    halo(k, A.roll, A.o, A.me ? 74 : 26, A.me ? 170 : 90);
     /* what lies on the streets rises, burning */
     if (k < 0.93)
       for (let j = 0; j < 4; j++) {
         const an = Math.random() * TAU,
           r = rnd(20, 240),
-          x = Bo.p.x + Math.cos(an) * r,
-          z = Bo.p.z + Math.sin(an) * r;
+          x = A.o.x + Math.cos(an) * r,
+          z = A.o.z + Math.sin(an) * r;
         Fx.emit({ p: V3(x, K.gnd(x, z) + 1, z), v: V3(rn() * 8, 26 + 60 * k + Math.random() * 30, rn() * 8), s: 0.16, type: 2, life: 1.2, a: 1.7, c: j % 3 ? [2.4, 0.35, 0.16] : [2.4, 1.3, 0.7], drag: 0.2, streak: 0.05 });
       }
     if ((A.dp = (A.dp || 0) - dt) < 0 && k < 0.93) {
       A.dp = mix(1, 0.24, k);
       Snd.play('boom', 0.55 + 0.6 * k, 0.24 + 0.1 * k);
-      Du.push(V3(Bo.p.x, K.gnd(Bo.p.x, Bo.p.z) + 8, Bo.p.z), 130, 10 + 12 * k, 0.4);
+      Du.push(V3(A.o.x, K.gnd(A.o.x, A.o.z) + 8, A.o.z), 130, 10 + 12 * k, 0.4);
     }
     /* and then, just before, nothing at all */
     if (k > 0.93) return;
@@ -1379,19 +1541,39 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         r = 12 - 7 * k;
       for (const q of [0, Math.PI]) {
         a.set(Math.cos(e + q), 0.45 * Math.sin(e * 0.7 + q), Math.sin(e + q));
-        mesh(Bo.p.clone().addScaledVector(a, r), a.clone().normalize(), V3(-a.z, 0.2, a.x).normalize(), 5 + 3 * k, 1.2, 0.3, 0.3);
+        mesh(A.o.clone().addScaledVector(a, r), a.clone().normalize(), V3(-a.z, 0.2, a.x).normalize(), 5 + 3 * k, 1.2, 0.3, 0.3);
       }
       for (let q = 0; q < 5; q++) {
         a.set(rn(), rn(), rn()).normalize();
         const l = rnd(20, 90);
-        Fx.emit({ p: Bo.p.clone().addScaledVector(a, l), v: a.clone().multiplyScalar(-l * 2.2), s: 0.06, type: 2, life: 0.44, a: 1.6, c: q % 2 ? [2.2, 0.4, 0.25] : [2, 1.5, 1.2], drag: 0, streak: 0.05 });
+        Fx.emit({ p: A.o.clone().addScaledVector(a, l), v: a.clone().multiplyScalar(-l * 2.2), s: 0.06, type: 2, life: 0.44, a: 1.6, c: q % 2 ? [2.2, 0.4, 0.25] : [2, 1.5, 1.2], drag: 0, streak: 0.05 });
       }
     }
     /* where it will go: a hair of light through him and far beyond */
     if (k > 0.76) {
-      a.copy(tp).addScaledVector(tv, Math.min(0.35, D / 560)).sub(Bo.p).normalize();
+      a.copy(A.tg).addScaledVector(A.tv, Math.min(0.35, D / 560)).sub(A.o).normalize();
       const u = V3().crossVectors(a, UP).normalize().applyAxisAngle(a, A.roll);
-      if ((A.g = (A.g || 0) - dt) < 0) (A.g = 0.05), mesh(tp.clone(), a.clone(), u, 150, 0.35, 0.09, 0);
+      if ((A.g = (A.g || 0) - dt) < 0) (A.g = 0.05), mesh(A.tg.clone(), a.clone(), u, 1100, 0.6, 0.09, 0), mesh(A.tg.clone(), a.clone(), V3().crossVectors(a, u), 1100, 0.3, 0.09, 0);
+    }
+  };
+  /* the last cut leaves him */
+  const letGo = (o, n, roll, me) => {
+    const u = V3().crossVectors(n, UP).normalize().applyAxisAngle(n, roll);
+    const q = blade(o.clone().addScaledVector(n, me ? 9 : 4), n.clone(), roll, 1100, 640, 1);
+    q.me = me;
+    for (const [r1, t1, c1, p1] of [[90, 0.25, [7, 5, 4.6], 2.4], [340, 0.7, [5, 3, 2.6], 2.2], [900, 1.7, [2.6, 0.5, 0.35], 1.5]]) K.wave(o, r1, t1, c1, p1);
+    for (const [n1, v1, e1] of [['tear', 1.5, 0.42], ['impact', 1.5, 0.38], ['boom', 1.5, 0.4], ['rubble', 1.1, 0.55]]) Snd.play(n1, v1, e1);
+    Bl.shake = S.shake = 2.4;
+    Bl.flash = Math.max(Bl.flash || 0, 0.1);
+    Gs.shock?.(o, 260);
+    /* the air stays parted for a while where it went, and along its way the ground bursts a breath later */
+    for (let i = 0; i < 6; i++) {
+      const l = 90 + i * 170,
+        p = o.clone().addScaledVector(n, l);
+      mesh(p, n, u, 1100, 2.2, 1.5 + i * 0.16, 0);
+      const x = p.x + rn() * 60,
+        z = p.z + rn() * 60;
+      WQ.push({ t: 0.42 + l / 620, p: V3(x, K.gnd(x, z) + 2, z), n });
     }
   };
   /* it is simply there */
@@ -1412,6 +1594,80 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       if (w && Fw.can(w.B) && Math.random() < 0.12) Fw.fell(w.B, p.y, n.x, n.z, 0.12, 0.4);
     }
     if (p.y < K.gnd(p.x, p.z) + 5) Bl.mark(p.clone().setY(K.gnd(p.x, p.z)), 2.5);
+  };
+  /* ================= One in the hands of the player ================= */
+  Bo.arms = (dt) => blades(dt);
+  Bo.mine = {
+    /* three cuts, one after the other, wherever he looks */
+    cuts(p, n, k = 1) {
+      for (let i = 0; i < 3; i++)
+        later(0.02 + 0.13 * i, () => {
+          const d0 = n();
+          const q = blade(p.clone().copy(S.pos).addScaledVector(d0, 5), d0.clone(), [0.75, -0.75, 0.05][i], 30 * k, 330);
+          q.me = 1;
+          q.dm = 17;
+          Snd.play('tear', 0.9, 1.7 + 0.2 * i);
+          Snd.play('impact', 0.5, 1.6);
+          Bl.shake = Math.max(Bl.shake || 0, 0.5);
+        });
+    },
+    net(p, n) {
+      const u = V3().crossVectors(n, UP).normalize(),
+        v = V3().crossVectors(u, n),
+        o = p.clone().addScaledVector(n, 6);
+      for (let i = -2; i <= 2; i++)
+        for (const [q, r] of [[v, 0], [u, Math.PI / 2]]) {
+          const e = blade(o.clone().addScaledVector(q, i * 15), n.clone(), r, 38, 250, 0, 0);
+          e.me = 1;
+          e.dm = 9;
+        }
+      Snd.play('tear', 1.2, 1.1);
+      Snd.play('impact', 1, 1);
+      K.wave(p, 90, 0.4, [4, 1, 0.7], 1.6);
+      Bl.shake = Math.max(Bl.shake || 0, 1);
+    },
+    rift(p, n) {
+      a.copy(n).setY(0);
+      if (a.lengthSq() < 0.01) a.set(0, 0, -1);
+      a.normalize();
+      for (const e of [-0.5, -0.25, 0, 0.25, 0.5]) rift(p, a.clone().applyAxisAngle(UP, e), 1);
+      Snd.play('boom', 1.2, 0.7);
+      Snd.play('crunch', 1.1, 0.7);
+      K.wave(p, 110, 0.5, [4, 1.2, 0.8], 1.6);
+      Bl.shake = Math.max(Bl.shake || 0, 1.3);
+    },
+    arrow(p, n) {
+      Bo.sq = { p: p.clone().addScaledVector(n, 5), v: n.clone().multiplyScalar(560), t: 0 };
+      Snd.play('boom', 1.1, 0.9);
+      Snd.play('tear', 1, 0.9);
+      K.wave(p, 60, 0.35, [5, 2, 0.6], 1.8);
+    },
+    /* he is on all sides of him at once */
+    chain() {
+      const N = 11,
+        at = Bo.live ? null : S.pos.clone().addScaledVector(S.F, 60);
+      Hr.inv = 2;
+      for (let i = 0; i < N; i++)
+        later(0.05 + 0.11 * i, () => {
+          const T = at || Bo.eyeOn().clone(),
+            last = i === N - 1;
+          vanish(S.pos);
+          a.set(rn(), rn() * 0.7 + 0.1, rn()).normalize();
+          const w = a.clone();
+          if (!at) S.pos.copy(T).addScaledVector(w, last ? 7 : 9), Hr.v.set(0, 0, 0), vanish(S.pos);
+          for (let q = 0; q < 2; q++) slash(T.clone().add(V3(rn() * 5, rn() * 5, rn() * 5)), 16 + 14 * Math.random());
+          if (at) Bd.blast(T.clone().add(V3(rn() * 40, rn() * 40, rn() * 40)), 12, 30, w);
+          if (Bo.live) Bo.hit(last ? 30 : 8.5, w.clone().negate(), last ? 260 : 0);
+          if (last) Hr.dark(T, w.clone().negate(), 60, 0);
+          Snd.play('tear', 0.9, 1.4 + Math.random() * 0.8);
+          Snd.play('impact', 0.7, 1 + Math.random() * 0.5);
+          Bl.shake = Math.max(Bl.shake || 0, last ? 1.8 : 0.6);
+        });
+    },
+    slash,
+    letGo,
+    chant,
+    sky,
   };
   const blades = (dt) => {
     wake(dt);
@@ -1440,10 +1696,17 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         }
       }
       /* Zero: how far is he from the edge that has just gone by */
-      a.copy(tp).sub(q.p);
+      a.copy(q.me ? Bo.p || tp : tp).sub(q.p);
       const al = a.dot(q.n),
         x = a.dot(q.u);
-      if (!q.hit && !q.T && (!Bo.rp || Bo.ra) && al < 3 && al > -V - 2 && Math.abs(x) < q.L * wd && a.addScaledVector(q.n, -al).addScaledVector(q.u, -x).length() < (q.kill ? 3 : 1.7)) {
+      if (q.me) {
+        if (!q.hit && Bo.live && al < 5 && al > -V - 4 && Math.abs(x) < q.L * wd + 2 && a.addScaledVector(q.n, -al).addScaledVector(q.u, -x).length() < (q.kill ? 9 : 5)) {
+          q.hit = 1;
+          if (q.kill) for (let i = 2; i--; ) Bo.bar(q.n.clone());
+          else Bo.hit(q.dm || 15, q.n.clone(), 60), Snd.play('impact', 0.9, 1.3);
+        }
+        if (Bo.live && !q.hg && Tn.up() && Tn.gap(q.p) < q.L * 0.8 + 6) (q.hg = 1), Tn.hurt(q.kill ? 700 : q.dm || 15, q.n);
+      } else if (!q.hit && !q.T && (!Bo.rp || Bo.ra) && al < 3 && al > -V - 2 && Math.abs(x) < q.L * wd && a.addScaledVector(q.n, -al).addScaledVector(q.u, -x).length() < (q.kill ? 13 : 1.7)) {
         q.hit = 1;
         if (q.kill && !Bo.rp) {
           /* it parts everything, and the space round him as well */
@@ -1460,8 +1723,8 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       if (q.l > 6) {
         q.l = 0;
         let m = 0;
-        const st = q.kill ? 11 : 5.5,
-          mm = q.kill ? 13 : q.lite ? 1 : 5;
+        const st = q.kill ? 24 : 5.5,
+          mm = q.kill ? 15 : q.lite ? 1 : 5;
         for (let s = -q.L * wd + Math.random() * st; s < q.L * wd && m < mm; s += st) {
           b.copy(q.p).addScaledVector(q.u, s).addScaledVector(q.n, -8 * (s / q.L) ** 2);
           if (b.y < K.gnd(b.x, b.z)) {
@@ -1496,19 +1759,23 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     }
     arrows(dt);
     rifts(dt);
-    const o = Bo.sp;
-    if (o) {
+    moons(dt);
+    Bo.bf = G.t;
+    for (const key of ['sp', 'sq']) {
+      const o = Bo[key],
+        me = key === 'sq';
+      if (!o) continue;
       o.t += dt;
       const n = Math.max(1, Math.ceil((o.v.length() * dt) / 3));
       let hit = 0;
       for (let j = 0; j < n && !hit; j++) {
         o.p.addScaledVector(o.v, dt / n);
-        if (o.p.distanceToSquared(tp) < 16 || K.solid(o.p.x, o.p.y, o.p.z) || o.p.y < K.gnd(o.p.x, o.p.z)) hit = 1;
+        if ((me ? Bo.live && Bo.gap(o.p) < 6 : o.p.distanceToSquared(tp) < 16) || K.solid(o.p.x, o.p.y, o.p.z) || o.p.y < K.gnd(o.p.x, o.p.z)) hit = 1;
       }
       a.copy(o.v).normalize();
       for (let i = 0; i < 5; i++) Fx.emit({ p: o.p.clone().addScaledVector(a, -i * 1.9), v: V3(rn() * 9, rn() * 9 + 2, rn() * 9), s: 1.5 - i * 0.16, gs: 2.4, type: 1, life: 0.32, a: 0.9, c: [1, 0.5, 0.16], drag: 1 });
       if (hit || o.t > 3) {
-        Bo.sp = null;
+        Bo[key] = null;
         if (hit) {
           const p = o.p.clone();
           Bl.big(p.clone(), V3(0, 5, 0), 3);
@@ -1522,8 +1789,12 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
           Snd.play('boom', 1.4, 0.5);
           Bl.shake = Math.max(Bl.shake || 0, 2);
           ruin(p, Bo.rp ? 140 : 85, Bo.rp ? 15 : 7);
+          if (me && Bo.live) {
+            const l = Bo.gap(p);
+            if (l < 60) Bo.hit(16 + 62 * ss(60, 8, l), a.copy(Bo.p).sub(p).normalize().clone(), 240);
+          }
           const l = p.distanceTo(tp);
-          if (l < 60) strike(2.4 * ss(62, 8, l) + 0.2, 170);
+          if (!me && l < 60) strike(2.4 * ss(62, 8, l) + 0.2, 170);
         }
       }
     }
@@ -1676,8 +1947,9 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     Bo.hitT = Math.max(0, Bo.hitT - dt * 5);
     const u = (0.8 + 0.25 * Math.sin(G.t * (3 + 3 * Bo.ph)) + 4.5 * Bo.glow + 3 * Bo.hitT) * (Bo.on === 3 ? 0.4 + Math.random() : 1);
     const z = Bo.tf || 0;
-    R.CORE.color.setRGB(7 * u, (0.7 + 1.5 * z) * u, (4.6 - 4.1 * z) * u);
-    R.HOT.color.setRGB(5 + 9 * Bo.glow, 0.8 + 2 * Bo.glow + 1.4 * z, (4 + 8 * Bo.glow) * (1 - 0.86 * z));
+    if (Bo.w.z) R.CORE.color.setRGB(1.2 * u, (3 + 2 * z) * u, 7 * u), R.HOT.color.setRGB(6 + 9 * Bo.glow, 1.6 + 2 * Bo.glow, 0.5);
+    else R.CORE.color.setRGB(7 * u, (0.7 + 1.5 * z) * u, (4.6 - 4.1 * z) * u);
+    if (!Bo.w.z) R.HOT.color.setRGB(5 + 9 * Bo.glow, 0.8 + 2 * Bo.glow + 1.4 * z, (4 + 8 * Bo.glow) * (1 - 0.86 * z));
     if (wing.visible) {
       const k1 = wing.userData.k * (0.85 + 0.15 * Math.sin(G.t * 1.7)) * (A?.k === 'world' ? 1.25 : k ? 0.4 : 1);
       for (const o of wing.children) {
@@ -2562,6 +2834,44 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         if (Bo.crk > 0 && Bo.hp <= i * 25 + 0.01 && Bo.hp > (i - 1) * 25) bar(x0, y - 2 * k, sw, 13 * k, 1, `rgba(255,255,255,${0.85 * Bo.crk})`);
       }
       g.globalAlpha = 1;
+      if (Bo.ph > 2 && !Bo.rp && (Bo.ar > 0 || Bo.ab > 0)) {
+        /* the armour: a second bar under the first, as wide as all four; when it breaks it flies apart */
+        const y1 = y + 15 * k,
+          h1 = 7 * k,
+          g1 = g.createLinearGradient(0, y1, 0, y1 + h1);
+        g1.addColorStop(0, '#fff1c9');
+        g1.addColorStop(0.5, '#d9a441');
+        g1.addColorStop(1, '#8a5a18');
+        Bo.as = Bo.as === undefined || Bo.as < Bo.ar ? Bo.ar : Bo.as + (Bo.ar - Bo.as) * 0.06;
+        if (Bo.ar > 0) {
+          bar(x, y1, w, h1, 1, 'rgba(8,10,16,.66)');
+          bar(x, y1, w, h1, clamp(Bo.as, 0, 1), 'rgba(255,255,255,.9)');
+          bar(x, y1, w, h1, clamp(Bo.ar, 0, 1), g1);
+          g.fillStyle = 'rgba(8,10,16,.75)';
+          for (let i = 1; i < 16; i++) if (i / 16 < Bo.ar) g.fillRect(x + (w * i) / 16, y1, 1.6 * k, h1);
+          g.font = `600 ${Math.round(11.5 * k)}px ${sans}`;
+          g.fillStyle = 'rgba(255,232,180,.95)';
+          g.fillText(zh ? '护甲：先打碎它' : 'armour: break it first', x, y1 + h1 + 14 * k);
+        } else {
+          const q = 1 - Bo.ab;
+          Bo.ab = Math.max(0, Bo.ab - 0.012);
+          g.globalAlpha = Bo.ab;
+          for (let i = 0; i < 16; i++) {
+            g.save();
+            g.translate(x + (w * (i + 0.5)) / 16 + (i - 7.5) * 16 * k * q, y1 + (30 + 40 * hashI(i, 3, 5)) * k * q * q);
+            g.rotate((hashI(i, 4, 5) - 0.5) * 5 * q);
+            g.fillStyle = g1;
+            g.fillRect(-w / 34, -h1 / 2, w / 17, h1);
+            g.restore();
+          }
+          g.globalAlpha = 1;
+          g.textAlign = 'center';
+          g.font = `900 ${Math.round((34 + 20 * (1 - ss(0, 0.2, q))) * k)}px ${serif}`;
+          g.fillStyle = `rgba(255,226,160,${Math.min(1, Bo.ab * 2)})`;
+          g.fillText(zh ? '破甲' : 'ARMOUR BROKEN', x + w / 2, y1 + 46 * k);
+          g.textAlign = 'left';
+        }
+      }
       if (T) {
         /* the one that has to go first */
         const y1 = y + 40 * k,

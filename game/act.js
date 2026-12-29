@@ -250,10 +250,16 @@ const Mv = {};
         R.k = last ? 22 : 10;
         break;
       case 'fan':
+      case 'crown':
+      case 'drop':
+      case 'moon':
         R.P = Mv.seq(o1, u, [0, Q.low, 0.55, Q.low, 0.95, Q.up]);
         R.k = 13;
         break;
       case 'beam':
+      case 'purple':
+      case 'sphere':
+      case 'halt':
         R.P = A.s ? Q.beam : Mv.seq(o1, u, [0, Q.cross, 0.6, Q.cross, 0.9, Q.beam]);
         R.k = 10;
         break;

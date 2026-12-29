@@ -470,7 +470,7 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
   };
 
   /* ================= light and heat ================= */
-  let beams, ball, ring, core, dome, domeMake, beamMake, ballMake;
+  let beams, ball, ring, core, dome, domes, domeMake, beamMake, ballMake;
   /* Blue, Red, and what the two become: 0, 1, 2 */
   const pow = [];
   const glow = (i, p, r) => {
@@ -719,7 +719,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         LB.set(0.42, 0.2, 0.2).lerp(ONE3, 1 - ss(0, 1, q));
         return [LA, LB];
       }
-      const b = w === Bo.dm;
+      const b = (w === Bo.dm) !== !!Hr.one;
       LA.set(b ? 0.5 : 0.1, b ? 0.07 : 0.15, b ? 0.05 : 0.34).lerp(ONE3, 1 - k);
       LB.set(b ? 0.95 : 0.5, b ? 0.24 : 0.62, b ? 0.21 : 1.35).lerp(ONE3, 1 - k);
       return [LA, LB];
@@ -738,7 +738,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       fl.visible = m.visible && q > 1;
       if (fl.visible) fl.position.set(p.x, g, p.z), fl.scale.setScalar(Math.sqrt(q));
     };
-    dome = domeMake(0);
+    domes = [domeMake(0), domeMake(1)];
+    dome = domes[0];
     for (const m of [ core, ball, ...ring]) {
       m.visible = false;
       m.frustumCulled = false;
@@ -952,17 +953,32 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     ['3', 'fall', 18, '陨落', 'Starfall'],
     ['4', 'well', 12, '奇点', 'Singularity'],
     ['q', 'blue', 9, '苍', 'Blue'],
-    ['e', 'grab', 0, '抓车', 'Cars'],
+    ['e', 'grab', 0, '抓取', 'Grab'],
     ['r', 'red', 6, '赫', 'Red'],
     ['f', 'violet', 14, 'Murasaki', 'Murasaki'],
-    ['g', 'pulse', 12, '气爆', 'Shock wave'],
+    ['g', 'pulse', 11, '突破', 'Breakaway'],
     ['x', 'stop', 0, '时间停止', 'Time stop'],
     ['v', 'zero', 0, '零域', 'Zero domain'],
   ];
+  /* and what One has, on the same keys */
+  const SK1 = [
+    ['1', 'seize', 9, '擒拿', 'Seize'],
+    ['2', 'inf', 15, '刃罩', 'Edge veil'],
+    ['3', 'fall', 18, '陨落', 'Starfall'],
+    ['4', 'rift', 10, '裂地', 'Rift'],
+    ['q', 'cuts', 4.5, '斩', 'Cut'],
+    ['e', 'grab', 0, '抓取', 'Grab'],
+    ['r', 'arrow', 10, '燃尽', 'Burn'],
+    ['f', 'net', 12, '刃网', 'Net'],
+    ['g', 'pulse', 11, '突破', 'Breakaway'],
+    ['x', 'chain', 0, '连闪', 'Everywhere'],
+    ['v', 'zero', 0, '斩域', 'Domain of cuts'],
+  ];
   Hr.SK = SK;
+  const kit = () => (Hr.one ? SK1 : SK);
   const INF = 8,
     /* Red into Blue, once; then so many seconds of rest */
-    BOTH = 60;
+    BOTH = 180;
   const O = [];
   const boomS = (v, r = 1, n = 'boom') => Snd.play(n, v, r);
   const DO = {
@@ -1029,7 +1045,33 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       boomS(0.6, 0.35);
       Snd.play('tear', 0.5, 0.4);
     },
+    cuts() {
+      Hr.act = { k: 'throw', m: 'r', t: 0, T: 0.55, d: 1 };
+      Bo.mine.cuts(S.pos, () => AIM);
+      street(S.pos.x + AIM.x * 60, S.pos.z + AIM.z * 60);
+    },
+    rift() {
+      Hr.act = { k: 'gather', m: 's', t: 0, T: 0.45 };
+      Bo.mine.rift(S.pos.clone().addScaledVector(AIM, 4), AIM.clone());
+    },
+    net() {
+      Hr.act = { k: 'throw', m: 'b', t: 0, T: 0.5, d: 1 };
+      Bo.mine.net(S.pos.clone(), AIM.clone());
+      street(S.pos.x + AIM.x * 60, S.pos.z + AIM.z * 60);
+    },
+    arrow() {
+      Hr.act = { k: 'throw', m: 'r', t: 0, T: 0.5, d: 1 };
+      Bo.mine.arrow(EY.clone(), AIM.clone());
+    },
+    chain() {
+      Hr.ult = 0;
+      Hr.act = { k: 'gather', t: 0, T: 0.3 };
+      if (Bo.live && Bo.gap(S.pos) > 900) return;
+      Bo.mine.chain();
+    },
+    /* he breaks away: for three seconds nothing in the sky is as fast, and nothing holds him up */
     pulse() {
+      Hr.ov = 3;
       Hr.act = { k: 'gather', t: 0, T: 0.55 };
       Hr.pu = { p: S.pos.clone(), t: 0, F: 0, L: [], g: 0, s: 0 };
       street(S.pos.x, S.pos.z);
@@ -1204,11 +1246,27 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       Hr.zoom = 0.5;
     }
     /* how far the stillness has spread, metres */
-    const k = (Hr.sk = clamp((Hr.sk || 0) + (Hr.stop > 0.25 ? dt / 0.55 : -dt / 0.3), 0, 1));
+    const k = (Hr.sk = clamp((Hr.sk || 0) + (Hr.stop > 0.25 || Hr.frz > 0 ? dt / 0.55 : -dt / 0.3), 0, 1));
     Fx.uStp.value = k > 0 ? 3 + 2500 * k * k + 9e4 * k ** 8 : 0;
   };
   const use = (k) => {
-    const s = SK.find((x) => x[0] === k);
+    if (Hr.frz > 0) return;
+    /* One: Cut and Burn together are his last cut. The two keys within a moment of each other */
+    if (Hr.one && (k === 'q' || k === 'r')) {
+      const o = k === 'q' ? 'r' : 'q';
+      if (G.t - (Hr.lk?.[o] ?? -9) < 0.45 && !(Hr.cd.both > 0) && !Hr.wd && !Hr.dead && Hr.act?.k !== 'fall') {
+        Hr.lk = {};
+        Hr.cd.both = BOTH;
+        Hr.act = null;
+        Hr.wd = { t: 0, me: 1, o: S.pos, tg: V3(), tv: V3() };
+        Hl.mark('both', 4);
+        Hl.skill(k);
+        return;
+      }
+      (Hr.lk ??= {})[k] = G.t;
+    }
+    if (Hr.wd) return;
+    const s = kit().find((x) => x[0] === k);
     if (k === '4' && Hr.well && !Hr.dead) return void (Hr.well.t = Math.max(Hr.well.t, Hr.well.T));
     if (k === '2' && Hr.inf > 0.3 && !Hr.dead) return void (Hr.inf < INF - 0.4 && (Hr.inf = 1e-3));
     if (k === 'q' && Hr.ao && Hr.ao.t > 0.4 && !Hr.dead) return void (Hr.ao.t = Math.max(Hr.ao.t, Hr.ao.T));
@@ -1224,7 +1282,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   /* the fists: right, left, and a kick that throws. Held down, he draws back for the heavy one; the longer, the harder */
   const jab = () => {
     const A = Hr.act;
-    if (Hr.dead || (A && A.k !== 'jab' && A.k !== 'dash' && A.k !== 'throw' && A.k !== 'gather')) return;
+    if (Hr.dead || Hr.frz > 0 || Hr.wd || (A && A.k !== 'jab' && A.k !== 'dash' && A.k !== 'throw' && A.k !== 'gather')) return;
     if (A?.k === 'jab' && A.t < 0.2) return void (Hr.nx = 1);
     Hr.nx = 0;
     const i = G.t - (Hr.jt || -9) < 0.8 ? ((Hr.ji || 0) + 1) % 3 : 0;
@@ -1322,6 +1380,34 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       end = w.t - DT;
     w.R = DR * (1 - (1 - out) ** 3) * (end > 0 ? Math.max(0, 1 - end / 0.28) : 1);
     Hr.space(dome, p, w.R, end > 0 ? Math.max(0, 1 - end / 0.28) * (1 + end * 6) : Math.min(1, out * 1.6));
+    if (end <= 0 && Hr.one) {
+      /* his own space: everything in it is cut, again and again */
+      Hr.hp = Math.min(100, Hr.hp + dt * 5);
+      for (const k in Hr.cd) Hr.cd[k] = Math.max(0, Hr.cd[k] - dt * 2);
+      if (Bo.live && Bo.p.distanceTo(p) < w.R && (w.bh = (w.bh || 0) - dt) < 0) {
+        w.bh = 0.24;
+        Bo.mine.slash(Bo.eyeOn().clone(), 9);
+        Bo.hurt(4.4, V3(rn(), rn(), rn()).normalize(), 0);
+      }
+      if ((w.b -= dt) <= 0 && out > 0.9) {
+        w.b = 0.05;
+        for (let i = 0; i < 2; i++) {
+          const t = rnd(0, TAU),
+            q = DR * Math.sqrt(Math.random()) * 0.95,
+            x = p.x + Math.cos(t) * q,
+            z = p.z + Math.sin(t) * q,
+            top = City.top(x, z);
+          b.set(x, rnd(gnd(x, z) + 2, Math.max(gnd(x, z) + 22, Math.min(top, p.y + 60))), z);
+          const y = b.clone();
+          Bo.mine.slash(y, 14 + 16 * Math.random());
+          if (solid(y.x, y.y, y.z)) Bd.blast(y, 9, 20, UP), pay(1.2);
+        }
+        for (const t of [...Tk.L]) if (!t.dead && Math.random() < 0.05 && Math.hypot(t.p.x - p.x, t.p.z - p.z) < w.R) tankHurt(t, 9, t.p);
+        for (const s of Ic.L) if (s && !s.dead && Math.random() < 0.04 && s.p.distanceTo(p) < w.R) down(s);
+        if (Math.random() < 0.4) Snd.play('tear', 0.35, 1.4 + Math.random());
+      }
+      return;
+    }
     if (end <= 0) {
       Hr.hp = Math.min(100, Hr.hp + dt * 7);
       for (const k in Hr.cd) Hr.cd[k] = Math.max(0, Hr.cd[k] - dt * 2);
@@ -1693,11 +1779,17 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
 
   /* ================= getting in and out ================= */
   Hr.prep = () => {
-    const me = build();
+    const me = build(),
+      ot = build(Bo.CLOTH);
+    ot.g.visible = false;
+    ot.CORE.color.setRGB(7, 0.8, 1.4);
+    ot.HOT.color.setRGB(9, 1.6, 0.7);
+    BODY = [me, ot];
     Object.assign(M, me.M);
     Hr.g = me.g;
     arcs = [Mv.arc([0.35, 0.8, 1.9], -0.2, -0.46, 0.16, 0.8), Mv.arc([0.35, 0.8, 1.9], -0.2, -0.46, 0.16, 0.8), Mv.arc([0.35, 0.8, 1.9], -0.2, -0.52, 0.18, 0.9)];
-    ghost = Mv.ghost(me.g, [0.25, 0.7, 1.9], 6, 0.3);
+    me.gh = ghost = Mv.ghost(me.g, [0.25, 0.7, 1.9], 6, 0.3);
+    ot.gh = Mv.ghost(ot.g, [2.1, 0.25, 0.3], 6, 0.3);
     Mv.darkMake();
     eyeMake();
     clockMake();
@@ -1707,11 +1799,14 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Hr.cape = capeMake();
     Tk.prep();
     /* what the other experiments share with him */
-    Hr.kit = { build, pose, POSE, wave, smash, ray, solid, gnd, boomS, beam: () => beamMake(1), ball: () => ballMake(1), dome: () => domeMake(1), M, waves, crack, wallOf, wallHit, still: () => { for (const m of ring) (m.userData.w = null), (m.visible = false); } };
+    Hr.kit = { build, pose, POSE, wave, smash, ray, solid, gnd, boomS, beam: () => beamMake(1), ball: () => ballMake(1), domes: () => domes, M, waves, crack, wallOf, wallHit, still: () => { for (const m of ring) (m.userData.w = null), (m.visible = false); } };
     Bo.prep();
   };
   Hr.begin = () => {
+    Hr.wear(Hr.one);
     Hr.on = 1;
+    Hr.ov = Hr.frz = 0;
+    Hr.wd = null;
     const g = Math.max(City.top(S.pos.x, S.pos.z), 0) + 130;
     S.pos.y = Math.max(150, g);
     Hr.yaw = (-S.hdg() * Math.PI) / 180;
@@ -1860,7 +1955,13 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       if (l < 150) L.push([l, q]);
     }
     L.sort((x, y) => x[0] - y[0]);
-    for (const [, q] of L.slice(0, 6)) {
+    /* tanks first: they are what one wants to throw */
+    for (const t of Tk.L) {
+      if (t.dead || t.held || GR.length >= 3 || Math.min(t.p.distanceTo(S.pos), Math.hypot(t.p.x - w0.x, t.p.z - w0.z) + 20) > 190) continue;
+      t.held = 1;
+      GR.push({ c: { tank: t, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, get x() { return t.p.x; }, set x(v) { t.p.x = v; }, get y() { return t.p.y; }, set y(v) { t.p.y = v; }, get z() { return t.p.z; }, set z(v) { t.p.z = v; }, get dead() { return !!t.dead; }, set held(v) { t.held = v; } }, t: 0, a: rnd(0, TAU) });
+    }
+    for (const [, q] of L.slice(0, 7 - GR.length)) {
       if (!q.mode) (q.vx = q.dx * q.sp), (q.vz = q.dz * q.sp);
       q.held = 1;
       q.mode = 1;
@@ -1875,6 +1976,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (!GR.length) return;
     GR.forEach((g, i) => {
       g.c.held = 0;
+      if (g.c.tank) g.c.tank.air = 1;
       d.set(rn(), rn(), rn()).multiplyScalar(i ? 0.07 : 0);
       d.add(AIM).normalize();
       g.v = d.clone().multiplyScalar(230 - i * 14);
@@ -1945,15 +2047,18 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       if (!hit) continue;
       const p = a.clone(),
         v = g.v.clone().normalize();
-      smash(p, v, 12, 0.85);
-      Bl.boom(p.clone(), 13, {});
+      const tk = q.tank;
+      smash(p, v, tk ? 22 : 15, tk ? 1.5 : 1.05);
+      Bl.boom(p.clone(), tk ? 26 : 15, {});
+      if (tk) Rx.blast(p.clone(), V3(0, 8, 0), 14), Gs.shock?.(p, 110), (Bl.shake = Math.max(Bl.shake || 0, 1.2));
       Rx.strike(p.clone(), g.v, 0.8);
       Snd.at?.('boom', p, G.cam.position, 1, 0.95);
       Snd.at?.('crunch', p, G.cam.position, 1, 0.8);
       q.vx = v.x * -9 + rn() * 8;
       q.vy = 7;
       q.vz = v.z * -9 + rn() * 8;
-      Cars.wreck?.(q, 40);
+      if (tk) (tk.held = tk.air = 0), (tk.p.y = Math.max(tk.p.y, gnd(tk.p.x, tk.p.z))), tk.dead || tankHurt(tk, 9, p);
+      else Cars.wreck?.(q, 40);
     }
   };
 
@@ -2004,7 +2109,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (G.t - Hr.ht > 5) Hr.hp = Math.min(100, Hr.hp + dt * 9);
     Hr.ult = Math.min(100, Hr.ult + dt * 0.55);
     Hr.ult2 = Math.min(100, Hr.ult2 + dt * 0.8);
-    for (const [k] of SK) {
+    for (const [k] of kit()) {
       if (K[k] && !Hr.kr[k]) use(k);
       Hr.kr[k] = !!K[k];
     }
@@ -2046,6 +2151,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     charge();
     rays();
     Bo.step(dw);
+    /* with nobody to fight his edges have to move all the same */
+    if (Hr.one && Bo.bf !== G.t) Bo.arms(dw);
     if ((Hr.chT -= dw) < 0) Hr.ch = 0;
     Hr.chk = Math.max(0, (Hr.chk || 0) - dt * 5);
     if (Hr.capeNew) (Hr.capeNew = 0), Hr.cape.reset();
@@ -2104,6 +2211,13 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       fast = !!(K.Shift || K.shift);
     /* Shift: he bursts away faster than sound, wherever he looks. No other key is needed for it */
     /* two gears, as measured: first to 830 km/h, after a second and a half through the sound to 1700. Let go, he stands within a second */
+    if (Hr.frz > 0) {
+      /* somebody else has stopped the time: he sees everything and can't move a finger */
+      Hr.frz -= dt;
+      Hr.v.set(0, 0, 0);
+      if (Hr.frz <= 0) clock('free', 0.9);
+      return;
+    }
     Hr.ft = fast ? (Hr.ft || 0) + dt : 0;
     Hr.g1 = fast ? (Hr.g1 || 0) + (1 - (Hr.g1 || 0)) * (1 - Math.exp(-dt * 2)) : 0;
     Hr.g2 = fast && Hr.ft > 1.6 ? (Hr.g2 || 0) + (1 - (Hr.g2 || 0)) * (1 - Math.exp(-dt * 1.2)) : 0;
@@ -2117,6 +2231,14 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (K.a) f.sub(r);
     if (K[' ']) f.add(UP);
     if (K.c) f.sub(UP);
+    if (Hr.ov > 0) {
+      Hr.ov -= dt;
+      sp = mix(480, 1450, ss(0, 0.5, Hr.ov));
+      e = 7;
+      if (f.lengthSq() < 0.01) f.copy(AIM);
+      Hr.inv = Math.max(Hr.inv || 0, 0.1);
+      if ((Hr.oq = (Hr.oq || 0) - dt) < 0) (Hr.oq = 0.16), wave(S.pos, 46, 0.35, Hr.one ? [3, 0.9, 0.7] : [1.4, 1.9, 2.6], 1.2);
+    }
     if (fast && f.lengthSq() < 0.01) f.copy(S.F);
     if (f.lengthSq() > 0.01) f.normalize();
     else e = 2.8;
@@ -2501,6 +2623,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     for (const m of pow) m.visible = false;
     azure(dt);
     burstV(dt);
+    words(dt);
     hover(dt);
     last(dt);
     pop(dt);
@@ -2717,6 +2840,44 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     eye.renderOrder = 7;
     G.scene.add(eye);
   };
+  /* Zero as the enemy: his ball, and the great one that hangs over the town */
+  Hr.shoot = (p, v) => O.push({ k: 'violet', foe: 1, t: 5, R0: 20, gr: 2, p, v, g: 0, l: 0 });
+  Hr.sphere = (p, at) => {
+    const q = at.clone();
+    q.y = Math.max(gnd(q.x, q.z), GY) + 430;
+    Hr.hv = { foe: 1, a: p.clone(), p: p.clone(), to: q, t: 0, R: 9, dk: 0, h: 0, s: 0, b: 0, l: 0, fk: 0 };
+    wave(p, 200, 0.7, [2.6, 0.9, 4.6], 2);
+    Nw.tell?.('sph', '「零」[[把苍和赫合在一起]]，快离开那颗球，至少 900 米', 'Zero [[joins Blue and Red]]. Get away from that ball, 900 metres at least', 1);
+  };
+  Hr.freeze = (t) => {
+    if (Hr.dead) return;
+    Hr.frz = t;
+    Hr.act = null;
+    Hr.stop = 0;
+    clock('halt', 0.9);
+    wave(Bo.p, 420, 0.6, [0.9, 1.3, 1.7], 1.6);
+    Hr.zoom = 0.6;
+  };
+  /* his own words, when he is One: the same as the other one says, and the same cut */
+  const words = (dt) => {
+    const w = Hr.wd;
+    if (!w) return;
+    if (Hr.dead) return void (Hr.wd = null);
+    const T = 5.2;
+    w.t += dt;
+    w.tg.copy(S.pos).addScaledVector(AIM, 400);
+    Hr.inv = Math.max(Hr.inv || 0, 0.2);
+    Hr.v.multiplyScalar(Math.exp(-dt * 2.5));
+    Bo.mine.chant(w, T, dt, 400);
+    if (Bo.sub && !Bo.on && (Bo.sub.t += dt) > 1.6) Bo.sub = null;
+    if (w.t < T) return;
+    Hr.wd = null;
+    if (!Bo.on) Bo.sub = null;
+    Hr.act = { k: 'throw', m: 'r', t: 0, T: 0.6, d: 1 };
+    Hr.zoom = 1;
+    Hr.inv = 1.2;
+    Bo.mine.letGo(S.pos.clone(), AIM.clone(), w.roll, 1);
+  };
   const hover = (dt) => {
     const w = Hr.hv;
     if (!w) return void (eye && (eye.visible = false));
@@ -2807,7 +2968,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     if (w.t < UPT + HOLD) return;
     Hr.hv = null;
     eye.visible = false;
-    Hr.vc = { p: p.clone(), t: 0, T: 0.85, R: w.R, dk: 1 };
+    Hr.vc = { p: p.clone(), t: 0, T: 0.85, R: w.R, dk: 1, foe: w.foe };
   };
   /* the end of it: all of it in one point, not a sound, and then the bomb */
   const a0 = V3();
@@ -2825,7 +2986,9 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       return;
     }
     Hr.vc = null;
-    Hr.inv = Math.max(Hr.inv || 0, 3);
+    if (!w.foe) Hr.inv = Math.max(Hr.inv || 0, 3);
+    else if (Math.hypot(w.p.x - S.pos.x, w.p.z - S.pos.z) < 850) (Hr.inv = Hr.inf = 0), Hr.hurt(99, w.p, 1);
+    else Hr.inv = Math.max(Hr.inv || 0, 3), Hr.hurt(0, w.p);
     wave(w.p, 600, 1.4, [5, 2.4, 8], 2.4);
     harm(w.p, 90, 3);
     if (Nk.on && Nk.own && Nk.t < 14) {
@@ -2837,7 +3000,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     for (const q of [...Tk.L]) if (!q.dead && q.p.distanceTo(w.p) < 1500) tankHurt(q, 9, q.p);
     for (const q of Ft.L) if (!q.o && !(q.w > 0) && Math.hypot(q.x - w.p.x, q.z - w.p.z) < 1100) Ft.wound(q, q.T, V3(q.x, q.y, q.z), V3(rn() * 40, -10, rn() * 40));
     /* two bars of his life */
-    if (Bo.live && Bo.gap(w.p) < 1100) for (let i = 2; i--; ) Bo.bar(a.copy(Bo.p).sub(w.p).normalize().clone());
+    if (!w.foe && Bo.live && Bo.gap(w.p) < 1100) for (let i = 2; i--; ) Bo.bar(a.copy(Bo.p).sub(w.p).normalize().clone());
     Hl.mark('nuke', 25);
     Nk.burst(w.p.x, w.p.z, 62, 1);
   };
@@ -2935,7 +3098,9 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     Bd.pull(o.p, R * 3.2, 420, dt, 8);
     Du.pull(o.p, R * 3, 170, dt);
     harm(o.p, R * 1.1, 1.5);
-    if (Bo.live && !o.b && Bo.gap(o.p) < R + 4) {
+    if (o.foe) {
+      if (!o.b && o.p.distanceTo(S.pos) < R + 3) (o.b = 1), Hr.inv > 0 || ((Hr.inf = 0), Hr.hurt(3.2, o.p, 1));
+    } else if (Bo.live && !o.b && Bo.gap(o.p) < R + 4) {
       o.b = 1;
       Bo.hit(110, o.v.clone().normalize(), 300);
     }
@@ -3200,7 +3365,25 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       }
   };
   let arcs = null,
-    ghost = null;
+    ghost = null,
+    BODY = null;
+  /* who he is this time: 0 Zero, 1 One. One is put off for now (Kevin, 29 Dec): only with ?one=1 in the address */
+  Hr.one = /[?&]one=1/.test(location.search) ? 1 : 0;
+  Hr.wear = (i) => {
+    Hr.one = i ? 1 : 0;
+    const q = BODY[Hr.one],
+      z = BODY[1 - Hr.one];
+    z.g.visible = false;
+    z.gh.off();
+    Object.assign(M, q.M);
+    Hr.g = q.g;
+    ghost = q.gh;
+    Hr.mHot = q.HOT;
+    Hr.mCore = q.CORE;
+    dome.visible = dome.userData.floor.visible = false;
+    dome = domes[Hr.one];
+    faces();
+  };
   const cp1 = V3();
 
   /* the skirt of cloud round him while he breaks through the sound */
@@ -3361,6 +3544,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     document.body.append(HB);
     const R = document.createElement('div');
     R.className = 'r';
+    ICO = [IC, { ...IC, ...IC1 }];
     cells = SK.map(([k]) => {
       const c = document.createElement('div');
       c.className = 'c k' + k + (k === 'x' || k === 'v' ? ' x' : '');
@@ -3377,6 +3561,24 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     document.body.append(UI);
     return UI;
   };
+  /* his pictures and names on the keys */
+  const faces = () => {
+    if (!cells.length) return;
+    SK.forEach(([k], i) => cells[i].querySelector('path').setAttribute('d', ICO[Hr.one][k]));
+    UI.classList.toggle('one', !!Hr.one);
+    uz = null;
+  };
+  const IC1 = {
+    q: 'M4 20L20 4M3 13L13 3M11 21L21 11',
+    r: 'M3 21L15 9M15 9l1-5 4-1-1 4-4 2M6 18c-1-3 1-5 3-5M9 15c3-1 5 0 5 2',
+    f: 'M4 8h16M4 16h16M8 4v16M16 4v16M2 12h20M12 2v20',
+    4: 'M12 2l-2 5 3 3-4 4 3 3-2 5M10 7L5 9M13 10l6 1M9 14l-6 2M12 17l6 3',
+    2: 'M12 3l2 4 4-1-1 4 4 2-4 2 1 4-4-1-2 4-2-4-4 1 1-4-4-2 4-2-1-4 4 1z',
+    x: 'M12 12L4 4M12 12l9-6M12 12l7 8M12 12L4 19M12 12V2M12 12h9M12 12v9M12 12H3',
+    v: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M5 17L19 7M7 19L20 11M4 12L15 5',
+    g: 'M3 12h12M9 6l8 6-8 6M17 5v14M21 7v10',
+  };
+  let ICO = null;
   const scr = (p, cm) => {
     b.copy(p).project(cm);
     return b.z < 1 && b.z > -1;
@@ -3393,7 +3595,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       HB.classList.toggle('lo', Hr.hp < 30);
     }
     if (HB.f !== Hr.inf > 0) HB.classList.toggle('inf', (HB.f = Hr.inf > 0));
-    SK.forEach(([k, , t, a1, a2], i) => {
+    kit().forEach(([k, , t, a1, a2], i) => {
       const u = cells[i].children[1],
         q = k === 'x' ? 1 - Hr.ult / 100 : k === 'v' ? 1 - Hr.ult2 / 100 : t ? (Hr.cd[k] || 0) / t : 0;
       u.style.transform = `scaleY(${clamp(q, 0, 1).toFixed(3)})`;
@@ -3651,10 +3853,10 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       a.set(Math.sin(t.h), 0, -Math.cos(t.h));
       const ok = free(t.p.x + a.x * 9, t.p.z + a.z * 9, 2.2),
         go = ok && t.ft > 1.1 && D > 120;
-      t.v += ((go ? 7.5 : 0) - t.v) * Math.min(1, dt * 1.4);
+      t.v += ((go && !t.held ? 7.5 : 0) - t.v) * Math.min(1, dt * (t.held ? 9 : 1.4));
       if (!ok) t.h += dt * 0.6 * (t.sd ??= Math.random() < 0.5 ? 1 : -1);
       t.p.addScaledVector(a, t.v * dt);
-      t.p.y = gnd(t.p.x, t.p.z);
+      if (!t.held && !t.air) t.p.y = gnd(t.p.x, t.p.z);
       /* the tower follows him, with a little lead */
       const T = D / 1100;
       b.copy(S.pos).addScaledVector(Hr.v, T);
@@ -3666,7 +3868,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       const el = Math.atan2(b.y, Math.hypot(b.x, b.z));
       t.el += clamp(clamp(el, -0.12, 0.95) - t.el, -0.5 * dt, 0.5 * dt);
       t.ft -= dt;
-      if (t.ft < 0 && Math.abs(da) < 0.05 && Math.abs(el - t.el) < 0.06 && D < 1100 && !Hr.dead) {
+      if (t.ft < 0 && !t.held && Math.abs(da) < 0.05 && Math.abs(el - t.el) < 0.06 && D < 1100 && !Hr.dead) {
         t.ft = rnd(4, 6.5);
         t.rc = 1;
         t.rock = 1;
