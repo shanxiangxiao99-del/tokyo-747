@@ -987,6 +987,7 @@
       let work={}, houses=Bd.L.length;
       const startAim=[Hr.yaw,Hr.pit], initialHouses=houses;
       const priorPulse=Hr.pu, priorDomain=Hr.dom;
+      const shard=detail?new Float64Array(n):null;
       const checkpoints=[],inputMs=new Float64Array(n),tickMs=new Float64Array(n);
       for(let i=0;i<n;i+=60) checkpoints.push([0,0,0,0]);
       const start=S.pos.toArray();
@@ -1015,6 +1016,7 @@
         inputMs[i]=split-t;
         tickMs[i]=endTime-split;
         const d=ms[i]=endTime-t;
+        if(shard) shard[i]=work['Sh.step']?.[0]??0;
         if(d>worst){worst=d;index=i;const spare=functions;functions=work;work=spare;prof.now=work;}
         if(i%60===59){
           const row=checkpoints[(i-59)/60];
@@ -1049,6 +1051,11 @@
         p99:a[Math.ceil(.99*n)-1],tailMean:tail.reduce((s,x)=>s+x,0)/tail.length,
         over16:a.filter(x=>x>16).length,over50:a.filter(x=>x>50).length,worst,index,
         top5:top(functions,5).filter(([,v])=>v[2]>0).map(([name,[total,self,calls]])=>({name,self,total,calls})),ms:Array.from(ms.subarray(0,n))};
+      if(shard){
+        const samples=shard.slice(0,n), sorted=samples.slice().sort(), peak=sorted[n-1];
+        result.shards={mean:samples.reduce((a,b)=>a+b,0)/n,p99:sorted[Math.ceil(.99*n)-1],
+          peak,index:samples.indexOf(peak),atWorst:samples[index],ms:Array.from(samples)};
+      }
       (D.duet25??=[]).push(result); return result;
     } finally {
       document.removeEventListener('visibilitychange',hidden);
