@@ -453,14 +453,15 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   };
   /* caught in the space where nothing has weight: he hangs in the air, and what he was about to do comes to nothing */
   Bo.hold = (p, R1, dt) => {
-    if (Bo.live && Tn.up() && Tn.gap(p) < R1) (Tn.slow = 0.3), Tn.hurt(dt * 5, UP);
+    if (Bo.live && Tn.up() && Tn.gap(p) < R1) (Tn.slow = 0.3), Tn.hurt(dt * 8, UP);
     if (!Bo.live || Bo.lock || Bo.st === 'held' || Bo.st === 'turn' || Bo.p.distanceTo(p) > R1) return;
     Bo.v.multiplyScalar(Math.exp(-dt * 4)).add(V3(0, 7 * dt, 0));
     Bo.st = 'thrown';
     Bo.a = null;
     Bo.th = Math.max(Bo.th || 0, 0.25);
     for (const m of beams) m.visible = false;
-    Bo.hurt(dt * 2.4, UP, 0);
+    /* whoever is in there slowly loses his strength */
+    Bo.hurt(dt * 5, UP, 0);
   };
   Bo.drop = (p, R1) => {
     if (Bo.live && Tn.up() && Tn.gap(p) < R1) Tn.hurt(48, UP);
@@ -1881,7 +1882,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       A = Bo.a,
       hd = Bo.st === 'held',
       k = Bo.st === 'thrown' || Bo.st === 'dazed' || Bo.on === 3,
-      go = k ? 0 : ss(60, 200, V);
+      go = Mv.raw ? (k ? 0 : ss(60, 200, V)) : (Bo.go = (Bo.go || 0) + ((k ? 0 : ss(60, 200, V)) - (Bo.go || 0)) * (1 - Math.exp(-dt * 11)));
     const mv = Mv.one(Bo, A, Bo.st, go, K.POSE, dt);
     void hd;
     /* a blow that hurt goes through his whole body */
@@ -1918,7 +1919,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     q0.setFromEuler(E);
     q1.setFromAxisAngle(c.set(1, 0, 0), Bo.tilt);
     R.g.quaternion.copy(q0).multiply(q1);
-    R.g.position.copy(Bo.p);
+    R.g.position.copy(Bo.st === 'held' ? Bo.p : Mv.glide(Bo, Bo.p, dt, 24, 2.2));
     R.g.updateMatrixWorld(true);
     /* bands of light behind his hands and feet, images of him where he was a moment ago, sparks drawn into his hands */
     const cu = !k && (A || Bo.fo) ? 1 : 0;
@@ -2189,7 +2190,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     TB.g.quaternion.setFromEuler(E);
     T0.set(0, 0.945 * TS + (Tn.bob || 0), 0);
     if (Tn.st === 'die') T0.applyQuaternion(TB.g.quaternion);
-    TB.g.position.copy(Tn.p).add(T0);
+    TB.g.position.copy(Tn.st === 'die' || Tn.st === 'in' ? Tn.p : Mv.glide(Tn, Tn.p, dt, 13, 5)).add(T0);
     TB.g.updateMatrixWorld(true);
     TB.arc.step(TB.M.faR, TB.g.position, dt, Tn.a || Tn.st === 'run' || Tn.st === 'air' ? 1 : 0, 45, 120);
     Tn.gl = (Tn.gl || 0) * Math.exp(-dt * 3);
@@ -2593,7 +2594,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         }
       } else {
         A.t += dt;
-        kp = 11;
+        kp = Mv.raw ? 11 : 9;
         const w = { swipe: 0.7, toss: 0.95, leap: 0.6, combo: 0.42, stomp: 0.85, run: 0.4, pounce: 0.42, grab: 0.4 }[A.k] * (Tn.hp < 50 ? 0.82 : 1);
         P = A.k === 'toss' ? (A.s ? POS.tossed : POS.lift) : A.k === 'grab' ? POS.reach : A.k === 'combo' ? (A.s ? (A.i & 1 ? POS.swing : POS.back) : A.i & 1 ? POS.raise : POS.wide) : A.s ? POS.swing : A.k === 'leap' || A.k === 'stomp' || A.k === 'pounce' || A.k === 'run' ? POS.knee : POS.raise;
         /* while it cuts it keeps coming */

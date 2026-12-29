@@ -41,8 +41,12 @@ const Mv = {};
       /* thrown forward the limbs stay behind, thrown sideways they hang over to the other side, thrown up they are pressed down */
       const g0 = l === 0 ? af : l === 1 ? af * 0.9 - au * 0.3 : l === 2 ? -Math.abs(af) * 0.5 : l === 3 ? Math.abs(af) * 0.35 : l === 4 && j === 'tor' ? -af * 0.25 : 0,
         g2 = l < 2 ? -as * 0.8 : j === 'tor' ? as * 0.3 : 0;
+      /* the wish itself does not jump from pose to pose either: a muscle needs a moment before it pulls with all it has */
+      const gl = ((s.g ??= {})[j] ??= [p[0], p[1], p[2]]),
+        gk = Mv.raw ? 1 : 1 - Math.exp(-dt * w * (NW.soft || 2.1));
       for (let i = 0; i < 3; i++) {
-        const tg = p[i] + (i === 0 ? g0 : i === 2 ? g2 : 0);
+        gl[i] += (p[i] - gl[i]) * gk;
+        const tg = gl[i] + (i === 0 ? g0 : i === 2 ? g2 : 0);
         let x = o[i],
           u = v[i];
         for (let e = 0; e < n; e++) {
@@ -100,8 +104,41 @@ const Mv = {};
     a.applyQuaternion(qi.copy(q).invert()).multiplyScalar(0.0042 * k);
     s.ac.lerp(a, 1 - Math.exp(-dt * 10));
   };
-  /* a blow that he takes: n about 1 */
+  /* where the body is drawn. It follows the place o.p that the fight works with, but its speed never jumps: every start, stop and turn is drawn out over a tenth of a second.
+     w: how closely, far: how far off it may be. Somebody who leaps through space (more than it could have flown) is simply there */
+  Mv.glide = (o, p, dt, w, far) => {
+    const g = (o.gl0 ??= { p: p.clone(), q: p.clone(), v: V3(), u: V3() });
+    if (dt < 1e-4) return g.p;
+    a.copy(p).sub(g.q).divideScalar(dt);
+    const l = a.length();
+    g.q.copy(p);
+    if (Mv.raw || l > 900 + g.u.length() * 2 || !isFinite(l) || !isFinite(g.p.x)) {
+      g.p.copy(p);
+      g.v.set(0, 0, 0);
+      g.u.set(0, 0, 0);
+      return g.p;
+    }
+    g.u.copy(a);
+    const n = Math.max(1, Math.ceil(dt * w * 3)),
+      h = dt / n;
+    for (let i = 0; i < n; i++) {
+      /* the place itself moves on during the picture as well */
+      b.copy(p).addScaledVector(a, -dt * (1 - (i + 1) / n)).sub(g.p);
+      g.v.addScaledVector(b, w * w * h).addScaledVector(c.copy(a).sub(g.v), Math.min(0.9, 2 * w * h));
+      g.p.addScaledVector(g.v, h);
+    }
+    b.copy(g.p).sub(p);
+    const e = b.length();
+    if (e > far) g.p.copy(p).addScaledVector(b, far / e);
+    return g.p;
+  };
+  /* a blow that he takes: n about 1. Blows that come one on the heels of the other do not make him twitch each time */
   Mv.kick = (NW, n) => {
+    if (!Mv.raw) {
+      const s = st(NW);
+      if (s.kt !== undefined && G.t - s.kt < 0.24 && G.t >= s.kt) return;
+      s.kt = G.t;
+    }
     const v = st(NW).v,
       r = () => Math.random() * 2 - 1,
       K = { tor: [5, 5 * r(), 3 * r()], head: [8, 6 * r(), 3 * r()], uaR: [5 + 3 * r(), 0, 5], uaL: [5 + 3 * r(), 0, -5], faR: [4, 0, 0], faL: [4, 0, 0], thR: [4 + 3 * r(), 0, 1], thL: [4 + 3 * r(), 0, -1], shR: [-5, 0, 0], shL: [-5, 0, 0] };
