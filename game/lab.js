@@ -967,23 +967,27 @@
       const startAim=[Hr.yaw,Hr.pit], initialHouses=houses;
       const priorF=Hr.cd.f||0, priorDomain=Hr.dom;
       let previousF=priorF;
-      const checkpoints=[];
+      const checkpoints=[],inputMs=new Float64Array(n),tickMs=new Float64Array(n);
       for(let i=0;i<n;i+=60) checkpoints.push([0,0,0,0]);
       const start=S.pos.toArray();
       for(let i=0;i<n;i++){
         if(interrupted || document.hidden || Hr.dead) throw Error('Invalid run: hidden or dead');
-        for(let j=0;j<events.length;j++){
-          const at=events[j][0],k=events[j][1];
-          if(i===at){down.add(k);key(k,true);}
-          if(i===at+4 && k!=='Shift'){key(k,false);down.delete(k);}
-        }
         if(!live) Hr.hp=100;
         fairT+=16.7; G.phys=0;
         if(detail) for(const id in work) work[id].fill(0);
         prof.now=work;
         const t=now();
+        for(let j=0;j<events.length;j++){
+          const at=events[j][0],k=events[j][1];
+          if(i===at){down.add(k);key(k,true);}
+          if(i===at+4 && k!=='Shift'){key(k,false);down.delete(k);}
+        }
+        const split=now();
         LAB.tick(1);
-        const d=ms[i]=now()-t;
+        const endTime=now();
+        inputMs[i]=split-t;
+        tickMs[i]=endTime-split;
+        const d=ms[i]=endTime-t;
         if(d>worst){worst=d;index=i;const spare=functions;functions=work;work=spare;prof.now=work;}
         if(i%60===59){
           const row=checkpoints[(i-59)/60];
@@ -1002,7 +1006,7 @@
       if(interrupted || document.hidden || Hr.dead) throw Error('Interrupted');
       const signal={shift:changes>=2,red:seen.comboCandidate!=null,f:seen.fCooldown!=null,v:seen.domain!=null,cut:seen.cut!=null,asura:null}[scene];
       const a=ms.slice().sort(),tail=a.slice(-Math.ceil(n/100));
-      const result={runId,startAim,initialHouses,checkpoints,scene,signal,build:D.about?.game,picture:Fx.W+"x"+Fx.H,detail,live,seed:7,n,start,end:S.pos.toArray(),changes,seen,
+      const result={schema:4,inputMs:Array.from(inputMs),tickMs:Array.from(tickMs),runId,startAim,initialHouses,checkpoints,scene,signal,build:D.about?.game,picture:Fx.W+"x"+Fx.H,detail,live,seed:7,n,start,end:S.pos.toArray(),changes,seen,
         verify:'Confirm effect and route separately before accepting',median:(a[n/2-1]+a[n/2])/2,
         p99:a[Math.ceil(.99*n)-1],tailMean:tail.reduce((s,x)=>s+x,0)/tail.length,
         over16:a.filter(x=>x>16).length,over50:a.filter(x=>x>50).length,worst,index,
