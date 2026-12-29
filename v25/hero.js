@@ -706,7 +706,15 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Hr.light = () => {
       const w = Bo.dm || Hr.dom,
         k = w ? ss(w.R + 3, w.R - 12, G.cam.position.distanceTo(w.p)) * ss(10, 60, w.R) : 0;
-      if (k < 0.01) return null;
+      if (k < 0.01) {
+        /* while he says the words for his last cut the day goes out, red */
+        const A = Bo.live && Bo.a?.k === 'world' && !Bo.a.s ? Bo.a.t / 3.6 : 0,
+          q = (Hr.dim = Math.max(Math.min(1, A), (Hr.dim || 0) - 0.02));
+        if (q < 0.01) return null;
+        LA.set(0.3, 0.07, 0.05).lerp(ONE3, 1 - ss(0, 1, q));
+        LB.set(0.42, 0.2, 0.2).lerp(ONE3, 1 - ss(0, 1, q));
+        return [LA, LB];
+      }
       const b = w === Bo.dm;
       LA.set(b ? 0.75 : 0.1, b ? 0.09 : 0.15, b ? 0.06 : 0.34).lerp(ONE3, 1 - k);
       LB.set(b ? 1.15 : 0.5, b ? 0.26 : 0.62, b ? 0.22 : 1.35).lerp(ONE3, 1 - k);

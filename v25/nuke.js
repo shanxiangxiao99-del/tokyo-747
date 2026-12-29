@@ -743,7 +743,8 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
       if (U.uNk.value.w) shelve();
     } else if (U.uNk.value.w && Nk.own) shelve();
     Nk.own = 1;
-    Nk.vio = Vi.value = vio;
+    Nk.vio = vio;
+    Vi.value = vio * 0.72;
     const t = Wd.toast;
     Wd.toast = null;
     Wd.go('nuke', T);
