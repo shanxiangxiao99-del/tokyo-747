@@ -711,7 +711,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         k = w ? ss(w.R + 3, w.R - 12, G.cam.position.distanceTo(w.p)) * ss(10, 60, w.R) : 0;
       if (k < 0.01) {
         /* while he says the words for his last cut the day goes out, red */
-        const A = Bo.live && Bo.a?.k === 'world' && !Bo.a.s ? Bo.a.t / 4.2 : 0,
+        const A = Bo.live && Bo.a?.k === 'world' && !Bo.a.s ? Bo.a.t / (Bo.a.net ? 7 : 4.2) : 0,
           q = (Hr.dim = Math.max(Math.min(1, A), (Hr.dim || 0) - 0.02));
         if (q < 0.01) return null;
         Hr.dusk = 1 - 0.42 * ss(0, 1, q);
@@ -978,7 +978,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   const kit = () => (Hr.one ? SK1 : SK);
   const INF = 8,
     /* Red into Blue, once; then so many seconds of rest */
-    BOTH = 180;
+    BOTH = 300;
   const O = [];
   const boomS = (v, r = 1, n = 'boom') => Snd.play(n, v, r);
   const DO = {
@@ -2027,7 +2027,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         q.vy = a.y * k + Hr.v.y;
         q.vz = a.z * k + Hr.v.z;
         /* pulled through walls it would hang there: near him it goes where it is wanted */
-        if (l < 60 || Hr.gt > 1.2) (q.x += q.vx * dt), (q.y += q.vy * dt), (q.z += q.vz * dt), (q.vx = q.vy = q.vz = 0);
+        if (l < 60 || q.of || Hr.gt > 1.2) (q.x += q.vx * dt), (q.y += q.vy * dt), (q.z += q.vz * dt), (q.vx = q.vy = q.vz = 0);
         q.wx = Math.sin(t) * 0.8;
         q.wz = Math.cos(t) * 0.8;
         if (q.k === 'shell') Fx.emit({ p: V3(q.x, q.y, q.z), s: 1.3, type: 4, life: 0.05, a: 1.2, c: [1, 0.55, 0.2], drag: 0 });

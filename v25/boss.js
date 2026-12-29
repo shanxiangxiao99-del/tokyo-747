@@ -805,7 +805,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       return;
     }
     A.t += dt;
-    const w = (A.wd = ATT[A.k].w * (Bo.ph > 1 ? 0.85 : 1));
+    /* two last things: the cut, as it was, and in turn with it the great net, for which he needs far more words */
+    if (A.k === 'world' && A.net === undefined) A.net = Bo.rp ? 0 : (Bo.wn = (Bo.wn || 0) + 1) % 2 === 0 ? 1 : 0;
+    const w = (A.wd = A.net ? 11 : ATT[A.k].w * (Bo.ph > 1 ? 0.85 : 1));
     const done = (cd) => {
       Mv.after(Bo, A);
       Bo.a = null;
@@ -880,10 +882,14 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         const n = a.clone();
         Bo.w1 = 1;
         Bo.sub = null;
-        letGo(Bo.p, n, A.roll, 0);
-        /* and right behind it the great net, and a second one turned by half a hole: one has to find the hole in both */
-        later(0.55, () => Bo.live && cage(Bo.p.clone(), a.copy(tp).addScaledVector(tv, 0.12).sub(Bo.p).normalize().clone(), A.roll + 0.4, 2));
-        later(1.35, () => Bo.live && !Hr.dead && cage(Bo.p.clone(), a.copy(tp).addScaledVector(tv, 0.12).sub(Bo.p).normalize().clone(), A.roll + 1.1, 2));
+        const net2 = A.net;
+        if (!net2) letGo(Bo.p, n, A.roll, 0);
+        /* and once more, crosswise, from where he stands then: one has to get away from both */
+        if (!net2) return later(0.5, () => letGo(Bo.p, a.copy(tp).sub(Bo.p).normalize().clone(), A.roll + Math.PI / 2, 0)), done(3);
+        /* three great nets, each turned against the one before: one has to find the hole in every one of them */
+        cage(Bo.p.clone(), n, A.roll + 0.4, 2);
+        later(0.75, () => Bo.live && !Hr.dead && cage(Bo.p.clone(), a.copy(tp).addScaledVector(tv, 0.12).sub(Bo.p).normalize().clone(), A.roll + 1.1, 2));
+        later(1.5, () => Bo.live && !Hr.dead && cage(Bo.p.clone(), a.copy(tp).addScaledVector(tv, 0.12).sub(Bo.p).normalize().clone(), A.roll + 0.1, 2));
         return done(3);
       } else if (A.k === 'crown') {
         A.N = 3;
@@ -1152,7 +1158,13 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         A.N--;
         A.h = A.N ? 0.42 : 0.35;
         A.e = (A.e ?? rnd(-0.4, 0.4)) + 0.52;
-        net(2, 8.5, 200 + 25 * Bo.ph, A.e);
+        if (Bo.ph > 1 && !A.N && Math.random() < 0.6) {
+          /* to end with, one long cut */
+          a.copy(tp).addScaledVector(tv, Math.min(0.4, D / 380)).sub(Bo.p).normalize();
+          blade(Bo.p.clone().addScaledVector(a, 4), a.clone(), A.e, 120, 380).one = 1;
+          Snd.at?.('tear', Bo.p, G.cam.position, 1.3, 0.8);
+          Snd.at?.('boom', Bo.p, G.cam.position, 0.9, 0.9);
+        } else net(2, 8.5, 200 + 25 * Bo.ph, A.e);
         Bo.glow = 1.4;
       }
     } else if (A.k === 'spear') {
@@ -1293,8 +1305,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     v.applyAxisAngle(n, e);
     const o = Bo.p.clone().addScaledVector(n, 5);
     for (let i = -n0; i <= n0; i++) {
-      blade(o.clone().addScaledVector(v, i * gap), n.clone(), e, L, V, 0, 1);
-      blade(o.clone().addScaledVector(u, i * gap), n.clone(), e + Math.PI / 2, L, V, 0, 1);
+      for (const s of [0, 1]) blade(o.clone().addScaledVector(s ? u : v, i * gap), n.clone(), e + (s * Math.PI) / 2, L, V, 0, 1).nt = 1;
     }
     Snd.at?.('tear', Bo.p, G.cam.position, 1.2, 1.5);
     Snd.at?.('impact', Bo.p, G.cam.position, 0.8, 1.6);
@@ -1418,6 +1429,13 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     ['万物同一线', 'All things along one line'],
     ['断', 'PART'],
   ];
+  const WORD2 = [
+    ['天为经，地为纬', 'Sky the warp, earth the weft'],
+    ['千丝万缕，尽入我手', 'Every thread runs through my hand'],
+    ['飞鸟不出，流光不过', 'No bird gets out, no light gets through'],
+    ['四方已合，无处可逃', 'All sides are closed, there is no way out'],
+    ['天罗地网', 'THE NET OF HEAVEN'],
+  ];
   /* a black sun stands up behind him: a wheel of blades turns round it, and with the last word it is cut in two */
   const WQ = [];
   let sun = null,
@@ -1506,7 +1524,8 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       i = Math.min(4, Math.floor(k * 5));
     if (A.i !== i) {
       A.i = i;
-      Bo.sub = { t: 0, z: WORD[i][0], e: WORD[i][1], last: i === 4 };
+      const wo = A.net ? WORD2 : WORD;
+      Bo.sub = { t: 0, z: wo[i][0], e: wo[i][1], last: i === 4 };
       if (!i && !A.me) Bo.cz = 0;
       /* with every line the sky is cut from one end to the other, and houses round about simply come apart */
       for (let j = 0; j < 2 + i; j++) {
@@ -1574,11 +1593,11 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       const u = V3().crossVectors(a, UP).normalize().applyAxisAngle(a, A.roll);
       if ((A.g = (A.g || 0) - dt) < 0) {
         A.g = 0.05;
-        mesh(A.tg.clone(), a.clone(), u, 1100, 0.6, 0.09, 0);
-        /* and the net that comes after it, drawn in the air as fine as hair */
+        A.net || (mesh(A.tg.clone(), a.clone(), u, 1100, 0.6, 0.09, 0), mesh(A.tg.clone(), a.clone(), V3().crossVectors(a, u), 1100, 0.3, 0.09, 0));
+        /* or the net, drawn in the air as fine as hair */
         const e = V3().crossVectors(a, UP).normalize().applyAxisAngle(a, A.roll + 0.4),
           h = V3().crossVectors(a, e);
-        if (!A.me)
+        if (A.net)
           for (let i = -2; i <= 2; i++) {
             mesh(A.tg.clone().addScaledVector(h, i * GAP), a.clone(), e, 140, 0.25, 0.09, 0);
             mesh(A.tg.clone().addScaledVector(e, i * GAP), a.clone(), h, 140, 0.25, 0.09, 0);
@@ -1762,7 +1781,10 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
           Snd.play('impact', 1.4, 0.6);
           continue;
         }
-        sting(0.6 * Bo.w.k, null);
+        if (q.nt || q.one) {
+          /* a net, or one long cut: a third of his life and more, but never all of it at one go, and two edges of the same net count once */
+          if (G.t - (Bo.nh || -9) > 0.3) (Bo.nh = G.t), sting(Bo.rp ? 0.6 * Bo.w.k : Math.min(1.45 * Bo.w.k, Hr.hp > 12 ? (Hr.hp - 4) / 15 : 9), null);
+        } else sting(0.6 * Bo.w.k, null);
         if (!Bo.rp) Hr.v.addScaledVector(q.n, 25);
         slash(b.copy(tp), 5);
         Snd.play('impact', 0.9, 1.4);
