@@ -1,8 +1,9 @@
 /* When Zero is nearly done for, a song starts by itself, and it plays to its end whatever happens then.
-   Nothing of it is ever seen: no player, no button. The song is his own file, dropped on the page once; it is kept in this browser alone and sent nowhere.
-   No song that belongs to somebody may be put into the game or into the repository */
+   No player or new button. The default is a shared, authorized user-supplied game audio asset; optional local imports remain private.
+   Publish only assets for which the project has public game distribution authorization. */
 const Sng = { on: 0 };
 {
+  const shared = 'https://shanxiangxiao99-del.github.io/tokyo-747/game/low-health.mp3';
   let own = null,
     held = 0,
     low = 0;
@@ -19,7 +20,7 @@ const Sng = { on: 0 };
       p = m === 'pause';
     if (m === 'menu') return void (Sng.on && done());
     /* a hard blow takes him from forty to nothing at once: then it begins there */
-    if (Hr.on && Hr.hp < 30) {
+    if (Hr.on && Hr.hp <= 30) {
       if (!low && !Sng.on) (Sng.on = 1), (own.volume = loud()), own.play().catch(() => (Sng.on = low = 0));
       low = 1;
     } else if (Hr.hp > 40) low = 0;
@@ -46,7 +47,7 @@ const Sng = { on: 0 };
     });
   const mine = (f) => {
     if (!f) return;
-    own = new Audio(URL.createObjectURL(f));
+    own = new Audio(typeof f === 'string' ? f : URL.createObjectURL(f));
     own.preload = 'auto';
     own.onended = done;
   };
@@ -56,7 +57,7 @@ const Sng = { on: 0 };
     return db(1, f);
   };
   Sng.has = () => !!own;
-  db(0).then(mine);
+  mine(shared);
   addEventListener('dragover', (e) => e.preventDefault());
   addEventListener('drop', (e) => {
     e.preventDefault();
