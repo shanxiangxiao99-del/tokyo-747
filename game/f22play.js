@@ -59,7 +59,72 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       G.scene.add(m);
       return m;
     });
+    /* the big one, two of them: a bright round body with a dark nose, and the ribbon parachute that gives him time to get away */
+    const w = new Hd.Hard(),
+      cyl = (z0, z1, r, m) => w.mat(m).rev([0, 0, z0], [0, 0, z1], [[0, r], [Math.abs(z1 - z0), r]], 32);
+    /* 3.6 m long and a third of a metre thick: pale nose, bare metal body in sections, a tail kit with four broad fins that can turn */
+    w.mat([0.74, 0.74, 0.7, 0.46, 0.05]).rev([0, 0, -1.8], [0, 0, 1.8], [[0, 0.012], [0.03, 0.045], [0.1, 0.078], [0.24, 0.115], [0.44, 0.146], [0.66, 0.162], [0.78, 0.166]], 32, { smooth: true });
+    w.mat([0.6, 0.61, 0.62, 0.36, 0.8]).rev([0, 0, -1.8], [0, 0, 1.8], [[0.79, 0.167], [0.8, 0.17], [2.32, 0.17], [2.33, 0.167]], 32);
+    w.mat([0.42, 0.43, 0.43, 0.5, 0.55]).rev([0, 0, -1.8], [0, 0, 1.8], [[2.34, 0.167], [2.36, 0.17], [3.1, 0.164], [3.42, 0.14], [3.58, 0.118], [3.6, 0.1], [3.6, 0]], 32);
+    cyl(-1.03, -1.0, 0.1712, [0.09, 0.09, 0.09, 0.5, 0.3]);
+    cyl(-0.62, -0.57, 0.1716, [0.5, 0.045, 0.03, 0.5, 0]);
+    cyl(-0.18, -0.165, 0.1713, [0.1, 0.1, 0.1, 0.5, 0.3]);
+    cyl(0.27, 0.285, 0.1713, [0.1, 0.1, 0.1, 0.5, 0.3]);
+    cyl(0.53, 0.565, 0.1718, [0.09, 0.09, 0.09, 0.5, 0.3]);
+    /* covers with their screws, the two eyes it hangs on, the plug that is torn out when it leaves */
+    for (const [an, z, l, q] of [[0.5, -0.42, 0.2, 0.05], [2.6, -0.4, 0.13, 0.07], [3.9, 0.08, 0.24, 0.05], [5.4, 0.1, 0.1, 0.06]]) {
+      const x = Math.cos(an),
+        y = Math.sin(an);
+      w.mat([0.52, 0.53, 0.53, 0.42, 0.7]).block([x * 0.17, y * 0.17, z], [x * 0.004, y * 0.004, 0], [-y * q, x * q, 0], [0, 0, l]);
+      for (const i of [-1, 1]) for (const j of [-1, 1]) w.mat([0.16, 0.16, 0.16, 0.4, 0.8]).block([x * 0.173 - y * q * 0.82 * i, y * 0.173 + x * q * 0.82 * i, z + j * l * 0.88], [x * 0.0025, y * 0.0025, 0], [-y * 0.005, x * 0.005, 0], [0, 0, 0.005]);
+    }
+    for (const z of [-0.5, 0.26]) w.mat([0.2, 0.2, 0.2, 0.35, 0.9]).block([0, 0.19, z], [0.012, 0, 0], [0, 0.024, 0], [0, 0, 0.03]);
+    w.mat([0.03, 0.03, 0.03, 0.7, 0]).block([0, 0.178, -0.12], [0.03, 0, 0], [0, 0.012, 0], [0, 0, 0.05]);
+    for (let i = 0; i < 4; i++) {
+      const an = Math.PI / 4 + (i * Math.PI) / 2,
+        x = Math.cos(an),
+        y = Math.sin(an);
+      w.mat([0.56, 0.57, 0.58, 0.38, 0.75]).block([x * 0.265, y * 0.265, 1.36], [x * 0.115, y * 0.115, 0.03], [-y * 0.007, x * 0.007, 0], [0, 0, 0.22]);
+      w.mat([0.2, 0.2, 0.2, 0.4, 0.8]).block([x * 0.16, y * 0.16, 1.36], [x * 0.02, y * 0.02, 0], [-y * 0.018, x * 0.018, 0], [0, 0, 0.05]);
+    }
+    const c = new Hd.Hard();
+    c.mat([0.72, 0.7, 0.64, 0.95, 0]);
+    /* rings of cloth with air between them, and the lines */
+    for (let i = 0; i < 6; i++) {
+      const r0 = 0.35 + i * 0.44,
+        z = (r) => 7.6 - r * r * 0.17;
+      c.rev([0, 0, z(r0)], [0, 0, z(r0 + 0.34)], [[0, r0], [z(r0) - z(r0 + 0.34) || 0.01, r0 + 0.34]], 28, { smooth: true });
+    }
+    const line = [];
+    for (let i = 0; i < 14; i++) {
+      const t = (i / 14) * TAU;
+      line.push(0, 0, 1.78, Math.cos(t) * 2.86, Math.sin(t) * 2.86, 6.2);
+    }
+    const lg = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(line, 3)),
+      body = new THREE.Mesh(w.geo(false), Hd.mat()),
+      cg = c.geo(false),
+      chute = new THREE.Mesh(cg, Hd.mat()),
+      /* the same cloth seen from inside */
+      ci = cg.clone(),
+      nr = ci.attributes.normal;
+    for (let i = 0; i < nr.array.length; i++) nr.array[i] *= -1;
+    if (ci.index) for (let i = 0, t; i < ci.index.count; i += 3) (t = ci.index.array[i]), (ci.index.array[i] = ci.index.array[i + 1]), (ci.index.array[i + 1] = t);
+    else
+      for (const k in ci.attributes) {
+        const A = ci.attributes[k],
+          s = A.itemSize;
+        for (let i = 0; i < A.count; i += 3) for (let j = 0, t; j < s; j++) (t = A.array[i * s + j]), (A.array[i * s + j] = A.array[(i + 1) * s + j]), (A.array[(i + 1) * s + j] = t);
+      }
+    chute.add(new THREE.Mesh(ci, Hd.mat()));
+    chute.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x8a8678 })));
+    body.add(chute);
+    body.visible = false;
+    body.castShadow = chute.castShadow = true;
+    body.userData.fz = chute.userData.fz = 1;
+    G.scene.add(body);
+    N1 = { m: body, c: chute, on: 0, p: V3(), v: V3(), q: new THREE.Quaternion(), t: 0 };
   };
+  let N1 = null;
   const place = (x, y, z, h, v) => {
     S.set(x, y, z, h, v, { thr: 0.6, gear: 0 });
     S.gnd = false;
@@ -76,6 +141,11 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     Fj.dead = 0;
     Fj.msl = 8;
     Fj.bmb = 12;
+    Fj.nks = 2;
+    Fj.nb = Fj.nq = 0;
+    watchB(0);
+    if (N1) (N1.on = 0), (N1.m.visible = false);
+    Fj.nkt = 0;
     Fj.rel = Fj.reb = 0;
     Fj.tgt = null;
     Fj.lock = 0;
@@ -102,11 +172,13 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     for (const t of Fj.s?.tip || []) if (t) t.live = 0;
     for (const o of B) o.m.visible = false;
     B.length = 0;
+    if (N1) (N1.on = 0), (N1.m.visible = false);
     Jet.root.visible = true;
     hud().hidden = true;
   };
 
   /* ================= flying ================= */
+  const BW = { v: 0, r: 0, p: 0, y: 0, k: 0, x: 0, z: 0 };
   Fj.step = (dt, keys) => {
     if (Fj.hero) return Hr.step(dt, keys);
     K = keys;
@@ -144,9 +216,12 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
         wpT = ((gw * 9.81 - 9.81 * S.U.y) / Math.max(V, 60)) * 1,
         wrT = s.ir * mix(2.5, 4.8, ss(70, 190, V)) - (Math.abs(ir) < 0.01 && Math.abs(bank) < 0.5 && Math.abs(ip) < 0.01 ? bank * 0.55 : 0),
         wyT = s.iy * mix(1, 0.78, ss(110, 330, V));
-      s.wp += (wpT - s.wp) * (1 - Math.exp(-h * 11.5));
-      s.wr += (wrT - s.wr) * (1 - Math.exp(-h * 12.5));
-      s.wy += (wyT - s.wy) * (1 - Math.exp(-h * 6.8));
+      /* a blast: it throws him about, and for seconds his hand on the stick counts for little */
+      const bl = Nk.push(BW),
+        kb = bl ? 1 - BW.k : 1;
+      s.wp += ((bl ? wpT * kb + BW.p : wpT) - s.wp) * (1 - Math.exp(-h * 11.5));
+      s.wr += ((bl ? wrT * kb + BW.r : wrT) - s.wr) * (1 - Math.exp(-h * 12.5));
+      s.wy += ((bl ? wyT * kb + BW.y : wyT) - s.wy) * (1 - Math.exp(-h * 6.8));
       q0.setFromEuler(E0.set(s.wp * h, -s.wy * h, -s.wr * h, 'XYZ'));
       S.q.multiply(q0).normalize();
       S.basis();
@@ -162,6 +237,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
       /* too slow to fly: it sinks */
       if (V < 95) S.vel.y -= (95 - V) * 0.12;
       b.copy(S.vel).multiplyScalar(h);
+      if (bl) (b.x += BW.x * BW.v * h), (b.z += BW.z * BW.v * h), (b.y += Math.max(0, BW.v) * 0.12 * h);
       const st = Math.max(1, Math.ceil(b.length() / 1.7));
       S.pos.add(b);
       if (st) if (touch()) return;
@@ -647,6 +723,74 @@ void fl;
     Snd.play('thud', 0.6, 1.4);
     pay(1);
   };
+  /* the big one. It hangs on its parachute and goes off half a kilometre above the ground, never before he had nine seconds to get away */
+  Fj.nuke = () => {
+    /* on its way: B again and the eye goes with it, once more and it comes back */
+    if (Fj.nw || N1.on) return watchB(!Fj.nw);
+    if (Fj.nks <= 0 || Fj.dead || (Nk.on && Nk.own && Nk.t < 14)) return;
+    if (!(Fj.nb > 0)) {
+      Fj.nb = 20;
+      Fj.nb0 = G.t;
+      Snd.play('thud', 0.7, 0.55);
+      Snd.click?.();
+      return;
+    }
+    /* the door needs a moment */
+    if (G.t - Fj.nb0 < 0.45) return void (Fj.nq = 1);
+    Fj.nb = 0;
+    Fj.nks--;
+    Fj.bo = 1.6;
+    Object.assign(N1, { on: 1, t: 0, gd: 0 });
+    N1.p.set(0, -1.6, -0.4).applyQuaternion(S.q).add(S.pos);
+    /* let go it falls straight down: nearly all of his speed is taken from it at once */
+    N1.v.copy(S.vel).multiplyScalar(0.55).addScaledVector(S.U, -14);
+    N1.q.copy(S.q);
+    N1.m.visible = true;
+    N1.c.scale.setScalar(0.01);
+    Snd.play('thud', 0.9, 0.8);
+    Atc.mood !== 'calm' && pay(60);
+  };
+  const watchB = (on) => {
+    if (!Fj.nw === !on) return;
+    Fj.nw = on ? 1 : 0;
+    /* from the seat one can't see it: for that time he looks from outside */
+    if (on) (Fj.nv = Fj.view), (Fj.view = 0);
+    else Fj.view = Fj.nv || 0;
+    Fj.cut = 1;
+    Fj.ns = 0;
+  };
+  const big = (dt) => {
+    const o = N1;
+    if (Fj.nw && !o.on && (!Nk.on || (Nk.sl && Nk.sl.t > 4) || Nk.t > 40)) watchB(0);
+    if (!o.on) return void (Fj.nkt = 0);
+    o.t += dt;
+    const op = ss(0.7, 1.5, o.t);
+    if (!o.gd) {
+      const n = Math.max(1, Math.ceil((o.v.length() * dt) / 4));
+      for (let k = 0; k < n && !o.gd; k++) {
+        const h = dt / n;
+        o.v.y -= 9.8 * h;
+        o.v.multiplyScalar(Math.exp(-h * (0.02 + op * (0.12 + o.v.length() * 0.0065))));
+        const sd = Math.exp(-h * (0.5 + 1.6 * op));
+        o.v.x *= sd;
+        o.v.z *= sd;
+        o.p.addScaledVector(o.v, h);
+        if (solid(o.p.x, o.p.y - 0.4, o.p.z)) (o.gd = 1), o.p.addScaledVector(o.v, -h);
+      }
+      q1.setFromUnitVectors(a.set(0, 0, -1), b.copy(o.v).normalize());
+      o.q.slerp(q1, Math.min(1, dt * 2.4));
+    } else o.v.set(0, 0, 0);
+    o.c.scale.set(o.gd ? 0.7 : op + 0.01, o.gd ? 0.25 : op + 0.01, op * (1 + 0.04 * Math.sin(o.t * 19)) + 0.01);
+    o.m.position.copy(o.p);
+    o.m.quaternion.copy(o.q);
+    const hg = o.p.y - City.ground(o.p.x, o.p.z);
+    Fj.nkt = Math.max(0.1, 9 - o.t, o.gd ? 0 : Math.min(26 - o.t, (hg - 480) / Math.max(20, -o.v.y)));
+    if (o.t > 9 && (o.gd || hg < 480 || o.t > 26)) {
+      o.on = 0;
+      o.m.visible = false;
+      Nk.burst(o.p.x, o.p.z);
+    }
+  };
   const BG = 52;
   const bombs = (dt) => {
     for (let i = B.length - 1; i >= 0; i--) {
@@ -801,7 +945,17 @@ void fl;
     if (K.q && !Fj.kq) Fj.next = 1;
     Fj.kq = K.q;
     if (K.x || K.g) drop();
+    if (K.n && !Fj.kn) Fj.nuke();
+    /* B once: the door for the big one stands open; it shuts by itself when he does not let go */
+    if (Fj.nb > 0) {
+      Fj.bo = Math.max(Fj.bo || 0, 0.3);
+      if ((Fj.nb -= dt) <= 0) Fj.nb = 0;
+    }
+    Fj.kn = K.n;
+    if (Fj.nq && Fj.nb > 0 && G.t - Fj.nb0 >= 0.45) (Fj.nq = 0), Fj.nuke();
+    if (!(Fj.nb > 0)) Fj.nq = 0;
     bombs(dt);
+    big(dt);
     scars(dt);
     /* the ground crew never sleeps */
     Fj.rel += dt;
@@ -986,6 +1140,36 @@ void fl;
       S.shake = Math.max(0, (S.shake || 0) - dt * 2);
       cm.near = 0.05;
       cm.fov = 66;
+      cm.updateProjectionMatrix();
+      return;
+    }
+    if (Fj.nw) {
+      const o = N1;
+      cm.up.set(0, 1, 0);
+      if (o.on && Fj.nkt > 0.7 && !(Fj.ns > 0)) {
+        /* beside it and a little above, so that the city lies under it */
+        const w = 0.7 + o.t * 0.09,
+          r = 8.5 + 3 * ss(0.6, 2, o.t);
+        cm.position.set(o.p.x + Math.cos(w) * r, o.p.y + 3.4 + 2.6 * ss(0.6, 2, o.t), o.p.z + Math.sin(w) * r);
+        lk.copy(o.p).y -= 1.6;
+        cm.lookAt(lk);
+        cm.fov = 52;
+      } else {
+        /* back at the aircraft, looking over it to where it goes off */
+        Fj.ns = 1;
+        const x = o.on ? o.p.x : Nk.x,
+          z = o.on ? o.p.z : Nk.z;
+        d.set(x - S.pos.x, 0, z - S.pos.z).normalize();
+        cm.position.copy(S.pos).addScaledVector(d, -25);
+        cm.position.x += d.z * 7;
+        cm.position.z -= d.x * 7;
+        cm.position.y = Math.max(S.pos.y + 4.5, City.ground(cm.position.x, cm.position.z) + 2);
+        lk.copy(S.pos).addScaledVector(d, 900);
+        lk.y += 190;
+        cm.lookAt(lk);
+        cm.fov = 50;
+      }
+      S.shake = Math.max(0, (S.shake || 0) - dt * 2);
       cm.updateProjectionMatrix();
       return;
     }
@@ -1367,6 +1551,41 @@ void fl;
     const vw0 = document.getElementById('view'),
       cr = Fj.view === 1 && !hide ? 'none' : '';
     if (vw0 && vw0.style.cursor !== cr) vw0.style.cursor = cr;
+    if (Fj.nb > 0 || Fj.nkt > 0) {
+      /* the aircraft says what its door does, and then how long there is to get away */
+      const x = W / 2,
+        y = H * 0.24,
+        op = Fj.nb > 0,
+        ok = op && G.t - Fj.nb0 > 0.9,
+        t = op ? (ok ? (zh ? '核弹舱门 已打开' : 'NUCLEAR BAY OPEN') : zh ? '核弹舱门 打开中' : 'NUCLEAR BAY OPENING') : (zh ? '核弹 ' : 'NUKE ') + 'T-' + Math.ceil(Fj.nkt),
+        w = 236 * k,
+        h = 40 * k;
+      g.save();
+      g.shadowBlur = 0;
+      g.fillStyle = 'rgba(26,6,4,.72)';
+      g.strokeStyle = g.fillStyle;
+      g.fillRect(x - w / 2, y - h / 2, w, h);
+      g.strokeStyle = RD;
+      g.lineWidth = 1.6 * k;
+      g.strokeRect(x - w / 2, y - h / 2, w, h);
+      /* the two halves of the door swing apart */
+      const u = op ? clamp((G.t - Fj.nb0) / 0.9, 0, 1) : 0,
+        dx = x - w / 2 + 26 * k;
+      g.fillStyle = g.strokeStyle = RD;
+      g.fillRect(dx - 2.6 * k, y - 8 * k, 5.2 * k, 14 * k);
+      g.beginPath();
+      for (const q of [-1, 1]) {
+        const an = u * 1.5;
+        g.moveTo(dx + q * 11 * k, y + 10 * k);
+        g.lineTo(dx + q * 11 * k - q * 10 * k * Math.cos(an), y + 10 * k + 7 * k * Math.sin(an));
+      }
+      g.stroke();
+      g.font = `700 ${15 * k}px "B612 Mono","Noto Sans SC",ui-monospace,Consolas,monospace`;
+      g.textAlign = 'center';
+      g.fillText(t, x + 16 * k, y + 1);
+      g.restore();
+    }
+    if (Fj.nw) return;
     if (Fj.view === 1) {
       glass(g, cm, W, H, zh);
       if (Fj.mx !== undefined && !hide) {

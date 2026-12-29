@@ -32,7 +32,7 @@ void lane(float s,float l,float id,float dens,float sp,float px,vec2 dir,inout v
   const bvs =
     VCOM +
     `invariant gl_Position;
-uniform vec4 uNk,uNk2;attribute vec4 iA,iB;attribute float iY;attribute vec2 aK;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;
+uniform vec4 uNk,uNk2;uniform vec4 uNkB;vec4 nkP(vec2 p){if(uNkB.w<.5)return uNk;float a=distance(p,uNk.xy),b=distance(p,uNkB.xy);if(b>uNk2.y*1.15)return uNk;return uNk.w>.5&&uNk.z-a>560.&&a<b?uNk:uNkB;}attribute vec4 iA,iB;attribute float iY;attribute vec2 aK;varying vec4 vL;varying vec2 vR;flat varying vec3 vS;flat varying float vF;
 #ifdef NKV
 flat varying vec3 vNk;
 #endif
@@ -57,7 +57,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
  vNk=vec3(0.);
 #endif
  /* the wave of the bomb has gone over it: what cannot stand leans away from it, breaks down and is a heap within seconds (nuke.js counts the same) */
- if(uNk.w>.5&&aK.y<2.5){vec2 o=iA.xy-uNk.xy;float D=length(o),t=(uNk.z-D)/uNk2.z;if(t>0.&&D<uNk2.y){float q=fract(iB.z*97.31),k=1.-smoothstep(uNk2.x,uNk2.y,D);if(q<k){float T=1.3+2.6*fract(q*7.7),e=clamp(t/T,0.,1.);e*=e;float lo=.035+.17*fract(q*13.3)*fract(q*13.3),m=mix(1.,lo,e),h=vP.y-4.;
+ vec4 uNk=nkP(iA.xy);if(uNk.w>.5&&aK.y<2.5){vec2 o=iA.xy-uNk.xy;float D=length(o),t=(uNk.z-D)/uNk2.z;if(t>0.&&D<uNk2.y){float q=fract(iB.z*97.31),k=1.-smoothstep(uNk2.x,uNk2.y,D);if(q<k){float T=1.3+2.6*fract(q*7.7),e=clamp(t/T,0.,1.);e*=e;float lo=.035+.17*fract(q*13.3)*fract(q*13.3),m=mix(1.,lo,e),h=vP.y-4.;
    float j=h1(vP.xz*.37+q);vP.y=4.+h*m+(aK.y>.5||p.y>.5?1.:0.)*e*(j-.35)*min(9.,2.+iB.x*.05);/* a heap, not a slab: wide at the foot, drawn in and torn at the top */vP.xz=iA.xy+(vP.xz-iA.xy)*mix(1.,p.y>.5||aK.y>.5?.3+.5*j:1.08+.16*j,e);vP.xz+=o/max(D,1.)*(h*.42*sin(e*2.2)*(1.-.75*e)+e*(3.+h*m*.8))+(vec2(h1(vP.zx*.7),j)-.5)*e*min(iA.z,iA.w)*.35;
 #ifdef NKV
    vNk=vec3(e,q,D);
@@ -341,7 +341,7 @@ void main(){
   float q1=vn(vP.xz*.9+vP.y*1.3),q2=vn(vP.xz*3.1+vP.y*2.7),q3=vn(vP.zx*.21+9.);
   if(vNk.x>.02){float e=smoothstep(.0,.55,vNk.x);vec3 rb=mix(vec3(.30,.27,.235),vec3(.47,.43,.375),q2)*(.55+.75*q1);rb=mix(rb,vec3(.34,.17,.11),step(.78,q2)*.6);rb=mix(rb,vec3(.03),smoothstep(.62,.9,q3)*.8);a=mix(a,rb,e);w*=1.-e;em*=1.-e;n=normalize(n+vec3(q1-.5,.35,q2-.5)*1.5*e);
    float ck=abs(vn(vP.xz*1.7+vP.y*1.1)-.5)*2.,fl=(1.-smoothstep(.0,.13,ck))*smoothstep(.5,.75,q3*.7+vn(vP.xz*.31)*.45)*e;em+=vec3(1.,.2,.03)*fl*(.35+.65*vn(vP.xz*.9+uT*.35))*(.9+9.*uSunC.g*.02);}
-  else{float s=smoothstep(6500.,uNk2.x,vNk.z),f=max(dot(n.xz,normalize(uNk.xy-vP.xz)),0.);a*=mix(1.,.16+.2*q2,s*(.3+.7*f)*smoothstep(.25,.6,q1*.6+q3*.4+s*.3));gc=mix(gc,vec3(.004),w*step(vn(floor(vL.xy/vec2(2.9,3.4))+vS.x*77.),s*1.3));}
+  else{float s=smoothstep(6500.,uNk2.x,vNk.z),f=max(dot(n.xz,normalize(nkP(vP.xz).xy-vP.xz)),0.);a*=mix(1.,.16+.2*q2,s*(.3+.7*f)*smoothstep(.25,.6,q1*.6+q3*.4+s*.3));gc=mix(gc,vec3(.004),w*step(vn(floor(vL.xy/vec2(2.9,3.4))+vS.x*77.),s*1.3));}
  }
 #endif
 #ifdef PIECE
@@ -607,8 +607,8 @@ void main(){vec3 n=normalize(vN),a=vec3(.33,.32,.3),em=vec3(0.);float s=vS2,t=vR
   /* a crown is eight lobes round a trunk; leaves break up the outline */
   const tvs =
     VCOM +
-    `attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vH;uniform vec4 uTr,uNk,uNk2;
-void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||uNk.w>.5&&uNk.z>distance(iA.xy,uNk.xy)&&distance(iA.xy,uNk.xy)<uNk2.y*1.05){gl_Position=vec4(2.,2.,2.,1.);return;}float a=iS*6.28,c=cos(a),s=sin(a),gy=max(isl4(iA.xy).r,4.)-4.;vec3 p,n;float r=h1(vec2(iS*91.,3.));
+    `attribute vec4 iA;attribute float iS;varying vec3 vC;varying vec2 vH;uniform vec4 uTr,uNk,uNk2;uniform vec4 uNkB;vec4 nkP(vec2 p){if(uNkB.w<.5)return uNk;float a=distance(p,uNk.xy),b=distance(p,uNkB.xy);if(b>uNk2.y*1.15)return uNk;return uNk.w>.5&&uNk.z-a>560.&&a<b?uNk:uNkB;}
+void main(){vec4 uNk=nkP(iA.xy);if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||uNk.w>.5&&uNk.z>distance(iA.xy,uNk.xy)&&distance(iA.xy,uNk.xy)<uNk2.y*1.05){gl_Position=vec4(2.,2.,2.,1.);return;}float a=iS*6.28,c=cos(a),s=sin(a),gy=max(isl4(iA.xy).r,4.)-4.;vec3 p,n;float r=h1(vec2(iS*91.,3.));
  vC=iS>1.5?mix(vec3(.62,.36,.43),vec3(.78,.6,.64),r):r<.55?vec3(.082,.122,.032):r<.8?vec3(.118,.145,.042):r<.93?vec3(.05,.088,.038):vec3(.3,.15,.032);
  if(position.y>4.){p=vec3(position.x*iA.z*.024,4.+(position.y-5.)*iA.z*.42,position.z*iA.z*.024);n=normal;vC=vec3(.12,.095,.07);vH=vec2(-1.,.6);}
  else{vec3 d=normalize(position),L0=vec3(0.,1.,0.);float q=.56;for(int i=0;i<8;i++){vec2 h=h2(vec2(float(i)*3.7+iS*57.,iS*131.+float(i)));float y=clamp(1.08-1.7*(float(i)+.35)/8.,-1.,1.),t=float(i)*2.4+h.x*1.7,m=sqrt(max(0.,1.-y*y));vec3 L=vec3(m*cos(t),y,m*sin(t));float b=mix(.5,.8+.36*h.y,smoothstep(.5,.97,dot(d,L)));if(b>q){q=b;L0=L;}}
@@ -630,7 +630,7 @@ void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||uNk.w>.5&&uNk.z>distance(
 void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);float ct=length(o);vec2 d=o/max(ct,1e-3),e=c.xz+o*max(c.y-4.,0.)-b.xz;float L=length(e);if(L>.3)d=e/L;float A=sqrt(r*r+hv*hv*min(ct*ct,9.));vec2 q=vec2(position.x>0.?L+A*1.15:-A*1.15,position.z*r*1.15);vE=vec4(L,A,r,fract(b.x*.37+b.z*.53));vW=q;vec2 w=b.xz+d*q.x+vec2(-d.y,d.x)*q.y;vP=vec3(w.x,4.1,w.y);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const tsv =
     tss +
-    `attribute vec4 iA;attribute float iS;uniform vec4 uTr,uNk,uNk2;void main(){if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||uNk.w>.5&&uNk.z>distance(iA.xy,uNk.xy)&&distance(iA.xy,uNk.xy)<uNk2.y*1.05||isl4(iA.xy).r>4.3){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(vec3(iA.x,4.,iA.y),vec3(iA.x,4.+iA.z*.66,iA.y),iA.w*.92,iA.z*.4);}`;
+    `attribute vec4 iA;attribute float iS;uniform vec4 uTr,uNk,uNk2;uniform vec4 uNkB;vec4 nkP(vec2 p){if(uNkB.w<.5)return uNk;float a=distance(p,uNk.xy),b=distance(p,uNkB.xy);if(b>uNk2.y*1.15)return uNk;return uNk.w>.5&&uNk.z-a>560.&&a<b?uNk:uNkB;}void main(){vec4 uNk=nkP(iA.xy);if(iA.z<=0.||distance(iA.xy,uTr.xy)<uTr.z||uNk.w>.5&&uNk.z>distance(iA.xy,uNk.xy)&&distance(iA.xy,uNk.xy)<uNk2.y*1.05||isl4(iA.xy).r>4.3){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(vec3(iA.x,4.,iA.y),vec3(iA.x,4.+iA.z*.66,iA.y),iA.w*.92,iA.z*.4);}`;
   const tsn =
     tss +
     `attribute vec4 iP,iQ,iC;vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}void main(){if(iP.y>4.6){gl_Position=vec4(2.,2.,2.,1.);return;}quadAt(iP.xyz,iP.xyz+rq(vec3(0.,iP.w*.58,0.),iQ),iC.x*.86*(1.-iC.w*.4),iP.w*.34);}`;

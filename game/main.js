@@ -520,7 +520,7 @@
     if (t - penT < (now === 2 ? 0 : now ? 250 : 700)) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `24.53 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `24.54 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -532,7 +532,7 @@
     /* loaded anew while it was still loading: nothing has died */
     if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
     /* the note is from an older version: the page was exchanged, nothing has died */
-    if (cur.split(' ')[0] !== '24.53') cur = '';
+    if (cur.split(' ')[0] !== '24.54') cur = '';
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
@@ -565,7 +565,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：24.53 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：24.54 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -1197,7 +1197,7 @@
   /* what the diagnosis key (diag.js) needs to see */
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 24.53',
+    ver: '版本 24.54',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -3278,7 +3278,7 @@
   };
   /* what the fighter has destroyed so far, in dollars: houses by the volume that is gone, landmarks and aircraft by their pieces, cars, bridges and ships */
   G.bill = () => {
-    let u = 0,
+    let u = Bd.past * 0.0011,
       n = 0;
     for (const T of Bd.L) u += T.w * T.d * T.h * (1 - T.left / Math.max(1, T.n0)) * 0.0011;
     for (const c of Cars.D) if (c.wk || c.cr[0] + c.cr[1] + c.cr[2] + Math.abs(c.cr[3]) > 0.5) u += 0.03;
@@ -3351,6 +3351,7 @@
       [' ', '机炮', 'Gun'],
       ['e', '导弹', 'Missile'],
       ['x', '炸弹', 'Bomb'],
+      ['n', '核弹', 'Nuclear bomb'],
       ['f', '热焰弹', 'Flares'],
       ['q', '换目标', 'Next target'],
       ['v', '切换视角', 'View'],
@@ -3368,10 +3369,17 @@
       ['t', '慢动作', 'Slow motion'],
     ],
     FK = {};
-  for (const [c] of FA) FK[c] = c;
+  /* 24.54: B is the big one, the air brake went to N */
+  const fkStd = () => {
+    for (const [c] of FA) FK[c] = c;
+    FK.n = 'b';
+    FK.b = 'n';
+  };
+  fkStd();
   try {
     const o = JSON.parse(G.load('tk-fk', '{}') || '{}');
     for (const [c] of FA) if (typeof o[c] === 'string' && o[c]) FK[c] = o[c];
+    if (!o.n) (FK.n = 'b'), FK.b === 'b' && (FK.b = 'n');
   } catch {}
   const fkOf = (k) => {
     for (const [c] of FA) if (FK[c] === k) return c;
@@ -3412,7 +3420,7 @@
       }
       const z = mk(zh ? '恢复默认' : 'Reset', () => {
         fkW = null;
-        for (const [c] of FA) FK[c] = c;
+        fkStd();
         G.save('tk-fk', '{}');
         fkDraw();
       });
@@ -4646,7 +4654,9 @@
   /* the eye gets used to the shade between tall buildings */
   const okC = { p: V3(0, 300, 0), q: new THREE.Quaternion(), f: 48, n: 4 };
   const render = (rdt) => {
+    Nk.eye0(cam);
     camera(rdt);
+    Nk.eye(cam, still() ? 0 : rdt * ts, Fj.on && Fj.view === 1 && !Fj.hero);
     {
       const c = cam,
         g = c.position.x + c.position.y + c.position.z + c.quaternion.x + c.quaternion.w + c.fov + c.near;
@@ -4894,7 +4904,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 24.53  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 24.54  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

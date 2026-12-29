@@ -636,7 +636,8 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       if (Math.hypot(o.cx - p.x, o.cy - p.y, o.cz - p.z) - o.cr > r * 0.6) continue;
       Br.hit(o, p.clone(), Math.min(17, r * 0.6), n.clone().multiplyScalar(80 * k), 2.4 * k);
     }
-    St.blast?.(p, r, k);
+    St.ram(b.copy(p).addScaledVector(n, -r * 0.2), a.copy(p).addScaledVector(n, r * 0.4), Math.min(7, r * 0.4), v);
+    St.blast?.(p, r, 30 * k);
     harm(p, r * 1.3, k);
     if (p.y < gnd(p.x, p.z) + 9) Bl.mark(p, Math.min(18, r * 0.6));
     pay(8 * k);
@@ -1654,6 +1655,11 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       pay(20);
     }
     brk -= dt;
+    /* bridges, masts, cranes, ships: made of members, not of rooms */
+    if (V > 40 && dt > 0 && St.ram(S.pos, a.copy(Hr.v).multiplyScalar(dt).add(S.pos), 2 + V / 260, c.copy(Hr.v).multiplyScalar(0.5).clone())) {
+      S.shake = Math.max(S.shake || 0, 0.5);
+      pay(6);
+    }
     for (let i = 0; i < n; i++) {
       a.copy(Hr.v).multiplyScalar(dt / n).add(S.pos);
       const g = gnd(a.x, a.z) + 1.05;
@@ -2107,7 +2113,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       cm.rotateZ(Math.sin(t * 0.8) * 0.0024 * sh);
     }
     S.shake = Math.max(0, (S.shake || 0) - dt * 2);
-    cm.near = 0.14;
+    cm.near = Hr.cl > 0.02 || k < 0.9 ? 0.14 : 0.45;
     Hr.zoom = Math.max(0, (Hr.zoom || 0) - dt * 2.4);
     const fv = 62 + 20 * go + 7 * ultra + (A?.k === 'dash' ? 6 : 0) - 14 * Hr.zoom;
     cm.fov = cut ? fv : cm.fov + (fv - cm.fov) * (1 - Math.exp(-dt * 6));

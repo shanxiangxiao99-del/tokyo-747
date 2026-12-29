@@ -653,10 +653,6 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
   /* a house comes down. dx, dz: the side it gives way on */
   const fell = (c, dx, dz, k = 0.6, push = 0, y = GY + 2) => {
     if (Bd.L.length > Bd.I.LIM * 0.8 || Bd.room() < (LV > 1 ? 5200 : 2200) || c.r.A[c.k * 4 + 2] < 0.1) return 0;
-    if (Bd.L.length) {
-      Bd.I.where0(v1);
-      if (Math.abs(c.x - v1.x - 1280) > 4900 || Math.abs(c.z - v1.y - 1280) > 4900) return 0;
-    }
     const p = V3(c.x + dx * c.w * 0.4, y, c.z + dz * c.d * 0.4),
       B = Bd.smash([c.x, c.z, c.w, c.d, GY + c.h, c.a, -9, c.r, c.k], p);
     if (!B) return 0;
@@ -1830,7 +1826,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
     if (!M.s) return;
     Wd.shut?.();
     skyStep(dt);
-    if (Wd.on && !S.gta) Wd.go('');
+    if (Wd.on && !S.gta && !(Wd.on === 'nuke' && Nk.own)) Wd.go('');
     if (Wd.on) {
       const W = Wd.W;
       /* while a crash is shown again the weather stays as it is */

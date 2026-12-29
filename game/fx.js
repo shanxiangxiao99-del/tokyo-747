@@ -246,6 +246,8 @@ const Fx = {};
     uFl0: { value: V4() },
     uFl1: { value: V4() },
     uIVP: { value: M4() },
+    /* where the eye is, also for passes that know nothing else of the game */
+    uEyC: G.u.uCam,
     uVP: { value: M4() },
     uPV: { value: M4() },
     uPC: { value: V3() },
@@ -265,11 +267,11 @@ const Fx = {};
     uNear: { value: 0 },
   };
   Fx.U = F;
-  const REC = `uniform vec4 uFl0,uFl1;uniform mat4 uIVP,uVP,uPV;uniform sampler2D tZ,tA,tC;uniform vec2 uNF,uRes;uniform vec4 uV[4],uVa[4];uniform float uFire,uFr,uMoon,uNear;
+  const REC = `uniform vec3 uEyC;uniform vec4 uFl0,uFl1;uniform mat4 uIVP,uVP,uPV;uniform sampler2D tZ,tA,tC;uniform vec2 uNF,uRes;uniform vec4 uV[4],uVa[4];uniform float uFire,uFr,uMoon,uNear;
 #define TZ(p) textureLod(tZ,p,0.)
 #define TA(p) textureLod(tA,p,0.)
 #define TC(p) textureLod(tC,p,0.)
-vec3 wpos(vec2 u,float z){vec4 c=uIVP*vec4(u*2.-1.,z*2.-1.,1.);return c.xyz/c.w;}
+vec3 wpos(vec2 u,float z){vec4 c=uIVP*vec4(u*2.-1.,z*2.-1.,1.);return c.xyz/c.w+uEyC;}
 float lz(float z){return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));}
 const float FAR=.9999999;
 `;
@@ -593,7 +595,7 @@ void main(){vec2 u=vUv,ar=vec2(uRes.x/uRes.y,1.);if(uShk.z>.001){vec2 d=(u-uShk.
     `uniform sampler2D tA,tZ;uniform mat4 uIVP;uniform vec2 uNF,uRes;uniform vec3 uCam;uniform vec4 uOp;uniform float uFr,uEx;
 #define TZ(p) textureLod(tZ,p,0.)
 #define FAR .9999999
-vec3 wpos(vec2 u,float z){vec4 c=uIVP*vec4(u*2.-1.,z*2.-1.,1.);return c.xyz/c.w;}
+vec3 wpos(vec2 u,float z){vec4 c=uIVP*vec4(u*2.-1.,z*2.-1.,1.);return c.xyz/c.w+uCam;}
 float lz(float z){return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));}
 void main(){vec2 u=vUv;float z=TZ(u).r;if(z>=FAR)discard;float D=lz(z);if(D>1600.)discard;vec3 P=wpos(u,z);vec3 N=normalize(cross(dFdx(P),dFdy(P)));if(dot(N,uCam-P)<0.)N=-N;
  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uFr,vec2(.06711056,.00583715)))),a0=j*6.283,oc=0.,pr=uRes.y/D*.9;
@@ -611,10 +613,10 @@ void main(){vec2 u=vUv;float z=TZ(u).r;if(z>=FAR)discard;float D=lz(z);if(D>1600
   /* ---------- many pictures make one: every picture is taken a fraction of a pixel to the side, and what the last ones showed at the same place of the world is carried along.
      A window or a lamp smaller than a pixel then has its true share of it in every picture, instead of flashing up in one and missing in the next ---------- */
   const taa = pass(
-    `uniform sampler2D tB,tQ,tZ;uniform mat4 uIVP,uPV,uJp,uJi,uEp[2],uEi[2];uniform vec2 uEn;uniform vec2 uRes,uNF;uniform float uK,uEx,uOn,uHz,uSt;uniform vec4 uAct;
+    `uniform vec3 uCam;uniform sampler2D tB,tQ,tZ;uniform mat4 uIVP,uPV,uJp,uJi,uEp[2],uEi[2];uniform vec2 uEn;uniform vec2 uRes,uNF;uniform float uK,uEx,uOn,uHz,uSt;uniform vec4 uAct;
 #define TZ(p) textureLod(tZ,p,0.).r
 #define FAR .9999999
-vec3 wpos(vec2 u,float z){vec4 c=uIVP*vec4(u*2.-1.,z*2.-1.,1.);return c.xyz/c.w;}
+vec3 wpos(vec2 u,float z){vec4 c=uIVP*vec4(u*2.-1.,z*2.-1.,1.);return c.xyz/c.w+uCam;}
 float lz(float z){return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));}
 /* weighed as the eye will see it, so that one glaring point does not outshine all others */
 vec3 tm(vec3 c){c=max(c,vec3(0.))*uEx;return c/(1.+max(c.r,max(c.g,c.b)));}
@@ -649,7 +651,7 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
  if(uSt>0.&&uK>.5){vec4 q=textureLod(tQ,vUv,0.);if(q.a>0.){gl_FragColor=vec4(min(mix(q.rgb,c,uSt),vec3(.998)),z>=FAR?uNF.y:L);return;}}
  if(ok<.5||uK<.5){al=1.;/* nothing to go by yet: the neighbours lend a hand */c=mix(c,m1,uK*.12);}
  vec3 r=mix(hc,c,al);{/* the cubic may overshoot: never brighter than the brightest thing here */float t=max(max(mx.r,max(mx.g,mx.b)),max(c.r,max(c.g,c.b))),u2=max(r.r,max(r.g,r.b));if(u2>t)r*=t/max(u2,1e-4);}gl_FragColor=vec4(min(r,vec3(.998)),z>=FAR?uNF.y:L);}`,
-    { tB: { value: null }, tQ: { value: null }, tZ: F.tZ, uIVP: F.uIVP, uPV: F.uPV, uJp: { value: M4() }, uJi: { value: M4() }, uEp: { value: [M4(), M4()] }, uEi: { value: [M4(), M4()] }, uEn: { value: new THREE.Vector2() }, uRes: F.uRes, uNF: F.uNF, uK: { value: 0 }, uEx: { value: 1 }, uOn: { value: 0 }, uHz: { value: 0.09 }, uSt: { value: 0 }, uAct: { value: V4() } },
+    { tB: { value: null }, tQ: { value: null }, tZ: F.tZ, uCam: G.u.uCam, uIVP: F.uIVP, uPV: F.uPV, uJp: { value: M4() }, uJi: { value: M4() }, uEp: { value: [M4(), M4()] }, uEi: { value: [M4(), M4()] }, uEn: { value: new THREE.Vector2() }, uRes: F.uRes, uNF: F.uNF, uK: { value: 0 }, uEx: { value: 1 }, uOn: { value: 0 }, uHz: { value: 0.09 }, uSt: { value: 0 }, uAct: { value: V4() } },
   );
   Fx.taaM = taa;
   /* back into the picture, light as it was; what the picture keeps in its fourth channel stays */
@@ -1160,7 +1162,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
   Fx.addBg = (scene) => {
     const m = G.mat(
       'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,.9999,1.);}',
-      `varying vec2 vUv;uniform mat4 uIVP;${BGA}void main(){vec4 c=uIVP*vec4(vUv*2.-1.,.99,1.);gl_FragColor=vec4(bgA(normalize(c.xyz/c.w-uCam),uCam),0.);}`,
+      `varying vec2 vUv;uniform mat4 uIVP;${BGA}void main(){vec4 c=uIVP*vec4(vUv*2.-1.,.99,1.);gl_FragColor=vec4(bgA(normalize(c.xyz/c.w),uCam),0.);}`,
       { u: { uIVP: F.uIVP } },
     );
     m.depthTest = !1;
@@ -1591,6 +1593,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
   let nS = 0;
   let town = -1,
     townN = 0;
+  const RV = new THREE.Matrix4();
   Fx.frame = (scene, cam, o) => {
     Fx.poll();
     if (ASK.length) build(cam);
@@ -1647,7 +1650,10 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       F.uVP.value.copy(VP);
       F.uPV.value.copy(PVP);
     }
-    F.uIVP.value.copy(F.uVP.value).invert();
+    /* from the picture back into the town, counted from the eye (wpos adds where the eye is). Counted from the middle of the map, 32 bits are not enough when the
+       picture begins 14 cm from the eye, as with Zero and in the cockpits: everything far away was looked up a pixel or two beside its place, another one each time, and ran into stripes */
+    RV.copy(cam.matrixWorldInverse).setPosition(0, 0, 0);
+    F.uIVP.value.multiplyMatrices(cam.projectionMatrix, RV).invert();
     F.uNF.value.set(cam.near, cam.far);
     F.uFire.value = 1.5 / G.expo;
     F.uFr.value = fr;

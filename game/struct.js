@@ -1028,6 +1028,35 @@ const St = { S: [], B: [], D: [] };
     }
   };
   /* the pieces of the wreck do the same */
+  /* someone small and very fast on his way from a to b: what he meets of bridges, masts, cranes, halls, piers and ships breaks; r how wide, v his speed */
+  St.ram = (a, b, r, v, k = 0.7) => {
+    let n = 0;
+    const x = (a.x + b.x) / 2,
+      z = (a.z + b.z) / 2,
+      R = a.distanceTo(b) / 2;
+    nearS(x, z, R + r, (s) => {
+      if (Math.min(a.y, b.y) - r > s.h || Math.max(a.y, b.y) + r < s.y0) return;
+      for (const m of members(s)) {
+        if (m.st || (s.fl && m.fix)) continue;
+        const Q = R + r + m.r1 + m.r2;
+        if (Math.abs(m.c.x - x) > Q || Math.abs(m.c.z - z) > Q || Math.abs(m.c.y - (a.y + b.y) / 2) > Q) continue;
+        if (near(m, a, b) > r) continue;
+        const p = v3.clone();
+        n++;
+        if (m.fix) {
+          if (s.kind === 'ship') St.flood(s, p);
+          continue;
+        }
+        St.hit(s, p, Math.max(r, m.w < 0.45 && m.wd < 1 ? 0.6 : r * 1.4), v.clone(), k);
+        break;
+      }
+    });
+    deckHit(a, b, r, (W, q, p) => {
+      n++;
+      St.span(W, q, v.clone(), p, 1);
+    });
+    return n;
+  };
   St.wreck = (dt) => {
     if (!Wr.on) return;
     for (const b of Wr.B) {

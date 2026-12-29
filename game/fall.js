@@ -49,9 +49,10 @@ const Fw = { L: [], on: 0 };
         nx,
         nz,
         ny,
-        P: new Float32Array(n * 3),
-        O: new Float32Array(n * 3),
-        R: new Float32Array(n * 3),
+        /* 64 bits: some kilometres from the middle of the map 32 are half a millimetre coarse, and h later that looks like half a metre a second: nothing ever came to rest */
+        P: new Float64Array(n * 3),
+        O: new Float64Array(n * 3),
+        R: new Float64Array(n * 3),
         w: new Float32Array(n),
         m: new Float32Array(n),
         s: new Float32Array(n).fill(1),
@@ -1408,7 +1409,11 @@ const Fw = { L: [], on: 0 };
       fil = Math.min(1, dt * 11);
     if (Math.abs(r - 1) > 1e-3) for (let i = 0; i < n * 3; i++) O[i] = P[i] - (P[i] - O[i]) * r;
     F.h = h;
-    for (let i = i0; i < n; i++) s[i] += (sT[i] - s[i]) * fil;
+    for (let i = i0; i < n; i++) {
+      s[i] += (sT[i] - s[i]) * fil;
+      /* not down to the smallest number there is: the processor is slow with those */
+      if (s[i] < 1e-20) s[i] = 0;
+    }
     F.nb = 0;
     let br = 0;
     const gr = F.gr,
@@ -1457,12 +1462,20 @@ const Fw = { L: [], on: 0 };
               rel = (P[o + 1] - O[o + 1]) - (P[b + 1] - O[b + 1]);
             if (rel < 0) O[o + 1] += rel * (1 - Math.exp(-(1.2 + 3.8 * xc) * h)); /* damp approach speed only, not shared fall */
             const g = l0 * 0.13 - dy;
-            if (g > 0) {
+            /* more than a storey below it: it has gone by, and is not pulled back up through it */
+            if (g > 0 && dy > -l0) {
               const wa = w[i - M],
                 wb = w[i],
                 t = g / (wa + wb);
               P[o + 1] += t * wb;
               P[b + 1] -= t * wa;
+              /* the push must not fling them apart: two storeys that meet stay together */
+              const v = P[o + 1] - O[o + 1] - (P[b + 1] - O[b + 1]);
+              if (v > 0) {
+                const z = v / (wa + wb);
+                O[o + 1] += z * wb;
+                O[b + 1] -= z * wa;
+              }
             }
           }
         }
@@ -1498,6 +1511,7 @@ const Fw = { L: [], on: 0 };
       onmessage = (e) => {
         const d = e.data;
         if (d.clear) return void H.clear();
+        if (d.off) return void H.delete(d.off);
         if (d.ping) return void postMessage({ pong: 1 });
         const t0 = performance.now(),
           out = [],
@@ -1507,14 +1521,15 @@ const Fw = { L: [], on: 0 };
           const F = H.get(q.id);
           if (!F) continue;
           const { n, nc } = F,
-            f = new Float32Array(q.buf, 0, 9 * n + nc);
-          F.P = f.subarray(0, 3 * n);
-          F.O = f.subarray(3 * n, 6 * n);
-          F.w = f.subarray(6 * n, 7 * n);
-          F.s = f.subarray(7 * n, 8 * n);
-          F.sT = f.subarray(8 * n, 9 * n);
-          F.L0 = f.subarray(9 * n, 9 * n + nc);
-          F.ON = new Uint8Array(q.buf, (9 * n + nc) * 4, nc);
+            g = new Float64Array(q.buf, 0, 6 * n),
+            f = new Float32Array(q.buf, 48 * n, 3 * n + nc);
+          F.P = g.subarray(0, 3 * n);
+          F.O = g.subarray(3 * n);
+          F.w = f.subarray(0, n);
+          F.s = f.subarray(n, 2 * n);
+          F.sT = f.subarray(2 * n, 3 * n);
+          F.L0 = f.subarray(3 * n);
+          F.ON = new Uint8Array(q.buf, 60 * n + 4 * nc, nc);
           F.wv = q.wv;
           F.j0 = q.j0;
           F.h = q.h;
@@ -1568,17 +1583,16 @@ const Fw = { L: [], on: 0 };
     const F = ID.get(m.id);
     if (!F || F.tk !== m.tk || !F.fly) return;
     const { n, nc, P, O, s, L0, ON, S0 } = F,
-      f = new Float32Array(m.buf, 0, 9 * n + nc),
-      on = new Uint8Array(m.buf, (9 * n + nc) * 4, nc),
-      k = 3 * n,
-      k7 = 7 * n,
-      k9 = 9 * n;
+      g = new Float64Array(m.buf, 0, 6 * n),
+      f = new Float32Array(m.buf, 48 * n, 3 * n + nc),
+      on = new Uint8Array(m.buf, 60 * n + 4 * nc, nc),
+      k = 3 * n;
     for (let i = 0; i < k; i++) {
-      P[i] = f[i] + (P[i] - S0[i]);
-      O[i] = f[k + i] + (O[i] - S0[k + i]);
+      P[i] = g[i] + (P[i] - S0[i]);
+      O[i] = g[k + i] + (O[i] - S0[k + i]);
     }
-    for (let i = 0; i < n; i++) s[i] = f[k7 + i];
-    for (let i = 0; i < nc; i++) L0[i] = f[k9 + i];
+    for (let i = 0; i < n; i++) s[i] = f[n + i];
+    for (let i = 0; i < nc; i++) L0[i] = f[k + i];
     if (m.br) for (let i = 0; i < nc; i++) if (!on[i]) ON[i] = 0;
     F.fly = 0;
     F.buf = m.buf;
@@ -1598,20 +1612,21 @@ const Fw = { L: [], on: 0 };
       F.id ??= ++ids;
       ID.set(F.id, F);
       F.tk ??= 0;
-      F.S0 = new Float32Array(6 * n);
+      F.S0 = new Float64Array(6 * n);
       top = { n, nc, M: F.M, ny: F.ny, per: F.per, A: F.A, E: F.E, T: F.T, LM: F.LM, col: F.col, lim: F.lim, gr: F.gr };
     }
     const W = F.wk1,
-      buf = F.buf || new ArrayBuffer((9 * n + nc) * 4 + nc),
-      f = new Float32Array(buf, 0, 9 * n + nc);
+      buf = F.buf || new ArrayBuffer(60 * n + 5 * nc),
+      g = new Float64Array(buf, 0, 6 * n),
+      f = new Float32Array(buf, 48 * n, 3 * n + nc);
     W.load += nc;
-    f.set(F.P, 0);
-    f.set(F.O, 3 * n);
-    f.set(F.w, 6 * n);
-    f.set(F.s, 7 * n);
-    f.set(F.sT, 8 * n);
-    f.set(F.L0, 9 * n);
-    new Uint8Array(buf, (9 * n + nc) * 4, nc).set(F.ON);
+    g.set(F.P, 0);
+    g.set(F.O, 3 * n);
+    f.set(F.w, 0);
+    f.set(F.s, n);
+    f.set(F.sT, 2 * n);
+    f.set(F.L0, 3 * n);
+    new Uint8Array(buf, 60 * n + 4 * nc, nc).set(F.ON);
     F.S0.set(F.P, 0);
     F.S0.set(F.O, 3 * n);
     const rate = W.ms > 14 ? 190 : W.ms > 8 ? 280 : 400;
@@ -1809,7 +1824,7 @@ const Fw = { L: [], on: 0 };
         const w0 = Math.hypot(P[n1] - P[n0], P[n1 + 1] - P[n0 + 1], P[n1 + 2] - P[n0 + 2]) / B.su,
           w1 = Math.hypot(P[n2] - P[n0], P[n2 + 1] - P[n0 + 1], P[n2 + 2] - P[n0 + 2]) / B.sv,
           alone = !((u && cs[c - 1]) || (u < nx - 1 && cs[c + 1]) || (l && cs[c - nx]) || (l < nz - 1 && cs[c + nx]));
-        if (Math.abs(w0 - 1) > 0.32 || Math.abs(w1 - 1) > 0.32 || (alone && Math.random() < dt * 3) || d > 60 || (F.lt > 1.5 && Math.random() < dt * 4)) {
+        if (Math.abs(w0 - 1) > 0.32 || Math.abs(w1 - 1) > 0.32 || (alone && Math.random() < dt * 3) || d > 60 || (F.lt > 1.5 && Math.random() < dt * 4) || (mv[c] && F.fo && (by < GY + 1.2 || F.fo.t > 6) && Math.random() < dt * 1.5)) {
           const n = B.id[c];
           cs[c] = 0;
           F.pn--;
@@ -2158,7 +2173,8 @@ const Fw = { L: [], on: 0 };
            loads is called with. dt here is capped at 0.034 < e, so
            the accumulator can never fall a whole period behind. */
         F.at = Math.max(F.at + e, 0.01);
-        if (F.fall && (F.k9 = (F.k9 || 0) + 1) % 4 === 0) tear(F);
+        /* only while it moves: two that lie side by side kept each other awake for good */
+        if (F.fall && F.sp > 0.05 && (F.k9 = (F.k9 || 0) + 1) % 4 === 0) tear(F);
         if (F.sp > 0.05 || F.mx > 0.01) for (const T of tiers(B)) if (!T.F?.up) Fw.touch(T);
         /* does anything hang, move or creak at all? */
         let a = F.sp > 0.03 || F.crit > 0.02 ? 1 : 0;
@@ -2189,6 +2205,18 @@ const Fw = { L: [], on: 0 };
       W.out++;
     }
     Fw.on = work;
+  };
+  /* a house that is far behind: its skeleton is forgotten */
+  Fw.drop = (B) => {
+    const F = B.F;
+    if (!F) return;
+    lose(F);
+    if (F.wk1 && F.id !== undefined) F.wk1.w.postMessage({ off: F.id });
+    ID.delete(F.id);
+    const i = Fw.L.indexOf(F);
+    if (i >= 0) Fw.L.splice(i, 1);
+    for (let q = TPL.length - 1; q >= 0; q--) if (TPL[q].L.some((s) => s.F === F)) TPL.splice(q, 1);
+    B.F = undefined;
   };
   Fw.reset = () => {
     TPL.length = 0;

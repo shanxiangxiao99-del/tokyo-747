@@ -86,7 +86,7 @@ const Rn = { on: 0, fl: 0, a: 0 };
       const f = G.mat(
         'varying vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
         `varying vec2 vU;uniform sampler2D tZ;uniform mat4 uIVP;uniform vec3 uRv;uniform float uPxR,uK,uAd,uEx;
-void main(){float z=textureLod(tZ,vU,0.).r;vec4 h4=uIVP*vec4(vU*2.-1.,z*2.-1.,1.);vec3 e=h4.xyz/h4.w-uCam;float D=length(e);vec3 rd=e/D;if(z>=.9999999)D=1e9;
+void main(){float z=textureLod(tZ,vU,0.).r;vec4 h4=uIVP*vec4(vU*2.-1.,z*2.-1.,1.);vec3 e=h4.xyz/h4.w;float D=length(e);vec3 rd=e/D;if(z>=.9999999)D=1e9;
  float V=length(uRv);vec3 ax=-uRv/max(V,.1),s1=normalize(abs(ax.y)<.9?cross(ax,vec3(0.,1.,0.)):cross(ax,vec3(1.,0.,0.))),s2=cross(ax,s1);
  float ca=dot(rd,ax),sa=sqrt(max(1.-ca*ca,1e-5)),ph=atan(dot(rd,s2),dot(rd,s1))/6.2831853+.5,L=clamp(V*uEx,.12,1.7),A=0.,M=0.;vec2 cs=vec2(dot(rd,s1),dot(rd,s2))/sa;
  for(int i=uZ;i<LY;i++){float f=float(i),R=1.05*pow(1.62,f),d=R/sa;if(d>D||d>130.)continue;float zz=R*ca/sa+uAd,n=floor(70.+34.*f),Lc=L*(2.1+.35*f);
@@ -586,7 +586,8 @@ void main(){float z=textureLod(tZ,vU,0.).r;vec4 h4=uIVP*vec4(vU*2.-1.,z*2.-1.,1.
     if (mst) mst.visible = false;
   };
   const mist = (k, dt) => {
-    const on = k > 0 && S.alive && !Ar.in && G.cam.position.distanceTo(S.pos) < 230;
+    /* made for the airliner: not where it only is the place of the fighter or of Zero */
+    const on = k > 0 && S.alive && !Fj.on && !Ar.in && G.cam.position.distanceTo(S.pos) < 230;
     if (!on) {
       if (mst) mst.visible = false;
       return;
@@ -683,7 +684,7 @@ void main(){float z=textureLod(tZ,vU,0.).r;vec4 h4=uIVP*vec4(vU*2.-1.,z*2.-1.,1.
     U.uEx.value = 0.0135;
     st.geometry.instanceCount = (NS * clamp(0.3 + k * 0.36, 0.5, 1)) | 0;
     U.uK.value = k * (Ar.in ? 1 : 1.25);
-    U.uJk.value = S.alive ? (S.V < 22 ? 2 : 1) : 0;
+    U.uJk.value = S.alive && !Fj.on ? (S.V < 22 ? 2 : 1) : 0;
     {
       /* slow or on foot: drops that fall. In flight: the tubes */
       const v = U.uRv.value.length(),
@@ -769,7 +770,7 @@ void main(){float z=textureLod(tZ,vU,0.).r;vec4 h4=uIVP*vec4(vU*2.-1.,z*2.-1.,1.
     if (umb && Str.folk) {
       umb.geometry.instanceCount = Str.folk.geometry.instanceCount;
     }
-    if (S.alive && dt > 0 && !Ar.in) hull(dt, k, c);
+    if (S.alive && !Fj.on && dt > 0 && !Ar.in) hull(dt, k, c);
     /* wheels throw up what lies on the runway */ if (S.alive && S.gnd && S.V > 22) {
       const n = Math.min(7, S.V * dt * 1.1);
       for (let i = 0; i < n; i++) {

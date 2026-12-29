@@ -84,8 +84,9 @@ const Bd = { L: [], busy: 0, fires: [] };
       partition both sides; floor(t*IH) differs from floor(t/HC) only
       within 4e-12 m below a boundary (one cell up), and monotonicity
       keeps enter() coverage exact (test-listat-reciprocal.js) */,
-    HN = 420 /* ten kilometres: a storm fells houses far apart */,
-    HG = new Array(HN * HN);
+    HN = 2048 /* the whole map, in tiles of 32 x 32 squares that are made when something breaks there. Before 24.54 only ten kilometres to the east and south of the
+      first broken house: further away, and more than 1.3 km to the west or north of it, a house that was hit became a shell nothing could touch */,
+    HG = new Array(4096);
   let gx0 = 0,
     gz0 = 0,
     gOn = !1;
@@ -102,6 +103,45 @@ const Bd = { L: [], busy: 0, fires: [] };
     return Gd.on && g < GY + 0.02 ? GY - Gd.at(x, z) : g;
   };
   Sh.pile = Bd.pile;
+  /* the window of 2560 m in which rubble is counted follows him, in whole tiles; what lies outside is kept and is there again when he comes back */
+  const kept = new Map();
+  let wx = 0,
+    wz = 0;
+  Bd.follow = (x, z) => {
+    if (!gOn) return;
+    const T = 32,
+      M = PN / T,
+      s = T * PC2,
+      dx = Math.round((x - gx0) / s - M / 2),
+      dz = Math.round((z - gz0) / s - M / 2);
+    if (Math.max(Math.abs(dx), Math.abs(dz)) < 6) return;
+    for (let b = 0; b < M; b++)
+      for (let a = 0; a < M; a++) {
+        const key = (wz + b) * 4096 + wx + a;
+        let any = 0;
+        for (let j = 0; j < T && !any; j++) for (let i = 0, o = (b * T + j) * PN + a * T; i < T; i++) if (PG[o + i] !== GY) { any = 1; break; }
+        if (!any) { kept.delete(key); continue; }
+        const d = kept.get(key) || new Float32Array(T * T);
+        for (let j = 0; j < T; j++) d.set(PG.subarray((b * T + j) * PN + a * T, (b * T + j) * PN + a * T + T), j * T);
+        kept.set(key, d);
+      }
+    wx += dx;
+    wz += dz;
+    gx0 += dx * s;
+    gz0 += dz * s;
+    PG.fill(GY);
+    const on = [];
+    for (let b = 0; b < M; b++)
+      for (let a = 0; a < M; a++) {
+        const d = kept.get((wz + b) * 4096 + wx + a);
+        if (!d) continue;
+        for (let j = 0; j < T; j++) PG.set(d.subarray(j * T, j * T + T), (b * T + j) * PN + a * T);
+        on.push(b * M + a);
+      }
+    pd.x0 = pd.z0 = 1e9;
+    pd.x1 = pd.z1 = -1;
+    Md.moved(on);
+  };
   /* the part of the heap that has grown since it was last drawn */
   const pd = { x0: 1e9, x1: -1, z0: 1e9, z1: -1 };
   const heap = (x, z, r, v, lim) => {
@@ -529,7 +569,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         q = Math.random();
       B.tp = T0 ? T0.tp : Bd.ftp !== undefined ? Bd.ftp : q < 0.4 ? 0 : q < 0.68 ? 1 : q < 0.82 ? 2 : 3;
     }
-    if (B.st > 6.5 && B.st < 8.5 && y0 < GY + 0.6) return null;
+    if (B.st > 7.5 && B.st < 8.5 && y0 < GY + 0.6) return null;
     const fh = (B.fh = B.st < 6.5 ? FH(B.st) : B.h),
       hou = (B.hou = B.st < 0.5),
       cs = hou ? 3.2 : B.st > 5.5 ? 7 : clamp(Math.sqrt(B.w * B.d) / 6.5, 4.6, 7.5);
@@ -699,6 +739,80 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       }
     return o;
   };
+  /* A house he has left far behind no longer needs its rooms. One hardly scratched is whole again, of a ruin the rubble and the pieces on the ground stay.
+     So there is always room for the next one: before 24.54 nothing broke any more after LIM houses */
+  const far = [];
+  Bd.past = 0;
+  const calm = (B) => !B.chk && !(B.F && (B.F.up || B.F.fly || B.F.tp?.L.some((s) => !s.g.sl || s.g.L.some((t) => !B.grp.includes(t.F.B))))) && B.falls.every((f) => f.done);
+  const leave = (g) => {
+    let a = 0,
+      l = 0;
+    for (const B of g) (a += B.n0), (l += B.left);
+    const whole = l > a * 0.9;
+    for (const B of g) {
+      const n = B.cs.length;
+      if (!whole) Bd.past += B.w * B.d * B.h * (1 - B.left / Math.max(1, B.n0));
+      for (let c = 0; c < n; c++) {
+        const s = B.cs[c];
+        if (!s) continue;
+        if (B.id[c] >= 0 && ST[B.id[c]] === 1) kill(B.id[c]);
+        const E = B.el.get(c);
+        if (E) {
+          for (const n of E.e) if (ST[n] === 1) kill(n);
+          for (const d of E.men || []) Du.toss(d, 0, 0, 0);
+          for (let q = 0; q < E.it.length; q += 2)
+            if (E.it[q + 1].own === B && E.it[q + 1].z0 === 3) {
+              E.it[q + 1].s = 0;
+              Sh.k[E.it[q]].d = !0;
+            }
+        }
+      }
+      B.el.clear();
+      B.cs.fill(0);
+      B.id.fill(-1);
+      B.left = 0;
+      B.on = undefined;
+      enter(B, 1);
+      Bd.wk.delete(B);
+      Fw.drop(B);
+      const i = Bd.L.indexOf(B);
+      if (i >= 0) {
+        Bd.L[i] = Bd.L[Bd.L.length - 1];
+        Bd.L.pop();
+      }
+      if (whole) {
+        const { r, k } = B,
+          h = Bd.hid.findIndex((e) => e[0] === r && e[1] === k);
+        if (h >= 0) {
+          r.A[k * 4 + 2] = Bd.hid[h][2];
+          r.A[k * 4 + 3] = Bd.hid[h][3];
+          Bd.hid.splice(h, 1);
+          r.bd?.delete(k);
+          City.mark(r, k);
+          City.forget(B.x, B.z, Math.hypot(B.w, B.d) / 2 + 20);
+        }
+      }
+      far.push(B);
+    }
+    Bd.dirty = 1;
+  };
+  const thin = () => {
+    const n = Bd.L.length,
+      c = G.cam.position,
+      tight = n > LIM * 0.8 || roomLeft() < 6000,
+      R = tight ? 450 : n > LIM * 0.5 ? 900 : 1700;
+    let best = null,
+      bd = R;
+    /* a part of them in every picture is enough */
+    for (let q = 0, m = Math.min(n, 90); q < m; q++) {
+      const B = Bd.L[(Bd.tq = ((Bd.tq || 0) + 1) % n)],
+        d = Math.hypot(B.x - c.x, B.z - c.z);
+      if (d > bd && B.grp.every(calm)) (bd = d), (best = B.grp);
+      /* nothing is left of it: it need not even be far away */
+      else if (tight && !best && !B.left && d > 60 && B.grp.every((T) => !T.left && calm(T))) best = B.grp;
+    }
+    if (best) leave([...best]);
+  };
   const layer = (B, y) => {
     const ys = B.ys;
     if (y < 0 || y >= B.h) return -1;
@@ -726,22 +840,29 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   };
   const hc = { B: null, c: -1 };
   const listAt = (x, z) => {
-    const a = Math.floor((x - gx0) * IH),
-      b = Math.floor((z - gz0) * IH);
-    return a < 0 || b < 0 || a >= HN || b >= HN ? undefined : HG[b * HN + a];
+    const a = Math.floor((x - HX) * IH),
+      b = Math.floor((z - HX) * IH);
+    if (a < 0 || b < 0 || a >= HN || b >= HN) return undefined;
+    const t = HG[((b >> 5) << 6) | (a >> 5)];
+    return t && t[((b & 31) << 5) | (a & 31)];
   };
-  const enter = (B) => {
+  const enter = (B, out) => {
     grid0(B.x, B.z);
     const r = Math.hypot(B.w, B.d) / 2 + 1,
-      a0 = Math.floor((B.x - r - gx0) * IH),
-      a1 = Math.floor((B.x + r - gx0) * IH),
-      b0 = Math.floor((B.z - r - gz0) * IH),
-      b1 = Math.floor((B.z + r - gz0) * IH);
+      a0 = Math.floor((B.x - r - HX) * IH),
+      a1 = Math.floor((B.x + r - HX) * IH),
+      b0 = Math.floor((B.z - r - HX) * IH),
+      b1 = Math.floor((B.z + r - HX) * IH);
     for (let a = a0; a <= a1; a++)
       for (let b = b0; b <= b1; b++) {
         if (a < 0 || b < 0 || a >= HN || b >= HN) continue;
-        const k = b * HN + a;
-        (HG[k] ??= []).push(B);
+        const t = (HG[((b >> 5) << 6) | (a >> 5)] ??= new Array(1024)),
+          k = ((b & 31) << 5) | (a & 31);
+        if (out) {
+          const L = t[k],
+            i = L ? L.indexOf(B) : -1;
+          if (i >= 0) L.splice(i, 1);
+        } else (t[k] ??= []).push(B);
       }
   };
   Bd.where = (x, y, z) => {
@@ -3261,6 +3382,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     /* aim for a steady frame: fewer moving pieces when it runs slowly */ const fdt = G.rdt || 0.016;
     /* how many pieces move at once no longer follows the frame rate: nothing is taken away because the computer is slow */
     Bd.act = ACT0;
+    if (Fj.on && dt > 0) {
+      Bd.follow(S.pos.x, S.pos.z);
+      if (Bd.L.length > 60) thin();
+    }
     Bd.shm = Math.min(9500, Bd.act * 1.6);
     fc++;
     if (Bd.foc && S.wreck && fc % 10 === 0) Bd.foc.lerp(Wr.focus(t1), 0.1);
@@ -3485,6 +3610,13 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.hg.instanceCount = k;
     Bd.hA.needsUpdate = Bd.hB.needsUpdate = Bd.hY.needsUpdate = !0;
     if (x1 > x0) Fx.rebake?.(x0, z0, x1, z1);
+    else if (far.length) {
+      /* those that are gone from the list: far away, so one at a time, when nothing nearer is to be done */
+      const B = far.pop(),
+        r = Math.hypot(B.w, B.d) / 2 + 30;
+      Fx.rebake?.(B.x - r, B.z - r, B.x + r, B.z + r);
+      if (far.length) Bd.dirty = 1;
+    }
   };
   Bd.room = roomLeft;
   Bd.I = {
@@ -3561,6 +3693,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     pd.x1 = pd.z1 = -1;
     Md.reset();
     HG.fill(undefined);
+    kept.clear();
+    wx = wz = 0;
+    Bd.past = 0;
+    far.length = 0;
     gOn = !1;
     ST.fill(0);
     refill();

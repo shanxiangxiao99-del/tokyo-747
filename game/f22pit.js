@@ -635,6 +635,8 @@
       tx(g, '480', 14, 80, 19, GR, 'left', 700);
       tx(g, 'GBU', 14, 116, 15, CY);
       tx(g, String(Fj.bmb), 14, 136, 19, GR, 'left', 700);
+      tx(g, 'NUK', 14, 170, 15, CY);
+      tx(g, Fj.nkt > 0 ? 'T-' + Math.ceil(Fj.nkt) : String(Fj.nks), 14, 190, 19, Fj.nkt > 0 || !Fj.nks ? RD : GR, 'left', 700);
       tx(g, 'AAM', W - 14, 60, 15, CY, 'right');
       tx(g, String(Fj.msl), W - 14, 80, 19, Fj.msl ? GR : RD, 'right', 700);
       tx(g, 'FLR', W - 14, 116, 15, CY, 'right');

@@ -138,6 +138,23 @@ void main(){if(vHh<.1)discard;vec3 V=normalize(vP-uCam),g=normalize(cross(dFdx(v
       r.x1 = r.z1 = -1;
     }
   };
+  /* the window has moved (Bd.follow): all of it anew */
+  Md.moved = (on) => {
+    const { PG, PN } = Bd.I;
+    for (let i = 0; i < PN * PN; i++) data[i] = PG[i] - GY;
+    tex.needsUpdate = !0;
+    Bd.I.where0(Md.u.uPg.value);
+    Md.on = new Set(on);
+    const A = aT.array;
+    let i = 0;
+    for (const k of on) {
+      A[i++] = k % CNT;
+      A[i++] = (k / CNT) | 0;
+    }
+    n = on.length;
+    mesh.geometry.instanceCount = n;
+    aT.needsUpdate = !0;
+  };
   Md.reset = () => {
     if (!n) return;
     n = 0;

@@ -24,8 +24,18 @@ const Nk = { on: 0, ex: 1, t: 0, F: 0 };
       const t = clamp((x - a) / (b - a), 0, 1);
       return t * t * (3 - 2 * t);
     };
+  /* the fighter has two of them: which of the two decides about this place (nkP in the shaders does the same) */
+  const which = (x, z) => {
+    const A = U.uNk.value,
+      B = U.uNkB.value;
+    if (B.w < 0.5) return A;
+    const a = Math.hypot(x - A.x, z - A.y),
+      b = Math.hypot(x - B.x, z - B.y);
+    if (b > U.uNk2.value.y * 1.15) return A;
+    return A.w > 0.5 && A.z - a > 560 && a < b ? A : B;
+  };
   const sunk = (x, z, sd, y) => {
-    const N = U.uNk.value;
+    const N = which(x, z);
     if (N.w < 0.5) return y;
     const P = U.uNk2.value,
       D = Math.hypot(x - N.x, z - N.y),
@@ -223,6 +233,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     l: 230,
     go(w) {
       W = w;
+      if (!Nk.own) U.uNkB.value.w = 0;
       Object.assign(Nk, { on: 1, t: -T0, F: 0, hit: 0, slow: 0, done: 0, bake: 0, x: 0, z: 0 });
       w.s = 1.5;
       w.k = 0;
@@ -271,13 +282,25 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         Wd.TG.pw = 0.92;
         w.k = 0;
         for (const s of Ic.L || []) if (s && !s.dead && Math.hypot(s.p.x - Nk.x, s.p.z - Nk.z) < 1700) s.dead = 1;
-        if (S.alive && Math.hypot(S.pos.x - Nk.x, S.pos.z - Nk.z) < 1500) S.wreckNow(S.pos.clone(), v0.set(S.pos.x - Nk.x, 200, S.pos.z - Nk.z).normalize().clone(), 200, 'air');
+        /* the fighter, or one of the two who can stand a good deal */
+        if (Fj.on) {
+          const D = Math.hypot(S.pos.x - Nk.x, S.pos.z - Nk.z);
+          if (D < 1500 && !Fj.hero) Fj.hurt(9, V3(Nk.x, 500, Nk.z), 1);
+          if (Bo.live) {
+            const D = Math.hypot(Bo.p.x - Nk.x, Bo.p.z - Nk.z);
+            if (D < 3000) Bo.hurt((Bo.w?.hp || 8) * mix(75, 12, ss(500, 3000, D)), v0.set(Bo.p.x - Nk.x, 260, Bo.p.z - Nk.z).clone(), 420, 1);
+          }
+        } else if (S.alive && Math.hypot(S.pos.x - Nk.x, S.pos.z - Nk.z) < 1500) S.wreckNow(S.pos.clone(), v0.set(S.pos.x - Nk.x, 200, S.pos.z - Nk.z).normalize().clone(), 200, 'air');
       }
       const E = lit(t),
         d = Math.hypot(cam.x - Nk.x, cam.z - Nk.z, cam.y - 500),
         fc = clamp(v0.set(Nk.x - cam.x, 500 - cam.y, Nk.z - cam.z).normalize().dot(G.cam.getWorldDirection(v1)) * 0.5 + 0.5, 0, 1),
         nr = clamp(9000 / d, 0.35, 1.6);
-      white(Math.min(1, (t < 0.09 ? 1 : Math.min(1, E * 1.7) * Math.exp(-Math.max(0, t - 0.5) * 1.05)) * (0.4 + 0.6 * fc) * nr), t < 0.7 ? '#fff' : t < 1.6 ? '#fff6e0' : '#ffdcae');
+      /* his own: for a moment there is nothing but light, and not a sound */
+      const w0 = Nk.own ? ss(2.6, 0.55, t) * (0.72 + 0.28 * fc) * Math.min(1, nr * 1.3) : 0;
+      if (Nk.own && !w.hs) (w.hs = 1), Snd.daze(2);
+      if (w.hs === 1 && t > 2.4) (w.hs = 2), !Nk.hit && Snd.daze(0);
+      white(Math.max(w0, Math.min(1, (t < 0.09 ? 1 : Math.min(1, E * 1.7) * Math.exp(-Math.max(0, t - 0.5) * 1.05)) * (0.4 + 0.6 * fc) * nr)), t < 0.7 ? '#fff' : t < 1.6 ? '#fff6e0' : '#ffdcae');
       /* eyes that have seen it see little for a while */
       Nk.ex = mix(0.2, 1, ss(0.4, 9, t)) * (1 + 0.1 * Math.sin(t * 9) * Math.exp(-t));
       U.uNb.value.set(Nk.x, 420 + 60 * t, Nk.z, (900 + 40 * t) ** 2);
@@ -289,8 +312,10 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         R = 40 + 78 * Math.pow(T, 0.75),
         Hc = 520 + 118 * Math.pow(T, 0.86);
       Q.value.set(Nk.x, Nk.z, t, 1);
-      Sz.value.set(Hc, R, rr, 110 + 40 * Math.pow(T, 0.6));
-      Gx.value.set(-(1.1 * Math.pow(t, 0.62)), 74 * Math.pow(t, 0.9), 760 * (1 - Math.exp(-t / 1.8)) + 30 * T, ss(0, 0.12, t) * (1 - 0.75 * ss(170, 228, t)));
+      /* the one he has thrown himself is the greater one: the cap stands four kilometres high */
+      const M = Nk.own ? 1.55 : 1;
+      Sz.value.set(Hc * M, R * M, rr * M, (110 + 40 * Math.pow(T, 0.6)) * M);
+      Gx.value.set(-(1.1 * Math.pow(t, 0.62)), 74 * Math.pow(t, 0.9), (760 * (1 - Math.exp(-t / 1.8)) + 30 * T) * (Nk.own ? 1.3 : 1), ss(0, 0.12, t) * (1 - 0.75 * ss(170, 228, t)));
       const e0 = 1 / Math.max(0.05, G.expo);
       Hx.value.set(17 * Math.exp(-t * 1.25) + 1.5 * Math.exp(-t / 3.4), 5.2 * Math.exp(-t / 24) * ss(0.2, 2.2, t), 0, e0 * 0.9);
       /* ---------- the wave ---------- */
@@ -322,12 +347,14 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         w.sky = 1;
         Wd.fade(Wd.SKY.aft[Wd.cold() ? 1 : 0], 28);
       }
-      Wd.TG.de = Math.max(0, 1.1 * Math.exp(-Math.max(0, t - 2) / 40) * ss(0, 1, Nk.hit));
+      /* it comes nearer: the ground growls long before the blow */
+      Wd.TG.de = Math.max(0, 1.1 * Math.exp(-Math.max(0, t - 2) / 40) * ss(0, 1, Nk.hit), Nk.hit ? 0 : 1.2 * ss(3800, 200, gap) ** 1.5);
       Wd.TG.ro = 0.5 * Wd.TG.de;
       Cars.sl = 0.05;
     },
     end() {
-      Nk.stop();
+      if (Nk.own) calm();
+      else Nk.stop();
     },
   };
   /* what the wave does where somebody can see it */
@@ -435,6 +462,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
       const J = clamp(1.35 - dp / 9500, 0.25, 1.2);
       Nk.J = J;
       thunder(clamp(0.5 + J * 0.5, 0.4, 1));
+      Nk.slam(J, (P.x - Nk.x) / (Math.hypot(P.x - Nk.x, P.z - Nk.z) || 1), (P.z - Nk.z) / (Math.hypot(P.x - Nk.x, P.z - Nk.z) || 1));
       Bl.shake = Math.max(Bl.shake || 0, 2 * J);
       Bl.flash = Math.max(Bl.flash || 0, 0.05);
       if (S.alive) {
@@ -450,12 +478,13 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         hiT = 5;
         lift = J;
         /* close to it something always gives */
-        if (J > 0.72) {
+        if (J > 0.72 && !Fj.on) {
           const L = ['e1', 'e4', 'stL', 'stR', 'woL', 'woR'].filter((q) => Jet.parts[q]?.userData.on),
             q = L[(Math.random() * L.length) | 0];
           if (q && J > 0.85) S.lose(q, P.clone().addScaledVector(S.R, q === 'e1' || q.at(-1) === 'L' ? -18 : 18), V3(a, 0.2, b), S.vel.clone());
         }
-        say(['kO6', 'kO7'], { pri: 9, delay: 0.6, wait: 8 });
+        if (!Fj.on) say(['kO6', 'kO7'], { pri: 9, delay: 0.6, wait: 8 });
+        if (Fj.hero && !Hr.dead) Hr.act = null, Hr.v.y += 25 * J, Hr.v.x += a * 170 * J, Hr.v.z += b * 170 * J;
       }
     }
     if (Nk.hit) Nk.hit = Math.min(1, Nk.hit + dt);
@@ -493,11 +522,168 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
       [100, () => S.alive && say(['kO11', 'kO12'], { pri: 5, wait: 20 })],
       [122, () => tell(6, '曙光空军基地跑道完好，[[为所有还在空中的飞机亮着灯]]', 'The runway of Dawn Base is intact. [[Its lights are on for every aircraft still in the air]]')],
     ];
-    while (w.k < L.length && t >= L[w.k][0]) L[w.k++][1]();
+    /* those on the radio are the crew of the airliner: the fighter flies alone */
+    while (w.k < L.length && t >= L[w.k][0]) {
+      if (!Fj.on || !/say\(/.test(L[w.k][1])) L[w.k][1]();
+      w.k++;
+    }
+    /* what it has cost: every house of the two rings */
+    if (Nk.own && Fj.on && !w.bill && Nk.F > U.uNk2.value.y + 300) (w.bill = 1), bill();
+  };
+  const bill = () => {
+    let v = 0;
+    const N = U.uNk.value,
+      P = U.uNk2.value;
+    for (const l of City.grid) for (const r of l || []) for (let k = 0; k < r.n; k++) {
+      const o = k * 4,
+        D = Math.hypot(r.A[o] - N.x, r.A[o + 1] - N.y);
+      if (D < P.y && fr(r.B[o + 2] * 97.31) < 1 - ss1(P.x, P.y, D)) v += r.A[o + 2] * r.A[o + 3] * r.B[o];
+    }
+    Bd.past += v;
+  };
+  /* ================= the moment it reaches you =================
+     sl: the blow. t since it struck, J how hard, x z the way it runs, sg to which side it rolls him. The air throws first, then roars past, and some seconds later it is drawn back */
+  let sl = null,
+    dust = null;
+  Nk.slam = (J, x, z) => {
+    sl = Nk.sl = { t: 0, J, x, z, sg: rn() > 0 ? 1 : -1, s: Math.random() * 9, w: 0, e: 0 };
+    const F = Fj.on && !Fj.hero ? Fj.s : null;
+    if (F && !Fj.dead) {
+      Fj.flt.ctl = Math.max(Fj.flt.ctl, 2 + 2 * J);
+      Fj.flt.hud = Math.max(Fj.flt.hud, 1.4 + J);
+      Fj.flt.eng = Math.max(Fj.flt.eng, 1.2 * J);
+      if (J > 0.95) Fj.hurt(0.75, V3(Nk.x, S.pos.y - 200, Nk.z), 1);
+    }
+    Snd.daze(1);
+    gale(clamp(J, 0.4, 1.2));
+  };
+  /* wind that tears at everything, for as long as the air runs past */
+  const gale = (I) => {
+    const n = Wd.audio();
+    if (!n) return;
+    const { ac, mas } = n,
+      t = ac.currentTime,
+      L = 9,
+      buf = ac.createBuffer(1, ac.sampleRate * L, ac.sampleRate),
+      d = buf.getChannelData(0);
+    let a = 0,
+      b = 0;
+    for (let i = 0; i < d.length; i++) {
+      const s = i / ac.sampleRate,
+        w = rn() * 2,
+        k = 0.05 + 0.16 * Math.exp(-s * 0.7) * (0.6 + 0.4 * Math.sin(s * 9 + 3 * Math.sin(s * 2.3)));
+      a += (w - a) * k;
+      b += (a - b) * 0.02;
+      d[i] = Math.tanh((a - b) * 3.4 * (1 - Math.exp(-s * 40)) * Math.exp(-s * 0.42) * (0.62 + 0.38 * Math.sin(s * 23 + 5 * Math.sin(s * 3.1)))) * Math.min(1, (L - s) * 1.5);
+    }
+    const s = ac.createBufferSource(),
+      g = ac.createGain();
+    s.buffer = buf;
+    g.gain.value = 0.8 * I;
+    s.connect(g).connect(mas);
+    s.start(t);
+  };
+  /* what the air does to the one who flies: m/s in its way, and how it twists him (radians a second) */
+  Nk.push = (o) => {
+    if (!sl) return 0;
+    const t = sl.t,
+      J = sl.J,
+      e = Math.exp(-t / 1.5) * J,
+      q = sl.s;
+    o.v = J * (165 * Math.exp(-t / 0.75) - 46 * ss(2.4, 3.6, t) * ss(7, 4.6, t));
+    o.r = sl.sg * (8.5 * Math.exp(-t / 0.55) * J + 3.4 * e * Math.sin(t * 6.1 + q)) + 1.6 * J * ss(2.4, 3.2, t) * ss(6.5, 4.6, t) * Math.sin(t * 5.3 + q);
+    o.p = 2.6 * e * Math.sin(t * 7.7 + q * 2) + 1.5 * J * Math.exp(-t / 0.35);
+    o.y = 1.9 * e * Math.sin(t * 5.2 + q * 3);
+    o.k = clamp(e * 1.5, 0, 0.94);
+    o.x = sl.x;
+    o.z = sl.z;
+    return 1;
+  };
+  /* the eye: driven back by the wave, shaken so that nothing can be read, dirt in the face. What was added is taken away again before the next picture */
+  const ey = { on: 0, p: V3(), q: new THREE.Quaternion(), f: 0 };
+  Nk.eye0 = (c) => {
+    if (!ey.on) return;
+    ey.on = 0;
+    c.position.copy(ey.p);
+    c.quaternion.copy(ey.q);
+    c.fov = ey.f;
+  };
+  Nk.eye = (c, dt, seat) => {
+    const gap = Nk.on && Nk.t > 0 && !Nk.hit ? Math.hypot(c.position.x - Nk.x, c.position.z - Nk.z, c.position.y - 400) - Nk.F : 1e9,
+      /* it is felt before it is there */
+      pre = gap < 1500 ? ss(1500, 0, gap) ** 2 * 0.5 : 0;
+    if (!sl && !pre) return;
+    if (sl) sl.t += dt;
+    const t = sl ? sl.t : 0,
+      J = sl ? sl.J : 0,
+      A = pre * 0.35 + (sl ? J * (1.5 * Math.exp(-t / 0.5) + 0.75 * Math.exp(-t / 2.6) + 0.3 * ss(2.4, 3.4, t) * ss(8, 5, t)) : 0),
+      T = G.t * 47,
+      k = seat ? 0.55 : 1;
+    ey.on = 1;
+    ey.p.copy(c.position);
+    ey.q.copy(c.quaternion);
+    ey.f = c.fov;
+    if (sl) {
+      /* the kick: out in an instant, slowly home, and past home when the air is drawn back */
+      const kick = J * (Math.min(1, t / 0.05) * Math.exp(-t / 0.55) - 0.28 * ss(2.4, 3.4, t) * ss(7, 4.8, t));
+      c.position.x += sl.x * kick * (seat ? 0.16 : 13);
+      c.position.z += sl.z * kick * (seat ? 0.16 : 13);
+      c.position.y += kick * (seat ? 0.05 : 2.6);
+      c.fov = clamp(c.fov + (seat ? 12 : 20) * kick, 10, 110);
+      const g = City.ground(c.position.x, c.position.z) + 1.2;
+      if (!seat && c.position.y < g) c.position.y = g;
+    }
+    const s1 = Math.sin(T * 1.31) + Math.sin(T * 2.17 + 1) * 0.8 + Math.sin(T * 0.43 + 2) * 1.3,
+      s2 = Math.sin(T * 1.13 + 2) + Math.sin(T * 1.93) * 0.8 + Math.sin(T * 0.37) * 1.3,
+      s3 = Math.sin(T * 0.83) + Math.sin(T * 0.29 + 1) * 1.6;
+    c.rotateX(s1 * 0.021 * A * k);
+    c.rotateY(s2 * 0.021 * A * k);
+    c.rotateZ(s3 * 0.026 * A * k + (sl ? sl.sg * J * 0.34 * Math.exp(-t / 0.7) * Math.min(1, t / 0.08) * (seat ? 0.25 : 0.6) : 0));
+    c.updateProjectionMatrix();
+    if (!sl) return;
+    /* dirt in the face */
+    if (!dust) {
+      dust = document.createElement('div');
+      dust.style.cssText = 'position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 46%,#c2ab8a 0,#9a8466 38%,#5d4e3c 100%)';
+      document.body.append(dust);
+    }
+    const o = clamp(J, 0.3, 1) * (0.9 * Math.min(1, t / 0.045) * Math.exp(-Math.max(0, t - 0.1) / 0.42) + 0.22 * Math.exp(-t / 2.6) * (0.75 + 0.25 * Math.sin(T * 0.21)));
+    dust.style.opacity = o < 0.004 ? 0 : o;
+    dust.style.display = o < 0.004 ? 'none' : '';
+    if (dt > 0 && t < 5) {
+      const m = Math.exp(-t / 1.3) * J;
+      for (sl.e += dt * 420 * m; sl.e >= 1; sl.e--) {
+        /* splinters and grit tear past, straight at the eye */
+        const D = 40 + Math.random() * 90,
+          y = rn() * 46;
+        v0.set(c.position.x - sl.x * D - sl.z * y, c.position.y + rn() * 34, c.position.z - sl.z * D + sl.x * y);
+        Fx.emit({ p: v0.clone(), v: V3(sl.x * (240 + 160 * Math.random()) + rn() * 24, rn() * 26, sl.z * (240 + 160 * Math.random()) + rn() * 24).add(S.vel), s: 0.03 + Math.random() * 0.05, type: 2, life: 0.5, a: 0.75, c: [0.46, 0.38, 0.29], drag: 0.1, streak: 0.03 });
+        if (Math.random() < 0.16) Fx.emit({ p: v0.clone(), v: V3(sl.x * 210 + rn() * 30, rn() * 24, sl.z * 210 + rn() * 30).addScaledVector(S.vel, 0.8), s: 3 + Math.random() * 4, gs: 16, type: 0, life: 1.1, a: 0.5 * Math.min(1, m * 1.4), c: [0.44, 0.37, 0.29], drag: 0.5 });
+      }
+      /* pieces of the city that it has carried along */
+      if (t < 1.6 && (sl.w -= dt) < 0) {
+        sl.w = 0.07;
+        v0.set(c.position.x - sl.x * 70 - sl.z * rn() * 60, c.position.y + rn() * 26, c.position.z - sl.z * 70 + sl.x * rn() * 60);
+        const v = { x: sl.x * 190 + S.vel.x * 0.7, y: 4, z: sl.z * 190 + S.vel.z * 0.7 };
+        for (const q of ['chunk', 'plate', 'bar', 'glass']) Gt.burst(q, v0, v, 26 * J, 16, { r: 14, s: 1.2 });
+      }
+    }
+    if (t > 9) (sl = Nk.sl = null), (dust.style.display = 'none');
+  };
+  Nk.unslam = () => {
+    sl = Nk.sl = null;
+    if (dust) dust.style.display = 'none';
   };
   /* everything as it was */
   Nk.stop = () => {
+    Nk.unslam();
     if (!Nk.on && !U.uNk.value.w) return;
+    if (U.uNkB.value.w) {
+      const B = U.uNkB.value;
+      B.w = 0;
+      Fx.rebake?.(B.x - 6000, B.y - 6000, B.x + 6000, B.y + 6000);
+    }
+    Nk.own = 0;
     const was = U.uNk.value.w;
     Nk.on = 0;
     Fx.keep = 0;
@@ -512,6 +698,35 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     Q.value.w = 0;
     white(0);
     Cars.sl = 1;
+  };
+  /* one that was dropped by the fighter: the fire and the cloud go, the ruins stay */
+  const calm = () => {
+    if (!U.uNk.value.w) return;
+    Nk.on = 0;
+    Fx.keep = 0;
+    Nk.ex = 1;
+    Nk.hit = Nk.age = 0;
+    Nk.unslam();
+    U.uNk.value.z = Nk.F = 1e5;
+    U.uNb.value.w = 0;
+    U.uNbc.value.set(0, 0, 0);
+    Q.value.w = 0;
+    white(0);
+    Cars.sl = 1;
+  };
+  /* here and now, at this place */
+  Nk.burst = (x, z) => {
+    if (Wd.on) {
+      Wd.go('');
+      if (U.uNk.value.w) U.uNkB.value.copy(U.uNk.value);
+    } else if (U.uNk.value.w && Nk.own) U.uNkB.value.copy(U.uNk.value);
+    Nk.own = 1;
+    const t = Wd.toast;
+    Wd.toast = null;
+    Wd.go('nuke', 230);
+    Wd.toast = t;
+    Object.assign(Nk, { t: -1e-4, x, z, own: 1 });
+    Wd.TG.wi = 0;
   };
   const r0 = Wd.reset;
   Wd.reset = () => {

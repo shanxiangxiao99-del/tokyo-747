@@ -1710,6 +1710,7 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
   Lo.put = (k, p, v, o = {}) => {
     Q.push({
       k,
+      t: Lo.U.uLt.value,
       x: p.x,
       y: p.y,
       z: p.z,
@@ -1810,25 +1811,46 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
       out(L.set(T[0] + rn(), -3 - i * 0.4, T[2] + rn()), 'ram', 8, { s: 1 + Math.random() * 0.5, w: 8, burn: 0 });
     Lo.mix('gear', p, v, 12, 9, { r: 1.2 });
   };
+  /* what waits to be thrown, until the clock says `end` (3 ms after the step began): those near the camera first, the rest in the next pictures.
+     Nobody waits for ever: after 0.4 s a piece goes to the front. 8 are served in any case, or a slow computer would never be through */
+  let ord = new Int32Array(1024),
+    bkt = new Uint8Array(1024);
+  const cnt = new Int32Array(42);
+  const serve = (T, end) => {
+    const n = Q.length,
+      c = G.cam.position;
+    if (ord.length < n) {
+      ord = new Int32Array(n * 2);
+      bkt = new Uint8Array(n * 2);
+    }
+    cnt.fill(0);
+    for (let i = 0; i < n; i++) {
+      const q = Q[i],
+        d = (q.x - c.x) ** 2 + (q.y - c.y) ** 2 + (q.z - c.z) ** 2,
+        b = T - q.t > 0.4 ? 0 : d < 1e10 ? 1 + ((Math.log2(d + 1) * 1.17) | 0) : 40;
+      bkt[i] = b;
+      cnt[b + 1]++;
+    }
+    for (let b = 1; b < 42; b++) cnt[b] += cnt[b - 1];
+    for (let i = 0; i < n; i++) ord[cnt[bkt[i]]++] = i;
+    let m = 0;
+    while (m < n && m < 600) {
+      const q = Q[ord[m]];
+      Q[ord[m++]] = null;
+      pU.set(q.x, q.y, q.z);
+      pV.set(q.a, q.b, q.c);
+      place(q.k, pU, pV, q.o);
+      if (m >= 8 && performance.now() > end) break;
+    }
+    let w = 0;
+    for (let i = 0; i < Q.length; i++) if (Q[i]) Q[w++] = Q[i];
+    Q.length = w;
+  };
   Lo.step = (dt) => {
     if (!Lo.grp) return;
     LMQ = 600;
     const T = (Lo.U.uLt.value += dt);
-    if (Q.length) {
-      /* drain faster as the backlog grows, but bounded: each place()
-         runs up to ~60 floor samples plus building queries, so an
-         unbounded drain (1150 places in one frame at Q=16000) is
-         exactly the stumble the queue exists to avoid. Queues up to
-         about 4300 drain exactly as before. */
-      const n = Math.min(Q.length, 90 + (Q.length >> 4), 260);
-      for (let i = 0; i < n; i++) {
-        const q = Q[i];
-        pU.set(q.x, q.y, q.z);
-        pV.set(q.a, q.b, q.c);
-        place(q.k, pU, pV, q.o);
-      }
-      Q.splice(0, n);
-    }
+    const t0 = performance.now();
     /* those that reach a wall now bounce off it */
     for (let j = W.length - 1; j >= 0; j--) {
       const w = W[j];
@@ -1880,6 +1902,7 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
         place(e.k, pU, pV, { s: e.s, sd: e.sd }, e.i);
       }
     }
+    if (Q.length) serve(T, t0 + 3);
     let any = 0;
     for (const k in Lo.k) {
       const K = Lo.k[k];

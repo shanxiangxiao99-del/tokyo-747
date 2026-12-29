@@ -654,8 +654,9 @@ const Gg = {};
     };
     row(204, zh ? '导弹' : 'MSL', Fj.msl, Fj.msl);
     row(226, zh ? '炸弹' : 'BMB', Fj.bmb, Fj.bmb);
-    row(248, zh ? '热焰' : 'FLR', Ic.fl, Ic.fl);
-    row(270, zh ? '机体' : 'HULL', Math.max(0, Math.round((clamp(Fj.hp, 0, 3) / 3) * 100)) + '%', Fj.hp > 1, Fj.hp < 3 ? AM : LN);
+    row(248, zh ? '核弹' : 'NUK', Fj.nkt > 0 ? 'T-' + Math.ceil(Fj.nkt) : Fj.nb > 0 ? (zh ? '舱门开' : 'OPEN') : Fj.nks, Fj.nks || Fj.nkt > 0, Fj.nkt > 0 || Fj.nb > 0 ? RD : LN);
+    row(270, zh ? '热焰' : 'FLR', Ic.fl, Ic.fl);
+    row(292, zh ? '机体' : 'HULL', Math.max(0, Math.round((clamp(Fj.hp, 0, 3) / 3) * 100)) + '%', Fj.hp > 1, Fj.hp < 3 ? AM : LN);
     /* ---------- the bays from above, and what is left in them. Which door is open shows */
     const ox = 810,
       oy = 152,

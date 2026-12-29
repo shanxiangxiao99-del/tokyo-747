@@ -165,11 +165,11 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
     );
     /* what the camera sees */
     const m = Fx.pass(
-      `uniform mat4 uIVP;uniform sampler2D tZ,tV,tS,tL;uniform float uFire,uFr,uSub;uniform vec3 uSk;` +
+      `uniform vec3 uEyC;uniform mat4 uIVP;uniform sampler2D tZ,tV,tS,tL;uniform float uFire,uFr,uSub;uniform vec3 uSk;` +
         com +
         lg +
         `
-  vec3 wpos(vec2 u,float z){vec4 c=uIVP*vec4(u*2.-1.,z*2.-1.,1.);return c.xyz/c.w;}
+  vec3 wpos(vec2 u,float z){vec4 c=uIVP*vec4(u*2.-1.,z*2.-1.,1.);return c.xyz/c.w+uEyC;}
   vec3 heat(float t){vec3 a=mix(vec3(.7,.03,.002),vec3(1.,.17,.015),smoothstep(.12,.5,t));a=mix(a,vec3(1.,.38,.06),smoothstep(.45,1.,t));a=mix(a,vec3(1.,.6,.2),smoothstep(.95,1.5,t));return mix(a,vec3(1.,.8,.48),smoothstep(1.5,2.3,t));}
   void main(){float z=textureLod(tZ,vUv,0.).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);vec3 rd=(w-ro)/D;if(z>=.9999999)D=1e9;vec3 B=vec3(FN,FM,FN)*uO.w,a=(uO.xyz-ro)/rd,b=(uO.xyz+B-ro)/rd,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,0.)),t1=min(min(mx.x,min(mx.y,mx.z)),D);if(t1<=t0)discard;
    float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uFr,vec2(.06711056,.00583715)))),len=t1-t0,dt=max(len/float(VS),uO.w*.42),t=t0+dt*j;vec3 C=vec3(0.);float T=1.;float mu=max(dot(rd,uSun),0.),ph=.55+1.5*pow(mu,6.);float f0=fract(uT/1.1),f1=fract(uT/1.1+.5),w0=1.-abs(f0*2.-1.);
@@ -187,7 +187,7 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
      /* never white all over: the hottest is a deep yellow, with dark folds between */float he=h/(1.+max(h-.6,0.)*1.25);float cr=smoothstep(.3,.78,n);vec3 em=heat(he*(.62+.5*cr))*pow(max(he-.1,0.),1.7)*uFire*.52*(1.-.38*uNt)*(.13+1.5*cr*cr)*(.42/uSk.z*.62+.38);C+=T*k*(li+em);T*=1.-k*(1.-.25*smoothstep(.5,1.4,h));if(T<.012)break;}
     t+=dt;}
    vec3 pm=ro+rd*(t0+min(len,60.));gl_FragColor=vec4(min(C,vec3(6e3)),T);}`,
-      { ...U, uIVP: Fx.U.uIVP, tZ: Fx.U.tZ, uFire: Fx.U.uFire, uFr: Fx.U.uFr, uSub: { value: 0 } },
+      { ...U, uEyC: Fx.U.uEyC, uIVP: Fx.U.uIVP, tZ: Fx.U.tZ, uFire: Fx.U.uFire, uFr: Fx.U.uFr, uSub: { value: 0 } },
       { g: !0, d: { VS: q > 1 ? 150 : q ? 110 : 70 } },
     );
     Fx.over(m);
