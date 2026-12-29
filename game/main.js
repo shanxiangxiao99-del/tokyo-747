@@ -856,7 +856,7 @@
   const VREF = 148;
   let was0 = null;
   const spot = () => {
-    const L = Br.L.filter((o) => o.x !== undefined && /^(castle|liberty|tiananmen|opera|clock|arch|pearl|twist|opener|needle|bamboo|bullet|sail|orb|cntower|towerbridge|ring|sky|loop|mallw)$/.test(String(o.id)) && o.id !== was0);
+    const L = Br.L.filter((o) => o.x !== undefined && /^(castle|liberty|tiananmen|opera|clock|arch|pearl|twist|opener|needle|bamboo|bullet|sail|orb|cntower|towerbridge|ring|sky|loop|mallw|pyramid|arena|pisa|heaven|taj|parthenon)$/.test(String(o.id)) && o.id !== was0);
     for (let n = 0; n < 60 && L.length; n++) {
       const o = L[(Math.random() * L.length) | 0],
         a = Math.random() * TAU,

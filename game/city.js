@@ -68,7 +68,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
 #endif
   }}}
 #ifdef HP
- vec2 u=(vP.xz+25076.)/49152.;gl_Position=vec4(u*2.-1.,1.-2.*(vP.y+20.)/720.,1.);
+ vec2 u=(vP.xz+25076.)/49152.;gl_Position=vec4(u*2.-1.,1.-2.*(vP.y+20.)/1500.,1.);
 #else
  gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 #endif
@@ -1773,7 +1773,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     };
     const wav = (x, z) => clamp((vn(x / 1150, z / 1150, 61) * 0.68 + vn(x / 420, z / 420, 62) * 0.32 - 0.34) * 2.2, 0, 1);
     /* round a landmark the town keeps low, so that it stands out from far away */
-    const TALL = Object.keys(Vs.P0).map((k) => Vs.P0[k]).filter((q) => q[4] > 50).concat([[Pl.TOWER[0], Pl.TOWER[1], 0, 0, 90], [Pl.TREE[0], Pl.TREE[1], 0, 0, 90]]);
+    const TALL = Object.keys(Vs.P0).map((k) => Vs.P0[k]).filter((q) => q[4] > 50).concat([[Pl.TOWER[0], Pl.TOWER[1], 0, 0, 200], [Pl.TREE[0], Pl.TREE[1], 0, 0, 140]]);
     const shy = (x, z) => {
       let h = 1e9;
       for (const q of TALL) {
@@ -3136,7 +3136,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     held = 0;
   };
   City.hit = (x, y, z) => {
-    if (y > 650) return null;
+    if (y > 1250) return null;
     for (const b of City.near(x, z)) {
       if (y > b[4] || y < b[6] || b[12]) continue;
       const dx = x - b[0],

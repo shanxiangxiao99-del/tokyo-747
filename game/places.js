@@ -21,8 +21,8 @@ const Pl = { trains: [], lights: [], ships: [] };
   Pl.RB = [at(139.7583, 35.6377), at(139.769, 35.6353)];
   Pl.TOCHO = at(139.6917, 35.6896);
   City.keep.push(
-    [...Pl.TOWER, 135],
-    [...Pl.TREE, 120],
+    [...Pl.TOWER, 250],
+    [...Pl.TREE, 190],
     [...Pl.TOCHO, 95],
     [...at(139.6966, 35.6914), 45],
     [...at(139.7293, 35.6604), 62],
@@ -39,8 +39,8 @@ const Pl = { trains: [], lights: [], ships: [] };
   Pl.before = () => {
     /* buildings made of the same facade shader */
     Vs.before();
-    cb(...Pl.TOWER, 68, 68, 24.6, 0.35, 0.37, 3);
-    cb(...Pl.TOWER, 44, 44, 32.8, 0.35, 0.37, 3);
+    cb(...Pl.TOWER, 120, 120, 41, 0.35, 0.37, 3);
+    cb(...Pl.TOWER, 80, 80, 57.4, 0.35, 0.37, 3);
     const oct = (x, z, w, h, sd, st, y = GY) => {
       for (let k = 0; k < 4; k++) cb(x, z, w, w * 0.72, h, (k * Math.PI) / 4 + 0.2, sd, st, y);
     };
@@ -63,7 +63,6 @@ const Pl = { trains: [], lights: [], ships: [] };
     oct(...m, 60, 275, 0.83, 4);
     oct(...m, 50, 322, 0.83, 4);
     oct(...m, 36, 330, 0.83, 4);
-    cb(...at(139.7441, 35.6597), 44, 44, 262, 0.3, 0.2, 1);
     cb(...at(139.7407, 35.6622), 40, 40, 235, 0.5, 0.27, 1);
     const t = at(139.7492, 35.6667);
     cb(...t, 64, 48, 255, 0.35, 0.44, 4);
@@ -191,7 +190,7 @@ const Pl = { trains: [], lights: [], ships: [] };
       const o = new S().grp('tt'),
         [X, Z] = Pl.TOWER,
         A = 0.35,
-        /* half as big again as the real one */ K = 1.5,
+        /* three times the real one: a kilometre high */ K = 1.5 * Vs.UP.tower,
         hw = (y) =>
           y < 150
             ? mix(9.5, 42, Math.pow(1 - y / 150, 1.75))
@@ -222,7 +221,7 @@ const Pl = { trains: [], lights: [], ships: [] };
       let y = 0;
       const ys = [0];
       while (y < 250) {
-        y += Math.max(4.5, hw(y) * 0.62);
+        y += Math.max(3.4, hw(y) * 0.44);
         ys.push(Math.min(y, 250));
       }
       for (let i = 0; i < ys.length - 1; i++) {
@@ -302,7 +301,7 @@ const Pl = { trains: [], lights: [], ships: [] };
         [250, 5],
       ])
         City.soft(X, Z, w * 1.5 * K, w * 1.5 * K, (y > 20 ? 42 : y + 42) * K, A, GY + (y > 20 ? y * K : 0));
-      City.soft(X, Z, 3, 3, 333 * K, A);
+      City.soft(X, Z, 3 * K, 3 * K, 333 * K, A);
       LT(X, GY + 334 * K, Z, '#ff2a14', 5, 2.6, 1);
       LT(X, GY + 250 * K, Z, '#ff2a14', 4, 2, 1, 0.5);
     }
@@ -311,6 +310,7 @@ const Pl = { trains: [], lights: [], ships: [] };
       const o = new S().grp('st'),
         [X, Z] = Pl.TREE,
         w = '#dfe6ec',
+        K = Vs.UP.tree,
         r = (y) =>
           y < 300
             ? mix(12.5, 33, Math.pow(1 - y / 300, 1.35))
@@ -319,11 +319,11 @@ const Pl = { trains: [], lights: [], ships: [] };
               : y < 497
                 ? 6
                 : mix(0.9, 3.2, (634 - y) / 137);
-      const n = 18,
+      const n = 24,
         pt = (k, y) => {
           const a = (k / n) * TAU,
             tr = 1 + 0.16 * Math.cos(3 * a) * Math.max(0, 1 - y / 300);
-          return V3(X + Math.cos(a) * r(y) * tr, GY + y, Z + Math.sin(a) * r(y) * tr);
+          return V3(X + Math.cos(a) * r(y) * tr * K, GY + y * K, Z + Math.sin(a) * r(y) * tr * K);
         };
       const ys = [];
       for (let y = 0; y <= 450; y += 12.5) ys.push(y);
@@ -331,19 +331,19 @@ const Pl = { trains: [], lights: [], ships: [] };
         for (let k = 0; k < n; k++) {
           const a = ys[i],
             b = ys[i + 1];
-          if (k % 2 === 0) o.beam(pt(k, a), pt(k, b), a < 300 ? 1.15 : 0.8, w);
-          if ((i + k) % 2) o.beam(pt(k, a), pt(k + 1, b), 0.7, w);
-          else o.beam(pt(k + 1, a), pt(k, b), 0.7, w);
-          if (i % 2 === 0) o.beam(pt(k, b), pt(k + 1, b), 0.6, w);
+          if (k % 2 === 0) o.beam(pt(k, a), pt(k, b), (a < 300 ? 1.15 : 0.8) * K, w);
+          if ((i + k) % 2) o.beam(pt(k, a), pt(k + 1, b), 0.7 * K, w);
+          else o.beam(pt(k + 1, a), pt(k, b), 0.7 * K, w);
+          if (i % 2 === 0) o.beam(pt(k, b), pt(k + 1, b), 0.6 * K, w);
         }
-      for (let q = 497; q < 634; q += 7) o.box(X, GY + q + 3.5, Z, r(q) * 1.8, 7, r(q) * 1.8, q * 0.1, w);
+      for (let q = 497; q < 634; q += 7) o.box(X, GY + (q + 3.5) * K, Z, r(q) * 1.8 * K, 7 * K, r(q) * 1.8 * K, q * 0.1, w);
       for (let q = 0; q < 497; q += 14.2)
-        for (const a of [0, Math.PI / 4]) o.box(X, GY + q + 7.1, Z, 9, 14.2, 9, a, '#aeb8c0');
+        for (const a of [0, Math.PI / 4]) o.box(X, GY + (q + 7.1) * K, Z, 9 * K, 14.2 * K, 9 * K, a, '#aeb8c0');
       const mesh = o.build('#6f8dff', 0.1, 0.2),
         dks = [];
       const lat = (pr, c, gl, em) => {
         const g = new THREE.LatheGeometry(
-            pr.map((p) => new THREE.Vector2(p[0], p[1])),
+            pr.map((p) => new THREE.Vector2(p[0] * K, p[1] * K)),
             40,
           ),
           m = City.solidMesh(g, c, { gl, em, k: 0.5, side: THREE.DoubleSide });
@@ -386,12 +386,12 @@ const Pl = { trains: [], lights: [], ships: [] };
         [440, 28, 22],
         [462, 10, 40],
       ])
-        City.soft(X, Z, w2, w2, h, 0, GY + y0);
-      City.soft(X, Z, 4, 4, 634);
-      LT(X, GY + 635, Z, '#ffffff', 10, 2.6, 2);
+        City.soft(X, Z, w2 * K, w2 * K, h * K, 0, GY + y0 * K);
+      City.soft(X, Z, 4 * K, 4 * K, 634 * K);
+      LT(X, GY + 635 * K, Z, '#ffffff', 10, 2.6, 2);
       for (const y of [350, 452])
         for (let k = 0; k < 4; k++)
-          LT(X + 23 * Math.cos(k * 1.57), GY + y, Z + 23 * Math.sin(k * 1.57), '#ff2a14', 4, 1.8, 1, 0.2);
+          LT(X + 23 * K * Math.cos(k * 1.57), GY + y * K, Z + 23 * K * Math.sin(k * 1.57), '#ff2a14', 4, 1.8, 1, 0.2);
     }
     /* Rainbow Bridge */
     const RB = Pl.RB.map((p) => V3(p[0], 0, p[1])),

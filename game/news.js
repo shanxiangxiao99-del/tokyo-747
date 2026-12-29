@@ -38,6 +38,12 @@ const Nw = { on: 1, L: [] };
     sky: ['天空船三塔', 'the Sky Ship towers'],
     loop: ['折环大楼', 'the Loop'],
     towerbridge: ['双塔桥', 'the bascule bridge'],
+    pyramid: ['大金字塔', 'the great pyramid'],
+    arena: ['罗马斗兽场', 'the Colosseum'],
+    pisa: ['比萨斜塔', 'the leaning tower'],
+    heaven: ['天坛祈年殿', 'the Temple of Heaven'],
+    taj: ['泰姬陵', 'the Taj Mahal'],
+    parthenon: ['帕特农神庙', 'the Parthenon'],
     mall: ['清风谷购物中心', 'Seifu Valley mall'],
   };
   /* ================= what is known ================= */

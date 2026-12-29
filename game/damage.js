@@ -912,7 +912,7 @@ if(uNl>.02&&vDm.x>0.&&gl_FrontFacing&&abs(vDp.x)<3.5&&vDp.y>0.){float s=vDp.z+33
   let nT = 0;
   Dm.feel = (dt) => {
     if (!FS) feel();
-    if (!(dt > 0) || S.pos.y > 660) return;
+    if (!(dt > 0) || S.pos.y > 1250) return;
     /* anything near at all? */
     if ((nT -= dt) > 0) return;
     let nr = 0;

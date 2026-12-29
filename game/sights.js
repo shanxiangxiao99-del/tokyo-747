@@ -9,7 +9,7 @@ const Vs = {};
   Vs.P0 = {
     castle: [-1500, -6100, Math.PI, 4, 92],
     liberty: [2950, 5750, Math.PI + 0.25, 4, 92],
-    tiananmen: [-6400, -5000, 0.4, 4, 104],
+    tiananmen: [-6830, -5000, 0.4, 4, 104],
     opera: [1530, 2738, Math.PI, 4, 118],
     clock: [1478, -5190, 0.32, 4, 40],
     torii: [0, 0, 0, -0.9, 0],
@@ -31,17 +31,30 @@ const Vs = {};
     ring: [1800, 690, 0.5, 4, 122],
     sky: [1000, -1050, 0.9, 4, 140],
     loop: [-1050, 230, 0.35, 4, 66],
+    /* more of the world (wonder.js) */
+    pyramid: [8904, -4656, 0, 4, 176],
+    arena: [-12336, -6936, 0.5, 4, 104],
+    pisa: [-8016, -336, 0, 4, 20],
+    heaven: [-7056, 1824, 0, 4, 52],
+    taj: [11952, -4896, 0.15, 4, 74],
+    parthenon: [5304, -5856, 0.35, 4, 46],
   };
-  /* how much larger than the model: a landmark has to stand out of a city of towers */
-  Vs.SC = { castle: 2.1, liberty: 3.4, tiananmen: 2.4, clock: 2.4, arch: 2.4, pearl: 1.8, cntower: 1.55, bamboo: 1.3, twist: 1.35, opener: 1.35, bullet: 1.4, sail: 1.4, orb: 1.35, needle: 1.1, opera: 1.35, ring: 1.4, sky: 1.25, loop: 1.35 };
+  /* how much larger than the model. Kevin wants them gigantic: the gate as high as a tower of sixty floors, the statue taller than any house in town. S0: how large they were before 26.5 */
+  const S0 = { castle: 2.1, liberty: 3.4, tiananmen: 2.4, clock: 2.4, arch: 2.4, pearl: 1.8, cntower: 1.55, bamboo: 1.3, twist: 1.35, opener: 1.35, bullet: 1.4, sail: 1.4, orb: 1.35, needle: 1.1, opera: 1.35, ring: 1.4, sky: 1.25, loop: 1.35 };
+  Vs.SC = { castle: 5, liberty: 6, tiananmen: 6, opera: 2.6, clock: 4, arch: 4.6, pearl: 2.3, cntower: 2, bamboo: 1.8, twist: 1.6, opener: 1.7, bullet: 2.2, sail: 2.4, orb: 1.8, needle: 1.4, ring: 2.4, sky: 2.1, loop: 2.4, pyramid: 2.6, arena: 3.4, pisa: 6.5, heaven: 5.5, taj: 4.2, parthenon: 7.5 };
+  /* the three iron towers, the glass pair and the wheel: the same for them */
+  Vs.UP = { tower: 2, tree: 1.6, eiffel: 1.8, twins: 1.2, wheel: 2.2 };
   for (const k in Vs.SC) {
     Vs.P0[k][4] = Math.round(Vs.P0[k][4] * (1 + (Vs.SC[k] - 1) * 0.85));
     Vs.P0[k][5] = Vs.SC[k];
   }
-  Vs.P0.eiffel[4] = 150;
+  Vs.P0.eiffel[4] = 270;
+  Vs.P0.twins[4] = 156;
+  Vs.P0.wheel[4] = 96;
+  for (const k in Vs.SC) Vs.UP[k] = Vs.SC[k] / (S0[k] || Vs.SC[k]);
   /* two round glass towers at the water's edge, joined by a bridge in the sky */
-  Vs.TK = 1.3;
-  Vs.TH = 1.1;
+  Vs.TK = 1.55;
+  Vs.TH = 1.32;
   Vs.before = () => {
     const [X, Z, A] = Vs.P0.twins,
       c = Math.cos(A),
@@ -149,7 +162,7 @@ const Vs = {};
     {
       o.grp('eif');
       const [ex, ez, ea] = Vs.P0.eiffel,
-        K = 1.68,
+        K = 1.68 * Vs.UP.eiffel,
         /* outer edge of a leg and its width at a height */
         ro = (y) => (y < 57 ? mix(62.5, 35.5, Math.pow(y / 57, 0.86)) : y < 115 ? mix(35.5, 20.2, Math.pow((y - 57) / 58, 0.9)) : mix(20.2, 5, Math.pow((y - 115) / 161, 0.62))),
         lw = (y) => (y < 57 ? mix(25, 17.5, y / 57) : y < 115 ? mix(17.5, 13, (y - 57) / 58) : mix(13, 0, 1)),
@@ -158,8 +171,8 @@ const Vs = {};
         B2 = '#7a583d',
         B3 = '#5e432e',
         ys = [];
-      for (let y = 0; y < 57; y += 8.15) ys.push(y);
-      for (let y = 57; y < 115; y += 8.3) ys.push(y);
+      for (let y = 0; y < 57; y += 5.71) ys.push(y);
+      for (let y = 57; y < 115; y += 5.81) ys.push(y);
       ys.push(115);
       const leg = (sx, sz, y, i) => {
         /* corners of the leg, going round */
@@ -245,7 +258,7 @@ const Vs = {};
       };
       let y = 115;
       while (y < 274) {
-        const b = Math.min(276, y + Math.max(5.4, ro(y) * 0.62)),
+        const b = Math.min(276, y + Math.max(4.2, ro(y) * 0.5)),
           t = mix(1.5, 0.7, (y - 115) / 160) * K;
         for (let i = 0; i < 4; i++) {
           o.beam(c1(i, y), c1(i, b), t, B1);
@@ -296,10 +309,11 @@ const Vs = {};
     /* the wheel: two rims, spokes, thirty-six cabins, legs on both sides */
     o.grp('whl');
     const [wx, wz, wa] = Vs.P0.wheel,
+      Q = Vs.UP.wheel,
       R = 58,
       H = 66,
-      n = 36,
-      w = (a, r, v) => V3(wx + Math.cos(wa) * Math.cos(a) * r - Math.sin(wa) * v, GY + H + Math.sin(a) * r, wz + Math.sin(wa) * Math.cos(a) * r + Math.cos(wa) * v),
+      n = 48,
+      w = (a, r, v) => V3(wx + (Math.cos(wa) * Math.cos(a) * r - Math.sin(wa) * v) * Q, GY + (H + Math.sin(a) * r) * Q, wz + (Math.sin(wa) * Math.cos(a) * r + Math.cos(wa) * v) * Q),
       W = '#e9ecee';
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU,
@@ -307,27 +321,27 @@ const Vs = {};
         m = (a + b) / 2,
         cl = ['#d2382f', '#e98a1f', '#f0c92c', '#3fa650', '#2a7fc4', '#7b4fb0'][i % 6];
       for (const v of [-2.6, 2.6]) {
-        o.beam(w(a, R, v), w(b, R, v), 0.55, W);
-        o.beam(w(a, R - 5, v), w(b, R - 5, v), 0.42, W);
-        o.beam(w(a, R, v), w(b, R - 5, v), 0.22, W);
-        o.beam(w(a, 2.6, v * 1.6), w(a, R - 5, v), i % 3 ? 0.17 : 0.4, W);
+        o.beam(w(a, R, v), w(b, R, v), 0.55 * Q, W);
+        o.beam(w(a, R - 5, v), w(b, R - 5, v), 0.42 * Q, W);
+        o.beam(w(a, R, v), w(b, R - 5, v), 0.22 * Q, W);
+        o.beam(w(a, 2.6, v * 1.6), w(a, R - 5, v), (i % 3 ? 0.17 : 0.4) * Q, W);
       }
-      o.beam(w(a, R, -2.6), w(a, R, 2.6), 0.32, W);
+      o.beam(w(a, R, -2.6), w(a, R, 2.6), 0.32 * Q, W);
       const p = w(a, R + 2.4, 0);
-      o.box(p.x, p.y, p.z, 2.3, 2.5, 2.3, wa, cl);
-      o.box(p.x, p.y + 0.2, p.z, 2.4, 1.2, 2.4, wa, '#26343c');
-      o.beam(w(a, R, 0), w(a, R + 1.3, 0), 0.2, W);
+      o.box(p.x, p.y, p.z, 2.3 * Q, 2.5 * Q, 2.3 * Q, wa, cl);
+      o.box(p.x, p.y + 0.2 * Q, p.z, 2.4 * Q, 1.2 * Q, 2.4 * Q, wa, '#26343c');
+      o.beam(w(a, R, 0), w(a, R + 1.3, 0), 0.2 * Q, W);
       const q = w(m, R - 2.4, 0);
       LT(q.x, q.y, q.z, cl, 7, 1.5, 9);
       const u = w(a, R * 0.5, 0);
       if (i % 2) LT(u.x, u.y, u.z, '#cfe6ff', 3, 1.1, 9);
     }
-    o.beam(w(0, 0, -9), w(0, 0, 9), 3.4, '#c4c9cc');
+    o.beam(w(0, 0, -9), w(0, 0, 9), 3.4 * Q, '#c4c9cc');
     for (const v of [-1, 1])
       for (const e of [-1, 1]) {
         const g = w(0, 0, v * 8.4),
-          b = V3(wx + Math.cos(wa) * e * 25 - Math.sin(wa) * v * 15, GY - 0.5, wz + Math.sin(wa) * e * 25 + Math.cos(wa) * v * 15);
-        o.beam(b, g, 2.1, W);
+          b = V3(wx + (Math.cos(wa) * e * 25 - Math.sin(wa) * v * 15) * Q, GY - 0.5, wz + (Math.sin(wa) * e * 25 + Math.cos(wa) * v * 15) * Q);
+        o.beam(b, g, 2.1 * Q, W);
       }
     St.reg(o.build('#ffdcb0', 0, 0.09), (g) => (g === 'whl' || g === 'eif' ? { towers: [{}] } : {}));
     Bc.steel(LT);
@@ -1024,7 +1038,7 @@ const Vs = {};
     const hm = new THREE.Mesh(
       g,
       new THREE.ShaderMaterial({
-        vertexShader: 'varying float y;void main(){y=position.y;vec2 u=(position.xz+25076.)/49152.;gl_Position=vec4(u*2.-1.,1.-2.*(position.y+20.)/720.,1.);}',
+        vertexShader: 'varying float y;void main(){y=position.y;vec2 u=(position.xz+25076.)/49152.;gl_Position=vec4(u*2.-1.,1.-2.*(position.y+20.)/1500.,1.);}',
         fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(max(y,0.),0.,0.,1.);}',
         side: THREE.DoubleSide,
       }),
@@ -1126,6 +1140,12 @@ const Vs = {};
     opera: [0.13, 0.15, 0.19],
     clock: [0.62, 0.44, 0.2],
     arch: [0.6, 0.45, 0.24],
+    pyramid: [0.62, 0.42, 0.2],
+    arena: [0.62, 0.4, 0.2],
+    pisa: [0.5, 0.45, 0.36],
+    heaven: [0.4, 0.34, 0.3],
+    taj: [0.42, 0.42, 0.5],
+    parthenon: [0.56, 0.44, 0.28],
     cntower: [0.14, 0.13, 0.14],
     ring: [0.3, 0.27, 0.22],
     sky: [0.26, 0.27, 0.3],
@@ -1151,14 +1171,15 @@ const Vs = {};
       await new Promise((r) => setTimeout(r));
     }
   };
-  const fine = (k) => (k === 'torii' ? 1 : G.level > 1 ? 1.75 : G.level ? 1.35 : 1),
+  /* and the larger one became, the more pieces it is made of */
+  const fine = (k) => (k === 'torii' ? 1 : (G.level > 1 ? 1.75 : G.level ? 1.35 : 1) * Math.min(1.6, Math.sqrt(Vs.UP[k] || 1))),
     build = (k) => {
       /* and in more pieces than anything else */
       Lm.fine = fine(k);
       Vs.M[k] = Lm.K[k].build();
       Lm.fine = 1;
     },
-    opts = (k, far) => ({ far, name: k, store: 1, lod: k === 'liberty' ? 1900 : 900 });
+    opts = (k, far) => ({ far, name: k, store: 1, lod: Math.round(k === 'liberty' ? 2400 : 900 + 1.1 * (Vs.P0[k]?.[5] > 1 && !k.startsWith('mall') ? Vs.P0[k][4] : 0)) });
   /* ---------- the landmarks are made on other cores while the city is read ----------
      The same files, the same functions, the same numbers: land.js builds the pieces and break.js works out what holds what. That took 14 s of the
      loading on an i9. Wherever this can't be had (a page that may not start workers, a file from the disk, few cores, an error, 30 s
@@ -1170,7 +1191,7 @@ const Vs = {};
   Vs.early = () => {
     const S = G.src,
       nc = navigator.hardwareConcurrency || 2;
-    if (nc < 4 || typeof Worker === 'undefined' || !(S.three && S.base && S.land && S.break) || /[?&]nohands/.test(location.search)) return;
+    if (nc < 4 || typeof Worker === 'undefined' || !(S.three && S.base && S.land && S.wonder && S.break) || /[?&]nohands/.test(location.search)) return;
     const here = Object.keys(Vs.P0).filter((k) => Lm.K[k] && k.startsWith('mall')),
       Q = Object.keys(Vs.P0).filter((k) => Lm.K[k] && !k.startsWith('mall')),
       W = [];
@@ -1273,10 +1294,10 @@ const Vs = {};
           importScripts(d.src.three, d.src.base);
           (0, eval)('(l)=>{G.level=l}')(d.level);
           Kp.off = d.off;
-          importScripts(d.src.land, d.src.break);
+          importScripts(d.src.land, d.src.wonder, d.src.break);
           ready = Lm.ready();
           /* what they are made from: these files, and the shapes that land.js reads */
-          key = Kp.key('url:' + d.src.three, 'url:' + d.src.base, 'url:' + d.src.land, 'url:' + d.src.break, d.level, ...Lm.files.map((f) => 'url:' + new URL(f, d.at)));
+          key = Kp.key('url:' + d.src.three, 'url:' + d.src.base, 'url:' + d.src.land, 'url:' + d.src.wonder, 'url:' + d.src.break, d.level, ...Lm.files.map((f) => 'url:' + new URL(f, d.at)));
           return;
         }
         const k0 = await key,
@@ -1322,7 +1343,7 @@ const Vs = {};
       for (let i = Math.floor((q[0] - r - HX) / k); i <= (q[0] + r - HX) / k; i++) if (Math.hypot(HX + (i + 0.5) * k - q[0], HX + (j + 0.5) * k - q[1]) < r) mask[j * MN + i] = 2;
   };
   Vs.gardens = (out) => {
-    for (let x = 7580; x < 8490; x += 12)
+    for (let x = 7690; x < 8420; x += 12)
       for (const e of [-1, 1]) for (const w of [54, 66]) out.push([x + hashI(x, w, 1) * 2, 2560 + e * w, 9 + 3 * hashI(x, w, e + 4), 3.4, hashI(x, w, e + 7) * 0.7 + (w < 60 ? 2 : 0)]);
     for (const k in Vs.M)
       for (const [x, z, h, r] of Vs.M[k].trees || []) {
@@ -1344,7 +1365,7 @@ const Vs = {};
       const m = new THREE.Mesh(
         g,
         new THREE.ShaderMaterial({
-          vertexShader: 'varying float y;void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;y=p.y;gl_Position=vec4((p.x+25076.)/49152.*2.-1.,(p.z+25076.)/49152.*2.-1.,1.-2.*(y+20.)/720.,1.);}',
+          vertexShader: 'varying float y;void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;y=p.y;gl_Position=vec4((p.x+25076.)/49152.*2.-1.,(p.z+25076.)/49152.*2.-1.,1.-2.*(y+20.)/1500.,1.);}',
           fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(max(y,0.),0.,0.,1.);}',
           side: THREE.DoubleSide,
         }),
@@ -1483,8 +1504,8 @@ const Vs = {};
       const near = clamp(1.25 - d / 40, 0.16, 1),
         l = Math.max(d, 0.5);
       wd.set((dx / l) * 0.75 + vx * 0.55 * near, (dy / l) * 0.6 + vy * 0.3 + 0.22, (dz / l) * 0.75 + vz * 0.55 * near).normalize();
-      if (k === 1) Br.shatter(o, i, wd.x, wd.y, wd.z, 8 + sp * 0.3 * near, G.level > 1 ? 44 : 24, 0.8, 0.5);
-      else if (k === 2) Br.shatter(o, i, wd.x, wd.y, wd.z, 9 + sp * 0.36 * near, G.level > 1 ? 78 : 44, 0.72, 0.85);
+      if (k === 1) Br.shatter(o, i, wd.x, wd.y, wd.z, 8 + sp * 0.3 * near, G.level > 1 ? 64 : 24, 0.8, 0.5);
+      else if (k === 2) Br.shatter(o, i, wd.x, wd.y, wd.z, 9 + sp * 0.36 * near, G.level > 1 ? 116 : 44, 0.72, 0.85);
       else {
         const e = 6 + sp * 0.17 * near * (0.6 + 0.8 * Math.random());
         Br.fling(o, i, wd.x * e, wd.y * e * 1.15, wd.z * e, 3);

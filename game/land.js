@@ -795,6 +795,8 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
     }
     return r;
   };
+  /* for wonder.js */
+  Lm.kit = { plain, finer, join, unit, cross, sub, add, mul, vn3, lerp3 };
   /* data files, fetched once and only when asked for */
   const FILES = { liberty: 'liberty.json' },
     WAIT = {};

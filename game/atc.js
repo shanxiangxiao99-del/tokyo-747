@@ -856,7 +856,7 @@ Atc.T = {
     if (LM) return LM;
     const V = (typeof Vs !== 'undefined' && Vs.P0) || {},
       m = (id, w, r, h, a, p) =>
-        w && LM.push({ id, x: w[0], z: w[1], r, h, a, p, f: () => stands(typeof Vs !== 'undefined' && Vs.O?.[id]) });
+        w && LM.push({ id, x: w[0], z: w[1], r: r * (1 + ((typeof Vs !== 'undefined' && Vs.UP?.[id]) || 1)) * 0.5, h: h * ((typeof Vs !== 'undefined' && Vs.UP?.[id]) || 1), a, p, f: () => stands(typeof Vs !== 'undefined' && Vs.O?.[id]) });
     LM = [];
     m('tower', Pl.TOWER, 190, 500, ['kTa', 'tt1', 'tt2'], ['kTp']);
     m('tree', Pl.TREE, 190, 634, ['kSa', 'sk1'], ['kGn']);
