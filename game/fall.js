@@ -795,6 +795,18 @@ const Fw = { L: [], on: 0 };
     for (const T of B.grp) if (T.F?.hit && (!h || T.F.hit.om * Math.exp(-(G.t - T.F.hit.t) / 2.5) > h.om * Math.exp(-(G.t - h.t) / 2.5))) h = T.F.hit;
     if (h && G.t - h.t < 8) g.w.set(h.dz, 0, -h.dx).multiplyScalar(h.om * Math.min(1, 60 / g.H + 0.25));
     TPL.push(g);
+    /* the rooms were bent, a body is straight: how far each of them stands from its place in it. It is seen to go there in half a second, not in one picture */
+    for (const s of L) {
+      const K = s.F,
+        d = (s.dv = new Float32Array((s.b - s.a) * K.N * 3));
+      for (let c = s.a * K.N, q = 0; q < d.length; c++, q += 3) {
+        if (!K.B.cs[c]) continue;
+        where(K, c, p0).sub(home(K, c, r0, 0.5)).add(g.c).sub(g.p);
+        d[q] = p0.x || 0;
+        d[q + 1] = p0.y || 0;
+        d[q + 2] = p0.z || 0;
+      }
+    }
     for (const s of L) {
       s.F.up = s.F.live = 1;
       span(s.F);
@@ -1753,6 +1765,14 @@ const Fw = { L: [], on: 0 };
       cz = 0,
       cn = 0,
       wr = 0;
+    /* only for the eye (see release): what is worked out stays in its place */
+    const dL = F.tp && F.tp.L.some((s) => s.dv) ? F.tp.L : null;
+    let dj = -1,
+      ds = null,
+      dk = 0,
+      ex = 0,
+      ey = 0,
+      ez = 0;
     for (let c = F.j0 * N; c < N * ny; c++) {
       if (!cs[c]) continue;
       const j = (c / N) | 0,
@@ -1799,6 +1819,24 @@ const Fw = { L: [], on: 0 };
       if (j < low && (d > 0.003 || vh > 0.02 || bk[c] || F.dm[c] > 0 || cs[c] === 2)) low = j;
       if (d < 0.004 && F.dm[c] < 0.3) continue; /* overloaded-but-undeformed rooms must still crack */
       wr = 1;
+      if (dL) {
+        if (j !== dj) {
+          dj = j;
+          ds = null;
+          for (const s of dL)
+            if (s.dv && j >= s.a && j < s.b) {
+              const t = s.g.t / 0.5;
+              if (t < 1) (ds = s), (dk = 1 - t * t * (3 - 2 * t));
+              else s.dv = null;
+            }
+        }
+        if (ds) {
+          const q = (c - ds.a * N) * 3;
+          ex = ds.dv[q] * dk;
+          ey = ds.dv[q + 1] * dk;
+          ez = ds.dv[q + 2] * dk;
+        } else ex = ey = ez = 0;
+      }
       const hy = ty - by,
         shx = tx - bx,
         shz = tz - bz,
@@ -1861,9 +1899,9 @@ const Fw = { L: [], on: 0 };
         const n = B.id[c],
           o = n * 3,
           e = n * 4;
-        X[o] = iP[e] = bx;
-        X[o + 1] = iP[e + 1] = by + 0.15;
-        X[o + 2] = iP[e + 2] = bz;
+        iP[e] = (X[o] = bx) + ex;
+        iP[e + 1] = (X[o + 1] = by + 0.15) + ey;
+        iP[e + 2] = (X[o + 2] = bz) + ez;
         Q[e] = iQ[e] = q0.x;
         Q[e + 1] = iQ[e + 1] = q0.y;
         Q[e + 2] = iQ[e + 2] = q0.z;
@@ -1907,9 +1945,9 @@ const Fw = { L: [], on: 0 };
         if (n < 0) continue;
         const o = n * 3,
           e = n * 4;
-        X[o] = iP[e] = mxx;
-        X[o + 1] = iP[e + 1] = myy;
-        X[o + 2] = iP[e + 2] = mzz;
+        iP[e] = (X[o] = mxx) + ex;
+        iP[e + 1] = (X[o + 1] = myy) + ey;
+        iP[e + 2] = (X[o + 2] = mzz) + ez;
         Q[e] = iQ[e] = q0.x;
         Q[e + 1] = iQ[e + 1] = q0.y;
         Q[e + 2] = iQ[e + 2] = q0.z;
@@ -1951,13 +1989,13 @@ const Fw = { L: [], on: 0 };
         let lo, hi;
         lo = (p0x * gu + p1x * fu) * gv + (p2x * gu + p3x * fu) * fv;
         hi = (p4x * gu + p5x * fu) * gv + (p6x * gu + p7x * fu) * fv;
-        X[o] = iP[e] = lo + (hi - lo) * fy;
+        iP[e] = (X[o] = lo + (hi - lo) * fy) + ex;
         lo = (p0y * gu + p1y * fu) * gv + (p2y * gu + p3y * fu) * fv;
         hi = (p4y * gu + p5y * fu) * gv + (p6y * gu + p7y * fu) * fv;
-        X[o + 1] = iP[e + 1] = lo + (hi - lo) * fy;
+        iP[e + 1] = (X[o + 1] = lo + (hi - lo) * fy) + ey;
         lo = (p0z * gu + p1z * fu) * gv + (p2z * gu + p3z * fu) * fv;
         hi = (p4z * gu + p5z * fu) * gv + (p6z * gu + p7z * fu) * fv;
-        X[o + 2] = iP[e + 2] = lo + (hi - lo) * fy;
+        iP[e + 2] = (X[o + 2] = lo + (hi - lo) * fy) + ez;
         Q[e] = iQ[e] = q0.x;
         Q[e + 1] = iQ[e + 1] = q0.y;
         Q[e + 2] = iQ[e + 2] = q0.z;
