@@ -984,7 +984,7 @@
         const t=now();
         LAB.tick(1);
         const d=ms[i]=now()-t;
-        if(d>worst){worst=d;index=i;const spare=functions;functions=work;work=spare;}
+        if(d>worst){worst=d;index=i;const spare=functions;functions=work;work=spare;prof.now=work;}
         if(i%60===59){
           const row=checkpoints[(i-59)/60];
           row[0]=S.pos.x;row[1]=S.pos.y;row[2]=S.pos.z;row[3]=Bd.L.length;
