@@ -820,7 +820,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (Hr.dk1) return (Hr.dk1 = 0), 1;
     Hr.bn = (Hr.bn || 0) + 1;
     const q = G.t < (Hr.bz || -9) ? 0.18 : Math.min(0.15, 0.02 + 0.008 * Hr.bn);
-    if (Math.random() > q * k) return 0;
+    if (Math.random() > (Hr.up > 0 ? Math.max(0.3, q * 3) : q) * k) return 0;
     Hr.bn = 0;
     Hr.bz = G.t + 4;
     Hr.hp = Math.min(100, Hr.hp + 6);
@@ -829,6 +829,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   };
   /* fighters, helicopters, airliners and tanks near a blow */
   const harm = (p, r, k) => {
+    if (Hr.up > 0) (r *= 1.25), (k *= 1.5);
     if (Hr.on) wallHit(p, r, k);
     Str.strike(p, r, k);
     if (Bo.busy) return;
@@ -956,7 +957,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     ['e', 'grab', 0, '抓取', 'Grab'],
     ['r', 'red', 6, '赫', 'Red'],
     ['f', 'violet', 14, 'Murasaki', 'Murasaki'],
-    ['g', 'pulse', 11, '突破', 'Breakaway'],
+    ['g', 'pulse', 45, '觉醒', 'Awaken'],
     ['x', 'stop', 0, '时间停止', 'Time stop'],
     ['v', 'zero', 0, '零域', 'Zero domain'],
   ];
@@ -970,7 +971,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     ['e', 'grab', 0, '抓取', 'Grab'],
     ['r', 'arrow', 10, '燃尽', 'Burn'],
     ['f', 'net', 12, '刃网', 'Net'],
-    ['g', 'pulse', 11, '突破', 'Breakaway'],
+    ['g', 'pulse', 45, '觉醒', 'Awaken'],
     ['x', 'chain', 0, '连闪', 'Everywhere'],
     ['v', 'zero', 0, '斩域', 'Domain of cuts'],
   ];
@@ -978,7 +979,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   const kit = () => (Hr.one ? SK1 : SK);
   const INF = 8,
     /* Red into Blue, once; then so many seconds of rest */
-    BOTH = 300;
+    BOTH = 300,
+    WAKE = 12;
   const O = [];
   const boomS = (v, r = 1, n = 'boom') => Snd.play(n, v, r);
   const DO = {
@@ -1069,9 +1071,10 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       if (Bo.live && Bo.gap(S.pos) > 900) return;
       Bo.mine.chain();
     },
-    /* he breaks away: for three seconds nothing in the sky is as fast, and nothing holds him up */
+    /* he wakes up what is in him: for twelve seconds his wounds close by themselves, every blow and every power is stronger, black flashes come far more often,
+       he takes less harm and is faster. Then a long rest */
     pulse() {
-      Hr.ov = 3;
+      Hr.up = WAKE;
       Hr.act = { k: 'gather', t: 0, T: 0.55 };
       Hr.pu = { p: S.pos.clone(), t: 0, F: 0, L: [], g: 0, s: 0 };
       street(S.pos.x, S.pos.z);
@@ -1808,7 +1811,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   Hr.begin = () => {
     Hr.wear(Hr.one);
     Hr.on = 1;
-    Hr.ov = Hr.frz = 0;
+    Hr.up = Hr.frz = 0;
     Hr.wd = null;
     const g = Math.max(City.top(S.pos.x, S.pos.z), 0) + 130;
     S.pos.y = Math.max(150, g);
@@ -1884,7 +1887,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (Hr.inf > 0 && !thru && Hr.on && !Hr.dead) return void Hr.touch(p);
     if (Hr.dead || !Hr.on || Hr.inv > 0 || (Hr.act?.k === 'seize' && Hr.act.st)) return;
     /* in the middle of a great blow nothing stops him */
-    const k = Hr.act?.k === 'fall' || Hr.act?.k === 'dash' ? 0.25 : 1;
+    const k = (Hr.act?.k === 'fall' || Hr.act?.k === 'dash' ? 0.25 : 1) * (Hr.up > 0 && n < 50 ? 0.6 : 1);
     Hr.hp -= n * 15 * k;
     Mv.kick(NOW, Math.min(1.2, 0.3 + n * 0.5));
     Hl.took(n * k);
@@ -2135,6 +2138,17 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     const dw = Hr.stop > 0 ? dt * Hr.WK : dt;
     /* breath: left in peace for a while, he is whole again */
     if (G.t - Hr.ht > 5) Hr.hp = Math.min(100, Hr.hp + dt * 9);
+    if (Hr.up > 0) {
+      Hr.up = Math.max(0, Hr.up - dt);
+      Hr.hp = Math.min(100, Hr.hp + dt * 7);
+      /* one sees it on him: small lightning runs over his body, and the air moves away in rings */
+      for (let i = 0; i < 2; i++) {
+        a.set(rn(), rn() * 1.3, rn()).normalize();
+        Fx.emit({ p: S.pos.clone().addScaledVector(a, 0.55), v: Hr.v.clone().add(V3(rn() * 7, 2 + rn() * 7, rn() * 7)), s: 0.018, type: 2, life: 0.14 + Math.random() * 0.12, a: 1.9, c: Hr.one ? [2.6, 0.7, 0.4] : i ? [2.4, 2.2, 1.5] : [1.2, 1.9, 2.8], drag: 0, streak: 0.04 });
+      }
+      if ((Hr.uq = (Hr.uq || 0) - dt) < 0) (Hr.uq = 0.8), wave(S.pos, 13, 0.5, Hr.one ? [1.6, 0.5, 0.4] : [0.9, 1.1, 1.4], 0.8);
+      if (!Hr.up) Snd.play('tear', 0.4, 1.6);
+    }
     Hr.ult = Math.min(100, Hr.ult + dt * 0.55);
     Hr.ult2 = Math.min(100, Hr.ult2 + dt * 0.8);
     for (const [k] of kit()) {
@@ -2249,7 +2263,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Hr.ft = fast ? (Hr.ft || 0) + dt : 0;
     Hr.g1 = fast ? (Hr.g1 || 0) + (1 - (Hr.g1 || 0)) * (1 - Math.exp(-dt * 2)) : 0;
     Hr.g2 = fast && Hr.ft > 1.6 ? (Hr.g2 || 0) + (1 - (Hr.g2 || 0)) * (1 - Math.exp(-dt * 1.2)) : 0;
-    let sp = fast ? Math.max(74, 230 * Hr.g1 + 246 * Hr.g2) : 74,
+    let sp = (fast ? Math.max(74, 230 * Hr.g1 + 246 * Hr.g2) : 74) * (Hr.up > 0 ? 1.45 : 1),
       e = 2.35;
     f.set(0, 0, 0);
     r.copy(S.R);
@@ -2259,14 +2273,6 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (K.a) f.sub(r);
     if (K[' ']) f.add(UP);
     if (K.c) f.sub(UP);
-    if (Hr.ov > 0) {
-      Hr.ov -= dt;
-      sp = mix(480, 1450, ss(0, 0.5, Hr.ov));
-      e = 7;
-      if (f.lengthSq() < 0.01) f.copy(AIM);
-      Hr.inv = Math.max(Hr.inv || 0, 0.1);
-      if ((Hr.oq = (Hr.oq || 0) - dt) < 0) (Hr.oq = 0.16), wave(S.pos, 46, 0.35, Hr.one ? [3, 0.9, 0.7] : [1.4, 1.9, 2.6], 1.2);
-    }
     if (fast && f.lengthSq() < 0.01) f.copy(S.F);
     if (f.lengthSq() > 0.01) f.normalize();
     else e = 2.8;
@@ -3381,7 +3387,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     arcs[0].step(M.faR, S.pos, dt, hit, 7, 20);
     arcs[1].step(M.faL, S.pos, dt, hit, 7, 20);
     arcs[2].step(M.shR, S.pos, dt, A?.k === 'jab' && A.i === 2 ? 1 : 0, 8, 22);
-    ghost.step(dt, A?.k === 'dash' || (A?.k === 'punch' && A.bo && V > 90), 0.03);
+    ghost.step(dt, Hr.up > 0 || A?.k === 'dash' || (A?.k === 'punch' && A.bo && V > 90), 0.03);
     if (z?.hot > 0.2)
       for (const [q, col] of A.m === 'r' ? [['faR', [3, 0.5, 0.3]]] : [['faR', [3, 0.5, 0.35]], ['faL', [0.35, 1.1, 3.2]]]) {
         cp1.set(0, -0.36, 0).applyMatrix4(M[q].matrixWorld);

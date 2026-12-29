@@ -269,6 +269,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       }
     }
     if (Bo.st === 'dazed') n *= 1.35;
+    /* Zero awake: G */
+    if (Hr.up > 0) n *= 1.6;
     n *= 1 + 0.004 * Math.min(100, Hr.ch || 0);
     /* in stopped time one can place blows, not win the fight */
     if (Hr.stop > 0) n *= 0.45;
@@ -2317,6 +2319,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     if (Tn.st === 'in' || Tn.st === 'die') return;
     const k = Hr.act?.k === 'jab' ? 'jab' : Hr.act?.k === 'punch' ? 'fist' : Hr.lz && !(Hr.act && Hr.act.k !== 'throw') ? 'laser' : Hr.v.length() > 250 && G.t - (Bo.ram || -9) < 0.1 ? 'ram' : Hr.last || 'jab';
     n *= 1 + 0.004 * Math.min(100, Hr.ch || 0);
+    if (Hr.up > 0) n *= 1.6;
     if (Hr.stop > 0) n *= 0.45;
     if (Tn.st === 'knee') n *= 1.5;
     if (!all) {

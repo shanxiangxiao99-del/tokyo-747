@@ -3,7 +3,7 @@
    It stays on this device; Z makes a picture of it, the button beside it copies the words. */
 const Hl = { on: 0 };
 {
-  const NM = { 1: '擒拿', 2: '无下限', 3: '陨落', 4: '奇点', q: '苍', e: '抓车', r: '赫', f: 'Murasaki', g: '气爆', x: '时间停止', v: '零域', jab: '左键拳', fist: '重拳', laser: '热视线', dash: '闪避', sprint: '冲刺', both: '苍赫合体', nuke: '紫色核爆', walk: '普通飞行' },
+  const NM = { 1: '擒拿', 2: '无下限', 3: '陨落', 4: '奇点', q: '苍', e: '抓车', r: '赫', f: 'Murasaki', g: '觉醒', x: '时间停止', v: '零域', jab: '左键拳', fist: '重拳', laser: '热视线', dash: '闪避', sprint: '冲刺', both: '苍赫合体', nuke: '紫色核爆', walk: '普通飞行' },
     BN = { rush: '冲撞', beam: '光束', orbs: '光球', slam: '砸地', fall: '陨落', cut: '斩', rain: '领域', spear: '火矛', web: '斩网', line: '地裂', dance: '瞬移连斩', fan: '火箭雨', rev: '看穿反击', world: '断（大招）' },
     n1 = (v) => (Math.round(v * 10) / 10).toString(),
     clock = (t) => ((t / 60) | 0) + ':' + String((t % 60) | 0).padStart(2, '0');
