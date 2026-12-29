@@ -1601,6 +1601,10 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     tq('准备');
     Lv.water(R);
     const u = G.u;
+    /* where everything stands is worked out once for this picture, not again for the shadows and again for the view */
+    scene.matrixWorldAutoUpdate = true;
+    scene.updateMatrixWorld();
+    scene.matrixWorldAutoUpdate = false;
     Fx.bakeShadow();
     cam.updateMatrixWorld();
     Gt.see(cam);
