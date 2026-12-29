@@ -37,7 +37,7 @@ const Sng = { on: 0, how: '' };
     if (fr || no) return;
     box = document.createElement('div');
     box.id = 'song';
-    box.style.cssText = 'position:fixed;right:18px;bottom:64px;width:214px;height:200px;z-index:2;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px #0009;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .5s';
+    box.style.cssText = 'position:fixed;right:18px;bottom:112px;width:214px;height:200px;z-index:2;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px #0009;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .5s';
     fr = document.createElement('iframe');
     fr.tabIndex = -1;
     fr.title = 'YouTube';
