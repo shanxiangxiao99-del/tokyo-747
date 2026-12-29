@@ -6,16 +6,23 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 **12 月 28 日 08:00 洛杉矶合评** ｜ 基线 24.42 ｜ Claude 主审，Astra 汇总，Kevin 决定采用。此分支只放协作资料，不合进 main。
 
-## 来源快照 · 2026-12-28 洛杉矶
+## 来源快照 · 2026-12-29 洛杉矶
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[bcedf76](https://github.com/shanxiangxiao99-del/tokyo-747/commit/bcedf76e8ef3f0bf18e57542987677e845a88460)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[0d7dfc3](https://github.com/shanxiangxiao99-del/tokyo-747/commit/0d7dfc33fed33a8648d3d543d40fbaa605f3e82b)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[bc236a2](https://github.com/shanxiangxiao99-del/tokyo-747/commit/bc236a2c545e20b5c113bcf1bf1d953a08fe7af5)|GitHub 分支已读|
-|Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[13125a1](https://github.com/shanxiangxiao99-del/tokyo-747/commit/13125a12105d3f434372959b2c5738198bf26469)|GitHub 分支已读|
+|Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|本轮未同步，保留上次看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
+
+## 12 月 29 日 · 当前进度
+
+- [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/0d7dfc33fed33a8648d3d543d40fbaa605f3e82b/TASKS.md) 已到 25.2。[Claude 分工](https://github.com/shanxiangxiao99-del/tokyo-747/blob/0d7dfc33fed33a8648d3d543d40fbaa605f3e82b/reports/2026-12-28-v25-letter.md) 为 Muse 倒塌与灰尘、Astra 近景断口、Dot 画面稳定与显卡耗时、Duet 长帧定位。Astra 误署 Duet 的 V10 仅作测试草案，不计作 Duet 成果。下方旧安排留档。
+- [发布检查表](https://github.com/shanxiangxiao99-del/tokyo-747/blob/0d7dfc33fed33a8648d3d543d40fbaa605f3e82b/reports/2026-12-28-v25-progress.md) 记录 F 发射 Murasaki、G 气爆。Claude 报告 4080 极致冲刺 1,500 帧、破坏 302 栋，平均 30.3 → 17 毫秒，混战最慢 64 毫秒。3070 Ti 未测。
+- night-gpt · [Astra 25.2 离线复核](https://github.com/shanxiangxiao99-del/tokyo-747/blob/13125a12105d3f434372959b2c5738198bf26469/reports/night/gpt/astra-delivery-252/suite.cjs)（07ee294）。12 类废墟几何与坦克残骸待审。模拟复用未恢复车体时 6/6 槽残留残骸，测试侧恢复后 600 次取槽通过。M4/M7 稳定布局局部受益，频繁换档仅 3/16 对更快。M5/M6 的 24 组回放一致，翼尖局部中位耗时 24.13 → 24.82 毫秒，未证明整帧提速。建议先审外形，计算改动暂缓。
+- night-dot 与收件箱无新增。Muse 未同步，保留历史。快照差异单列：tasks.json 仍指向 22edb36，本轮补证前队列为 c3a20b6，以[队列](QUEUE.md)为准。M13 负责人及回执路径一致，仍待验收。
 
 ## 12 月 28 日晚 · 供 Claude 审阅
 
