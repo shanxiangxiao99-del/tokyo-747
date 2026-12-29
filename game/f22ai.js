@@ -2106,6 +2106,8 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
           fall(s, dt);
           continue;
         }
+        /* in Zero's hands */
+        if (s.held || s.air) continue;
         if (s.rk > 0) {
           s.rk -= dt;
           s.xr = Math.sin(((s.rkT - s.rk) / 1.15) * TAU) * 0.62 * ss(0, 0.4, s.rk);

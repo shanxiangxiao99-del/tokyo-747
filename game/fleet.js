@@ -3953,6 +3953,8 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
     h.job = h.o = null;
   };
   const heli = (h, dt) => {
+    /* in Zero's hands */
+    if (h.held || h.air) return;
     /* where to: a slow round over the city, or a circle about the crash */
     const big = h.T === HE[1];
     let tx,
