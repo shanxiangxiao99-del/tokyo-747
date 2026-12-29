@@ -1834,7 +1834,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     /* breath: left in peace for a while, he is whole again */
     if (G.t - Hr.ht > 5) Hr.hp = Math.min(100, Hr.hp + dt * 9);
     /* Kevin: at 30 hp the song plays, to the end */
-    if (Hr.hp <= 30 && !Hr.song) { Hr.song = new Audio('game/yuelove.mp3'); Hr.song.volume=0.9; }
+    if (Hr.hp <= 30 && !Hr.song) { Hr.song = new Audio('yuelove.mp3'); Hr.song.volume=0.9; }
     if (Hr.song && Hr.song.paused && !Hr.song.ended) Hr.song.play().catch(()=>{});
     if (Hr.hp > 45 && Hr.song && Hr.song.ended) Hr.song = null;
     Hr.ult = Math.min(100, Hr.ult + dt * 0.55);
