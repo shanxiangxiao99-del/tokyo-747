@@ -183,7 +183,7 @@ const Mv = {};
       GR.P = Mv.seq(o, u, [0, g1, 0.16, g1, 0.72, g2, 0.9, g2, 1.1, W]);
       GR.k = 7 + 2.5 * u;
       const d = ss(0.05, 0.7, u);
-      GR.bob = -1.7 * d;
+      GR.bob = (k === 'leap' || k === 'pounce' || k === 'run' ? -3.6 : -1.7) * d;
       GR.lx = 0.1 * d;
       GR.lz = (odd ? 0.08 : -0.08) * d;
     } else {
@@ -511,10 +511,16 @@ const Mv = {};
   };
 
   /* ================= images left behind ================= */
-  Mv.ghost = (g, col, n = 7, T = 0.34) => {
+  /* lo: the same body made of few triangles (its joints M): nine copies of the fine one would be a million */
+  Mv.ghost = (g, col, n = 7, T = 0.34, lo = null, M = null) => {
     const src = [];
     g.updateMatrixWorld(true);
-    g.traverse((o) => o.isMesh && !o.isInstancedMesh && o.geometry.attributes.normal && src.push(o));
+    if (lo)
+      for (const k in lo) {
+        const o = lo[k].children.find((q) => q.isMesh);
+        src.push({ geometry: o.geometry, visible: true, parent: M[k], get matrixWorld() { return M[k].matrixWorld; } });
+      }
+    else g.traverse((o) => o.isMesh && !o.isInstancedMesh && o.geometry.attributes.normal && src.push(o));
     const mt = new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,

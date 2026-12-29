@@ -46,13 +46,21 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     dome = K.domes()[z ? 0 : 1];
   };
   let K, R, beams, orb, dome, tr = null, wing = null, arcs = null, ghost = null;
+  /* capes: seen whenever the one who wears them is seen */
+  const capes = {};
+  const follow = (m, g) => Object.defineProperty(m, 'visible', { get: () => g.visible, set() {} });
   Bo.LIM = LIM;
   Bo.prep = () => {
     K = Hr.kit;
-    R = R1 = K.build(Bo.CLOTH);
+    /* his body and his cape: body.js */
+    R = R1 = By.one({});
     R.g.scale.setScalar(SC);
-    R.HOT.color.setRGB(9, 1.2, 7);
-    R.CORE.color.setRGB(7, 0.7, 4.6);
+    By.q = 0.3;
+    const lo = By.one({});
+    By.q = 1;
+    G.scene.remove(lo.g);
+    capes.one = By.cape({ ...By.WEAR.one, M: R1.M, sc: SC, sl: 1.12, at: () => R1.g.position, vel: () => Bo.v });
+    follow(capes.one.m, R1.g);
     sunMake();
     beams = [K.beam(), K.beam()];
     orb = [0, 1, 2, 3, 4].map(() => K.ball());
@@ -80,7 +88,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     wing.visible = false;
     R.M.tor.add(wing);
     arcs = [Mv.arc([3.2, 0.55, 0.5], -0.24, -1.7, 0.24), Mv.arc([3.2, 0.55, 0.5], -0.24, -1.25, 0.2, 0.8), Mv.arc([3.2, 0.55, 0.5], -0.22, -0.95, 0.2)];
-    R1.gh = ghost = Mv.ghost(R.g, [2.1, 0.22, 0.5], 9, 0.36);
+    R1.gh = ghost = Mv.ghost(R.g, [2.1, 0.3, 0.22], 9, 0.36, lo.M, R1.M);
     R0 = K.build({});
     R0.g.scale.setScalar(SC);
     R0.g.visible = false;
@@ -2006,6 +2014,13 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     R.g.quaternion.copy(q0).multiply(q1);
     R.g.position.copy(Bo.st === 'held' ? Bo.p : Mv.glide(Bo, Bo.p, dt, 24, 2.2));
     R.g.updateMatrixWorld(true);
+    if (R === R1) {
+      const c1 = capes.one;
+      if (!c1.on || G.t - c1.on > 0.4 || G.t < c1.on) c1.reset();
+      c1.on = G.t;
+      c1.step(dt);
+      c1.set();
+    }
     /* bands of light behind his hands and feet, images of him where he was a moment ago, sparks drawn into his hands */
     const cu = !k && (A || Bo.fo) ? 1 : 0;
     arcs[0].step(R.M.faR, Bo.p, dt, cu, 18, 44);
@@ -2034,8 +2049,8 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     const u = (0.8 + 0.25 * Math.sin(G.t * (3 + 3 * Bo.ph)) + 4.5 * Bo.glow + 3 * Bo.hitT) * (Bo.on === 3 ? 0.4 + Math.random() : 1);
     const z = Bo.tf || 0;
     if (Bo.w.z) R.CORE.color.setRGB(1.2 * u, (3 + 2 * z) * u, 7 * u), R.HOT.color.setRGB(6 + 9 * Bo.glow, 1.6 + 2 * Bo.glow, 0.5);
-    else R.CORE.color.setRGB(7 * u, (0.7 + 1.5 * z) * u, (4.6 - 4.1 * z) * u);
-    if (!Bo.w.z) R.HOT.color.setRGB(5 + 9 * Bo.glow, 0.8 + 2 * Bo.glow + 1.4 * z, (4 + 8 * Bo.glow) * (1 - 0.86 * z));
+    else R.CORE.color.setRGB(6 * u, (0.34 + 1.6 * z) * u, (0.26 + 0.3 * z) * u);
+    if (!Bo.w.z) R.HOT.color.setRGB(6 + 9 * Bo.glow, 0.5 + 2 * Bo.glow + 1.6 * z, 0.35 + 0.8 * Bo.glow);
     if (wing.visible) {
       const k1 = wing.userData.k * (0.85 + 0.15 * Math.sin(G.t * 1.7)) * (A?.k === 'world' ? 1.25 : k ? 0.4 : 1);
       for (const o of wing.children) {
@@ -2068,13 +2083,9 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
   let TB = null,
     slabs = [];
   Tn.make = () => {
-    TB = K.build({
-      face: 1,
-      SUIT: [0.07, 0.055, 0.04, 0.5, 0.6],
-      PLATE: [0.52, 0.47, 0.39, 0.42, 0.15],
-      EDGE: [0.42, 0.24, 0.06, 0.3, 0.9],
-      SKIN: [0.34, 0.2, 0.05, 0.4, 0.4],
-    });
+    TB = By.asura({});
+    capes.asura = By.cape({ ...By.WEAR.asura, M: TB.M, sc: TS, sl: 2.1, at: () => TB.g.position, vel: () => Tn.gl0?.v || Tn.v });
+    follow(capes.asura.m, TB.g);
     TB.now = { sl: 0.5, lf: 0.8 };
     TB.arc = Mv.arc([3.4, 1.9, 0.5], -0.5, -1.27, 0.34);
     TB.g.scale.setScalar(TS);
@@ -2261,7 +2272,103 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     for (const o of lump) (o.on = 0), (o.m.visible = false);
     for (const m of slabs) m.visible = false;
   };
+  /* it walks on feet that stand still while they carry it. Each foot stays where it was put until the body has gone too far past it, then it is lifted, swings forward and is put down
+     where the body will be; the legs are bent so that they reach (before, they only swung like two pendulums and slid over the street) */
+  const FT = [1, -1].map((s) => ({ s, p: V3(), a: V3(), t: 1, n: s > 0 ? 'R' : 'L' })),
+    f1 = V3(),
+    f2 = V3(),
+    f3 = V3(),
+    fw = V3(),
+    fr = V3(),
+    qf = new THREE.Quaternion();
+  const gait = (dt) => {
+    const on = Tn.st === 'free' || Tn.st === 'run' ? 1 : 0,
+      B = TB.g.position,
+      v = Tn.gl0?.v || Tn.v,
+      V = Math.hypot(v.x, v.z);
+    if (on && !(Tn.gw > 0.02)) {
+      /* it has just come down: both feet under it, and the knees give way */
+      Tn.gw = 0.03;
+      if (Tn.gs === 'air') Tn.gbv = -30;
+      for (const q of FT) q.t = 1, (q.new = 1);
+    }
+    Tn.gs = Tn.st;
+    Tn.gw = clamp((Tn.gw || 0) + (on ? dt * 5 : -dt * 7), 0, 1);
+    if (!Tn.gw) return (Tn.gb = Tn.gbv = 0);
+    fr.set(Math.cos(Tn.yaw), 0, -Math.sin(Tn.yaw));
+    fw.set(v.x, 0, v.z);
+    V > 0.5 ? fw.divideScalar(V) : fw.set(-Math.sin(Tn.yaw), 0, -Math.cos(Tn.yaw));
+    const reach = 1.3 + Math.min(7.2, V * 0.17),
+      Ts = clamp(0.62 - V * 0.0052, 0.22, 0.62);
+    let drop = 0;
+    for (const q of FT) {
+      const o = FT[q.s > 0 ? 1 : 0];
+      f1.set(B.x, 0, B.z).addScaledVector(fr, q.s * 2.1);
+      if (q.new || Math.hypot(q.p.x - f1.x, q.p.z - f1.z) > 34) (q.new = 0), (q.t = 1), q.p.copy(f1), (q.p.y = K.gnd(q.p.x, q.p.z));
+      if (q.t >= 1) {
+        f2.copy(q.p).sub(f1).setY(0);
+        const al = f2.dot(fw),
+          la = Math.sqrt(Math.max(0, f2.lengthSq() - al * al));
+        if ((al < -reach || al > reach + 3 || la > 1.9) && (o.t >= 1 || (V > 26 && o.t > 0.45))) (q.t = 0), q.a.copy(q.p);
+      } else {
+        q.t += dt / Ts;
+        /* it is put down ahead of where the body will be by then */
+        f3.copy(f1).addScaledVector(fw, V * Ts * Math.max(0, 1 - q.t) + (V > 2 ? reach * 0.92 : 0));
+        f3.y = K.gnd(f3.x, f3.z);
+        const u = Math.min(1, q.t),
+          e = u * u * (3 - 2 * u);
+        q.p.lerpVectors(q.a, f3, e);
+        q.p.y += Math.sin(Math.PI * u) * (1.3 + Math.min(4.2, V * 0.06));
+        if (q.t >= 1) {
+          q.p.copy(f3);
+          if (V > 4) (Tn.sid = q.s), (Tn.dn = 1);
+          Tn.gbv = (Tn.gbv || 0) - Math.min(9, 2 + V * 0.1);
+        }
+      }
+      if (q.t >= 1) {
+        const h = Math.hypot(q.p.x - f1.x, q.p.z - f1.z);
+        drop = Math.min(drop, Math.sqrt(Math.max(16, 11.7 * 11.7 - h * h)) - 11.35);
+      }
+    }
+    /* the hips: on a spring, low enough that the leg behind still reaches */
+    const hb = Math.min(drop, 0) - 0.25 - 0.02 * Math.min(40, V),
+      w = 13;
+    Tn.gbv = (Tn.gbv || 0) + ((Math.max(-5, hb) - (Tn.gb || 0)) * w * w - 2 * 0.62 * w * (Tn.gbv || 0)) * dt;
+    Tn.gb = clamp((Tn.gb || 0) + Tn.gbv * dt, -6.5, 0.6);
+    f2.copy(FT[0].p).sub(FT[1].p);
+    Tn.sw = (Tn.sw || 0) + (clamp(f2.dot(fw) / (2 * reach), -1.2, 1.2) * Math.min(1, V / 5) - (Tn.sw || 0)) * (1 - Math.exp(-dt * 16));
+  };
+  const legs = () => {
+    if (!Tn.gw) return;
+    const pel = TB.M.pel;
+    pel.getWorldQuaternion(qf).invert();
+    for (const q of FT) {
+      /* the right knee goes up for the stamp */
+      const w = Tn.gw * (Tn.a?.k === 'stomp' && q.s > 0 ? 0 : 1);
+      if (!w) continue;
+      f1.set(q.s * 0.108, -0.09, 0).applyMatrix4(pel.matrixWorld);
+      f2.copy(q.p);
+      f2.y += 0.25;
+      f2.sub(f1).applyQuaternion(qf).divideScalar(TS);
+      const D = clamp(f2.length(), 0.3, 0.8815),
+        L1 = 0.44,
+        L2 = 0.442;
+      f2.normalize();
+      const c1 = Math.asin(clamp(f2.x, -0.9, 0.9)),
+        a1 = Math.atan2(-f2.z, -f2.y) + Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)),
+        k1 = Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1)) - Math.PI,
+        t = TB.M['th' + q.n].rotation,
+        s = TB.M['sh' + q.n].rotation;
+      t.x += (a1 - t.x) * w;
+      t.y *= 1 - w;
+      t.z += (c1 - t.z) * w;
+      s.x += (k1 - s.x) * w;
+      s.y *= 1 - w;
+      s.z *= 1 - w;
+    }
+  };
   const tshow = (dt, P, k = 6) => {
+    gait(dt);
     if (Tn.h0 - Tn.hp > 0.6 && Tn.st !== 'die') Mv.kick(TB.now, Math.min(0.7, (Tn.h0 - Tn.hp) * 0.06));
     Tn.h0 = Tn.hp;
     K.pose(P, dt, k, TB.now, TB.M);
@@ -2270,13 +2377,23 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     if (Tn.st !== 'die') turnTo(Tn, y, Tn.a ? 8 : 4.2, dt);
     Tn.lx = (Tn.lx || 0) + ((Tn.st === 'air' ? 0.12 : Tn.st === 'run' ? -0.34 : Tn.st === 'free' ? Tn.tx || 0 : 0) - (Tn.lx || 0)) * (1 - Math.exp(-dt * 6));
     const wv = Tn.st === 'free' && !Tn.a ? Math.min(1, Math.hypot(Tn.v.x, Tn.v.z) / 24) : 0;
-    Tn.lz = (Tn.lz || 0) + (0.05 * wv * Math.sin(Tn.ph) + (Tn.st === 'free' ? Tn.tz || 0 : 0) - (Tn.lz || 0)) * (1 - Math.exp(-dt * 9));
+    Tn.lz = (Tn.lz || 0) + (0.05 * wv * (Tn.sw || 0) + (Tn.st === 'free' ? Tn.tz || 0 : 0) - (Tn.lz || 0)) * (1 - Math.exp(-dt * 9));
     E.set(Tn.st === 'die' ? -Math.min(1.5, (Tn.t / 2.2) ** 3 * 1.5) : Tn.lx, Tn.yaw, Tn.lz, 'YXZ');
     TB.g.quaternion.setFromEuler(E);
-    T0.set(0, 0.945 * TS + (Tn.bob || 0), 0);
+    T0.set(0, 0.945 * TS + (Tn.bob || 0) + (Tn.gb || 0) * (Tn.gw || 0), 0);
     if (Tn.st === 'die') T0.applyQuaternion(TB.g.quaternion);
     TB.g.position.copy(Tn.st === 'die' || Tn.st === 'in' ? Tn.p : Mv.glide(Tn, Tn.p, dt, 13, 5)).add(T0);
     TB.g.updateMatrixWorld(true);
+    legs();
+    TB.g.updateMatrixWorld(true);
+    if (Tn.dn) (Tn.dn = 0), foot(0);
+    {
+      const c1 = capes.asura;
+      if (!c1.on || G.t - c1.on > 0.4 || G.t < c1.on) c1.reset();
+      c1.on = G.t;
+      c1.step(dt);
+      c1.set();
+    }
     TB.arc.step(TB.M.faR, TB.g.position, dt, Tn.a || Tn.st === 'run' || Tn.st === 'air' ? 1 : 0, 45, 120);
     Tn.gl = (Tn.gl || 0) * Math.exp(-dt * 3);
     const u = 0.8 + 0.2 * Math.sin(G.t * 2) + 3 * Tn.gl;
@@ -2571,7 +2688,12 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       else if (Tn.t > 3.1) (Tn.st = 'free'), (Tn.cd = 0.1);
     } else if (Tn.st === 'run') {
       /* it runs at him, straight through whatever stands there */
-      P = POS.lunge;
+      /* bent forward, the blade held back, the other arm pumps */
+      P = Mv.mix((Tn.lg ??= Mv.blank()), POS.lunge, POS.lunge, 0);
+      P.tor[1] += 0.3 * (Tn.sw || 0);
+      P.head[1] -= 0.24 * (Tn.sw || 0);
+      P.uaL[0] += 0.9 * (Tn.sw || 0);
+      P.uaR[0] -= 0.35 * (Tn.sw || 0);
       kp = 12;
       Tn.bob += (-1.6 - Tn.bob) * (1 - Math.exp(-dt * 8));
       const V = Math.min(150, 60 + Tn.t * 260);
@@ -2582,7 +2704,6 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       if ((Tn.stp -= dt) < 0) {
         Tn.stp = 0.055;
         for (let i = 0; i < 2; i++) tread(Tn.p.x + Tn.d.x * 7 + rn() * 7, Tn.p.y + rnd(1.5, 23), Tn.p.z + Tn.d.z * 7 + rn() * 7, 13, Tn.d.clone());
-        if ((Tn.sid = -Tn.sid) > 0) foot(0);
       }
       const g = Tn.gap(S.pos);
       if (g < 8 && !Hr.dead) (Tn.st = 'free'), (Tn.a = { k: 'combo', t: 0.18, s: 0, i: 0 }), (Tn.cd = 0.8);
@@ -2625,30 +2746,22 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         Tn.p.z += Tn.v.z * dt;
         if (City.cls(Tn.p.x, Tn.p.z) <= 0) (Tn.p.x -= Tn.v.x * dt), (Tn.p.z -= Tn.v.z * dt);
         Tn.p.y += (K.gnd(Tn.p.x, Tn.p.z) - Tn.p.y) * Math.min(1, dt * 5);
-        const V = Math.hypot(Tn.v.x, Tn.v.z),
-          ph0 = Tn.ph;
-        Tn.ph += (V * dt) / (7.2 + V * 0.09);
-        const s1 = Math.sin(Tn.ph),
+        const V = Math.hypot(Tn.v.x, Tn.v.z);
+        const s1 = Tn.sw || 0,
           k = Math.min(1.35, V / 14);
         WK.tor[0] = -0.05 - 0.3 * ss(14, 50, V);
-        WK.tor[2] = 0.05 * Math.cos(Tn.ph) * k;
+        WK.tor[2] = 0.05 * s1 * k;
         WK.head[0] = 0.12 + 0.25 * ss(14, 50, V);
         WK.thR[0] = 0.12 + 0.62 * s1 * k;
         WK.thL[0] = 0.12 - 0.62 * s1 * k;
-        WK.shR[0] = -0.2 - 0.7 * Math.max(0, Math.cos(Tn.ph)) * k;
-        WK.shL[0] = -0.2 - 0.7 * Math.max(0, -Math.cos(Tn.ph)) * k;
         WK.uaR[0] = 0.12 - 0.5 * s1 * k;
         WK.uaL[0] = 0.12 + 0.5 * s1 * k;
         WK.tor[1] = 0.26 * s1 * k;
         WK.head[1] = -0.2 * s1 * k;
         WK.faR[0] = 0.5 + 0.35 * Math.max(0, -s1) * k;
         WK.faL[0] = 0.5 + 0.35 * Math.max(0, s1) * k;
-        /* the weight comes down on the leg in front */
-        Tn.bt = -0.55 * k * (0.5 - 0.5 * Math.cos(2 * Tn.ph + 0.6));
         P = WK;
         kp = 14;
-        Tn.bob = -0.7 * Math.abs(s1) * k;
-        if (Math.floor(ph0 / Math.PI + 0.5) !== Math.floor(Tn.ph / Math.PI + 0.5) && V > 4) (Tn.sid = -Tn.sid), foot(0);
         if (V > 3 && (Tn.stp -= dt) < 0) {
           Tn.stp = 0.1;
           for (let i = 0; i < 2; i++) tread(Tn.p.x + f.x * 5 + rn() * 7, Tn.p.y + rnd(1.5, 22), Tn.p.z + f.z * 5 + rn() * 7, 11, f.clone());
