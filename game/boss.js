@@ -280,7 +280,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       Bo.lh = G.t;
       Bo.hitT = 1;
       if (!(Hr.stop > 0)) Hr.ult = Math.min(100, Hr.ult + Math.min(6, n * 0.12));
-      Bo.ar -= n / (Bo.w.hp * 0.3);
+      Bo.ar -= n / (Bo.w.hp * 22); /* nearly as much as one of his four bars */
       if (n > 3) {
         Hr.ch++;
         Hr.chT = 3;
