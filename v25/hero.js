@@ -790,7 +790,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Mv.dark(p, n, R);
     wave(p, R * 1.3, 0.45, [3.2, 0.35, 0.4], 1.6);
     lampOn(p, R * 1.7, 3.4, 0.4, 0.45);
-    Fx.emit({ p: p.clone(), s: R * 0.16, type: 4, life: 0.09, a: 1.3, c: [1.6, 0.28, 0.24], drag: 0 });
+    Fx.emit({ p: p.clone(), s: R * 0.07, type: 4, life: 0.08, a: 0.7, c: [1.6, 0.28, 0.24], drag: 0 });
     for (let i = 0; i < 60; i++) Fx.emit({ p: p.clone(), v: V3(rn() * 150 + n.x * 70, rn() * 130 + n.y * 70, rn() * 150 + n.z * 70), s: 0.05, type: 2, life: 0.3 + Math.random() * 0.5, a: 2, c: i % 3 ? [2.6, 0.2, 0.22] : [1.6, 1.1, 1.1], drag: 2.4, streak: 0.045 });
     /* what stands there, and behind it */
     const q = d.copy(n).normalize().clone();
@@ -807,7 +807,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   const luck = (k = 1) => {
     if (Hr.dk1) return (Hr.dk1 = 0), 1;
     Hr.bn = (Hr.bn || 0) + 1;
-    const q = G.t < (Hr.bz || -9) ? 0.22 : Math.min(0.2, 0.02 + 0.012 * Hr.bn);
+    const q = G.t < (Hr.bz || -9) ? 0.18 : Math.min(0.15, 0.02 + 0.008 * Hr.bn);
     if (Math.random() > q * k) return 0;
     Hr.bn = 0;
     Hr.bz = G.t + 4;

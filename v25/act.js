@@ -511,15 +511,15 @@ const Mv = {};
           ...blend,
           uniforms: { uC: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: 1 } },
           vertexShader:
-            'attribute vec3 aT;attribute vec2 aS;varying vec2 vS;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 t=mat3(modelViewMatrix)*aT,n=normalize(cross(t,p.xyz)+vec3(1e-5));vS=vec2(sign(aS.x),aS.y);/* one that runs past the eye stays a line and does not become a plank */p.xyz+=n*aS.x*clamp(-p.z/70.,.05,1.);gl_Position=projectionMatrix*p;}',
+            'attribute vec3 aT;attribute vec2 aS;varying vec2 vS;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 t=mat3(modelViewMatrix)*aT,n=normalize(cross(t,p.xyz)+vec3(1e-5));vS=vec2(sign(aS.x),aS.y);/* one that runs past the eye stays a line and does not become a plank */p.xyz+=n*aS.x*clamp(-p.z/42.,.07,1.);gl_Position=projectionMatrix*p;}',
           fragmentShader:
-            'uniform vec3 uC;uniform float uK;varying vec2 vS;void main(){float c=abs(vS.x),core=1.-smoothstep(.2,.3,c),e=smoothstep(.16,.32,c)*exp(-max(c-.3,0.)*7.)*(1.-smoothstep(.8,1.,c)),r=smoothstep(.16,.26,c)*(1.-smoothstep(.26,.4,c));gl_FragColor=vec4((uC*e*3.2+vec3(3.,1.5,1.4)*r*.8)*uK,min(1.,core+e*.55)*uK);}',
+            'uniform vec3 uC;uniform float uK;varying vec2 vS;void main(){float c=abs(vS.x),core=1.-smoothstep(.4,.48,c),e=smoothstep(.36,.5,c)*exp(-max(c-.48,0.)*8.)*(1.-smoothstep(.8,1.,c)),r=smoothstep(.36,.45,c)*(1.-smoothstep(.45,.58,c));gl_FragColor=vec4((uC*e*3.2+vec3(3.,1.5,1.4)*r*.8)*uK,min(1.,core+e*.55)*uK);}',
         }),
       star = () =>
         new THREE.ShaderMaterial({
           ...blend,
           uniforms: { uC: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: 1 }, uG: { value: 0 }, uS: { value: 0 }, uR: { value: 1 } },
-          vertexShader: 'varying vec2 vS;uniform float uR;void main(){vS=position.xy;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*uR;gl_Position=projectionMatrix*p;}',
+          vertexShader: 'varying vec2 vS;uniform float uR;void main(){vS=position.xy;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*min(uR,-p.z*.62);gl_Position=projectionMatrix*p;}',
           fragmentShader:
             'uniform vec3 uC;uniform float uK,uG,uS;varying vec2 vS;float h(float n){return fract(sin(n*127.1+uS)*43758.5);}float sp(float a,float n){float x=a*n,i=floor(x),f=fract(x);float v=h(i),w=h(i+17.);float d=abs(f-.5)*2.;return pow(max(1.-d,0.),1.3+2.*w)*(.25+.75*v*v);}void main(){float r=length(vS),a=atan(vS.y,vS.x)/6.2831853+.5;float l=(.2+.8*max(sp(a,23.),sp(a+.013,41.)*.7))*uG;float b=1.-smoothstep(l*.86,l*.9+.004,r),e=smoothstep(l*.8,l*.92,r)*exp(-max(r-l*.92,0.)*26.);gl_FragColor=vec4((uC*2.6*e+vec3(2.4,1.2,1.1)*e*e)*uK,min(1.,b+e*.4)*uK);}',
         });
@@ -557,7 +557,7 @@ const Mv = {};
       a.set(r(), r() * 0.8, r()).normalize();
       if (i % 3) a.addScaledVector(n, 1.1).normalize();
       const len = R * (root ? 0.22 + 0.2 * Math.random() : 0.42 + 0.58 * Math.random() ** 1.5),
-        w = R * (root ? 0.009 : 0.015 + 0.015 * Math.random() ** 2);
+        w = R * (root ? 0.011 : 0.018 + 0.017 * Math.random() ** 2);
       /* halved again and again, every middle thrown aside by a part of its length: large bends with small ones in them */
       const q = [];
       q[0] = root ? root.clone() : V3();
