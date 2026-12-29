@@ -775,6 +775,18 @@ vec4 isl4(vec2 p){vec4 r=vec4(-99.,0.,0.,0.);vec2 u=(p-uIs.xy)/uIs.z,v=(p-uIs2.x
 ` +
   `float seeY(vec2 p,float r,float m){if(uSee.w<.001)return 1e5;vec2 d=uSee.xz-uCam.xz;float L=max(length(d),1.);d/=L;vec2 q=p-uCam.xz;float t=dot(q,d),s=abs(q.x*d.y-q.y*d.x),E=L-m,u=clamp((t+r)/L,0.,1.),rc=mix(3.,34.,u),y=mix(uCam.y,uSee.y,u)-rc*.55,k=max(smoothstep(rc+r,rc+r+30.,s),max(smoothstep(E-r-14.,E-r+10.,t),smoothstep(-r,-r-20.,t)));return max(y,7.)+(k+1.-uSee.w)*700.;}
 `;
+/* tells the graphics card that n numbers from lo on have changed in this list: only those are sent, in at most eight pieces, not the whole list of twenty thousand pieces in every picture */
+const part8 = (a, lo, n, gap = 512) => {
+  const L = a.updateRanges,
+    r = L[L.length - 1];
+  a._updateRange.count = -1;
+  if (r && ((lo <= r.start + r.count + gap && lo + n >= r.start - gap) || L.length > 7)) {
+    const e = Math.max(r.start + r.count, lo + n);
+    r.start = Math.min(r.start, lo);
+    r.count = e - r.start;
+  } else L.push({ start: lo, count: n });
+  a.needsUpdate = true;
+};
 const MATS = [];
 G.mat = (vs, fs, o = {}) => {
   /* whatever stands on the ground shakes with it (qk) and hangs on the mains (PWR). still: 1 for what flies */

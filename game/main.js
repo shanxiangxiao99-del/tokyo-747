@@ -1200,6 +1200,7 @@
   };
   const hist = [];
   /* what the diagnosis key (diag.js) needs to see */
+  G.mode = () => mode;
   G.diag = () => ({
     ok: mode !== 'load',
     ver: '版本 25.0',
