@@ -2091,13 +2091,22 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     TB.g.scale.setScalar(TS);
     TB.HOT.color.setRGB(12, 6, 1);
     TB.CORE.color.setRGB(9, 4, 0.6);
+    /* shields that rise round it, one for every kind of blow it has learnt to bear */
+    const SHD = (() => {
+      const S = By.loft([[2.7, 7.2, 7.2, 7.2, 0, 7.2], [0.6, 7.2, 7.2, 7.2, 0, 7.2], [-2.9, 7.2, 7.2, 7.2, 0, 7.2]]),
+        h = new Hd.Hard(),
+        E1 = [0.62, 0.4, 0.13, 0.26, 1],
+        out = (w, t) => (a, b) => [(a - 0.5) * w * (1 - 0.8 * Math.max(0, b - 0.6) ** 1.4 * 2.2) * (1 - 0.25 * (1 - Math.min(1, b * 6))), 0.03 + t + (0.94 - 2 * t) * b];
+      By.shell(h, S, [0.17, 0.105, 0.058, 0.36, 0.92], { map: out(0.088, 0), off: 0.0, th: 0.34, bv: 0.16, rim: 0.14, rm: E1, nu: 8, nv: 12, up: (a, b) => 0.22 * Math.exp(-(((a - 0.5) * 7) ** 2)) });
+      By.shell(h, S, [0.27, 0.022, 0.016, 0.3, 0.25], { map: (a, b) => [(a - 0.5) * 0.036 * (1 - Math.abs(b - 0.4) * 1.3), 0.2 + 0.5 * b], off: 0.42, th: 0.16, bv: 0.07, rim: 0.05, rm: E1, nu: 5, nv: 7 });
+      const g = new Hd.Hard();
+      By.shell(g, S, [1, 1, 1, 0.5, 0], { map: (a, b) => [(a - 0.5) * 0.009 * (1 - Math.abs(b - 0.4) * 1.2), 0.27 + 0.36 * b], off: 0.62, th: 0.05, bv: 0.02, nu: 2, nv: 6 });
+      return [h.geo(false), g.geo(false)];
+    })();
+    SHD[1].deleteAttribute('color');
     for (let i = 0; i < 6; i++) {
-      const h = new Hd.Hard();
-      h.mat([0.5, 0.45, 0.37, 0.4, 0.15]).block([0, 0, 0], [1.35, 0, 0], [0, 2.5, 0], [0, 0, 0.28], 0.3);
-      h.mat([0.42, 0.24, 0.06, 0.3, 0.9]).block([0, 0, -0.3], [0.95, 0, 0], [0, 2, 0], [0, 0, 0.06], 0.2);
-      const m = new THREE.Mesh(h.geo(false), Hd.mat()),
-        l = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.2, 0.1), TB.HOT);
-      l.position.z = -0.4;
+      const m = new THREE.Mesh(SHD[0], Hd.mat()),
+        l = new THREE.Mesh(SHD[1], TB.HOT);
       m.castShadow = true;
       m.add(l);
       for (const o of [m, l]) (o.userData.fz = 1), (o.frustumCulled = false);
@@ -2401,7 +2410,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     const n = Tn.no.length;
     Tn.rr = (Tn.rr || 0) + ((Tn.ra || 0) - (Tn.rr || 0)) * (1 - Math.exp(-dt * 13));
     slabs.forEach((m, i) => {
-      const w = (m.userData.w = clamp((m.userData.w || 0) + (Tn.st !== 'die' && Tn.st !== 'in' ? dt * 1.6 : -dt * 2), 0, 1));
+      const w = (m.userData.w = clamp((m.userData.w || 0) + (i < n && Tn.st !== 'die' && Tn.st !== 'in' ? dt * 1.6 : -dt * 2), 0, 1));
       m.visible = w > 0.01;
       if (!m.visible) return;
       m.userData.lit.visible = i < n || Tn.gl > 0.5;
