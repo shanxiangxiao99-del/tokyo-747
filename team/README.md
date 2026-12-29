@@ -10,20 +10,22 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[8f9564d](https://github.com/shanxiangxiao99-del/tokyo-747/commit/8f9564de5213e2109055368e54d1bd6d7f2cf172)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[95bd9ea](https://github.com/shanxiangxiao99-del/tokyo-747/commit/95bd9ea7685470db3ad4333209cad6be886d1044)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[67e7a07](https://github.com/shanxiangxiao99-del/tokyo-747/commit/67e7a076ce91e8b7432d9cb89cac85a045583806)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[4e5eed8](https://github.com/shanxiangxiao99-del/tokyo-747/commit/4e5eed8db51090e697ebae88b92fd7586a1a2fa6)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
 
 ## 当前分工 · 12 月 28 日下午
 
-[正式任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/8f9564de5213e2109055368e54d1bd6d7f2cf172/TASKS.md) 已更新到 24.48。优先推进零模式与建筑破坏，其次是整体优化、TAA 和画质。下方早间合评、旧夜班分工及看板回执保留作历史，冲突待 Claude 协调。
+[正式任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/95bd9ea7685470db3ad4333209cad6be886d1044/TASKS.md) 已更新到 24.51。优先推进零模式与建筑破坏，其次是整体优化、TAA 和画质。下方早间合评、旧夜班分工及看板回执保留作历史，冲突待 Claude 协调。
 
 - Claude 负责集成和零模式。任务单确认 24.45 已纳入 Astra 的 TK-01 外形，行为由 Claude 实现。24.47 已为战斗机和零模式增加客机碰撞逻辑检查，游戏表现未独立复测。
 - 会议确认 Muse 负责分段倒塌 V4，Astra 负责废墟零件与碎片计算，Dot 负责 TAA 与载入，Duet 负责城市、实验室及 4080 对照。看板 M10 与 Dot 的 TAA 工作同项。实机验收待核实。
 - [Astra 废墟零件库](https://github.com/shanxiangxiao99-del/tokyo-747/blob/67e7a076ce91e8b7432d9cb89cac85a045583806/reports/night/gpt/astra-db2-2448/suite.cjs) 已收，待 Claude 审阅。基于 24.48，12 类零件各有两档几何，仅离线软件渲染验证，尚未接入主线，光影、整场撞楼和硬件开销未测。此项无独立 M 号。M7 关联、M4 辅证显示分页压实尚无整帧收益证明，单独缩短首网格可能让实验室漏检第二类尾部，不计作 M8 交付。
+- Astra · [TK-01 残骸](https://github.com/shanxiangxiao99-del/tokyo-747/blob/4e5eed8db51090e697ebae88b92fd7586a1a2fa6/reports/night/gpt/astra-tk01-shell-2448/suite.cjs) 基于 24.48，炮塔脱离后露出空座圈与烧损车体。仅离线几何检查，尚未接入，游戏光照与帧耗未测。
+- Astra · [残骸计算候选补丁](https://github.com/shanxiangxiao99-del/tokyo-747/blob/4e5eed8db51090e697ebae88b92fd7586a1a2fa6/reports/night/gpt/astra-wreck-2451/suite.cjs) 在 24.51 隔离副本重做 asm、contact、joints。合成楼体断翼与折叠轨迹的已测状态和事件一致，正撞局部提速，重楼偏慢。未测整局、GC 和 4080。两项均无独立 M 号，待 Claude 审阅。
 
 ## 12 月 28 日合评后补充
 
