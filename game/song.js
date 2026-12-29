@@ -4,8 +4,10 @@ const Sng = { on: 0 };
   let own = null,
     low = 0,
     gone = 0,
+    lim = 30 /* health at which it starts; once it has been heard to the end, 20 */,
     weak = /[?&]low=1/.test(location.search) ? 33 : 0,
     t0 = performance.now();
+  const box = document.getElementById('esc'); /* the question asked by Esc holds the game as well */
   /* it has to be heard above falling houses */
   const loud = () => (Snd.on ? Math.min(1, Snd.v * 1.8) : 0);
   const done = () => {
@@ -15,26 +17,27 @@ const Sng = { on: 0 };
   Sng.stop = () => { if (own?.ended) done(); };
   const poll = () => {
     const m = G.mode(),
-      p = m === 'pause',
+      p = m === 'pause' || !box.hidden,
       dt = (performance.now() - t0) / 1000;
     t0 += dt * 1000;
     if (weak > 0 && m === 'fly' && Hr.on && !Hr.dead) {
       weak -= Math.min(dt, 0.5);
       if (weak < 30) (Hr.hp = 25), (Hr.inv = 0.5);
     }
+    if (m === 'menu') lim = 30;
     if (!own) return;
-    const below = Hr.on && Hr.hp < 30;
+    const below = Hr.on && Hr.hp < lim + (lim < 30 ? 0.01 : 0);
     if (Sng.on) {
-      /* back in the menu, or in another aircraft: silence. Paused: it waits, and goes on from there */
+      /* dead, back in the menu, or in another aircraft: silence. Paused: it waits, and goes on from there */
       gone = m === 'menu' || !Hr.on ? gone + dt : 0;
-      if (m === 'menu' || gone > 1) return (gone = 0), (low = below ? 1 : 0), done();
+      if (m === 'menu' || gone > 1 || Hr.dead) return (gone = 0), (low = below ? 1 : 0), done();
       if (p !== own.paused && !own.ended) p ? own.pause() : own.play().catch(() => {});
       own.volume = loud();
       low = below ? 1 : 0;
       return;
     }
     if (!below) { low = 0; return; }
-    if (low || p || m === 'menu') return;
+    if (low || p || m === 'menu' || Hr.dead) return;
     low = Sng.on = 1;
     own.volume = loud();
     own.play().catch(() => { Sng.on = low = 0; });
@@ -60,7 +63,7 @@ const Sng = { on: 0 };
     if (!f) return;
     own = new Audio(URL.createObjectURL(f));
     own.preload = 'auto';
-    own.onended = done;
+    own.onended = () => (done(), (lim = 20));
   };
   Sng.take = (f) => {
     if (!f || Sng.on) return;

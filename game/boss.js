@@ -25,7 +25,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     SC = 1.36,
     /* how much has to be broken before they come: first word, second word, the door opens */
     LIM = [1000, 2000, 3000];
-  let K, R, beams, orb, dome, tr = null, wing = null;
+  let K, R, beams, orb, dome, tr = null, wing = null, arcs = null, ghost = null;
   Bo.LIM = LIM;
   Bo.prep = () => {
     K = Hr.kit;
@@ -64,6 +64,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     }
     wing.visible = false;
     R.M.tor.add(wing);
+    arcs = [Mv.arc([3.2, 0.55, 0.5], -0.24, -1.7, 0.24), Mv.arc([3.2, 0.55, 0.5], -0.24, -1.25, 0.2, 0.8), Mv.arc([3.2, 0.55, 0.5], -0.22, -0.95, 0.2)];
+    ghost = Mv.ghost(R.g, [2.1, 0.22, 0.5], 9, 0.36);
     Tn.make();
   };
   const hide = () => {
@@ -73,6 +75,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     if (dome) dome.visible = dome.userData.floor.visible = false;
     Bo.dm = null;
     FA.length = 0;
+    Bo.fo = null;
+    for (const q of arcs || []) q.off();
+    ghost?.off();
     if (tr) (tr.live = 0), (tr = null);
   };
   Bo.begin = () => {
@@ -288,7 +293,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   /* the third colour, whole: one bar is gone, whatever was in it */
   Bo.bar = (dir) => {
     if (!Bo.live) return;
-    if (Tn.up() && (Bo.gt || Bo.lock)) return Tn.hurt(60 * Tn.TH, dir, 1);
+    if (Tn.up() && (Bo.gt || Bo.lock)) return Tn.hurt(75 * Tn.TH, dir, 1);
     if (Bo.st === 'turn') return;
     const lo = Math.max(0, Math.ceil(Bo.hp / 25 - 1e-6) - 1) * 25;
     Bo.gr = 0;
@@ -710,8 +715,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       return;
     }
     A.t += dt;
-    const w = ATT[A.k].w * (Bo.ph > 1 ? 0.85 : 1);
+    const w = (A.wd = ATT[A.k].w * (Bo.ph > 1 ? 0.85 : 1));
     const done = (cd) => {
+      Mv.after(Bo, A);
       Bo.a = null;
       Bo.cd = (Bo.rp ? 0.2 : 1) * cd * (Tn.on ? 1.5 : 1) * (Bo.ph === 1 ? 0.95 : Bo.ph === 2 ? 0.66 : 0.42) + Math.random() * 0.4;
       for (const m of beams) m.visible = false;
@@ -1444,34 +1450,74 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   };
 
   /* ================= his body in the picture ================= */
+  /* a turn that begins and ends softly */
+  const turnTo = (o, y, w, dt) => {
+    const h = Math.min(dt, 0.05) / 2;
+    for (let i = 0; i < 2; i++) {
+      const e = Math.atan2(Math.sin(y - o.yaw), Math.cos(y - o.yaw));
+      o.yv = (o.yv || 0) + (e * w * w - 2 * w * (o.yv || 0)) * h;
+      o.yaw += o.yv * h;
+    }
+  };
   const show = (dt) => {
     const V = Bo.v.length(),
       A = Bo.a,
       hd = Bo.st === 'held',
       k = Bo.st === 'thrown' || Bo.st === 'dazed' || Bo.on === 3,
       go = k ? 0 : ss(60, 200, V);
-    let P = go > 0.5 ? K.POSE.fly : K.POSE.hover;
-    if (hd) P = K.POSE.held;
-    else if (k) P = K.POSE.limp;
-    else if (Bo.st === 'turn') P = K.POSE.gather;
-    else if (A?.k === 'dance' || A?.k === 'rev') P = A.m ? (A.i % 2 ? K.POSE.kick : K.POSE.punch) : K.POSE.wind;
-    else if (A?.k === 'world') P = A.t > 3.4 ? K.POSE.slam : K.POSE.gather;
-    else if (A) P = A.k === 'rush' ? (A.s ? K.POSE.fly : K.POSE.punch) : A.k === 'orbs' || A.k === 'cut' ? (A.i % 2 ? K.POSE.punch : K.POSE.throw) : A.k === 'spear' ? K.POSE.throw : A.k === 'slam' ? K.POSE.slam : A.k === 'fall' ? (A.s ? K.POSE.slam : K.POSE.gather) : A.s ? K.POSE.gather : K.POSE.hover;
-    K.pose(P, dt, A || k ? 14 : 7, R.now, R.M);
+    const mv = Mv.one(Bo, A, Bo.st, go, K.POSE, dt);
+    void hd;
+    /* a blow that hurt goes through his whole body */
+    if (Bo.h0 - Bo.hp > 0.4) Mv.kick(R.now, Math.min(1.3, 0.3 + (Bo.h0 - Bo.hp) * 0.08));
+    Bo.h0 = Bo.hp;
+    Mv.sway(R.now, Bo.v, R.g.quaternion, dt, A?.m ? 0.3 : 0.8);
+    K.pose(mv.P, dt, mv.k, R.now, R.M);
     /* he looks at Zero; when he flies he lies along his way */
     a.copy(tp).sub(Bo.p);
     if (go > 0.5) a.lerp(b.copy(Bo.v), 0.85);
     const y = Math.atan2(-a.x, -a.z);
-    Bo.yaw += Math.atan2(Math.sin(y - Bo.yaw), Math.cos(y - Bo.yaw)) * (1 - Math.exp(-dt * 10));
-    const pi = clamp(Math.atan2(a.y, Math.hypot(a.x, a.z)), -1.3, 1.3);
-    Bo.pi = (Bo.pi || 0) + (pi * (0.35 + 0.65 * go) - (Bo.pi || 0)) * (1 - Math.exp(-dt * 10));
-    Bo.tilt += ((Bo.st === 'dazed' ? -0.35 : k ? -1.9 : -1.38 * go) - Bo.tilt) * (1 - Math.exp(-dt * 8));
-    E.set(Bo.pi, Bo.yaw, k ? Math.sin(G.t * 7) * 0.4 : 0, 'YXZ');
+    turnTo(Bo, y, 11, dt);
+    const lie = A?.k === 'dance' || A?.k === 'rev' ? go * 0.25 : go,
+      pi = clamp(Math.atan2(a.y, Math.hypot(a.x, a.z)), -1.3, 1.3);
+    Bo.pi = (Bo.pi || 0) + (pi * (0.35 + 0.65 * lie) - (Bo.pi || 0)) * (1 - Math.exp(-dt * 10));
+    Bo.tilt += ((Bo.st === 'dazed' ? -0.35 : k ? -1.9 : -1.38 * lie) - Bo.tilt) * (1 - Math.exp(-dt * 8));
+    /* he leans into his curves, and some moves begin with a turn of the whole body */
+    b.set(Math.cos(Bo.yaw), 0, -Math.sin(Bo.yaw));
+    Bo.rl = (Bo.rl || 0) + ((k ? Math.sin(G.t * 7) * 0.4 : clamp(-Bo.v.dot(b) * 0.011, -0.5, 0.5)) - (Bo.rl || 0)) * (1 - Math.exp(-dt * 5));
+    let sy = null,
+      sx = null;
+    if (A && !k) {
+      const u = A.t / (A.wd || 1);
+      if (A.k === 'cut' && A.s && A.i % 3 === 0 && A.N > 0) sy = TAU * ss(0.1, 0.85, 1 - A.h / (0.52 - 0.05 * Bo.ph));
+      else if (A.k === 'dance' && !A.m && A.w1 > 0 && A.i % 4 === 1) sy = -TAU * ss(0, 0.95, 1 - A.w1 / (0.3 - 0.03 * Bo.ph));
+      else if (A.k === 'line' && !A.s) sx = -TAU * ss(0.2, 0.88, u);
+      else if (A.k === 'fall' && !A.s) sy = 2 * TAU * ss(0.05, 0.95, u);
+      else if (A.k === 'web' && !A.s) sy = TAU * ss(0.15, 0.9, u);
+    }
+    const ease = (o, v) => (v !== null ? v : ((o -= TAU * Math.round((o || 0) / TAU)), Math.abs(o) < 1e-3 ? 0 : o * Math.exp(-dt * 11)));
+    Bo.sy = ease(Bo.sy || 0, sy);
+    Bo.sx = ease(Bo.sx || 0, sx);
+    E.set(Bo.pi + Bo.sx, Bo.yaw + Bo.sy, Bo.rl, 'YXZ');
     q0.setFromEuler(E);
     q1.setFromAxisAngle(c.set(1, 0, 0), Bo.tilt);
     R.g.quaternion.copy(q0).multiply(q1);
     R.g.position.copy(Bo.p);
     R.g.updateMatrixWorld(true);
+    /* bands of light behind his hands and feet, images of him where he was a moment ago, sparks drawn into his hands */
+    const cu = !k && (A || Bo.fo) ? 1 : 0;
+    arcs[0].step(R.M.faR, Bo.p, dt, cu, 18, 44);
+    arcs[1].step(R.M.faL, Bo.p, dt, cu * 0.6, 20, 46);
+    arcs[2].step(R.M.shR, Bo.p, dt, A?.m && A.i % 4 === 1 ? 1 : 0, 9, 26);
+    ghost.step(dt, !k && !!A && (A.k === 'rush' ? !!A.s : A.k === 'dance' || A.k === 'rev' ? !!A.m : (A.k === 'fall' || A.k === 'slam') && !!A.s), 0.028);
+    if (mv.hot > 0.25 && !k)
+      for (const q of ['faR', 'faL']) {
+        d.set(0, -0.36, 0).applyMatrix4(R.M[q].matrixWorld);
+        for (let i = 0; i < 2; i++) {
+          a.set(rn(), rn(), rn()).normalize();
+          const l = rnd(0.8, 2.6) * (0.6 + mv.hot);
+          Fx.emit({ p: d.clone().addScaledVector(a, l), v: a.clone().multiplyScalar(-l * 4.6).add(Bo.v), s: 0.022, type: 2, life: 0.2, a: 1.6 * mv.hot, c: Bo.tf ? [3, 0.9, 0.25] : i ? [2.8, 0.35, 0.7] : [2.4, 1.2, 1.1], drag: 0, streak: 0.035 });
+        }
+      }
     /* his beams, too, begin where his eyes are now */
     if (A?.on && A.c) beams.forEach((m, i) => {
       m.position.set((i ? 1 : -1) * 0.034, 0.169, -0.128).applyMatrix4(R.M.head.matrixWorld);
@@ -1525,7 +1571,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       EDGE: [0.42, 0.24, 0.06, 0.3, 0.9],
       SKIN: [0.34, 0.2, 0.05, 0.4, 0.4],
     });
-    TB.now = {};
+    TB.now = { sl: 0.5, lf: 0.8 };
+    TB.arc = Mv.arc([3.4, 1.9, 0.5], -0.5, -1.27, 0.34);
     TB.g.scale.setScalar(TS);
     TB.HOT.color.setRGB(12, 6, 1);
     TB.CORE.color.setRGB(9, 4, 0.6);
@@ -1706,21 +1753,27 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   Tn.off = () => {
     Tn.on = 0;
     Tn.hold = 0;
-    if (TB) TB.g.visible = false;
+    if (TB) (TB.g.visible = false), TB.arc.off();
     for (const o of lump) (o.on = 0), (o.m.visible = false);
     for (const m of slabs) m.visible = false;
   };
   const tshow = (dt, P, k = 6) => {
+    if (Tn.h0 - Tn.hp > 0.6 && Tn.st !== 'die') Mv.kick(TB.now, Math.min(0.7, (Tn.h0 - Tn.hp) * 0.06));
+    Tn.h0 = Tn.hp;
     K.pose(P, dt, k, TB.now, TB.M);
     a.copy(tp).sub(Tn.p);
     const y = Math.atan2(-a.x, -a.z);
-    if (Tn.st !== 'die') Tn.yaw += Math.atan2(Math.sin(y - Tn.yaw), Math.cos(y - Tn.yaw)) * (1 - Math.exp(-dt * (Tn.a ? 7 : 3.4)));
-    E.set(Tn.st === 'die' ? -Math.min(1.5, (Tn.t / 2.2) ** 3 * 1.5) : Tn.st === 'air' ? 0.12 : Tn.st === 'run' ? -0.3 : 0, Tn.yaw, 0, 'YXZ');
+    if (Tn.st !== 'die') turnTo(Tn, y, Tn.a ? 8 : 4.2, dt);
+    Tn.lx = (Tn.lx || 0) + ((Tn.st === 'air' ? 0.12 : Tn.st === 'run' ? -0.34 : 0) - (Tn.lx || 0)) * (1 - Math.exp(-dt * 6));
+    const wv = Tn.st === 'free' && !Tn.a ? Math.min(1, Math.hypot(Tn.v.x, Tn.v.z) / 24) : 0;
+    Tn.lz = (Tn.lz || 0) + (0.05 * wv * Math.sin(Tn.ph) - (Tn.lz || 0)) * (1 - Math.exp(-dt * 9));
+    E.set(Tn.st === 'die' ? -Math.min(1.5, (Tn.t / 2.2) ** 3 * 1.5) : Tn.lx, Tn.yaw, Tn.lz, 'YXZ');
     TB.g.quaternion.setFromEuler(E);
     T0.set(0, 0.945 * TS + (Tn.bob || 0), 0);
     if (Tn.st === 'die') T0.applyQuaternion(TB.g.quaternion);
     TB.g.position.copy(Tn.p).add(T0);
     TB.g.updateMatrixWorld(true);
+    TB.arc.step(TB.M.faR, TB.g.position, dt, Tn.a || Tn.st === 'run' || Tn.st === 'air' ? 1 : 0, 45, 120);
     Tn.gl = (Tn.gl || 0) * Math.exp(-dt * 3);
     const u = 0.8 + 0.2 * Math.sin(G.t * 2) + 3 * Tn.gl;
     TB.CORE.color.setRGB(9 * u, 4 * u, 0.6 * u);
@@ -1836,17 +1889,17 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bl.shake = Math.max(Bl.shake || 0, (big ? 1.8 : 0.7) * ss(260, 20, T1.distanceTo(S.pos)));
   };
   const POS = {
-    stand: { tor: [0.1, 0, 0], head: [0.1, 0, 0], uaR: [0.12, 0, 0.32], uaL: [0.12, 0, -0.32], faR: [0.5, 0, 0], faL: [0.5, 0, 0], thR: [0.12, 0, 0.1], thL: [0.12, 0, -0.1], shR: [-0.2, 0, 0], shL: [-0.2, 0, 0] },
-    raise: { tor: [-0.2, 0.7, 0], head: [0, -0.5, 0], uaR: [2.7, 0, 0.5], uaL: [0.4, 0, -0.6], faR: [0.8, 0, 0], faL: [0.9, 0, 0], thR: [-0.2, 0, 0.16], thL: [0.4, 0, -0.16], shR: [-0.2, 0, 0], shL: [-0.4, 0, 0] },
-    swing: { tor: [0.45, -0.8, 0], head: [-0.2, 0.5, 0], uaR: [0.9, 0, -0.5], uaL: [-0.4, 0, -0.5], faR: [0.1, 0, 0], faL: [0.6, 0, 0], thR: [0.3, 0, 0.16], thL: [-0.2, 0, -0.16], shR: [-0.4, 0, 0], shL: [-0.1, 0, 0] },
-    knee: { tor: [0.55, 0, 0], head: [0.5, 0, 0], uaR: [0.7, 0, 0.3], uaL: [0.7, 0, -0.3], faR: [0.3, 0, 0], faL: [0.3, 0, 0], thR: [1.3, 0, 0.1], thL: [-0.1, 0, -0.1], shR: [-1.4, 0, 0], shL: [-1.4, 0, 0] },
+    stand: { tor: [-0.05, 0, 0], head: [0.12, 0, 0], uaR: [0.12, 0, 0.32], uaL: [0.12, 0, -0.32], faR: [0.5, 0, 0], faL: [0.5, 0, 0], thR: [0.12, 0, 0.1], thL: [0.12, 0, -0.1], shR: [-0.2, 0, 0], shL: [-0.2, 0, 0] },
+    raise: { tor: [0.22, -0.55, 0], head: [0, 0.45, 0], uaR: [2.7, 0, 0.5], uaL: [0.4, 0, -0.6], faR: [0.8, 0, 0], faL: [0.9, 0, 0], thR: [-0.2, 0, 0.16], thL: [0.4, 0, -0.16], shR: [-0.2, 0, 0], shL: [-0.4, 0, 0] },
+    swing: { tor: [-0.45, 0.75, 0.05], head: [0.4, -0.55, 0], uaR: [0.9, 0, -0.5], uaL: [-0.4, 0, -0.5], faR: [0.1, 0, 0], faL: [0.6, 0, 0], thR: [0.3, 0, 0.16], thL: [-0.2, 0, -0.16], shR: [-0.4, 0, 0], shL: [-0.1, 0, 0] },
+    knee: { tor: [-0.5, 0, 0], head: [0.5, 0, 0], uaR: [0.7, 0, 0.3], uaL: [0.7, 0, -0.3], faR: [0.3, 0, 0], faL: [0.3, 0, 0], thR: [1.3, 0, 0.1], thL: [-0.1, 0, -0.1], shR: [-1.4, 0, 0], shL: [-1.4, 0, 0] },
     up: { tor: [-0.15, 0, 0], head: [-0.2, 0, 0], uaR: [2.7, 0, 0.35], uaL: [2.7, 0, -0.35], faR: [0.4, 0, 0], faL: [0.4, 0, 0], thR: [0.7, 0, 0.12], thL: [0.5, 0, -0.12], shR: [-1.2, 0, 0], shL: [-1, 0, 0] },
   };
   Object.assign(POS, {
     lunge: { tor: [-0.35, 0.3, 0], head: [0.35, -0.2, 0], uaR: [-1.1, 0, 0.55], uaL: [0.9, 0, -0.4], faR: [0.3, 0, 0], faL: [1.2, 0, 0], thR: [0.9, 0, 0.1], thL: [-0.7, 0, -0.1], shR: [-0.7, 0, 0], shL: [-0.5, 0, 0] },
-    wide: { tor: [0, -0.9, 0], head: [0, 0.8, 0], uaR: [1.2, 0, 1.25], uaL: [0.5, 0, -0.7], faR: [0.35, 0, 0], faL: [1, 0, 0], thR: [-0.3, 0, 0.18], thL: [0.5, 0, -0.18], shR: [-0.25, 0, 0], shL: [-0.45, 0, 0] },
-    back: { tor: [0.1, 0.95, 0], head: [0, -0.7, 0], uaR: [1.45, 0, -0.75], uaL: [-0.3, 0, -0.7], faR: [0.1, 0, 0], faL: [0.6, 0, 0], thR: [0.5, 0, 0.18], thL: [-0.35, 0, -0.18], shR: [-0.45, 0, 0], shL: [-0.2, 0, 0] },
-    lift: { tor: [-0.15, 0.4, 0], head: [-0.1, -0.3, 0], uaR: [0.3, 0, 0.6], uaL: [2.7, 0, -0.35], faR: [0.6, 0, 0], faL: [0.7, 0, 0], thR: [0.3, 0, 0.16], thL: [-0.25, 0, -0.16], shR: [-0.4, 0, 0], shL: [-0.2, 0, 0] },
+    wide: { tor: [0.05, -0.9, 0], head: [0, 0.8, 0], uaR: [1.2, 0, 1.25], uaL: [0.5, 0, -0.7], faR: [0.35, 0, 0], faL: [1, 0, 0], thR: [-0.3, 0, 0.18], thL: [0.5, 0, -0.18], shR: [-0.25, 0, 0], shL: [-0.45, 0, 0] },
+    back: { tor: [-0.2, 0.95, 0.05], head: [0.2, -0.75, 0], uaR: [1.45, 0, -0.75], uaL: [-0.3, 0, -0.7], faR: [0.1, 0, 0], faL: [0.6, 0, 0], thR: [0.5, 0, 0.18], thL: [-0.35, 0, -0.18], shR: [-0.45, 0, 0], shL: [-0.2, 0, 0] },
+    lift: { tor: [0.2, 0.5, 0], head: [-0.05, -0.4, 0], uaR: [0.3, 0, 0.6], uaL: [2.7, 0, -0.35], faR: [0.6, 0, 0], faL: [0.7, 0, 0], thR: [0.3, 0, 0.16], thL: [-0.25, 0, -0.16], shR: [-0.4, 0, 0], shL: [-0.2, 0, 0] },
     tossed: { tor: [-0.45, -0.7, 0], head: [0.2, 0.5, 0], uaR: [-0.5, 0, 0.6], uaL: [1, 0, 0.3], faR: [0.6, 0, 0], faL: [0.1, 0, 0], thR: [-0.3, 0, 0.16], thL: [0.6, 0, -0.16], shR: [-0.2, 0, 0], shL: [-0.6, 0, 0] },
     reach: { tor: [-0.3, -0.5, 0], head: [0.1, 0.4, 0], uaR: [-0.4, 0, 0.7], uaL: [1.75, 0, 0.1], faR: [0.7, 0, 0], faL: [0.1, 0, 0], thR: [-0.4, 0, 0.16], thL: [0.6, 0, -0.16], shR: [-0.2, 0, 0], shL: [-0.5, 0, 0] },
   });
@@ -2044,7 +2097,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         Tn.ph += (V * dt) / (7.2 + V * 0.09);
         const s1 = Math.sin(Tn.ph),
           k = Math.min(1.35, V / 14);
-        WK.tor[0] = 0.1 - 0.42 * ss(14, 50, V);
+        WK.tor[0] = -0.05 - 0.3 * ss(14, 50, V);
+        WK.tor[2] = 0.05 * Math.cos(Tn.ph) * k;
+        WK.head[0] = 0.12 + 0.25 * ss(14, 50, V);
         WK.thR[0] = 0.12 + 0.62 * s1 * k;
         WK.thL[0] = 0.12 - 0.62 * s1 * k;
         WK.shR[0] = -0.2 - 0.7 * Math.max(0, Math.cos(Tn.ph)) * k;

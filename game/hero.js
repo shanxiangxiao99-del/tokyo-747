@@ -197,14 +197,7 @@ const Hr = { on: 0, hp: 100, dead: 0, ult: 0, cd: {} },
     limp: { tor: [-0.3, 0, 0.2], head: [-0.5, 0.3, 0], uaR: [1.1, 0, 0.8], uaL: [0.9, 0, -0.9], faR: [0.6, 0, 0], faL: [0.8, 0, 0], thR: [0.5, 0, 0.2], thL: [0.2, 0, -0.25], shR: [-0.7, 0, 0], shL: [-0.9, 0, 0] },
   };
   const NOW = {};
-  const pose = (P, dt, k = 9, NW = NOW, ML = M) => {
-    const e = 1 - Math.exp(-dt * k);
-    for (const n in P) {
-      const o = (NW[n] ??= [0, 0, 0]);
-      for (let i = 0; i < 3; i++) o[i] += (P[n][i] - o[i]) * e;
-      ML[n].rotation.set(o[0], o[1], o[2]);
-    }
-  };
+  const pose = (P, dt, k = 9, NW = NOW, ML = M) => Mv.pose(P, dt, k, NW, ML); /* act.js */
 
   /* ================= the cape =================
      real cloth: a net of points held apart by threads, blown by the air that he flies through, kept out of his back and legs.
@@ -925,7 +918,9 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     ['v', 'zero', 0, '零域', 'Zero domain'],
   ];
   Hr.SK = SK;
-  const INF = 8;
+  const INF = 8,
+    /* Red into Blue, once; then so many seconds of rest */
+    BOTH = 45;
   const O = [];
   const boomS = (v, r = 1, n = 'boom') => Snd.play(n, v, r);
   const DO = {
@@ -976,14 +971,14 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     /* Blue: a point he leads with his eyes. Whatever is near it is dragged along */
     blue() {
       street(S.pos.x + AIM.x * 40, S.pos.z + AIM.z * 40);
-      Hr.act = { k: 'throw', t: 0, T: 0.45, d: 1 };
+      Hr.act = { k: 'throw', m: 'b', t: 0, T: 0.45, d: 1 };
       Hr.ao = { p: EY.clone().addScaledVector(AIM, 5), t: 0, T: 3.4, b: 0, s: 0, D: 6 };
       wave(Hr.ao.p, 26, 0.35, [0.3, 1.1, 3.2], -1);
       boomS(0.7, 0.55);
     },
     /* Red: the opposite. It goes where he points, and there everything is driven apart */
     red() {
-      Hr.act = { k: 'throw', t: 0, T: 0.42, d: 0 };
+      Hr.act = { k: 'throw', m: 'r', t: 0, T: 0.42, d: 0 };
     },
     /* both at once: for a second they circle each other before his hands, then they are one, and what that touches is no more */
     violet() {
@@ -1022,7 +1017,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       const p = EY.clone().addScaledVector(AIM, Math.max(26, D - 9));
       p.y = Math.max(p.y, gnd(p.x, p.z) + 16);
       street(p.x, p.z);
-      Hr.act = { k: 'throw', t: 0, T: 0.6, d: 1 };
+      Hr.act = { k: 'throw', m: 'w', t: 0, T: 0.6, d: 1 };
       Hr.well = { p, t: 0, T: 2.9, b: 0, s: 0 };
       wave(p, 90, 0.5, [1.6, 1.1, 0.5], -1);
       boomS(0.7, 0.45);
@@ -1036,7 +1031,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       if (Bo.dm && Bo.dm.p.distanceTo(p) < Bo.dm.R + DR) crack(Bo.dm, V3(0, 0.6, 0.8), 999);
       for (const c1 of dome.userData.u.uCr.value) c1.w = 0;
       Hr.dom = wallOf({ p, t: 0, b: 0, R: 0 }, dome, () => (Hr.dom.t = Math.max(Hr.dom.t, DT)));
-      Hr.act = { k: 'gather', t: 0, T: 0.9 };
+      Hr.act = { k: 'gather', m: 'd', t: 0, T: 0.9 };
       wave(p, DR * 1.5, 0.9, [1.6, 1.8, 2.4], 1.6);
       boomS(1.1, 0.42);
       Snd.play('impact', 0.8, 0.5);
@@ -1046,7 +1041,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       /* everything stands still but him. What he breaks, throws and pushes meanwhile hangs there; it all happens at once when he lets go */
       Hr.ult = 0;
       Hr.stop = Hr.ST;
-      Hr.act = { k: 'gather', t: 0, T: 0.45 };
+      Hr.act = { k: 'gather', m: 's', t: 0, T: 0.45 };
       wave(S.pos, 420, 0.7, [0.9, 1.3, 1.7], 1.5);
       boomS(1.1, 0.4);
       Snd.play('impact', 0.9, 0.45);
@@ -1567,6 +1562,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     const me = build();
     Object.assign(M, me.M);
     Hr.g = me.g;
+    arcs = [Mv.arc([0.35, 0.8, 1.9], -0.2, -0.46, 0.16, 0.8), Mv.arc([0.35, 0.8, 1.9], -0.2, -0.46, 0.16, 0.8), Mv.arc([0.35, 0.8, 1.9], -0.2, -0.52, 0.18, 0.9)];
+    ghost = Mv.ghost(me.g, [0.25, 0.7, 1.9], 6, 0.3);
     Hr.mHot = me.HOT;
     Hr.mCore = me.CORE;
     fxMake();
@@ -1628,6 +1625,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Fj.view = 0;
     Fj.mg = 0;
     Hr.g.visible = Hr.cape.m.visible = false;
+    for (const q of [...arcs, ghost]) q.off();
     Bo.end();
     lock(0);
     for (const m of [...beams, core, dome, dome.userData.floor, ball, ...ring, ...pow]) m.visible = false;
@@ -1650,6 +1648,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     /* in the middle of a great blow nothing stops him */
     const k = Hr.act?.k === 'fall' || Hr.act?.k === 'dash' ? 0.25 : 1;
     Hr.hp -= n * 15 * k;
+    Mv.kick(NOW, Math.min(1.2, 0.3 + n * 0.5));
     Hl.took(n * k);
     Hr.ht = G.t;
     Hr.red = 1;
@@ -2378,7 +2377,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         o.p.addScaledVector(o.v, dt / n);
         if (solid(o.p.x, o.p.y, o.p.z)) hit = 1;
         /* into the blue point: that is the third colour, there and at once */
-        if (Hr.ao && Hr.ao.p.distanceToSquared(o.p) < 300) hit = 2;
+        if (Hr.ao && !(Hr.cd.both > 0) && Hr.ao.p.distanceToSquared(o.p) < 300) hit = 2;
         for (const s of Ic.L) if (s && !s.dead && s.p.distanceToSquared(o.p) < 500) hit = 1;
         for (const t of Tk.L) if (!t.dead && t.p.distanceToSquared(o.p) < 26) hit = 1;
         if (Bo.live && Bo.gap(o.p) < 5.5) hit = 1;
@@ -2391,6 +2390,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         if (hit === 2) {
           const p = Hr.ao.p.clone();
           Hr.ao = null;
+          Hr.cd.both = BOTH;
           both(p, c.clone());
         } else apart(o.p, c.clone());
       }
@@ -2511,7 +2511,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       harm(p, 60, 2);
       gone(p, 17, 1);
       for (let i = 0; i < 70; i++) d.set(rn(), rn(), rn()).normalize(), Fx.emit({ p: p.clone(), v: d.clone().multiplyScalar(rnd(50, 210)), s: 0.07, type: 2, life: 0.4 + Math.random() * 0.6, a: 1.9, c: i % 3 ? [1.1, 0.4, 1.9] : [2, 1.8, 2.2], drag: 1.3, streak: 0.04 });
-      O.push({ k: 'violet', t: 2.9, R0: 33, gr: 3, nk: 1, p: p.clone(), v: w.n.clone().multiplyScalar(220), g: 0.45, l: 9 });
+      O.push({ k: 'violet', t: 3.8, R0: 36, gr: 3, nk: 1, p: p.clone(), v: w.n.clone().multiplyScalar(220), g: 0.45, l: 9 });
       pay(50);
       Hr.vb = null;
     }
@@ -2541,7 +2541,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     for (const q of Ic.L) if (q && !q.dead && q.p.distanceTo(w.p) < 1500) down(q);
     for (const q of [...Tk.L]) if (!q.dead && q.p.distanceTo(w.p) < 1500) tankHurt(q, 9, q.p);
     for (const q of Ft.L) if (!q.o && !(q.w > 0) && Math.hypot(q.x - w.p.x, q.z - w.p.z) < 1100) Ft.wound(q, q.T, V3(q.x, q.y, q.z), V3(rn() * 40, -10, rn() * 40));
-    if (Bo.live && !w.b && Bo.gap(w.p) < 700) Bo.bar(a.copy(Bo.p).sub(w.p).normalize().clone());
+    /* a bar where it touched him, another when it goes off; and if it did not touch him, both now */
+    if (Bo.live && Bo.gap(w.p) < 900) for (let i = w.b ? 1 : 2; i--; ) Bo.bar(a.copy(Bo.p).sub(w.p).normalize().clone());
     Hl.mark('nuke', 25);
     Nk.burst(w.p.x, w.p.z, 62, 1);
   };
@@ -2878,22 +2879,36 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       go = ss(30, 130, fw);
     let P = go > 0.5 ? POSE.fly : POSE.hover;
     if (A) P = A.k === 'jab' ? [POSE.punch, POSE.jab, POSE.kick][A.i] : A.k === 'wind' ? POSE.wind : A.k === 'seize' ? (A.st ? POSE.choke : POSE.fly) : A.k === 'punch' ? POSE.punch : A.k === 'throw' || A.k === 'violet' ? POSE.throw : A.k === 'slam' ? POSE.slam : A.k === 'gather' || (A.k === 'fall' && A.st < 2) ? POSE.gather : P;
-    pose(P, dt, A?.k === 'jab' ? 28 : A ? 16 : 7);
-    /* he breathes, his legs drift */
-    if (!A && go < 0.5) {
-      M.tor.rotation.x += Math.sin(G.t * 1.7) * 0.02;
-      M.thR.rotation.x += Math.sin(G.t * 1.1) * 0.06;
-      M.thL.rotation.x += Math.sin(G.t * 1.1 + 1.4) * 0.06;
-    }
+    const z = A ? Mv.zero(A, POSE) : null;
+    Mv.sway(NOW, Hr.v, Hr.g.quaternion, dt);
+    pose(z?.P || P, dt, z ? z.k : go > 0.5 ? 8 : 6);
     let T = -1.38 * go + clamp(-fw * 0.004, -0.25, 0.3) * (1 - go);
     if (A?.k === 'slam') T = 0.25;
     if (A?.k === 'fall') T = A.st === 2 ? -1.5 : 0;
-    if (['punch', 'throw', 'violet', 'jab', 'wind'].includes(A?.k)) T *= 0.25;
+    if (['punch', 'throw', 'violet', 'jab', 'wind', 'gather'].includes(A?.k)) T *= 0.25;
     if (A?.k === 'seize') T = A.st ? 0 : -1.3;
     Hr.tilt += (T - Hr.tilt) * (1 - Math.exp(-dt * 6));
     Hr.lean += (clamp(-side * 0.012 - (clamp((Hr.mv || 0) * 0.03, -0.6, 0.6)) * go, -0.9, 0.9) - Hr.lean) * (1 - Math.exp(-dt * 5));
     set();
+    /* bands of light behind his fists, images behind him when he dashes, and what gathers in his hands */
+    const hit = A && ['jab', 'punch', 'throw', 'violet'].includes(A.k) ? 1 : 0;
+    arcs[0].step(M.faR, S.pos, dt, hit, 7, 20);
+    arcs[1].step(M.faL, S.pos, dt, hit, 7, 20);
+    arcs[2].step(M.shR, S.pos, dt, A?.k === 'jab' && A.i === 2 ? 1 : 0, 8, 22);
+    ghost.step(dt, A?.k === 'dash' || (A?.k === 'punch' && A.bo && V > 90), 0.03);
+    if (z?.hot > 0.2)
+      for (const [q, col] of A.m === 'r' ? [['faR', [3, 0.5, 0.3]]] : [['faR', [3, 0.5, 0.35]], ['faL', [0.35, 1.1, 3.2]]]) {
+        cp1.set(0, -0.36, 0).applyMatrix4(M[q].matrixWorld);
+        for (let i = 0; i < 2; i++) {
+          a.set(rn(), rn(), rn()).normalize();
+          const l = rnd(0.4, 1.3);
+          Fx.emit({ p: cp1.clone().addScaledVector(a, l), v: a.clone().multiplyScalar(-l * 5).add(Hr.v), s: 0.014, type: 2, life: 0.18, a: 1.5, c: col, drag: 0, streak: 0.03 });
+        }
+      }
   };
+  let arcs = null,
+    ghost = null;
+  const cp1 = V3();
 
   /* the skirt of cloud round him while he breaks through the sound */
   const mq = new THREE.Quaternion();
@@ -3019,6 +3034,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   /* ================= what one sees of it on the glass: small, at the lower edge ================= */
   let UI = null,
     cells = [],
+    HU,
     HB,
     bar,
     uz = null;
@@ -3026,7 +3042,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (UI) return UI;
     const st = document.createElement('style');
     st.textContent =
-      '#hrH{position:fixed;left:18px;bottom:16px;width:clamp(140px,12.5vw,240px);z-index:3;pointer-events:none;display:flex;align-items:center;gap:8px;color:#fff;font:700 13px/1 Barlow,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000c}#hrH[hidden]{display:none}#hrH .h{position:relative;flex:1;height:11px;overflow:hidden;background:#0a1218b8;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}#hrH .h i,#hrH .h s{position:absolute;inset:0;transform-origin:0 50%}#hrH .h s{background:#fff4e6;transition:transform .55s .15s}#hrH .h i{background:linear-gradient(#ffd06a,#ff7a45)}#hrH.lo .h i{background:linear-gradient(#ff8a70,#e8281e)}#hrH.inf .h i{background:linear-gradient(#e6f6ff,#8ecbff)}#hrH b{min-width:26px;text-align:right}body.hrF #map{bottom:36px}body.nw #hrH{margin-bottom:30px}#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:48px;height:50px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:23px;height:23px;margin-top:-8px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}body.hrF #view{cursor:none}body:has(#hrU:not([hidden])) #atc{bottom:138px}#hrU .c.on2{box-shadow:0 0 0 2px #ffd06a}#hrU .c.x{width:58px;height:58px;margin-top:-6px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.k2 svg{stroke:#cfeaff}#hrU .c.on3{box-shadow:0 0 0 2px #cfeaff}#hrU .c.kf svg{stroke:#c892ff}#hrU .c.kr svg{stroke:#ff7565}#hrU .c.kq svg{stroke:#6db4ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
+      '#hrH{position:fixed;left:18px;bottom:16px;width:clamp(140px,12.5vw,240px);z-index:3;pointer-events:none;display:flex;align-items:center;gap:8px;color:#fff;font:700 13px/1 Barlow,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000c}#hrH[hidden]{display:none}#hrH .h{position:relative;flex:1;height:11px;overflow:hidden;background:#0a1218b8;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}#hrH .h i,#hrH .h s{position:absolute;inset:0;transform-origin:0 50%}#hrH .h s{background:#fff4e6;transition:transform .55s .15s}#hrH .h i{background:linear-gradient(#ffd06a,#ff7a45)}#hrH.lo .h i{background:linear-gradient(#ff8a70,#e8281e)}#hrH.inf .h i{background:linear-gradient(#e6f6ff,#8ecbff)}#hrH b{min-width:26px;text-align:right}body.hrF #map{bottom:36px}body.nw #hrH{margin-bottom:30px}#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:48px;height:50px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:23px;height:23px;margin-top:-8px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}body.hrF #view{cursor:none}body:has(#hrU:not([hidden])) #atc{bottom:138px}#hrU .c.on2{box-shadow:0 0 0 2px #ffd06a}#hrU .c.x{width:58px;height:58px;margin-top:-6px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.k2 svg{stroke:#cfeaff}#hrU .c.on3{box-shadow:0 0 0 2px #cfeaff}#hrU .c.kf svg{stroke:#c892ff}#hrU .c.big{width:58px;height:58px;margin-top:-6px;box-shadow:0 0 0 2px #b98cff,0 0 14px #9a5cffaa}#hrU .c.big.off{box-shadow:none}#hrU .c.big svg{stroke:#d9b8ff}#hrU .c.big.off svg{opacity:.18}#hrU .c.big em{position:absolute;top:15px;left:0;right:0;text-align:center;font:700 19px/1 Barlow,sans-serif;font-style:normal}#hrU .c.big span{bottom:7px}#hrU .c.big i{position:absolute;left:5px;right:5px;bottom:3px;height:3px;border-radius:2px;background:#ffffff2e;overflow:hidden}#hrU .c.big i s{display:block;height:100%;background:linear-gradient(90deg,#6db4ff,#c892ff,#ff7a6a);transform-origin:0 50%}#hrU .c.kr svg{stroke:#ff7565}#hrU .c.kq svg{stroke:#6db4ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
     document.head.append(st);
     UI = document.createElement('div');
     UI.id = 'hrU';
@@ -3059,6 +3075,11 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       R.append(c);
       return c;
     });
+    /* the last one: its rest runs along a bar */
+    HU = document.createElement('div');
+    HU.className = 'c big';
+    HU.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7M12 5V1.500M12 22.500V19M5 12H1.500M22.500 12H19"/></svg><em></em><b>Q+R</b><span></span><i><s></s></i>';
+    R.append(HU);
     UI.append(R);
     document.body.append(UI);
     return UI;
@@ -3089,6 +3110,13 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       if (k === 'e') cells[i].classList.toggle('on2', GR.length > 0);
       if (k === '2') cells[i].classList.toggle('on3', Hr.inf > 0);
     });
+    {
+      const q = Math.ceil(Hr.cd.both || 0),
+        r = (1 - (Hr.cd.both || 0) / BOTH).toFixed(3);
+      if (uz !== zh) HU.children[3].textContent = zh ? '终极' : 'Ultimate';
+      if (HU.q !== q) (HU.q = q), (HU.children[1].textContent = q || ''), HU.classList.toggle('off', q > 0);
+      if (HU.r !== r) HU.lastChild.firstChild.style.transform = `scaleX(${(HU.r = r)})`;
+    }
     uz = zh;
     const k = clamp(H / 900, 0.7, 1.35);
     if (Hr.red > 0) {
