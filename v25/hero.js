@@ -1610,7 +1610,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Hr.stop = Hr.sk = 0;
     Hr.lz = Hr.lm = Hr.inv = Hr.nx = Hr.fu = 0;
     Hr.jt = -9;
-    Hr.ao = Hr.vb = Hr.vd = Hr.lp = null;
+    Hr.ao = Hr.vb = Hr.lp = null;
+    Hr.puffOff();
     Hr.tp = {};
     Fx.uStp.value = 0;
     Bo.begin();
@@ -1632,7 +1633,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     for (const m of [...beams, core, dome, dome.userData.floor, ball, ...ring, ...pow]) m.visible = false;
     Hr.well = Hr.dom = Hr.ao = Hr.vb = null;
     Hr.inf = Hr.ia = 0;
-    Hr.vc = Hr.vd = null;
+    Hr.vc = null;
+    Hr.puffOff();
     if (Hr.lp) (Hr.lp = null), !Wd.on && (G.u.uNb.value.w = 0);
     if (shell) shell.visible = false;
     for (const m of ring) m.userData.w = null;
@@ -2658,7 +2660,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         zap(x, y, R * 0.3, [1.5, 0.8, 2.4], R * 0.014);
       }
     }
-    if ((o.y = (o.y || 0) - dt) < 0) (o.y = 0.2), wave(o.p, R * 4, 0.6, [1.5, 0.6, 2.9], 1.2), Snd.at?.('boom', o.p, G.cam.position, 0.9, 0.42);
+    if ((o.y = (o.y || 0) - dt) < 0) (o.y = 0.26), wave(o.p, R * 4, 0.6, [1.5, 0.6, 2.9], 0.8), Snd.at?.('boom', o.p, G.cam.position, 0.9, 0.42);
     /* light that is drawn into it */
     for (let i = 0; i < 5; i++) {
       d.set(rn(), rn(), rn()).normalize();
@@ -2674,6 +2676,10 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     return 1;
   };
   /* where the one from his hands ends: a great explosion, but no bomb */
+  Hr.puffOff = () => {
+    Hr.vd = null;
+    if (Hr.pq) Hr.pq.q.w = 0;
+  };
   const pop = (dt) => {
     const w = Hr.vd;
     if (!w) return;
@@ -2695,7 +2701,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       wave(p, 620, 1.6, [2, 0.9, 3.4], 1.6);
       Gs.shock?.(p, 260);
       gone(p, 42, 1);
-      Rx.blast(p.clone(), V3(0, 10, 0), 46);
+      Rx.blast(p.clone(), V3(0, 10, 0), 17);
       for (const [q, v, e] of [['boom', 1.5, 0.34], ['boom', 1.2, 0.6], ['impact', 1.2, 0.45], ['rubble', 1.2, 0.6]]) Snd.at?.(q, p, G.cam.position, v, e);
       Bl.shake = Math.max(Bl.shake || 0, 2 * ss(2600, 200, p.distanceTo(S.pos)));
       /* ring after ring, one blow after the other */
@@ -2726,14 +2732,26 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       for (let i = 0; i < 90; i++) d.set(rn(), rn() + 0.15, rn()).normalize(), Fx.emit({ p: p.clone(), v: d.clone().multiplyScalar(rnd(90, 320)), s: 0.3, type: 2, life: 0.5 + Math.random() * 0.8, a: 1.9, c: i % 3 ? [1.6, 0.9, 1.5] : [1.8, 1, 0.5], drag: 1.2, streak: 0.03 });
       pay(40);
     }
-    lampOn(p, 210, 26 * Math.exp(-w.t * 3) + 0.01, 15 * Math.exp(-w.t * 3), 15 * Math.exp(-w.t * 3.4));
+    if (w.t < 3) lampOn(p, 210, 26 * Math.exp(-w.t * 3) + 0.01, 15 * Math.exp(-w.t * 3), 15 * Math.exp(-w.t * 3.4));
     /* its dust climbs, and rolls over at the top */
     if (w.t < 4 && (w.q = (w.q || 0) - dt) < 0) {
       w.q = 0.05;
       const k = 1 - w.t / 5;
       Ash.puff(p.x + rn() * 26, Math.max(g, p.y - 20) + 4 + Math.random() * 12, p.z + rn() * 26, rn() * 9, 52 * k + Math.random() * 16, rn() * 9, 11 + Math.random() * 6, 10, 9 + Math.random() * 6, 0.9, 0.42, 0.5, 1);
     }
-    if (w.t > 4.2) Hr.vd = null;
+    /* a small cloud of the great kind stands over the place for a while */
+    if (Hr.pq) {
+      const t = w.t - 0.3,
+        u = t * 1.7,
+        T = 95 * (1 - Math.exp(-u / 95)),
+        M = 0.27,
+        P = Hr.pq;
+      P.q.set(p.x, p.z, u, 1);
+      P.s.set((520 + 118 * T ** 0.86) * M, (40 + 78 * T ** 0.75) * M, (90 + 330 * (1 - Math.exp(-u / 0.5)) + 88 * T ** 0.58) * M, (110 + 40 * T ** 0.6) * M);
+      P.g.set(-1.1 * u ** 0.62, 74 * u ** 0.9 * M, (760 * (1 - Math.exp(-u / 1.8)) + 30 * T) * M, ss(0, 0.12, t) * ss(20, 11, t));
+      P.h.set(17 * Math.exp(-u * 1.25) + 1.5 * Math.exp(-u / 3.4), 5.2 * Math.exp(-u / 14) * ss(0.2, 2.2, u), 0, 0.9 / Math.max(0.05, G.expo));
+    }
+    if (w.t > 20) Hr.puffOff();
   };
   /* Blue follows his eyes, a little behind them */
   const AOR = 74;

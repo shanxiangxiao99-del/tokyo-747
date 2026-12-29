@@ -785,6 +785,10 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     const PQ = (Hr.puF = V4(0, 0, 0, 0)),
       gw = mkWall({ uNq: { value: PQ }, uF: { value: 0 }, uSc: { value: 0.32 }, uA0: { value: V3(0.2, 0.18, 0.155) }, uA1: { value: V3(0.42, 0.4, 0.37) } });
     Nk.gw = gw;
+    /* where the violet ball from his hands ends: the same cloud, a quarter as high */
+    const mq = (Hr.pq = { q: V4(0, 0, 0, 0), s: V4(1, 1, 1, 1), g: V4(), h: V4() }),
+      mc = mkCloud({ uNq: { value: mq.q }, uNs: { value: mq.s }, uNg: { value: mq.g }, uNh: { value: mq.h }, uVk: { value: V4(4, 1.9, 3.2, 1) } });
+    Nk.mc = mc;
     Nk.wl = wl;
     const old = Fx.wild;
     Fx.wild = (C) => {
@@ -797,6 +801,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         gw.uniforms.uSk.value = 1.1 * PQ.w;
         Fx.run(gw, C);
       }
+      if (mq.q.w > 0) Fx.run(mc, C);
       if (!Q.value.w) return;
       /* what is nearer comes last */
       const c = G.cam.position,
