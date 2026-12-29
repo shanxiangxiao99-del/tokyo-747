@@ -384,9 +384,11 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
       REC +
         VOL +
         `uniform sampler2D tR,tH;uniform float uKeep;
-void main(){vec2 e=1./vec2(textureSize(tR,0));vec4 c=textureLod(tR,vUv,0.),m1=vec4(0.),m2=vec4(0.);for(int q=uZ;q<9;q++){vec4 s=textureLod(tR,vUv+vec2(q%3-1,q/3-1)*e,0.);s.rgb/=1.+s.rgb*.05;m1+=s;m2+=s*s;}m1/=9.;m2=sqrt(max(m2/9.-m1*m1,0.));
- /* in the open sky every picture is worked out with a little help from its neighbours: they looked at other depths */
- if(TZ(vUv).r>=FAR&&uV[0].y<-900.&&uFl0.w<=0.){vec4 g=vec4(0.);for(int q=uZ;q<9;q++){int x=q%3-1,y=q/3-1;vec4 s=textureLod(tR,vUv+vec2(x,y)*e,0.);s.rgb/=1.+s.rgb*.05;g+=s*(x==0?.5:.25)*(y==0?.5:.25);}g.rgb/=max(1.-g.rgb*.05,vec3(1e-3));c=mix(c,g,.7);}
+void main(){vec2 e=1./vec2(textureSize(tR,0));vec4 c=textureLod(tR,vUv,0.),m1=vec4(0.),m2=vec4(0.);
+ /* Open-sky filter and neighbourhood statistics share the exact same nine samples. */
+ if(TZ(vUv).r>=FAR&&uV[0].y<-900.&&uFl0.w<=0.){vec4 g=vec4(0.);for(int q=uZ;q<9;q++){int x=q%3-1,y=q/3-1;vec4 s=textureLod(tR,vUv+vec2(x,y)*e,0.);s.rgb/=1.+s.rgb*.05;m1+=s;m2+=s*s;g+=s*(x==0?.5:.25)*(y==0?.5:.25);}g.rgb/=max(1.-g.rgb*.05,vec3(1e-3));c=mix(c,g,.7);}
+ else{for(int q=uZ;q<9;q++){vec4 s=textureLod(tR,vUv+vec2(q%3-1,q/3-1)*e,0.);s.rgb/=1.+s.rgb*.05;m1+=s;m2+=s*s;}}
+ m1/=9.;m2=sqrt(max(m2/9.-m1*m1,0.));
  vec4 o=c;if(uKeep>0.){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,min(z,.99999));vec3 rd=normalize(w-ro);float t=rd.y>.0?clamp((1700.-ro.y)/max(rd.y,.03),400.,30000.):20000.;if(ro.y>B0&&ro.y<B1)t=1500.;float k=uKeep;
   for(int i=uZ;i<4;i++){if(uV[i].y<-900.)continue;vec2 q=sph(ro,rd,uV[i].xyz,uV[i].w*1.3);if(q.y>0.){t=max((q.x+q.y)*.5,10.);k=min(k,uVa[i].x<3.?.45:.78);}}
   if(uFl0.w>0.){vec3 a=(uFl0.xyz-ro)/rd,b=(uFl1.xyz-ro)/rd,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,0.)),t1=min(mx.x,min(mx.y,mx.z));if(t1>t0){t=mix(t0,t1,.45);k=min(k,uFl1.w);}}
