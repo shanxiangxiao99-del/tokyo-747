@@ -339,8 +339,8 @@ const Fw = { L: [], on: 0 };
         for (let r = 1; r < 8 && !s; r++) {
           for (let pass = 0; pass < 2; pass++)
             for (let dv = -r; dv <= r; dv++)
-              for (let du = -r; du <= r; du++) {
-                if (Math.max(Math.abs(du), Math.abs(dv)) !== r) continue;
+              /* only the ring itself, in the same order, not the whole square each time */
+              for (let du = -r, st = dv === -r || dv === r ? 1 : 2 * r; du <= r; du += st) {
                 const uu = u + du,
                   vv = v + dv;
                 if (uu < 0 || vv < 0 || uu >= nx || vv >= nz) continue;
@@ -1926,18 +1926,34 @@ const Fw = { L: [], on: 0 };
       const u0 = -B.w / 2 + u * B.su,
         w0 = -B.d / 2 + l * B.sv,
         y0 = B.ys[j];
+      /* the eight corners are read once for the room, not once for every piece of it */
+      const p0x = P[n0], p0y = P[n0 + 1], p0z = P[n0 + 2],
+        p1x = P[n1], p1y = P[n1 + 1], p1z = P[n1 + 2],
+        p2x = P[n2], p2y = P[n2 + 1], p2z = P[n2 + 2],
+        p3x = P[n3], p3y = P[n3 + 1], p3z = P[n3 + 2],
+        p4x = P[n4], p4y = P[n4 + 1], p4z = P[n4 + 2],
+        p5x = P[n5], p5y = P[n5 + 1], p5z = P[n5 + 2],
+        p6x = P[n6], p6y = P[n6 + 1], p6z = P[n6 + 2],
+        p7x = P[n7], p7y = P[n7 + 1], p7z = P[n7 + 2];
       for (const n of E.e) {
         if (ST[n] !== 1) continue;
         const e = n * 4,
           o = n * 3,
           fu = clamp((iC[e] + iD[e] * 0.5 - u0) / B.su, -0.1, 1.1),
           fy = clamp((iC[e + 1] + iD[e + 1] * 0.5 - y0) / h0, -0.05, 1.05),
-          fv = clamp((iC[e + 2] + iD[e + 2] * 0.5 - w0) / B.sv, -0.1, 1.1);
-        for (let g = 0; g < 3; g++) {
-          const lo = (P[n0 + g] * (1 - fu) + P[n1 + g] * fu) * (1 - fv) + (P[n2 + g] * (1 - fu) + P[n3 + g] * fu) * fv,
-            hi = (P[n4 + g] * (1 - fu) + P[n5 + g] * fu) * (1 - fv) + (P[n6 + g] * (1 - fu) + P[n7 + g] * fu) * fv;
-          X[o + g] = iP[e + g] = lo + (hi - lo) * fy;
-        }
+          fv = clamp((iC[e + 2] + iD[e + 2] * 0.5 - w0) / B.sv, -0.1, 1.1),
+          gu = 1 - fu,
+          gv = 1 - fv;
+        let lo, hi;
+        lo = (p0x * gu + p1x * fu) * gv + (p2x * gu + p3x * fu) * fv;
+        hi = (p4x * gu + p5x * fu) * gv + (p6x * gu + p7x * fu) * fv;
+        X[o] = iP[e] = lo + (hi - lo) * fy;
+        lo = (p0y * gu + p1y * fu) * gv + (p2y * gu + p3y * fu) * fv;
+        hi = (p4y * gu + p5y * fu) * gv + (p6y * gu + p7y * fu) * fv;
+        X[o + 1] = iP[e + 1] = lo + (hi - lo) * fy;
+        lo = (p0z * gu + p1z * fu) * gv + (p2z * gu + p3z * fu) * fv;
+        hi = (p4z * gu + p5z * fu) * gv + (p6z * gu + p7z * fu) * fv;
+        X[o + 2] = iP[e + 2] = lo + (hi - lo) * fy;
         Q[e] = iQ[e] = q0.x;
         Q[e + 1] = iQ[e + 1] = q0.y;
         Q[e + 2] = iQ[e + 2] = q0.z;
@@ -1977,6 +1993,51 @@ const Fw = { L: [], on: 0 };
     F.sp = sp;
     F.lo = low;
     if (wr) Bd.fin = 1;
+  };
+  /* a house whose turn does not come in this picture goes on as fast as it was going: only its rooms are pushed along, nothing is worked out, and its next turn puts
+     them exactly where they belong. Without it, with a whole street coming down, each house stood still for two pictures out of three and then jumped */
+  const glide = (F, dt) => {
+    const { B, P, O, N, M, a, nx, nz, ny, mv } = F,
+      cs = B.cs,
+      id = B.id,
+      iP = Bd.at.iP.array,
+      k = (dt / F.h) * 0.5,
+      E3 = (M + a + 1) * 3;
+    for (let j = F.j0; j < ny; j++)
+      for (let l = 0; l < nz; l++)
+        for (let u = 0, c = (j * nz + l) * nx, p = (j * M + l * a) * 3; u < nx; u++, c++, p += 3) {
+          const w = cs[c];
+          if (!w || !mv[c]) continue;
+          /* a whole room with whole rooms on all sides of it: nobody sees it */
+          if (w === 1 && u && l && u < nx - 1 && l < nz - 1 && j < ny - 1 && cs[c - 1] === 1 && cs[c + 1] === 1 && cs[c - nx] === 1 && cs[c + nx] === 1 && cs[c + N] === 1) continue;
+          const q = p + E3,
+            x = (P[p] - O[p] + P[q] - O[q]) * k,
+            y = (P[p + 1] - O[p + 1] + P[q + 1] - O[q + 1]) * k,
+            z = (P[p + 2] - O[p + 2] + P[q + 2] - O[q + 2]) * k;
+          /* what has nearly reached the street waits for its turn */
+          if (!(Math.abs(x) + Math.abs(y) + Math.abs(z) < 3) || P[p + 1] < GY + 1.5) continue;
+          if (w === 2) {
+            const E = B.el.get(c);
+            if (!E) continue;
+            const L = E.e;
+            for (let i = 0; i < L.length; i++) {
+              const n = L[i];
+              if (ST[n] !== 1) continue;
+              const e = n * 4,
+                o = n * 3;
+              X[o] = iP[e] += x;
+              X[o + 1] = iP[e + 1] += y;
+              X[o + 2] = iP[e + 2] += z;
+            }
+          } else if (id[c] >= 0) {
+            const e = id[c] * 4,
+              o = id[c] * 3;
+            X[o] = iP[e] += x;
+            X[o + 1] = iP[e + 1] += y;
+            X[o + 2] = iP[e + 2] += z;
+          }
+        }
+    Bd.fin = 1;
   };
   /* from here on it is coming down */
   const begin = (F) => {
@@ -2116,8 +2177,17 @@ const Fw = { L: [], on: 0 };
     if (F.quiet > (G.phys > 9 ? 0.6 : 1.2)) rest(F);
   };
   /* ---------- every picture ---------- */
+  /* shn: which picture; gT: what the gliding cost in the last one, taken from the share of the others, so that the whole costs no more than before */
+  let shn = 0,
+    gT = 0;
+  const turn = (F, dt) => {
+    F.shn = shn;
+    F.gGap = (F.gWait || 0) + dt;
+    F.gWait = F.gGone = 0;
+  };
   Fw.step = (dt) => {
     if (!Fw.L.length || !(dt > 0)) return;
+    shn++;
     dt = Math.min(dt, 0.034);
     for (const g of [...TPL]) bodyStep(g, dt);
     for (const g of TPL) riders(g);
@@ -2154,7 +2224,7 @@ const Fw = { L: [], on: 0 };
         F.at -= dt;
         continue;
       }
-      if (work && performance.now() - T0 > ((F.own || 0) < 0.026 ? (G.phys > 7 ? 2.8 : 4.5) : G.phys > 9 ? 4.2 : 7)) {
+      if (work && performance.now() - T0 + gT > ((F.own || 0) < 0.026 ? (G.phys > 7 ? 2.8 : 4.5) : G.phys > 9 ? 4.2 : 7)) {
         /* too much at once: the farther ones wait their turn */ F.own = (F.own || 0) + dt;
         continue;
       }
@@ -2162,6 +2232,7 @@ const Fw = { L: [], on: 0 };
       if (F.got) {
         /* what came back from the other core: now it shows */
         F.got = 0;
+        turn(F, dt);
         after(F, F.sd, F.br);
         if (!F.up) continue;
       }
@@ -2208,9 +2279,32 @@ const Fw = { L: [], on: 0 };
         dt = dt0;
         continue;
       }
+      turn(F, dt0);
+      F.sd = dt;
       after(F, dt, move(F, dt));
       dt = dt0;
     }
+    /* those that did not get their turn. Not those behind him or far off */
+    const T1 = performance.now(),
+      cp = G.cam.position,
+      ce = G.cam.matrixWorld.elements;
+    for (const F of Q) {
+      if (!F.up || !F.fall || F.sp < 0.6 || F.shn === undefined || F.shn === shn) continue;
+      const B = F.B,
+        x = B.x - cp.x,
+        z = B.z - cp.z;
+      F.gWait += dt;
+      const y = B.y0 + B.h / 2 - cp.y,
+        q = x * x + y * y + z * z;
+      if (q > 1.44e6 || x * ce[8] + y * ce[9] + z * ce[10] > B.h + B.w + B.d) continue;
+      /* never further than its next turn will bring it, and evenly over as many pictures as it waited the last time: or it would have to go back a little */
+      const d = Math.min(F.gWait * Math.min(1, F.sd / F.gGap), F.sd) - F.gGone;
+      /* and only once it would be seen: a point of a 4K picture is 0.44 thousandths of the distance */
+      if (!(d > 1e-4) || (F.sp * d) ** 2 < q * 1.9e-7) continue;
+      F.gGone += d;
+      glide(F, d);
+    }
+    gT = performance.now() - T1;
     for (const W of WK) if (W.q.length) {
       W.w.postMessage({ b: W.q }, W.tr);
       W.q = [];

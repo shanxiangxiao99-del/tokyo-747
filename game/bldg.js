@@ -1730,7 +1730,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   Bd.waves = [];
   Bd.blast = (p, r, pw, dir) => {
     for (const b of City.near(p.x, p.z)) {
-      if (b[7] && b[7] !== City.px && b[6] < 0 && Bd.L.length < LIM) {
+      /* also the upper parts of a tower built in steps: before, only the lowest part felt a blast from outside */
+      if (b[7] && b[7] !== City.px && (b[6] < 0 || p.y > b[6] - r * 0.4) && Bd.L.length < LIM) {
         const c = Math.cos(b[5]),
           s = Math.sin(b[5]),
           dx = p.x - b[0],

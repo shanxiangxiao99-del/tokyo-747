@@ -161,6 +161,14 @@ void main(){${FLY}
   };
   /* k what it is, p from where, v speed carried along, n how many, sp how hard it is flung, o: r how wide the place is, s size, up lift */
   const LQ = [];
+  /* x to the power of 2.4 out of a table, right to the sixth digit: the power itself was a quarter of the time a speck took */
+  const PW = new Float64Array(1026),
+    far = (x) => {
+      const q = x * 1024,
+        i = q | 0;
+      return PW[i] + (PW[i + 1] - PW[i]) * (q - i);
+    };
+  for (let i = 0; i < 1026; i++) PW[i] = Math.pow(i / 1024, 2.4);
   Gt.burst = (k, p, v, n, sp, o = {}) => {
     const q = K[k],
       gl = k === 'glass' || k === 'dice',
@@ -200,7 +208,7 @@ void main(){${FLY}
         x = p.x + rn() * r,
         y = Math.max(p.y + rn() * r, fl > 0 ? fl + 0.05 : 0.1),
         z = p.z + rn() * r,
-        /* most stay with the rest, a few are flung far */ e = 0.25 + Math.pow(Math.random(), 2.4) * 2.1,
+        /* most stay with the rest, a few are flung far */ e = 0.25 + far(Math.random()) * 2.1,
         c = Math.random() * 2 - 1,
         f = Math.random() * TAU,
         s0 = Math.sqrt(1 - c * c),
@@ -301,6 +309,11 @@ void main(){${FLY}
         /* it has travelled on meanwhile; much too late means never */
         const d = G.t - q[6];
         if (d < 0 || d > 0.25) continue;
+        /* nothing more fits into this picture: it waits as it is, instead of being copied anew hundreds of times in every picture of a collapse */
+        if ((q[0] === 'glass' || q[0] === 'dice' ? PG : PS).bud < 1) {
+          LQ.push(q);
+          continue;
+        }
         const nq = LQ.length;
         Gt.burst(q[0], q[1], q[2], q[3], q[4], q[5]);
         if (LQ.length > nq) LQ[LQ.length - 1][6] = q[6];

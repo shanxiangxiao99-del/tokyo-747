@@ -908,73 +908,72 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
   const SN = 58,
     SX = -25600,
     SC = 900;
-  const lanesNear = (x, z, R) => {
-    const S = City.seeds,
-      o = [],
-      ci = Math.floor((x - SX) / SC),
-      cj = Math.floor((z - SX) / SC),
-      get = (i, j) => {
-        if (i < 0 || j < 0 || i >= SN || j >= SN) return null;
-        const k = (j * SN + i) * 4;
-        return [S[k], S[k + 1], S[k + 2], S[k + 3]];
-      };
+  /* the lanes round one crossing never change, only which of them are near enough: worked out once for each crossing and kept. Before, every call worked out all lanes of 25 crossings
+     anew, with tens of thousands of little lists: at Shift speed that is several times a second, and the largest heap of things thrown away in the whole game */
+  let LC = new Map(),
+    LCs = null;
+  const lanesAt = (i, j) => {
+    const S = City.seeds;
+    if (LCs !== S) (LCs = S), LC.clear();
+    if (i < 0 || j < 0 || i >= SN || j >= SN) return null;
+    const key = j * SN + i;
+    let L = LC.get(key);
+    if (L) return L;
+    LC.set(key, (L = []));
+    const s = key * 4,
+      sx = S[s],
+      sz = S[s + 1],
+      nb = [];
     for (let a = -2; a < 3; a++)
       for (let b = -2; b < 3; b++) {
-        const s = get(ci + a, cj + b);
-        if (!s) continue;
-        const nb = [];
-        for (let i = -2; i < 3; i++)
-          for (let j = -2; j < 3; j++) {
-            if (!i && !j) continue;
-            const k = get(ci + a + i, cj + b + j);
-            if (!k) continue;
-            const vx = k[0] - s[0],
-              vz = k[1] - s[1],
-              L = Math.hypot(vx, vz);
-            nb.push([vx / L, vz / L, L / 2]);
+        if ((!a && !b) || i + a < 0 || j + b < 0 || i + a >= SN || j + b >= SN) continue;
+        const k = ((j + b) * SN + i + a) * 4,
+          vx = S[k] - sx,
+          vz = S[k + 1] - sz,
+          l = Math.hypot(vx, vz);
+        nb.push([vx / l, vz / l, l / 2]);
+      }
+    for (const e of nb) {
+      const dx = e[1],
+        dz = -e[0];
+      for (let li = 0; li < 3; li++) {
+        const el = 1.75 + li * 3.5,
+          ox = sx + e[0] * (e[2] - el),
+          oz = sz + e[1] * (e[2] - el);
+        let t0 = -1e9,
+          t1 = 1e9;
+        for (const f of nb) {
+          if (f === e) continue;
+          const c = f[2] - el - ((ox - sx) * f[0] + (oz - sz) * f[1]),
+            k = dx * f[0] + dz * f[1];
+          if (Math.abs(k) < 1e-6) {
+            if (c < 0) t1 = -1e9;
+            continue;
           }
-        for (const e of nb) {
-          const dx = e[1],
-            dz = -e[0];
-          for (let li = 0; li < 3; li++) {
-            const el = 1.75 + li * 3.5,
-              ox = s[0] + e[0] * (e[2] - el),
-              oz = s[1] + e[1] * (e[2] - el);
-            let t0 = -1e9,
-              t1 = 1e9;
-            for (const f of nb) {
-              if (f === e) continue;
-              const c = f[2] - el - ((ox - s[0]) * f[0] + (oz - s[1]) * f[1]),
-                k = dx * f[0] + dz * f[1];
-              if (Math.abs(k) < 1e-6) {
-                if (c < 0) t1 = -1e9;
-                continue;
-              }
-              const t = c / k;
-              if (k > 0) t1 = Math.min(t1, t);
-              else t0 = Math.max(t0, t);
-            }
-            if (t1 - t0 < 8) continue;
-            const tc = (x - ox) * dx + (z - oz) * dz,
-              q = clamp(tc, t0, t1);
-            if (Math.hypot(ox + dx * q - x, oz + dz * q - z) > R) continue;
-            const id = li + s[3] * 97;
-            o.push({
-              ox,
-              oz,
-              dx,
-              dz,
-              a0: ox * dx + oz * dz,
-              t0,
-              t1,
-              id,
-              el,
-              dens: li < 1 ? 0.42 : 0.6,
-              v: 11 * mix(0.85, 1.15, h1(id, 3)),
-              y: GY,
-              key: o.length,
-            });
-          }
+          const t = c / k;
+          if (k > 0) t1 = Math.min(t1, t);
+          else t0 = Math.max(t0, t);
+        }
+        if (t1 - t0 < 8) continue;
+        const id = li + S[s + 3] * 97;
+        L.push({ ox, oz, dx, dz, a0: ox * dx + oz * dz, t0, t1, id, el, dens: li < 1 ? 0.42 : 0.6, v: 11 * mix(0.85, 1.15, h1(id, 3)) });
+      }
+    }
+    return L;
+  };
+  const lanesNear = (x, z, R) => {
+    const o = [],
+      ci = Math.floor((x - SX) / SC),
+      cj = Math.floor((z - SX) / SC);
+    for (let a = -2; a < 3; a++)
+      for (let b = -2; b < 3; b++) {
+        const L = lanesAt(ci + a, cj + b);
+        if (!L) continue;
+        for (const l of L) {
+          const { ox, oz, dx, dz } = l,
+            q = clamp((x - ox) * dx + (z - oz) * dz, l.t0, l.t1);
+          if (Math.hypot(ox + dx * q - x, oz + dz * q - z) > R) continue;
+          o.push({ ox, oz, dx, dz, a0: l.a0, t0: l.t0, t1: l.t1, id: l.id, el: l.el, dens: l.dens, v: l.v, y: GY, key: o.length });
         }
       }
     /* elevated expressways */ for (const r of City.ways || []) {
@@ -1828,6 +1827,9 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
     Cars.k = 1;
     if (G.u.uCr) for (const v of CR()) v.set(0, 0, -1, 0);
   };
+  const PX = new Float64Array(MAXD + 64),
+    PZ = new Float64Array(MAXD + 64),
+    PH = new Float64Array(MAXD + 64);
   Cars.step = (dt) => {
     if (!RN) return;
     const crash = S.wreck && S.impact;
@@ -1852,17 +1854,27 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
           else if (c.mode === 1) free(c, h);
         }
       }
-      for (let i = 0; i < Cars.D.length; i++) {
+      /* every flying car against every other: up to 390 times 390. The places stand in lists of numbers, so that the many that are nowhere near cost next to nothing */
+      const nD = Cars.D.length;
+      for (let i = 0; i < nD; i++) {
+        const c = Cars.D[i];
+        PX[i] = c.x;
+        PZ[i] = c.z;
+        PH[i] = c.hl;
+      }
+      for (let i = 0; i < nD; i++) {
         const a = Cars.D[i];
         if (a.mode !== 1 || a.dead) continue;
-        for (let j = 0; j < Cars.D.length; j++) {
+        const ah = PH[i];
+        for (let j = 0; j < nD; j++) {
+          const dx = PX[j] - PX[i],
+            dz = PZ[j] - PZ[i],
+            r = (ah + PH[j]) * 0.62;
+          if (Math.abs(dx) > r || Math.abs(dz) > r) continue;
           const b = Cars.D[j];
           if (b === a || b.dead || (b.mode === 1 && j < i)) continue;
-          const dx = b.x - a.x,
-            dz = b.z - a.z,
-            dy = b.y - a.y,
-            r = (a.hl + b.hl) * 0.62;
-          if (Math.abs(dx) > r || Math.abs(dz) > r || Math.abs(dy) > 1.7) continue;
+          const dy = b.y - a.y;
+          if (Math.abs(dy) > 1.7) continue;
           const d = Math.hypot(dx, dz) || 0.1;
           if (d > r) continue;
           const nx = dx / d,
@@ -1871,6 +1883,8 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
           const pu = (r - d) * 0.12;
           a.x -= nx * pu;
           a.z -= nz * pu;
+          PX[i] = a.x;
+          PZ[i] = a.z;
           if (rv < 1) continue;
           const k = ((2 * rv) / (1 / a.m + 1 / b.m)) * 0.58;
           a.vx -= (nx * k) / a.m;
