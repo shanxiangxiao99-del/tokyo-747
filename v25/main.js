@@ -2102,6 +2102,7 @@
     Snd.chime();
   };
   let toastT = 0;
+  G.toast = (s, t) => toast(s, t);
   const toast = (s, t = 2.2) => {
     $('toast').textContent = s;
     /* through --to: a fade of opacity itself is handed to Chrome's compositor and can stop the whole page for 0.3 s */
