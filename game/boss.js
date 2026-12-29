@@ -1787,7 +1787,12 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
             Hr.inf = 0;
             /* only the cut itself kills at once. An edge of the great net leaves him with next to nothing, but alive */
             if (!q.cg) Hr.hurt(99, null, 1);
-            else if (G.t - (Bo.ch || -9) > 0.3) (Bo.ch = G.t), Hr.hp > 5 && Hr.hurt(Math.min(65, Hr.hp - 5) / 15, null, 1);
+            else if (G.t - (Bo.ch || -9) > 0.3) {
+              Bo.ch = G.t;
+              if (Hr.hp > 5) Hr.hurt(Math.min(65, Hr.hp - 5) / 15, null, 1);
+              /* nearly gone: two seconds to get away, or the next small thing would finish him */
+              if (Hr.hp < 8) Hr.inv = Math.max(Hr.inv || 0, 2);
+            }
           }
           Snd.play('impact', 1.4, 0.6);
           continue;
