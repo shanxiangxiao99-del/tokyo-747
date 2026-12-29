@@ -1428,6 +1428,9 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       for (const s of Ic.L) if (s && !s.dead && s.p.distanceTo(p) < w.R * 1.4) s.v.multiplyScalar(Math.exp(-dt * 1.2));
       for (const m of Rx.M) if (m.tgt === Ic.me && m.p.distanceTo(p) < w.R) m.tgt = { p: m.p.clone().add(V3(rn() * 200, 900, rn() * 200)), v: V3() };
       Bo.hold(p, w.R, dt);
+      /* and the soldiers: one after the other gives up */
+      for (const t of [...Tk.L]) if (!t.dead && !t.held && Math.random() < dt * 0.22 && Math.hypot(t.p.x - p.x, t.p.z - p.z) < w.R) tankHurt(t, 9, t.p);
+      for (const s of Ic.L) if (s && !s.dead && !s.held && Math.random() < dt * 0.16 && s.p.distanceTo(p) < w.R * 1.4) down(s);
       if ((w.b -= dt) <= 0 && out > 0.9) {
         w.b = 0.07;
         /* rooms, fronts and slabs come loose and rise */
