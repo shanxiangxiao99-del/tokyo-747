@@ -934,6 +934,7 @@
     const sizes={shift:1800,red:480,f:360,v:720,asura:600,cut:600};
     if (!Object.hasOwn(sizes,scene) || measuring25 || busy || hold || stepping || document.hidden || G.level!==2)
       throw Error('Check scene, idle LAB, foreground and q=2');
+    const runId=crypto.randomUUID();
     const n=sizes[scene], ms=new Float64Array(n), prior=!!prof.on,
       key=(k,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{key:k,bubbles:true})),
       events={shift:[[0,'Shift']],red:[[5,'q'],[65,'r']],f:[[5,'f']],v:[[5,'v']],asura:[],cut:[]}[scene],
@@ -961,37 +962,55 @@
       stepping=1;
       profile(false); reg('Hr',()=>Hr); reg('Bo',()=>Bo);
       profile(detail);
-      let houses=Bd.L.length;
+      // Keep the worst step untouched. Recycle the other table outside the timer.
+      let work={}, houses=Bd.L.length;
+      const startAim=[Hr.yaw,Hr.pit], initialHouses=houses;
+      const priorF=Hr.cd.f||0, priorDomain=Hr.dom;
+      let previousF=priorF;
+      const checkpoints=[],inputMs=new Float64Array(n),tickMs=new Float64Array(n);
+      for(let i=0;i<n;i+=60) checkpoints.push([0,0,0,0]);
       const start=S.pos.toArray();
       for(let i=0;i<n;i++){
         if(interrupted || document.hidden || Hr.dead) throw Error('Invalid run: hidden or dead');
-        for(const [at,k] of events){
+        if(!live) Hr.hp=100;
+        fairT+=16.7; G.phys=0;
+        if(detail) for(const id in work) work[id].fill(0);
+        prof.now=work;
+        const t=now();
+        for(let j=0;j<events.length;j++){
+          const at=events[j][0],k=events[j][1];
           if(i===at){down.add(k);key(k,true);}
           if(i===at+4 && k!=='Shift'){key(k,false);down.delete(k);}
         }
-        if(!live) Hr.hp=100;
-        fairT+=16.7; G.phys=0; prof.now={};
-        const t=now();
+        const split=now();
         LAB.tick(1);
-        const d=ms[i]=now()-t;
-        if(d>worst){worst=d;index=i;functions=prof.now;}
+        const endTime=now();
+        inputMs[i]=split-t;
+        tickMs[i]=endTime-split;
+        const d=ms[i]=endTime-t;
+        if(d>worst){worst=d;index=i;const spare=functions;functions=work;work=spare;prof.now=work;}
+        if(i%60===59){
+          const row=checkpoints[(i-59)/60];
+          row[0]=S.pos.x;row[1]=S.pos.y;row[2]=S.pos.z;row[3]=Bd.L.length;
+        }
         if(Bd.L.length>houses) changes+=Bd.L.length-houses;
         houses=Bd.L.length;
         if(Hr.ao) blue=true;
         if(blue && !Hr.ao && Hr.cd.r>0) seen.comboCandidate??=i;
-        if(Hr.cd.f>0) seen.fCooldown??=i;
-        if(Hr.dom) seen.domain??=i;
+        if(i>=5 && Hr.cd.f>previousF) seen.fCooldown??=i;
+        previousF=Hr.cd.f||0;
+        if(i>=5 && Hr.dom && Hr.dom!==priorDomain) seen.domain??=i;
         if(typeof Bo!=='undefined' && Bo.a?.k==='cut') seen.cut??=i;
         if(i%40===39) await wait(0);
       }
       if(interrupted || document.hidden || Hr.dead) throw Error('Interrupted');
       const signal={shift:changes>=2,red:seen.comboCandidate!=null,f:seen.fCooldown!=null,v:seen.domain!=null,cut:seen.cut!=null,asura:null}[scene];
       const a=ms.slice().sort(),tail=a.slice(-Math.ceil(n/100));
-      const result={scene,signal,build:D.about?.game,picture:Fx.W+"x"+Fx.H,detail,live,seed:7,n,start,end:S.pos.toArray(),changes,seen,
+      const result={schema:4,inputMs:Array.from(inputMs),tickMs:Array.from(tickMs),runId,startAim,initialHouses,checkpoints,scene,signal,build:D.about?.game,picture:Fx.W+"x"+Fx.H,detail,live,seed:7,n,start,end:S.pos.toArray(),changes,seen,
         verify:'Confirm effect and route separately before accepting',median:(a[n/2-1]+a[n/2])/2,
         p99:a[Math.ceil(.99*n)-1],tailMean:tail.reduce((s,x)=>s+x,0)/tail.length,
         over16:a.filter(x=>x>16).length,over50:a.filter(x=>x>50).length,worst,index,
-        top5:top(functions,5).map(([name,[total,self,calls]])=>({name,self,total,calls})),ms:Array.from(ms)};
+        top5:top(functions,5).filter(([,v])=>v[2]>0).map(([name,[total,self,calls]])=>({name,self,total,calls})),ms:Array.from(ms)};
       (D.duet25??=[]).push(result); return result;
     } finally {
       document.removeEventListener('visibilitychange',hidden);

@@ -661,8 +661,9 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
   const tab = pass(
     `uniform sampler2D tQ;uniform float uEx,uShp,uNt;uniform vec2 uRes;void main(){vec3 c=textureLod(tQ,vUv,0.).rgb;
  /* what the sum has softened is given back: never beyond what lies round it, so nothing gets a rim */
- vec2 e=1./uRes;vec3 a=textureLod(tQ,vUv+vec2(e.x,0.),0.).rgb,b=textureLod(tQ,vUv-vec2(e.x,0.),0.).rgb,d=textureLod(tQ,vUv+vec2(0.,e.y),0.).rgb,f=textureLod(tQ,vUv-vec2(0.,e.y),0.).rgb;
- vec3 mn=min(min(a,b),min(d,f)),mx=max(max(a,b),max(d,f));vec3 k=c+(c-(a+b+d+f)*.25)*.85*uShp*(1.-smoothstep(.1,.42,uNt));vec3 pad=(mx-mn)*.12;k=clamp(k,min(mn,c)-pad,max(mx,c)+pad);
+ float sh=1.-smoothstep(.1,.42,uNt);vec3 k=c;
+ if(sh!=0.&&uShp!=0.){vec2 e=1./uRes;vec3 a=textureLod(tQ,vUv+vec2(e.x,0.),0.).rgb,b=textureLod(tQ,vUv-vec2(e.x,0.),0.).rgb,d=textureLod(tQ,vUv+vec2(0.,e.y),0.).rgb,f=textureLod(tQ,vUv-vec2(0.,e.y),0.).rgb;
+ vec3 mn=min(min(a,b),min(d,f)),mx=max(max(a,b),max(d,f));k=c+(c-(a+b+d+f)*.25)*.85*uShp*sh;vec3 pad=(mx-mn)*.12;k=clamp(k,min(mn,c)-pad,max(mx,c)+pad);}
  /* near white a small step in this scale is a huge one in light: there nothing may be added, or a fire turns into a flash that swallows the picture */
  float M0=max(c.r,max(c.g,c.b)),M1=max(k.r,max(k.g,k.b)),lm=min(M0+(1.-M0)*.12*(1.-M0),.995);if(M1>lm)k*=max(lm,1e-4)/M1;c=max(k,vec3(0.));
  gl_FragColor=vec4(c/max(1.-max(c.r,max(c.g,c.b)),2e-3)/uEx,1.);}`,
