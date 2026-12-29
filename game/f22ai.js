@@ -522,6 +522,12 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     s.fdo = 1;
     s.fdn = [n, gap];
   };
+  /* in a dogfight they have to wait between two rows of decoys: whoever shoots a second time soon after finds them without any */
+  const decoy = (s, n) => {
+    if (G.t < (s.fcd || 0) || s.fdo) return;
+    s.fcd = G.t + 25;
+    drop(s, n);
+  };
   const doors = (s, dt) => {
     const T = s.st;
     if (!s.fdo && !T.fd) return;
@@ -1223,7 +1229,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
           c.copy(mi.v).cross(b.set(0, 1, 0));
           s.dk = c.dot(s.v) > 0 ? 1 : -1;
           s.dy = s.p.y < 450 ? 0.5 : -0.35;
-          if (Math.random() < (rage ? 0.85 : 0.6)) drop(s, 6);
+          if (Math.random() < (rage ? 0.85 : 0.6)) decoy(s, 6);
         }
         if (!(s.df > 0) && mine > 0.94 && D < 1700 && (s.dfc = (s.dfc ?? 0.7) - dt) < 0) {
           s.df = rnd(3, 6);
@@ -1232,7 +1238,6 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
           s.dy = s.p.y < 500 ? rnd(0.1, 0.8) : rnd(-0.55, 0.75);
           Fj.say('chase', s.n ? ['fE6', ['fE6', 'fE7'], 'fE4', 'fE8'] : ['fE7', 'fE3', 'fE8', 'fE11'], 11, 0.8, { wait: 3 });
         }
-        if (Fj.lock > 0.9 && Fj.tgt?.o === s && Math.random() < dt * 0.35) drop(s, 4);
         if (s.df > 0) {
           s.df -= dt;
           /* it reverses once in the middle: scissors */
@@ -2143,7 +2148,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
         if (Rx.M.some((m) => m.lit && m.tgt === s.tg)) {
           if (!s.fq || s.fq < G.t - 1.6) {
             s.fq = G.t;
-            drop(s, 6);
+            decoy(s, 6);
           }
         }
         (s.tg ??= { p: s.p, v: s.v, own: s.own, hit: (p, v, w) => w === 'target' && crash(s, p, v) }).p = s.p;

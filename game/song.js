@@ -4,7 +4,7 @@ const Sng = { on: 0 };
   let own = null,
     low = 0,
     gone = 0,
-    lim = 45 /* health at which it starts (30 until 26.5: since missiles hurt less he hardly ever got there); once it has been heard to the end, 20 */,
+    lim = 30 /* health at which it starts; once it has been heard to the end, 20 */,
     weak = /[?&]low=1/.test(location.search) ? 33 : 0,
     t0 = performance.now();
   const box = document.getElementById('esc'); /* the question asked by Esc holds the game as well */
@@ -24,9 +24,9 @@ const Sng = { on: 0 };
       weak -= Math.min(dt, 0.5);
       if (weak < 30) (Hr.hp = 25), (Hr.inv = 0.5);
     }
-    if (m === 'menu') lim = 45;
+    if (m === 'menu') lim = 30;
     if (!own) return;
-    const below = Hr.on && Hr.hp < lim + (lim < 45 ? 0.01 : 0);
+    const below = Hr.on && Hr.hp < lim + (lim < 30 ? 0.01 : 0);
     if (Sng.on) {
       /* dead, back in the menu, or in another aircraft: silence. Paused: it waits, and goes on from there */
       gone = m === 'menu' || !Hr.on ? gone + dt : 0;
