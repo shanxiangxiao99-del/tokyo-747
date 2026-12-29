@@ -918,7 +918,9 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     ['v', 'zero', 0, '零域', 'Zero domain'],
   ];
   Hr.SK = SK;
-  const INF = 8;
+  const INF = 8,
+    /* Red into Blue, once; then so many seconds of rest */
+    BOTH = 45;
   const O = [];
   const boomS = (v, r = 1, n = 'boom') => Snd.play(n, v, r);
   const DO = {
@@ -2375,7 +2377,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         o.p.addScaledVector(o.v, dt / n);
         if (solid(o.p.x, o.p.y, o.p.z)) hit = 1;
         /* into the blue point: that is the third colour, there and at once */
-        if (Hr.ao && Hr.ao.p.distanceToSquared(o.p) < 300) hit = 2;
+        if (Hr.ao && !(Hr.cd.both > 0) && Hr.ao.p.distanceToSquared(o.p) < 300) hit = 2;
         for (const s of Ic.L) if (s && !s.dead && s.p.distanceToSquared(o.p) < 500) hit = 1;
         for (const t of Tk.L) if (!t.dead && t.p.distanceToSquared(o.p) < 26) hit = 1;
         if (Bo.live && Bo.gap(o.p) < 5.5) hit = 1;
@@ -2388,6 +2390,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         if (hit === 2) {
           const p = Hr.ao.p.clone();
           Hr.ao = null;
+          Hr.cd.both = BOTH;
           both(p, c.clone());
         } else apart(o.p, c.clone());
       }
@@ -2508,7 +2511,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       harm(p, 60, 2);
       gone(p, 17, 1);
       for (let i = 0; i < 70; i++) d.set(rn(), rn(), rn()).normalize(), Fx.emit({ p: p.clone(), v: d.clone().multiplyScalar(rnd(50, 210)), s: 0.07, type: 2, life: 0.4 + Math.random() * 0.6, a: 1.9, c: i % 3 ? [1.1, 0.4, 1.9] : [2, 1.8, 2.2], drag: 1.3, streak: 0.04 });
-      O.push({ k: 'violet', t: 2.9, R0: 33, gr: 3, nk: 1, p: p.clone(), v: w.n.clone().multiplyScalar(220), g: 0.45, l: 9 });
+      O.push({ k: 'violet', t: 3.8, R0: 36, gr: 3, nk: 1, p: p.clone(), v: w.n.clone().multiplyScalar(220), g: 0.45, l: 9 });
       pay(50);
       Hr.vb = null;
     }
@@ -2538,7 +2541,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     for (const q of Ic.L) if (q && !q.dead && q.p.distanceTo(w.p) < 1500) down(q);
     for (const q of [...Tk.L]) if (!q.dead && q.p.distanceTo(w.p) < 1500) tankHurt(q, 9, q.p);
     for (const q of Ft.L) if (!q.o && !(q.w > 0) && Math.hypot(q.x - w.p.x, q.z - w.p.z) < 1100) Ft.wound(q, q.T, V3(q.x, q.y, q.z), V3(rn() * 40, -10, rn() * 40));
-    if (Bo.live && !w.b && Bo.gap(w.p) < 700) Bo.bar(a.copy(Bo.p).sub(w.p).normalize().clone());
+    /* a bar where it touched him, another when it goes off; and if it did not touch him, both now */
+    if (Bo.live && Bo.gap(w.p) < 900) for (let i = w.b ? 1 : 2; i--; ) Bo.bar(a.copy(Bo.p).sub(w.p).normalize().clone());
     Hl.mark('nuke', 25);
     Nk.burst(w.p.x, w.p.z, 62, 1);
   };
@@ -3030,6 +3034,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   /* ================= what one sees of it on the glass: small, at the lower edge ================= */
   let UI = null,
     cells = [],
+    HU,
     HB,
     bar,
     uz = null;
@@ -3037,7 +3042,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (UI) return UI;
     const st = document.createElement('style');
     st.textContent =
-      '#hrH{position:fixed;left:18px;bottom:16px;width:clamp(140px,12.5vw,240px);z-index:3;pointer-events:none;display:flex;align-items:center;gap:8px;color:#fff;font:700 13px/1 Barlow,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000c}#hrH[hidden]{display:none}#hrH .h{position:relative;flex:1;height:11px;overflow:hidden;background:#0a1218b8;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}#hrH .h i,#hrH .h s{position:absolute;inset:0;transform-origin:0 50%}#hrH .h s{background:#fff4e6;transition:transform .55s .15s}#hrH .h i{background:linear-gradient(#ffd06a,#ff7a45)}#hrH.lo .h i{background:linear-gradient(#ff8a70,#e8281e)}#hrH.inf .h i{background:linear-gradient(#e6f6ff,#8ecbff)}#hrH b{min-width:26px;text-align:right}body.hrF #map{bottom:36px}body.nw #hrH{margin-bottom:30px}#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:48px;height:50px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:23px;height:23px;margin-top:-8px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}body.hrF #view{cursor:none}body:has(#hrU:not([hidden])) #atc{bottom:138px}#hrU .c.on2{box-shadow:0 0 0 2px #ffd06a}#hrU .c.x{width:58px;height:58px;margin-top:-6px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.k2 svg{stroke:#cfeaff}#hrU .c.on3{box-shadow:0 0 0 2px #cfeaff}#hrU .c.kf svg{stroke:#c892ff}#hrU .c.kr svg{stroke:#ff7565}#hrU .c.kq svg{stroke:#6db4ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
+      '#hrH{position:fixed;left:18px;bottom:16px;width:clamp(140px,12.5vw,240px);z-index:3;pointer-events:none;display:flex;align-items:center;gap:8px;color:#fff;font:700 13px/1 Barlow,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000c}#hrH[hidden]{display:none}#hrH .h{position:relative;flex:1;height:11px;overflow:hidden;background:#0a1218b8;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}#hrH .h i,#hrH .h s{position:absolute;inset:0;transform-origin:0 50%}#hrH .h s{background:#fff4e6;transition:transform .55s .15s}#hrH .h i{background:linear-gradient(#ffd06a,#ff7a45)}#hrH.lo .h i{background:linear-gradient(#ff8a70,#e8281e)}#hrH.inf .h i{background:linear-gradient(#e6f6ff,#8ecbff)}#hrH b{min-width:26px;text-align:right}body.hrF #map{bottom:36px}body.nw #hrH{margin-bottom:30px}#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:48px;height:50px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:23px;height:23px;margin-top:-8px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}body.hrF #view{cursor:none}body:has(#hrU:not([hidden])) #atc{bottom:138px}#hrU .c.on2{box-shadow:0 0 0 2px #ffd06a}#hrU .c.x{width:58px;height:58px;margin-top:-6px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.k2 svg{stroke:#cfeaff}#hrU .c.on3{box-shadow:0 0 0 2px #cfeaff}#hrU .c.kf svg{stroke:#c892ff}#hrU .c.big{width:58px;height:58px;margin-top:-6px;box-shadow:0 0 0 2px #b98cff,0 0 14px #9a5cffaa}#hrU .c.big.off{box-shadow:none}#hrU .c.big svg{stroke:#d9b8ff}#hrU .c.big.off svg{opacity:.18}#hrU .c.big em{position:absolute;top:15px;left:0;right:0;text-align:center;font:700 19px/1 Barlow,sans-serif;font-style:normal}#hrU .c.big span{bottom:7px}#hrU .c.big i{position:absolute;left:5px;right:5px;bottom:3px;height:3px;border-radius:2px;background:#ffffff2e;overflow:hidden}#hrU .c.big i s{display:block;height:100%;background:linear-gradient(90deg,#6db4ff,#c892ff,#ff7a6a);transform-origin:0 50%}#hrU .c.kr svg{stroke:#ff7565}#hrU .c.kq svg{stroke:#6db4ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
     document.head.append(st);
     UI = document.createElement('div');
     UI.id = 'hrU';
@@ -3070,6 +3075,11 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       R.append(c);
       return c;
     });
+    /* the last one: its rest runs along a bar */
+    HU = document.createElement('div');
+    HU.className = 'c big';
+    HU.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7M12 5V1.500M12 22.500V19M5 12H1.500M22.500 12H19"/></svg><em></em><b>Q+R</b><span></span><i><s></s></i>';
+    R.append(HU);
     UI.append(R);
     document.body.append(UI);
     return UI;
@@ -3100,6 +3110,13 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       if (k === 'e') cells[i].classList.toggle('on2', GR.length > 0);
       if (k === '2') cells[i].classList.toggle('on3', Hr.inf > 0);
     });
+    {
+      const q = Math.ceil(Hr.cd.both || 0),
+        r = (1 - (Hr.cd.both || 0) / BOTH).toFixed(3);
+      if (uz !== zh) HU.children[3].textContent = zh ? '终极' : 'Ultimate';
+      if (HU.q !== q) (HU.q = q), (HU.children[1].textContent = q || ''), HU.classList.toggle('off', q > 0);
+      if (HU.r !== r) HU.lastChild.firstChild.style.transform = `scaleX(${(HU.r = r)})`;
+    }
     uz = zh;
     const k = clamp(H / 900, 0.7, 1.35);
     if (Hr.red > 0) {
