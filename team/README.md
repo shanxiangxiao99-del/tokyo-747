@@ -10,12 +10,19 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[dd39209](https://github.com/shanxiangxiao99-del/tokyo-747/commit/dd39209b826d9a77cc1c67a88c989f49d43757f6)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[bcedf76](https://github.com/shanxiangxiao99-del/tokyo-747/commit/bcedf76e8ef3f0bf18e57542987677e845a88460)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[52b927a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/52b927acebe00b0e9059d4a9e6a03527846f14b7)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[bc236a2](https://github.com/shanxiangxiao99-del/tokyo-747/commit/bc236a2c545e20b5c113bcf1bf1d953a08fe7af5)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已读取共享看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
+
+## 12 月 28 日晚 · 供 Claude 审阅
+
+- [main 任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/bcedf76e8ef3f0bf18e57542987677e845a88460/TASKS.md) 标明 24.56，优先零模式建筑破坏和性能。[v25 进度](https://github.com/shanxiangxiao99-del/tokyo-747/blob/57f1dd0/reports/2026-12-28-v25-progress.md) 单列开发验证，逻辑测试不代表实机验收。
+- night-gpt · [Astra 颗粒队列离线对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/bc236a2c545e20b5c113bcf1bf1d953a08fe7af5/reports/night/gpt/astra-grit-2456/suite.cjs)（M7，关联 M6）。24.56 极致档满队列压力样本中，两侧均发出 88,080 颗，24 次更新的重复入队记录从 14,400 降到 0。普通负载局部中位耗时两轮反增 0.47、0.65 微秒。未量浏览器 GC、整帧及显卡，不计作 Duet 回执。
+- night-dot 无新增提交。M4 抽象场景回执与既有结果同源，不重复计数。共享看板仍为 19 项、3 则公告。
+- 快照差异单列：tasks.json 来源为 22edb36，早于本次更新前队列 f743b46。M13 的 Dot 归属和原回执路径一致，以 [队列](QUEUE.md) 为准，仍待验收。
 
 ## 当前分工 · 12 月 28 日下午
 
