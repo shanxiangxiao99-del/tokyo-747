@@ -1253,7 +1253,9 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       return s;
     };
     /* the last time all of them went through on this card, with these very programs: now six at a time are handed to it, and the recorder writes once for each six */
-    const sure = G.load('tk-warm', '') === Fx.sign();
+    const sg = Fx.sign(),
+      sure = G.load('tk-warm', '') === sg;
+    Fx.sure = sure;
     G.save('tk-warm', '');
     let six = 0,
       ms = 0;
@@ -1358,7 +1360,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     T.dispose();
     Fx.box.id = '';
     G.save('tk-try2', '');
-    G.save('tk-warm', Fx.sign());
+    G.save('tk-warm', sg);
     Fx.box.at = '开场做完';
     learn = 0;
   };
