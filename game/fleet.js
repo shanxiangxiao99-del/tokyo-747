@@ -4373,7 +4373,8 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       for (const c of Br.C) if (c.o === o && !c.dead && (!m || c.n > m.n)) m = c;
       const dead = !m || !Br.L.includes(o) || w.t > 40 || m.y < City.ground(m.x, m.z) + 5;
       if (dead) {
-        w.tr.live = 0;
+        /* there are only so many trails: it may never have got one */
+        if (w.tr) w.tr.live = 0;
         w.b.wd = null;
         WD.splice(n, 1);
         continue;
@@ -4876,7 +4877,7 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
   };
   Ft.reset = () => {
     burn.length = mist.length = 0;
-    for (const w of WD) w.tr.live = 0;
+    for (const w of WD) if (w.tr) w.tr.live = 0;
     WD.length = 0;
     Ft.re = Ft.rec = null;
     for (const p of Ft.L) {

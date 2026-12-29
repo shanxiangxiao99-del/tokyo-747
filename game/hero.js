@@ -1856,6 +1856,9 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   };
   Hr.end = () => {
     if (!Hr.on) return;
+    /* what hung round him or was on its way is free again: a helicopter is used again in the next game, and it does nothing while it is held */
+    for (const g of [...GR, ...TH]) (g.c.held = 0), g.c.of && (g.c.of.held = g.c.of.air = 0);
+    GR.length = TH.length = 0;
     Hl.end();
     Hr.on = Hr.stop = Hr.sk = 0;
     Fx.uStp.value = 0;

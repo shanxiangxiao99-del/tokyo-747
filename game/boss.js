@@ -105,6 +105,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.base = 0;
     Bo.L.length = 0;
     Bo.card = 0;
+    Bo.sub = null;
     Tn.off();
     R.g.visible = false;
     hide();
@@ -1399,6 +1400,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   const rifts = (dt) => {
     for (let i = RF.length - 1; i >= 0; i--) {
       const o = RF[i];
+      if (!o) break;
       if ((o.h -= dt) > 0) continue;
       o.h = 0.042;
       o.l += 10;
@@ -1500,7 +1502,8 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       sun.material.uniforms.uP.value = Math.max(0, q) / Math.max(0.35, G.expo ** 0.5);
       if (q <= 0) sun.visible = false;
     }
-    for (let i = MQ.length - 1; i >= 0; i--) if ((MQ[i].t -= dt) <= 0) MQ.splice(i, 1)[0].f();
+    /* whoever falls to a blow in one of these three lists empties them all (hide): then there is nothing left to go through */
+    for (let i = MQ.length - 1; i >= 0 && i < MQ.length; i--) if ((MQ[i].t -= dt) <= 0) MQ.splice(i, 1)[0].f();
     for (let i = WQ.length - 1; i >= 0; i--) {
       const o = WQ[i];
       if ((o.t -= dt) > 0) continue;
@@ -1749,6 +1752,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     }
     for (let i = BL.length - 1; i >= 0; i--) {
       const q = BL[i];
+      if (!q) break;
       q.t += dt;
       const V = q.v * dt;
       q.l += V;
