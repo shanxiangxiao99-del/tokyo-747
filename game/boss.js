@@ -246,6 +246,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     n *= 1 + 0.004 * Math.min(100, Hr.ch || 0);
     /* four bars. No blow goes through more than one of them */
     const lo = Math.max(0, Math.ceil(Bo.hp / 25 - 1e-6) - 1) * 25;
+    if (Hr.on) Hl.dealt('boss', n, jabbed() ? 'jab' : null);
     Bo.hp = Math.max(lo, Bo.hp - n / Bo.w.hp);
     Bo.hitT = 1;
     Hr.ult = Math.min(100, Hr.ult + Math.min(6, n * 0.16));
@@ -295,6 +296,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   };
   /* a bar has gone */
   const broke = (lo) => {
+    if (Hr.on) Hl.stage(lo ? '打掉一段，剩 ' + lo / 25 + ' 段' : '打赢');
     if (lo === 25 && Tn.on) Bo.hp = 25.01;
     Bo.gr = G.t + 1.1;
     Bo.jb = Bo.cz = Bo.dz = 0;
@@ -393,6 +395,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.sub = null;
     wing.visible = false;
     Bo.dm = null;
+    if (Hr.on) Hl.won(Bo.w.zh);
     Bo.live = 0;
     Bo.on = 3;
     Bo.t = 0;
@@ -695,6 +698,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       if ((Bo.cd -= dt) <= 0 && D < (Bo.rp ? 1300 : 700)) {
         const k = pick(D);
         Bo.a = { k, t: 0, s: 0 };
+        if (Hr.on && (k === 'rain' || k === 'world')) Hl.ev(k === 'rain' ? 'boss 展开领域' : 'boss 开始吟唱');
         Snd.at?.('tear', Bo.p, G.cam.position, 0.7, k === 'fall' ? 0.5 : 1.7);
       }
       return;
@@ -1557,6 +1561,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     return out.set(0, y, 0).applyMatrix4(TB.M[n].matrixWorld);
   };
   Tn.come = () => {
+    if (Hr.on) Hl.stage('召出修罗');
     Tn.on = 1;
     Bo.gt = Bo.sel = 0;
     Object.assign(Tn, { hp: 100, sh: 100, st: 'in', t: 0, a: null, cd: 1.6, ad: {}, no: [], ph: 0, bob: 0, sid: 1, slow: 0, dz: 0, stp: 0 });
@@ -1595,6 +1600,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         /* now it knows that one */
         Tn.ad[k] = 0;
         Tn.no.push(k);
+        if (Hr.on) Hl.ev('修罗适应了「' + (KIND[k]?.[0] || k) + '」');
         if (Tn.no.length > 3) Tn.no.shift();
         Tn.nw = 2.6;
         K.wave(T0.copy(Tn.p).setY(Tn.p.y + 17), 60, 0.5, [3, 1.7, 0.4], -1.4);
@@ -1604,6 +1610,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       }
     }
     Tn.hp -= n / TH;
+    if (Hr.on) Hl.dealt('修罗', n, k === 'ram' ? 'sprint' : k);
     Tn.dz += n;
     if (n > 3) {
       Hr.ch++;
@@ -1721,6 +1728,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
           Bo.lock = 0;
           Bo.hp = 25;
           Bo.ph = 3;
+          if (Hr.on) Hl.stage('修罗倒下，显原身');
           turn();
         } else if (Bo.st !== 'held') (Bo.st = 'dazed'), (Bo.th = 2.2), (Bo.a = null), beams.forEach((m) => (m.visible = false));
         return;
@@ -1924,6 +1932,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         ruin(b, Bo.rp ? 190 : 110, Bo.rp ? 16 : 5);
         Bo.st = 'free';
         Bo.live = 1;
+        if (Hr.on) Hl.stage('「' + Bo.w.zh + '」落地');
         Bo.cd = 2.6;
         Bo.card = 4.2;
         Hr.hp = 100;

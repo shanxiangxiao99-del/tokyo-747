@@ -1064,6 +1064,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (k === 'v' && Hr.dom) return void (Hr.dom.t > 1.2 && (Hr.dom.t = Math.max(Hr.dom.t, DT)));
     Hr.cd[k] = s[2];
     Hr.last = k;
+    Hl.skill(k);
     DO[s[1]]();
   };
   /* the fists: right, left, and a kick that throws. Held down, he draws back for the heavy one; the longer, the harder */
@@ -1075,6 +1076,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     const i = G.t - (Hr.jt || -9) < 0.8 ? ((Hr.ji || 0) + 1) % 3 : 0;
     Hr.ji = i;
     Hr.jt = G.t;
+    Hl.skill('jab');
     Hr.act = { k: 'jab', i, t: 0, T: i === 2 ? 0.46 : 0.3, d: 0 };
     if (Bo.live) {
       a.copy(Bo.eyeOn()).sub(S.pos);
@@ -1086,6 +1088,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   const dodge = (n) => {
     if (Hr.dead || (Hr.cd.dash || 0) > 0 || ['fall', 'violet', 'seize'].includes(Hr.act?.k)) return;
     Hr.cd.dash = 0.9;
+    Hl.skill('dash');
     Hr.dd = n;
     DO.dash();
   };
@@ -1110,6 +1113,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     for (let i = 0; i < 26; i++) Fx.emit({ p: at.clone().add(V3(rn() * 5, rn() * 5, rn() * 5)), v: V3(rn() * 60 - q.x * 30, rn() * 60 - q.y * 30, rn() * 60 - q.z * 30), s: 0.05, type: 2, life: 0.3 + Math.random() * 0.4, a: 1.7, c: w.m === dome ? [0.6, 1, 2] : [2, 0.5, 0.3], drag: 1.4, streak: 0.03 });
     Bl.shake = Math.max(Bl.shake || 0, 0.9 * k);
     if (w.hp <= 0) {
+      Hl.ev(w.m === dome ? '自己的领域被打破' : 'boss 的领域被打破');
       /* in pieces */
       for (let i = 0; i < 16; i++) {
         d.set(rn(), Math.random() * 0.8 + 0.03, rn()).normalize();
@@ -1315,6 +1319,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   let ot = 0;
   const owe = (B, y, n) => {
     if (!B || B.gone) return;
+    Hl.house(B, y);
     const e = OW.get(B);
     if (e) return void (e.n = Math.min(3, e.n + 0.2));
     if (OW.size < 60) OW.set(B, { n: 3, t: G.t + 0.05, y, x: n.x, z: n.z, i: 0 });
@@ -1573,6 +1578,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   };
   Hr.end = () => {
     if (!Hr.on) return;
+    Hl.end();
     Hr.on = Hr.stop = Hr.sk = 0;
     Fx.uStp.value = 0;
     document.body.classList.remove('hrF');
@@ -1600,6 +1606,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     /* in the middle of a great blow nothing stops him */
     const k = Hr.act?.k === 'fall' || Hr.act?.k === 'dash' ? 0.25 : 1;
     Hr.hp -= n * 15 * k;
+    Hl.took(n * k);
     Hr.ht = G.t;
     Hr.red = 1;
     S.shake = Math.max(S.shake || 0, 0.5 + n * 0.4);
@@ -1608,6 +1615,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Snd.play('impact', 0.5, 1.2);
     if (Hr.hp <= 0) {
       Hr.hp = 0;
+      Hl.died();
       Hr.dead = 1e-3;
       Fj.dead = 1e-3;
       Hr.act = null;
@@ -1833,6 +1841,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     } else if (Hr.act?.k === 'wind') {
       const c0 = Hr.fu;
       Hr.act = null;
+      Hl.skill('fist');
       DO.punch(0.35 + 0.65 * c0);
     }
     if (Hr.nx && !Hr.act) jab();
@@ -2380,6 +2389,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   /* Red into Blue: the third colour. They catch each other and whirl closer and closer, everything round them is drawn in; then there is one, it flies on by itself,
      falls back into a point, and goes off like the bomb, in its own light */
   const both = (p, n) => {
+    Hl.mark('both', 4);
     street(p.x, p.z);
     if (p.y < gnd(p.x, p.z) + 34) n.y = Math.max(n.y, 0.02);
     n.normalize();
@@ -2482,6 +2492,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     for (const q of [...Tk.L]) if (!q.dead && q.p.distanceTo(w.p) < 1500) tankHurt(q, 9, q.p);
     for (const q of Ft.L) if (!q.o && !(q.w > 0) && Math.hypot(q.x - w.p.x, q.z - w.p.z) < 1100) Ft.wound(q, q.T, V3(q.x, q.y, q.z), V3(rn() * 40, -10, rn() * 40));
     if (Bo.live && !w.b && Bo.gap(w.p) < 700) Bo.bar(a.copy(Bo.p).sub(w.p).normalize().clone());
+    Hl.mark('nuke', 25);
     Nk.burst(w.p.x, w.p.z, 62, 1);
   };
   /* what lies within R of p is no more */

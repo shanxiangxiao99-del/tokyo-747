@@ -953,6 +953,7 @@
       Fj.hero = g === 'hero' ? 1 : 0;
       Fj.begin(spot());
       if (Fj.hero) Hr.begin();
+      if (Fj.hero) Hl.begin();
       Nk.warm();
       step = 'jet';
     } else if (g === 'tour') {
@@ -4974,7 +4975,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
     const t0 = performance.now();
     G.now = now;
     if (last && !froze) Dg.frame((now - last) / 1000);
-    if (last && mode === 'fly' && !still()) Bk.frame(now - last);
+    if (last && mode === 'fly' && !still()) Bk.frame(now - last), Hl.on && Hl.frame(now - last);
     if (last && now - last > 45) Fx.box.log.push(((now - last) | 0) + 'ms');
     if (pfOn && last) pfStep(now - last);
     requestAnimationFrame(frame);

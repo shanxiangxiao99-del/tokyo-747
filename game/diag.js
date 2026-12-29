@@ -146,6 +146,7 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
     if (Fx.dearText()) L.push(Fx.dearText());
     L.push(`玩法 ${d.game}${S.gta ? ' GTA' : ''} 状态 ${d.mode} 天气 ${G.skyP?.k} 时间 ${n1(G.t)} 慢放 ${n3(d.ts)} 镜头 ${d.view}`);
     L.push(`飞机 ${S.wreck ? '已撞' : S.alive ? '在飞' : '停'} 位置 ${xyz(S.pos)} 速度 ${xyz(S.vel)} (${n1(S.V * 3.6)}公里/时) 朝向 ${n1(S.hdg())} 俯仰 ${n1(S.pitch())} 倾斜 ${n1(S.bank())} 油门 ${n3(S.thr)} 襟翼 ${n3(S.flap)} 轮 ${n3(S.gear)}`);
+    if (all && Fj.hero) L.push(...Hl.lines());
     if (d.snap) L.push(`重演起点 ${d.snap}`);
     if (S.impact) L.push(`撞点 ${xyz(S.impact.pt)} 撞速 ${xyz(S.impact.vel)} 撞后 ${n1(Wr.t || 0)}秒 ${d.crash || ''}`);
     L.push(`镜头 ${xyz(c.position)} 方向 ${[...c.getWorldDirection(V3()).toArray()].map(n3).join(',')} 视角 ${n1(c.fov)} 烟 ${G.smkI}`);
@@ -231,7 +232,7 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
     g.textAlign = 'left';
     g.textBaseline = 'top';
     T.forEach((s, i) => {
-      g.fillStyle = (s.startsWith('报错') && !s.includes('没有')) || (s.startsWith('自动检查') && !s.includes('没发现')) ? '#ff8a8a' : s.startsWith('#') ? '#ffd76a' : '#dfe8ee';
+      g.fillStyle = (s.startsWith('报错') && !s.includes('没有')) || (s.startsWith('自动检查') && !s.includes('没发现')) ? '#ff8a8a' : s.startsWith('#') || s.startsWith('══') || s.startsWith('【') ? '#ffd76a' : '#dfe8ee';
       g.fillText(s, 14, H + 12 + i * 21);
     });
     return c;
@@ -241,6 +242,8 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
     $('dgT').textContent = z ? '正在打包…' : 'Packing…';
     $('dgX').textContent = z ? '继续玩' : 'Go on';
     $('dgP').hidden = !0;
+    $('dgW').hidden = !Fj.hero;
+    $('dgW').textContent = z ? '只复制文字' : 'Copy the words';
     $('dgR').replaceChildren(
       ...Dg.m.map((m, i) => {
         const e = document.createElement('i');
@@ -270,6 +273,7 @@ const Dg = { on: !1, m: [], log: [], er: [], fr: [] };
     copy();
   });
   $('dgX').onclick = () => Dg.open(!1);
+  $('dgW').onclick = () => navigator.clipboard?.writeText(lines().join('\n')).then(() => ($('dgT').textContent = document.documentElement.lang[0] === 'z' ? '文字已经复制好了，回聊天框按 Ctrl+V' : 'The words are copied'), () => {});
   const copy = () => {
     const z = document.documentElement.lang[0] === 'z',
       c = Dg.make(),
