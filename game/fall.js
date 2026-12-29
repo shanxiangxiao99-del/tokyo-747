@@ -441,6 +441,19 @@ const Fw = { L: [], on: 0 };
     if (wj >= 0) {
       /* it groans for a moment, then it goes */
       F.go = (F.go || 0) + dt * (worst > 3 ? 4 : 1);
+      /* and one sees it: panes burst and plaster trickles out of the storey that is about to give way */
+      if ((F.gn = (F.gn || 0) - dt) < 0) {
+        F.gn = 0.12;
+        const c = wj * F.N + ((Math.random() * F.N) | 0);
+        if (cs[c] && cs[c] !== 3 && edge(F, c)) {
+          const p = where(F, c, p0).clone();
+          if (isFinite(p.x + p.y + p.z) && Bd.near(p.x, p.y, p.z) < 500) {
+            const w = { x: ((p.x - B.x) / (B.w || 1)) * 5, y: 0.5, z: ((p.z - B.z) / (B.d || 1)) * 5 };
+            Gt.burst('glass', p, w, 18, 2.4, { r: B.su });
+            Gt.burst('stone', p, w, 8, 1.6, { r: B.su });
+          }
+        }
+      }
       if (F.go > (F.gw ??= 0.25 + 0.5 * Math.random())) {
         const S = joined(F, wj);
         if (S) release(F, wj, S);
