@@ -2357,7 +2357,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       if (sn && sn.on) {
         sn.on = 0;
         for (const v of sn.V) {
-          for (const k of v.keys) v[k].g.setTargetAtTime(0, sn.A.currentTime, 0.2);
+          for (const k of v.keys) Snd.to(v[k].g, 0, sn.A.currentTime, 0.2);
           v.H.length = 0;
           v.tau = 0;
         }
@@ -2376,12 +2376,12 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
       gh = Math.max(1.2, cx.y - City.ground(cx.x, cx.z)),
       /* how much of a street is around the ear */
       str = Fj.on || !Ar.in ? ss(90, 8, gh) * (City.cls(cx.x, cx.z) > 0 ? 1 : 0.25) : 0;
-    sn.wet.setTargetAtTime(0.16 * quiet + 0.95 * str * quiet, t, 0.2);
+    Snd.to(sn.wet, 0.16 * quiet + 0.95 * str * quiet, t, 0.2);
     Ic.now = (Ic.now || 0) + Ic.dt;
     [0, 1, 2].forEach((i) => {
       const v = sn.V[i],
         s = i === 2 ? (Fj.on && !Fj.dead && !Fj.hero ? Fj.s : null) : Ic.L[i],
-        set = (p, x, k = 0.05) => p.setTargetAtTime(x, t, k);
+        set = (p, x, k = 0.05) => Snd.to(p, x, t, k);
       if (!s || s.dead) {
         for (const k of v.keys) set(v[k].g, 0, 0.15);
         v.H.length = 0;
