@@ -292,7 +292,7 @@ const Db = { P: [], on: 0 };
   };
   /* what they say to somebody over their heads, and what they do about it when he has made everybody angry */
   const PADS = [[-440, -285, 0.3], [-350, -302, 0], [-260, -285, -0.3], [1330, 330, 1.2], [1400, 260, 1.7]];
-  const say = (L, o) => Atc.talk?.(Array.isArray(L) ? L : [L], { pri: 6, wait: 10, ...o });
+  const say = (L, o) => !Fj.hero && Atc.talk?.(Array.isArray(L) ? L : [L], { pri: 6, wait: 10, ...o });
   const guard = (dt) => {
     const D = Db.near(),
       mood = Atc.mood || 'normal';

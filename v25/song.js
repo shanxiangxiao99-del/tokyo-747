@@ -19,7 +19,7 @@ const Sng = { on: 0 };
       p = m === 'pause';
     if (m === 'menu') return void (Sng.on && done());
     /* a hard blow takes him from forty to nothing at once: then it begins there */
-    if (Hr.on && Hr.hp < 30) {
+    if (Hr.on && Hr.hp <= 30) {
       if (!low && !Sng.on) (Sng.on = 1), (own.volume = loud()), own.play().catch(() => (Sng.on = low = 0));
       low = 1;
     } else if (Hr.hp > 40) low = 0;

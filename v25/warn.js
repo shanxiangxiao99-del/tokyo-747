@@ -275,7 +275,8 @@ const Warn = {
       },
       M = [];
     /* ---------- somebody aims at her: the sounds come from f22tone.js ---------- */
-    if (Ic.th === 3) set('msl', 3.5);
+    if (Fj.hero);
+    else if (Ic.th === 3) set('msl', 3.5);
     else if (Ic.th === 2) set('lock', 2);
     /* ---------- stall: the stick shakes before the wing lets go ---------- */
     D.stall = air && (S.al > mix(0.205, 0.225, S.flap) || S.st > 0.3) && kt > 60;

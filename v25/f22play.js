@@ -1002,7 +1002,7 @@ void fl;
     Fj.say('flare', S.ail > 0.3 ? ['fF1', 'fF2', 'fF4'] : S.ail < -0.3 ? ['fF1', 'fF3', 'fF4'] : ['fF1', 'fF4'], 9, 0.8, { pri: 6, wait: 1 });
   };
   /* ================= who comes ================= */
-  const say = (L, o) => Atc.talk(L, { pri: 6, wait: 14, ...o });
+  const say = (L, o) => !Fj.hero && Atc.talk(L, { pri: 6, wait: 14, ...o });
   /* a missile that was meant for him and is no more a danger: ho how it ended */
   Fj.lost = (ho) => {
     if (ho === 'flare') Fj.say('safe', ['fN3', 'fN1'], 9, 0.8);

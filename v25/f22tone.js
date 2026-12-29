@@ -119,6 +119,8 @@ const Tn = { th: 0, near: 0, sk: 0, kind: 0 };
   };
   /* th: 0 nothing, 1 searched, 2 locked, 3 missile. near: 0..1 how near the missile is. sk: 0..1 how well the own missile sees, -1 off. kind: 1 short, 0 long */
   Tn.step = (dt, quiet) => {
+    /* and no warning receiver either */
+    if (Fj.hero) (Tn.th = Tn.near = Tn.vt = 0), (Tn.sk = -1);
     const any = Tn.th || Tn.sk >= 0;
     if (!any && !N) return;
     N ??= build();
