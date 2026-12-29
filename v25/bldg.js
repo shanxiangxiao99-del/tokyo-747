@@ -1,4 +1,3 @@
-window.$=(k,f)=>{const t=performance.now(),r=f(),d=performance.now()-t;const P=(window.PF??={});P[k]=(P[k]||0)+d;return r};
 /* Buildings that really break. Untouched parts are drawn as irregular blocks that fit together exactly; wherever something hits,
    those blocks open into the real thing: floor slabs, wall panels with windows, columns, partitions and a furnished office. */
 const Bd = { L: [], busy: 0, fires: [] };
@@ -172,7 +171,15 @@ vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 /* how high the roof stands over a point of the plan */
 float rise(vec2 p){float q=iB.z*977.,r3=h1(vec2(q,3.)),r5=h1(vec2(q,5.));if(r3>=.74)return 0.;bool al=iA.z>=iA.w;float mn=min(iA.z,iA.w),mx=max(iA.z,iA.w),k=1.-abs(al?p.y/iA.w:p.x/iA.z)*2.;if(r5<.45)k=min(k,(.5-abs(al?p.x/iA.z:p.y/iA.w))*mx/mn*2.);return mn*(.2+.13*r5)*clamp(k,0.,1.);}
 #endif
-void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=iC.xyz+z*position,hj=h0;float sd=floor(iB.z*977.);bool slab=ty>1.5&&ty<3.5,wal=ty>3.5&&ty<4.5,thin=ty>4.5;bool fx=z.x<z.z;
+void main(){
+ /* what is not there, or lies outside the picture, is not worked out: after a long run 56000 pieces lie about, and one sees a few thousand of them */
+#ifdef HOUSE
+ if(iB.w<.5){gl_Position=vec4(2.,2.,2.,1.);return;}
+#else
+ if(iB.w>.5){gl_Position=vec4(2.,2.,2.,1.);return;}
+#endif
+ {float R=length(iD.xyz)*.75+3.;vec4 q=projectionMatrix*viewMatrix*vec4(iP.xyz,1.);if(iD.x<=0.||q.w+R<0.||abs(q.x)>max(q.w,0.)+R*(abs(projectionMatrix[0][0])+1.05)||abs(q.y)>max(q.w,0.)+R*(abs(projectionMatrix[1][1])+1.05)){gl_Position=vec4(2.,2.,2.,1.);return;}}
+ float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=iC.xyz+z*position,hj=h0;float sd=floor(iB.z*977.);bool slab=ty>1.5&&ty<3.5,wal=ty>3.5&&ty<4.5,thin=ty>4.5;bool fx=z.x<z.z;
  /* shared corners get the same offset, so neighbours fit until they are pulled apart */
  vec3 k=floor((slab?vec3(h0.x,7.,h0.z):wal?(fx?vec3(3.,h0.y,h0.z):vec3(h0.x,h0.y,3.)):h0)*8.+.5);vec3 r=vec3(h1(k.xy+k.z*7.3+sd),h1(k.yz+k.x*5.1+sd+9.),h1(k.zx+k.y*3.7+sd+21.))-.5;
  float ex=step(iA.z*.5-.02,abs(h0.x)),ez=step(iA.w*.5-.02,abs(h0.z)),ey=max(step(h0.y,.02),step(iB.x-.02,h0.y));
@@ -3452,8 +3459,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     /* how many pieces move at once no longer follows the frame rate: nothing is taken away because the computer is slow */
     Bd.act = ACT0;
     if (Fj.on && dt > 0) {
-      $('Bd/follow',()=>Bd.follow(S.pos.x, S.pos.z));
-      if (Bd.L.length > 60) $('Bd/thin',()=>thin());
+      Bd.follow(S.pos.x, S.pos.z);
+      if (Bd.L.length > 60) thin();
     }
     Bd.shm = Math.min(9500, Bd.act * 1.6);
     fc++;
@@ -3528,15 +3535,15 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         if (rested && ST[c] === 2) settle(c);
       }
     }
-    $('Bd/trim',()=>trim());
-    $('Bd/Md',()=>Md.step(dt));
-    $('Bd/hang',()=>hang());
+    trim();
+    Md.step(dt);
+    hang();
     Bd.busy = act.length;
     const To = performance.now();
     for (let i = 0; i < (fdt > 0.024 ? 5 : 12) && opq.length && performance.now() - To < (G.phys > 9 ? 1 : 2); i++) {
       const c = opq.pop(),
         B = opq.pop();
-      $('Bd/open',()=>Bd.open(B, c));
+      Bd.open(B, c);
     }
     Bd.ct = (Bd.ct || 0) - dt;
     if (Bd.ct <= 0) {

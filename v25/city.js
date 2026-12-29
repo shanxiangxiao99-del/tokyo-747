@@ -40,6 +40,7 @@ flat varying vec3 vNk;
 void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
 #ifndef HP
  cy=seeY(iA.xy,length(z)*.5,12.);if(iY>=cy-.5){gl_Position=vec4(2.,2.,2.,1.);return;}
+ /* outside the picture: not worked out */{float R=length(vec3(z,iB.x))*.75+8.;vec4 e=projectionMatrix*viewMatrix*vec4(iA.x,iY+iB.x*.5,iA.y,1.);if(e.w+R<0.||abs(e.x)>max(e.w,0.)+R*(abs(projectionMatrix[0][0])+1.05)||abs(e.y)>max(e.w,0.)+R*(abs(projectionMatrix[1][1])+1.05)){gl_Position=vec4(2.,2.,2.,1.);return;}}
 #endif
  float hB=min(iB.x,cy-iY);vec3 p=position,l,n=normal;vS=vec3(iB.z,iB.w,iB.y);float sd=iB.z*977.;
  float r3=h1(vec2(sd,3.)),r5=h1(vec2(sd,5.));bool al=z.x>=z.y;float rh=0.,hip=0.;
