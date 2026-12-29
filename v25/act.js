@@ -494,8 +494,8 @@ const Mv = {};
   /* ================= the black flash ================= */
   /* Now and then a blow lands with everything at once. Then the air splits: black lightning with a burning red edge, out of the point where it hit, in all directions but mostly on
      through what was struck; a black star in the middle for a tenth of a second. The lines jump to new places every twentieth of a second */
-  const NB = 18 /* lightnings */,
-    NS = 13 /* corners of each */,
+  const NB = 26 /* lightnings */,
+    NS = 33 /* corners of each */,
     DKS = [];
   Mv.darkMake = (n = 3) => {
     const V = NB * NS * 2,
@@ -511,7 +511,7 @@ const Mv = {};
           ...blend,
           uniforms: { uC: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: 1 } },
           vertexShader:
-            'attribute vec3 aT;attribute vec2 aS;varying vec2 vS;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 t=mat3(modelViewMatrix)*aT,n=normalize(cross(t,p.xyz)+vec3(1e-5));vS=vec2(sign(aS.x),aS.y);p.xyz+=n*aS.x;gl_Position=projectionMatrix*p;}',
+            'attribute vec3 aT;attribute vec2 aS;varying vec2 vS;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 t=mat3(modelViewMatrix)*aT,n=normalize(cross(t,p.xyz)+vec3(1e-5));vS=vec2(sign(aS.x),aS.y);/* one that runs past the eye stays a line and does not become a plank */p.xyz+=n*aS.x*clamp(-p.z/70.,.05,1.);gl_Position=projectionMatrix*p;}',
           fragmentShader:
             'uniform vec3 uC;uniform float uK;varying vec2 vS;void main(){float c=abs(vS.x),core=1.-smoothstep(.2,.3,c),e=smoothstep(.16,.32,c)*exp(-max(c-.3,0.)*7.)*(1.-smoothstep(.8,1.,c)),r=smoothstep(.16,.26,c)*(1.-smoothstep(.26,.4,c));gl_FragColor=vec4((uC*e*3.2+vec3(3.,1.5,1.4)*r*.8)*uK,min(1.,core+e*.55)*uK);}',
         }),
@@ -553,20 +553,24 @@ const Mv = {};
       pt = [];
     for (let i = 0; i < NB; i++) {
       /* the last third are branches of the others */
-      const root = i >= NB - 6 ? pt[((i * 5) % (NB - 6)) * NS + 3 + ((Math.random() * 6) | 0)] : null;
+      const root = i >= NB - 12 ? pt[((i * 5) % (NB - 12)) * NS + 6 + ((Math.random() * 18) | 0)] : null;
       a.set(r(), r() * 0.8, r()).normalize();
       if (i % 3) a.addScaledVector(n, 1.1).normalize();
       const len = R * (root ? 0.22 + 0.2 * Math.random() : 0.42 + 0.58 * Math.random() ** 1.5),
-        w = R * (root ? 0.011 : 0.02 + 0.014 * Math.random());
+        w = R * (root ? 0.009 : 0.015 + 0.015 * Math.random() ** 2);
+      /* halved again and again, every middle thrown aside by a part of its length: large bends with small ones in them */
       const q = [];
-      for (let k = 0; k < NS; k++) {
-        const u = k / (NS - 1),
-          z = len * 0.17 * Math.sqrt(Math.min(u, 0.6)) * (k && k < NS ? 1 : 0),
-          v = V3(a.x * len * u + r() * z, a.y * len * u + r() * z, a.z * len * u + r() * z);
-        if (root) v.add(root);
-        q.push(v);
-        pt[i * NS + k] = v;
-      }
+      q[0] = root ? root.clone() : V3();
+      q[NS - 1] = q[0].clone().addScaledVector(a, len);
+      for (let h = NS - 1; h > 1; h >>= 1)
+        for (let k = h >> 1; k < NS; k += h) {
+          const z = (len * h * 0.21) / (NS - 1);
+          q[k] = V3().copy(q[k - (h >> 1)]).add(q[k + (h >> 1)]).multiplyScalar(0.5);
+          q[k].x += r() * z;
+          q[k].y += r() * z;
+          q[k].z += r() * z;
+        }
+      for (let k = 0; k < NS; k++) pt[i * NS + k] = q[k];
       for (let k = 0; k < NS; k++) {
         const u = k / (NS - 1);
         b.copy(q[Math.min(NS - 1, k + 1)]).sub(q[Math.max(0, k - 1)]).normalize();

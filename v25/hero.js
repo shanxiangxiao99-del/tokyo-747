@@ -784,12 +784,12 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (p.y < gnd(p.x, p.z) + 9) Bl.mark(p, Math.min(18, r * 0.6));
     pay(8 * k);
   };
-  /* the black flash: a blow that lands with everything at once. Both have it. The longer he goes on hitting without one, the nearer it is; and after one, for five seconds, the next comes easily.
+  /* the black flash: a blow that lands with everything at once. Both have it. The longer he goes on hitting without one, the nearer it is; and after one, for four seconds, the next comes easily.
      p where, n which way, R how far the lightning runs, w: 0 Zero, 1 the other one */
   Hr.dark = (p, n, R, w) => {
     Mv.dark(p, n, R);
     wave(p, R * 1.3, 0.45, [3.2, 0.35, 0.4], 1.6);
-    lampOn(p, R * 2.4, 9, 0.9, 1);
+    lampOn(p, R * 1.7, 3.4, 0.4, 0.45);
     Fx.emit({ p: p.clone(), s: R * 0.16, type: 4, life: 0.09, a: 1.3, c: [1.6, 0.28, 0.24], drag: 0 });
     for (let i = 0; i < 60; i++) Fx.emit({ p: p.clone(), v: V3(rn() * 150 + n.x * 70, rn() * 130 + n.y * 70, rn() * 150 + n.z * 70), s: 0.05, type: 2, life: 0.3 + Math.random() * 0.5, a: 2, c: i % 3 ? [2.6, 0.2, 0.22] : [1.6, 1.1, 1.1], drag: 2.4, streak: 0.045 });
     /* what stands there, and behind it */
@@ -807,10 +807,10 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   const luck = (k = 1) => {
     if (Hr.dk1) return (Hr.dk1 = 0), 1;
     Hr.bn = (Hr.bn || 0) + 1;
-    const q = G.t < (Hr.bz || -9) ? 0.35 : Math.min(0.28, 0.04 + 0.02 * Hr.bn);
+    const q = G.t < (Hr.bz || -9) ? 0.22 : Math.min(0.2, 0.02 + 0.012 * Hr.bn);
     if (Math.random() > q * k) return 0;
     Hr.bn = 0;
-    Hr.bz = G.t + 5;
+    Hr.bz = G.t + 4;
     Hr.hp = Math.min(100, Hr.hp + 6);
     Hr.ult = Math.min(100, Hr.ult + 8);
     return 1;
@@ -2319,7 +2319,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
             a.copy(A.bo || far ? Bo.eyeOn() : f.copy(S.pos).addScaledVector(AIM, 9)).sub(S.pos).normalize();
             const n = a.clone();
             A.T += 0.12;
-            if (A.bo || far) (Bo.arm = 0), (Bo.jb = 0), Bo.hit(A.i === 2 ? 27 : 17, n, 190);
+            if (A.bo || far) (Bo.arm = 0), (Bo.jb = 0), Bo.hit(A.i === 2 ? 22 : 15, n, 190);
             Hr.dark(A.bo || far ? Bo.eyeOn().clone() : S.pos.clone().addScaledVector(n, Math.min(ray(S.pos, AIM, 16, HIT) || 6, 14)), n, 46, 0);
             Hr.zoom = Math.max(Hr.zoom || 0, 0.9);
             if (A.bo) Hr.v.multiplyScalar(0.1);
