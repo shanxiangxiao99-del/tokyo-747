@@ -759,7 +759,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
   const mkP = () => {
     pm = G.mat(
       `attribute vec4 iP,iC,iM,iV;varying vec4 vC;varying vec4 vM;varying vec2 vQ;varying vec3 vP;varying vec4 vS;
- void main(){vQ=position.xy;vC=iC;vM=iM;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);vec2 q=position.xy;
+ void main(){vQ=position.xy;vC=iC;vM=iM;/* in the middle of a cloud of dust one sees more than a brown sheet: the puffs right in front of the eye are thin, from outside they are as thick as ever */if(iM.w<.5)vC.a*=mix(.22,1.,smoothstep(.75,2.6,length(iP.xyz-uCam)/max(iP.w,1.)));vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);vec2 q=position.xy;
   if(iM.w>1.5&&iM.w<2.5){vec3 d=iV.xyz;float l=length(d)+1e-4;d/=l;vec3 s=normalize(cross(d,iP.xyz-uCam));float w=max(iP.w,length(iP.xyz-uCam)*.0007);vP=iP.xyz+s*q.x*w+d*q.y*(w+l*iV.w);}
   else{float c=cos(iM.x),s=sin(iM.x);q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);vP=iP.xyz+(r*q.x+u*q.y)*iP.w;}
   gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);vS=gl_Position;}`,
