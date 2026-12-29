@@ -511,7 +511,7 @@ const Mv = {};
           ...blend,
           uniforms: { uC: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: 1 } },
           vertexShader:
-            'attribute vec3 aT;attribute vec2 aS;varying vec2 vS;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 t=mat3(modelViewMatrix)*aT,n=normalize(cross(t,p.xyz)+vec3(1e-5));vS=vec2(sign(aS.x),aS.y);/* one that runs past the eye stays a line and does not become a plank */p.xyz+=n*aS.x*clamp(-p.z/42.,.07,1.);gl_Position=projectionMatrix*p;}',
+            'attribute vec3 aT;attribute vec2 aS;varying vec2 vS;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 t=mat3(modelViewMatrix)*aT,n=normalize(cross(t,p.xyz)+vec3(1e-5));vS=vec2(sign(aS.x),aS.y);/* one that runs past the eye stays a line and does not become a plank */p.xyz+=n*aS.x*clamp(-p.z/42.,.012,1.);gl_Position=projectionMatrix*p;}',
           fragmentShader:
             'uniform vec3 uC;uniform float uK;varying vec2 vS;void main(){float c=abs(vS.x),core=1.-smoothstep(.4,.48,c),e=smoothstep(.36,.5,c)*exp(-max(c-.48,0.)*8.)*(1.-smoothstep(.8,1.,c)),r=smoothstep(.36,.45,c)*(1.-smoothstep(.45,.58,c));gl_FragColor=vec4((uC*e*3.2+vec3(3.,1.5,1.4)*r*.8)*uK,min(1.,core+e*.55)*uK);}',
         }),
