@@ -706,7 +706,6 @@
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       if (o.geometry.boundingSphere.radius < 0.75) o.castShadow = !1;
     });
-    sweep(1500);
     await Fx.warm(
       [
         [scene, cam],
@@ -775,7 +774,6 @@
       Snd.skip = sk;
       G.save = sv;
     }
-    await sweep(2500);
     bar(1);
     G.loaded = `建城 ${LG.filter((s) => +s.split(':')[0] < 94).join(' ')} 编译完 ${G.linked} 全好 ${(performance.now() / 1e3).toFixed(1)}`;
     ready = !0;
@@ -795,27 +793,6 @@
     requestAnimationFrame(frame);
     if (/[?&]lab=1/.test(location.search)) document.head.append(Object.assign(document.createElement('script'), { src: 'lab.js' }));
     if (/[?&]test=(1|crash|free)/.test(location.search)) document.head.append(Object.assign(document.createElement('script'), { src: 'autotest.js' }));
-  };
-  /* building the city leaves about 1.5 GB behind that nobody needs any more. The browser clears it away when it likes, and that was in the middle of the first big explosion.
-     It is made to do it now, behind the curtain: many small things are made and dropped until the memory in use falls */
-  const sweep = async (ms) => {
-    const m = performance.memory;
-    if (!m) return;
-    const T = performance.now(),
-      h0 = m.usedJSHeapSize;
-    let h = h0,
-      n = 0;
-    while (performance.now() - T < ms) {
-      let a = new Array(1e6);
-      for (let i = 0; i < 1e6; i++) a[i] = { i };
-      a = null;
-      n++;
-      await new Promise((r) => setTimeout(r, 12));
-      const k = m.usedJSHeapSize;
-      if (k < h - 25e7) break;
-      h = Math.max(h, k);
-    }
-    (G.swept ??= []).push([Math.round(h0 / 1e6), Math.round(m.usedJSHeapSize / 1e6), Math.round(performance.now() - T), n]);
   };
   let scl = 1;
   const size = (Gx.size = () => {
