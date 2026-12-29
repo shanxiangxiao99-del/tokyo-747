@@ -716,8 +716,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         return [LA, LB];
       }
       const b = w === Bo.dm;
-      LA.set(b ? 0.75 : 0.1, b ? 0.09 : 0.15, b ? 0.06 : 0.34).lerp(ONE3, 1 - k);
-      LB.set(b ? 1.15 : 0.5, b ? 0.26 : 0.62, b ? 0.22 : 1.35).lerp(ONE3, 1 - k);
+      LA.set(b ? 0.5 : 0.1, b ? 0.07 : 0.15, b ? 0.05 : 0.34).lerp(ONE3, 1 - k);
+      LB.set(b ? 0.95 : 0.5, b ? 0.24 : 0.62, b ? 0.21 : 1.35).lerp(ONE3, 1 - k);
       return [LA, LB];
     };
     /* put it there: centre, radius, how bright */
