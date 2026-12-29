@@ -1988,6 +1988,8 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
   };
   const flip = (v) => {
     open = v;
+    /* as Zero the mouse is a sight: here it has to be a mouse again */
+    if (v && Fj.on && Fj.hero && document.pointerLockElement) (Hr.let = 1), document.exitPointerLock();
     ui();
     if (v) {
       /* the skies are worked out while one is still choosing */
@@ -2007,13 +2009,13 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
       vis = !!(S.gta && !c.hide && (c.mode === 'fly' || c.mode === 'over') && c.game !== 'test'),
       z = zh(),
       one = Bo.on > 0 && (Bo.rp || Hr.on),
-      n = [vis, open, Wd.on, z, Wd.auto, one].join();
+      n = [vis, open, Wd.on, z, Wd.auto, one, Fj.on && Fj.hero].join();
     if (n === sig) return;
     sig = n;
     btn.hidden = !vis;
     if (!vis) open = !1;
     btn.classList.toggle('on', !!Wd.on || one);
-    btn.innerHTML = svg(Wd.on ? IC[Wd.on] : one ? IC.one : ALL) + `<span>${Wd.on ? K[Wd.on].n[z ? 0 : 1] : one ? (z ? '「一」' : 'ONE') : z ? '天气' : 'Weather'}</span>`;
+    btn.innerHTML = svg(Wd.on ? IC[Wd.on] : one ? IC.one : ALL) + `<span>${Wd.on ? K[Wd.on].n[z ? 0 : 1] : one ? (z ? '「一」' : 'ONE') : (z ? '天气' : 'Weather') + (Fj.on && Fj.hero ? '　J' : '')}</span>`;
     btn.setAttribute('aria-expanded', open);
     btn.title = 'J';
     box.hidden = !open;
