@@ -478,6 +478,14 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
 
   /* ================= light and heat ================= */
   let beams, ball, ring, core, dome, domeMake, beamMake, ballMake;
+  /* Blue, Red, and what the two become: 0, 1, 2 */
+  const pow = [];
+  const glow = (i, p, r) => {
+    const m = pow[i];
+    m.visible = true;
+    m.position.copy(p);
+    m.scale.setScalar(Math.max(0.05, r));
+  };
   const fxMake = () => {
     const add = (o) => ({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...o });
     /* a beam: a tube one looks through, hot in the middle, thin air glowing round it */
@@ -522,6 +530,41 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
       G.scene.add(m);
       return m;
     };
+    for (const [c1, c2, dir, dk] of [
+      [V3(0.12, 1.5, 13), V3(0.8, 6, 24), -1, 0.78],
+      [V3(14, 0.45, 0.2), V3(26, 3.6, 1.6), 1, 0.6],
+      [V3(4.6, 0.55, 12), V3(24, 15, 34), 1, 0.86],
+    ]) {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 56, 36),
+        new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.CustomBlending,
+          blendSrc: THREE.OneFactor,
+          blendDst: THREE.OneMinusSrcAlphaFactor,
+          blendSrcAlpha: THREE.ZeroFactor,
+          blendDstAlpha: THREE.OneFactor,
+          uniforms: { uT: G.u.uT, uA: { value: c1 }, uB: { value: c2 }, uS: { value: dir }, uD: { value: dk } },
+          vertexShader: 'varying vec3 vN,vV,vO;void main(){vec4 p=modelMatrix*vec4(position,1.);vO=position;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}',
+          fragmentShader: `uniform float uT,uS,uD;uniform vec3 uA,uB;varying vec3 vN,vV,vO;
+float h(vec3 p){return fract(sin(dot(p,vec3(12.7,78.2,37.7)))*43758.5);}float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+1.),f.x),f.y),f.z);}
+void main(){vec3 N=normalize(vN),V=normalize(vV);float f=max(dot(N,V),0.);
+ /* seen as a disc: r from its middle to its rim, threads that wind inwards or outwards */
+ float r=sqrt(max(1.-f*f,0.));vec3 x=normalize(cross(V,vec3(.13,1.,.07))),y=cross(x,V);float an=atan(dot(N,y),dot(N,x));
+ float tw=an+uS*(uT*5.)-uS*2.6*log(max(r,.06));vec3 q=vec3(cos(tw)*2.6,sin(tw)*2.6,r*5.-uS*uT*4.);float w=n(q)*.6+n(q*2.3+7.)*.4;float th=smoothstep(.09,.0,abs(w-.5))*smoothstep(0.,.35,r);
+ /* veins on its skin */float v=n(vO*4.+vec3(0.,uT*1.4,uT))*.6+n(vO*9.-uT*2.2)*.4;float ve=smoothstep(.05,.0,abs(v-.5));
+ float co=exp(-r*r*(uD>.8?26.:17.)),rim=pow(r,7.)*smoothstep(1.,.965,r);
+ vec3 c=uA*(rim*2.3+th*.8+ve*.7*r+.05)+uB*(co*1.5+th*co*2.+ve*.22);
+ float a=clamp(uD*smoothstep(1.,.8,r)+co,0.,1.);gl_FragColor=vec4(c*smoothstep(1.,.985,r),a);}`,
+        }),
+      );
+      m.visible = m.frustumCulled = false;
+      m.renderOrder = 7;
+      m.userData.fz = 1;
+      G.scene.add(m);
+      pow.push(m);
+    }
     /* a wave of pressure: only its rim can be seen, where the light goes through most of it */
     const rm = new THREE.ShaderMaterial(
       add({
@@ -755,12 +798,12 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
   /* ================= skills ================= */
   const SK = [
     ['1', 'seize', 9, '擒拿', 'Seize'],
-    ['2', 'slam', 8, '震地', 'Slam'],
+    ['2', 'blue', 9, '苍', 'Blue'],
     ['3', 'fall', 18, '陨落', 'Starfall'],
     ['4', 'well', 12, '奇点', 'Singularity'],
-    ['q', 'sweep', 10, '横扫', 'Sweep'],
+    ['q', 'violet', 16, 'Murasaki', 'Murasaki'],
     ['e', 'grab', 0, '抓车', 'Cars'],
-    ['r', 'orb', 5, '能量球', 'Orb'],
+    ['r', 'red', 6, '赫', 'Red'],
     ['f', 'pulse', 10, '震击', 'Pulse'],
     ['x', 'stop', 0, '时间停止', 'Time stop'],
     ['v', 'zero', 0, '零域', 'Zero domain'],
@@ -804,15 +847,24 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       boomS(0.9, 0.8);
       Bl.shake = Math.max(Bl.shake || 0, 0.8);
     },
-    slam() {
-      Hr.act = { k: 'slam', t: 0, T: 9 };
-      boomS(0.5, 1.6);
+    /* Blue: a point he leads with his eyes. Whatever is near it is dragged along */
+    blue() {
+      street(S.pos.x + AIM.x * 40, S.pos.z + AIM.z * 40);
+      Hr.act = { k: 'throw', t: 0, T: 0.45, d: 1 };
+      Hr.ao = { p: EY.clone().addScaledVector(AIM, 5), t: 0, T: 3.4, b: 0, s: 0, D: 6 };
+      wave(Hr.ao.p, 26, 0.35, [0.3, 1.1, 3.2], -1);
+      boomS(0.7, 0.55);
     },
-    orb() {
-      Hr.act = { k: 'throw', t: 0, T: 0.5, d: 0 };
+    /* Red: the opposite. It goes where he points, and there everything is driven apart */
+    red() {
+      Hr.act = { k: 'throw', t: 0, T: 0.42, d: 0 };
     },
-    sweep() {
-      Hr.act = { k: 'sweep', t: 0, T: 2.4 };
+    /* both at once: for a second they circle each other before his hands, then they are one, and what that touches is no more */
+    violet() {
+      Hr.act = { k: 'violet', t: 0, T: 1.75, d: 0 };
+      Hr.zoom = 0.3;
+      boomS(0.6, 0.35);
+      Snd.play('tear', 0.5, 0.4);
     },
     pulse() {
       Hr.act = { k: 'gather', t: 0, T: 0.4 };
@@ -890,7 +942,8 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
   const use = (k) => {
     const s = SK.find((x) => x[0] === k);
     if (k === '4' && Hr.well && !Hr.dead) return void (Hr.well.t = Math.max(Hr.well.t, Hr.well.T));
-    if (!s || Hr.dead || Hr.act?.k === 'fall' || Hr.act?.k === 'slam' || Hr.act?.k === 'seize') return;
+    if (k === '2' && Hr.ao && Hr.ao.t > 0.4 && !Hr.dead) return void (Hr.ao.t = Math.max(Hr.ao.t, Hr.ao.T));
+    if (!s || Hr.dead || Hr.act?.k === 'fall' || Hr.act?.k === 'violet' || Hr.act?.k === 'seize') return;
     if (k === 'x' ? Hr.ult < 100 || Hr.stop > 0 : k === 'v' ? Hr.ult2 < 100 || Hr.dom : (Hr.cd[k] || 0) > 0) return;
     Hr.cd[k] = s[2];
     DO[s[1]]();
@@ -913,7 +966,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     Snd.play('tear', 0.22, 2.6);
   };
   const dodge = (n) => {
-    if (Hr.dead || (Hr.cd.dash || 0) > 0 || ['fall', 'slam', 'seize'].includes(Hr.act?.k)) return;
+    if (Hr.dead || (Hr.cd.dash || 0) > 0 || ['fall', 'violet', 'seize'].includes(Hr.act?.k)) return;
     Hr.cd.dash = 0.9;
     Hr.dd = n;
     DO.dash();
@@ -1008,6 +1061,54 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
   };
   /* the point: first it draws, then for a moment there is nothing at all, then it bursts */
   const WR = 125;
+  /* everything round p is drawn to it: loose pieces, cars, tanks, aircraft, the other one, and the fronts of the houses. w keeps the beat */
+  const suck = (w, p, R, k, dt, tint) => {
+    Bd.pull(p, R, 190 * k + 30, dt, 14);
+    for (const c0 of Cars.D) {
+      a.set(p.x - c0.x, p.y - c0.y, p.z - c0.z);
+      const d0 = a.length();
+      if (d0 > R) continue;
+      if (!c0.mode) (c0.vx = c0.dx * c0.sp), (c0.vz = c0.dz * c0.sp), (c0.vy = c0.vy || 0);
+      c0.mode = 1;
+      c0.sl = 0;
+      const q = ((60 * k * dt) / (d0 || 1)) * (1.2 - d0 / R);
+      c0.vx += a.x * q - a.z * q * 0.4;
+      c0.vy += (a.y / (d0 || 1)) * 42 * k * dt * (1.2 - d0 / R) + 7 * dt;
+      c0.vz += a.z * q + a.x * q * 0.4;
+      c0.wx += rn() * 3 * dt;
+      c0.wz += rn() * 3 * dt;
+    }
+    for (const s of Ic.L) if (s && !s.dead && s.p.distanceTo(p) < R * 2.4) s.v.addScaledVector(a.copy(p).sub(s.p).normalize(), 150 * k * dt);
+    for (const t of Tk.L) if (!t.dead) {
+      a.copy(p).sub(t.p).setY(0);
+      const l = a.length();
+      if (l < R && l > 7) t.p.addScaledVector(a.divideScalar(l), 16 * k * dt), (t.rock = 1);
+    }
+    Bo.pull(p, R * 1.2, k, dt);
+    /* it tears at the houses round it: pieces of their fronts come off towards it */
+    if ((w.b -= dt) <= 0) {
+      w.b = 0.085;
+      for (let i = 0; i < 2; i++) {
+        d.set(rn(), rn() * 0.7 - 0.1, rn()).normalize();
+        const L = ray(p, d, R * 0.85, w0);
+        if (!L) continue;
+        c.copy(d).negate();
+        Bd.poke(w0.clone().addScaledVector(d, 0.8), c.clone().multiplyScalar(80), 230, 2.4 + k, 1);
+        Bd.blast(w0, 8 + 3 * k, 14 + 14 * k, c.clone());
+        Gt.burst('stone', w0, c.clone().multiplyScalar(45), 26, 9, { r: 3 });
+        pay(1.2);
+      }
+      for (let i = 0; i < 5; i++) {
+        d.set(rn(), rn(), rn()).normalize();
+        const q = rnd(R * 0.16, R * 0.56);
+        b.copy(p).addScaledVector(d, q);
+        if (b.y < gnd(b.x, b.z)) continue;
+        Fx.emit({ p: b.clone(), v: d.clone().multiplyScalar(-q * 1.9).add(V3(-d.z * 24, 0, d.x * 24)), s: 0.05, type: 2, life: 0.5, a: 1.1, c: tint ? [0.25, 0.6, 1.5] : [1, 0.72, 0.34], drag: 0, streak: 0.03 });
+        if (i < 2) Fx.emit({ p: b.clone(), v: d.clone().multiplyScalar(-q * 1.2).add(V3(-d.z * 16, 0, d.x * 16)), s: 2, gs: -0.8, type: 0, life: 0.85, a: 0.22, c: [0.44, 0.42, 0.39], drag: 0 });
+      }
+      if ((w.s -= 0.085) <= 0) (w.s = 0.34), Snd.at?.('tear', p, G.cam.position, 0.55 + 0.4 * k, 0.35 + 0.35 * (w.t / w.T));
+    }
+  };
   const well = (dt) => {
     const w = Hr.well;
     if (!w) return void (core.visible = false);
@@ -1023,51 +1124,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       core.scale.setScalar(r);
       core.userData.u.uP.value = 0.5 + 0.9 * k;
       Bl.shake = Math.max(Bl.shake || 0, 0.55 * k * ss(600, 60, p.distanceTo(S.pos)));
-      Bd.pull(p, WR, 190 * k + 30, dt, 14);
-      for (const c0 of Cars.D) {
-        a.set(p.x - c0.x, p.y - c0.y, p.z - c0.z);
-        const d0 = a.length();
-        if (d0 > WR) continue;
-        if (!c0.mode) (c0.vx = c0.dx * c0.sp), (c0.vz = c0.dz * c0.sp), (c0.vy = c0.vy || 0);
-        c0.mode = 1;
-        c0.sl = 0;
-        const q = ((60 * k * dt) / (d0 || 1)) * (1.2 - d0 / WR);
-        c0.vx += a.x * q - a.z * q * 0.4;
-        c0.vy += (a.y / (d0 || 1)) * 42 * k * dt * (1.2 - d0 / WR) + 7 * dt;
-        c0.vz += a.z * q + a.x * q * 0.4;
-        c0.wx += rn() * 3 * dt;
-        c0.wz += rn() * 3 * dt;
-      }
-      for (const s of Ic.L) if (s && !s.dead && s.p.distanceTo(p) < WR * 2.4) s.v.addScaledVector(a.copy(p).sub(s.p).normalize(), 150 * k * dt);
-      for (const t of Tk.L) if (!t.dead) {
-        a.copy(p).sub(t.p).setY(0);
-        const l = a.length();
-        if (l < WR && l > 7) t.p.addScaledVector(a.divideScalar(l), 16 * k * dt), (t.rock = 1);
-      }
-      Bo.pull(p, WR * 1.2, k, dt);
-      /* it tears at the houses round it: pieces of their fronts come off towards it */
-      if ((w.b -= dt) <= 0) {
-        w.b = 0.085;
-        for (let i = 0; i < 2; i++) {
-          d.set(rn(), rn() * 0.7 - 0.1, rn()).normalize();
-          const L = ray(p, d, WR * 0.85, w0);
-          if (!L) continue;
-          c.copy(d).negate();
-          Bd.poke(w0.clone().addScaledVector(d, 0.8), c.clone().multiplyScalar(80), 230, 2.4 + k, 1);
-          Bd.blast(w0, 8 + 3 * k, 14 + 14 * k, c.clone());
-          Gt.burst('stone', w0, c.clone().multiplyScalar(45), 26, 9, { r: 3 });
-          pay(1.2);
-        }
-        for (let i = 0; i < 5; i++) {
-          d.set(rn(), rn(), rn()).normalize();
-          const q = rnd(20, 70);
-          b.copy(p).addScaledVector(d, q);
-          if (b.y < gnd(b.x, b.z)) continue;
-          Fx.emit({ p: b.clone(), v: d.clone().multiplyScalar(-q * 1.9).add(V3(-d.z * 24, 0, d.x * 24)), s: 0.05, type: 2, life: 0.5, a: 1.1, c: [1, 0.72, 0.34], drag: 0, streak: 0.03 });
-          if (i < 2) Fx.emit({ p: b.clone(), v: d.clone().multiplyScalar(-q * 1.2).add(V3(-d.z * 16, 0, d.x * 16)), s: 2, gs: -0.8, type: 0, life: 0.85, a: 0.22, c: [0.44, 0.42, 0.39], drag: 0 });
-        }
-        if ((w.s -= 0.085) <= 0) (w.s = 0.34), Snd.at?.('tear', p, G.cam.position, 0.55 + 0.4 * k, 0.35 + 0.35 * (w.t / w.T));
-      }
+      suck(w, p, WR, k, dt, 0);
       return;
     }
     const e = w.t - w.T;
@@ -1211,6 +1268,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     Hr.stop = Hr.sk = 0;
     Hr.lz = Hr.lm = Hr.inv = Hr.nx = Hr.fu = 0;
     Hr.jt = -9;
+    Hr.ao = Hr.vb = null;
     Hr.tp = {};
     Fx.uStp.value = 0;
     Bo.begin();
@@ -1228,8 +1286,8 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     Hr.g.visible = Hr.cape.m.visible = false;
     Bo.end();
     lock(0);
-    for (const m of [...beams, core, dome, ball, ...ring]) m.visible = false;
-    Hr.well = Hr.dom = null;
+    for (const m of [...beams, core, dome, ball, ...ring, ...pow]) m.visible = false;
+    Hr.well = Hr.dom = Hr.ao = Hr.vb = null;
     for (const m of ring) m.userData.w = null;
     Q.length = O.length = 0;
     Tk.end();
@@ -1487,6 +1545,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     Tk.step(dw);
     law(dw);
     body(dt);
+    charge();
     rays();
     Bo.step(dw);
     if ((Hr.chT -= dw) < 0) Hr.ch = 0;
@@ -1877,15 +1936,33 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       if (A.k === 'seize') hands(A, dt), (on = A.on | 0);
       if (A.k === 'throw' && !A.d && A.t > 0.16) {
         A.d = 1;
-        O.push({ k: 'orb', t: 9, p: S.pos.clone().addScaledVector(AIM, 2).add(V3(0, 0.4, 0)), v: AIM.clone().multiplyScalar(270).addScaledVector(Hr.v, 0.4) });
-        Snd.play('boom', 0.5, 1.8);
+        O.push({ k: 'red', t: 1.3, p: S.pos.clone().addScaledVector(AIM, 2.4).add(V3(0, 0.4, 0)), v: AIM.clone().multiplyScalar(430).addScaledVector(Hr.v, 0.4) });
+        wave(S.pos.clone().addScaledVector(AIM, 3), 22, 0.25, [3.2, 0.5, 0.3], 1.2);
+        Snd.play('boom', 0.7, 1.5);
+        Hr.v.addScaledVector(AIM, -26);
       }
-      if (A.k === 'sweep') {
-        const t = A.t / A.T,
-          an = Math.sin(t * Math.PI * 2) * 0.62;
-        d.copy(AIM).applyAxisAngle(UP, an);
-        laser(dt, 1.9, d);
-        on = 1;
+      if (A.k === 'violet') {
+        const t = A.t / 1.15;
+        if (!A.d) {
+          Bl.shake = Math.max(Bl.shake || 0, 0.25 + 0.7 * t * t);
+          Hr.v.multiplyScalar(Math.exp(-dt * 3));
+          if ((A.s = (A.s || 0) - dt) < 0) (A.s = 0.22), Snd.play('tear', 0.25 + 0.4 * t, 0.4 + 0.9 * t);
+          for (let i = 0; i < 3; i++) {
+            d.set(rn(), rn(), rn()).normalize();
+            const q = rnd(4, 15);
+            Fx.emit({ p: V3(S.pos.x + AIM.x * 3.4 + d.x * q, S.pos.y + 0.5 + AIM.y * 3.4 + d.y * q, S.pos.z + AIM.z * 3.4 + d.z * q), v: d.clone().multiplyScalar(-q * 3.4).add(Hr.v), s: 0.03, type: 2, life: 0.28, a: 1.5, c: i ? [0.75, 0.3, 1.5] : [1.5, 0.3, 0.5], drag: 0, streak: 0.03 });
+          }
+          if (t >= 1) {
+            A.d = 1;
+            O.push({ k: 'violet', t: 4.4, p: S.pos.clone().addScaledVector(AIM, 9).add(V3(0, 0.5, 0)), v: AIM.clone().multiplyScalar(235), g: 0, l: 0 });
+            wave(S.pos.clone().addScaledVector(AIM, 9), 120, 0.6, [2.2, 0.9, 4], 1.8);
+            Gs.shock?.(S.pos, 90);
+            for (const [q, v, e] of [['boom', 1.4, 0.42], ['impact', 1.2, 0.5], ['tear', 0.8, 0.5]]) Snd.play(q, v, e);
+            Bl.shake = S.shake = 2;
+            Hr.zoom = 0.9;
+            Hr.v.addScaledVector(AIM, -70);
+          }
+        }
       }
       if (A.t > A.T) Hr.act = null;
     }
@@ -1905,6 +1982,9 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
   };
   const orbs = (dt) => {
     ball.visible = false;
+    for (const m of pow) m.visible = false;
+    azure(dt);
+    burstV(dt);
     for (let i = O.length - 1; i >= 0; i--) {
       const o = O[i];
       o.t -= dt;
@@ -1921,31 +2001,199 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
         const V = o.v.length();
         if (a.dot(o.v) > V * 0.6) o.v.lerp(a.multiplyScalar(V), Math.min(1, dt * 5)).setLength(V);
       }
+      if (o.k === 'violet') {
+        if (purple(o, dt)) O.splice(i, 1);
+        continue;
+      }
       const n = Math.max(1, Math.ceil((o.v.length() * dt) / 3));
       let hit = 0;
       for (let j = 0; j < n && !hit; j++) {
         o.p.addScaledVector(o.v, dt / n);
         if (solid(o.p.x, o.p.y, o.p.z)) hit = 1;
+        /* into the blue point: that is the third colour, there and at once */
+        if (Hr.ao && Hr.ao.p.distanceToSquared(o.p) < 300) hit = 2;
         for (const s of Ic.L) if (s && !s.dead && s.p.distanceToSquared(o.p) < 500) hit = 1;
         for (const t of Tk.L) if (!t.dead && t.p.distanceToSquared(o.p) < 26) hit = 1;
         if (Bo.live && Bo.p.distanceToSquared(o.p) < 30) hit = 1;
       }
-      ball.visible = true;
-      ball.position.copy(o.p);
-      ball.scale.setScalar(1.25 + 0.12 * Math.sin(G.t * 40));
-      ball.rotation.y += dt * 5;
+      glow(1, o.p, 0.85 + 0.12 * Math.sin(G.t * 50));
+      Fx.emit({ p: o.p.clone(), s: 5, type: 4, life: 0.05, a: 0.9, c: [1, 0.25, 0.15], drag: 0 });
       if (hit || o.t < 0) {
         O.splice(i, 1);
-        ball.visible = false;
         c.copy(o.v).normalize();
-        Rx.blast(o.p, V3(), 15);
-        if (hit) Rx.strike(o.p.clone(), o.v, 1.9);
-        wave(o.p, 60, 0.45, [0.5, 1.7, 2.8], 1.4);
-        smash(o.p.clone(), c.clone(), 27, 1.6);
-        Bl.shake = Math.max(Bl.shake || 0, 0.9 * ss(500, 40, o.p.distanceTo(S.pos)));
-        Snd.at?.('boom', o.p, G.cam.position, 1.1, 0.75);
+        if (hit === 2) {
+          const p = Hr.ao.p.clone();
+          Hr.ao = null;
+          both(p);
+        } else apart(o.p, c.clone());
       }
     }
+  };
+  /* Red goes off: from this point everything flies outwards */
+  const apart = (p, n) => {
+    const R = 95;
+    wave(p, 170, 0.55, [4.2, 0.7, 0.4], 2);
+    wave(p, 70, 0.28, [5, 2.4, 1.8], 1.8);
+    Gs.shock?.(p, 120);
+    boomS(1.4, 0.7);
+    Snd.play('impact', 1.2, 0.8);
+    Snd.at?.('rubble', p, G.cam.position, 1.1, 0.8);
+    Bl.shake = Math.max(Bl.shake || 0, 1.7 * ss(700, 40, p.distanceTo(S.pos)));
+    smash(p.clone(), n, 36, 2);
+    for (const k of [14, 30, 48]) if (solid(p.x + n.x * k, p.y + n.y * k, p.z + n.z * k)) O.push({ k: 'air', t: k / 420, r: 17, p: p.clone().addScaledVector(n, k), n: n.clone(), pw: 1.5 - k * 0.012 });
+    Bd.shove(p, R, 95);
+    for (const k of ['chunk', 'stone', 'glass']) Gt.burst(k, p, n.clone().multiplyScalar(30), k === 'chunk' ? 150 : 260, 46, { r: 5 });
+    harm(p, 60, 2);
+    Cars.near(p.x, p.z, 120);
+    for (const q of Cars.D) {
+      a.set(q.x - p.x, q.y + 1 - p.y, q.z - p.z);
+      const l = a.length();
+      if (l > R || q.dead) continue;
+      if (!q.mode) (q.vx = q.dx * q.sp), (q.vz = q.dz * q.sp);
+      const k = (62 * (1.1 - l / R) * Math.min(1.4, Math.sqrt(1500 / q.m))) / (l || 1);
+      q.mode = 1;
+      q.sl = 0;
+      q.vx += a.x * k;
+      q.vz += a.z * k;
+      q.vy += 8 + a.y * k * 0.5 + 16 * (1 - l / R);
+      q.wx += rn() * 12;
+      q.wz += rn() * 12;
+      Cars.hurt(q, 3, 0.5, rn() > 0 ? 1 : -1);
+      if (l < 45) Cars.wreck(q, 14);
+    }
+    if (p.y - gnd(p.x, p.z) < 14) Gd.crater(p.clone().setY(gnd(p.x, p.z)), 13, 3);
+    for (let i = 0; i < 60; i++) d.set(rn(), rn() + 0.2, rn()).normalize(), Fx.emit({ p: p.clone(), v: d.clone().multiplyScalar(rnd(60, 190)), s: 0.05, type: 2, life: 0.4 + Math.random() * 0.4, a: 1.7, c: [1.6, 0.35, 0.2], drag: 1.6, streak: 0.03 });
+  };
+  /* Red into Blue: they swallow each other, and a ball sixty metres wide of the town with them */
+  const both = (p) => {
+    street(p.x, p.z);
+    Hr.vb = { p, t: 0, n: 0 };
+    wave(p, 420, 1.2, [2.4, 0.9, 4.2], 2);
+    wave(p, 150, 0.45, [5, 4, 6], 2);
+    Gs.shock?.(p, 220);
+    for (const [q, v, e] of [['boom', 1.5, 0.36], ['impact', 1.3, 0.45], ['rubble', 1.1, 0.6]]) Snd.play(q, v, e);
+    Bl.shake = S.shake = 2.4;
+    Hr.zoom = 0.9;
+    harm(p, 90, 3);
+    pay(50);
+  };
+  const burstV = (dt) => {
+    const w = Hr.vb;
+    if (!w) return;
+    w.t += dt;
+    const R = 34 * (1 - (1 - Math.min(1, w.t / 0.4)) ** 2),
+      out = ss(0.75, 0.45, w.t);
+    if (w.t < 0.45 && R > w.n + 5) {
+      w.n = R;
+      gone(w.p, R, 1);
+    }
+    if (out > 0) glow(2, w.p, R * (0.7 + 0.3 * out));
+    if (w.t > 0.75) {
+      Hr.vb = null;
+      const g = gnd(w.p.x, w.p.z);
+      if (w.p.y - g < 30) Gd.crater(w.p.clone().setY(g), 26, 9);
+      Bd.shove(w.p, 110, 60);
+    }
+  };
+  /* what lies within R of p is no more */
+  const gone = (p, R, all) => {
+    const m = Bd.erase(p, R);
+    for (const o of [...Br.near(p.x, p.z, R)]) if (Math.hypot(o.cx - p.x, o.cy - p.y, o.cz - p.z) - o.cr < R) Br.hit(o, p.clone(), R * 0.95, V3(0, 2, 0), 5);
+    for (const q of Cars.D) if (!q.dead && Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < R + 1) (q.dead = 1), (Bd.past += 27), Gt.burst('dark', { x: q.x, y: q.y + 1, z: q.z }, V3(0, 5, 0), 20, 8, { r: 1.5 });
+    for (const q of Ic.L) if (q && !q.dead && q.p.distanceTo(p) < R + 8) down(q);
+    for (const q of [...Tk.L]) if (!q.dead && q.p.distanceTo(p) < R + 3) tankHurt(q, 9, q.p);
+    for (const q of Ft.L) if (!q.o && !(q.w > 0) && Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < R + 18) Ft.wound(q, q.T, p.clone(), V3(rn() * 40, -10, rn() * 40));
+    if (m) pay(0.5 * m);
+    void all;
+    return m;
+  };
+  const purple = (o, dt) => {
+    o.g = Math.min(1, o.g + dt * 3.2);
+    const R = 9.5 * (0.35 + 0.65 * o.g),
+      L = o.v.length() * dt;
+    c.copy(o.p).addScaledVector(o.v, dt * 0.5).clone();
+    St.ram(o.p, a.copy(o.p).addScaledVector(o.v, dt), R * 0.9, b.copy(o.v).multiplyScalar(0.12).clone(), 0.5);
+    Cars.near(o.p.x, o.p.z);
+    o.p.addScaledVector(o.v, dt);
+    o.l += L;
+    if (o.l > 4) {
+      o.l = 0;
+      const m = gone(o.p, R, 0);
+      o.m = (o.m || 0) + m;
+      if (m) {
+        /* the edges it leaves glow for a moment */
+        for (let i = 0; i < 9; i++) {
+          d.set(rn(), rn(), rn()).normalize();
+          a.copy(o.p).addScaledVector(d, R + 0.6);
+          Fx.emit({ p: a.clone(), v: d.clone().multiplyScalar(rnd(4, 26)).addScaledVector(o.v, 0.06), s: 0.05, type: 2, life: 0.5 + Math.random() * 0.8, a: 1.6, c: [0.8, 0.35, 1.5], drag: 1.2, streak: 0.02 });
+        }
+        Gt.burst('stone', o.p, V3(o.v.x * 0.1, 6, o.v.z * 0.1), 60, 16, { r: R * 1.8 });
+        if ((o.s = (o.s || 0) - 1) < 0) (o.s = 5), Snd.at?.('crunch', o.p, G.cam.position, 1.1, 0.45);
+      }
+      const g = gnd(o.p.x, o.p.z);
+      if (o.p.y - R * 0.8 < g && (o.cr = (o.cr || 0) + 1) % 2) Gd.crater(a.copy(o.p).setY(g).clone(), R * 0.75, clamp(g - o.p.y + R, 1, 5));
+    }
+    if (Bo.live && !o.b && Bo.p.distanceTo(o.p) < R + 4) {
+      o.b = 1;
+      Bo.hurt(70, o.v.clone().normalize(), 300);
+    }
+    glow(2, o.p, R * (0.92 + 0.04 * Math.sin(G.t * 43)));
+    Fx.emit({ p: o.p.clone(), s: R * 5.2, type: 4, life: 0.05, a: 0.5, c: [0.62, 0.28, 1], drag: 0 });
+    /* lightning that jumps off it */
+    for (let i = 0; i < 4; i++) d.set(rn(), rn(), rn()).normalize(), Fx.emit({ p: a.copy(o.p).addScaledVector(d, R).clone(), v: d.clone().multiplyScalar(70).addScaledVector(o.v, 0.7), s: 0.06, type: 2, life: 0.22, a: 1.8, c: [1.1, 0.7, 1.7], drag: 0.5, streak: 0.05 });
+    Bl.shake = Math.max(Bl.shake || 0, 0.8 * ss(500, 30, o.p.distanceTo(S.pos)));
+    if (o.p.y < gnd(o.p.x, o.p.z) - 6) o.t = 0;
+    if ((o.t -= 0) > 0 && o.p.y < 1500) return 0;
+    wave(o.p, 160, 0.7, [2, 0.8, 3.6], 1.6);
+    Snd.at?.('boom', o.p, G.cam.position, 1.2, 0.5);
+    gone(o.p, 15, 1);
+    Bd.shove(o.p, 70, 45);
+    return 1;
+  };
+  /* Blue follows his eyes, a little behind them */
+  const AOR = 74;
+  const azure = (dt) => {
+    const w = Hr.ao;
+    if (!w) return;
+    w.t += dt;
+    if (w.t > w.T || Hr.dead) {
+      /* it closes: what it had gathered drops and bursts apart a little */
+      Hr.ao = null;
+      wave(w.p, 60, 0.35, [0.5, 1.6, 4], 1.4);
+      smash(w.p.clone(), UP.clone(), 15, 0.9);
+      boomS(0.7, 1.1);
+      return;
+    }
+    const far = Math.min(80, 12 + w.t * 90),
+      D = Math.min((ray(EY, AIM, far + 6, w0) || far + 6) - 3, far);
+    w.D += (Math.max(9, D) - w.D) * (1 - Math.exp(-dt * 5));
+    a.copy(EY).addScaledVector(AIM, w.D);
+    a.y = Math.max(a.y, gnd(a.x, a.z) + 4);
+    a.sub(w.p);
+    const l = a.length(),
+      st = Math.min(l, (60 + l * 5) * dt);
+    if (l > 0.01) w.p.addScaledVector(a, st / l);
+    if ((w.q = (w.q || 0) - dt) < 0) (w.q = 0.4), street(w.p.x, w.p.z);
+    const k = ss(0, 0.4, w.t) * 1.15;
+    suck(w, w.p, AOR, k, dt, 1);
+    glow(0, w.p, (3.7 + 0.35 * Math.sin(G.t * 37)) * ss(0, 0.25, w.t) * ss(w.T, w.T - 0.12, w.t) + 0.2);
+    Fx.emit({ p: w.p.clone(), s: 19, type: 4, life: 0.05, a: 0.55, c: [0.2, 0.5, 1], drag: 0 });
+    Bl.shake = Math.max(Bl.shake || 0, 0.45 * k * ss(300, 20, w.p.distanceTo(S.pos)));
+  };
+  /* the two in his hands, until they are one */
+  const charge = () => {
+    const A = Hr.act;
+    if (A?.k !== 'violet' || A.d) return;
+    const t = clamp(A.t / 1.15, 0, 1),
+      q = 2.1 * (1 - ss(0.35, 0.86, t)),
+      an = t * t * 15;
+    b.copy(EY).addScaledVector(AIM, 3.6);
+    c.copy(S.R).multiplyScalar(Math.cos(an)).addScaledVector(S.U, Math.sin(an) * 0.8);
+    if (t < 0.86) {
+      glow(0, a.copy(b).addScaledVector(c, -q), 0.42 + 0.2 * t);
+      glow(1, a.copy(b).addScaledVector(c, q), 0.42 + 0.2 * t);
+    }
+    if (t > 0.72) glow(2, b, 0.3 + 2.4 * ss(0.72, 1, t));
   };
   const waves = (dt) => {
     for (const m of ring) {
@@ -1979,7 +2227,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
       side = Hr.v.dot(S.R),
       go = ss(30, 130, fw);
     let P = go > 0.5 ? POSE.fly : POSE.hover;
-    if (A) P = A.k === 'jab' ? [POSE.punch, POSE.jab, POSE.kick][A.i] : A.k === 'wind' ? POSE.wind : A.k === 'seize' ? (A.st ? POSE.choke : POSE.fly) : A.k === 'punch' ? POSE.punch : A.k === 'throw' ? POSE.throw : A.k === 'slam' ? POSE.slam : A.k === 'gather' || (A.k === 'fall' && A.st < 2) ? POSE.gather : P;
+    if (A) P = A.k === 'jab' ? [POSE.punch, POSE.jab, POSE.kick][A.i] : A.k === 'wind' ? POSE.wind : A.k === 'seize' ? (A.st ? POSE.choke : POSE.fly) : A.k === 'punch' ? POSE.punch : A.k === 'throw' || A.k === 'violet' ? POSE.throw : A.k === 'slam' ? POSE.slam : A.k === 'gather' || (A.k === 'fall' && A.st < 2) ? POSE.gather : P;
     pose(P, dt, A?.k === 'jab' ? 28 : A ? 16 : 7);
     /* he breathes, his legs drift */
     if (!A && go < 0.5) {
@@ -1990,7 +2238,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     let T = -1.38 * go + clamp(-fw * 0.004, -0.25, 0.3) * (1 - go);
     if (A?.k === 'slam') T = 0.25;
     if (A?.k === 'fall') T = A.st === 2 ? -1.5 : 0;
-    if (['punch', 'throw', 'sweep', 'jab', 'wind'].includes(A?.k)) T *= 0.25;
+    if (['punch', 'throw', 'violet', 'jab', 'wind'].includes(A?.k)) T *= 0.25;
     if (A?.k === 'seize') T = A.st ? 0 : -1.3;
     Hr.tilt += (T - Hr.tilt) * (1 - Math.exp(-dt * 6));
     Hr.lean += (clamp(-side * 0.012 - (clamp((Hr.mv || 0) * 0.03, -0.6, 0.6)) * go, -0.9, 0.9) - Hr.lean) * (1 - Math.exp(-dt * 5));
@@ -2127,7 +2375,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     if (UI) return UI;
     const st = document.createElement('style');
     st.textContent =
-      '#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:48px;height:50px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:23px;height:23px;margin-top:-8px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}body.hrF #view{cursor:none}body:has(#hrU:not([hidden])) #atc{bottom:138px}#hrU .c.on2{box-shadow:0 0 0 2px #ffd06a}#hrU .c.x{width:58px;height:58px;margin-top:-6px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
+      '#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:48px;height:50px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:23px;height:23px;margin-top:-8px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}body.hrF #view{cursor:none}body:has(#hrU:not([hidden])) #atc{bottom:138px}#hrU .c.on2{box-shadow:0 0 0 2px #ffd06a}#hrU .c.x{width:58px;height:58px;margin-top:-6px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.k2 svg{stroke:#6db4ff}#hrU .c.kr svg{stroke:#ff7565}#hrU .c.kq svg{stroke:#c892ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
     document.head.append(st);
     UI = document.createElement('div');
     UI.id = 'hrU';
@@ -2135,9 +2383,9 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     const IC = {
       1: 'M8 21v-5l-3-4V7a1.4 1.4 0 0 1 2.8 0v3M7.8 9V4a1.4 1.4 0 0 1 2.8 0v5M10.600 9V3.400a1.4 1.4 0 0 1 2.8 0V9M13.400 9V5a1.4 1.4 0 0 1 2.8 0v8l-2 4v4',
       e: 'M3 16v-4l3-5h11l4 5v4zM7 16v2M17 16v2M3 12h18M12 5V1M9 3l3-2 3 2',
-      2: 'M12 2v11M8 9l4 4 4-4M3 18l4-2 3 3 4-4 3 3 4-2',
-      r: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M5 19l1-1',
-      q: 'M3 6c5-3 13-3 18 0M12 5v3M4 9l4 11M20 9l-4 11M12 9v12',
+      2: 'M12 10.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3M12 7a5 5 0 0 1 5 5M12 17a5 5 0 0 1-5-5M20.500 12A8.500 8.500 0 0 0 12 3.500M3.500 12a8.500 8.500 0 0 0 8.500 8.500',
+      r: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M12 7V2M10 4l2-2 2 2M12 17v5M10 20l2 2 2-2M7 12H2M4 10l-2 2 2 2M17 12h5M20 10l2 2-2 2',
+      q: 'M9 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M15 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 9v6',
       4: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2c6 1 9 5 9 10M12 22c-6-1-9-5-9-10M2 6c3-3 7-3 10 0M22 18c-3 3-7 3-10 0',
       f: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 1.6a10.4 10.4 0 1 0 0 20.8 10.4 10.4 0 0 0 0-20.8',
       v: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8.5a2.4 3.5 0 1 0 0 7 2.4 3.5 0 0 0 0-7M5 19l-2 3M19 19l2 3M12 1V0',
@@ -2151,7 +2399,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     R.className = 'r';
     cells = SK.map(([k]) => {
       const c = document.createElement('div');
-      c.className = 'c' + (k === 'x' || k === 'v' ? ' x' : '');
+      c.className = 'c k' + k + (k === 'x' || k === 'v' ? ' x' : '');
       c.innerHTML = `<svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg><u></u><b>${k.toUpperCase()}</b><span></span>`;
       R.append(c);
       return c;

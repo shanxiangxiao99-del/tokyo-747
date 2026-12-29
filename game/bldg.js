@@ -1529,7 +1529,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (j < B.ny - 1) opq.push(B, c + N);
   };
   /* what is left of a cell drops */
-  const grind = (B, c) => {
+  const grind = (B, c, gone) => {
     const s = B.cs[c],
       N = B.nx * B.nz,
       l = ((c % N) / B.nx) | 0,
@@ -1556,9 +1556,53 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     B.chk = 1;
     Bd.dirty = 1;
     wake(B);
-    heap(t1.x, t1.z, 1, v, 15);
+    if (!gone) heap(t1.x, t1.z, 1, v, 15);
     void i;
     void l;
+  };
+  /* everything within R of p is simply no more: no rubble, no dust. What stood on it comes down by itself. Gives back how many rooms that were */
+  Bd.erase = (p, R) => {
+    let n = 0;
+    for (const [i, j] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]])
+      for (const b of [...City.near(p.x + i * R * 0.8, p.z + j * R * 0.8)]) {
+        if (!b[7] || b[7] === City.px || b[6] > p.y + R || b[4] < p.y - R || Bd.L.length >= LIM) continue;
+        const c = Math.cos(b[5]),
+          s = Math.sin(b[5]),
+          dx = p.x - b[0],
+          dz = p.z - b[1];
+        if (Math.hypot(Math.max(0, Math.abs(c * dx + s * dz) - b[2] / 2), Math.max(0, Math.abs(-s * dx + c * dz) - b[3] / 2)) < R) Bd.smash(b, p);
+      }
+    const L = new Set();
+    for (const [i, j] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) for (const B of listAt(p.x + i * R * 0.8, p.z + j * R * 0.8) || []) L.add(B);
+    for (const B of L) {
+      let k = 0;
+      reach(B, p, R + 2, (c, d) => {
+        if (d < R + 1.5 && B.cs[c] !== 3) grind(B, c, 1), k++;
+      });
+      n += k;
+      if (k && B.F) B.F.dirty = 1;
+    }
+    for (const q of act) {
+      const o = q * 3;
+      if (ST[q] === 2 && (X[o] - p.x) ** 2 + (X[o + 1] - p.y) ** 2 + (X[o + 2] - p.z) ** 2 < R * R) kill(q);
+    }
+    return n;
+  };
+  /* the pieces in the air are thrown outwards, all at once */
+  Bd.shove = (p, R, v) => {
+    for (const n of act) {
+      if (ST[n] !== 2) continue;
+      const o = n * 3,
+        dx = X[o] - p.x,
+        dy = X[o + 1] - p.y + 3,
+        dz = X[o + 2] - p.z,
+        d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+      if (d > R) continue;
+      const k = (v * (1.1 - d / R)) / d;
+      V[o] += dx * k;
+      V[o + 1] += dy * k + 4;
+      V[o + 2] += dz * k;
+    }
   };
   const shed = (B, c, vx = 0, vy = -0.5, vz = 0, sp = 1.5) => {
     const s = B.cs[c];
