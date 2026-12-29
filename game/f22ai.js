@@ -886,7 +886,7 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     s.v.y -= 9.81 * dt;
     s.v.multiplyScalar(1 - 0.09 * dt);
     s.p.addScaledVector(s.v, dt);
-    const l = s.w.length();
+    const l = (s.w ??= V3(0.6, 0.2, 1.1)).length();
     if (l > 1e-4) s.q.multiply(q0.setFromAxisAngle(a.copy(s.w).divideScalar(l), l * dt)).normalize();
     s.ac.g.position.copy(s.p);
     s.ac.g.quaternion.copy(s.q);
