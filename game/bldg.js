@@ -2644,8 +2644,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       F.gn = (0.34 - 0.26 * k) * (0.5 + Math.random());
       const lng = Math.random() < B.w / (B.w + B.d),
         sg = Math.random() < 0.5 ? -1 : 1,
-        u = lng ? rn() * B.w * 0.5 : sg * (B.w * 0.5 + 0.3),
-        w = lng ? sg * (B.d * 0.5 + 0.3) : rn() * B.d * 0.5,
+        u = lng ? rn() * B.w : sg * (B.w * 0.5 + 0.3),
+        w = lng ? sg * (B.d * 0.5 + 0.3) : rn() * B.d,
         nu = lng ? 0 : sg,
         nw = lng ? sg : 0,
         x = B.x + B.c * u - B.s * w,
