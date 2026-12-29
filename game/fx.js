@@ -1598,7 +1598,22 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
   let town = -1,
     townN = 0;
   const RV = new THREE.Matrix4();
+  const OWN = THREE.Object3D.prototype.updateMatrixWorld;
+  const seenOnly = (o, f) => {
+    if (!o.visible) return void (o.matrixWorldNeedsUpdate = true);
+    if (o.updateMatrixWorld !== OWN) return void o.updateMatrixWorld(f);
+    if (o.matrixAutoUpdate) o.updateMatrix();
+    if (o.matrixWorldNeedsUpdate || f) {
+      if (o.matrixWorldAutoUpdate !== false) o.parent ? o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix) : o.matrixWorld.copy(o.matrix);
+      o.matrixWorldNeedsUpdate = false;
+      f = true;
+    }
+    const L = o.children;
+    for (let i = 0; i < L.length; i++) seenOnly(L[i], f);
+  };
+  let cut0 = 1;
   Fx.frame = (scene, cam, o) => {
+    cut0 = first || o.cut;
     Fx.poll();
     if (ASK.length) build(cam);
     Fx.calls = R.info.render.calls;
@@ -1609,8 +1624,13 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     Lv.water(R);
     const u = G.u;
     /* where everything stands is worked out once for this picture, not again for the shadows and again for the view */
-    scene.matrixWorldAutoUpdate = true;
-    scene.updateMatrixWorld();
+    if (Fj.on && !cut0) {
+      /* six thousand things, four and a half thousand of them put away (the airliner's inside, the tours, who is not here): those are not asked. When one comes out again it is worked out in that picture */
+      for (const c of scene.children) seenOnly(c, false);
+    } else {
+      scene.matrixWorldAutoUpdate = true;
+      scene.updateMatrixWorld();
+    }
     scene.matrixWorldAutoUpdate = false;
     Fx.bakeShadow();
     cam.updateMatrixWorld();
