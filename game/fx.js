@@ -1182,7 +1182,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     let h = 5381;
     const gl = R.getContext(),
       e = gl.getExtension('WEBGL_debug_renderer_info'),
-      t = (e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '') + navigator.userAgent + G.level + R.info.programs.map((p) => p.cacheKey.length + p.name).join();
+      t = (e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '') + navigator.userAgent + G.level + [...new Set(R.info.programs.map((p) => p.name + p.cacheKey.length))].sort().join();
     for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0;
     return (document.querySelector('#new b')?.textContent || '') + h.toString(36);
   };

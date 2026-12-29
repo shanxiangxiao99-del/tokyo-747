@@ -154,9 +154,30 @@ const Br = { L: [], C: [], n: 0, ev: null },
       if (r.done) return r.value;
     }
   };
+  /* the corners in small numbers, as they lie on the graphics card */
+  const small = (g) => {
+    const p = g.attributes.position.array,
+      ix = g.attributes.aI.array,
+      V = p.length / 3,
+      lo = [1e9, 1e9, 1e9],
+      hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < V * 3; i += 3)
+      for (let j = 0; j < 3; j++) {
+        const v = p[i + j];
+        if (v < lo[j]) lo[j] = v;
+        if (v > hi[j]) hi[j] = v;
+      }
+    const s = lo.map((v, j) => Math.max(1e-4, hi[j] - v) / 65535),
+      a = new Uint16Array(V * 4);
+    for (let i = 0; i < V; i++) {
+      for (let j = 0; j < 3; j++) a[i * 4 + j] = Math.round((p[i * 3 + j] - lo[j]) / s[j]);
+      a[i * 4 + 3] = ix[i * 2];
+    }
+    return { V, lo, s, a };
+  };
   /* a kit made on another core travels as plain arrays, and is put together again here */
   Br.ship = (K) => {
-    const k = { ...K, o: null };
+    const k = { ...K, o: null, pre: small(K.geo) };
     for (const n of ['geo', 'geoG', 'farG']) {
       const g = K[n];
       if (!g) continue;
@@ -4360,23 +4381,8 @@ vec3 c=litv(a*(1.-mt*.85),vP,n,ao,sv);
   Br.pack = (o) => {
     const K = o.K,
       A = K.geo.attributes,
-      p = A.position.array,
-      ix = A.aI.array,
-      V = p.length / 3,
-      lo = [1e9, 1e9, 1e9],
-      hi = [-1e9, -1e9, -1e9];
-    for (let i = 0; i < V * 3; i += 3)
-      for (let j = 0; j < 3; j++) {
-        const v = p[i + j];
-        if (v < lo[j]) lo[j] = v;
-        if (v > hi[j]) hi[j] = v;
-      }
-    const s = lo.map((v, j) => Math.max(1e-4, hi[j] - v) / 65535),
-      a = new Uint16Array(V * 4);
-    for (let i = 0; i < V; i++) {
-      for (let j = 0; j < 3; j++) a[i * 4 + j] = Math.round((p[i * 3 + j] - lo[j]) / s[j]);
-      a[i * 4 + 3] = ix[i * 2];
-    }
+      { V, lo, s, a } = K.pre || small(K.geo);
+    K.pre = null;
     K.pk = { V, o: lo, s, a, nk: A.aN.array, cl: A.aC.array, b: null, on: 0, busy: 0 };
     o.u.uBo.value.set(lo[0], lo[1], lo[2]);
     o.u.uBs.value.set(s[0] * 65535, s[1] * 65535, s[2] * 65535);

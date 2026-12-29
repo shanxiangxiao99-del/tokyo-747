@@ -78,7 +78,7 @@ const Fg = { L: [], NP: 26, lit: 0 };
     return o;
   };
   /* g: a mesh in the aircraft's own frame. S: seeds [x,y,z,skin]. W: how much each direction counts. Every triangle goes to the nearest seed */
-  const cut = (g, S, W, sk, T, bend) => {
+  const cutUp = (g, S, W, sk, T, bend) => {
     if (sk) g = fine(g, HI ? 0.5 : 0.9);
     const P = g.attributes.position,
       N = g.attributes.normal,
@@ -387,7 +387,18 @@ const Fg = { L: [], NP: 26, lit: 0 };
     g.setIndex(I);
     return g;
   };
-  Fg.make = () => {
+  /* how it falls apart is the same every time (the seeds are): the plates are kept in the browser. The key holds every corner of the parts that are cut */
+  Fg.early = () => (Fg.kept ??= Kp.get('frag'));
+  const boxed = (g) => ({ a: Object.fromEntries(Object.entries(g.attributes).map(([k, q]) => [k, [q.array, q.itemSize]])), i: g.index.array, f: g.userData.full, t: g.userData.at }),
+    unbox = (k) => {
+      const g = new THREE.BufferGeometry();
+      for (const n in k.a) g.setAttribute(n, new THREE.BufferAttribute(...k.a[n]));
+      g.setIndex(new THREE.BufferAttribute(k.i, 1));
+      g.userData.full = k.f;
+      g.userData.at = k.t;
+      return g;
+    };
+  Fg.make = async () => {
     Jet.root.updateMatrixWorld(!0);
     const met = Jet.lib.patch(
       new THREE.MeshStandardMaterial({ vertexColors: !0, roughness: 0.42, metalness: 0.4, side: THREE.DoubleSide }),
@@ -402,10 +413,28 @@ const Fg = { L: [], NP: 26, lit: 0 };
     };
     void dep;
     Fg.tm = {};
+    const IN = new Map(),
+      raw = (g) => g && { i: g.index?.array || 0, ...Object.fromEntries(['position', 'normal', 'uv', 'color', 'aE', 'aDm'].map((k) => [k, g.attributes[k]?.array || 0])) };
+    for (const b of Wr.B) if (b.gear === undefined) IN.set(b, { sd: seedsOf(b), rd: riders(b) });
+    const key = await Kp.key(Kp.src('frag'), Kp.src('base'), NP, [...IN].map(([b, q]) => [b.k, q.sd, (b.meshes || []).slice(0, 2).map((m) => raw(m?.geometry)), raw(q.rd)])),
+      was = await Fg.early(),
+      kv = key && was?.key === key ? was.v : null,
+      out = {};
+    Fg.kept = null;
+    G.frag = kv ? 1 : 0;
     for (const b of Wr.B) {
       if (b.gear !== undefined) continue;
       const T0 = performance.now();
-      const [S, W] = seedsOf(b),
+      const kb = kv?.[b.k],
+        sv = (out[b.k] = { G: [], T: null });
+      let gi0 = 0;
+      const cut = (...q) => {
+        if (kb) return unbox(kb.G[gi0++]);
+        const g = cutUp(...q);
+        sv.G.push(boxed(g));
+        return g;
+      };
+      const [S, W] = IN.get(b).sd,
         T = S.map(() => ({ A: 0, a: 0, n: V3(), V: [] }));
       b.u.uB = { value: Array.from({ length: NP }, () => new THREE.Matrix4()) };
       const g = new THREE.Group(),
@@ -425,13 +454,19 @@ const Fg = { L: [], NP: 26, lit: 0 };
         if (mm[0]) put(cut(mm[0].geometry, S, W, 1, T, 0.7), sm, !0);
         if (mm[1]) put(cut(mm[1].geometry, S, W, 0, T, 0.5), Jet.M.inn, !1);
       }
-      const rd = riders(b);
+      const rd = IN.get(b).rd;
       if (rd) put(cut(rd, S, W, b.k[0] === 'e' ? 1 : 0, T, 0.5), met, !1);
       g.visible = !1;
       Fg.grp.add(g);
       const P = [];
       T.forEach((t, i) => {
-        if (!t.V.length) {
+        if (kb) {
+          const q = kb.T?.[i];
+          if (!q) return void P.push(null);
+          t.A = q.A;
+          t.a = q.a;
+          t.n.fromArray(q.n);
+        } else if (!t.V.length) {
           P.push(null);
           return;
         }
@@ -444,7 +479,8 @@ const Fg = { L: [], NP: 26, lit: 0 };
           c.z += t.V[k + 2] * a;
           w += a;
         }
-        c.divideScalar(w);
+        if (kb) c.fromArray(kb.T[i].c);
+        else c.divideScalar(w);
         /* the corners that will touch first */
         const D = [
             [1, 0, 0],
@@ -466,6 +502,8 @@ const Fg = { L: [], NP: 26, lit: 0 };
             if (q > pt[j][0]) pt[j] = [q, x, y, z];
           });
         }
+        if (kb) kb.T[i].pt.forEach((q, j) => (pt[j] = q)), (r2 = kb.T[i].r2);
+        else (sv.T ??= [])[i] = { A: t.A, a: t.a, n: t.n.toArray(), c: c.toArray(), pt, r2 };
         const A = t.A + t.a * 0.12,
           nl = t.n.length(),
           m = Math.max(12, t.A * (b.hull ? 17 : b.k[0] === 'e' ? 60 : 34) + t.a * (b.hull ? 2.4 : 6));
@@ -505,6 +543,7 @@ const Fg = { L: [], NP: 26, lit: 0 };
       Fg.tm[b.k] = Math.round(performance.now() - T0);
       b.fg = { P, all: fr, g, on: 0, U: b.u.uB.value, pa: [0, 0], op: [0, 0], sp: [1, 1], left: 0 };
     }
+    if (!kv && key) void Kp.put('frag', key, out);
   };
   /* where a point of a folded or flattened barrel really is */
   const fold = (b, p) => {
