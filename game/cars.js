@@ -1097,10 +1097,135 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
     }
     return !1;
   };
+  /* A quarter whose cars have become real ones, left far behind, becomes ordinary traffic again: so there is always room for the next.
+     Before 24.55 there were twelve of them, and then no car could be broken any more */
+  const letGo = (i) => {
+    const o = Cars.C[i];
+    let w = 0;
+    for (const c of Cars.D) {
+      if (c.rg === o) {
+        if (c.wk) Bd.past += 27;
+      } else Cars.D[w++] = c;
+    }
+    Cars.D.length = w;
+    Cars.C.splice(i, 1);
+    const L = CR();
+    for (let j = i; j < nc - 1; j++) L[j].copy(L[j + 1]);
+    L[--nc].set(0, 0, -1, 0);
+  };
+  /* here something is about to happen to cars: they must be real. True if there are any */
+  Cars.near = (x, z, R = 110) => {
+    if (!RN || Math.min(Math.hypot(x - G.cam.position.x, z - G.cam.position.z), Math.hypot(x - S.pos.x, z - S.pos.z)) > 1300) return;
+    for (const c of Cars.C) if (Math.hypot(c.x - x, c.z - z) < c.R - 22) return;
+    if (Cars.D.length > MAXD * 0.7) {
+      let w = 0;
+      for (const c of Cars.D) if (c.rg || c.held || Math.hypot(c.x - S.pos.x, c.z - S.pos.z) < 500) Cars.D[w++] = c;
+      Cars.D.length = w;
+    }
+    if (nc > 8 || Cars.D.length > MAXD * 0.75) {
+      let b = -1,
+        bd = 330;
+      for (let i = 0; i < nc; i++) {
+        const c = Cars.C[i],
+          d = Math.hypot(c.x - S.pos.x, c.z - S.pos.z);
+        if (d > bd && !Cars.D.some((q) => q.rg === c && q.held)) (bd = d), (b = i);
+      }
+      if (b >= 0) letGo(b);
+    }
+    Cars.region(x, z, R);
+  };
+  /* the ones on the elevated roads: each becomes a real one only when something meets it. WG: which of them are no longer where the traffic would have them */
+  const WG = new Set(),
+    wl = { x: 1e9, z: 1e9, L: [] };
+  const offRoad = (x, y, z, R, H) => {
+    if (y < GY + 2.5 - H || Cars.D.length >= MAXD) return;
+    if (Math.hypot(x - wl.x, z - wl.z) > 60) {
+      wl.L = lanesNear(x, z, 150).filter((l) => l.w);
+      wl.x = x;
+      wl.z = z;
+    }
+    if (!wl.L.length) return;
+    each(wl.L, x, z, R, Cars.TT, (l, c, X, Y, Z, dx, dz) => {
+      if (Math.abs(Y + 0.8 - y) > H || Cars.D.length >= MAXD) return;
+      const key = l.id + '|' + c;
+      if (WG.has(key)) return;
+      WG.add(key);
+      const q = h1(c, l.id + 13),
+        k = kind(q),
+        t = T[k],
+        yaw = Math.atan2(dx, dz);
+      Cars.D.push({
+        k, q, t, x: X, y: Y + 0.05, z: Z, dx, dz, yaw, qx: 0, qy: Math.sin(yaw / 2), qz: 0, qw: Math.cos(yaw / 2),
+        vx: dx * l.v * Cars.k, vy: 0, vz: dz * l.v * Cars.k, wx: 0, wy: 0, wz: 0, sp: l.v * Cars.k, mode: 1, re: 0, ro: 0, cr: [0, 0, 0, 0], fl: 0, gl: 0, hz: 2, bn: 0,
+        m: [1450, 1400, 900, 1600, 1900, 4800, 11000, 13000, 16000, 8500, 9500, 2900, 17000, 850, 1700][k],
+        hx: t.W / 2, hy: t.H / 2, hl: t.L / 2, sl: 0, wl: 15, id: l.id,
+      });
+    });
+  };
+  /* something hard and fast on its way from a to b meets them: v how fast, r how wide */
+  Cars.ram = (a, b, v, r = 1) => {
+    const V = v.length();
+    if (V < 9) return 0;
+    if (b.y < City.ground(b.x, b.z) + 7) Cars.near(b.x, b.z);
+    offRoad((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, a.distanceTo(b) / 2 + 4.5 + r, 3.2);
+    const ex = b.x - a.x,
+      ey = b.y - a.y,
+      ez = b.z - a.z,
+      l2 = ex * ex + ey * ey + ez * ez || 1e-6;
+    let n = 0;
+    for (const c of Cars.D) {
+      if (c.dead || c.held || G.t - (c.rm || -9) < 0.25) continue;
+      const cx = c.x,
+        cy = c.y + c.hy,
+        cz = c.z,
+        t = clamp(((cx - a.x) * ex + (cy - a.y) * ey + (cz - a.z) * ez) / l2, 0, 1),
+        dx = cx - a.x - ex * t,
+        dy = cy - a.y - ey * t,
+        dz = cz - a.z - ez * t,
+        /* its length lies along dx dz */
+        al = clamp(dx * c.dx + dz * c.dz, -c.hl, c.hl),
+        px = dx - al * c.dx,
+        pz = dz - al * c.dz;
+      if (Math.hypot(px, pz) > r + c.hx || Math.abs(dy) > r + c.hy) continue;
+      c.rm = G.t;
+      n++;
+      const m = Math.min(1.5, Math.sqrt(1500 / c.m)),
+        k = clamp(V / 90, 0.12, 1.6),
+        side = Math.abs(v.x * c.dx + v.z * c.dz) < V * 0.7;
+      if (!c.mode) (c.vx = c.dx * c.sp), (c.vz = c.dz * c.sp);
+      c.mode = 1;
+      c.sl = 0;
+      c.vx += v.x * 0.42 * m + rn() * 5 * k;
+      c.vz += v.z * 0.42 * m + rn() * 5 * k;
+      c.vy += Math.max(0, v.y) * 0.4 + (4 + 11 * k) * m;
+      c.wx += rn() * 9 * k;
+      c.wz += rn() * 9 * k;
+      c.wy += rn() * 8 * k;
+      Cars.hurt(c, side ? 3 : v.x * c.dx + v.z * c.dz > 0 ? 2 : 1, 0.35 + 0.6 * k, rn() > 0 ? 1 : -1);
+      Cars.hurt(c, 0, 0.3 * k);
+      c.gl = 1;
+      if (V > 34) Cars.wreck(c, 6 + 11 * k);
+      if (V > 60 && Math.random() < 0.55) c.bn = Math.max(c.bn, 0.5 + 0.5 * Math.random());
+    }
+    return n;
+  };
+  /* rounds of a gun: a few and it is done for */
+  Cars.shot = (p) => {
+    Cars.near(p.x, p.z, 90);
+    for (const c of Cars.D) {
+      if (c.dead || Math.abs(c.y + c.hy - p.y) > 3 || Math.hypot(c.x - p.x, c.z - p.z) > c.hl + 0.9) continue;
+      c.sh = (c.sh || 0) + 1;
+      Cars.hurt(c, (Math.random() * 4) | 0, 0.14, rn() > 0 ? 1 : -1);
+      if (c.sh > 4) Cars.wreck(c, 9), (c.bn = Math.max(c.bn, 0.9));
+      return 1;
+    }
+    return 0;
+  };
   Cars.region = (x, z, R) => {
     if (!RN || nc >= 12) return;
-    const tt = Cars.TT;
-    Cars.C.push({ x, z, R, tt });
+    const tt = Cars.TT,
+      rg = { x, z, R, tt };
+    Cars.C.push(rg);
     CR()[nc++].set(x, z, R, tt);
     lastX = x;
     lastZ = z;
@@ -1113,6 +1238,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
       if (q0 < 2 && Math.random() < 0.3) return;
       const yaw = Math.atan2(dx, dz);
       Cars.D.push({
+        rg,
         k,
         q,
         t,
@@ -1169,6 +1295,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
         t = T[k],
         yaw = p[2];
       Cars.D.push({
+        rg,
         k,
         q: p[3],
         t,
@@ -1404,6 +1531,8 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
   };
   /* pressure wave: flips light cars, shakes heavy ones */
   Cars.blast = (p, r, pw) => {
+    if (p.y - r * 0.6 < City.ground(p.x, p.z) + 7) Cars.near(p.x, p.z);
+    offRoad(p.x, p.y, p.z, r * 1.5 + 5, r + 4);
     for (const c of Cars.D) {
       const dx = c.x - p.x,
         dy = c.y + 0.5 - p.y,
@@ -1691,6 +1820,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
     G.folk?.thud(p, v, m, r);
   };
   Cars.reset = () => {
+    WG.clear();
     Cars.D.length = 0;
     Cars.C.length = 0;
     if (typeof Ml !== 'undefined') Ml.free();
@@ -1852,6 +1982,7 @@ void main(){vec3 n=normalize(vN),V=(vP-uCam);float D=length(V);V/=D;vec3 fN=norm
       }
       const tt = Cars.TT;
       each(LN, c.x, c.z, RN, tt, (l, i, X, Y, Z, dx, dz) => {
+        if (l.w && WG.size && WG.has(l.id + '|' + i)) return;
         if (nc && !l.w) {
           for (let j = 0; j < nc; j++) {
             const o = Cars.C[j],

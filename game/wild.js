@@ -1932,6 +1932,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
       tornado: 'M4 4h16M6 8h13M8 12h8M10 16h5M12 20h1.5',
       quake: 'M2 13h4l2-7 3.4 13L14.6 4l2.6 12 1.6-3H22',
       tsunami: 'M2 20c4 0 5-2 6-6 1.400-6 5-9 11-8-3 .6-4.300 2.600-4 5 .4 3 3 5 7 5M2 20h20',
+      one: 'M12 3a2.6 2.6 0 1 0 0 5.200 2.600 2.600 0 0 0 0-5.200M12 8.200V15M12 10 5 7M12 10l7-3M12 15l-4 6M12 15l4 6',
       doom: 'M14 10a5 5 0 1 0 0 10 5 5 0 0 0 0-10M16.500 11.500 21 3M12.500 9.500 15 4M18.500 14 22 9.500',
     },
     svg = (p) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`,
@@ -1945,7 +1946,7 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
     const st = document.createElement('style');
     /* colours, fades and slides go through properties of their own: Chrome hands a change of background, opacity or transform to its compositor, and while another program uses the graphics card the whole page can stop for 0.3 s when one begins */
     st.textContent = `@property --wb{syntax:'<color>';inherits:false;initial-value:transparent}@property --wo{syntax:'<number>';inherits:false;initial-value:1}@property --ws{syntax:'<number>';inherits:false;initial-value:1}@property --wy{syntax:'<length>';inherits:false;initial-value:0px}@property --wt{syntax:'<length>';inherits:false;initial-value:0px}#wxb{display:flex;align-items:center;gap:8px;padding:0 13px;--wb:#0a1218b8;transition:--wb .15s}#bar3>#wxb{background:var(--wb)}#wxb:hover{--wb:#24394a}#wxb.on{--wb:var(--red);font-weight:700}
-#wx{position:fixed;right:20px;top:62px;z-index:6;width:216px;padding:6px;border-radius:12px;background:#0a1218e0;box-shadow:0 12px 36px #0009;font-size:14.500px;transform-origin:100% 0;opacity:var(--wo);transform:scale(var(--ws)) translateY(var(--wy));transition:--wo .16s,--ws .16s,--wy .16s}#wx[hidden]{display:block!important;visibility:hidden;--wo:0;--ws:.96;--wy:-6px;pointer-events:none}
+#wx{position:fixed;right:20px;top:62px;z-index:6;width:216px;max-height:calc(100vh - 82px);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:12px;background:#0a1218e0;box-shadow:0 12px 36px #0009;font-size:14.500px;transform-origin:100% 0;opacity:var(--wo);transform:scale(var(--ws)) translateY(var(--wy));transition:--wo .16s,--ws .16s,--wy .16s}#wx[hidden]{display:block!important;visibility:hidden;--wo:0;--ws:.96;--wy:-6px;pointer-events:none}
 #wx button{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:11px;width:100%;min-height:38px;padding:0 11px;border-radius:8px;background:var(--wb);text-align:start;transition:--wb .12s}#wx button:hover{--wb:#ffffff1c}#wx button[aria-pressed=true]{--wb:var(--red);font-weight:700}#wx i{font:400 11.500px/1 B612,sans-serif;opacity:.5}
 #wx hr{height:1px;margin:5px 8px;border:0;background:#ffffff1f}#wx .au u{width:30px;height:17px;border-radius:9px;--wb:#ffffff2b;background:var(--wb);position:relative;transition:--wb .15s}#wx .au u::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#f3f6f7;transform:translateX(var(--wt));transition:--wt .15s}#wx .au[aria-pressed=true]{--wb:transparent;font-weight:400}#wx .au[aria-pressed=true] u{--wb:var(--red)}#wx .au[aria-pressed=true] u::after{--wt:13px}
 @media(prefers-reduced-motion:reduce){#wx{transition:none}}`;
@@ -2005,13 +2006,14 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
     const c = G.ctx?.() || {},
       vis = !!(S.gta && !c.hide && (c.mode === 'fly' || c.mode === 'over') && c.game !== 'test'),
       z = zh(),
-      n = [vis, open, Wd.on, z, Wd.auto].join();
+      one = Bo.on > 0 && (Bo.rp || Hr.on),
+      n = [vis, open, Wd.on, z, Wd.auto, one].join();
     if (n === sig) return;
     sig = n;
     btn.hidden = !vis;
     if (!vis) open = !1;
-    btn.classList.toggle('on', !!Wd.on);
-    btn.innerHTML = svg(Wd.on ? IC[Wd.on] : ALL) + `<span>${Wd.on ? K[Wd.on].n[z ? 0 : 1] : z ? '天气' : 'Weather'}</span>`;
+    btn.classList.toggle('on', !!Wd.on || one);
+    btn.innerHTML = svg(Wd.on ? IC[Wd.on] : one ? IC.one : ALL) + `<span>${Wd.on ? K[Wd.on].n[z ? 0 : 1] : one ? (z ? '「一」' : 'ONE') : z ? '天气' : 'Weather'}</span>`;
     btn.setAttribute('aria-expanded', open);
     btn.title = 'J';
     box.hidden = !open;
@@ -2020,11 +2022,15 @@ void main(){vec2 p=vP.xz;float D=length(vP-uCam),px=max(D*.0009,.02),h=vF.x;if(h
       Object.keys(K)
         .map((k, i) => `<button data-w="${k}" aria-pressed="${Wd.on === k}">${svg(IC[k])}<span>${K[k].n[z ? 0 : 1]}</span><i>${'1234567890-='[i]}</i></button>`)
         .join('') +
-      `<hr><button data-w="" ${Wd.on ? '' : 'style="opacity:.55"'}>${svg('M6 6l12 12M18 6 6 18')}<span>${z ? '恢复正常' : 'Clear'}</span></button><button class="au" aria-pressed="${Wd.auto}">${svg('M4 8h3c5 0 5 8 10 8h3M4 16h3c5 0 5-8 10-8h3M17.500 5.500 20 8l-2.500 2.500M17.500 13.500 20 16l-2.500 2.500')}<span>${z ? '随机灾害' : 'Surprises'}</span><u></u></button>`;
+      `<hr><button class="one" aria-pressed="${one}">${svg(IC.one)}<span>${z ? '放出「一」' : 'Let ONE loose'}</span></button><hr><button data-w="" ${Wd.on ? '' : 'style="opacity:.55"'}>${svg('M6 6l12 12M18 6 6 18')}<span>${z ? '恢复正常' : 'Clear'}</span></button><button class="au" aria-pressed="${Wd.auto}">${svg('M4 8h3c5 0 5 8 10 8h3M4 16h3c5 0 5-8 10-8h3M17.500 5.500 20 8l-2.500 2.500M17.500 13.500 20 16l-2.500 2.500')}<span>${z ? '随机灾害' : 'Surprises'}</span><u></u></button>`;
     for (const b of box.querySelectorAll('button'))
       b.onclick = () => {
         b.blur();
-        if (b.classList.contains('au')) {
+        if (b.classList.contains('one')) {
+          Bo.loose(!(Bo.on > 0));
+          Snd.click?.();
+          flip(!1);
+        } else if (b.classList.contains('au')) {
           Wd.auto = !Wd.auto;
           G.save('tk-wx', Wd.auto ? 1 : 0);
           ui();

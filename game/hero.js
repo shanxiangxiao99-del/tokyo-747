@@ -1081,7 +1081,6 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     Hr.well = null;
     for (const g of [...GR, ...TH]) g.c.held = 0;
     GR.length = TH.length = 0;
-    cx0 = 1e9;
     core.visible = false;
     Bl.big(p.clone(), V3(0, 4, 0), 2.6);
     Rx.strike(p.clone(), V3(0, -60, 0), 3);
@@ -1175,7 +1174,7 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     Hr.cape = capeMake();
     Tk.prep();
     /* what the other experiments share with him */
-    Hr.kit = { build, pose, POSE, wave, smash, ray, solid, gnd, boomS, beam: () => beamMake(1), ball: () => ballMake(1), dome: () => domeMake(1), M };
+    Hr.kit = { build, pose, POSE, wave, smash, ray, solid, gnd, boomS, beam: () => beamMake(1), ball: () => ballMake(1), dome: () => domeMake(1), M, waves, still: () => { for (const m of ring) (m.userData.w = null), (m.visible = false); } };
     Bo.prep();
   };
   Hr.begin = () => {
@@ -1294,16 +1293,9 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
   /* ================= E: cars rise from the street and hang round him; once more, they fly where he looks ================= */
   const GR = [],
     TH = [];
-  let cx0 = 1e9,
-    cz0 = 1e9;
   /* the traffic near by becomes real cars, each one by itself */
   const street = (x, z) => {
-    const l = Math.hypot(x - cx0, z - cz0);
-    if (l < 80) return;
-    if (Cars.D.length > 120 && l > 420 && !GR.length && !TH.length) Cars.reset();
-    cx0 = x;
-    cz0 = z;
-    Cars.region(x, z, 200);
+    Cars.near(x, z, 200);
   };
   Hr.street = street;
   const grab = () => {
@@ -1659,6 +1651,11 @@ void main(){float c=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-c,3.5);vec3 q
     if (V > 40 && dt > 0 && St.ram(S.pos, a.copy(Hr.v).multiplyScalar(dt).add(S.pos), 2 + V / 260, c.copy(Hr.v).multiplyScalar(0.5).clone())) {
       S.shake = Math.max(S.shake || 0, 0.5);
       pay(6);
+    }
+    /* cars and buses in his way fly off to the side, torn open */
+    if (V > 9 && dt > 0 && S.pos.y < 60) {
+      const q = Cars.ram(S.pos, a.copy(Hr.v).multiplyScalar(dt).add(S.pos), Hr.v, 0.8);
+      if (q) (S.shake = Math.max(S.shake || 0, 0.35)), pay(2 * q);
     }
     for (let i = 0; i < n; i++) {
       a.copy(Hr.v).multiplyScalar(dt / n).add(S.pos);

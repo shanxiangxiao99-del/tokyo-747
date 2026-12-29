@@ -908,7 +908,7 @@ const Jet = {
         for (let i = 0; i <= m; i++) {
           const q = Gr.belly(z, mix(0.52, 1.48, i / m) * Math.PI);
           p.push(q[0] * 1.0015, q[1] - 0.004, z);
-          uv.push(j / n, i / m);
+          uv.push((z + 33) / LEN, 1 - mix(0.52, 1.48, i / m) / 2);
         }
       }
       for (let j = 0; j < n; j++)
@@ -926,10 +926,13 @@ const Jet = {
         g,
         (M.skinB = PM(
           {
-            color: '#aab0b4',
-            roughness: 0.4,
-            clearcoat: 0.45,
+            /* the same paint as the hull, at the same places: in one grey it stood on the white side like a plate that had been stuck on */
+            map: M.skin.map,
+            ...Surfaces.paint?.(12, 4, 0.15),
+            roughness: Surfaces.paint ? 0.47 : 0.42,
+            clearcoat: Surfaces.paint ? 0.46 : 0.38,
             clearcoatRoughness: 0.16,
+            envMapIntensity: 1.1,
             side: THREE.DoubleSide,
             shadowSide: THREE.BackSide,
           },

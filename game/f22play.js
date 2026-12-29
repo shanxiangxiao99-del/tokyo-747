@@ -515,17 +515,18 @@ void fl;
     for (const p of Ft.L) if ((p.o && p.wd?.P) || (!(p.w > 0) && !p.o)) fn(p, 0, p.x, p.y, p.z, p.vx || 0, p.vy || 0, p.vz || 0);
     for (const p of Ft.H) if (p.on && !p.fall && !p.o) fn(p, 1, p.x, p.y, p.z, p.vx, p.vy, p.vz);
     for (const s of Ic.L) if (s && !s.dead) fn(s, 2, s.p.x, s.p.y, s.p.z, s.v.x, s.v.y, s.v.z);
+    if (Bo.live) fn(Bo, 5, Bo.p.x, Bo.p.y, Bo.p.z, Bo.v.x, Bo.v.y, Bo.v.z);
     for (const o of Br.L) if (!o.air && o.cr > 14) fn(o, 3, o.cx, o.cy, o.cz, 0, 0, 0);
   };
-  const NAME = [['客机', 'AIRLINER'], ['直升机', 'HELO'], ['敌机', 'BANDIT'], ['地标', 'LANDMARK'], ['大楼', 'BUILDING']];
+  const NAME = [['客机', 'AIRLINER'], ['直升机', 'HELO'], ['敌机', 'BANDIT'], ['地标', 'LANDMARK'], ['大楼', 'BUILDING'], ['「一」', 'ONE']];
   let sk = 0;
   const seek = (dt) => {
     const T = Fj.tgt;
     if (T) {
       const o = T.o;
-      if (T.k === 2) (T.p.copy(o.p), T.v.copy(o.v));
+      if (T.k === 2 || T.k === 5) (T.p.copy(o.p), T.v.copy(o.v));
       else if (T.k < 2) (T.p.set(o.x, o.y, o.z), T.v.set(o.vx || 0, o.vy || 0, o.vz || 0));
-      if ((T.k === 2 && o.dead) || (T.k < 2 && !(o.o && o.wd) && (o.o || o.fall || o.w > 0))) Fj.tgt = null;
+      if ((T.k === 5 && !Bo.live) || (T.k === 2 && o.dead) || (T.k < 2 && !(o.o && o.wd) && (o.o || o.fall || o.w > 0))) Fj.tgt = null;
       else {
         a.copy(T.p).sub(S.pos);
         const l = a.length();
@@ -562,7 +563,7 @@ void fl;
       const cs = a.dot(S.F) / l;
       if (cs < (k === 3 ? 0.985 : 0.93)) return;
       /* what can fight back comes first, then what flies, then what stands */
-      const sc = (1 - cs) * 900 + l * 0.004 + [6, 6, -30, 40][k];
+      const sc = (1 - cs) * 900 + l * 0.004 + [6, 6, -30, 40, 0, -60][k];
       if (sc < bs) {
         bs = sc;
         best = { o, k, p: V3(x, y, z), v: V3(vx, vy, vz) };
@@ -583,6 +584,11 @@ void fl;
   /* a warhead goes off: air burst or against something */
   const burst = (p, v, pow, big) => {
     const n = v.lengthSq() > 1 ? v.clone().normalize() : V3(0, -1, 0);
+    if (Bo.live) {
+      const l = Bo.p.distanceTo(p),
+        R = big ? 36 : 17;
+      if (l < R) Bo.hurt((big ? 150 : 95) * ss(R, R * 0.35, l), a.copy(Bo.p).sub(p).addScaledVector(n, 3).clone(), 170, 1);
+    }
     if (big) Bl.boom(p.clone(), 25, { v: v.clone().multiplyScalar(0.3) });
     Bd.blast(p, big ? 34 : 19, pow * 1.5, n);
     Db.blast(p, big ? 34 : 14);
@@ -645,6 +651,7 @@ void fl;
   };
   /* it looks for heat: an engine, in the axes of what it follows */
   const hot = (T) => {
+    if (T.k === 5) return V3(0, 0.3, 0);
     if (T.k === 2) return V3(Math.random() < 0.5 ? 1 : -1, 0, 5);
     const K = Ft.kit(T.o.T, 1),
       L = [];
@@ -656,7 +663,11 @@ void fl;
   const follow = (g) => {
     const o = g.upd;
     if (!o) return;
-    if (g.T.k === 2) {
+    if (g.T.k === 5) {
+      if (!Bo.live) return void (g.upd = null);
+      g.p.copy(Bo.p);
+      g.v.copy(Bo.v);
+    } else if (g.T.k === 2) {
       if (o.dead) return void (g.upd = null);
       g.p.copy(g.loc).applyQuaternion(o.q).add(o.p);
       g.v.copy(o.v);
@@ -691,7 +702,7 @@ void fl;
     const k = near && free(1) ? 1 : free(0) ? 0 : 1;
     k ? (Fj.so = 1.4) : (Fj.bo = 1.5);
     const live = { p: T.p.clone(), v: T.v.clone(), own: T.k === 2 ? T.o.own : null, hit: null, T };
-    if (T.k < 3) {
+    if (T.k < 3 || T.k === 5) {
       live.upd = T.o;
       live.snap = 1;
       live.loc = hot(T);
@@ -846,6 +857,14 @@ void fl;
   };
   let chip = 0;
   const round = (p0, p1, s) => {
+    if (Bo.live && Bo.p.distanceToSquared(p1) < 2500) {
+      const t = clamp(a.copy(Bo.p).sub(p0).dot(b.copy(p1).sub(p0)) / Math.max(1, b.lengthSq()), 0, 1);
+      if (c.copy(p0).lerp(p1, t).distanceTo(Bo.p) < 4.2) {
+        pop(c, Bo.v, 0.8);
+        Bo.hurt(2.6, b.normalize().clone(), 0);
+        return true;
+      }
+    }
     for (const x of Ic.L) if (x && !x.dead && x.p.distanceToSquared(p1) < 900) {
       const t = clamp(a.copy(x.p).sub(p0).dot(b.copy(p1).sub(p0)) / Math.max(1, b.lengthSq()), 0, 1);
       if (c.copy(p0).lerp(p1, t).distanceTo(x.p) < 5.2) {
@@ -877,6 +896,7 @@ void fl;
       if (!solid(c.x, c.y, c.z)) continue;
       Fj.lh = c.clone();
       const w = c.y < GY + 1 && City.cls(c.x, c.z) <= 0;
+      if (!w && c.y < GY + 3) Cars.shot(c);
       if (Math.random() < 0.6) Fx.emit({ p: c.clone(), v: V3(rn() * 7 - s.v.x * 0.012, 3 + Math.random() * 5, rn() * 7 - s.v.z * 0.012), s: 0.25, gs: w ? 1.6 : 2.4, type: 0, life: w ? 0.9 : 1.1, a: 0.42, c: w ? [0.85, 0.9, 0.93] : [0.5, 0.47, 0.42], drag: 1.4, buoy: w ? -9 : 0 });
       if (!w || Math.random() < 0.3) pop(c.clone(), d.set(-s.v.x * 0.006, 2, -s.v.z * 0.006), w ? 0.5 : 1, w);
       if (!w && chip <= 0) {
@@ -999,6 +1019,8 @@ void fl;
   };
   const law = (dt) => {
     talkS(dt);
+    /* while the other one is loose nobody hunts him: they are on the same side */
+    if (Bo.rp) Fj.harm = 0;
     const m = Atc.mood;
     Fj.wt = (Fj.wt || 0) - dt;
     if (m === 'calm') return void (Fj.harm = 0);
@@ -1586,6 +1608,7 @@ void fl;
       g.restore();
     }
     if (Fj.nw) return;
+    if (Bo.on) g.save(), Bo.draw(g, W, H, cm, k, zh), g.restore();
     if (Fj.view === 1) {
       glass(g, cm, W, H, zh);
       if (Fj.mx !== undefined && !hide) {
@@ -1724,7 +1747,7 @@ void fl;
     }
     /* one that is after you */
     const M = Ic.inb;
-    for (const e of [...Ic.L.map((q) => q && !q.dead && q !== T?.o && [q.p, 0]), M && [M.p, 1]]) {
+    for (const e of [...Ic.L.map((q) => q && !q.dead && q !== T?.o && [q.p, 0]), M && [M.p, 1], Bo.live && T?.k !== 5 && [Bo.p, 1]]) {
       if (!e) continue;
       a.copy(e[0]).sub(S.pos).applyQuaternion(q0.copy(cm.quaternion).conjugate());
       const an = Math.atan2(a.x, a.y),
