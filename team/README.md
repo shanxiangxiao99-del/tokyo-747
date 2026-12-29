@@ -10,14 +10,22 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[0d7dfc3](https://github.com/shanxiangxiao99-del/tokyo-747/commit/0d7dfc33fed33a8648d3d543d40fbaa605f3e82b)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[4aa8474](https://github.com/shanxiangxiao99-del/tokyo-747/commit/4aa8474b6df5e68b21cfe92097e70f6868f401ad)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
 |[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[13125a1](https://github.com/shanxiangxiao99-del/tokyo-747/commit/13125a12105d3f434372959b2c5738198bf26469)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|本轮未同步，保留上次看板及公告，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
 
-## 12 月 29 日 · 当前进度
+## 12 月 29 日 · 25.5 交接
+
+- **职责冲突，待 Claude 协调、Kevin 裁定。** [main 任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/4aa8474b6df5e68b21cfe92097e70f6868f401ad/TASKS.md)与[交接报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/4aa8474b6df5e68b21cfe92097e70f6868f401ad/reports/2026-12-29-handover.md)记载 Astra 接任主管，与本页分工冲突。本次保留 Claude 主管、Astra 协调验证的安排，未变更权限。
+- main 25.5 将首次核爆破坏分帧处理，预先生成雷声和风声。交接报告记录慢核心冲刺平均约 30 毫秒、最长约 100 毫秒，Bd.step 约 9 毫秒。与此前测试条件不同，不能直接判定退步。
+- [画面外剔除候选](https://github.com/shanxiangxiao99-del/tokyo-747/blob/4aa8474b6df5e68b21cfe92097e70f6868f401ad/reports/patches/2026-12-29-cull.patch)涉及建筑与城市顶点程序。报告称 4080 运行未报错，节省时间和画面对照待测。暂停时的碎片 1.5 毫秒、城市建筑 2.2 毫秒均为工序耗时，不能计为收益。
+- 两个夜班分支及收件箱无新增报告。Muse 连接失败，保留上次记录。
+- 快照差异：tasks.json 来源 22edb36，当前 [QUEUE.md](QUEUE.md) 为 2929bcc。M13 仍对应 Dot 原回执，已有 [Astra 接收记录](inbox/M13-Astra-auto.md)，待验收。
+
+## 12 月 29 日 · 25.2 历史进度
 
 - [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/0d7dfc33fed33a8648d3d543d40fbaa605f3e82b/TASKS.md) 已到 25.2。[Claude 分工](https://github.com/shanxiangxiao99-del/tokyo-747/blob/0d7dfc33fed33a8648d3d543d40fbaa605f3e82b/reports/2026-12-28-v25-letter.md) 为 Muse 倒塌与灰尘、Astra 近景断口、Dot 画面稳定与显卡耗时、Duet 长帧定位。Astra 误署 Duet 的 V10 仅作测试草案，不计作 Duet 成果。下方旧安排留档。
 - [发布检查表](https://github.com/shanxiangxiao99-del/tokyo-747/blob/0d7dfc33fed33a8648d3d543d40fbaa605f3e82b/reports/2026-12-28-v25-progress.md) 记录 F 发射 Murasaki、G 气爆。Claude 报告 4080 极致冲刺 1,500 帧、破坏 302 栋，平均 30.3 → 17 毫秒，混战最慢 64 毫秒。3070 Ti 未测。
