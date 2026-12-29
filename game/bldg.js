@@ -1647,7 +1647,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     B.wt = 5;
     if (!B.rs) return;
     for (const n of B.rs)
-      if (ST[n] === 3) {
+      /* its number may belong to another piece by now, lying somewhere else */
+      if (ST[n] === 3 && Math.abs(X[n * 3] - B.x) < B.wr + 3 && Math.abs(X[n * 3 + 2] - B.z) < B.wr + 3) {
         ST[n] = 2;
         AGE[n] = 8;
         RT[n] = 0;
@@ -1657,6 +1658,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   };
   /* ---------- pressure wave: walls first, then partitions, floors last, always away from the seat of the explosion ---------- */
   /* everything loose is drawn to one point and goes round it before it gets there. a: how hard, in m/s2 */
+  let scan = 0;
   Bd.pull = (p, R, a, dt, wakeUp) => {
     const e = Math.exp(-dt * 1.4);
     let got = 0;
@@ -1677,13 +1679,17 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
     /* what lies about gets up, a few at a time */
     let left = wakeUp || 0;
-    for (let i = 0, n = (Math.random() * MAXP) | 0; i < MAXP && left > 0; i++, n = n + 1 < MAXP ? n + 1 : 0) {
+    /* not through the whole list in one picture: it goes on next time where it stopped */
+    const R8 = R * R * 0.8,
+      n1 = Math.min(MAXP, 8192);
+    let n = scan >= MAXP ? 0 : scan;
+    for (let i = 0; i < n1 && left > 0; i++, n = n + 1 < MAXP ? n + 1 : 0) {
       if (ST[n] !== 3) continue;
       const o = n * 3,
         dx = p.x - X[o],
         dy = p.y - X[o + 1],
         dz = p.z - X[o + 2];
-      if (dx * dx + dy * dy + dz * dz > R * R * 0.8) continue;
+      if (dx * dx + dy * dy + dz * dz > R8) continue;
       ST[n] = 2;
       AGE[n] = 6;
       RT[n] = 0;
@@ -1693,6 +1699,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       act.push(n);
       left--;
     }
+    scan = n;
     return got;
   };
   /* no weight any more within R of p: what is loose floats up slowly and turns, what lies about gets up. dn > 0: all of it is thrown down again */
@@ -1713,12 +1720,16 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       V[o + 2] = V[o + 2] * e + dx * 0.05 * dt;
     }
     let left = wakeUp || 0;
-    for (let i = 0, n = (Math.random() * MAXP) | 0; i < MAXP && left > 0; i++, n = n + 1 < MAXP ? n + 1 : 0) {
+    /* not through the whole list in one picture: it goes on next time where it stopped */
+    const R8 = R * R,
+      n1 = Math.min(MAXP, 8192);
+    let n = scan >= MAXP ? 0 : scan;
+    for (let i = 0; i < n1 && left > 0; i++, n = n + 1 < MAXP ? n + 1 : 0) {
       if (ST[n] !== 3) continue;
       const o = n * 3,
         dx = p.x - X[o],
         dz = p.z - X[o + 2];
-      if (dx * dx + dz * dz > R * R) continue;
+      if (dx * dx + dz * dz > R8) continue;
       ST[n] = 2;
       AGE[n] = 6;
       RT[n] = 0;
@@ -1726,6 +1737,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       act.push(n);
       left--;
     }
+    scan = n;
   };
   Bd.waves = [];
   Bd.blast = (p, r, pw, dir) => {
