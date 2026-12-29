@@ -706,8 +706,6 @@ uniform vec4 uNk,uNk2,uNb;uniform vec4 uNkB[4];vec4 nkP(vec2 p){if(uNkB[0].w<.5)
 const vec2 HX=vec2(-25076.);const float HS=49152.;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
-/* how much of the way from the eye to w leads through the burning air: only then can that hide what is at w. The clouds of the sky lie behind it all and hide no dust */
-float hidB(vec3 w){if(uHb0.w<=0.)return 0.;vec3 d=w-uCam;d+=vec3(lessThan(abs(d),vec3(1e-3)))*2e-3;vec3 a=(uHb0.xyz-uCam)/d,b=(uHb1.xyz-uCam)/d,n=min(a,b),m=max(a,b);return smoothstep(0.,.03,min(min(m.x,m.y),min(m.z,1.))-max(max(n.x,n.y),max(n.z,0.)));}
 float gL=-9.; /* log2 of metres per pixel: keeps noise from shimmering far away */
 float vn(vec2 p){return textureLod(tN2,p*.0078125,0.).r;}
 float fb(vec2 p){return textureLod(tN2,p*.015625,0.).b;}
@@ -730,6 +728,8 @@ vec3 aerial(vec3 c,vec3 ro,vec3 p){vec3 d=p-ro;float L=length(d);vec3 T=airT(ro,
   /* by night the first kilometres of air are blue-grey, only the far ones take the glow of the horizon */if(uNt>.3)S=mix(S,vec3(.0046,.0062,.0104)*(uNt*uNt),.72*exp(-3.2*(1.-T.g)));
   /* what is far loses colour before it is gone */float f=1.-T.g;c=mix(c,vec3(dot(c,vec3(.27,.6,.13))),.45*f*f);return c*T+S*(1.-T);}
 float cloudSh(vec3 p){float t=(1700.-p.y)/max(uSun.y,.16);vec2 q=p.xz+uSun.xz*min(t,9000.)+vec2(uT*6.,0.);float b=T3(vec3(q/22000.,.37)).b,c=T3(vec3(q/4200.,.4)).r;return 1.-.6*smoothstep(.02,.22,c*.8+b*.5-(1.18-uCov));}
+/* how much of the way from the eye to w leads through the burning air: only then can that hide what is at w. The clouds of the sky lie behind it all and hide no dust */
+float hidB(vec3 w){if(uHb0.w<=0.)return 0.;vec3 d=w-uCam;d+=vec3(lessThan(abs(d),vec3(1e-3)))*2e-3;vec3 a=(uHb0.xyz-uCam)/d,b=(uHb1.xyz-uCam)/d,n=min(a,b),m=max(a,b);return smoothstep(0.,.03,min(min(m.x,m.y),min(m.z,1.))-max(max(n.x,n.y),max(n.z,0.)));}
 float sunVis(vec3 p,vec3 n){
   if(uSunC.g<1e-6)return 0.;
   vec2 u=huv(p.xz+n.xz*6.5);float s=1.;
