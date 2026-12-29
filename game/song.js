@@ -13,9 +13,10 @@ const Sng = { on: 0, how: '' };
     held = 0,
     low = 0,
     own = null,
-    kind = '';
+    kind = 'y';
   try {
-    kind = localStorage.getItem('tk-song') || '';
+    /* nothing chosen yet: it starts by itself, in YouTube's player */
+    kind = localStorage.getItem('tk-song') ?? 'y';
   } catch {}
   const loud = () => (Snd.on ? Snd.v : 0);
   const say = (func, ...args) => fr?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
@@ -144,7 +145,7 @@ const Sng = { on: 0, how: '' };
       };
     }
     const zh = document.documentElement.lang !== 'en',
-      t = kind === 'o' && own ? (zh ? '残血音乐：你的歌' : 'Low-health song: yours') : kind === 'y' ? (zh ? '残血音乐：YouTube 小窗' : 'Low-health song: YouTube player') : own ? (zh ? '残血音乐：关' : 'Low-health song: off') : zh ? '残血音乐：选你的歌' : 'Low-health song: pick a file';
+      t = kind === 'o' && own ? (zh ? '残血音乐：你的歌' : 'Low-health song: yours') : kind === 'y' ? (zh ? '残血音乐：自动' : 'Low-health song: automatic') : own ? (zh ? '残血音乐：关' : 'Low-health song: off') : zh ? '残血音乐：选你的歌' : 'Low-health song: pick a file';
     if (t !== txt) btn.textContent = txt = t;
   };
   const set = (k) => {
