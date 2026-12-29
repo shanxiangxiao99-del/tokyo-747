@@ -12,9 +12,6 @@ const Fw = { L: [], on: 0 };
     },
     LV = G.level;
   /* column, bracing, beam, floor: how stiff, how much they stretch and shorten before they break */
-  const REL = [0.96, 0.62, 0.85, 0.5],
-    TEN = [0.03, 0.05, 0.045, 0.07],
-    CMP = [0.022, 0.05, 0.05, 0.07];
   const p0 = V3(),
     p1 = V3(),
     v0 = V3(),
@@ -81,7 +78,7 @@ const Fw = { L: [], on: 0 };
         hit: undefined, gw: undefined, fo: undefined, dk: undefined, mi: undefined, rid: undefined, ash: undefined, asb: undefined, k9: undefined,
         tp: undefined, bp: undefined, pn: undefined, free: undefined, dt: undefined, asr: undefined, asg: undefined, arm: undefined, rn: undefined,
         lean: undefined, hold: undefined, gn: undefined, done: undefined, tlt: undefined, tick: undefined, slow: undefined, sag: undefined,
-        fy: undefined, cut: undefined,
+        fy: undefined, cut: undefined, bad: undefined, fly: 0, got: 0, tk: 0, id: undefined, buf: null, S0: undefined, wk1: undefined, sd: 0, br: 0, lim: 0, gr: 0, lt: 0,
       },
       { P, O, R } = F;
     for (let j = 0, i3 = 0; j <= ny; j++)
@@ -152,6 +149,8 @@ const Fw = { L: [], on: 0 };
         }
     }
     F.nc = k;
+    F.lim = Math.min(su, sv) * 0.72;
+    F.gr = GY + 0.4;
     F.per = k / ny;
     F.W = new Float32Array(ny);
     /* what every room has to carry when all is well, and how much more it can take */
@@ -1301,6 +1300,13 @@ const Fw = { L: [], on: 0 };
     if (ed) Gt.burst('glass', p, w, 60 * q, 3 + e, { r: B.su });
   };
   /* ---------- motion ---------- */
+  /* The skeleton itself: nothing in here but numbers in rows, no word of the rest of the game. So the same text runs here
+     and, sent over as it stands, on the other cores of the processor (24.52). Nothing from outside may be used in it */
+  const core = () => {
+  const REL = [0.96, 0.62, 0.85, 0.5],
+    TEN = [0.03, 0.05, 0.045, 0.07],
+    CMP = [0.022, 0.05, 0.05, 0.07],
+    clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   /* the parts that still hold and can still move, packed one behind the other: rebuilt only when weigh() or the fixed storeys changed */
   const pack = (F) => {
     const { A, E, T, L0, LM, ON, w, nc } = F,
@@ -1352,7 +1358,7 @@ const Fw = { L: [], on: 0 };
          themselves: sqrt(NaN) is NaN but NaN || 1e-6 above washes l to 1e-6,
          so l and d look finite while dx still poisons both ends through g */
       if (!isFinite(dx + dy + dz)) {
-        noteNan('solve-node', F, { a, b, l0 });
+        F.bad ??= ['solve-node', { a, b, l0 }];
         continue;
       }
       if (d < 1e-5 && d > -1e-5) continue;
@@ -1393,6 +1399,229 @@ const Fw = { L: [], on: 0 };
     if (br) F.sv = -1;
     return br;
   };
+  /* ns steps of the skeleton; two: a second pass over all parts in each */
+  const run = (F, dt, ns, two) => {
+    const { P, O, w, s, sT, n, M, col, ON, L0 } = F,
+      i0 = F.j0 ? (F.j0 + 1) * M : 0,
+      h = dt / ns,
+      r = h / F.h,
+      fil = Math.min(1, dt * 11);
+    if (Math.abs(r - 1) > 1e-3) for (let i = 0; i < n * 3; i++) O[i] = P[i] - (P[i] - O[i]) * r;
+    F.h = h;
+    for (let i = i0; i < n; i++) s[i] += (sT[i] - s[i]) * fil;
+    F.nb = 0;
+    let br = 0;
+    const gr = F.gr,
+      lim2 = F.lim * F.lim,
+      hh = h * h * 9.81,
+      vm = 34 * h,
+      cA = 1 - 0.16 * h,
+      cB = 1 - 0.75 * h;
+    for (let q = 0; q < ns; q++) {
+      for (let i = i0; i < n; i++) {
+        if (!(w[i] > 0)) {
+          if (!isFinite(w[i])) F.bad ??= ['move-w', { i }];
+          continue;
+        }
+        const o = i * 3,
+          e = isFinite(s[i]) ? 1 - s[i] : ((F.bad ??= ['move-s', { i, s: s[i] }]), 0),
+          c = e > 0.5 ? cA : cB,
+          vx = clamp((P[o] - O[o]) * c, -vm, vm),
+          vy = clamp((P[o + 1] - O[o + 1]) * c - e * hh, -vm * 1.6, vm * 0.5),
+          vz = clamp((P[o + 2] - O[o + 2]) * c, -vm, vm);
+        O[o] = P[o];
+        O[o + 1] = P[o + 1];
+        O[o + 2] = P[o + 2];
+        P[o] += vx;
+        P[o + 1] += vy;
+        P[o + 2] += vz;
+      }
+      br += solve(F, 1);
+      if (two || (F.tick = (F.tick || 0) + 1) & 1) solve(F, 0);
+      /* storeys that have lost their columns land on each other */
+      for (let i = Math.max(M, i0); i < n; i++) {
+        const k = col[i];
+        if (k < 0 || !w[i] || (ON[k] && s[i] > 0.9)) continue;
+        const o = i * 3,
+          b = (i - M) * 3;
+        if (!ON[k]) {
+          const dx = P[o] - P[b],
+            dz = P[o + 2] - P[b + 2],
+            dy = P[o + 1] - P[b + 1],
+            l0 = L0[k];
+          if (dy < l0 && dx * dx + dz * dz < lim2) {
+            /* storey landing on storey: braking grows with compression,
+               so floors pancake one onto the next instead of free-falling
+               to the 13% hard stop */
+            const xc = clamp(1 - dy / l0, 0, 1),
+              rel = (P[o + 1] - O[o + 1]) - (P[b + 1] - O[b + 1]);
+            if (rel < 0) O[o + 1] += rel * (1 - Math.exp(-(1.2 + 3.8 * xc) * h)); /* damp approach speed only, not shared fall */
+            const g = l0 * 0.13 - dy;
+            if (g > 0) {
+              const wa = w[i - M],
+                wb = w[i],
+                t = g / (wa + wb);
+              P[o + 1] += t * wb;
+              P[b + 1] -= t * wa;
+            }
+          }
+        }
+        if (P[o + 1] < gr) {
+          P[o + 1] = gr;
+          O[o] += (P[o] - O[o]) * 0.5;
+          O[o + 2] += (P[o + 2] - O[o + 2]) * 0.5;
+        }
+      }
+    }
+    return br;
+  };
+  return run;
+  };
+  const run = core(),
+    note = (F) => {
+      if (F.bad) noteNan(F.bad[0], F, F.bad[1]), (F.bad = null);
+    };
+  const move = (F, dt) => {
+    /* many towers at once: a little coarser rather than a stutter */
+    const ns = clamp(Math.ceil(dt * Math.min(F.nc > 5000 ? 300 : 400, G.phys > 12 ? 130 : G.phys > 7 ? 190 : G.phys > 4 ? 260 : 400)), 1, 7),
+      br = run(F, dt, ns, G.phys < 11);
+    note(F);
+    return br;
+  };
+  /* ---------- the other cores ---------- */
+  /* What a house looks like goes over once; then in every picture where its corners are, and back comes where they are now.
+     What the game has done to it meanwhile (a blow, a room gone) is added to that, so nothing gets lost */
+  const farm = () => {
+    const make = (core) => {
+      const run = core(),
+        H = new Map();
+      onmessage = (e) => {
+        const d = e.data;
+        if (d.clear) return void H.clear();
+        if (d.ping) return void postMessage({ pong: 1 });
+        const t0 = performance.now(),
+          out = [],
+          back = [];
+        for (const q of d.b) {
+          if (q.top) H.set(q.id, { ...q.top, sv: -1 });
+          const F = H.get(q.id);
+          if (!F) continue;
+          const { n, nc } = F,
+            f = new Float32Array(q.buf, 0, 9 * n + nc);
+          F.P = f.subarray(0, 3 * n);
+          F.O = f.subarray(3 * n, 6 * n);
+          F.w = f.subarray(6 * n, 7 * n);
+          F.s = f.subarray(7 * n, 8 * n);
+          F.sT = f.subarray(8 * n, 9 * n);
+          F.L0 = f.subarray(9 * n, 9 * n + nc);
+          F.ON = new Uint8Array(q.buf, (9 * n + nc) * 4, nc);
+          F.wv = q.wv;
+          F.j0 = q.j0;
+          F.h = q.h;
+          F.bad = null;
+          const br = run(F, q.dt, q.ns, true);
+          out.push({ id: q.id, tk: q.tk, buf: q.buf, br, nb: F.nb, bp: F.bp, h: F.h, bad: F.bad });
+          back.push(q.buf);
+        }
+        postMessage({ b: out, ms: performance.now() - t0 }, back);
+      };
+    };
+    const n = Math.min(6, Math.floor(((navigator.hardwareConcurrency || 2) - 1) / 2));
+    if (n < 1 || typeof Worker === 'undefined') return;
+    try {
+      const url = URL.createObjectURL(new Blob([`(${make})(${core})`], { type: 'text/javascript' }));
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(url),
+          W = { w, q: [], tr: [], ok: 0, ms: 0, load: 0, out: 0 };
+        w.onmessage = (e) => {
+          const d = e.data;
+          if (d.pong) return void (W.ok = 1);
+          W.ms += (d.ms - W.ms) * 0.2;
+          W.out--;
+          for (const m of d.b) home1(m);
+        };
+        /* a page that does not allow it, or something gone wrong over there: all of it is done here again */
+        w.onerror = (e) => {
+          e.preventDefault?.();
+          Fw.bad = String(e.message || 'worker');
+          for (const v of WK) (v.ok = 0), v.w.terminate();
+          WK.length = 0;
+          for (const F of Fw.L) lose(F);
+        };
+        w.postMessage({ ping: 1 });
+        WK.push(W);
+      }
+    } catch (e) {
+      WK.length = 0;
+    }
+  };
+  const WK = (Fw.WK = []),
+    ID = new Map();
+  let ids = 0;
+  const lose = (F) => {
+    if (!F.fly) return;
+    F.fly = 0;
+    F.tk++;
+    F.buf = null;
+  };
+  const home1 = (m) => {
+    const F = ID.get(m.id);
+    if (!F || F.tk !== m.tk || !F.fly) return;
+    const { n, nc, P, O, s, L0, ON, S0 } = F,
+      f = new Float32Array(m.buf, 0, 9 * n + nc),
+      on = new Uint8Array(m.buf, (9 * n + nc) * 4, nc),
+      k = 3 * n,
+      k7 = 7 * n,
+      k9 = 9 * n;
+    for (let i = 0; i < k; i++) {
+      P[i] = f[i] + (P[i] - S0[i]);
+      O[i] = f[k + i] + (O[i] - S0[k + i]);
+    }
+    for (let i = 0; i < n; i++) s[i] = f[k7 + i];
+    for (let i = 0; i < nc; i++) L0[i] = f[k9 + i];
+    if (m.br) for (let i = 0; i < nc; i++) if (!on[i]) ON[i] = 0;
+    F.fly = 0;
+    F.buf = m.buf;
+    F.h = m.h;
+    F.nb = m.nb;
+    F.bp = m.bp;
+    F.br = m.br;
+    F.got = 1;
+    F.bad = m.bad;
+    note(F);
+  };
+  const send = (F, dt) => {
+    const { n, nc } = F;
+    let top;
+    if (!F.wk1) {
+      F.wk1 = WK.reduce((a, b) => (b.load < a.load ? b : a));
+      F.id ??= ++ids;
+      ID.set(F.id, F);
+      F.tk ??= 0;
+      F.S0 = new Float32Array(6 * n);
+      top = { n, nc, M: F.M, ny: F.ny, per: F.per, A: F.A, E: F.E, T: F.T, LM: F.LM, col: F.col, lim: F.lim, gr: F.gr };
+    }
+    const W = F.wk1,
+      buf = F.buf || new ArrayBuffer((9 * n + nc) * 4 + nc),
+      f = new Float32Array(buf, 0, 9 * n + nc);
+    W.load += nc;
+    f.set(F.P, 0);
+    f.set(F.O, 3 * n);
+    f.set(F.w, 6 * n);
+    f.set(F.s, 7 * n);
+    f.set(F.sT, 8 * n);
+    f.set(F.L0, 9 * n);
+    new Uint8Array(buf, (9 * n + nc) * 4, nc).set(F.ON);
+    F.S0.set(F.P, 0);
+    F.S0.set(F.O, 3 * n);
+    const rate = W.ms > 14 ? 190 : W.ms > 8 ? 280 : 400;
+    W.q.push({ id: F.id, tk: F.tk, buf, wv: F.wv, j0: F.j0, h: F.h, dt, ns: clamp(Math.ceil(dt * (nc > 5000 ? Math.min(300, rate) : rate)), 1, 14), top });
+    W.tr.push(buf);
+    F.buf = null;
+    F.fly = 1;
+    F.sd = dt;
+  };
+  farm();
   /* the foot of an upper tier goes where the roof below it goes */
   const foot = (F) => {
     const T = F.B,
@@ -1455,85 +1684,6 @@ const Fw = { L: [], on: 0 };
     }
     if (ch) weigh(F);
   };
-  const move = (F, dt) => {
-    const { P, O, w, s, sT, n, M, col, ON, B, L0, A } = F,
-      /* many towers at once: a little coarser rather than a stutter */
-      ns = clamp(Math.ceil(dt * Math.min(F.nc > 5000 ? 300 : 400, G.phys > 12 ? 130 : G.phys > 7 ? 190 : G.phys > 4 ? 260 : 400)), 1, 7),
-      i0 = F.j0 ? (F.j0 + 1) * M : 0,
-      h = dt / ns,
-      r = h / F.h,
-      fil = Math.min(1, dt * 11);
-    if (Math.abs(r - 1) > 1e-3) for (let i = 0; i < n * 3; i++) O[i] = P[i] - (P[i] - O[i]) * r;
-    F.h = h;
-    for (let i = i0; i < n; i++) s[i] += (sT[i] - s[i]) * fil;
-    F.nb = 0;
-    let br = 0;
-    const gr = GY + 0.4,
-      lim = Math.min(B.su, B.sv) * 0.72,
-      lim2 = lim * lim,
-      hh = h * h * 9.81,
-      vm = 34 * h,
-      cA = 1 - 0.16 * h,
-      cB = 1 - 0.75 * h;
-    for (let q = 0; q < ns; q++) {
-      for (let i = i0; i < n; i++) {
-        if (!(w[i] > 0)) {
-          if (!isFinite(w[i])) noteNan('move-w', F, { i });
-          continue;
-        }
-        const o = i * 3,
-          e = isFinite(s[i]) ? 1 - s[i] : (noteNan('move-s', F, { i, s: s[i] }), 0),
-          c = e > 0.5 ? cA : cB,
-          vx = clamp((P[o] - O[o]) * c, -vm, vm),
-          vy = clamp((P[o + 1] - O[o + 1]) * c - e * hh, -vm * 1.6, vm * 0.5),
-          vz = clamp((P[o + 2] - O[o + 2]) * c, -vm, vm);
-        O[o] = P[o];
-        O[o + 1] = P[o + 1];
-        O[o + 2] = P[o + 2];
-        P[o] += vx;
-        P[o + 1] += vy;
-        P[o + 2] += vz;
-      }
-      br += solve(F, 1);
-      if (G.phys < 11 || (F.tick = (F.tick || 0) + 1) & 1) solve(F, 0);
-      /* storeys that have lost their columns land on each other */
-      for (let i = Math.max(M, i0); i < n; i++) {
-        const k = col[i];
-        if (k < 0 || !w[i] || (ON[k] && s[i] > 0.9)) continue;
-        const o = i * 3,
-          b = (i - M) * 3;
-        if (!ON[k]) {
-          const dx = P[o] - P[b],
-            dz = P[o + 2] - P[b + 2],
-            dy = P[o + 1] - P[b + 1],
-            l0 = L0[k];
-          if (dy < l0 && dx * dx + dz * dz < lim2) {
-            /* storey landing on storey: braking grows with compression,
-               so floors pancake one onto the next instead of free-falling
-               to the 13% hard stop */
-            const xc = clamp(1 - dy / l0, 0, 1),
-              rel = (P[o + 1] - O[o + 1]) - (P[b + 1] - O[b + 1]);
-            if (rel < 0) O[o + 1] += rel * (1 - Math.exp(-(1.2 + 3.8 * xc) * h)); /* damp approach speed only, not shared fall */
-            const g = l0 * 0.13 - dy;
-            if (g > 0) {
-              const wa = w[i - M],
-                wb = w[i],
-                t = g / (wa + wb);
-              P[o + 1] += t * wb;
-              P[b + 1] -= t * wa;
-            }
-          }
-        }
-        if (P[o + 1] < gr) {
-          P[o + 1] = gr;
-          O[o] += (P[o] - O[o]) * 0.5;
-          O[o + 2] += (P[o + 2] - O[o + 2]) * 0.5;
-        }
-      }
-    }
-    void A;
-    return br;
-  };
   /* how each room sits now, what it loses, and when it goes to pieces */
   const UX = V3(),
     UY = V3(),
@@ -1555,6 +1705,8 @@ const Fw = { L: [], on: 0 };
     return out.setFromRotationMatrix(m4);
   };
   const rooms = (F, dt) => {
+    /* (almost) no room of it is left, only bare floors: after a moment they are pieces like all others. Before 24.52 they stayed hung in the skeleton, which then never came to rest */
+    if (F.fall && F.pn && F.B.left <= F.B.cs.length * 0.03) F.lt = (F.lt || 0) + dt;
     const { B, P, O, R, N, M, a, nx, nz, ny, mv, bk } = F,
       cs = B.cs,
       iP = Bd.at.iP.array,
@@ -1657,7 +1809,7 @@ const Fw = { L: [], on: 0 };
         const w0 = Math.hypot(P[n1] - P[n0], P[n1 + 1] - P[n0 + 1], P[n1 + 2] - P[n0 + 2]) / B.su,
           w1 = Math.hypot(P[n2] - P[n0], P[n2 + 1] - P[n0 + 1], P[n2 + 2] - P[n0 + 2]) / B.sv,
           alone = !((u && cs[c - 1]) || (u < nx - 1 && cs[c + 1]) || (l && cs[c - nx]) || (l < nz - 1 && cs[c + nx]));
-        if (Math.abs(w0 - 1) > 0.32 || Math.abs(w1 - 1) > 0.32 || (alone && Math.random() < dt * 3)) {
+        if (Math.abs(w0 - 1) > 0.32 || Math.abs(w1 - 1) > 0.32 || (alone && Math.random() < dt * 3) || d > 60 || (F.lt > 1.5 && Math.random() < dt * 4)) {
           const n = B.id[c];
           cs[c] = 0;
           F.pn--;
@@ -1885,6 +2037,56 @@ const Fw = { L: [], on: 0 };
     F.fo = null;
     F.rid = 0;
   };
+  /* what follows from where the skeleton has gone */
+  const after = (F, dt, br) => {
+    const B = F.B;
+    if (F.tp) pose(F);
+    if (br && F.nb) {
+      const o = F.bp * 3;
+      if (Math.random() < 0.6) Gt.burst('stone', { x: F.P[o], y: F.P[o + 1], z: F.P[o + 2] }, { x: 0, y: -1, z: 0 }, Math.min(60, br * 9), 4, { r: 2.5 });
+      noise(Math.random() < 0.5 ? 'tear' : 'crunch', V3(F.P[o], F.P[o + 1], F.P[o + 2]), clamp(0.25 + br * 0.03, 0.25, 0.9), 0.35 + Math.random() * 0.3, 0.09);
+    }
+    F.big = 0;
+    F.cx ??= B.x;
+    F.cz ??= B.z;
+    rooms(F, dt);
+    if (F.fall) {
+      if (!F.dk) {
+        F.dk = 1;
+        Bd.dark(B, B.y0 + B.ys[clamp(F.lo ?? 0, 0, F.ny - 1)]);
+      }
+      F.fo.t += dt;
+      F.fo.p.set(F.cx, Math.max(GY + 4, F.fo.p.y), F.cz);
+      meet(F, dt);
+      if (F.sp > 2.5 && !F.rid) {
+        F.rid = 1;
+        /* whatever lies loose on its floors flies with it */
+        let y = 1e9;
+        for (let c = 0; c < F.mv.length; c++)
+          if (F.mv[c]) {
+            y = B.y0 + B.ys[(c / F.N) | 0];
+            break;
+          }
+        const L = [];
+        Sh.ride(B, y, L);
+        Sh.drop(L, V3(0, -1, 0));
+      }
+    }
+    if (F.big > 2) {
+      const p = V3(F.cx + rn() * B.w * 0.6, GY + 3, F.cz + rn() * B.d * 0.6),
+        d = p.distanceTo(G.cam.position);
+      F.dt = (F.dt || 0) - dt;
+      if (F.dt <= 0) {
+        F.dt = 0.22;
+        Bd.dust(p.x, p.y, p.z, Math.min(4, F.big * 0.3), 6);
+      }
+      Bl.shake = Math.max(Bl.shake || 0, clamp((F.big * 0.05) / (1 + d * 0.006), 0, 0.7));
+      noise('thud', p, clamp(0.35 + F.big * 0.03, 0.35, 1), 0.42 + Math.random() * 0.25, 0.13);
+    }
+    /* at rest again */
+    F.quiet = F.sp < 0.05 && !(F.crit > 0.02 && F.crit < 1) && !F.dirty ? F.quiet + dt : 0;
+    if (F.quiet > (G.phys > 9 ? 0.6 : 1.2)) rest(F);
+  };
   /* ---------- every picture ---------- */
   Fw.step = (dt) => {
     if (!Fw.L.length || !(dt > 0)) return;
@@ -1892,6 +2094,10 @@ const Fw = { L: [], on: 0 };
     for (const g of [...TPL]) bodyStep(g, dt);
     for (const g of TPL) riders(g);
     let work = 0;
+    /* the test bench counts step by step without waiting for anyone: there all is done here */
+    const far = WK.length > 0 && !Fw.sync && WK.every((w) => w.ok);
+    for (const W of WK) W.load = 0;
+    for (const F of Fw.L) if (F.up && F.wk1) F.wk1.load += F.nc;
     /* a fixed share of every picture, whatever comes down: who had to wait goes first next time, with the time he missed */
     const T0 = performance.now(),
       Q = Fw.L.length > 1 ? [...Fw.L].sort((a, b) => (b.own || 0) - (a.own || 0)) : Fw.L;
@@ -1906,6 +2112,14 @@ const Fw = { L: [], on: 0 };
       }
       if (F.base && B.on?.F?.up) F.up = 1;
       if (!F.up) continue;
+      if (F.fly) {
+        /* still being worked on over there */
+        if (far) {
+          F.own = Math.min(0.1, (F.own || 0) + dt);
+          continue;
+        }
+        lose(F);
+      }
       /* a house that only creaks is asked every third picture when there is much to do: the time goes to those that are falling */
       if (G.phys > 6 && F.live && !F.fall && F.sp < 0.6 && !F.dirty && (F.sk = (F.sk || 0) + 1) % 3) {
         F.own = Math.min(0.1, (F.own || 0) + dt);
@@ -1917,9 +2131,15 @@ const Fw = { L: [], on: 0 };
         continue;
       }
       const dt0 = dt;
+      if (F.got) {
+        /* what came back from the other core: now it shows */
+        F.got = 0;
+        after(F, F.sd, F.br);
+        if (!F.up) continue;
+      }
       /* what does not fit into this step is not lost: or a house that had to wait falls in slow motion */
       const want = dt + (F.own || 0);
-      dt = Math.min(0.034, want);
+      dt = Math.min(far ? 0.05 : 0.034, want);
       F.own = Math.min(0.1, want - dt);
       F.t += dt;
       F.gl = 10;
@@ -1954,60 +2174,27 @@ const Fw = { L: [], on: 0 };
       F.j0 = F.base ? 0 : Math.max(0, Math.min(F.lo, F.ny - 1) - 3);
       work += F.nc - F.j0 * F.per;
       if (F.wob > 0) F.wob = Math.max(0, F.wob - dt);
-      const br = move(F, dt);
-      if (F.tp) pose(F);
-      if (br && F.nb) {
-        const o = F.bp * 3;
-        if (Math.random() < 0.6) Gt.burst('stone', { x: F.P[o], y: F.P[o + 1], z: F.P[o + 2] }, { x: 0, y: -1, z: 0 }, Math.min(60, br * 9), 4, { r: 2.5 });
-        noise(Math.random() < 0.5 ? 'tear' : 'crunch', V3(F.P[o], F.P[o + 1], F.P[o + 2]), clamp(0.25 + br * 0.03, 0.25, 0.9), 0.35 + Math.random() * 0.3, 0.09);
+      if (far) {
+        send(F, dt);
+        dt = dt0;
+        continue;
       }
-      F.big = 0;
-      F.cx ??= B.x;
-      F.cz ??= B.z;
-      rooms(F, dt);
-      if (F.fall) {
-        if (!F.dk) {
-          F.dk = 1;
-          Bd.dark(B, B.y0 + B.ys[clamp(F.lo ?? 0, 0, F.ny - 1)]);
-        }
-        F.fo.t += dt;
-        F.fo.p.set(F.cx, Math.max(GY + 4, F.fo.p.y), F.cz);
-        meet(F, dt);
-        if (F.sp > 2.5 && !F.rid) {
-          F.rid = 1;
-          /* whatever lies loose on its floors flies with it */
-          let y = 1e9;
-          for (let c = 0; c < F.mv.length; c++)
-            if (F.mv[c]) {
-              y = B.y0 + B.ys[(c / F.N) | 0];
-              break;
-            }
-          const L = [];
-          Sh.ride(B, y, L);
-          Sh.drop(L, V3(0, -1, 0));
-        }
-      }
-      if (F.big > 2) {
-        const p = V3(F.cx + rn() * B.w * 0.6, GY + 3, F.cz + rn() * B.d * 0.6),
-          d = p.distanceTo(G.cam.position);
-        F.dt = (F.dt || 0) - dt;
-        if (F.dt <= 0) {
-          F.dt = 0.22;
-          Bd.dust(p.x, p.y, p.z, Math.min(4, F.big * 0.3), 6);
-        }
-        Bl.shake = Math.max(Bl.shake || 0, clamp((F.big * 0.05) / (1 + d * 0.006), 0, 0.7));
-        noise('thud', p, clamp(0.35 + F.big * 0.03, 0.35, 1), 0.42 + Math.random() * 0.25, 0.13);
-      }
-      /* at rest again */
-      F.quiet = F.sp < 0.05 && !(F.crit > 0.02 && F.crit < 1) && !F.dirty ? F.quiet + dt : 0;
-      if (F.quiet > (G.phys > 9 ? 0.6 : 1.2)) rest(F);
+      after(F, dt, move(F, dt));
       dt = dt0;
+    }
+    for (const W of WK) if (W.q.length) {
+      W.w.postMessage({ b: W.q }, W.tr);
+      W.q = [];
+      W.tr = [];
+      W.out++;
     }
     Fw.on = work;
   };
   Fw.reset = () => {
     TPL.length = 0;
-    for (const F of Fw.L) F.B.F = null;
+    for (const F of Fw.L) (F.B.F = null), lose(F);
+    ID.clear();
+    for (const W of WK) W.w.postMessage({ clear: 1 });
     Fw.L.length = 0;
     Fw.on = 0;
   };

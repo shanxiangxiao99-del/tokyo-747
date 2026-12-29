@@ -18,6 +18,16 @@
       par?.append(e);
       return e;
     };
+  /* counted step by step nobody can wait for the other cores: all is worked out here, the same way every time */
+  const raw = T.tick;
+  T.tick = (...q) => {
+    Fw.sync = 1;
+    try {
+      return raw(...q);
+    } finally {
+      Fw.sync = 0;
+    }
+  };
   const D = { about: {}, columns: ['tMs', 'frameMs', 'jsMs', 'drawCalls', 'triangles', 'housePieces', 'brokenHouses', 'grit', 'particles', 'heapMB', 'x', 'y', 'z', 'kmh', 'hidden'], frames: [], events: [], stops: [], tests: [], gpu: [], errors: [], late: [], pictures: {} };
   const T0 = now();
   const ev = (what, more) => D.events.push({ tMs: Math.round(now() - T0), what, ...(more || {}) });
@@ -922,6 +932,8 @@
     help: () => 'LAB.run("all"|"' + Object.keys(JOBS).join('"|"') + '")  LAB.mode("free|tour|land|fire|jet",seconds)  LAB.crash({x,y,z,hdg,kmh,dive},seconds,"name")  LAB.steps({x,y,z,hdg,kmh,dive},300,"name")  LAB.go(x,y,z,hdg,kmh,dive)  LAB.key("w",seconds)  LAB.watch("name",seconds)  LAB.targets()  LAB.buildings(true|false,howMany,seconds)  LAB.compare("name",()=>LAB.swap(Bd,"step",(old)=>function(dt){return old.call(this,dt)}))  LAB.checks()  LAB.flicker("name",metresPerFrame)  LAB.draws()  LAB.memory()  LAB.shot("name")  LAB.profile(true|false)  LAB.state()  LAB.summary()  LAB.bundle()  LAB.save()  LAB.data. All tests return promises.',
     data: D, run, mode, crash, steps, targets, buildings, compare, swap, checks, stop: () => (stopAll = true), watch, flicker, draws, memory, shot, profile, summary, bundle, save,
     /* n equal steps, without drawing: the whole fight in a few seconds, on any computer */
+    /* one step as in the game: what the other cores work out comes in between */
+    one: (dt = 1 / 60) => raw(dt, dt),
     tick: (n = 60, dt = 1 / 60) => {
       for (let i = 0; i < n; i++) T.tick(dt, dt);
     },
