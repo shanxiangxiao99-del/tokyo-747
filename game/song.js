@@ -1,15 +1,14 @@
 /* When Zero is nearly done for, a song starts by itself, and it plays to its end whatever happens then.
-   Nothing of it is ever seen: no player, no button. For everybody it is bgm.mp3, written for this game. Whoever has dropped a file of his own on the page once
-   hears that instead; it is kept in his browser alone and sent nowhere.
-   To try it: ?bgm=1 plays bgm.mp3 in any case and takes Zero down to 28 a few seconds after he has begun
+   Nothing of it is ever seen: no player, no button. The song is his own file, dropped on the page once; it is kept in this browser alone and sent nowhere.
+   To try it: with ?low=1 Zero is held at 25 for thirty seconds, from three seconds after he has begun, and nothing can kill him in that time
    No song that belongs to somebody may be put into the game or into the repository */
 const Sng = { on: 0 };
 {
   let own = null,
     held = 0,
     low = 0,
-    wait = /[?&]bgm=1/.test(location.search) ? 28 : 0;
-  const trial = wait > 0;
+    weak = /[?&]low=1/.test(location.search) ? 33 : 0,
+    t0 = performance.now();
   /* it has to be heard above falling houses */
   const loud = () => (Snd.on ? Math.min(1, Snd.v * 1.8) : 0);
   const done = () => {
@@ -18,11 +17,16 @@ const Sng = { on: 0 };
   };
   Sng.stop = done;
   const poll = () => {
-    if (!own) return;
     const m = G.mode(),
-      p = m === 'pause';
+      p = m === 'pause',
+      dt = (performance.now() - t0) / 1000;
+    t0 += dt * 1000;
+    if (weak > 0 && m === 'fly' && Hr.on && !Hr.dead) {
+      weak -= Math.min(dt, 0.5);
+      if (weak < 30) (Hr.hp = 25), (Hr.inv = 0.5);
+    }
+    if (!own) return;
     if (m === 'menu') return void (Sng.on && done());
-    if (wait && Hr.on && !Hr.dead && !p && !--wait) Hr.hp = 28;
     /* a hard blow takes him from forty to nothing at once: then it begins there */
     if (Hr.on && Hr.hp <= 30) {
       if (!low && !Sng.on) (Sng.on = 1), (own.volume = loud()), own.play().catch(() => (Sng.on = low = 0));
@@ -61,7 +65,7 @@ const Sng = { on: 0 };
     return db(1, f);
   };
   Sng.has = () => !!own;
-  db(0).then((f) => (f && !trial ? mine(f) : fetch('bgm.mp3').then((r) => (r.ok ? r.blob() : null)).then(mine).catch(() => {})));
+  db(0).then((f) => (f ? mine(f) : fetch('bgm.mp3').then((r) => (r.ok ? r.blob() : null)).then(mine).catch(() => {})));
   addEventListener('dragover', (e) => e.preventDefault());
   addEventListener('drop', (e) => {
     e.preventDefault();
