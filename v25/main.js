@@ -706,6 +706,7 @@
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       if (o.geometry.boundingSphere.radius < 0.75) o.castShadow = !1;
     });
+    Nk.warm();
     await Fx.warm(
       [
         [scene, cam],
@@ -954,7 +955,6 @@
       Fj.begin(spot());
       if (Fj.hero) Hr.begin();
       if (Fj.hero) Hl.begin();
-      Nk.warm();
       step = 'jet';
     } else if (g === 'tour') {
       const c = goAp(),

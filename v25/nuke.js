@@ -194,35 +194,32 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     }],
   };
   const BF = {};
-  const fill = (k, ac, n) => {
-    const B = (BF[k] ??= { b: ac.createBuffer(1, ac.sampleRate * NOISE[k][0], ac.sampleRate), i: 0, f: NOISE[k][1]({ a: 0, b: 0 }) }),
-      d = B.b.getChannelData(0),
-      e = Math.min(d.length, B.i + n),
-      r = ac.sampleRate;
-    for (let i = B.i; i < e; i++) d[i] = B.f(i / r, rn() * 2);
+  const fill = (k, n) => {
+    const r = 44100,
+      B = (BF[k] ??= { d: new Float32Array(r * NOISE[k][0]), i: 0, f: NOISE[k][1]({ a: 0, b: 0 }) }),
+      e = Math.min(B.d.length, B.i + n);
+    for (let i = B.i; i < e; i++) B.d[i] = B.f(i / r, rn() * 2);
     B.i = e;
-    return e >= d.length;
+    return e >= B.d.length;
   };
-  let wt = 0;
+  /* behind the loading picture: whoever throws his first one five seconds later must not wait for its thunder */
   Nk.warm = () => {
-    if (wt) return;
-    wt = 1;
-    const go = () => {
-      const n = Wd.audio();
-      if (!n) return void setTimeout(go, 2000);
-      if (fill('gale', n.ac, 9000) && fill('thunder', n.ac, 9000)) return;
-      setTimeout(go, 40);
-    };
-    setTimeout(go, 3000);
+    for (const k in NOISE) fill(k, 1e9);
   };
   const play = (k, g0, dl) => {
     const n = Wd.audio();
     if (!n) return;
     const { ac, mas } = n;
-    fill(k, ac, 1e9);
+    fill(k, 1e9);
+    const B = BF[k];
+    if (!B.b) {
+      B.b = ac.createBuffer(1, B.d.length, 44100);
+      B.b.copyToChannel(B.d, 0);
+      B.d = { length: B.d.length };
+    }
     const s = ac.createBufferSource(),
       g = ac.createGain();
-    s.buffer = BF[k].b;
+    s.buffer = B.b;
     g.gain.value = g0;
     s.connect(g).connect(mas);
     s.start(ac.currentTime + dl);
@@ -586,15 +583,22 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     if (Nk.own && Fj.on && !w.bill && Nk.F > U.uNk2.value.y + 300) (w.bill = 1), bill();
   };
   const bill = () => {
-    let v = 0;
-    const N = U.uNk.value,
-      P = U.uNk2.value;
-    for (const l of City.grid) for (const r of l || []) for (let k = 0; k < r.n; k++) {
-      const o = k * 4,
-        D = Math.hypot(r.A[o] - N.x, r.A[o + 1] - N.y);
-      if (D < P.y && fr(r.B[o + 2] * 97.31) < 1 - ss1(P.x, P.y, D)) v += r.A[o + 2] * r.A[o + 3] * r.B[o];
-    }
-    Bd.past += v;
+    const N = U.uNk.value.clone(),
+      P = U.uNk2.value.clone(),
+      L = City.grid.filter((l) => l?.length);
+    /* a part of the city in each picture: all of it at once took 30 ms */
+    for (let i = 0; i < L.length; i += 24)
+      JB.push(() => {
+        let v = 0;
+        for (const l of L.slice(i, i + 24))
+          for (const r of l)
+            for (let k = 0; k < r.n; k++) {
+              const o = k * 4,
+                D = Math.hypot(r.A[o] - N.x, r.A[o + 1] - N.y);
+              if (D < P.y && fr(r.B[o + 2] * 97.31) < 1 - ss1(P.x, P.y, D)) v += r.A[o + 2] * r.A[o + 3] * r.B[o];
+            }
+        Bd.past += v;
+      });
   };
   /* ================= the moment it reaches you =================
      sl: the blow. t since it struck, J how hard, x z the way it runs, sg to which side it rolls him. The air throws first, then roars past, and some seconds later it is drawn back */
