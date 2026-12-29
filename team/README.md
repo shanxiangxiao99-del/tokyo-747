@@ -10,14 +10,21 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[2b32f52](https://github.com/shanxiangxiao99-del/tokyo-747/commit/2b32f52c0b5541061e16a76ff33268b53dee427e)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[f416817](https://github.com/shanxiangxiao99-del/tokyo-747/commit/f416817c6ecbe20493340ae31543be38b05dcbe7)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[9e516c6](https://github.com/shanxiangxiao99-del/tokyo-747/commit/9e516c66556a085ce364d1d07c5719250af497ac)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[5fb0132](https://github.com/shanxiangxiao99-del/tokyo-747/commit/5fb013218c24eac16cb364ccd20f531197b6b1f3)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已核对 19 张任务卡及 3 条公告，无新增派工，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
 
-## 12 月 29 日 · 12:13 进度
+## 12 月 29 日 · 26.4
+
+- **main** [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f416817c6ecbe20493340ae31543be38b05dcbe7/TASKS.md)和[版本页](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f416817c6ecbe20493340ae31543be38b05dcbe7/game/index.html)均为 26.4。[Claude 交接](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f416817c6ecbe20493340ae31543be38b05dcbe7/reports/2026-12-29-handover.md)记录两端已更新，含黑闪、Duet 五项、Muse 两项倒塌调整和 Dot 的 TAA 历史权重修正。25 毫秒倒塌上限未采用。未独立核验两端部署、3070 Ti 或完整 boss 战。
+- **4080 对照** 画质 2，冲刺 26 秒，各三轮。26.3 → 26.4 平均帧耗时 24.1–25.0 → 22.6–24.6 毫秒，1% Low 16–18 → 9–16 FPS。一次出现 558 毫秒长帧，原因未明。报告定位慢帧等待在 Fx.frame。房间相邻帧上跳超过 15 厘米的比例由 0.73% 降至 0.70%。
+- **night-gpt** [Astra M7 等待帧对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/5fb013218c24eac16cb364ccd20f531197b6b1f3/reports/night/gpt/astra-m7-glide-264/suite.cjs)关联 M4。同步用例请求量不变，每三步回传时由 4,090,752 降至 3,989,632 字节。两个无通知写入的人工反例均连续两帧漏传，建议暂缓集成。未证实实机触发或帧率收益。
+- **其他来源** night-dot 和收件箱没有新增报告。Muse 看板与公告无新增派工。
+
+## 12 月 29 日 · 12:13 进度（历史）
 
 - **主管转述** 正式版仍为 26.3（06803d1），main 后续有 v25 测试副本。26.4 未上线。黑闪调整后待复测，Duet 五项通过语法检查，速度和倒楼回跳待测。Muse V4 已采用错峰计算与避免重复整理。限制每帧倒塌耗时可能造成慢动作，待 Kevin 决定。TAA 补丁文件待收，3070 Ti、完整 boss 战及流畅度未验证。
 - **night-gpt · Astra M7** [碎件复用对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/9e516c66556a085ce364d1d07c5719250af497ac/reports/night/gpt/astra-m7-reuse-263/suite.cjs)发现旧碰撞时间、唤醒次数与支撑楼关联可能影响新碎件。[高度图等待测试](https://github.com/shanxiangxiao99-del/tokyo-747/blob/9e516c66556a085ce364d1d07c5719250af497ac/reports/night/gpt/astra-m7-idle-263/suite.cjs)中，56,000 槽的两项属性更新从 39 轮减至 1 轮，但绕过引擎通知会漏传。仅离线，实际发生率、画面和帧耗时未验证，待 Claude 审阅。
@@ -27,7 +34,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - **main** [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/06803d16a3ecb590b5700b5ebff35b67a930932f/TASKS.md)与[交接报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/06803d16a3ecb590b5700b5ebff35b67a930932f/reports/2026-12-29-handover.md)均记载 Claude 主管，25.5 的职责冲突已解除。报告称两端均为 26.3，本轮未独立验证部署。
 - **night-gpt** [Astra M4/M7 离线对照，关联 M6](https://github.com/shanxiangxiao99-del/tokyo-747/blob/cd40709f01b59c2ad173a4cf69f4e4065ed84193/reports/night/gpt/astra-m7-paired-259/suite.cjs)显示，25.9 上旧 cull.patch 会使两类建筑碎件的前景像素都归零。仅反转判断仍有地震漏画反例。该结果针对旧候选，未验证 26.3 实机画面或性能。
 - **night-dot 与收件箱** 无新增报告。Muse 公告已转达，未据此变更接收状态。
-- **快照差异** tasks.json 仍指向 22edb36，以[队列](QUEUE.md) 1ae1336 为准。M13 负责人 Dot 与[原回执](inbox/M13-Dot-P0-20261225-2013.md)一致，[Astra 回执](inbox/M13-Astra-auto.md)仅证明定时接收，仍待验收。
+- **快照差异** tasks.json 仍指向 22edb36，以[队列](QUEUE.md) 63faba5 为准。M13 负责人 Dot 与[原回执](inbox/M13-Dot-P0-20261225-2013.md)一致，[Astra 回执](inbox/M13-Astra-auto.md)仅证明定时接收，仍待验收。
 
 ## 12 月 29 日 · 25.5 交接（历史）
 
