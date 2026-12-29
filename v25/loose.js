@@ -1184,7 +1184,7 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
     R = []; /* came to rest on a raised support: asked again later */
   let rAt = 0,
     rW = 0,
-    LMQ = 600,
+    LMQ = 48,
     LM = null,
     LMsrc = null;
   const fl = (x, z) => {
@@ -1848,7 +1848,7 @@ diffuseColor.rgb*=1.-vTi.w*(.75+.25*hdn(vHp*4.+vUl.w*7.));
   };
   Lo.step = (dt) => {
     if (!Lo.grp) return;
-    LMQ = 600;
+    LMQ = 48;
     const T = (Lo.U.uLt.value += dt);
     const t0 = performance.now();
     /* those that reach a wall now bounce off it */

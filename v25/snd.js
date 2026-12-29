@@ -637,10 +637,17 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     }
   };
   /* n average fan speed, V airspeed, inside, dist to camera, dop pitch factor */
+  /* a parameter that is to stay where it is needs no new order: forty of them in every picture cost a millisecond */
+  Snd.to = (p, v, t, k) => {
+    const l = p.wish;
+    if (l !== undefined && Math.abs(l - v) <= Math.abs(l) * 0.004 + 1e-5) return;
+    p.wish = v;
+    p.setTargetAtTime(v, t, k);
+  };
   Snd.engine = (o) => {
     if (!ac) return;
     const t = ac.currentTime,
-      s = (p, v) => p.setTargetAtTime(v, t, 0.07),
+      s = (p, v) => Snd.to(p, v, t, 0.07),
       k = o.on ? 1 : 0,
       n = o.n,
       p = clamp((n - 0.25) / 0.75, 0, 1),
@@ -671,7 +678,7 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
         ld = clamp((w.g || 1) - 1, 0, 4),
         out = o.inside ? 0.62 : clamp(1.25 - o.dist / 420, 0.12, 1),
         q = k * (o.air ? 1 : 0.25),
-        s2 = (p, x) => p.setTargetAtTime(x, t, 0.045);
+        s2 = (p, x) => Snd.to(p, x, t, 0.045);
       /* a hard turn tears at the flow: deeper, louder, rougher */
       s2(eng.a1.f, 60 + 70 * v + 60 * ld * 0.3);
       s2(
@@ -686,7 +693,7 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
       s2(eng.a4.g, q * out * Math.min(0.5, v * (0.9 * be + 0.16 * (w.gear || 0) + 0.12 * (w.hole || 0))));
       const pan = clamp((w.be || 0) * 5 + (w.roll || 0) * 0.35, -0.75, 0.75);
       for (const n of ['a1', 'a2', 'a3', 'a4', 'wind'])
-        if (eng[n].p) eng[n].p.setTargetAtTime(n === 'a1' ? pan * 0.4 : pan, t, 0.12);
+        if (eng[n].p) Snd.to(eng[n].p, n === 'a1' ? pan * 0.4 : pan, t, 0.12);
     }
     s(eng.roll.g, k * o.roll * (o.inside ? 1.3 : 0.6));
     s(eng.fire.g, k * o.fire * 0.6);

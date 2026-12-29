@@ -2818,6 +2818,8 @@
     Dg.ev('镜头 ' + ANG[i]);
     const n = ANG[i],
       O = Orb;
+    /* the seat and the cabin of the airliner: not when he is Zero or sits in the fighter */
+    if (Fj.on && (n === 'cabin' || n === 'cap')) return void toast(L().noang, 1.8);
     if (n === 'cabin') {
       /* the last seconds again, on foot between the seats */
       if (S.wreck && !S.snap) {

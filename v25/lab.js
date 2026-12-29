@@ -931,20 +931,22 @@
   let measuring25 = false;
   // For live encounters capture the current world, without spawning actors.
   async function duet25(scene='shift', detail=true, live=false) {
-    const sizes={shift:1800,red:480,f:360,v:720,asura:600,cut:600};
+    const sizes={shift:1800,fuse:2400,red:480,f:360,v:720,asura:600,world:600};
     if (!Object.hasOwn(sizes,scene) || measuring25 || busy || hold || stepping || document.hidden || G.level!==2)
       throw Error('Check scene, idle LAB, foreground and q=2');
     const runId=crypto.randomUUID();
-    const n=sizes[scene], ms=new Float64Array(n), prior=!!prof.on,
+    let n=sizes[scene];
+    const ms=new Float64Array(n), prior=!!prof.on,
       key=(k,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{key:k,bubbles:true})),
-      events={shift:[[0,'Shift']],red:[[5,'q'],[65,'r']],f:[[5,'f']],v:[[5,'v']],asura:[],cut:[]}[scene],
+      events={shift:[[0,'Shift']],fuse:[[5,'q'],[65,'r']],red:[[5,'q'],[65,'r']],f:[[5,'g']],v:[[5,'v']],asura:[],world:[]}[scene],
       down=new Set(), seen={}, oldRandom=Math.random;
-    live=live||scene==='asura'||scene==='cut';
+    const encounter=scene==='asura'||scene==='world';
+    if(live && (encounter || scene==='fuse')) throw Error('Use a fresh encounter');
     const hidden=()=>{if(document.hidden) interrupted=true;};
     let interrupted=false;
     document.addEventListener('visibilitychange',hidden);
     measuring25=true; busy='duet25';
-    let worst=-1,index=-1,functions={}, changes=0, blue=false;
+    let worst=-1,index=-1,functions={}, changes=0, vio=false;
     try {
       await still(true,true);
       let sd=7;
@@ -961,12 +963,31 @@
       }
       stepping=1;
       profile(false); reg('Hr',()=>Hr); reg('Bo',()=>Bo);
+      let attack, dir;
+      if(encounter){
+        Hr.sin=1e6;
+        for(let j=0;!Bo.live && j<1200;j++){
+          if(interrupted || Hr.dead) throw Error('Invalid setup');
+          Hr.hp=100; fairT+=16.7; G.phys=0; LAB.tick(1);
+          if(j%40===39) await wait(0);
+        }
+        if(!Bo.live || Bo.giant.on) throw Error('Boss setup failed');
+        if(scene==='asura'){
+          dir=V3(1,0,0);
+          Bo.bar(dir);
+          for(let j=0;j<80;j++){
+            Hr.hp=100; fairT+=16.7; G.phys=0; LAB.tick(1);
+            if(j%40===39) await wait(0);
+          }
+          if(!Bo.live || Bo.giant.on || Hr.dead) throw Error('Invalid second bar');
+        }
+      }
       profile(detail);
       // Keep the worst step untouched. Recycle the other table outside the timer.
       let work={}, houses=Bd.L.length;
       const startAim=[Hr.yaw,Hr.pit], initialHouses=houses;
-      const priorF=Hr.cd.f||0, priorDomain=Hr.dom;
-      let previousF=priorF;
+      const priorPulse=Hr.pu, priorDomain=Hr.dom;
+      const shard=detail?new Float64Array(n):null;
       const checkpoints=[],inputMs=new Float64Array(n),tickMs=new Float64Array(n);
       for(let i=0;i<n;i+=60) checkpoints.push([0,0,0,0]);
       const start=S.pos.toArray();
@@ -982,12 +1003,20 @@
           if(i===at){down.add(k);key(k,true);}
           if(i===at+4 && k!=='Shift'){key(k,false);down.delete(k);}
         }
+        if(!i && encounter){
+          if(dir) Bo.bar(dir);
+          else {
+            Bo.st='free';
+            attack=Bo.a={k:'world',t:0,s:0};
+          }
+        }
         const split=now();
         LAB.tick(1);
         const endTime=now();
         inputMs[i]=split-t;
         tickMs[i]=endTime-split;
         const d=ms[i]=endTime-t;
+        if(shard) shard[i]=work['Sh.step']?.[0]??0;
         if(d>worst){worst=d;index=i;const spare=functions;functions=work;work=spare;prof.now=work;}
         if(i%60===59){
           const row=checkpoints[(i-59)/60];
@@ -995,22 +1024,38 @@
         }
         if(Bd.L.length>houses) changes+=Bd.L.length-houses;
         houses=Bd.L.length;
-        if(Hr.ao) blue=true;
-        if(blue && !Hr.ao && Hr.cd.r>0) seen.comboCandidate??=i;
-        if(i>=5 && Hr.cd.f>previousF) seen.fCooldown??=i;
-        previousF=Hr.cd.f||0;
+        if(i>=65 && Hr.vb) seen.orbit??=i;
+        if(scene==='fuse'){
+          if(seen.orbit!=null && Hr.vc) seen.last??=i;
+          if(Nk.vio===1 && !vio && seen.last!=null && seen.burst==null){
+            seen.burst=i;
+            n=i+601;
+            if(n>ms.length) throw Error('Insufficient post-burst window');
+          }
+          vio=Nk.vio===1;
+        }
+        if(i>=5 && Hr.pu && Hr.pu!==priorPulse) seen.pulse??=i;
         if(i>=5 && Hr.dom && Hr.dom!==priorDomain) seen.domain??=i;
-        if(typeof Bo!=='undefined' && Bo.a?.k==='cut') seen.cut??=i;
+        if(dir && Bo.giant.on) seen.asura??=i;
+        if(attack?.s===1) seen.world??=i;
+        // A lethal strike can end the run on the release step.
+        if(attack && Hr.dead && seen.world!=null){ n=i+1; break; }
         if(i%40===39) await wait(0);
       }
-      if(interrupted || document.hidden || Hr.dead) throw Error('Interrupted');
-      const signal={shift:changes>=2,red:seen.comboCandidate!=null,f:seen.fCooldown!=null,v:seen.domain!=null,cut:seen.cut!=null,asura:null}[scene];
-      const a=ms.slice().sort(),tail=a.slice(-Math.ceil(n/100));
-      const result={schema:4,inputMs:Array.from(inputMs),tickMs:Array.from(tickMs),runId,startAim,initialHouses,checkpoints,scene,signal,build:D.about?.game,picture:Fx.W+"x"+Fx.H,detail,live,seed:7,n,start,end:S.pos.toArray(),changes,seen,
-        verify:'Confirm effect and route separately before accepting',median:(a[n/2-1]+a[n/2])/2,
+      if(interrupted || document.hidden || (Hr.dead && seen.world==null)) throw Error('Interrupted');
+      const signal={shift:changes>=2,red:seen.orbit!=null,fuse:seen.burst!=null && n===seen.burst+601,f:seen.pulse!=null,v:seen.domain!=null,world:seen.world!=null,asura:seen.asura===0}[scene];
+      checkpoints.length=Math.floor(n/60);
+      const a=ms.slice(0,n).sort(),tail=a.slice(-Math.ceil(n/100));
+      const result={schema:10,dead:!!Hr.dead,inputMs:Array.from(inputMs.subarray(0,n)),tickMs:Array.from(tickMs.subarray(0,n)),runId,startAim,initialHouses,checkpoints,scene,signal,build:D.about?.game,picture:Fx.W+"x"+Fx.H,detail,live,seed:7,n,start,end:S.pos.toArray(),changes,seen,
+        verify:'Confirm effect and route separately before accepting',median:(a[(n-1)>>1]+a[n>>1])/2,
         p99:a[Math.ceil(.99*n)-1],tailMean:tail.reduce((s,x)=>s+x,0)/tail.length,
         over16:a.filter(x=>x>16).length,over50:a.filter(x=>x>50).length,worst,index,
-        top5:top(functions,5).filter(([,v])=>v[2]>0).map(([name,[total,self,calls]])=>({name,self,total,calls})),ms:Array.from(ms)};
+        top5:top(functions,5).filter(([,v])=>v[2]>0).map(([name,[total,self,calls]])=>({name,self,total,calls})),ms:Array.from(ms.subarray(0,n))};
+      if(shard){
+        const samples=shard.slice(0,n), sorted=samples.slice().sort(), peak=sorted[n-1];
+        result.shards={mean:samples.reduce((a,b)=>a+b,0)/n,p99:sorted[Math.ceil(.99*n)-1],
+          peak,index:samples.indexOf(peak),atWorst:samples[index],ms:Array.from(samples)};
+      }
       (D.duet25??=[]).push(result); return result;
     } finally {
       document.removeEventListener('visibilitychange',hidden);
