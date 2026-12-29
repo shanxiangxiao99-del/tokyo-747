@@ -305,7 +305,8 @@ const Mv = {};
         break;
       case 'world': {
         /* four words, four signs */
-        R.P = last ? Q.c1 : Mv.seq(o1, A.t / w, [0, Q.sign, 0.22, Q.sign, 0.3, Q.raise, 0.47, Q.raise, 0.56, Q.high, 0.74, Q.high, 0.82, Q.c0]);
+        /* before the great net he draws it out between his hands, once and again */
+        R.P = last ? Q.c1 : A.net ? Mv.seq(o1, A.t / w, [0, Q.sign, 0.16, Q.sign, 0.24, Q.cross, 0.36, Q.open, 0.46, Q.cross, 0.58, Q.open, 0.66, Q.raise, 0.76, Q.high, 0.84, Q.high, 0.9, Q.c0]) : Mv.seq(o1, A.t / w, [0, Q.sign, 0.22, Q.sign, 0.3, Q.raise, 0.47, Q.raise, 0.56, Q.high, 0.74, Q.high, 0.82, Q.c0]);
         R.k = last ? 22 : 9;
         break;
       }

@@ -711,7 +711,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         k = w ? ss(w.R + 3, w.R - 12, G.cam.position.distanceTo(w.p)) * ss(10, 60, w.R) : 0;
       if (k < 0.01) {
         /* while he says the words for his last cut the day goes out, red */
-        const A = Bo.live && Bo.a?.k === 'world' && !Bo.a.s ? Bo.a.t / 4.2 : 0,
+        const A = Bo.live && Bo.a?.k === 'world' && !Bo.a.s ? Bo.a.t / (Bo.a.net ? 7 : 4.2) : 0,
           q = (Hr.dim = Math.max(Math.min(1, A), (Hr.dim || 0) - 0.02));
         if (q < 0.01) return null;
         Hr.dusk = 1 - 0.42 * ss(0, 1, q);
@@ -978,7 +978,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   const kit = () => (Hr.one ? SK1 : SK);
   const INF = 8,
     /* Red into Blue, once; then so many seconds of rest */
-    BOTH = 180;
+    BOTH = 300;
   const O = [];
   const boomS = (v, r = 1, n = 'boom') => Snd.play(n, v, r);
   const DO = {
