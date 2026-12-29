@@ -1,5 +1,5 @@
 /* When Zero is nearly done for, a song starts, and it plays to its end whatever happens then.
-   The song he asked for belongs to somebody: it is not in the game, YouTube plays it, in YouTube's own small player, just as it is. Or he drops his own file on the page: then that one is played */
+   The song he asked for belongs to somebody: it is not in the game, YouTube plays it, in YouTube's own small player, just as it is, and only for who has asked for that player. Or he picks his own file: then that one is played, and nothing is to be seen */
 const Sng = { on: 0, how: '' };
 {
   const ID = 'rxujUNqNUSU',
@@ -12,7 +12,11 @@ const Sng = { on: 0, how: '' };
     vol = -1,
     held = 0,
     low = 0,
-    own = null;
+    own = null,
+    kind = '';
+  try {
+    kind = localStorage.getItem('tk-song') || '';
+  } catch {}
   const loud = () => (Snd.on ? Snd.v : 0);
   const say = (func, ...args) => fr?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
   addEventListener('securitypolicyviolation', (e) => {
@@ -69,7 +73,7 @@ const Sng = { on: 0, how: '' };
     Sng.on = 1;
     Sng.run = 0;
     Sng.t = performance.now();
-    if (own) {
+    if (own && kind !== 'y') {
       Sng.how = 'o';
       own.a.volume = loud() ** 2;
       own.a.play().catch(() => {});
@@ -84,13 +88,15 @@ const Sng = { on: 0, how: '' };
     const m = G.mode ? G.mode() : 'menu',
       p = m === 'pause';
     if (m === 'menu') {
+      label();
       if (Sng.on || fr) done();
       return;
     }
     const inIt = typeof Hr !== 'undefined' && Hr.on && !Hr.dead;
-    if (inIt && Hr.hp < 65 && !own) ready();
+    label();
+    if (inIt && Hr.hp < 65 && kind === 'y') ready();
     if (inIt && Hr.hp > 0 && Hr.hp < 30) {
-      if (!low && !Sng.on) no && !own ? 0 : start();
+      if (!low && !Sng.on) (kind === 'y' ? !no : kind === 'o' && own) ? start() : 0;
       low = 1;
     } else if (Hr.hp > 40) low = 0;
     if (!Sng.on) return;
@@ -103,14 +109,57 @@ const Sng = { on: 0, how: '' };
       if (box && Sng.run && box.style.opacity !== '1') (box.style.visibility = 'visible'), (box.style.opacity = '1');
       const v = Math.round(100 * loud());
       if (ok && v !== vol) (vol = v), say(v ? 'unMute' : 'mute'), say('setVolume', v);
-    } else own.a.volume = loud() ** 2;
+    } else if (own) own.a.volume = loud() ** 2;
     if (p !== !!held) {
       held = p ? 1 : 0;
-      if (own) p ? own.a.pause() : own.a.play().catch(() => {});
+      if (Sng.how === 'o') p ? own?.a.pause() : own.a.play().catch(() => {});
       else if (Sng.run) say(p ? 'pauseVideo' : 'playVideo');
     }
   };
   setInterval(poll, 180);
+  /* the button in the menu: his own file, YouTube's player, or no song at all */
+  let btn = null,
+    pick = null,
+    txt = '';
+  const label = () => {
+    if (!btn) {
+      const at = document.getElementById('oSnd');
+      if (!at) return;
+      btn = document.createElement('button');
+      btn.id = 'oSong';
+      at.after(btn);
+      pick = document.createElement('input');
+      pick.type = 'file';
+      pick.accept = 'audio/*,.mp3,.m4a,.ogg,.wav,.flac';
+      pick.hidden = true;
+      document.body.append(pick);
+      pick.onchange = () => take(pick.files[0]);
+      /* no file chosen: then YouTube's player, and the button says so. One more click and it is off */
+      pick.oncancel = () => own || set('y');
+      btn.onclick = () => {
+        if (kind === 'o') set('y');
+        else if (kind === 'y') set('');
+        else if (own) set('o');
+        else (pick.value = ''), pick.click();
+      };
+    }
+    const zh = document.documentElement.lang !== 'en',
+      t = kind === 'o' && own ? (zh ? '残血音乐：你的歌' : 'Low-health song: yours') : kind === 'y' ? (zh ? '残血音乐：YouTube 小窗' : 'Low-health song: YouTube player') : own ? (zh ? '残血音乐：关' : 'Low-health song: off') : zh ? '残血音乐：选你的歌' : 'Low-health song: pick a file';
+    if (t !== txt) btn.textContent = txt = t;
+  };
+  const set = (k) => {
+    kind = k;
+    try {
+      localStorage.setItem('tk-song', k);
+    } catch {}
+    label();
+  };
+  const take = (f) => {
+    if (!f || Sng.on) return;
+    mine(f);
+    db(1, f);
+    set('o');
+  };
 
   /* his own copy of a song, from his own computer: dropped on the page once, kept in this browser alone, sent nowhere */
   const db = (w, f) =>
@@ -142,8 +191,7 @@ const Sng = { on: 0, how: '' };
     e.preventDefault();
     const f = [...(e.dataTransfer?.files || [])].find((f) => /^audio\//.test(f.type) || /\.(mp3|m4a|ogg|wav|flac)$/i.test(f.name));
     if (!f || Sng.on) return;
-    mine(f);
-    db(1, f);
+    take(f);
     G.toast?.('♪ ' + f.name.slice(0, 40));
   });
 }
