@@ -728,7 +728,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       m.scale.setScalar(Math.max(1, R));
       m.userData.u.uP.value = u;
       /* closed, it is a wall for the clouds and the haze as well */
-      m.material.depthWrite = u > 0.97 && u < 1.03;
+      m.material.depthWrite = u > 0.6 && u < 1.03;
       const g = gnd(p.x, p.z) + 0.09,
         q = R * R - (g - p.y) ** 2;
       fl.visible = m.visible && q > 1;

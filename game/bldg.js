@@ -3458,7 +3458,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     fc++;
     if (Bd.foc && S.wreck && fc % 10 === 0) Bd.foc.lerp(Wr.focus(t1), 0.1);
     const cp = G.cam.position,
-      n = Math.max(1, Math.ceil(dt / 0.034)),
+      /* a slow picture is not cut into more steps than a fast one: that made the next one slower still */
+      n = Math.max(1, Math.ceil(dt / (G.phys > 9 ? 0.051 : 0.034))),
       h = dt / n,
       /* fly/flyS meet-check phase: G.t only moves in main.js, never
          during Bd.step, so (G.t*60)|0 is one value for every piece */
@@ -3492,7 +3493,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             /* far away: worked out every second or fourth time; in between it glides on, so nothing is seen to step */
             /* and a long picture is one step for them, not two: working twice as much because the last picture was slow made the next one slower still (24.49) */
             if (s) continue;
-            const m = d2 > far2 && dt < 0.026 ? 4 : 2;
+            const m = d2 > far2 && (dt < 0.026 || (G.phys > 9 && d2 > 48000)) ? 4 : 2;
             if ((k + fc) & (m - 1)) {
               X[o] += V[o] * dt;
               X[o + 1] += V[o + 1] * dt;

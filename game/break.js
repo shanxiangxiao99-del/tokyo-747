@@ -4074,7 +4074,7 @@ const Br = { L: [], C: [], n: 0, ev: null },
     fr++;
     thud = 6;
     pits = 2;
-    const n = Math.min(4, Math.ceil(dt / 0.0205)),
+    const n = Math.min(4, Math.ceil(dt / (G.phys > 9 && Br.C.length > 30 ? 0.034 : 0.0205))),
       h = dt / n;
     for (let q = 0; q < n; q++) {
       for (const o of Br.L)
