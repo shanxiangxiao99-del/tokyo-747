@@ -936,7 +936,7 @@
       throw Error('Check scene, idle LAB, foreground and q=2');
     const n=sizes[scene], ms=new Float64Array(n), prior=!!prof.on,
       key=(k,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{key:k,bubbles:true})),
-      events={shift:[[0,'Shift']],red:[[5,'2'],[65,'r']],f:[[5,'f']],v:[[5,'v']],asura:[],cut:[]}[scene],
+      events={shift:[[0,'Shift']],red:[[5,'q'],[65,'r']],f:[[5,'f']],v:[[5,'v']],asura:[],cut:[]}[scene],
       down=new Set(), seen={}, oldRandom=Math.random;
     live=live||scene==='asura'||scene==='cut';
     const hidden=()=>{if(document.hidden) interrupted=true;};

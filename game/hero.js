@@ -1317,6 +1317,20 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   /* houses he has gone through: none of them stays as it was. Each comes down, storey after storey, as soon as there is room for one more */
   const OW = new Map();
   let ot = 0;
+  /* the house in whose walls this place lies, whether anything is left there or not */
+  const houseAt = (x, y, z) => {
+    const w = Bd.where(x, y, z);
+    if (w) return w.B;
+    for (let i = Bd.L.length - 1; i >= 0; i--) {
+      const B = Bd.L[i],
+        dx = x - B.x,
+        dz = z - B.z;
+      if (Math.abs(dx) > 90 || Math.abs(dz) > 90) continue;
+      if (Math.abs(dx * B.c + dz * B.s) < B.w / 2 + 2.5 && Math.abs(-dx * B.s + dz * B.c) < B.d / 2 + 2.5 && y > B.y0 - 2 && y < B.y0 + B.h + 3) return B;
+    }
+    return null;
+  };
+  Hr.houseAt = houseAt;
   const owe = (B, y, n) => {
     if (!B || B.gone) return;
     Hl.house(B, y);
@@ -2064,8 +2078,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
           Bd.blast(a, 7 + 7 * k, 14 + 26 * k, b.clone());
           for (const o of Br.near(a.x, a.z, 3)) if (Br.at(a.x, a.y, a.z)) (Br.hit(o, a.clone(), 3 + 2 * k, Hr.v.clone().multiplyScalar(0.4), 1.4), Br.bore(o, a.clone(), Hr.v.clone(), 2, 21000));
           Du.push(a, 5 + 4 * k, 26 + 20 * k, 0.7);
-          const w = Bd.where(a.x, a.y, a.z);
-          if (w && V > 90) owe(w.B, a.y, b);
+          if (V > 90) owe(houseAt(a.x, a.y, a.z), a.y, b);
           Snd.at?.('crunch', a, G.cam.position, 0.8, 0.8 + Math.random() * 0.3);
           S.shake = Math.max(S.shake || 0, 0.35 + 0.3 * k);
           Hr.v.multiplyScalar(0.997);
