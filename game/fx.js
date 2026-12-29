@@ -764,7 +764,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
   else{float c=cos(iM.x),s=sin(iM.x);q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);vP=iP.xyz+(r*q.x+u*q.y)*iP.w;}
   gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);vS=gl_Position;}`,
       `varying vec4 vC,vM,vS;varying vec2 vQ;varying vec3 vP;uniform sampler2D tZ,tC;uniform float uHid;uniform vec2 uNF;uniform float uFire;
- void main(){vec2 u=vS.xy/vS.w*.5+.5;float hid=mix(1.,textureLod(tC,u,0.).a,uHid);float z=textureLod(tZ,u,0.).r;float l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));float r=length(vQ);float ty=vM.w;if(r>1.&&(ty<1.5||ty>2.5))discard;
+ void main(){vec2 u=vS.xy/vS.w*.5+.5;float hid=mix(1.,textureLod(tC,u,0.).a,uHid*hidB(vP));float z=textureLod(tZ,u,0.).r;float l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));float r=length(vQ);float ty=vM.w;if(r>1.&&(ty<1.5||ty>2.5))discard;
   if(ty>1.5&&ty<2.5){/* a glowing crumb: a bright head, a tail that gets thin and red, and it cools as it flies */float y=vQ.y*.5+.5,wd=mix(.16,1.,y*y),a=smoothstep(wd,wd*.15,abs(vQ.x))*smoothstep(0.,.75,y)*smoothstep(1.,.9,y),ht=clamp(vC.a*(.35+.65*y),0.,1.);if(l<vS.w)discard;vec3 k=vC.rgb*mix(vec3(1.,.42,.12),vec3(1.,.92,.8),ht*ht);gl_FragColor=vec4(k*uFire*vC.a*a*(.35+.65*ht)*mix(1.,.62,uNt)*mix(1.,hid,.6),0.);return;}
   if(ty>3.5){float a=exp(-r*r*5.)-.0067;if(l<vS.w-6.)discard;gl_FragColor=vec4(vC.rgb*uFire*vC.a*max(a,0.),0.);return;}
   vec3 q=vec3(vQ*.32+vM.y*7.,vM.y*3.+vM.z*.22);float n=T3(q).r*.55+T3(q*2.7).g*.4+T3(q*6.1).g*.18;float d=smoothstep(0.,.45,(1.-r)*1.15+(n-.66)*1.45)*smoothstep(1.,.62,r+(T3(q*1.7+.4).g-.5)*.62);float a=vC.a*d*(length(dFdx(vP))<1.6*length(dFdx(vQ))?smoothstep(-.3,.05,l-vS.w):clamp((l-vS.w)/12.+.3,0.,1.))*hid;if(a<.003)discard;
@@ -963,7 +963,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
    float q=e*1.2+.06+(m.b-.47)*mix(3.05,2.05,sm)+(k.g-.48)*mix(2.15,1.75,sm)+(k2.g-.48)*1.-s*s*.92-s*.1+.12*F+mix(.3,.2,sm)*smoothstep(.34,.0,s)-smoothstep(0.,R,-p.z)*1.7,f=smoothstep(.03,.36,q);if(f<=0.)continue;
    float T=clamp((q-.07)*1.12*(1.24-s*.86),0.,1.3),w=dt/R;vec3 g=mix(vec3(.5,.03,.002),vec3(1.,.17,.014),smoothstep(.08,.46,T));g=mix(g,vec3(1.,.36,.06),smoothstep(.45,.86,T));g=mix(g,vec3(1.,.62,.24),smoothstep(.9,1.25,T));
    c+=(1.-al)*g*T*T*(.3+1.5*T)*w*1.3;al+=(1.-al)*(1.-exp(-f*w*(.5+1.1*smoothstep(.45,.05,T))));}
-  c*=1.35/(1.+dot(c,vec3(.45,.6,.3))*.8);float h=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(c*uFire*(.2+.24*F)*mix(1.,.6,uNt)*h,al*.7*h);}`,
+  c*=1.35/(1.+dot(c,vec3(.45,.6,.3))*.8);float h=mix(1.,textureLod(tC,u,0.).a,uHid*hidB(vW));gl_FragColor=vec4(c*uFire*(.2+.24*F)*mix(1.,.6,uNt)*h,al*.7*h);}`,
       {
         tr: !0,
         dw: !1,
@@ -1831,6 +1831,8 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       cam.projectionMatrix.copy(PJ);
     }
     Fx.uHid.value = Fl.on ? 0.93 : 0;
+    G.u.uHb0.value.set(Fl.on ? Fl.o.x : 0, Fl.on ? Fl.o.y : 0, Fl.on ? Fl.o.z : 0, Fl.on ? 1 : 0);
+    if (Fl.on) G.u.uHb1.value.set(Fl.o.x + Fl.L, Fl.o.y + Fl.H, Fl.o.z + Fl.L, 0);
     {
       if (Fx.parts.length || Rn.on || Fx.air || Rx.tm.visible) {
         Fx.fillParts(cam.position);

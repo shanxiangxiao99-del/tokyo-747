@@ -66,7 +66,7 @@ void main(){vA=aP;vB=aQ;vD=aS;vH=aH;vec3 p=vec3(position.xy*aH.xy,mix(-aH.w,aH.z
         `flat varying vec4 vA,vB,vD,vH;${HEAD}
 void main(){vec2 u;float l=seen(u);vec3 d=vW-uCam;float D=length(d);d/=D;vec4 iq=vec4(-vB.xyz,vB.w);vec3 ro=rq(uCam-vA.xyz,iq),rd=rq(d,iq);
  vec3 a=(vec3(-vH.xy,-vH.w)-ro)/rd,b=(vH.xyz-ro)/rd,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,0.)),t1=min(min(mx.x,mx.y),min(mx.z,l*D/vS.w));if(t1<=t0)discard;
- float k=vD.x,F=vD.y,sd=vD.z,al=0.,h=mix(1.,textureLod(tC,u,0.).a,uHid);vec3 c=vec3(0.);
+ float k=vD.x,F=vD.y,sd=vD.z,al=0.,h=mix(1.,textureLod(tC,u,0.).a,uHid*hidB(vW));vec3 c=vec3(0.);
  if(k>3.5){/* burning metal: a point too bright to look at, a red glow round it. Its light along the line of sight is known exactly */
   vec3 q=-ro;float m=clamp(dot(q,rd),t0,t1);float e=length(ro+rd*m),r=vD.w;float fl=.8+.2*sin(uT*61.+sd*40.)*sin(uT*37.+sd*9.);
   float co=exp(-e*e/(r*r*.09))*42.,ha=r*r/(e*e*16.+r*r*.4)*smoothstep(vH.x,vH.x*.2,e);c=(vec3(1.,.74,.56)*co+vec3(1.,.13,.05)*ha*(.75+.8*uNt))*F*fl;gl_FragColor=vec4(c*uFire*h,0.);return;}
@@ -125,7 +125,7 @@ void main(){vec2 u;float l=seen(u);vec3 d=vW-uCam;float D=length(d);d/=D;vec3 ro
   /* light from above falls into the smoke a little way */
   float sh=smoothstep(-.3,.55,dot(q,uSun)*.6+s*-.5+.2);vec3 al=mix(vec3(.05,.045,.042),vec3(.16,.15,.145),smk)*(sun*sh*1.7+am);
   c+=T*a*(em*uFire*.62*smoothstep(.0,.05,h)+al);T*=1.-a;if(T<.015)break;}
- float hh=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(c*hh,(1.-T)*hh);}`,
+ float hh=mix(1.,textureLod(tC,u,0.).a,uHid*hidB(vW));gl_FragColor=vec4(c*hh,(1.-T)*hh);}`,
         { tr: true, dw: false, side: THREE.BackSide, d: { XS: LV > 1 ? 44 : LV ? 32 : 18 }, u: { tZ: Fx.U.tZ, tC: Fx.U.tC, uHid: Fx.uHid, uNF: Fx.U.uNF, uFire: Fx.U.uFire } },
       ),
     );
@@ -176,7 +176,7 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
  float a;if(va)a=vC.y*ch*ch*(.5+.9*n);else{/* smoke: the rim is torn, the middle is thick */float r=abs(x)+(n-.5)*.95+(f-.5)*.45;a=vC.y*smoothstep(1.,.25,r);}
  a*=clamp((l-vS.w)/max(vC.w*.6,.05)+.5,0.,1.)*smoothstep(5.,75.,vS.w);if(a<.002)discard;a=1.-exp(-a);
  vec3 V=normalize(vW-uCam);float fw=pow(max(dot(V,uSun),0.),6.);vec3 c=(uSunC*(.3+.55*fw+.12*(f-.4))+uAmb*.45+uSide*.28+uBolt.z*vec3(.6,.7,1.)*.3)*(vK>2.5?.34:vK>1.5?.06:.82);
- float h=mix(1.,textureLod(tC,u,0.).a,uHid);gl_FragColor=vec4(aerial(c,uCam,vW)*a*h,a*h);}`,
+ float h=mix(1.,textureLod(tC,u,0.).a,uHid*hidB(vW));gl_FragColor=vec4(aerial(c,uCam,vW)*a*h,a*h);}`,
         { tr: true, dw: false, side: THREE.DoubleSide, u: { tZ: Fx.U.tZ, tC: Fx.U.tC, uHid: Fx.uHid, uNF: Fx.U.uNF, uFire: Fx.U.uFire } },
       ),
     );

@@ -621,8 +621,8 @@ float fb(vec3 p){return n(p)*.52+n(p*2.1+3.)*.28+n(p*4.3+7.)*.14+n(p*8.9+1.)*.06
           fragmentShader: `uniform float uT,uP;uniform vec4 uCr[6];varying vec3 vO,vV,vN;${N3}
 vec3 cr(vec3 q){vec3 o=vec3(0.);for(int i=0;i<6;i++){float w=uCr[i].w;if(w<=0.)continue;float a=acos(clamp(dot(q,uCr[i].xyz),-1.,1.)),R=.16+.5*w;if(a>R)continue;
  /* broken glass: the edges between cells, thinner and rarer outwards */
- vec3 p=q*(9.+7.*fract(float(i)*.37)),c=floor(p);float d1=9.,d2=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=c+vec3(x,y,z),r=g+vec3(h(g),h(g+17.),h(g+41.))-p;float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
- float e=smoothstep(.09,.0,sqrt(d2)-sqrt(d1))*smoothstep(R,R*.3,a);o+=vec3(e,exp(-a*a*30.)*w,0.);}return o;}
+ vec3 p=q*(22.+14.*fract(float(i)*.37)),c=floor(p);float d1=9.,d2=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=c+vec3(x,y,z),r=g+vec3(h(g),h(g+17.),h(g+41.))-p;float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
+ float e=smoothstep(.055,.0,sqrt(d2)-sqrt(d1))*smoothstep(R,R*.3,a);o+=vec3(e,exp(-a*a*90.)*w,0.);}return o;}
 void main(){vec3 q=normalize(vO),V=normalize(vV);float c=abs(dot(normalize(vN),V)),r=pow(1.-c,3.);vec3 ck=cr(q),col;float al;
  if(gl_FrontFacing){/* from outside */
   float b=fb(q*4.+uT*.15),t=smoothstep(.05,.0,abs(b-.5));
@@ -662,7 +662,7 @@ void main(){vec3 q=normalize(vO),V=normalize(vV);float c=abs(dot(normalize(vN),V
 #else
  vec3 cc=vec3(5.,2.2,1.4);
 #endif
- col+=cc*(ck.x*1.5+ck.y*.5);
+ col+=cc*(ck.x*1.1+ck.y*.16);
  gl_FragColor=vec4(col*uP,al*clamp(uP,0.,1.));}`,
         }),
       );
@@ -1171,6 +1171,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
           V = Hr.v.dot(a) * s;
         S.pos.copy(w.p).addScaledVector(a, w.R - 2.7 * s);
         if (V > 45 && G.t - (w.lt || -9) > 0.16) (w.lt = G.t), crack(w, a.clone(), clamp(V * 0.11, 6, 48));
+        /* pressed against it with all his strength: it gives way little by little */
+        else if ((K?.Shift || K?.shift) && G.t - (w.lt || -9) > 0.35) (w.lt = G.t), crack(w, a.clone(), 9);
         if (V > 0 && w.hp > 0) Hr.v.addScaledVector(a, -V * s * (V > 45 ? 1.5 : 1));
       }
       /* what was sent after him goes off on it */

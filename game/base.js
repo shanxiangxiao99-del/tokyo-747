@@ -610,6 +610,8 @@ Object.assign(G.u, {
   uZ: { value: 0 },
   uImpN: { value: 0 },
   uWet: { value: 0 },
+  /* where the burning air stands (fluid.js), lowest and highest corner; w: is there any */ uHb0: { value: V4() },
+  uHb1: { value: V4() },
   uBolt: { value: V4(0, 0, 0, 3000) } /* lightning inside the clouds: x, z, strength, reach */,
   tPs: { value: null },
   uPsM: { value: new THREE.Matrix4() },
@@ -690,7 +692,7 @@ G.glsl = `
 #define PI 3.14159265
 uniform sampler2D uSky,tHm,tSh,tMask,tSeed,tIs,tBk;uniform vec4 uIs,uIs2;uniform sampler2D tPs;uniform highp sampler3D tN3;
 uniform vec3 uSun,uSunC,uAmb,uSide,uCam;uniform vec4 uNr,uCr[12];uniform float uTT;uniform float uHaze,uNt,uT,uCov,uPsOn;uniform mat4 uPsM;
-uniform sampler2D tN2;uniform int uZ,uImpN;uniform float uWet;uniform vec4 uBolt;
+uniform sampler2D tN2;uniform int uZ,uImpN;uniform float uWet;uniform vec4 uBolt;uniform vec4 uHb0,uHb1;
 uniform vec3 uRf;uniform vec4 uGd,uWx,uWv,uQk;
 float PWR=1.;/* 0 where the lamps are out */
 #define GDT .008
@@ -704,6 +706,8 @@ uniform vec4 uNk,uNk2,uNb;uniform vec4 uNkB[4];vec4 nkP(vec2 p){if(uNkB[0].w<.5)
 const vec2 HX=vec2(-25076.);const float HS=49152.;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
+/* how much of the way from the eye to w leads through the burning air: only then can that hide what is at w. The clouds of the sky lie behind it all and hide no dust */
+float hidB(vec3 w){if(uHb0.w<=0.)return 0.;vec3 d=w-uCam;d+=vec3(lessThan(abs(d),vec3(1e-3)))*2e-3;vec3 a=(uHb0.xyz-uCam)/d,b=(uHb1.xyz-uCam)/d,n=min(a,b),m=max(a,b);return smoothstep(0.,.03,min(min(m.x,m.y),min(m.z,1.))-max(max(n.x,n.y),max(n.z,0.)));}
 float gL=-9.; /* log2 of metres per pixel: keeps noise from shimmering far away */
 float vn(vec2 p){return textureLod(tN2,p*.0078125,0.).r;}
 float fb(vec2 p){return textureLod(tN2,p*.015625,0.).b;}
