@@ -2642,11 +2642,16 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     F.gn = (F.gn || 0) - dt;
     if (F.gn < 0) {
       F.gn = (0.34 - 0.26 * k) * (0.5 + Math.random());
-      const a = Math.random() * TAU,
-        x = B.x + Math.cos(a) * F.R * 0.8,
-        z = B.z + Math.sin(a) * F.R * 0.8,
-        p = { x, y: F.fy + rn() * 4, z },
-        v = { x: Math.cos(a) * 5, y: -1, z: Math.sin(a) * 5 };
+      const lng = Math.random() < B.w / (B.w + B.d),
+        sg = Math.random() < 0.5 ? -1 : 1,
+        u = lng ? rn() * B.w * 0.5 : sg * (B.w * 0.5 + 0.3),
+        w = lng ? sg * (B.d * 0.5 + 0.3) : rn() * B.d * 0.5,
+        nu = lng ? 0 : sg,
+        nw = lng ? sg : 0,
+        x = B.x + B.c * u - B.s * w,
+        z = B.z + B.s * u + B.c * w,
+        p = { x, y: F.fy + Math.random() * Math.min(F.ht, B.h) * 0.7, z },
+        v = { x: (B.c * nu - B.s * nw) * 5, y: -1, z: (B.s * nu + B.c * nw) * 5 };
       Sh.bits('glass', p, v, (4 + 10 * k) | 0, 3 + 4 * k, { r: 3, s: 0.34 });
       Sh.rubble(p, v, (2 + 6 * k) | 0, 3, 0.5, { r: 3 });
       if (Math.random() < 0.5)
