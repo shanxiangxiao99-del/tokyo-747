@@ -61,3 +61,5 @@
 | 5 | [Pavement 01](https://polyhaven.com/a/pavement_01) | 备用 |
 | 6 | [Rock Face 03](https://polyhaven.com/a/rock_face_03) | 岸边石头 |
 | 7 | [White Stucco 02](https://polyhaven.com/a/white_stucco_02) | 房屋外墙 |
+
+- `game/bgm.mp3`：残血时放的曲子，Claude 为这个游戏写的原创曲（用程序合成，没有用任何现成录音或旋律）
