@@ -3,7 +3,7 @@
    It stays on this device; Z makes a picture of it, the button beside it copies the words. */
 const Hl = { on: 0 };
 {
-  const NM = { 1: '擒拿', 2: '无下限', 3: '陨落', 4: '奇点', q: '苍', e: '抓车', r: '赫', g: 'Murasaki', f: '气爆', x: '时间停止', v: '零域', jab: '左键拳', fist: '重拳', laser: '热视线', dash: '闪避', sprint: '冲刺', both: '苍赫合体', nuke: '紫色核爆', walk: '普通飞行' },
+  const NM = { 1: '擒拿', 2: '无下限', 3: '陨落', 4: '奇点', q: '苍', e: '抓车', r: '赫', f: 'Murasaki', g: '气爆', x: '时间停止', v: '零域', jab: '左键拳', fist: '重拳', laser: '热视线', dash: '闪避', sprint: '冲刺', both: '苍赫合体', nuke: '紫色核爆', walk: '普通飞行' },
     BN = { rush: '冲撞', beam: '光束', orbs: '光球', slam: '砸地', fall: '陨落', cut: '斩', rain: '领域', spear: '火矛', web: '斩网', line: '地裂', dance: '瞬移连斩', fan: '火箭雨', rev: '看穿反击', world: '断（大招）' },
     n1 = (v) => (Math.round(v * 10) / 10).toString(),
     clock = (t) => ((t / 60) | 0) + ':' + String((t % 60) | 0).padStart(2, '0');
@@ -79,7 +79,7 @@ const Hl = { on: 0 };
     const s = (D.sk[k] ??= { n: 0, d: 0, h: 0 });
     s.n++;
     if (k !== 'jab') ev('放 ' + (NM[k] || k));
-    act(k, { 4: 5, v: 9, 3: 7, x: 7, g: 6, 2: 1, jab: 1 }[k] || 4);
+    act(k, { 4: 5, v: 9, 3: 7, x: 7, f: 6, 2: 1, jab: 1 }[k] || 4);
   };
   Hl.mark = (k, l) => D && (ev(NM[k] || k), act(k, l), (D.sk[k] ??= { n: 0, d: 0, h: 0 }).n++);
   Hl.house = (B, y) => {
@@ -193,7 +193,7 @@ const Hl = { on: 0 };
       for (const q of D.die) c[q[1]] = (c[q[1]] || 0) + 1;
       O.push('倒下 ' + D.die.length + ' 次：' + Object.entries(c).sort((x, y) => y[1] - x[1]).map((q) => `${q[0]} ${q[1]} 次`).join('，'));
     }
-    const nu = ['1', '2', '3', '4', 'q', 'e', 'r', 'g', 'f', 'x', 'v'].filter((k) => !D.sk[k]);
+    const nu = ['1', '2', '3', '4', 'q', 'e', 'r', 'f', 'g', 'x', 'v'].filter((k) => !D.sk[k]);
     if (D.t > 120 && nu.length) O.push('一次都没用过的技能：' + nu.map((k) => NM[k]).join('、'));
     const ds = Object.entries(D.dmg).flatMap((q) => Object.entries(q[1])).reduce((m, [k, v]) => ((m[k] = (m[k] || 0) + v), m), {}),
       T = Object.values(ds).reduce((x, y) => x + y, 0);

@@ -1481,7 +1481,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
      p: between its feet; hp of 100; ad: what each kind of blow has done, no: the kinds it knows by now */
   const TS = 13.4,
     TH = 9.5,
-    KIND = { jab: ['拳', 'fists'], fist: ['重拳', 'heavy fist'], ram: ['冲撞', 'ramming'], laser: ['热视线', 'heat ray'], q: ['苍', 'Blue'], r: ['赫', 'Red'], g: ['Murasaki', 'Murasaki'], f: ['气爆', 'shock wave'], 3: ['陨落', 'starfall'], 4: ['奇点', 'singularity'], e: ['抓车', 'cars'], v: ['零域', 'Zero domain'] };
+    KIND = { jab: ['拳', 'fists'], fist: ['重拳', 'heavy fist'], ram: ['冲撞', 'ramming'], laser: ['热视线', 'heat ray'], q: ['苍', 'Blue'], r: ['赫', 'Red'], f: ['Murasaki', 'Murasaki'], g: ['气爆', 'shock wave'], 3: ['陨落', 'starfall'], 4: ['奇点', 'singularity'], e: ['抓车', 'cars'], v: ['零域', 'Zero domain'] };
   const Tn = { TH, on: 0, p: V3(), v: V3(), ad: {}, no: [], slow: 0 };
   const T0 = V3(),
     T1 = V3();

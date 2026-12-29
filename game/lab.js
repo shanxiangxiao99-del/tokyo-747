@@ -938,7 +938,7 @@
     let n=sizes[scene];
     const ms=new Float64Array(n), prior=!!prof.on,
       key=(k,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{key:k,bubbles:true})),
-      events={shift:[[0,'Shift']],fuse:[[5,'q'],[65,'r']],red:[[5,'q'],[65,'r']],f:[[5,'f']],v:[[5,'v']],asura:[],world:[]}[scene],
+      events={shift:[[0,'Shift']],fuse:[[5,'q'],[65,'r']],red:[[5,'q'],[65,'r']],f:[[5,'g']],v:[[5,'v']],asura:[],world:[]}[scene],
       down=new Set(), seen={}, oldRandom=Math.random;
     const encounter=scene==='asura'||scene==='world';
     if(live && (encounter || scene==='fuse')) throw Error('Use a fresh encounter');

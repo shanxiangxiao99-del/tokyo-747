@@ -895,8 +895,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     ['q', 'blue', 9, '苍', 'Blue'],
     ['e', 'grab', 0, '抓车', 'Cars'],
     ['r', 'red', 6, '赫', 'Red'],
-    ['g', 'violet', 14, 'Murasaki', 'Murasaki'],
-    ['f', 'pulse', 12, '气爆', 'Shock wave'],
+    ['f', 'violet', 14, 'Murasaki', 'Murasaki'],
+    ['g', 'pulse', 12, '气爆', 'Shock wave'],
     ['x', 'stop', 0, '时间停止', 'Time stop'],
     ['v', 'zero', 0, '零域', 'Zero domain'],
   ];
@@ -1239,7 +1239,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     }
     if (end > 0.4) Hr.dom = null;
   };
-  /* F: the air itself. A front that runs out from him through the streets like that of the bomb; what stands in its way feels it one after the other */
+  /* G: the air itself. A front that runs out from him through the streets like that of the bomb; what stands in its way feels it one after the other */
   const PF = (t) => 470 * (1 - Math.exp(-t * 1.75));
   const gust = (dt) => {
     const w = Hr.pu;
@@ -2841,7 +2841,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (UI) return UI;
     const st = document.createElement('style');
     st.textContent =
-      '#hrH{position:fixed;left:18px;bottom:16px;width:clamp(140px,12.5vw,240px);z-index:3;pointer-events:none;display:flex;align-items:center;gap:8px;color:#fff;font:700 13px/1 Barlow,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000c}#hrH[hidden]{display:none}#hrH .h{position:relative;flex:1;height:11px;overflow:hidden;background:#0a1218b8;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}#hrH .h i,#hrH .h s{position:absolute;inset:0;transform-origin:0 50%}#hrH .h s{background:#fff4e6;transition:transform .55s .15s}#hrH .h i{background:linear-gradient(#ffd06a,#ff7a45)}#hrH.lo .h i{background:linear-gradient(#ff8a70,#e8281e)}#hrH.inf .h i{background:linear-gradient(#e6f6ff,#8ecbff)}#hrH b{min-width:26px;text-align:right}body.hrF #map{bottom:36px}body.nw #hrH{margin-bottom:30px}#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:48px;height:50px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:23px;height:23px;margin-top:-8px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}body.hrF #view{cursor:none}body:has(#hrU:not([hidden])) #atc{bottom:138px}#hrU .c.on2{box-shadow:0 0 0 2px #ffd06a}#hrU .c.x{width:58px;height:58px;margin-top:-6px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.k2 svg{stroke:#cfeaff}#hrU .c.on3{box-shadow:0 0 0 2px #cfeaff}#hrU .c.kg svg{stroke:#c892ff}#hrU .c.kr svg{stroke:#ff7565}#hrU .c.kq svg{stroke:#6db4ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
+      '#hrH{position:fixed;left:18px;bottom:16px;width:clamp(140px,12.5vw,240px);z-index:3;pointer-events:none;display:flex;align-items:center;gap:8px;color:#fff;font:700 13px/1 Barlow,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000c}#hrH[hidden]{display:none}#hrH .h{position:relative;flex:1;height:11px;overflow:hidden;background:#0a1218b8;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}#hrH .h i,#hrH .h s{position:absolute;inset:0;transform-origin:0 50%}#hrH .h s{background:#fff4e6;transition:transform .55s .15s}#hrH .h i{background:linear-gradient(#ffd06a,#ff7a45)}#hrH.lo .h i{background:linear-gradient(#ff8a70,#e8281e)}#hrH.inf .h i{background:linear-gradient(#e6f6ff,#8ecbff)}#hrH b{min-width:26px;text-align:right}body.hrF #map{bottom:36px}body.nw #hrH{margin-bottom:30px}#hrU{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:9px;pointer-events:none;color:#fff;font-family:Barlow,"Microsoft YaHei",sans-serif}#hrU[hidden]{display:none}#hrU .h{width:min(330px,40vw);height:7px;border-radius:4px;background:#0a1218a8;overflow:hidden}#hrU .h i{display:block;height:100%;width:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff7a45,#ffd06a)}#hrU .r{display:flex;gap:7px}#hrU .c{position:relative;width:48px;height:50px;border-radius:8px;background:#0a1218b0;overflow:hidden;display:grid;place-items:center}#hrU .c svg{width:23px;height:23px;margin-top:-8px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#hrU .c u{position:absolute;inset:0;background:#060b10d8;transform-origin:50% 0}#hrU .c b{position:absolute;left:5px;top:2px;font-size:11px;line-height:1.2;font-weight:700;opacity:.85}body.hrF #view{cursor:none}body:has(#hrU:not([hidden])) #atc{bottom:138px}#hrU .c.on2{box-shadow:0 0 0 2px #ffd06a}#hrU .c.x{width:58px;height:58px;margin-top:-6px}#hrU .c.x svg{width:31px;height:31px;stroke:#7fe3ff}#hrU .c.k2 svg{stroke:#cfeaff}#hrU .c.on3{box-shadow:0 0 0 2px #cfeaff}#hrU .c.kf svg{stroke:#c892ff}#hrU .c.kr svg{stroke:#ff7565}#hrU .c.kq svg{stroke:#6db4ff}#hrU .c.x.on{box-shadow:0 0 0 2px #7fe3ff,0 0 18px #48c8ff90}#hrU .c span{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;white-space:nowrap;opacity:.8}';
     document.head.append(st);
     UI = document.createElement('div');
     UI.id = 'hrU';
@@ -2851,10 +2851,10 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       e: 'M3 16v-4l3-5h11l4 5v4zM7 16v2M17 16v2M3 12h18M12 5V1M9 3l3-2 3 2',
       q: 'M12 10.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3M12 7a5 5 0 0 1 5 5M12 17a5 5 0 0 1-5-5M20.500 12A8.500 8.500 0 0 0 12 3.500M3.500 12a8.500 8.500 0 0 0 8.500 8.500',
       r: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M12 7V2M10 4l2-2 2 2M12 17v5M10 20l2 2 2-2M7 12H2M4 10l-2 2 2 2M17 12h5M20 10l2 2-2 2',
-      g: 'M9 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M15 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 9v6',
+      f: 'M9 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M15 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 9v6',
       2: 'M8 8.500a3.500 3.500 0 1 0 0 7c3.500 0 4.500-7 8-7a3.500 3.500 0 1 1 0 7c-3.500 0-4.500-7-8-7',
       4: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2c6 1 9 5 9 10M12 22c-6-1-9-5-9-10M2 6c3-3 7-3 10 0M22 18c-3 3-7 3-10 0',
-      f: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 1.6a10.4 10.4 0 1 0 0 20.8 10.4 10.4 0 0 0 0-20.8',
+      g: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 1.6a10.4 10.4 0 1 0 0 20.8 10.4 10.4 0 0 0 0-20.8',
       v: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8.5a2.4 3.5 0 1 0 0 7 2.4 3.5 0 0 0 0-7M5 19l-2 3M19 19l2 3M12 1V0',
       x: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3.5 2.5M4 4l16 16',
       3: 'M20 3l-9 9M20 3l-3 7M20 3l-7 3M9 11a4 4 0 1 0 4 4M3 22c3-2 5 1 8-1s6 2 10-1',
