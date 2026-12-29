@@ -1177,6 +1177,15 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     scene.add(q);
   };
   /* build every GPU program up front. Nothing is drawn with a program until the driver reports it finished: a blocked draw is what makes Windows restart the graphics process */
+  /* which programs, on which card */
+  Fx.sign = () => {
+    let h = 5381;
+    const gl = R.getContext(),
+      e = gl.getExtension('WEBGL_debug_renderer_info'),
+      t = (e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '') + navigator.userAgent + G.level + R.info.programs.map((p) => p.cacheKey.length + p.name).join();
+    for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0;
+    return (document.querySelector('#new b')?.textContent || '') + h.toString(36);
+  };
   Fx.warm = async (sets, say) => {
     const s = new THREE.Scene();
     for (const m of [...passes, ...(Fx.extra || []), pm, Fx.flM]) {
@@ -1243,6 +1252,13 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       for (const k in A) s += k + (A[k].data || A[k]).array?.constructor.name + A[k].itemSize + (A[k].normalized ? 'n' : '');
       return s;
     };
+    /* the last time all of them went through on this card, with these very programs: now six at a time are handed to it, and the recorder writes once for each six */
+    const sg = Fx.sign(),
+      sure = G.load('tk-warm', '') === sg;
+    Fx.sure = sure;
+    G.save('tk-warm', '');
+    let six = 0,
+      ms = 0;
     for (const [sc, cam] of sets) {
       const L = [],
         P = [],
@@ -1259,11 +1275,18 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
               if (!M.has(k)) M.set(k, [o, m, h]);
             }
           o.visible = !1;
-        } else if (!o.visible && !o.isLight) {
-          P.push(o);
-          o.visible = !0;
-        }
+        } else if (!o.isLight) P.push(o, o.visible);
       });
+      /* one thing is drawn at a time, so only the groups above it need to be looked through, not the whole town each time. The groups with lamps in them stay:
+         without a lamp the same material would be another program */
+      const lit = new Set();
+      sc.traverse((o) => {
+        if (o.isLight) for (let p = o.parent; p; p = p.parent) lit.add(p);
+      });
+      for (let i = 0; i < P.length; i += 2) P[i].visible = P[i] === sc || lit.has(P[i]);
+      sc.updateMatrixWorld();
+      const au = sc.matrixWorldAutoUpdate;
+      sc.matrixWorldAutoUpdate = !1;
       Fx.list = (Fx.list || []).concat([...M].map(([k, [o, m]]) => [o, m, idOf(m, k)]));
       let n = 0;
       for (const [key, [o, m, hw]] of M) {
@@ -1277,7 +1300,8 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         /* what is hidden and very large would fill the memory for nothing */
         if (!L[L.indexOf(o) + 1] && bytes(o.geometry) > 6e6) continue;
         Fx.box.id = id;
-        G.save('tk-try2', id);
+        const t1 = performance.now();
+        if (!sure || !six) G.save('tk-try2', id);
         const gp = Array.isArray(o.material) ? o.geometry.groups.find((q) => o.material[q.materialIndex] === m) : null,
           ds = o.geometry.drawRange.start,
           dc = o.geometry.drawRange.count;
@@ -1286,6 +1310,12 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
           om = o.material,
           g = o.geometry,
           ic = g.instanceCount;
+        const up = [];
+        for (let p = o.parent; p; p = p.parent)
+          if (!p.visible && !(p.isMesh || p.isPoints || p.isLine)) {
+            up.push(p);
+            p.visible = !0;
+          }
         o.visible = !0;
         o.frustumCulled = !1;
         /* one triangle is enough */
@@ -1298,19 +1328,23 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
           o.boundingSphere = new THREE.Sphere(new THREE.Vector3(NaN, NaN, NaN), NaN);
         if (ic === 0) g.instanceCount = 1;
         Fx.box.at = '开场第二轮 ' + n + '/' + M.size + ' ' + id + ' ' + (bytes(g) / 1e6).toFixed(1) + 'MB ' + (m.name || m.type) + ' ' + ((g.index || g.attributes.position).count / 1e3).toFixed(0) + 'k×' + (o.count ?? ic ?? 1);
-        Fx.pen?.(Fx.box.at, 2);
+        if (!sure || !six) Fx.pen?.(Fx.box.at, 2);
         R.setRenderTarget(T);
         try {
           R.render(sc, cam);
         } catch (e) {
           Dg.ev?.('warm ' + e.message);
         }
+        for (const p of up) p.visible = !1;
         o.visible = !1;
         o.frustumCulled = fc;
         g.setDrawRange(ds, dc);
         o.material = om;
         if (c === 0) o.count = 0;
         if (ic === 0) g.instanceCount = 0;
+        ms += performance.now() - t1;
+        if (sure && ++six < 6 && ms < 12 && n < M.size) continue;
+        six = ms = 0;
         await frame();
         say(1 + n / M.size, 9);
       }
@@ -1319,12 +1353,14 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
         for (const m of [].concat(L[i].material)) know(L[i], L[i].geometry, m, sc);
         if (L[i].customDepthMaterial) know(L[i], L[i].geometry, L[i].customDepthMaterial, sc);
       }
-      for (const o of P) o.visible = !1;
+      for (let i = 0; i < P.length; i += 2) P[i].visible = P[i + 1];
+      sc.matrixWorldAutoUpdate = au;
     }
     R.setRenderTarget(null);
     T.dispose();
     Fx.box.id = '';
     G.save('tk-try2', '');
+    G.save('tk-warm', sg);
     Fx.box.at = '开场做完';
     learn = 0;
   };

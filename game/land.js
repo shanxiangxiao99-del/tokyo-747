@@ -809,6 +809,7 @@ const Lm = { K: {}, D: {}, fine: 1 }; /* fine: 1.5 before build() gives half as 
           }))
       : Promise.resolve();
   Lm.ready = () => Promise.all(Object.keys(FILES).map(Lm.load));
+  Lm.files = Object.values(FILES);
 
   /* ================= 1. Statue of Liberty ================= */
   {

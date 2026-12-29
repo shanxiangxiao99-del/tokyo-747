@@ -1058,7 +1058,9 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       if (y > top - 4) return;
       h = top - y;
     }
-    (bins[j * CN + i] ??= []).push(x, z, w, d, h, a, sd, st, y);
+    const q = (bins[j * CN + i] ??= []);
+    /* read back from last time they are plain rows of numbers */
+    (q.push ? q : (bins[j * CN + i] = Array.from(q))).push(x, z, w, d, h, a, sd, st, y);
   };
   City.proxy = (x, z, w, d, h, a = 0, y = GY) => City.prox.push([x, z, w, d, h, a, 0.5, 8, y]);
   /* only its height counts: the thing itself is made of members that break (struct.js) */ City.soft = (
@@ -1092,6 +1094,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     }
     return out;
   };
+  City.early = () => (City.kept ??= Kp.get('town'));
   City.load = async (say) => {
     let im;
     const [d, im0] = await Promise.all([
@@ -1150,7 +1153,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     Vs.land(d, mask, MN);
     Vs.isle(mask, MN);
     Kn.ring(d);
-    So.make(d, mask, MN);
+    G.coast = await So.load(d, mask, MN);
     Kn.plan(d, mask, MN);
     Kn.lay(d);
     t.needsUpdate = !0;
@@ -1221,6 +1224,30 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     sw.frustumCulled = !1;
     say(0.12);
     await breathe();
+    /* where every house and every tree stands: the same each time, and six seconds of work. Read back if nothing that goes in has changed */
+    const tk = await Kp.key(...['base', 'city', 'sights', 'places', 'knot', 'beach', 'shore', 'green', 'apt', 'mall'].map(Kp.src), G.level, mask, City.seeds, City.keep, City.data.land, bins.length ? Gn.list(bins, CN) : 0),
+      kt = await City.early();
+    City.kept = null;
+    if (tk && kt?.key === tk) {
+      const { v } = kt,
+        lay = (o, to) => {
+          for (let k = 0; k < o.at.length - 1; k++) if (o.at[k + 1] > o.at[k]) to[k] = o.v.subarray(o.at[k], o.at[k + 1]);
+          return to;
+        };
+      lay(v.bins, bins);
+      City.gard = Array.from({ length: v.gard.length / 5 }, (_, i) => Array.from(v.gard.subarray(i * 5, i * 5 + 5)));
+      City.wl = v.wl;
+      City.count = v.n;
+      City.gn = lay(v.gn, []);
+      Gn.nb = v.nb;
+      Gn.n = v.gt;
+      Gn.ready = Promise.resolve();
+      seeds.set(v.seeds);
+      City.seedTex.needsUpdate = !0;
+      G.town = 1;
+      say(0.66);
+      return v.trees;
+    }
     /* lots */
     City.gard = [];
     const trees = [],
@@ -2392,6 +2419,15 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         for (const v of a) t.push(v);
       },
     );
+    G.town = 0;
+    if (tk)
+      Gn.ready = Gn.ready.then(() => {
+        const l = (b) => {
+          const q = Gn.list(b, CN);
+          return { v: q.houses, at: q.at };
+        };
+        void Kp.put('town', tk, { seeds: seeds.slice(), bins: l(bins), gn: l(City.gn), gard: Float64Array.from(City.gard.flat()), wl: City.wl, trees: Float64Array.from(trees), n, nb: Gn.nb, gt: Gn.n });
+      });
     return trees;
   };
   /* ================= meshes ================= */

@@ -221,6 +221,7 @@ const Gn = { n: 0 };
     bins.forEach((b, k) => houses.set(b, at[k]));
     return { houses, at };
   };
+  Gn.list = listed;
   const sorted = ({ houses, at }) => {
     const bins = [];
     for (let k = 0; k < at.length - 1; k++) if (at[k + 1] > at[k]) bins[k] = houses.subarray(at[k], at[k + 1]);

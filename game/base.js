@@ -14,6 +14,68 @@ G.get = (u) =>
     if (!r.ok) throw new Error(u + ' ' + r.status);
     return r;
   });
+/* What takes seconds to work out and is the same every time is kept in the browser: the second time the game opens it is read back.
+   Each thing is kept under one name together with a key made of everything it was made from (the text of the files, the numbers that went in): if any of that
+   changes the key is another one, it is worked out anew and written over the old one. Where a browser keeps nothing, all goes on as before */
+const Kp = {};
+{
+  let db = null;
+  const open = () =>
+      (db ??= new Promise((r) => {
+        try {
+          const q = indexedDB.open('tk-kept', 1);
+          q.onupgradeneeded = () => q.result.createObjectStore('k');
+          q.onsuccess = () => r(q.result);
+          q.onerror = q.onblocked = () => r(null);
+          setTimeout(() => r(null), 4000);
+        } catch {
+          r(null);
+        }
+      })),
+    hex = (b) => Array.from(new Uint8Array(b).subarray(0, 12), (v) => v.toString(16).padStart(2, '0')).join(''),
+    sum = (b) => crypto.subtle.digest('SHA-256', b).then(hex);
+  Kp.off = /[?&]nokeep/.test(self.location?.search || '');
+  /* the key of a row of things: 'url:...' the text behind it, numbers in rows, words, plain objects (rows of numbers inside them count as well) */
+  Kp.key = async (...L) => {
+    try {
+      if (Kp.off || !self.crypto?.subtle || !self.indexedDB) return null;
+      const o = await Promise.all(
+        L.map(async (v) => {
+          if (typeof v === 'string' && v.startsWith('url:')) return sum(await (await fetch(v.slice(4), { cache: 'force-cache' })).arrayBuffer());
+          if (ArrayBuffer.isView(v)) return sum(v);
+          if (v && typeof v === 'object') {
+            const B = [],
+              t = JSON.stringify(v, (k, w) => (ArrayBuffer.isView(w) ? (B.push(w), '#' + w.constructor.name + w.length) : typeof w === 'function' ? 'f' : w));
+            return sum(await new Blob([t, ...B]).arrayBuffer());
+          }
+          return String(v);
+        }),
+      );
+      return o.join(' ');
+    } catch {
+      return null;
+    }
+  };
+  const tell = (w, f) =>
+    open().then(
+      (d) =>
+        d &&
+        new Promise((r) => {
+          try {
+            const t = d.transaction('k', w ? 'readwrite' : 'readonly'),
+              q = f(t.objectStore('k'));
+            q.onsuccess = () => r(q.result);
+            q.onerror = t.onabort = () => r(null);
+          } catch {
+            r(null);
+          }
+        }),
+    );
+  Kp.get = (n) => (Kp.off ? Promise.resolve(null) : tell(0, (s) => s.get(n)).catch(() => null));
+  Kp.put = (n, key, v) => (Kp.off || !key ? Promise.resolve(null) : tell(1, (s) => s.put({ key, v }, n)).catch(() => null));
+  /* where a script of this page came from, with its version */
+  Kp.src = (n) => 'url:' + ([...document.scripts].find((s) => new RegExp('/' + n + '\\.js').test(s.src))?.src || n + '.js');
+}
 /* the browser's own Math.hypot is slow and leaves an array behind on every call, tens of thousands of times in a picture of a crash.
    The same sum in the same order, so every bit of the result is the same */
 {
