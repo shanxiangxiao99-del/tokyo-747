@@ -1699,7 +1699,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       return;
     }
     Hr.well = null;
-    for (const g of [...GR, ...TH]) g.c.held = 0;
+    for (const g of [...GR, ...TH]) (g.c.held = 0), g.c.of && (g.c.of.air = 0);
     GR.length = TH.length = 0;
     core.visible = false;
     Bl.big(p.clone(), V3(0, 4, 0), 2.6);

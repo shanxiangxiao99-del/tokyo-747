@@ -5009,9 +5009,14 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
     ts = Eye.rate() ?? Rm.rate() ?? (slow < 0 ? (S.wreck ? autoTs() : 0.1) : SLOW[slow]);
     Snd.ts = Fj.on && Hr.stop > 0 ? Math.min(ts, 0.3) : ts;
     const dt = still() ? 0 : rdt * ts;
-    if (Tl.to >= 0) Tl.run();
-    else tick(dt, froze ? 0 : rdt);
-    Tl.draw(rdt);
+    /* a mistake in one step must not stop the pictures: it is reported as before, and the next picture tries again */
+    try {
+      if (Tl.to >= 0) Tl.run();
+      else tick(dt, froze ? 0 : rdt);
+      Tl.draw(rdt);
+    } catch (e) {
+      if ((G.oops = (G.oops || 0) + 1) < 40) reportError(e);
+    }
     const t1 = performance.now();
     if (mode === 'fly') panels(rdt);
     render(rdt);

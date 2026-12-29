@@ -4439,7 +4439,8 @@ void main(){int o=int(vI.x+.5)*9;vec4 q=vec4(-vQ.xyz,vQ.w);vec3 p=rq(vP-vO,q),d=
       } else if (!w.gone) {
         w.gone = 1;
         Po.bang(P.clone(), vel, 3 * w.big, 1);
-        if (w.wing || Math.random() < 0.35) {
+        /* a helicopter has no wing that could come off: looking for one stopped the whole game */
+        if ((w.T.W1 || w.T.wing) && (w.wing || Math.random() < 0.35)) {
           const q = Ft.wingP(w.T.W1 || w.T.wing, 0.1 + Math.random() * 0.16, 0.4, 0, w.sd);
           /* the piece of the wing that lies there, wherever it is now */
           let b = -1,
