@@ -18,7 +18,7 @@ const Sng = { on: 0 };
       p = m === 'pause';
     if (m === 'menu') return void (Sng.on && done());
     if (Hr.on && !Hr.dead && Hr.hp > 0 && Hr.hp < 30) {
-      if (!low && !Sng.on) (Sng.on = 1), (own.volume = loud()), own.play().catch(() => (Sng.on = 0));
+      if (!low && !Sng.on) (Sng.on = 1), (own.volume = loud()), own.play().catch(() => (Sng.on = low = 0));
       low = 1;
     } else if (Hr.hp > 40) low = 0;
     if (!Sng.on) return;

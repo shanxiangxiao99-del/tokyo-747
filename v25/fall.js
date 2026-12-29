@@ -2116,12 +2116,11 @@ const Fw = { L: [], on: 0 };
     if (F.quiet > (G.phys > 9 ? 0.6 : 1.2)) rest(F);
   };
   /* ---------- every picture ---------- */
-const $=(k,f)=>{const t=performance.now(),r=f(),d=performance.now()-t;(window.PF??={})['Fw/'+k]=(PF['Fw/'+k]||0)+d;return r};
   Fw.step = (dt) => {
     if (!Fw.L.length || !(dt > 0)) return;
     dt = Math.min(dt, 0.034);
-    for (const g of [...TPL]) $('body',()=>bodyStep(g, dt));
-    for (const g of TPL) $('riders',()=>riders(g));
+    for (const g of [...TPL]) bodyStep(g, dt);
+    for (const g of TPL) riders(g);
     let work = 0;
     /* the test bench counts step by step without waiting for anyone: there all is done here */
     const far = WK.length > 0 && !Fw.sync && WK.every((w) => w.ok);
@@ -2147,7 +2146,7 @@ const $=(k,f)=>{const t=performance.now(),r=f(),d=performance.now()-t;(window.PF
           F.own = Math.min(0.1, (F.own || 0) + dt);
           continue;
         }
-        $('lose',()=>lose(F));
+        lose(F);
       }
       /* a house that only creaks is asked every third picture when there is much to do: the time goes to those that are falling */
       if (G.phys > 6 && F.live && !F.fall && F.sp < 0.6 && !F.dirty && (F.sk = (F.sk || 0) + 1) % 3) {
@@ -2163,7 +2162,7 @@ const $=(k,f)=>{const t=performance.now(),r=f(),d=performance.now()-t;(window.PF
       if (F.got) {
         /* what came back from the other core: now it shows */
         F.got = 0;
-        $('afterW',()=>after(F, F.sd, F.br));
+        after(F, F.sd, F.br);
         if (!F.up) continue;
       }
       /* what does not fit into this step is not lost: or a house that had to wait falls in slow motion */
@@ -2172,15 +2171,15 @@ const $=(k,f)=>{const t=performance.now(),r=f(),d=performance.now()-t;(window.PF
       F.own = Math.min(0.1, want - dt);
       F.t += dt;
       F.gl = 10;
-      if (F.base && !(F.tp && !F.tp.j)) $('foot',()=>foot(F));
+      if (F.base && !(F.tp && !F.tp.j)) foot(F);
       if (F.dirty) {
         F.wk = 1;
-        $('refresh',()=>refresh(F));
+        refresh(F);
       }
       F.at -= dt;
       if (F.at <= 0) {
         const e = Math.min(0.1, 0.05 + Math.max(0, -F.at));
-        $('loads',()=>loads(F, Math.max(e, dt)));
+        loads(F, Math.max(e, dt));
         /* keep the remainder: resetting to e quantised the period
            up to the frame grid (4 frames = 0.067 s at 60/30 fps),
            so dm/release timing ran ~25% slow against the 0.05 dt
@@ -2188,8 +2187,8 @@ const $=(k,f)=>{const t=performance.now(),r=f(),d=performance.now()-t;(window.PF
            the accumulator can never fall a whole period behind. */
         F.at = Math.max(F.at + e, 0.01);
         /* only while it moves: two that lie side by side kept each other awake for good */
-        if (F.fall && F.sp > 0.05 && (F.k9 = (F.k9 || 0) + 1) % 4 === 0) $('tear',()=>tear(F));
-        if (F.sp > 0.05 || F.mx > 0.01) for (const T of tiers(B)) if (!T.F?.up) $('touch',()=>Fw.touch(T));
+        if (F.fall && F.sp > 0.05 && (F.k9 = (F.k9 || 0) + 1) % 4 === 0) tear(F);
+        if (F.sp > 0.05 || F.mx > 0.01) for (const T of tiers(B)) if (!T.F?.up) Fw.touch(T);
         /* does anything hang, move or creak at all? */
         let a = F.sp > 0.03 || F.crit > 0.02 ? 1 : 0;
         for (let i = F.M; i < F.n && !a; i++) if (F.w[i] && F.sT[i] < 1) a = 1;
@@ -2197,7 +2196,7 @@ const $=(k,f)=>{const t=performance.now(),r=f(),d=performance.now()-t;(window.PF
       }
       if (!F.live && !F.wob) {
         F.quiet += dt;
-        if (F.quiet > 0.4) $('rest',()=>rest(F));
+        if (F.quiet > 0.4) rest(F);
         dt = dt0;
         continue;
       }
@@ -2205,11 +2204,11 @@ const $=(k,f)=>{const t=performance.now(),r=f(),d=performance.now()-t;(window.PF
       work += F.nc - F.j0 * F.per;
       if (F.wob > 0) F.wob = Math.max(0, F.wob - dt);
       if (far) {
-        $('send',()=>send(F, dt));
+        send(F, dt);
         dt = dt0;
         continue;
       }
-      $('move',()=>after(F, dt, move(F, dt)));
+      after(F, dt, move(F, dt));
       dt = dt0;
     }
     for (const W of WK) if (W.q.length) {
