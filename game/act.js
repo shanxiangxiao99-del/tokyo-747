@@ -490,4 +490,130 @@ const Mv = {};
       },
     };
   };
+
+  /* ================= the black flash ================= */
+  /* Now and then a blow lands with everything at once. Then the air splits: black lightning with a burning red edge, out of the point where it hit, in all directions but mostly on
+     through what was struck; a black star in the middle for a tenth of a second. The lines jump to new places every twentieth of a second */
+  const NB = 26 /* lightnings */,
+    NS = 33 /* corners of each */,
+    DKS = [];
+  Mv.darkMake = (n = 3) => {
+    const V = NB * NS * 2,
+      I = [];
+    for (let i = 0; i < NB; i++)
+      for (let k = 0; k < NS - 1; k++) {
+        const a = (i * NS + k) * 2;
+        I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
+      }
+    const blend = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor },
+      bolt = () =>
+        new THREE.ShaderMaterial({
+          ...blend,
+          uniforms: { uC: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: 1 } },
+          vertexShader:
+            'attribute vec3 aT;attribute vec2 aS;varying vec2 vS;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 t=mat3(modelViewMatrix)*aT,n=normalize(cross(t,p.xyz)+vec3(1e-5));vS=vec2(sign(aS.x),aS.y);/* one that runs past the eye stays a line and does not become a plank */p.xyz+=n*aS.x*clamp(-p.z/42.,.012,1.);gl_Position=projectionMatrix*p;}',
+          fragmentShader:
+            'uniform vec3 uC;uniform float uK;varying vec2 vS;void main(){float c=abs(vS.x),core=1.-smoothstep(.4,.48,c),e=smoothstep(.36,.5,c)*exp(-max(c-.48,0.)*8.)*(1.-smoothstep(.8,1.,c)),r=smoothstep(.36,.45,c)*(1.-smoothstep(.45,.58,c));gl_FragColor=vec4((uC*e*3.2+vec3(3.,1.5,1.4)*r*.8)*uK,min(1.,core+e*.55)*uK);}',
+        }),
+      star = () =>
+        new THREE.ShaderMaterial({
+          ...blend,
+          uniforms: { uC: { value: new THREE.Vector3(1, 1, 1) }, uK: { value: 1 }, uG: { value: 0 }, uS: { value: 0 }, uR: { value: 1 } },
+          vertexShader: 'varying vec2 vS;uniform float uR;void main(){vS=position.xy;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*min(uR,-p.z*.62);gl_Position=projectionMatrix*p;}',
+          fragmentShader:
+            'uniform vec3 uC;uniform float uK,uG,uS;varying vec2 vS;float h(float n){return fract(sin(n*127.1+uS)*43758.5);}float sp(float a,float n){float x=a*n,i=floor(x),f=fract(x);float v=h(i),w=h(i+17.);float d=abs(f-.5)*2.;return pow(max(1.-d,0.),1.3+2.*w)*(.25+.75*v*v);}void main(){float r=length(vS),a=atan(vS.y,vS.x)/6.2831853+.5;float l=(.2+.8*max(sp(a,23.),sp(a+.013,41.)*.7))*uG;float b=1.-smoothstep(l*.86,l*.9+.004,r),e=smoothstep(l*.8,l*.92,r)*exp(-max(r-l*.92,0.)*26.);gl_FragColor=vec4((uC*2.6*e+vec3(2.4,1.2,1.1)*e*e)*uK,min(1.,b+e*.4)*uK);}',
+        });
+    for (let q = 0; q < n; q++) {
+      const g = new THREE.BufferGeometry(),
+        at = (k, s) => {
+          const b = new THREE.BufferAttribute(new Float32Array(V * s), s);
+          b.setUsage(THREE.DynamicDrawUsage);
+          g.setAttribute(k, b);
+          return b;
+        },
+        P = at('position', 3),
+        T = at('aT', 3),
+        S = at('aS', 2);
+      g.setIndex(I);
+      const m = new THREE.Mesh(g, bolt()),
+        s = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), star());
+      for (const o of [m, s]) {
+        o.frustumCulled = o.visible = false;
+        o.userData.fz = 1;
+        G.scene.add(o);
+      }
+      m.renderOrder = 8;
+      s.renderOrder = 9;
+      DKS.push({ m, s, P, T, S, t: 9, L: 1, j: 0, n: V3(), R: 1 });
+    }
+  };
+  const lay = (D) => {
+    const { P, T, S, R, n } = D,
+      r = () => Math.random() * 2 - 1,
+      pt = [];
+    for (let i = 0; i < NB; i++) {
+      /* the last third are branches of the others */
+      const root = i >= NB - 12 ? pt[((i * 5) % (NB - 12)) * NS + 6 + ((Math.random() * 18) | 0)] : null;
+      a.set(r(), r() * 0.8, r()).normalize();
+      if (i % 3) a.addScaledVector(n, 1.1).normalize();
+      const len = R * (root ? 0.22 + 0.2 * Math.random() : 0.42 + 0.58 * Math.random() ** 1.5),
+        w = R * (root ? 0.011 : 0.018 + 0.017 * Math.random() ** 2);
+      /* halved again and again, every middle thrown aside by a part of its length: large bends with small ones in them */
+      const q = [];
+      q[0] = root ? root.clone() : V3();
+      q[NS - 1] = q[0].clone().addScaledVector(a, len);
+      for (let h = NS - 1; h > 1; h >>= 1)
+        for (let k = h >> 1; k < NS; k += h) {
+          const z = (len * h * 0.21) / (NS - 1);
+          q[k] = V3().copy(q[k - (h >> 1)]).add(q[k + (h >> 1)]).multiplyScalar(0.5);
+          q[k].x += r() * z;
+          q[k].y += r() * z;
+          q[k].z += r() * z;
+        }
+      for (let k = 0; k < NS; k++) pt[i * NS + k] = q[k];
+      for (let k = 0; k < NS; k++) {
+        const u = k / (NS - 1);
+        b.copy(q[Math.min(NS - 1, k + 1)]).sub(q[Math.max(0, k - 1)]).normalize();
+        for (let e = 0; e < 2; e++) {
+          const o = (i * NS + k) * 2 + e;
+          P.setXYZ(o, q[k].x, q[k].y, q[k].z);
+          T.setXYZ(o, b.x, b.y, b.z);
+          S.setXY(o, (e ? 1 : -1) * w * (1 - u * 0.86) * (0.7 + 0.6 * Math.random()), u);
+        }
+      }
+    }
+    P.needsUpdate = T.needsUpdate = S.needsUpdate = true;
+  };
+  Mv.dark = (p, n, R, col = [2.6, 0.16, 0.2]) => {
+    const D = DKS.reduce((x, y) => (y.t - y.L > x.t - x.L ? y : x));
+    D.t = 0;
+    D.L = 0.46;
+    D.j = 0;
+    D.R = R;
+    D.n.copy(n).normalize();
+    D.m.position.copy(p);
+    D.s.position.copy(p);
+    for (const o of [D.m, D.s]) (o.visible = true), o.material.uniforms.uC.value.set(...col), (o.material.uniforms.uK.value = 1);
+    D.s.material.uniforms.uR.value = R * 0.5;
+    lay(D);
+  };
+  Mv.darkStep = (dt) => {
+    for (const D of DKS) {
+      if (!D.m.visible) continue;
+      D.t += dt;
+      const u = D.t / D.L;
+      if (u >= 1) {
+        D.m.visible = D.s.visible = false;
+        continue;
+      }
+      if ((D.j += dt) > 0.05 && u < 0.7) (D.j = 0), lay(D), (D.s.material.uniforms.uS.value = Math.random() * 9);
+      D.m.material.uniforms.uK.value = 1 - ss(0.45, 1, u);
+      const v = D.s.material.uniforms;
+      v.uG.value = 0.35 + 0.65 * ss(0, 0.16, u);
+      v.uK.value = 1 - ss(0.2, 0.5, u);
+    }
+  };
+  Mv.darkOff = () => {
+    for (const D of DKS) D.m.visible = D.s.visible = false;
+  };
 }

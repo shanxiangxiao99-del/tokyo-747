@@ -784,6 +784,37 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (p.y < gnd(p.x, p.z) + 9) Bl.mark(p, Math.min(18, r * 0.6));
     pay(8 * k);
   };
+  /* the black flash: a blow that lands with everything at once. Both have it. The longer he goes on hitting without one, the nearer it is; and after one, for four seconds, the next comes easily.
+     p where, n which way, R how far the lightning runs, w: 0 Zero, 1 the other one */
+  Hr.dark = (p, n, R, w) => {
+    Mv.dark(p, n, R);
+    wave(p, R * 1.3, 0.45, [3.2, 0.35, 0.4], 1.6);
+    lampOn(p, R * 1.7, 3.4, 0.4, 0.45);
+    Fx.emit({ p: p.clone(), s: R * 0.07, type: 4, life: 0.08, a: 0.7, c: [1.6, 0.28, 0.24], drag: 0 });
+    for (let i = 0; i < 60; i++) Fx.emit({ p: p.clone(), v: V3(rn() * 150 + n.x * 70, rn() * 130 + n.y * 70, rn() * 150 + n.z * 70), s: 0.05, type: 2, life: 0.3 + Math.random() * 0.5, a: 2, c: i % 3 ? [2.6, 0.2, 0.22] : [1.6, 1.1, 1.1], drag: 2.4, streak: 0.045 });
+    /* what stands there, and behind it */
+    const q = d.copy(n).normalize().clone();
+    for (let i = 0; i < 4; i++) {
+      const at = p.clone().addScaledVector(q, i * 17);
+      if (!i || solid(at.x, at.y, at.z) || solid(at.x + q.x * 10, at.y, at.z + q.z * 10)) O.push({ k: 'air', t: i * 0.045, r: 24 - i * 2, p: at, n: q, pw: 1.7 - i * 0.18 });
+    }
+    boomS(1.3, 0.7);
+    Snd.play('tear', 1.2, 0.55);
+    Snd.play('impact', 1.3, 0.55);
+    Bl.shake = Math.max(Bl.shake || 0, 1.7);
+    Hl.ev(w ? '「一」打出黑闪' : '零打出黑闪');
+  };
+  const luck = (k = 1) => {
+    if (Hr.dk1) return (Hr.dk1 = 0), 1;
+    Hr.bn = (Hr.bn || 0) + 1;
+    const q = G.t < (Hr.bz || -9) ? 0.18 : Math.min(0.15, 0.02 + 0.008 * Hr.bn);
+    if (Math.random() > q * k) return 0;
+    Hr.bn = 0;
+    Hr.bz = G.t + 4;
+    Hr.hp = Math.min(100, Hr.hp + 6);
+    Hr.ult = Math.min(100, Hr.ult + 8);
+    return 1;
+  };
   /* fighters, helicopters, airliners and tanks near a blow */
   const harm = (p, r, k) => {
     if (Hr.on) wallHit(p, r, k);
@@ -1564,6 +1595,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Hr.g = me.g;
     arcs = [Mv.arc([0.35, 0.8, 1.9], -0.2, -0.46, 0.16, 0.8), Mv.arc([0.35, 0.8, 1.9], -0.2, -0.46, 0.16, 0.8), Mv.arc([0.35, 0.8, 1.9], -0.2, -0.52, 0.18, 0.9)];
     ghost = Mv.ghost(me.g, [0.25, 0.7, 1.9], 6, 0.3);
+    Mv.darkMake();
     Hr.mHot = me.HOT;
     Hr.mCore = me.CORE;
     fxMake();
@@ -1626,6 +1658,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Fj.mg = 0;
     Hr.g.visible = Hr.cape.m.visible = false;
     for (const q of [...arcs, ghost]) q.off();
+    Mv.darkOff();
     Bo.end();
     lock(0);
     for (const m of [...beams, core, dome, dome.userData.floor, ball, ...ring, ...pow]) m.visible = false;
@@ -2253,7 +2286,9 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
           A.T = A.t + 0.4;
           a.copy(Bo.eyeOn()).sub(S.pos).normalize();
           a.lerp(AIM, 0.5).normalize();
-          Bo.hit(22 + 22 * (A.ch || 0), a, 230);
+          const dk = luck(1.6);
+          Bo.hit((22 + 22 * (A.ch || 0)) * (dk ? 1.7 : 1), a, 230);
+          if (dk) Hr.dark(Bo.eyeOn().clone(), a.clone(), 60, 0);
           wave(Bo.eyeOn(), 70, 0.45, [1.2, 1.1, 1], 1.5);
           Hr.v.multiplyScalar(0.12);
           boomS(1.1, 0.8);
@@ -2277,7 +2312,18 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         else if (A.bo ? D < 4.6 : A.t > 0.08) {
           A.d = 1;
           A.T = A.t + (A.i === 2 ? 0.34 : 0.2);
-          if (A.bo) {
+          const dk = luck();
+          if (dk) {
+            /* it reaches him even when the fist does not */
+            const far = !A.bo && Bo.live && Bo.gap(S.pos) < 48;
+            a.copy(A.bo || far ? Bo.eyeOn() : f.copy(S.pos).addScaledVector(AIM, 9)).sub(S.pos).normalize();
+            const n = a.clone();
+            A.T += 0.12;
+            if (A.bo || far) (Bo.arm = 0), (Bo.jb = 0), Bo.hit(A.i === 2 ? 22 : 15, n, 190);
+            Hr.dark(A.bo || far ? Bo.eyeOn().clone() : S.pos.clone().addScaledVector(n, Math.min(ray(S.pos, AIM, 16, HIT) || 6, 14)), n, 46, 0);
+            Hr.zoom = Math.max(Hr.zoom || 0, 0.9);
+            if (A.bo) Hr.v.multiplyScalar(0.1);
+          } else if (A.bo) {
             a.copy(Bo.eyeOn()).sub(S.pos).normalize();
             Bo.hit(A.i === 2 ? 11 : 5.5, a, A.i === 2 ? 150 : 0);
             if (A.i < 2) Bo.stun(0.5, a);
@@ -2892,6 +2938,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     set();
     /* bands of light behind his fists, images behind him when he dashes, and what gathers in his hands */
     const hit = A && ['jab', 'punch', 'throw', 'violet'].includes(A.k) ? 1 : 0;
+    Mv.darkStep(dt);
     arcs[0].step(M.faR, S.pos, dt, hit, 7, 20);
     arcs[1].step(M.faL, S.pos, dt, hit, 7, 20);
     arcs[2].step(M.shR, S.pos, dt, A?.k === 'jab' && A.i === 2 ? 1 : 0, 8, 22);

@@ -32,6 +32,7 @@ const Fw = { L: [], on: 0 };
     if (!nanFirst) nanFirst = { where, x: F?.B?.x, z: F?.B?.z, t: G.t, ...extra };
   };
   /* ---------- the skeleton ---------- */
+  let born = 0;
   const make = (B) => {
     const { nx, nz, ny, su, sv, ys } = B,
       a = nx + 1,
@@ -63,7 +64,10 @@ const Fw = { L: [], on: 0 };
         cp: new Float32Array(N * ny),
         col: new Int32Array(n).fill(-1),
         t: 0,
-        at: 0,
+        /* houses struck in the same picture do not all count in the same picture ever after (Muse) */
+        at: 0.0125 * (++born % 4),
+        sk: born % 3,
+        k9: born % 4,
         quiet: 0,
         up: 1,
         h: 1 / 480,
@@ -76,7 +80,7 @@ const Fw = { L: [], on: 0 };
         lo: 0,
         wv: undefined, wob: undefined, live: undefined, own: undefined, gl: undefined, wk: undefined, crit: undefined, go: undefined, nb: undefined,
         sA: undefined, sC: undefined, sn: undefined, sv: undefined, sj: undefined, cx: undefined, cz: undefined, mx: undefined, sp: undefined,
-        hit: undefined, gw: undefined, fo: undefined, dk: undefined, mi: undefined, rid: undefined, ash: undefined, asb: undefined, k9: undefined,
+        hit: undefined, gw: undefined, fo: undefined, dk: undefined, mi: undefined, rid: undefined, ash: undefined, asb: undefined,
         tp: undefined, bp: undefined, pn: undefined, free: undefined, dt: undefined, asr: undefined, asg: undefined, arm: undefined, rn: undefined,
         lean: undefined, hold: undefined, gn: undefined, done: undefined, tlt: undefined, tick: undefined, slow: undefined, sag: undefined,
         fy: undefined, cut: undefined, bad: undefined, fly: 0, got: 0, tk: 0, id: undefined, buf: null, S0: undefined, wk1: undefined, sd: 0, br: 0, lim: 0, gr: 0, lt: 0,
@@ -2081,7 +2085,7 @@ const Fw = { L: [], on: 0 };
         c = r.c;
       if (T === F.B && !F.fall) continue;
       if (T.F || Fw.can(T)) {
-        const K = Fw.touch(T);
+        const K = T.F?.up ? ((T.F.quiet = 0), T.F) : Fw.touch(T);
         K.dm[c] += 0.7;
         if (K.dm[c] > 1) burst(K, c, clamp(3 - vy * 0.35, 3, 12));
       } else Bd.I.crush(T, c, vy, vx, vz);
@@ -2098,7 +2102,8 @@ const Fw = { L: [], on: 0 };
         dz = T.z - B.z,
         r = Math.max(T.w, T.d) / 2 + 1.6;
       if (Math.abs(B.c * dx + B.s * dz) > B.w / 2 + r || Math.abs(-B.s * dx + B.c * dz) > B.d / 2 + r) continue;
-      const K = Fw.touch(T);
+      /* one that is moving already only stays awake: its parts have not changed by this */
+      const K = T.F?.up ? ((T.F.quiet = 0), T.F) : Fw.touch(T);
       for (let q = 0; q < 14; q++) {
         const c = (Math.random() * T.cs.length) | 0;
         if (!T.cs[c]) continue;
@@ -2327,6 +2332,7 @@ const Fw = { L: [], on: 0 };
   };
   Fw.reset = () => {
     TPL.length = 0;
+    born = 0;
     for (const F of Fw.L) (F.B.F = null), lose(F);
     ID.clear();
     for (const W of WK) W.w.postMessage({ clear: 1 });

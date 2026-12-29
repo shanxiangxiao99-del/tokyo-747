@@ -904,7 +904,11 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         A.l += A.V * dt;
         if (!A.x && Bo.p.distanceTo(tp) < 5 + A.V * dt * 0.6) {
           A.x = 1;
-          strike(A.k === 'rev' ? 0.7 : 0.42, A.k === 'rev' ? 150 : 55);
+          /* he has the black flash as well */
+          const dk = Bo.dk1 || Math.random() < 0.13 + 0.04 * Bo.ph ? 1 : 0;
+          Bo.dk1 = 0;
+          if (dk && !(Hr.inf > 0)) Hr.dark(tp.clone(), A.n.clone(), 46, 1);
+          strike((A.k === 'rev' ? 0.7 : 0.42) * (dk ? 2 : 1), dk ? 210 : A.k === 'rev' ? 150 : 55);
           slash(tp.clone(), 7);
           Hr.inv = Math.min(Hr.inv || 0, A.k === 'rev' ? 0.6 : 0.26);
         }
