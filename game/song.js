@@ -56,7 +56,7 @@ const Sng = { on: 0 };
     return db(1, f);
   };
   Sng.has = () => !!own;
-  db(0).then(mine);
+  db(0).then((f) => (f ? mine(f) : fetch('bgm.mp3').then((r) => (r.ok ? r.blob() : null)).then(mine).catch(() => {})));
   addEventListener('dragover', (e) => e.preventDefault());
   addEventListener('drop', (e) => {
     e.preventDefault();
