@@ -520,7 +520,7 @@
     if (t - penT < (now === 2 ? 0 : now ? 250 : 700)) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `27.2 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `27.3 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -532,7 +532,7 @@
     /* loaded anew while it was still loading: nothing has died */
     if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
     /* the note is from an older version: the page was exchanged, nothing has died */
-    if (cur.split(' ')[0] !== '27.2') cur = '';
+    if (cur.split(' ')[0] !== '27.3') cur = '';
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
@@ -565,7 +565,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：27.2 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：27.3 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -1207,7 +1207,7 @@
   G.mode = () => mode;
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 27.2',
+    ver: '版本 27.3',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -2449,7 +2449,7 @@
         near = 0.35;
         fov = clamp(66 * zoom, 30, 82);
         tmp
-          .set(-0.53 + hv.x + h.p.x, 3.42 + hv.y + h.p.y, -27.2 + h.p.z)
+          .set(-0.53 + hv.x + h.p.x, 3.42 + hv.y + h.p.y, -27.3 + h.p.z)
           .sub(b.c)
           .applyQuaternion(b.q)
           .add(b.p);
@@ -2469,7 +2469,7 @@
       hv.y += ((1 - clamp(S.g || 1, 0.2, 2.2)) * 0.03 - hv.y) * Math.min(1, dt * 5);
       hv.x += (-S.ail * 0.012 - hv.x) * Math.min(1, dt * 4);
       tmp
-        .set(-0.53 + hv.x + Fe.x, 3.42 + hv.y + tk.y * 0.55 + Fe.y, -27.2 + clamp(acS * 0.012, -0.05, 0.07) + Fe.z)
+        .set(-0.53 + hv.x + Fe.x, 3.42 + hv.y + tk.y * 0.55 + Fe.y, -27.3 + clamp(acS * 0.012, -0.05, 0.07) + Fe.z)
         .applyQuaternion(S.q)
         .add(S.pos);
       c.position.copy(tmp);
@@ -4933,7 +4933,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 27.2  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 27.3  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),
