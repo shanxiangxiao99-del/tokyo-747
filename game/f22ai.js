@@ -18,7 +18,8 @@ const Ic = { on: G.load('tk-ftr', '1') === '1', L: [], ph: '', kind: '', heat: 0
     M = new THREE.Matrix4(),
     q0 = new THREE.Quaternion(),
     q1 = new THREE.Quaternion();
-  const say = (L, o = {}) => (Array.isArray(L) ? L : [L]).length && Atc.talk(Array.isArray(L) ? L : [L], { pri: 5, wait: 14, ...o });
+  /* Zero flies without a radio: nobody shouts at him about missiles and flares */
+  const say = (L, o = {}) => !Fj.hero && (Array.isArray(L) ? L : [L]).length && Atc.talk(Array.isArray(L) ? L : [L], { pri: 5, wait: 14, ...o });
   const any = (...L) => L[(Math.random() * L.length) | 0];
 
   /* ================= one fighter ================= */
