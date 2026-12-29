@@ -77,6 +77,7 @@ const Sng = { on: 0, how: '' };
     }
     ready();
     Sng.how = 'y';
+    box && (box.style.visibility = 'visible');
     say('playVideo');
   };
   const poll = () => {
@@ -89,7 +90,7 @@ const Sng = { on: 0, how: '' };
     const inIt = typeof Hr !== 'undefined' && Hr.on && !Hr.dead;
     if (inIt && Hr.hp < 65 && !own) ready();
     if (inIt && Hr.hp > 0 && Hr.hp < 30) {
-      if (!low && !Sng.on) start();
+      if (!low && !Sng.on) no && !own ? 0 : start();
       low = 1;
     } else if (Hr.hp > 40) low = 0;
     if (!Sng.on) return;
@@ -97,7 +98,7 @@ const Sng = { on: 0, how: '' };
       if (!Sng.run && !p) {
         say('playVideo');
         /* the player does not come, or may not play here: then it stays quiet */
-        if (no || performance.now() - Math.max(t0, Sng.t) > 9000) return (no = 1), done();
+        if (no || performance.now() - Math.max(t0, Sng.t) > 9000) return (no = ok ? 0 : 1), done();
       }
       if (box && Sng.run && box.style.opacity !== '1') (box.style.visibility = 'visible'), (box.style.opacity = '1');
       const v = Math.round(100 * loud());
