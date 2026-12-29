@@ -2027,7 +2027,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
         q.vy = a.y * k + Hr.v.y;
         q.vz = a.z * k + Hr.v.z;
         /* pulled through walls it would hang there: near him it goes where it is wanted */
-        if (l < 60 || Hr.gt > 1.2) (q.x += q.vx * dt), (q.y += q.vy * dt), (q.z += q.vz * dt), (q.vx = q.vy = q.vz = 0);
+        if (l < 60 || q.of || Hr.gt > 1.2) (q.x += q.vx * dt), (q.y += q.vy * dt), (q.z += q.vz * dt), (q.vx = q.vy = q.vz = 0);
         q.wx = Math.sin(t) * 0.8;
         q.wz = Math.cos(t) * 0.8;
         if (q.k === 'shell') Fx.emit({ p: V3(q.x, q.y, q.z), s: 1.3, type: 4, life: 0.05, a: 1.2, c: [1, 0.55, 0.2], drag: 0 });
