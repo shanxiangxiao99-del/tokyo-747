@@ -43,36 +43,39 @@ vec3 room(vec2 P,vec3 d,float fh,float W,float s,float ty,vec3 A,vec3 sn,vec3 L,
  float hz=h.z;
  /* tops of desks and tables, seen from above */
  if(d.y<0.&&ty<4.5){float tp=ty<.5||ty>2.5&&ty<3.5?.74:ty<1.5?.75:.42;float q=(tp-P.y)/d.y;if(q>0.&&q<t){vec3 g=vec3(P,0.)+d*q;bool on=ty<.5?(g.z>1.2&&g.z<1.95||g.z>3.35&&g.z<4.1)&&abs(mod(g.x,cw)-cw*.5)<.84&&h1(vec2(floor(g.x/cw)+(g.z>2.6?40.:0.),s))<.88:ty<1.5?g.z>2.5&&g.z<3.8&&abs(mod(g.x-x0,W)-W*.5)<W*.5-1.1:ty<2.5?g.z>1.6&&g.z<2.3&&abs(mod(g.x,cw)-cw*.5)<.42:ty<3.5?g.z>3.&&g.z<3.95&&abs(mod(g.x-x0,W)-W*.5)<1.2:g.z>1.9&&g.z<2.5&&abs(mod(g.x-x0,W)-W*.5)<.55;if(on){t=q;h=g;hz=g.z;n=vec3(0.,1.,0.);em=vec3(0.);a=ty<.5?(fract(rs*11.)<.5?vec3(.58,.57,.54):wood*1.25):wood*1.15;if(ty<1.5){vec2 c=vec2(mod(g.x,.51),mod(g.z,.42));float e=h1(floor(vec2(g.x/.51,g.z/.42))+s);if(e<.42&&all(lessThan(abs(c-vec2(.25,.2)),e<.2?vec2(.1,.14):vec2(.2,.06))))a=e<.2?vec3(.75):vec3(.03);}}}}
- /* cards at growing depth: whatever is hit first */
+ /* cards at growing depth: whatever is hit first. The people and the plants are only noted down in the branches and drawn in one place at the end (fk, pk >= 0):
+    the compiler of the graphics card copies a function into every place that calls it, and with fourteen copies of figure() a program took 70 to 110 seconds. Whoever stands there stands before the rest */
  for(int i=uZ;i<6;i++){float z=i==0?.62:i==1?1.55:i==2?2.2:i==3?3.6:i==4?4.35:5.5;if(ty>3.5&&i>3)break;float q=z/d.z;if(q>t)break;vec2 p=P+d.xy*q;if(p.y<0.||p.y>ce)continue;
-  float k=floor(p.x/cw),f=p.x-(k+.5)*cw,e=h1(vec2(k+float(i)*31.,s+1.)),xr=mod(p.x-x0,W);vec4 c=vec4(0.);vec3 e1=vec3(0.);if(xr<.35||xr>W-.35)continue;
-  if(i==0){/* right behind the glass: plants, someone looking out */float k2=floor(p.x/1.7),f2=p.x-(k2+.5)*1.7,e2=h1(vec2(k2,s+9.));if(e2<(ty>1.5?.34:.14))c=plant(vec2(f2,p.y),e2<.06?1.7:.75+e2,e2*31.);else if(e2>.93&&ty<4.5)c=figure(vec2(f2,p.y),e2>.97?3.:1.,e2*57.+s);}
+  float k=floor(p.x/cw),f=p.x-(k+.5)*cw,e=h1(vec2(k+float(i)*31.,s+1.)),xr=mod(p.x-x0,W);vec4 c=vec4(0.);vec3 e1=vec3(0.);vec2 fp=vec2(0.),pp=vec2(0.);float fk=-1.,fs=0.,pk=-1.,ps0=0.;if(xr<.35||xr>W-.35)continue;
+  if(i==0){/* right behind the glass: plants, someone looking out */float k2=floor(p.x/1.7),f2=p.x-(k2+.5)*1.7,e2=h1(vec2(k2,s+9.));if(e2<(ty>1.5?.34:.14)){pp=vec2(f2,p.y);pk=e2<.06?1.7:.75+e2;ps0=e2*31.;}else if(e2>.93&&ty<4.5){fp=vec2(f2,p.y);fk=e2>.97?3.:1.;fs=e2*57.+s;}}
   else if(ty<.5){ /* desks in rows */
    if(i==1||i==3){if(e<.88){if(p.y<.74){if(abs(f)<.84&&(p.y>.70||abs(f)>.76||p.y>.32&&abs(f)<.76)){c=vec4(p.y>.7?wood*1.2:mix(vec3(.55,.55,.53),clo(fract(e*7.))*.8,.3),1.);if(p.y<.7&&abs(f)<.76)c.rgb*=.8;}}
-     else{float mx=f+(.42-.84*step(.0,f)),nm=e<.5?1.:step(0.,f);if(abs(mx)<.285&&p.y>.86&&p.y<1.2&&(e<.5||f<0.)){c=vec4(vec3(.018),1.);if(i==3||fract(e*13.)<.4){vec2 g=vec2(mx,p.y-1.03);if(abs(g.x)<.265&&abs(g.y)<.15){e1=mix(vec3(.5,.62,.78),vec3(.85,.88,.9),step(.35,h1(vec2(floor(g.y*24.),floor(g.x*7.)+k))))*(.13*A+lamp*1.3);c.rgb=vec3(0.);}}}else if(abs(mx)<.03&&p.y<.9)c=vec4(vec3(.03),1.);else if(fract(e*29.)<.3)c=plant(vec2(f-.6,p.y-.74),.42,e*9.);else if(p.y<.86&&abs(f+.62)<.13)c=vec4(vec3(.7),1.);}}}
-   else if(i==2||i==4){float e3=h1(vec2(k+float(i)*31.-31.,s+1.));if(e3<.88){float ps=fract(e3*41.);if(ps<.62)c=figure(vec2(f-.12*sin(e3*50.),p.y),ps<.5?0.:3.,e3*61.+s);if(c.a<.5&&p.y<1.05&&p.y>.42&&abs(f)<.25&&(p.y>.62||p.y<.5))c=vec4(clo(fract(e3*17.))*.35,1.);}else if(e3>.94)c=figure(vec2(f,p.y),1.,e3*61.+s);}
-   else{/* the aisle: people on the way */float dr=h1(vec2(floor(p.x/9.),s+13.))<.5?-1.:1.,x=p.x+dr*uT*1.15,kk=floor(x/5.5);float ee=h1(vec2(kk,s+15.));if(ee<.5)c=figure(vec2((x-(kk+.5)*5.5)*dr,p.y),2.,ee*71.+s);if(c.a<.5&&e<.14)c=plant(vec2(f,p.y),1.7,e*31.);}
+     else{float mx=f+(.42-.84*step(.0,f)),nm=e<.5?1.:step(0.,f);if(abs(mx)<.285&&p.y>.86&&p.y<1.2&&(e<.5||f<0.)){c=vec4(vec3(.018),1.);if(i==3||fract(e*13.)<.4){vec2 g=vec2(mx,p.y-1.03);if(abs(g.x)<.265&&abs(g.y)<.15){e1=mix(vec3(.5,.62,.78),vec3(.85,.88,.9),step(.35,h1(vec2(floor(g.y*24.),floor(g.x*7.)+k))))*(.13*A+lamp*1.3);c.rgb=vec3(0.);}}}else if(abs(mx)<.03&&p.y<.9)c=vec4(vec3(.03),1.);else if(fract(e*29.)<.3){pp=vec2(f-.6,p.y-.74);pk=.42;ps0=e*9.;}else if(p.y<.86&&abs(f+.62)<.13)c=vec4(vec3(.7),1.);}}}
+   else if(i==2||i==4){float e3=h1(vec2(k+float(i)*31.-31.,s+1.));if(e3<.88){float ps=fract(e3*41.);if(ps<.62){fp=vec2(f-.12*sin(e3*50.),p.y);fk=ps<.5?0.:3.;fs=e3*61.+s;}if(p.y<1.05&&p.y>.42&&abs(f)<.25&&(p.y>.62||p.y<.5))c=vec4(clo(fract(e3*17.))*.35,1.);}else if(e3>.94){fp=vec2(f,p.y);fk=1.;fs=e3*61.+s;}}
+   else{/* the aisle: people on the way */float dr=h1(vec2(floor(p.x/9.),s+13.))<.5?-1.:1.,x=p.x+dr*uT*1.15,kk=floor(x/5.5);float ee=h1(vec2(kk,s+15.));if(ee<.5){fp=vec2((x-(kk+.5)*5.5)*dr,p.y);fk=2.;fs=ee*71.+s;}if(e<.14){pp=vec2(f,p.y);pk=1.7;ps0=e*31.;}}
   }else if(ty<1.5){ /* round a long table */bool in1=abs(xr-W*.5)<W*.5-1.2;
-   if(i==3&&in1&&p.y<.75&&(p.y>.69||abs(mod(p.x,2.2)-1.1)<.05))c=vec4(wood,1.);else if((i==2||i==4)&&in1){if(e<.72)c=figure(vec2(f,p.y),e<.4?4.:0.,e*61.+s);if(c.a<.5&&abs(f)<.24&&p.y<1.08&&p.y>.44&&(p.y>.6||p.y<.5))c=vec4(vec3(.03),1.);if(i==4&&c.a<.5&&fract(e*9.)<.5&&abs(f)<.16&&p.y>.76&&p.y<.98)c=vec4(vec3(.3),1.);}
-   else if(i==5){float o=xr-W*.5-1.55;c=figure(vec2(o,p.y),1.,rs*61.+s);}
+   if(i==3&&in1&&p.y<.75&&(p.y>.69||abs(mod(p.x,2.2)-1.1)<.05))c=vec4(wood,1.);else if((i==2||i==4)&&in1){if(e<.72){fp=vec2(f,p.y);fk=e<.4?4.:0.;fs=e*61.+s;}if(abs(f)<.24&&p.y<1.08&&p.y>.44&&(p.y>.6||p.y<.5))c=vec4(vec3(.03),1.);if(i==4&&c.a<.5&&fract(e*9.)<.5&&abs(f)<.16&&p.y>.76&&p.y<.98)c=vec4(vec3(.3),1.);}
+   else if(i==5){float o=xr-W*.5-1.55;fp=vec2(o,p.y);fk=1.;fs=rs*61.+s;}
   }else if(ty<2.5){ /* sofas, low tables, coffee in hand */
-   if(i==1||i==3){if(e<.7){float ww=.95;if(abs(f)<ww&&p.y<.82&&p.y>.09&&(p.y<.46||p.y<.82-.1*smoothstep(ww-.25,ww,abs(f))))c=vec4(clo(fract(e*13.))*(p.y<.46?1.:.8)*(.85+.2*step(.03,abs(mod(f,.62)-.31))),1.);if(p.y>.4&&e<.45){vec4 g=figure(vec2(f-.35*sin(e*90.),p.y),4.,e*61.+s);if(g.a>.5)c=g;}}}
-   else if(i==2){if(e<.5&&abs(f)<.42&&p.y<.42&&(p.y>.37||abs(f)<.04))c=vec4(wood,1.);else if(e>.8)c=figure(vec2(f,p.y),1.,e*61.+s);}
-   else if(i==4){if(e<.4)c=figure(vec2(f,p.y),e<.2?1.:3.,e*61.+s);if(c.a<.5&&e>.7&&abs(f)<.3&&p.y<1.05&&(p.y>1.01||abs(f)<.03))c=vec4(vec3(.7),1.);}
-   else if(e<.45)c=plant(vec2(f,p.y),1.95,e*31.);
+   if(i==1||i==3){if(e<.7){float ww=.95;if(abs(f)<ww&&p.y<.82&&p.y>.09&&(p.y<.46||p.y<.82-.1*smoothstep(ww-.25,ww,abs(f))))c=vec4(clo(fract(e*13.))*(p.y<.46?1.:.8)*(.85+.2*step(.03,abs(mod(f,.62)-.31))),1.);if(p.y>.4&&e<.45){fp=vec2(f-.35*sin(e*90.),p.y);fk=4.;fs=e*61.+s;}}}
+   else if(i==2){if(e<.5&&abs(f)<.42&&p.y<.42&&(p.y>.37||abs(f)<.04))c=vec4(wood,1.);else if(e>.8){fp=vec2(f,p.y);fk=1.;fs=e*61.+s;}}
+   else if(i==4){if(e<.4){fp=vec2(f,p.y);fk=e<.2?1.:3.;fs=e*61.+s;}if(e>.7&&abs(f)<.3&&p.y<1.05&&(p.y>1.01||abs(f)<.03))c=vec4(vec3(.7),1.);}
+   else if(e<.45){pp=vec2(f,p.y);pk=1.95;ps0=e*31.;}
   }else if(ty<3.5){ /* one big desk, art, deep chairs */float o=xr-W*.5;
    if(i==1){float o2=abs(o)-1.3;if(abs(o2)<.42&&p.y<.85&&p.y>.08&&(p.y<.44||abs(o2)<.4))c=vec4(vec3(.1,.055,.03)*(p.y<.44?1.2:1.),1.);}
    else if(i==3){if(abs(o)<1.2&&p.y<.74)c=vec4(wood*(p.y>.68?1.2:.75),1.);else if(abs(o-.5)<.3&&p.y>.84&&p.y<1.2)c=vec4(vec3(.02),1.);else if(abs(o+.8)<.13&&p.y>1.02&&p.y<1.2){c=vec4(vec3(.7,.6,.4),1.);e1=lamp*3.+A*.05;}else if(abs(o+.8)<.015&&p.y<1.05)c=vec4(vec3(.5,.4,.2),1.);}
-   else if(i==4){c=figure(vec2(o,p.y),fract(rs*7.)<.5?0.:3.,rs*61.+s);if(c.a<.5&&abs(o)<.33&&p.y>.45&&p.y<1.35)c=vec4(vec3(.07,.04,.025),1.);}
-   else if(i==5&&abs(abs(o)-W*.36)<.5)c=plant(vec2(abs(o)-W*.36,p.y),1.9,rs*13.);
+   else if(i==4){fp=vec2(o,p.y);fk=fract(rs*7.)<.5?0.:3.;fs=rs*61.+s;if(abs(o)<.33&&p.y>.45&&p.y<1.35)c=vec4(vec3(.07,.04,.025),1.);}
+   else if(i==5&&abs(abs(o)-W*.36)<.5){pp=vec2(abs(o)-W*.36,p.y);pk=1.9;ps0=rs*13.;}
   }else if(ty<4.5){ /* a living room */
-   if(i==1){if(e<.3)c=figure(vec2(f,p.y),e<.12?2.:1.,e*61.+s);}
-   else if(i==2){float o=xr-W*.5;if(abs(o)<1.&&p.y<.8&&p.y>.08&&(p.y<.44||abs(o)<.98))c=vec4(clo(fract(rs*13.))*(p.y<.44?1.:.8),1.);if(p.y>.4&&rs<.6){vec4 g=figure(vec2(o-.4,p.y),4.,rs*61.+s);if(g.a>.5)c=g;}}
-   else if(i==3){float o=xr-W*.82;if(length(vec2(o,(p.y-1.5)*1.3))<.2){c=vec4(vec3(.8,.7,.5),1.);e1=lamp*7.+A*.06;}else if(abs(o)<.015&&p.y<1.5)c=vec4(vec3(.05),1.);else if(e<.3)c=plant(vec2(f,p.y),1.3,e*31.);}
+   if(i==1){if(e<.3){fp=vec2(f,p.y);fk=e<.12?2.:1.;fs=e*61.+s;}}
+   else if(i==2){float o=xr-W*.5;if(abs(o)<1.&&p.y<.8&&p.y>.08&&(p.y<.44||abs(o)<.98))c=vec4(clo(fract(rs*13.))*(p.y<.44?1.:.8),1.);if(p.y>.4&&rs<.6){fp=vec2(o-.4,p.y);fk=4.;fs=rs*61.+s;}}
+   else if(i==3){float o=xr-W*.82;if(length(vec2(o,(p.y-1.5)*1.3))<.2){c=vec4(vec3(.8,.7,.5),1.);e1=lamp*7.+A*.06;}else if(abs(o)<.015&&p.y<1.5)c=vec4(vec3(.05),1.);else if(e<.3){pp=vec2(f,p.y);pk=1.3;ps0=e*31.;}}
   }else{ /* a shop: racks, customers, the till */
-   if(i==1||i==3){if(e<.62&&abs(f)<.68&&p.y<1.45){float sy=floor(p.y/.36);c=vec4(mix(vec3(.5),clo(h1(vec2(floor(p.x/.12),sy+s+float(i))))*1.5,step(.05,mod(p.y,.36))*step(mod(p.y,.36),.3)*step(.02,mod(p.x,.12))),1.);}else if(e>.8)c=figure(vec2(f,p.y),1.,e*61.+s);}
-   else if(i==2){if(e<.4)c=figure(vec2(f,p.y),e<.25?1.:3.,e*61.+s);}else if(i==4){float x=p.x+uT*.6,kk=floor(x/4.);float ee=h1(vec2(kk,s+15.));if(ee<.6)c=figure(vec2(x-(kk+.5)*4.,p.y),2.,ee*71.+s);}
+   if(i==1||i==3){if(e<.62&&abs(f)<.68&&p.y<1.45){float sy=floor(p.y/.36);c=vec4(mix(vec3(.5),clo(h1(vec2(floor(p.x/.12),sy+s+float(i))))*1.5,step(.05,mod(p.y,.36))*step(mod(p.y,.36),.3)*step(.02,mod(p.x,.12))),1.);}else if(e>.8){fp=vec2(f,p.y);fk=1.;fs=e*61.+s;}}
+   else if(i==2){if(e<.4){fp=vec2(f,p.y);fk=e<.25?1.:3.;fs=e*61.+s;}}else if(i==4){float x=p.x+uT*.6,kk=floor(x/4.);float ee=h1(vec2(kk,s+15.));if(ee<.6){fp=vec2(x-(kk+.5)*4.,p.y);fk=2.;fs=ee*71.+s;}}
   }
+  if(pk>=0.)c=plant(pp,pk,ps0);
+  if(fk>=0.){vec4 g=figure(fp,fk,fs);if(g.a>.5)c=g;}
   if(c.a>.5){t=q;h=vec3(p,z);hz=z;a=c.rgb;n=vec3(0.,.35,-.94);em=e1;break;}}
  /* light: from the window, from the lamps, and where the sun gets in */
  vec3 li=A*(.66*exp(-hz*.24)*(.55+.45*max(-n.z,abs(n.y)*.8))+.17)+lamp*(1.+.5*n.y);
