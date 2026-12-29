@@ -169,6 +169,59 @@ void main(){${FLY}
       return PW[i] + (PW[i + 1] - PW[i]) * (q - i);
     };
   for (let i = 0; i < 1026; i++) PW[i] = Math.pow(i / 1024, 2.4);
+  /* when it lands. With drag as here everything hangs on two numbers, the height and the speed upwards, both measured in what it falls at in the end: that is worked out once
+     for a grid of them, and one step of Newton from there is as near as six from a guess. Before, this was half the time a speck took */
+  const NH = 160,
+    NV = 112,
+    LT = new Float32Array((NH + 1) * (NV + 1)),
+    down0 = (h, vy, vt) => {
+      const kk = 9.81 / vt;
+      let t = Math.max((vy + Math.sqrt(vy * vy + 19.62 * Math.max(h, 0))) / 9.81, h / vt);
+      for (let a = 0; a < 40; a++) {
+        const E = Math.exp(-kk * t),
+          F = h - vt * t + ((vy + vt) * (1 - E)) / kk,
+          d = -vt + (vy + vt) * E;
+        if (d > -0.02 * vt) t += 0.02 * vt;
+        else {
+          t = Math.max(0, t - F / d);
+          if (Math.abs(F / d) < 1e-4) break;
+        }
+      }
+      return t;
+    },
+    /* height / 16 per step of its root, speed from -3 to 4 */
+    down = (h, vy, vt) => {
+      const H = (h * 9.81) / (vt * vt),
+        V = vy / vt,
+        a = Math.sqrt(H > 0 ? H : 0) * 16,
+        b = (V + 3) * 16;
+      if (!(H > 0.0005 && a < NH - 1 && b >= 0 && b < NV - 1)) return down0(h, vy, vt);
+      const i = a | 0,
+        j = b | 0,
+        p = a - i,
+        q = b - j,
+        o = i * (NV + 1) + j,
+        T = (LT[o] * (1 - q) + LT[o + 1] * q) * (1 - p) + (LT[o + NV + 1] * (1 - q) + LT[o + NV + 2] * q) * p,
+        E = Math.exp(-T),
+        d = (1 + V) * E - 1;
+      if (d > -0.12) return down0(h, vy, vt);
+      return ((T - (H - T + (1 + V) * (1 - E)) / d) * vt) / 9.81;
+    };
+  for (let i = 0; i <= NH; i++) for (let j = 0; j <= NV; j++) LT[i * (NV + 1) + j] = down0((i / 16) ** 2 / 9.81, j / 16 - 3, 1) * 9.81;
+  /* chance and directions out of tables, begun at another place every time: a dozen calls for every speck were a third of its time */
+  const NR = 1 << 16,
+    RT = new Float32Array(NR + 64),
+    ND = 8192,
+    DR = new Float32Array(ND * 3);
+  for (let i = 0; i < RT.length; i++) RT[i] = Math.random();
+  for (let i = 0; i < ND; i++) {
+    const c = Math.random() * 2 - 1,
+      f = Math.random() * TAU,
+      s = Math.sqrt(1 - c * c);
+    DR[i * 3] = Math.cos(f) * s;
+    DR[i * 3 + 1] = c;
+    DR[i * 3 + 2] = Math.sin(f) * s;
+  }
   Gt.burst = (k, p, v, n, sp, o = {}) => {
     const q = K[k],
       gl = k === 'glass' || k === 'dice',
@@ -203,53 +256,33 @@ void main(){${FLY}
       sz = q[2] * (o.s || 1),
       T = G.t;
     if (P.from < 0) P.from = P.w;
-    for (let i = 0; i < n; i++) {
+    const big = q[0] > 7.5 && fl > 0,
+      up = o.up || 0,
+      T1 = T + (o.T || 0);
+    let R = (Math.random() * NR) | 0;
+    for (let i = 0; i < n; i++, R = (R + 13) & (NR - 1)) {
       const j = P.w * 4,
-        x = p.x + rn() * r,
-        y = Math.max(p.y + rn() * r, fl > 0 ? fl + 0.05 : 0.1),
-        z = p.z + rn() * r,
-        /* most stay with the rest, a few are flung far */ e = 0.25 + far(Math.random()) * 2.1,
-        c = Math.random() * 2 - 1,
-        f = Math.random() * TAU,
-        s0 = Math.sqrt(1 - c * c),
-        m = 0.15 + 0.8 * Math.random(),
-        vx = v.x * m + (Math.cos(f) * s0 + ux * 0.9) * sp * e,
-        vy = v.y * m + (c + 0.25 + uy * 0.9) * sp * e * 0.8 + (o.up || 0) * Math.random(),
-        vz = v.z * m + (Math.sin(f) * s0 + uz * 0.9) * sp * e,
-        vt = vt0 * (0.75 + 0.5 * Math.random()),
+        dr = ((RT[R] * ND) | 0) * 3,
+        x = p.x + (RT[R + 1] - 0.5) * r,
+        y = Math.max(p.y + (RT[R + 2] - 0.5) * r, fl > 0 ? fl + 0.05 : 0.1),
+        z = p.z + (RT[R + 3] - 0.5) * r,
+        /* most stay with the rest, a few are flung far */ e = 0.25 + far(RT[R + 4]) * 2.1,
+        m = 0.15 + 0.8 * RT[R + 5],
+        vx = v.x * m + (DR[dr] + ux * 0.9) * sp * e,
+        vy = v.y * m + (DR[dr + 1] + 0.25 + uy * 0.9) * sp * e * 0.8 + up * RT[R + 6],
+        vz = v.z * m + (DR[dr + 2] + uz * 0.9) * sp * e,
+        vt = vt0 * (0.75 + 0.5 * RT[R + 7]),
         kk = 9.81 / vt,
         h = y - fl;
-      let flo = fl;
-      let t = Math.max((vy + Math.sqrt(vy * vy + 19.6 * Math.max(h, 0))) / 9.81, h / vt);
-      for (let a = 0; a < 6; a++) {
-        const E = Math.exp(-kk * t),
-          F = h - vt * t + ((vy + vt) * (1 - E)) / kk,
-          d = -vt + (vy + vt) * E;
-        if (d > -0.2) t += 0.3;
-        else {
-          t = Math.max(0, t - F / d);
-          if (Math.abs(F / d) < 0.01) break;
-        }
-      }
-      let E = Math.exp(-kk * t);
-      if (q[0] > 7.5 && fl > 0) {
+      let flo = fl,
+        t = down(h, vy, vt),
+        E = Math.exp(-kk * t);
+      if (big) {
         /* big ones come to lie on top of the heap */
-        const lx = x - 1.7 * t + ((vx + 1.7) * (1 - E)) / kk,
-          lz = z - 1.1 * t + ((vz + 1.1) * (1 - E)) / kk,
-          ph = Math.min(Bd.pile(lx, lz), y - 0.1);
+        const ph = Math.min(Bd.pile(x - 1.7 * t + ((vx + 1.7) * (1 - E)) / kk, z - 1.1 * t + ((vz + 1.1) * (1 - E)) / kk), y - 0.1);
         if (ph > fl + 0.2) {
           flo = ph + 0.02;
-          const h2 = y - flo;
-          for (let a = 0; a < 6; a++) {
-            const e2 = Math.exp(-kk * t),
-              F = h2 - vt * t + ((vy + vt) * (1 - e2)) / kk,
-              d = -vt + (vy + vt) * e2;
-            if (d > -0.2) t += 0.3;
-            else {
-              t = Math.max(0, t - F / d);
-              if (Math.abs(F / d) < 0.01) break;
-            }
-          }
+          t = down(y - flo, vy, vt);
           E = Math.exp(-kk * t);
         }
       }
@@ -265,23 +298,29 @@ void main(){${FLY}
           e.b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
         }
         const b = P.B[c].b,
+          hi = y + (vy > 0 ? (vy * vy) / 19.6 : 0),
           lx = x - 1.7 * t + ((vx + 1.7) * (1 - E)) / kk,
           lz = z - 1.1 * t + ((vz + 1.1) * (1 - E)) / kk;
-        b[0] = Math.min(b[0], x, lx);
-        b[3] = Math.max(b[3], x, lx);
-        b[2] = Math.min(b[2], z, lz);
-        b[5] = Math.max(b[5], z, lz);
-        b[1] = Math.min(b[1], y, flo);
-        b[4] = Math.max(b[4], y + (vy > 0 ? (vy * vy) / 19.6 : 0));
+        if (x < b[0]) b[0] = x;
+        if (lx < b[0]) b[0] = lx;
+        if (x > b[3]) b[3] = x;
+        if (lx > b[3]) b[3] = lx;
+        if (z < b[2]) b[2] = z;
+        if (lz < b[2]) b[2] = lz;
+        if (z > b[5]) b[5] = z;
+        if (lz > b[5]) b[5] = lz;
+        if (y < b[1]) b[1] = y;
+        if (flo < b[1]) b[1] = flo;
+        if (hi > b[4]) b[4] = hi;
       }
       A[j] = x;
       A[j + 1] = y;
       A[j + 2] = z;
-      A[j + 3] = T + (o.T || 0);
+      A[j + 3] = T1;
       B[j] = vx;
       B[j + 1] = vy;
       B[j + 2] = vz;
-      const r3 = Math.random();
+      const r3 = RT[R + 8];
       B[j + 3] = sz * (0.45 + r3 * r3 * r3 * q[3]);
       C[j] = q[0];
       C[j + 1] = vt;
@@ -289,9 +328,10 @@ void main(){${FLY}
       C[j + 3] = flo;
       D[j] = (-1.7 + (vx + 1.7) * E) * 0.09;
       D[j + 1] = (-1.1 + (vz + 1.1) * E) * 0.09;
-      D[j + 2] = vi * (vt0 < 9 ? 0 : 0.16 + 0.12 * Math.random());
+      D[j + 2] = vi * (vt0 < 9 ? 0 : 0.16 + 0.12 * RT[R + 9]);
+      /* its own number: turning, colour and shape hang on it, so it stays a new one each time */
       D[j + 3] = Math.random();
-      P.w = (P.w + 1) % N;
+      if (++P.w === N) P.w = 0;
       if (P.top < N) P.top++;
       P.cnt++;
     }
