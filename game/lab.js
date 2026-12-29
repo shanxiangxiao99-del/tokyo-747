@@ -928,7 +928,74 @@
   };
   setInterval(draw, 700);
 
+  let measuring25 = false;
+  // For live encounters capture the current world, without spawning actors.
+  async function duet25(scene='shift', detail=true, live=false) {
+    const sizes={shift:1800,red:480,f:360,v:720,asura:600,cut:600};
+    if (!Object.hasOwn(sizes,scene) || measuring25 || hold || stepping || document.hidden || G.level!==2)
+      throw Error('Check scene, idle LAB, foreground and q=2');
+    const n=sizes[scene], ms=new Float64Array(n), prior=!!prof.on,
+      key=(k,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{key:k,bubbles:true})),
+      events={shift:[[0,'Shift']],red:[[5,'2'],[65,'r']],f:[[5,'f']],v:[[5,'v']],asura:[],cut:[]}[scene],
+      down=new Set(), seen={}, oldRandom=Math.random;
+    live=live||scene==='asura'||scene==='cut';
+    measuring25=true;
+    let worst=-1,index=-1,functions={}, changes=0, blue=false;
+    try {
+      await still(true,true);
+      let sd=7;
+      Math.random=()=>{
+        sd=(sd+0x6d2b79f5)|0;
+        let t=Math.imul(sd^(sd>>>15),1|sd);
+        t=(t+Math.imul(t^(t>>>7),61|t))^t;
+        return ((t^(t>>>14))>>>0)/4294967296;
+      };
+      if (!live) {
+        T.begin('hero'); await wait(60);
+        S.pos.set(-2600,70,-900); Hr.yaw=-2.5; Hr.pit=scene==='shift'?-0.02:-0.12;
+        Hr.ult=Hr.ult2=100; Hr.cd={};
+      }
+      stepping=1;
+      if (!prior) { reg('Hr',()=>Hr); reg('Bo',()=>Bo); }
+      profile(detail);
+      let houses=Bd.L.length;
+      const start=S.pos.toArray();
+      for(let i=0;i<n;i++){
+        if(document.hidden || Hr.dead) throw Error('Invalid run: hidden or dead');
+        for(const [at,k] of events){
+          if(i===at){down.add(k);key(k,true);}
+          if(i===at+4 && k!=='Shift'){key(k,false);down.delete(k);}
+        }
+        if(!live) Hr.hp=100;
+        fairT+=16.7; G.phys=0; prof.now={};
+        const t=now();
+        LAB.tick(1);
+        const d=ms[i]=now()-t;
+        if(d>worst){worst=d;index=i;functions=prof.now;}
+        if(Bd.L.length>houses) changes+=Bd.L.length-houses;
+        houses=Bd.L.length;
+        if(Hr.ao) blue=true;
+        if(blue && !Hr.ao && Hr.cd.r>0) seen.comboCandidate??=i;
+        if(Hr.cd.f>0) seen.fCooldown??=i;
+        if(Hr.dom) seen.domain??=i;
+        if(typeof Bo!=='undefined' && Bo.a?.k==='cut') seen.cut??=i;
+        if(i%40===39) await wait(0);
+      }
+      const a=ms.slice().sort(),tail=a.slice(-Math.ceil(n/100));
+      const result={scene,detail,live,seed:7,n,start,end:S.pos.toArray(),changes,seen,
+        verify:'Confirm effect and route separately before accepting',median:(a[n/2-1]+a[n/2])/2,
+        p99:a[Math.ceil(.99*n)-1],tailMean:tail.reduce((s,x)=>s+x,0)/tail.length,
+        over16:a.filter(x=>x>16).length,over50:a.filter(x=>x>50).length,worst,index,
+        top5:top(functions,5).map(([name,[total,self,calls]])=>({name,self,total,calls})),ms:Array.from(ms)};
+      D.tests.push(result); return result;
+    } finally {
+      for(const k of down) key(k,false);
+      profile(prior); stepping=0; prof.now={}; prof.sum={}; prof.frames=0;
+      await still(false); Math.random=oldRandom; measuring25=false;
+    }
+  }
   window.LAB = {
+    duet25,
     help: () => 'LAB.run("all"|"' + Object.keys(JOBS).join('"|"') + '")  LAB.mode("free|tour|land|fire|jet",seconds)  LAB.crash({x,y,z,hdg,kmh,dive},seconds,"name")  LAB.steps({x,y,z,hdg,kmh,dive},300,"name")  LAB.go(x,y,z,hdg,kmh,dive)  LAB.key("w",seconds)  LAB.watch("name",seconds)  LAB.targets()  LAB.buildings(true|false,howMany,seconds)  LAB.compare("name",()=>LAB.swap(Bd,"step",(old)=>function(dt){return old.call(this,dt)}))  LAB.checks()  LAB.flicker("name",metresPerFrame)  LAB.draws()  LAB.memory()  LAB.shot("name")  LAB.profile(true|false)  LAB.state()  LAB.summary()  LAB.bundle()  LAB.save()  LAB.data. All tests return promises.',
     data: D, run, mode, crash, steps, targets, buildings, compare, swap, checks, stop: () => (stopAll = true), watch, flicker, draws, memory, shot, profile, summary, bundle, save,
     /* n equal steps, without drawing: the whole fight in a few seconds, on any computer */
