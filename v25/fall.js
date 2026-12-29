@@ -156,6 +156,7 @@ const Fw = { L: [], on: 0 };
     F.W = new Float32Array(ny);
     /* what every room has to carry when all is well, and how much more it can take */
     const sf = [1.75, 1.95, 3, 2.25][B.tp ?? 1] * (B.st > 5.5 ? 1.25 : 1);
+    F.sf = sf;
     let above = tierW(B);
     for (let j = ny - 1; j >= 0; j--) {
       let c = 0;
@@ -787,8 +788,8 @@ const Fw = { L: [], on: 0 };
     g.W = Math.min(B.w, B.d);
     /* the blow of the aircraft is still in it, whichever of its shafts took it */
     let h = F.hit;
-    for (const T of B.grp) if (T.F?.hit && (!h || T.F.hit.om > h.om)) h = T.F.hit;
-    if (h && G.t - h.t < 40) g.w.set(h.dz, 0, -h.dx).multiplyScalar(h.om * Math.min(1, 60 / g.H + 0.25));
+    for (const T of B.grp) if (T.F?.hit && (!h || T.F.hit.om * Math.exp(-(G.t - T.F.hit.t) / 2.5) > h.om * Math.exp(-(G.t - h.t) / 2.5))) h = T.F.hit;
+    if (h && G.t - h.t < 8) g.w.set(h.dz, 0, -h.dx).multiplyScalar(h.om * Math.min(1, 60 / g.H + 0.25));
     TPL.push(g);
     for (const s of L) {
       s.F.up = s.F.live = 1;
@@ -799,6 +800,15 @@ const Fw = { L: [], on: 0 };
     return g;
   };
   Fw.bodies = TPL;
+  /* blows add up with decay: the latest, weighted by strength, wins */
+  Fw.noteHit = (F, dx, dz, om) => {
+    const h = F.hit,
+      k = h ? Math.exp(-(G.t - h.t) / 2.5) : 0;
+    let x = dx * om + (h ? h.dx * h.om * k : 0),
+      z = dz * om + (h ? h.dz * h.om * k : 0);
+    const m = Math.hypot(x, z);
+    F.hit = m > 1e-6 ? { t: G.t, dx: x / m, dz: z / m, om: Math.min(0.13, m) } : { t: G.t, dx, dz, om: 0 };
+  };
   Fw.release = release;
   /* what is at this place: 0 nothing, 1 the ground, 2 a room of a house (pT, pC) */
   let pT = null,
@@ -876,7 +886,10 @@ const Fw = { L: [], on: 0 };
           if (T.F?.bk[tc]) w = 1;
           cap = Math.min(cap, q);
         }
-        const f = w ? LEFT * 0.6 : x < PEAK ? x / PEAK : x < HOLD ? 1 : x < SOFT ? mix(1, LEFT, (x - HOLD) / (SOFT - HOLD)) : LEFT;
+        /* deep-crush residual capped below self-weight, else strong
+           towers hover on their own safety factor and never reach crush */
+        const lf = Math.min(LEFT, 0.92 / (F.sf || 2)),
+          f = w ? lf * 0.6 : x < PEAK ? x / PEAK : x < HOLD ? 1 : x < SOFT ? mix(1, lf, (x - HOLD) / (SOFT - HOLD)) : lf;
         pv.copy(g.w).cross(r1).add(g.v);
         let q = cap * 9.81 * f;
         /* it does not spring back */

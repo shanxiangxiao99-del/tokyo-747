@@ -755,7 +755,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     if (w && k > 0.8 && Fw.can(w.B)) {
       const l = Math.hypot(n.x, n.z) || 1;
       Fw.fell(w.B, p.y, n.x / l, n.z / l, 0.26 * k, 0.9 * k);
-      if (w.B.F) w.B.F.hit = { t: G.t, dx: n.x / l, dz: n.z / l, om: 0.045 };
+      if (w.B.F) Fw.noteHit(w.B.F, n.x / l, n.z / l, 0.045);
     }
     for (const o of [...Br.near(p.x, p.z, r)]) {
       if (Math.hypot(o.cx - p.x, o.cy - p.y, o.cz - p.z) - o.cr > r * 0.6) continue;
@@ -1359,7 +1359,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       e.t = G.t + 0.55 + Math.random() * 0.3;
       if (Fw.can(B)) {
         Fw.fell(B, y, x, z, 0.42 + 0.2 * e.i, 0.7 + 0.3 * e.i);
-        if (B.F) B.F.hit = { t: G.t, dx: x, dz: z, om: 0.045 };
+        if (B.F) Fw.noteHit(B.F, x, z, 0.045);
       } else {
         const r = clamp(Math.max(B.w, B.d) * 0.55, 8, 24);
         b.set(B.x, B.hou ? B.y0 + B.h * 0.5 : y, B.z);
@@ -1529,7 +1529,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       const w = Bd.where(b.x, b.y, b.z) || Bd.where(e.x, b.y, e.z);
       if (w && Fw.can(w.B)) {
         Fw.fell(w.B, b.y, dx, dz, 0.5 * k, 1.6 * k);
-        if (w.B.F) w.B.F.hit = { t: G.t, dx, dz, om: 0.05 };
+        if (w.B.F) Fw.noteHit(w.B.F, dx, dz, 0.05);
       }
       if (i % 2) Snd.at?.('boom', b, G.cam.position, 0.6, 0.7 + Math.random() * 0.4);
     }
