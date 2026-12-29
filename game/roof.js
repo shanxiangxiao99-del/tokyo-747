@@ -821,6 +821,8 @@ const Rf = { n: 0 };
     S = V3(),
     Q = new THREE.Quaternion(),
     M = new THREE.Matrix4();
+  let lx = 0,
+    lz = 0;
   /* collect over several frames so that nothing hitches */
   const start = (x, z) => {
     cx = x;
@@ -915,7 +917,11 @@ const Rf = { n: 0 };
       }
       return;
     }
-    if (!job && (Math.hypot(c.x - cx, c.z - cz) > 55 || dirty)) {
+    /* the faster he goes, the longer one collection has to do: at 1700 km/h it would begin anew eight times a second */
+    const V = Math.hypot(c.x - lx, c.z - lz) / Math.max(G.rdt || 0.016, 0.004);
+    lx = c.x;
+    lz = c.z;
+    if (!job && (Math.hypot(c.x - cx, c.z - cz) > 55 + Math.min(110, V * 0.3) || dirty)) {
       dirty = 0;
       start(c.x, c.z);
     }
@@ -925,6 +931,12 @@ const Rf = { n: 0 };
         const [, r, k] = job.l[job.i++],
           u = key(r, k);
         if (r.A[k * 4 + 2] < 0.1) continue;
+        /* pressed flat by the bomb: what stood on it lies underneath */
+        if (City.sunk) {
+          const e = k * 4,
+            h = r.B[e] + r.Y[k];
+          if (City.sunk(r.A[e], r.A[e + 1], r.B[e + 2], h) < h - 1) continue;
+        }
         let L = memo.get(u);
         if (!L) {
           if (memo.size > 9000) memo.clear();

@@ -60,12 +60,12 @@ const Nk = { on: 0, ex: 1, t: 0, F: 0 };
     return GY + (y - GY) * mix(1, 0.035 + 0.17 * k * k, e);
   };
   /* ================= the cloud ================= */
-  /* 1: it burns violet (what Zero makes of Blue and Red) */
+  /* 1: what Zero makes of Blue and Red. The same bomb; only the air that runs out from it is violet */
   const Vi = { value: 0 };
   const mkCloud = (u, d = {}) => {
     const m = Fx.pass(
       Fx.REC +
-        `uniform float uVi;uniform vec4 uNq,uNs,uNg,uNh,uVk,uVl;/* uVk: height of its foot, how the foot spreads, how thin it is, how near the haze lets it be */
+        `uniform vec4 uNq,uNs,uNg,uNh,uVk,uVl;/* uVk: height of its foot, how the foot spreads, how thin it is, how near the haze lets it be */
 float hill(float r){return 5290.*exp(-pow(max(r,520.)/10300.,.93)*1.32)-5290.*exp(-pow(520./10300.,.93)*1.32);}
 vec2 rot(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x-s*v.y,s*v.x+c*v.y);}
 /* its shape without the folds: how far outside of everything (metres), for long steps through clear air */
@@ -124,11 +124,11 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
    vec3 al=mix(mix(vec3(.2,.13,.095),vec3(.5,.44,.39),smoothstep(6.,75.,uNq.z)),vec3(.27,.2,.15),clamp(du,0.,1.));
    vec3 S=al*(uSunC*ph*sv*.34+(uAmb*(.55+.45*lo)+uSide*.6)*sk*.36+uNt*uNt*vec3(.01,.007,.005));
    /* the fire: first all of it, then only what glows through the folds, from white to dull red */
-   float H=uNh.x*mix(.3,1.25,he)+uNh.y*pow(smoothstep(.12,1.,he),1.7);vec3 E=(H>0.?vec3(1.,.09+.27*smoothstep(.1,2.4,H)+.5*smoothstep(3.,15.,H),.012+.07*smoothstep(1.,4.,H)+.72*smoothstep(4.,17.,H)):vec3(0.))*H*H;if(uVi>0.){E=mix(E,vec3(.52+.5*smoothstep(3.,16.,H),.1+.8*smoothstep(4.,18.,H),1.25+.3*smoothstep(3.,14.,H))*H*H*.9,uVi);S=mix(S,S*vec3(.86,.62,1.5)+al*uSide*.12,uVi*.85);}S+=E*uNh.w;if(uVl.w>0.){vec3 lq=p-uVl.xyz;S+=vec3(.62,.6,1.)*uVl.w*exp(-dot(lq,lq)/(1500.*1500.));}
+   float H=uNh.x*mix(.3,1.25,he)+uNh.y*pow(smoothstep(.12,1.,he),1.7);vec3 E=(H>0.?vec3(1.,.09+.27*smoothstep(.1,2.4,H)+.5*smoothstep(3.,15.,H),.012+.07*smoothstep(1.,4.,H)+.72*smoothstep(4.,17.,H)):vec3(0.))*H*H;S+=E*uNh.w;if(uVl.w>0.){vec3 lq=p-uVl.xyz;S+=vec3(.62,.6,1.)*uVl.w*exp(-dot(lq,lq)/(1500.*1500.));}
    C+=T*a*S;T*=1.-a;tm+=t*a;wm+=a;}
   t+=st*(e>.01?1.:1.6);}
  if(T>.997)discard;float tt=wm>0.?tm/wm:t1;vec3 at=airT(ro,ro+rd*min(tt,1e5)*uVk.w);vec3 hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C=C*mix(at,vec3(1.),.25*min(uNh.x,1.))+hz*(1.-at)*(1.-T);gl_FragColor=vec4(min(C,vec3(6e4)),T);}`,
-      { ...Fx.U, uVk: { value: V4(4, 1.9, 1, 1) }, uVl: { value: V4(0, 0, 0, 0) }, uVi: Vi, ...u },
+      { ...Fx.U, uVk: { value: V4(4, 1.9, 1, 1) }, uVl: { value: V4(0, 0, 0, 0) }, ...u },
       { g: !0, d: { NS: LV > 1 ? 84 : LV ? 58 : 30, ...d } },
     );
     Fx.over(m);
@@ -147,9 +147,9 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
  vec3 o=ro-vec3(uNq.x,4.,uNq.y);float F=uF,A=dot(rd.xz,rd.xz),B=dot(o.xz,rd.xz),RR=dot(o.xz,o.xz);if(F<min(150.,150.*uSc))discard;vec3 C=vec3(0.);float T=1.;
  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uFr,vec2(.06711056,.00583715))));
  /* mist in the thin air behind the front: a bubble, seen where one looks along its skin */
- {float b=dot(o,rd),c=dot(o,o)-F*F,q=b*b-c;if(q>0.&&uNh.z>.02){q=sqrt(q);for(int i=uZ;i<2;i++){float t=i==0?-b-q:-b+q;if(t<20.||t>D)continue;vec3 p=o+rd*t,n=p/F;if(p.y<10.)continue;float g=abs(dot(n,rd)),k=T3(p/vec3(1900.,700.,1900.)).b*.6+T3(p/520.).g*.4,a=clamp(.028/(g+.045)-.03,0.,1.)*uNh.z*smoothstep(.25,.6,k)*smoothstep(2600.,300.,p.y);C+=T*a*(uSunC*.2+uAmb*.4+uSide*.25)*airT(ro,ro+rd*t);T*=1.-a;}}}
+ {float b=dot(o,rd),c=dot(o,o)-F*F,q=b*b-c;if(q>0.&&uNh.z>.02){q=sqrt(q);for(int i=uZ;i<2;i++){float t=i==0?-b-q:-b+q;if(t<20.||t>D)continue;vec3 p=o+rd*t,n=p/F;if(p.y<10.)continue;float g=abs(dot(n,rd)),k=T3(p/vec3(1900.,700.,1900.)).b*.6+T3(p/520.).g*.4,a=clamp(.028/(g+.045)-.03,0.,1.)*uNh.z*smoothstep(.25,.6,k)*smoothstep(2600.,300.,p.y);C+=T*a*(uSunC*.2+uAmb*.4+uSide*.25)*mix(vec3(1.),vec3(.82,.6,1.45),uVi)*airT(ro,ro+rd*t);T*=1.-a;}}}
  /* close to it the skin has a body: air pressed so hard that it turns white, torn into sheets that stream away from the fire, dust in its lower part */
- if(uSk>.01){float b=dot(o,rd),c0=dot(o,o),Ro=F+12.,Ri=max(F-240.,0.),q1=b*b-c0+Ro*Ro;if(q1>0.){q1=sqrt(q1);float s0=max(-b-q1,0.),s1=min(-b+q1,D),qi=b*b-c0+Ri*Ri;if(qi>0.){qi=sqrt(qi);float i0=-b-qi,i1=-b+qi;if(i0>0.)s1=min(s1,i0);else if(i1>0.)s0=max(s0,i1);}s1=min(s1,s0+1500.);if(s1>s0){float dt=(s1-s0)/12.,t=s0+dt*j;for(int i=uZ;i<12;i++){if(T<.03)break;vec3 p=o+rd*t;float r=length(p),x=F-r;vec3 n=p/r;if(p.y>-2.&&x>0.){vec3 s=n*F;vec4 a=T3(vec3(s.xz/430.,s.y/300.)+n*uNq.z*.05),e=T3(vec3(s.xz/120.,s.y/90.-x*.0015)+n*uNq.z*.11);float k=a.b*.55+e.g*.45,f=smoothstep(0.,16.,x)*exp(-max(x-20.,0.)/70.),lo=smoothstep(420.,40.,p.y),d=smoothstep(.40,.72,k+.12*f)*f*(.35+.65*lo+.25*smoothstep(1500.,500.,p.y))*smoothstep(1900.,1200.,p.y);if(d>.003){float A2=1.-exp(-d*dt*.016*uSk);vec3 S=mix(vec3(.82,.84,.88),mix(uA1,vec3(.55,.47,.38),.5),lo*.85)*mix(vec3(1.),vec3(.86,.66,1.25),uVi)*(uSunC*(.12+.2*pow(max(dot(rd,uSun),0.),6.))+uAmb*.5+uSide*.35+uNbc*uNb.w/(F*F+uNb.w)*.03);vec3 at=airT(ro,ro+rd*t),hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C+=T*A2*(S*at+hz*(1.-at));T*=1.-A2;}}t+=dt;}}}}
+ if(uSk>.01){float b=dot(o,rd),c0=dot(o,o),Ro=F+12.,Ri=max(F-240.,0.),q1=b*b-c0+Ro*Ro;if(q1>0.){q1=sqrt(q1);float s0=max(-b-q1,0.),s1=min(-b+q1,D),qi=b*b-c0+Ri*Ri;if(qi>0.){qi=sqrt(qi);float i0=-b-qi,i1=-b+qi;if(i0>0.)s1=min(s1,i0);else if(i1>0.)s0=max(s0,i1);}s1=min(s1,min(s0+900.,1300.));if(s1>s0){float dt=(s1-s0)/12.,t=s0+dt*j;for(int i=uZ;i<12;i++){if(T<.03)break;vec3 p=o+rd*t;float r=length(p),x=F-r;vec3 n=p/r;if(p.y>-2.&&x>0.){/* it travels outwards with the air, it is not painted on rays */vec3 s=p-n*uNq.z*270.;vec4 a=T3(s/vec3(390.,250.,390.)),e=T3((s+a.rgb*60.)/vec3(120.,80.,120.));float k=a.b*.55+e.g*.45,f=smoothstep(0.,16.,x)*exp(-max(x-20.,0.)/70.),lo=smoothstep(420.,40.,p.y),d=smoothstep(.40,.72,k+.12*f)*f*(.35+.65*lo+.25*smoothstep(1500.,500.,p.y))*smoothstep(1900.,1200.,p.y)*smoothstep(1300.,250.,t);if(d>.003){float A2=1.-exp(-d*dt*.016*uSk);vec3 S=mix(vec3(.82,.84,.88),mix(uA1,vec3(.55,.47,.38),.5),lo*.85)*mix(vec3(1.),vec3(.8,.58,1.45),uVi)*(uSunC*(.12+.2*pow(max(dot(rd,uSun),0.),6.))+uAmb*.5+uSide*.35+uNbc*uNb.w/(F*F+uNb.w)*.03);vec3 at=airT(ro,ro+rd*t),hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C+=T*A2*(S*at+hz*(1.-at));T*=1.-A2;}}t+=dt;}}}}
  /* the wall: only the ring in which it stands is marched, once on this side and once beyond */
  float HW=420.*uSc,Ro=F+10.*uSc,Ri=max(F-640.*uSc,0.);float ty0=0.,ty1=D;if(abs(rd.y)>1e-4){float a=-o.y/rd.y,b=(HW-o.y)/rd.y;ty0=max(min(a,b),0.);ty1=min(max(a,b),D);}else if(o.y>HW)ty1=-1.;
  float qo=B*B-A*(RR-Ro*Ro),qi=B*B-A*(RR-Ri*Ri);if(qo>0.&&ty1>ty0){qo=sqrt(qo);float a0=(-B-qo)/A,a1=(-B+qo)/A,b0=1e9,b1=1e9;if(qi>0.){qi=sqrt(qi);b0=(-B-qi)/A;b1=(-B+qi)/A;}
@@ -157,9 +157,9 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
    if(s==1){/* the city behind the front burns: low smoke that leans with the wind, fires in it */float R2=min(F-250.,uNh.y),qf=B*B-A*(RR-R2*R2);if(uNh.x<=0.||R2<200.||qf<=0.)continue;qf=sqrt(qf);float f0=max((-B-qf)/A,0.),f1=min((-B+qf)/A,D),HF=620.*uSc;if(abs(rd.y)>1e-4){float a=-o.y/rd.y,b=(HF-o.y)/rd.y;f0=max(f0,min(a,b));f1=min(f1,max(a,b));}else if(o.y>HF)continue;if(f1<=f0)continue;
     float n=float(WS),dt=(f1-f0)/n,t=f0+dt*j;for(int i=uZ;i<WS;i++){if(t>f1||T<.03)break;vec3 p=o+rd*t;float r=length(p.xz),ed=smoothstep(R2,R2*.72,r+uTg.x*900.*(T3(p/1300.).b-.4));p/=uSc;vec2 w=p.xz-vec2(.5,.23)*p.y;vec4 a=T3(vec3(w.x/900.,p.y/1700.-uNq.z*.008,w.y/900.)),b=T3(vec3(w.x/260.,p.y/420.-uNq.z*.035,w.y/260.));float hh=p.y/620.,k=a.b*.6+b.g*.4,d=smoothstep(.5+.16*hh,.78,k)*ed*(1.-hh)*smoothstep(0.,1.,uNh.x*uExI);
      float fb0=smoothstep(.6-uTg.x,.78-uTg.x*.7,T3(vec3(p.x/170.,uNq.z*.05,p.z/170.)).g*.55+a.b*.45)*exp(-p.y/38.)*ed*(1.+uTg.x*9.*smoothstep(R2*.5,R2*.86,r));
-     float A2=1.-exp(-d*dt*(.0034+.012*uTg.x));vec3 S=vec3(.16,.13,.11)*(uSunC*.16+uAmb*.5+uSide*.4)*(.4+.6*hh)+mix(vec3(1.,.26,.05),vec3(.62,.16,1.2),uVi)*uNh.x*.16*exp(-p.y/160.)*smoothstep(.45,.75,a.b);vec3 at=airT(ro,ro+rd*t),hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C+=T*(A2*(S*at+hz*(1.-at))+mix(vec3(1.,.3,.055),vec3(.66,.2,1.3),uVi)*fb0*uNh.x*min(dt,60.)*.02*at);T*=1.-A2;t+=dt;}continue;}
+     float A2=1.-exp(-d*dt*(.0034+.012*uTg.x));vec3 S=vec3(.16,.13,.11)*(uSunC*.16+uAmb*.5+uSide*.4)*(.4+.6*hh)+vec3(1.,.26,.05)*uNh.x*.16*exp(-p.y/160.)*smoothstep(.45,.75,a.b);vec3 at=airT(ro,ro+rd*t),hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C+=T*(A2*(S*at+hz*(1.-at))+vec3(1.,.3,.055)*fb0*uNh.x*min(dt,60.)*.02*at);T*=1.-A2;t+=dt;}continue;}
    if(uNh.w<=.01)continue;float t0=s==0?a0:max(b1,a0),t1=s==0?min(b0,a1):a1;if(s==2&&qi<=0.)break;t0=max(t0,ty0);t1=min(t1,ty1);if(t1<=t0||uTg.y>0.&&t0>3e4)continue;float n=float(WS),dt=min((t1-t0)/n,70.*uSc),t=t0+dt*j;
-   for(int i=uZ;i<WS;i++){if(t>t1||T<.02)break;vec3 p=o+rd*t;float e,d=wall(p,F,e);if(d>.01){float a=1.-exp(-d*dt*.03/uSc*uNh.w),e2,sh=wall(p+uSun*42.*uSc,F,e2)*42.+wall(p+uSun*105.*uSc,F,e2)*75.;float py=p.y/uSc,lt=.18+.82*smoothstep(-30.,230.,py),sv=exp(-sh*.026)+.06;vec3 S=mix(uA0,uA1,smoothstep(0.,250.,py))*mix(vec3(1.),vec3(.82,.66,1.35),uVi)*(dot(uSunC,vec3(.3,.5,.2))*vec3(1.,.93,.84)*.15*sv+(uAmb*.42+uSide*.4)*lt+uNbc*uNb.w/(F*F+uNb.w)*.03);vec3 at=airT(ro,ro+rd*t),hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C+=T*a*(S*at+hz*(1.-at));T*=1.-a;}t+=dt;}}}
+   for(int i=uZ;i<WS;i++){if(t>t1||T<.02)break;vec3 p=o+rd*t;float e,d=wall(p,F,e);if(d>.01){float a=1.-exp(-d*dt*.03/uSc*uNh.w),e2,sh=wall(p+uSun*42.*uSc,F,e2)*42.+wall(p+uSun*105.*uSc,F,e2)*75.;float py=p.y/uSc,lt=.18+.82*smoothstep(-30.,230.,py),sv=exp(-sh*.026)+.06;vec3 S=mix(uA0,uA1,smoothstep(0.,250.,py))*mix(vec3(1.),vec3(.86,.62,1.5),uVi)*(dot(uSunC,vec3(.3,.5,.2))*vec3(1.,.93,.84)*.15*sv+(uAmb*.42+uSide*.4)*lt+uNbc*uNb.w/(F*F+uNb.w)*.03);vec3 at=airT(ro,ro+rd*t),hz=skyL(normalize(vec3(rd.x,max(rd.y,.003),rd.z)));C+=T*a*(S*at+hz*(1.-at));T*=1.-a;}t+=dt;}}}
  if(T>.997)discard;gl_FragColor=vec4(min(C,vec3(6e3)),T);}`,
       { ...Fx.U, uF: { value: 0 }, uSc: { value: 1 }, uSk: { value: 0 }, uTg: { value: V4(0, 0, 1, 0) }, uA0: { value: V3(0.15, 0.125, 0.105) }, uA1: { value: V3(0.31, 0.285, 0.26) }, uVi: Vi, uNh: { value: V4() }, uExI: { value: 1 }, ...u },
       { g: !0, d: { WS: LV > 1 ? 22 : LV ? 16 : 9 } },
@@ -340,13 +340,12 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
       const w0 = Nk.own ? ss(2.6, 0.55, t) * (0.72 + 0.28 * fc) * Math.min(1, nr * 1.3) : 0;
       if (Nk.own && !w.hs) (w.hs = 1), Snd.daze(2);
       if (w.hs === 1 && t > 2.4) (w.hs = 2), !Nk.hit && Snd.daze(0);
-      white(Math.max(w0, Math.min(1, (t < 0.09 ? 1 : Math.min(1, E * 1.7) * Math.exp(-Math.max(0, t - 0.5) * 1.05)) * (0.4 + 0.6 * fc) * nr)), Nk.vio ? (t < 0.35 ? '#fff' : t < 1.2 ? '#f0e2ff' : '#c9a2ff') : t < 0.7 ? '#fff' : t < 1.6 ? '#fff6e0' : '#ffdcae');
+      white(Math.max(w0, Math.min(1, (t < 0.09 ? 1 : Math.min(1, E * 1.7) * Math.exp(-Math.max(0, t - 0.5) * 1.05)) * (0.4 + 0.6 * fc) * nr)), t < 0.7 ? '#fff' : t < 1.6 ? '#fff6e0' : '#ffdcae');
       /* eyes that have seen it see little for a while */
       Nk.ex = mix(0.2, 1, ss(0.4, 9, t)) * (1 + 0.1 * Math.sin(t * 9) * Math.exp(-t));
       U.uNb.value.set(Nk.x, 420 + 60 * t, Nk.z, (900 + 40 * t) ** 2);
       const li = (E * 420 + 9 * Math.exp(-t / 11)) / Math.max(0.05, G.expo);
-      if (Nk.vio) U.uNbc.value.set(li * mix(0.9, 0.52, ss(0.2, 2, t)), li * mix(0.8, 0.2, ss(0.2, 2, t)), li * 1.15);
-      else U.uNbc.value.set(li, li * mix(0.93, 0.52, ss(0.5, 5, t)), li * mix(0.86, 0.2, ss(0.4, 4, t)));
+      U.uNbc.value.set(li, li * mix(0.93, 0.52, ss(0.5, 5, t)), li * mix(0.86, 0.2, ss(0.4, 4, t)));
       /* ---------- the cloud ---------- */
       const T = 95 * (1 - Math.exp(-t / 95)) /* it rises for minutes, slower and slower */,
         rr = 90 + 330 * (1 - Math.exp(-t / 0.5)) + 88 * Math.pow(T, 0.58),
@@ -369,13 +368,15 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
       Nk.V = sp;
       Fq.value = U.uNk.value.z = Nk.F;
       Fx.keep = Math.abs(gap) < 800 || t < 1.5 ? 0.6 : 0.9;
-      wl.uniforms.uSk.value = ss(1500, 700, Math.abs(gap)) * ss(9000, 5000, Nk.F);
+      wl.uniforms.uSk.value = ss(900, 300, gap) * ss(-420, -60, gap) * ss(9000, 5000, Nk.F);
       const str = ss(10500, 7000, Nk.F);
       wl.uniforms.uExI.value = 1.4 * G.expo;
       wl.uniforms.uNh.value.set((ss(3, 26, t) * (1 - (Nk.vio ? ss(34, 58, t) : 0.6 * ss(150, 228, t)))) / Math.max(0.05, G.expo), U.uNk2.value.y * 0.86, 0.75 * ss(300, 900, Nk.F) * ss(6200, 3000, Nk.F), str);
       if ((Nk.bake -= dt) < 0) {
         Nk.bake = 0.5;
         if (Nk.F < 6400) City.fresh();
+        /* roofs near the eye: gathered again while it goes by */
+        if (Math.abs(gap) < 1100) Rf.reset();
       }
       for (const q of [2600, 5600])
         if (F0 < q + 400 && Nk.F >= q + 400) {
@@ -763,7 +764,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     Nk.cl = cl;
     /* the gust that Zero sends out (F): the same wall, a fifth as high */
     const PQ = (Hr.puF = V4(0, 0, 0, 0)),
-      gw = mkWall({ uNq: { value: PQ }, uF: { value: 0 }, uSc: { value: 0.2 }, uA0: { value: V3(0.2, 0.18, 0.155) }, uA1: { value: V3(0.42, 0.4, 0.37) } });
+      gw = mkWall({ uNq: { value: PQ }, uF: { value: 0 }, uSc: { value: 0.32 }, uA0: { value: V3(0.2, 0.18, 0.155) }, uA1: { value: V3(0.42, 0.4, 0.37) } });
     Nk.gw = gw;
     Nk.wl = wl;
     const old = Fx.wild;
@@ -774,7 +775,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         PQ.set(g0.p.x, g0.p.z, g0.t * 3, PQ.w);
         gw.uniforms.uF.value = g0.F;
         gw.uniforms.uNh.value.set(0, 0, 0.5 * PQ.w, PQ.w);
-        gw.uniforms.uSk.value = 0.55 * PQ.w;
+        gw.uniforms.uSk.value = 1.1 * PQ.w;
         Fx.run(gw, C);
       }
       if (!Q.value.w) return;
