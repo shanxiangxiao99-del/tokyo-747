@@ -1,0 +1,33 @@
+diff --git a/game/bldg.js b/game/bldg.js
+index 7246f2e..48c9c66 100644
+--- a/game/bldg.js
++++ b/game/bldg.js
+@@ -171,7 +171,15 @@ vec3 rq(vec3 v,vec4 q){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+ /* how high the roof stands over a point of the plan */
+ float rise(vec2 p){float q=iB.z*977.,r3=h1(vec2(q,3.)),r5=h1(vec2(q,5.));if(r3>=.74)return 0.;bool al=iA.z>=iA.w;float mn=min(iA.z,iA.w),mx=max(iA.z,iA.w),k=1.-abs(al?p.y/iA.w:p.x/iA.z)*2.;if(r5<.45)k=min(k,(.5-abs(al?p.x/iA.z:p.y/iA.w))*mx/mn*2.);return mn*(.2+.13*r5)*clamp(k,0.,1.);}
+ #endif
+-void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=iC.xyz+z*position,hj=h0;float sd=floor(iB.z*977.);bool slab=ty>1.5&&ty<3.5,wal=ty>3.5&&ty<4.5,thin=ty>4.5;bool fx=z.x<z.z;
++void main(){
++ /* what is not there, or lies outside the picture, is not worked out: after a long run 56000 pieces lie about, and one sees a few thousand of them */
++#ifdef HOUSE
++ if(iB.w<.5){gl_Position=vec4(2.,2.,2.,1.);return;}
++#else
++ if(iB.w>.5){gl_Position=vec4(2.,2.,2.,1.);return;}
++#endif
++ {float R=length(iD.xyz)*.75+3.;vec4 q=projectionMatrix*viewMatrix*vec4(iP.xyz,1.);if(iD.x<=0.||q.w+R<0.||abs(q.x)>max(q.w,0.)+R*(abs(projectionMatrix[0][0])+1.05)||abs(q.y)>max(q.w,0.)+R*(abs(projectionMatrix[1][1])+1.05)){gl_Position=vec4(2.,2.,2.,1.);return;}}
++ float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=iC.xyz+z*position,hj=h0;float sd=floor(iB.z*977.);bool slab=ty>1.5&&ty<3.5,wal=ty>3.5&&ty<4.5,thin=ty>4.5;bool fx=z.x<z.z;
+  /* shared corners get the same offset, so neighbours fit until they are pulled apart */
+  vec3 k=floor((slab?vec3(h0.x,7.,h0.z):wal?(fx?vec3(3.,h0.y,h0.z):vec3(h0.x,h0.y,3.)):h0)*8.+.5);vec3 r=vec3(h1(k.xy+k.z*7.3+sd),h1(k.yz+k.x*5.1+sd+9.),h1(k.zx+k.y*3.7+sd+21.))-.5;
+  float ex=step(iA.z*.5-.02,abs(h0.x)),ez=step(iA.w*.5-.02,abs(h0.z)),ey=max(step(h0.y,.02),step(iB.x-.02,h0.y));
+diff --git a/game/city.js b/game/city.js
+index 80ee35b..e8409f4 100644
+--- a/game/city.js
++++ b/game/city.js
+@@ -40,6 +40,7 @@ flat varying vec3 vNk;
+ void main(){float c=cos(iB.y),s=sin(iB.y);vec2 z=iA.zw;float cy=1e5;
+ #ifndef HP
+  cy=seeY(iA.xy,length(z)*.5,12.);if(iY>=cy-.5){gl_Position=vec4(2.,2.,2.,1.);return;}
++ /* outside the picture: not worked out */{float R=length(vec3(z,iB.x))*.75+8.;vec4 e=projectionMatrix*viewMatrix*vec4(iA.x,iY+iB.x*.5,iA.y,1.);if(e.w+R<0.||abs(e.x)>max(e.w,0.)+R*(abs(projectionMatrix[0][0])+1.05)||abs(e.y)>max(e.w,0.)+R*(abs(projectionMatrix[1][1])+1.05)){gl_Position=vec4(2.,2.,2.,1.);return;}}
+ #endif
+  float hB=min(iB.x,cy-iY);vec3 p=position,l,n=normal;vS=vec3(iB.z,iB.w,iB.y);float sd=iB.z*977.;
+  float r3=h1(vec2(sd,3.)),r5=h1(vec2(sd,5.));bool al=z.x>=z.y;float rh=0.,hip=0.;
