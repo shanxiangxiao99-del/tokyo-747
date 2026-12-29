@@ -608,7 +608,8 @@ void main(){float r=length(vP),a=atan(vP.y,vP.x);if(r>4.4)discard;float hole=smo
 float fb(vec3 p){return n(p)*.52+n(p*2.1+3.)*.28+n(p*4.3+7.)*.14+n(p*8.9+1.)*.06;}`;
     domeMake = (tint) => {
       const du = { uT: G.u.uT, uP: { value: 1 }, uK: { value: tint }, uIn: { value: 1 }, uCr: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 1, 0, 0)) } };
-      const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+      /* it covers the sky behind it as well: otherwise the sea and the thin high cloud are still added to it afterwards */
+      const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
       const dome = new THREE.Mesh(
         new THREE.SphereGeometry(1, 64, 40),
         new THREE.ShaderMaterial({

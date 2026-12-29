@@ -68,7 +68,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   };
   const hide = () => {
     for (const m of [...beams, ...orb, ...SL]) m.visible = false;
-    BL.length = 0;
+    BL.length = Bo.nx = 0;
     Bo.sp = null;
     if (dome) dome.visible = dome.userData.floor.visible = false;
     Bo.dm = null;
@@ -247,6 +247,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     /* four bars. No blow goes through more than one of them */
     const lo = Math.max(0, Math.ceil(Bo.hp / 25 - 1e-6) - 1) * 25;
     if (Hr.on) Hl.dealt('boss', n, jabbed() ? 'jab' : null);
+    Bo.lh = G.t;
     Bo.hp = Math.max(lo, Bo.hp - n / Bo.w.hp);
     Bo.hitT = 1;
     Hr.ult = Math.min(100, Hr.ult + Math.min(6, n * 0.16));
@@ -558,6 +559,11 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   };
   const pick = (D) => {
     const L = [];
+    if (Bo.nx) {
+      const k = Bo.nx;
+      Bo.nx = 0;
+      return k;
+    }
     if (Bo.rp) {
       /* alone in the city: fists through the walls, blades, beams, and now and then the great one */
       if (Bo.ra) return ['beam', 'orbs', 'orbs'][(Math.random() * 3) | 0];
@@ -717,6 +723,21 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       want(-f.x * 12, u > 0 ? u : f.y * -9, -f.z * 12, dt, 6);
       plow(dt, 0);
       if (A.k === 'world') chant(A, w, dt, D);
+      if (A.k === 'spear') {
+        /* fire gathers between his hands and is drawn out, longer and longer, into an arrow */
+        if (!A.w) (A.w = 1), Bo.sub = { t: 0, z: '燃尽', e: 'Burn it all', last: 1 };
+        const u = ss(0, 1, A.t / w),
+          e = 1 + 9 * u;
+        a.copy(tp).sub(Bo.p).normalize();
+        for (let i = 0, n = dt * (60 + 160 * u); i < n; i++) {
+          const s = rnd(-0.35, 1) * e;
+          Fx.emit({ p: Bo.p.clone().addScaledVector(a, 1.4 + s).add(V3(rn() * 0.3, rn() * 0.3 + 0.4, rn() * 0.3)), v: a.clone().multiplyScalar(-7).add(V3(rn() * 2, rn() * 2 + 2, rn() * 2)), s: 0.25 + 0.5 * u, gs: 1.2, type: 1, life: 0.26, a: 0.95, c: [1, 0.44, 0.12], drag: 1 });
+        }
+        for (let i = 0; i < 3; i++) {
+          c.set(rn(), rn(), rn()).multiplyScalar(9).add(Bo.p);
+          Fx.emit({ p: c.clone(), v: Bo.p.clone().sub(c).multiplyScalar(3), s: 0.05, type: 2, life: 0.3, a: 1.8, c: [2.4, 1, 0.3], drag: 0, streak: 0.05 });
+        }
+      }
       if (A.t < w) return;
       A.s = 1;
       A.t = 0;
@@ -970,7 +991,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
           sting(0.05 * Bo.w.k, null, 1);
         }
       }
-      if (A.t > A.T) (Bo.dm = null), done(2.4);
+      /* what his blades have ground to dust he sets on fire */
+      if (A.t > A.T) (Bo.dm = null), done(2.4), Bo.ph > 1 && !Bo.rp && ((Bo.nx = 'spear'), (Bo.cd = 0.35));
     } else if (A.k === 'spear') {
       /* fire drawn out like a bow, and let go */
       Bo.glow = 2;
@@ -1087,11 +1109,11 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     for (let i = 0; i < 3; i++) Fx.emit({ p: p.clone(), v: V3(rn() * 40, rn() * 26 + 6, rn() * 40), s: 0.03, type: 2, life: 0.3 + Math.random() * 0.4, a: 1.6, c: [1, 0.8, 0.75], drag: 1.2, streak: 0.02 });
   };
   /* it flies: from p along n, turned by roll round its way, L metres to either side */
-  const blade = (p, n, roll, L, v, kill = 0, lite = 0) => {
+  const blade = (p, n, roll, L, v, kill = 0, lite = 0, T = 0) => {
     const u = V3().crossVectors(n, UP).normalize();
     if (u.lengthSq() < 0.1) u.set(1, 0, 0);
     u.applyAxisAngle(n, roll);
-    BL.push({ p, n, u, L, v, kill, lite, t: 0, l: 9, seen: new Set(), m: mesh(p, n, u, L * 0.5, 5, 99, kill ? 0.25 : 0.55) });
+    BL.push({ p, n, u, L, v, kill, lite, T, t: 0, l: 9, seen: new Set(), m: mesh(p, n, u, L * 0.5, 5, 99, kill ? 0.25 : 0.55) });
   };
   /* a net of them: he has to go through one of its holes */
   const net = () => {
@@ -1263,7 +1285,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       a.copy(tp).sub(q.p);
       const al = a.dot(q.n),
         x = a.dot(q.u);
-      if (!q.hit && (!Bo.rp || Bo.ra) && al < 3 && al > -V - 2 && Math.abs(x) < q.L * wd && a.addScaledVector(q.n, -al).addScaledVector(q.u, -x).length() < (q.kill ? 3 : 1.7)) {
+      if (!q.hit && !q.T && (!Bo.rp || Bo.ra) && al < 3 && al > -V - 2 && Math.abs(x) < q.L * wd && a.addScaledVector(q.n, -al).addScaledVector(q.u, -x).length() < (q.kill ? 3 : 1.7)) {
         q.hit = 1;
         if (q.kill && !Bo.rp) {
           /* it parts everything, and the space round him as well */
@@ -1308,7 +1330,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         }
         if (m && !q.kill) q.v *= 0.95;
       }
-      if (q.t > (q.lite ? 1.6 : 2.2) || q.v < 90) {
+      if (q.t > (q.T || (q.lite ? 1.6 : 2.2)) || q.v < 90) {
         q.m.userData.sl = { t: 0, T: q.kill ? 0.5 : 0.12 };
         BL.splice(i, 1);
       }
@@ -1481,7 +1503,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
      p: between its feet; hp of 100; ad: what each kind of blow has done, no: the kinds it knows by now */
   const TS = 13.4,
     TH = 9.5,
-    KIND = { jab: ['拳', 'fists'], fist: ['重拳', 'heavy fist'], ram: ['冲撞', 'ramming'], laser: ['热视线', 'heat ray'], q: ['苍', 'Blue'], r: ['赫', 'Red'], f: ['Murasaki', 'Murasaki'], g: ['气爆', 'shock wave'], 3: ['陨落', 'starfall'], 4: ['奇点', 'singularity'], e: ['抓车', 'cars'], v: ['零域', 'Zero domain'] };
+    KIND = { jab: ['拳', 'fists'], fist: ['重拳', 'heavy fist'], ram: ['冲撞', 'ramming'], laser: ['热视线', 'heat ray'], q: ['苍', 'Blue'], r: ['赫', 'Red'], f: ['Murasaki', 'Murasaki'], g: ['气爆', 'shock wave'], 3: ['陨落', 'starfall'], 4: ['奇点', 'singularity'], e: ['抓车', 'cars'], v: ['零域', 'Zero domain'], 2: ['无下限', 'Infinity'] };
   const Tn = { TH, on: 0, p: V3(), v: V3(), ad: {}, no: [], slow: 0 };
   const T0 = V3(),
     T1 = V3();
@@ -1512,8 +1534,158 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       for (const o of [m, l]) (o.userData.fz = 1), (o.frustumCulled = false);
       m.visible = false;
       G.scene.add(m);
+      m.userData.lit = l;
       slabs.push(m);
     }
+    /* the blade that is part of its right arm: longer than a bus, single edged, with a row of teeth of light along its back */
+    {
+      const h = new Hd.Hard(),
+        N = 11;
+      let p0 = null;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N,
+          y = -0.24 - 1.02 * t,
+          z = -0.16 * t * t,
+          w = 0.062 * (1 - t * t * 0.55) * (i === N ? 0.12 : 1),
+          q = { e: [0, y, z - w * 1.5], b: [0, y, z + w * 0.55], l: [-0.013 * (1 - t * 0.6), y, z], r: [0.013 * (1 - t * 0.6), y, z] };
+        if (p0) {
+          h.mat([0.66, 0.63, 0.57, 0.2, 0.95]);
+          h.face([p0.e, q.e, q.r, p0.r]).face([p0.l, q.l, q.e, p0.e]);
+          h.mat([0.2, 0.15, 0.1, 0.42, 0.7]);
+          h.face([p0.r, q.r, q.b, p0.b]).face([p0.b, q.b, q.l, p0.l]);
+        }
+        p0 = q;
+      }
+      h.mat([0.42, 0.24, 0.06, 0.3, 0.9]);
+      for (let i = 0; i < 3; i++) h.block([0, -0.2 - i * 0.045, 0.004], [0.05 - i * 0.008, 0, 0], [0, 0.014, 0], [0, 0, 0.06 - i * 0.008], 0.2);
+      const m = new THREE.Mesh(h.geo(false), Hd.mat());
+      m.castShadow = true;
+      m.frustumCulled = false;
+      m.userData.fz = 1;
+      for (let i = 0; i < 7; i++) {
+        const t = (i + 0.6) / 8,
+          o = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.07, 0.006), TB.HOT);
+        o.position.set(0, -0.24 - 1.02 * t, -0.16 * t * t + 0.03 * (1 - t * 0.5));
+        o.rotation.x = 0.32 * t;
+        o.userData.fz = 1;
+        o.frustumCulled = false;
+        m.add(o);
+      }
+      TB.M.faR.add(m);
+    }
+    /* what it tears out of the street and throws */
+    for (let i = 0; i < 3; i++) {
+      const g = new THREE.IcosahedronGeometry(1, 3),
+        P = g.attributes.position,
+        s = i * 7.3;
+      for (let j = 0; j < P.count; j++) {
+        T0.fromBufferAttribute(P, j);
+        const k = 0.8 + 0.22 * Math.sin(T0.x * 3.1 + s) * Math.cos(T0.y * 2.7 + s) + 0.13 * Math.sin(T0.z * 7.1 + s * 2) + 0.07 * Math.sin((T0.x + T0.y) * 15 + s);
+        P.setXYZ(j, T0.x * k * 1.15, T0.y * k * 0.74, T0.z * k);
+      }
+      const g1 = g.index ? g.toNonIndexed() : g;
+      g1.computeVertexNormals();
+      const m = new THREE.Mesh(g1, new THREE.MeshStandardMaterial({ color: [0x6f6a63, 0x7d766c, 0x5d5a57][i], roughness: 0.96, metalness: 0 }));
+      m.castShadow = true;
+      m.frustumCulled = m.visible = false;
+      m.userData.fz = 1;
+      G.scene.add(m);
+      lump.push({ m, on: 0, p: V3(), v: V3(), t: 0, r: 4.2 });
+    }
+  };
+  const lump = [];
+  const lumps = (dt) => {
+    for (const o of lump) {
+      if (!o.on) continue;
+      o.t += dt;
+      if (o.t < 0) {
+        /* still in its hand */
+        at('faL', o.p, -0.42);
+        o.m.position.copy(o.p);
+        continue;
+      }
+      if (!o.v.lengthSq()) {
+        /* thrown at where he will be */
+        const l = o.p.distanceTo(tp),
+          T = clamp(l / 175, 0.15, 1.6);
+        o.v.copy(tp).addScaledVector(tv, T * 0.6).sub(o.p).divideScalar(T);
+        o.v.y += 11 * T;
+        Snd.at?.('boom', o.p, G.cam.position, 1.1, 0.7);
+      }
+      o.v.y -= 22 * dt;
+      const n = Math.max(1, Math.ceil((o.v.length() * dt) / 3.5));
+      let hit = 0;
+      for (let j = 0; j < n && !hit; j++) {
+        o.p.addScaledVector(o.v, dt / n);
+        if (o.p.distanceToSquared(tp) < (o.r + 2.4) ** 2) hit = 2;
+        else if (o.t > 0.1 && (K.solid(o.p.x, o.p.y, o.p.z) || o.p.y < K.gnd(o.p.x, o.p.z) + 1)) hit = 1;
+      }
+      o.m.position.copy(o.p);
+      o.m.rotation.x += dt * 5;
+      o.m.rotation.z += dt * 3.1;
+      if (Math.random() < dt * 40) Gt.burst('stone', o.p, o.v.clone().multiplyScalar(0.3), 3, 4, { r: 2 });
+      if (!hit && o.t < 6) continue;
+      o.on = 0;
+      o.m.visible = false;
+      if (!hit) continue;
+      a.copy(o.v).normalize();
+      Gt.burst('stone', o.p, a.clone().multiplyScalar(14), 160, 22, { r: 3 });
+      Gt.burst('chunk', o.p, a.clone().multiplyScalar(18), 90, 20, { r: 3, s: 1.2 });
+      Ash.roll?.(o.p.x, o.p.z, 6, 8, 14, 0.7);
+      Snd.at?.('boom', o.p, G.cam.position, 1.3, 0.55);
+      Snd.at?.('rubble', o.p, G.cam.position, 1, 0.7);
+      if (hit === 1) {
+        Bd.blast(o.p, 15, 46, a.clone());
+        Bd.poke(o.p.clone(), a.clone().multiplyScalar(150), 300, 4, 1);
+        const w = Bd.where(o.p.x + a.x * 3, o.p.y, o.p.z + a.z * 3);
+        if (w) Hr.owe(w.B, o.p.y, a);
+        Str.strike(o.p.clone(), 14, 1);
+        Cars.blast?.(o.p, 16, 20);
+      }
+      const l = o.p.distanceTo(tp);
+      if (hit === 2) Tn.pass() ? strike2(0.85, 210) : 0;
+      else if (l < 14) sting(0.45 * ss(14, 3, l), o.p, Tn.no.includes('2'));
+    }
+  };
+  /* its ring turns by one notch, with a clank that goes through the whole street */
+  const notch = (n = 1, k = 1) => {
+    Tn.ra = (Tn.ra || 0) + (n * TAU) / 6;
+    Tn.gl = Math.max(Tn.gl || 0, k);
+    T0.copy(Tn.p).setY(Tn.p.y + 17);
+    Snd.at?.('crunch', T0, G.cam.position, 1.5 * k, 0.4);
+    Snd.at?.('impact', T0, G.cam.position, 1.3 * k, 0.5);
+  };
+  /* it knows this one now: it hardly hurts any more, and the wounds close */
+  const learn = (k) => {
+    Tn.no.push(k);
+    if (Hr.on) Hl.ev('修罗适应了「' + (KIND[k]?.[0] || k) + '」');
+    if (Tn.no.length > 4) Tn.no.shift();
+    Tn.nw = 2.6;
+    Tn.hp = Math.min(100, Tn.hp + 7);
+    notch(1, 1);
+    steam(40);
+    K.wave(T0.copy(Tn.p).setY(Tn.p.y + 17), 60, 0.5, [3, 1.7, 0.4], -1.4);
+  };
+  const steam = (n) => {
+    for (let i = 0; i < n; i++) {
+      const e = rnd(0, TAU),
+        r = rnd(1.5, 4);
+      Fx.emit({ p: V3(Tn.p.x + Math.cos(e) * r, Tn.p.y + rnd(3, 24), Tn.p.z + Math.sin(e) * r), v: V3(Math.cos(e) * 5, rnd(5, 13), Math.sin(e) * 5), s: rnd(0.8, 1.6), gs: 3.2, type: 0, life: rnd(0.7, 1.4), a: 0.32, c: [0.86, 0.84, 0.8], drag: 1.2 });
+    }
+  };
+  /* does its blow get through? Nothing touches him while he keeps the infinity up, but the third time it has learnt that as well */
+  Tn.pass = () => {
+    if (!(Hr.inf > 0) || Hr.dead) return 1;
+    if (Tn.no.includes('2')) {
+      Hr.inf = 0;
+      K.wave(S.pos.clone(), 40, 0.35, [1.2, 1.9, 4], 1.6);
+      Snd.play('tear', 0.8, 1.8);
+      return 1;
+    }
+    if (++Tn.ki >= 3) (Tn.ki = 0), learn('2');
+    else notch(0.5, 0.6);
+    Hr.touch(Tn.p.clone().setY(S.pos.y));
+    return 0;
   };
   /* can it be hit */
   Tn.up = () => Tn.on && Tn.st !== 'in' && Tn.st !== 'die';
@@ -1526,15 +1698,17 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   };
   Tn.off = () => {
     Tn.on = 0;
+    Tn.hold = 0;
     if (TB) TB.g.visible = false;
+    for (const o of lump) (o.on = 0), (o.m.visible = false);
     for (const m of slabs) m.visible = false;
   };
   const tshow = (dt, P, k = 6) => {
     K.pose(P, dt, k, TB.now, TB.M);
     a.copy(tp).sub(Tn.p);
     const y = Math.atan2(-a.x, -a.z);
-    if (Tn.st !== 'die') Tn.yaw += Math.atan2(Math.sin(y - Tn.yaw), Math.cos(y - Tn.yaw)) * (1 - Math.exp(-dt * 2.6));
-    E.set(Tn.st === 'die' ? -Math.min(1.5, (Tn.t / 2.2) ** 3 * 1.5) : Tn.st === 'air' ? 0.12 : 0, Tn.yaw, 0, 'YXZ');
+    if (Tn.st !== 'die') Tn.yaw += Math.atan2(Math.sin(y - Tn.yaw), Math.cos(y - Tn.yaw)) * (1 - Math.exp(-dt * (Tn.a ? 7 : 3.4)));
+    E.set(Tn.st === 'die' ? -Math.min(1.5, (Tn.t / 2.2) ** 3 * 1.5) : Tn.st === 'air' ? 0.12 : Tn.st === 'run' ? -0.3 : 0, Tn.yaw, 0, 'YXZ');
     TB.g.quaternion.setFromEuler(E);
     T0.set(0, 0.945 * TS + (Tn.bob || 0), 0);
     if (Tn.st === 'die') T0.applyQuaternion(TB.g.quaternion);
@@ -1543,12 +1717,14 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Tn.gl = (Tn.gl || 0) * Math.exp(-dt * 3);
     const u = 0.8 + 0.2 * Math.sin(G.t * 2) + 3 * Tn.gl;
     TB.CORE.color.setRGB(9 * u, 4 * u, 0.6 * u);
-    const n = Tn.no.length * 2;
+    const n = Tn.no.length;
+    Tn.rr = (Tn.rr || 0) + ((Tn.ra || 0) - (Tn.rr || 0)) * (1 - Math.exp(-dt * 13));
     slabs.forEach((m, i) => {
-      const w = (m.userData.w = clamp((m.userData.w || 0) + (i < n && Tn.st !== 'die' ? dt * 1.6 : -dt * 2), 0, 1));
+      const w = (m.userData.w = clamp((m.userData.w || 0) + (Tn.st !== 'die' && Tn.st !== 'in' ? dt * 1.6 : -dt * 2), 0, 1));
       m.visible = w > 0.01;
       if (!m.visible) return;
-      const e = G.t * 0.7 + (i / Math.max(1, n)) * TAU,
+      m.userData.lit.visible = i < n || Tn.gl > 0.5;
+      const e = Tn.rr + (i / 6) * TAU,
         r = 7.2;
       m.position.set(Tn.p.x + Math.cos(e) * r, Tn.p.y + 17.5 + Math.sin(G.t * 1.3 + i) * 0.7, Tn.p.z + Math.sin(e) * r);
       m.rotation.set(0.12, Math.PI / 2 - e + Math.PI, 0);
@@ -1564,7 +1740,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     if (Hr.on) Hl.stage('召出修罗');
     Tn.on = 1;
     Bo.gt = Bo.sel = 0;
-    Object.assign(Tn, { hp: 100, sh: 100, st: 'in', t: 0, a: null, cd: 1.6, ad: {}, no: [], ph: 0, bob: 0, sid: 1, slow: 0, dz: 0, stp: 0 });
+    Object.assign(Tn, { hp: 100, sh: 100, st: 'in', t: 0, a: null, cd: 1.6, ad: {}, no: [], ph: 0, bob: 0, sid: 1, slow: 0, dz: 0, stp: 0, ki: 0, hd: 0, hold: 0, ra: 0, rr: 0, run: 0, pn: 0 });
     Bo.a = null;
     Bo.st = 'free';
     Bo.cd = 3.4;
@@ -1599,19 +1775,13 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       else if ((Tn.ad[k] = (Tn.ad[k] || 0) + n) > 125) {
         /* now it knows that one */
         Tn.ad[k] = 0;
-        Tn.no.push(k);
-        if (Hr.on) Hl.ev('修罗适应了「' + (KIND[k]?.[0] || k) + '」');
-        if (Tn.no.length > 3) Tn.no.shift();
-        Tn.nw = 2.6;
-        K.wave(T0.copy(Tn.p).setY(Tn.p.y + 17), 60, 0.5, [3, 1.7, 0.4], -1.4);
-        Snd.play('impact', 1, 0.8);
-        Snd.play('tear', 0.5, 1.3);
-        Tn.gl = 1;
-      }
+        learn(k);
+      } else if (Tn.ad[k] > 62 && Tn.ad[k] - n <= 62) notch(0.5, 0.6);
     }
     Tn.hp -= n / TH;
     if (Hr.on) Hl.dealt('修罗', n, k === 'ram' ? 'sprint' : k);
     Tn.dz += n;
+    if (Tn.st === 'heal') Tn.hq += n;
     if (n > 3) {
       Hr.ch++;
       Hr.chT = 3;
@@ -1622,6 +1792,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       Gt.burst('chunk', T0, V3(rn() * 12, 6, rn() * 12), 12, 10, { r: 1.5 });
     }
     Hr.ult = Math.min(100, Hr.ult + Math.min(6, n * 0.12));
+    if (Tn.hp < 38 && Tn.hp > 0 && !Tn.hd && Tn.st === 'free') (Tn.hd = 1), (Tn.st = 'heal'), (Tn.t = Tn.hq = Tn.stp = 0), (Tn.a = null), Hr.on && Hl.ev('修罗停下来自愈');
     if (Tn.dz > 210 && Tn.st === 'free') (Tn.dz = 0), (Tn.st = 'knee'), (Tn.t = 0), (Tn.a = null), Snd.play('crunch', 1.1, 0.5);
     if (Tn.hp <= 0) {
       Tn.hp = 0;
@@ -1664,6 +1835,65 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     knee: { tor: [0.55, 0, 0], head: [0.5, 0, 0], uaR: [0.7, 0, 0.3], uaL: [0.7, 0, -0.3], faR: [0.3, 0, 0], faL: [0.3, 0, 0], thR: [1.3, 0, 0.1], thL: [-0.1, 0, -0.1], shR: [-1.4, 0, 0], shL: [-1.4, 0, 0] },
     up: { tor: [-0.15, 0, 0], head: [-0.2, 0, 0], uaR: [2.7, 0, 0.35], uaL: [2.7, 0, -0.35], faR: [0.4, 0, 0], faL: [0.4, 0, 0], thR: [0.7, 0, 0.12], thL: [0.5, 0, -0.12], shR: [-1.2, 0, 0], shL: [-1, 0, 0] },
   };
+  Object.assign(POS, {
+    lunge: { tor: [-0.35, 0.3, 0], head: [0.35, -0.2, 0], uaR: [-1.1, 0, 0.55], uaL: [0.9, 0, -0.4], faR: [0.3, 0, 0], faL: [1.2, 0, 0], thR: [0.9, 0, 0.1], thL: [-0.7, 0, -0.1], shR: [-0.7, 0, 0], shL: [-0.5, 0, 0] },
+    wide: { tor: [0, -0.9, 0], head: [0, 0.8, 0], uaR: [1.2, 0, 1.25], uaL: [0.5, 0, -0.7], faR: [0.35, 0, 0], faL: [1, 0, 0], thR: [-0.3, 0, 0.18], thL: [0.5, 0, -0.18], shR: [-0.25, 0, 0], shL: [-0.45, 0, 0] },
+    back: { tor: [0.1, 0.95, 0], head: [0, -0.7, 0], uaR: [1.45, 0, -0.75], uaL: [-0.3, 0, -0.7], faR: [0.1, 0, 0], faL: [0.6, 0, 0], thR: [0.5, 0, 0.18], thL: [-0.35, 0, -0.18], shR: [-0.45, 0, 0], shL: [-0.2, 0, 0] },
+    lift: { tor: [-0.15, 0.4, 0], head: [-0.1, -0.3, 0], uaR: [0.3, 0, 0.6], uaL: [2.7, 0, -0.35], faR: [0.6, 0, 0], faL: [0.7, 0, 0], thR: [0.3, 0, 0.16], thL: [-0.25, 0, -0.16], shR: [-0.4, 0, 0], shL: [-0.2, 0, 0] },
+    tossed: { tor: [-0.45, -0.7, 0], head: [0.2, 0.5, 0], uaR: [-0.5, 0, 0.6], uaL: [1, 0, 0.3], faR: [0.6, 0, 0], faL: [0.1, 0, 0], thR: [-0.3, 0, 0.16], thL: [0.6, 0, -0.16], shR: [-0.2, 0, 0], shL: [-0.6, 0, 0] },
+    reach: { tor: [-0.3, -0.5, 0], head: [0.1, 0.4, 0], uaR: [-0.4, 0, 0.7], uaL: [1.75, 0, 0.1], faR: [0.7, 0, 0], faL: [0.1, 0, 0], thR: [-0.4, 0, 0.16], thL: [0.6, 0, -0.16], shR: [-0.2, 0, 0], shL: [-0.5, 0, 0] },
+  });
+  /* the blade goes through everything in front of it */
+  const cutArm = (D, up) => {
+    at('faR', T0, -0.8);
+    f.copy(tp).sub(Tn.p).setY(0).normalize();
+    const y = Tn.p.y + clamp(up, 4, 22);
+    blade(Tn.p.clone().setY(y).addScaledVector(f, 5), f.clone(), rnd(-0.45, 0.45), 40, 210, 0, 0, 0.16);
+    for (let i = -2; i < 3; i++) tread(Tn.p.x + f.x * 14 - f.z * i * 6, y + rn() * 5, Tn.p.z + f.z * 14 + f.x * i * 6, 12, f.clone());
+    Snd.at?.('tear', T0, G.cam.position, 1.3, 0.8);
+    Snd.at?.('boom', T0, G.cam.position, 0.8, 1.3);
+    if (Hr.dead || Tn.gap(S.pos) > 19 || !Tn.pass()) return;
+    if (Math.random() < 0.25 && Tn.gap(S.pos) < 9) seize();
+    else strike2(0.95, 220);
+  };
+  const pounce = (D, up, f) => {
+    const T = clamp(Math.hypot(D, up) / 170, 0.5, 1.5),
+      u = clamp(up - 15, 0, 260);
+    a.copy(tv).setY(0).multiplyScalar(T * 0.5);
+    Tn.v.set((f.x * Math.max(0, D - 5) + a.x) / T, (u + 31 * T * T) / T, (f.z * Math.max(0, D - 5) + a.z) / T);
+    Tn.st = 'air';
+    Tn.a = null;
+    Tn.pn = 1;
+    foot(1);
+  };
+  /* it has him in its left hand; then it throws him through the town */
+  const seize = () => {
+    Tn.hold = 0.95;
+    Hr.act = null;
+    if (Hr.on) Hl.ev('被修罗抓住');
+    Snd.play('crunch', 1.1, 0.6);
+  };
+  const grip = (dt, f) => {
+    Tn.hold -= dt;
+    if (Hr.dead) return void (Tn.hold = 0);
+    at('faL', T1, -0.42);
+    S.pos.lerp(T1, 1 - Math.exp(-dt * 16));
+    Hr.v.set(0, 0, 0);
+    Hr.act = null;
+    if (Tn.a && Tn.a.k !== 'grab') Tn.a = null;
+    Tn.a ??= { k: 'grab', t: 0.1, s: 1, i: 0 };
+    Tn.a.t = 0.1;
+    if (Tn.hold > 0) return;
+    Tn.hold = 0;
+    Tn.a = null;
+    /* towards the house that stands nearest in front of it */
+    a.copy(f).applyAxisAngle(UP, rn() * 1.4).setY(rnd(-0.12, 0.1)).normalize();
+    const q = Bo.p.clone();
+    Bo.p.copy(S.pos).addScaledVector(a, -3);
+    strike(0.85, 420);
+    Bo.p.copy(q);
+    foot(0);
+  };
   const WK = JSON.parse(JSON.stringify(POS.stand));
   Tn.step = (dt0) => {
     const dt = Tn.slow > 0 ? ((Tn.slow -= dt0), dt0 * 0.25) : dt0;
@@ -1677,6 +1907,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     f.y = 0;
     const D = f.length() || 1;
     f.divideScalar(D);
+    lumps(dt0);
+    if (Tn.hold > 0) grip(dt0, f);
     if (Tn.st === 'in') {
       /* it climbs out of the ground */
       const t = clamp(Tn.t / 2.3, 0, 1);
@@ -1737,14 +1969,49 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       P = POS.knee;
       Tn.bob += (-5.4 - Tn.bob) * (1 - Math.exp(-dt * 6));
       if (Tn.t > 2.6) (Tn.st = 'free'), (Tn.cd = 0.4);
+    } else if (Tn.st === 'heal') {
+      /* once, badly hurt, it stands still and mends itself, notch by notch. Whoever hits it hard enough meanwhile stops that */
+      P = POS.knee;
+      Tn.bob += (-3 - Tn.bob) * (1 - Math.exp(-dt * 6));
+      Tn.hp = Math.min(100, Tn.hp + dt * 11);
+      if ((Tn.stp -= dt) < 0) (Tn.stp = 0.62), notch(1, 0.8);
+      if (Math.random() < dt * 60) steam(1);
+      if (Tn.hq > 130) (Tn.st = 'knee'), (Tn.t = 0), (Tn.dz = 0), K.wave(T0.copy(Tn.p).setY(Tn.p.y + 15), 90, 0.4, [3, 1.8, 0.7], 1.5), Snd.play('crunch', 1.2, 0.5);
+      else if (Tn.t > 3.1) (Tn.st = 'free'), (Tn.cd = 0.1);
+    } else if (Tn.st === 'run') {
+      /* it runs at him, straight through whatever stands there */
+      P = POS.lunge;
+      kp = 12;
+      Tn.bob += (-1.6 - Tn.bob) * (1 - Math.exp(-dt * 8));
+      const V = Math.min(150, 60 + Tn.t * 260);
+      if (Tn.t < 0.9) Tn.d.lerp(f, 1 - Math.exp(-dt * 3.2)).normalize();
+      Tn.p.addScaledVector(Tn.d, V * dt);
+      Tn.p.y += (K.gnd(Tn.p.x, Tn.p.z) - Tn.p.y) * Math.min(1, dt * 9);
+      Tn.v.copy(Tn.d).multiplyScalar(V);
+      if ((Tn.stp -= dt) < 0) {
+        Tn.stp = 0.055;
+        for (let i = 0; i < 2; i++) tread(Tn.p.x + Tn.d.x * 7 + rn() * 7, Tn.p.y + rnd(1.5, 23), Tn.p.z + Tn.d.z * 7 + rn() * 7, 13, Tn.d.clone());
+        if ((Tn.sid = -Tn.sid) > 0) foot(0);
+      }
+      const g = Tn.gap(S.pos);
+      if (g < 8 && !Hr.dead) (Tn.st = 'free'), (Tn.a = { k: 'combo', t: 0.18, s: 0, i: 0 }), (Tn.cd = 0.8);
+      else if (Tn.t > 0.35 && D < 55 && up > 30) pounce(D, up, f);
+      else if (Tn.t > 1.7 || City.cls(Tn.p.x, Tn.p.z) <= 0) (Tn.st = 'free'), (Tn.cd = 0.5);
     } else if (Tn.st === 'air') {
       /* a leap: where it comes down no street is left */
       P = Tn.v.y > 0 ? POS.up : POS.raise;
       Tn.v.y -= 62 * dt;
       Tn.p.addScaledVector(Tn.v, dt);
       if ((Tn.stp -= dt) < 0) (Tn.stp = 0.07), tread(Tn.p.x + rn() * 6, Tn.p.y + rnd(1, 22), Tn.p.z + rn() * 6, 13, f);
+      if (Tn.pn && !Hr.dead && Tn.gap(S.pos) < 7) {
+        /* it has come up to him */
+        Tn.pn = 0;
+        Tn.v.multiplyScalar(0.35);
+        cutArm(D, up);
+      }
       const g = K.gnd(Tn.p.x, Tn.p.z);
       if (Tn.p.y <= g && Tn.v.y < 0) {
+        Tn.pn = 0;
         Tn.p.y = g;
         Tn.st = 'free';
         Tn.cd = 1;
@@ -1759,17 +2026,18 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       Tn.bob += (0 - Tn.bob) * (1 - Math.exp(-dt * 5));
       const A = Tn.a;
       if (!A) {
-        const go = D > 24 ? clamp((D - 20) * 0.7, 6, 30) : 0;
-        Tn.v.lerp(T0.copy(f).multiplyScalar(go), 1 - Math.exp(-dt * 2));
+        const go = D > 22 ? clamp((D - 16) * 1.1, 8, 58) : 0;
+        Tn.v.lerp(T0.copy(f).multiplyScalar(go), 1 - Math.exp(-dt * 3));
         Tn.p.x += Tn.v.x * dt;
         Tn.p.z += Tn.v.z * dt;
         if (City.cls(Tn.p.x, Tn.p.z) <= 0) (Tn.p.x -= Tn.v.x * dt), (Tn.p.z -= Tn.v.z * dt);
         Tn.p.y += (K.gnd(Tn.p.x, Tn.p.z) - Tn.p.y) * Math.min(1, dt * 5);
         const V = Math.hypot(Tn.v.x, Tn.v.z),
           ph0 = Tn.ph;
-        Tn.ph += (V * dt) / 7.2;
+        Tn.ph += (V * dt) / (7.2 + V * 0.09);
         const s1 = Math.sin(Tn.ph),
-          k = Math.min(1, V / 14);
+          k = Math.min(1.35, V / 14);
+        WK.tor[0] = 0.1 - 0.42 * ss(14, 50, V);
         WK.thR[0] = 0.12 + 0.62 * s1 * k;
         WK.thL[0] = 0.12 - 0.62 * s1 * k;
         WK.shR[0] = -0.2 - 0.7 * Math.max(0, Math.cos(Tn.ph)) * k;
@@ -1787,22 +2055,47 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         }
         if (!Hr.dead && (Tn.cd -= dt) <= 0) {
           const L = [];
-          if (D > 130 || up > 90) L.push('leap', 'leap', 'hurl');
-          else L.push('swipe', 'swipe', 'hurl', 'leap');
-          if (D < 45) L.push('hit', 'hit', 'hit');
-          if (up < 40 && D < 150) L.push('stomp', 'stomp');
+          /* it needs no spells: it runs, leaps, cuts, takes hold and throws. Only when it has learnt something does the cut itself fly */
+          if (up > 32) L.push('pounce', 'pounce', 'pounce', 'toss', 'toss');
+          else if (D > 40) L.push('run', 'run', 'run', 'pounce', 'toss');
+          if (D > 130) L.push('leap');
+          if (D < 45 && up < 34) L.push('combo', 'combo', 'combo', 'grab', 'grab');
+          if (Tn.no.length) L.push('swipe', 'swipe');
+          if (Tn.no.length > 1) L.push('swipe');
+          if (up < 34 && D < 90) L.push('stomp');
           let k1 = L[(Math.random() * L.length) | 0];
           if (k1 === Tn.last) k1 = L[(Math.random() * L.length) | 0];
           Tn.last = k1;
-          Tn.a = { k: k1, t: 0, s: 0 };
+          Tn.a = { k: k1, t: 0, s: 0, i: 0 };
           Tn.gl = 1.2;
+          if (k1 === 'toss') {
+            /* the left hand goes into the ground and comes out with a piece of it */
+            const o = lump.find((o) => !o.on);
+            if (o) {
+              Object.assign(o, { on: 1, t: -0.95 });
+              o.v.set(0, 0, 0);
+              o.m.visible = true;
+              o.m.scale.setScalar(o.r);
+              T1.set(Tn.p.x + f.x * 6, Tn.g, Tn.p.z + f.z * 6);
+              T1.y = K.gnd(T1.x, T1.z);
+              Gd.crater(T1.clone(), 7, 2);
+              Gt.burst('stone', T1, V3(0, 16, 0), 90, 14, { r: 4 });
+            } else Tn.a.k = 'pounce';
+          }
           Snd.at?.('tear', Bo.p, G.cam.position, 1, 0.4);
         }
       } else {
         A.t += dt;
         kp = 11;
-        const w = { swipe: 0.85, hurl: 1, leap: 0.6, hit: 0.55, stomp: 0.85 }[A.k];
-        P = A.s ? POS.swing : A.k === 'leap' || A.k === 'stomp' ? POS.knee : POS.raise;
+        const w = { swipe: 0.7, toss: 0.95, leap: 0.6, combo: 0.42, stomp: 0.85, run: 0.4, pounce: 0.42, grab: 0.4 }[A.k] * (Tn.hp < 50 ? 0.82 : 1);
+        P = A.k === 'toss' ? (A.s ? POS.tossed : POS.lift) : A.k === 'grab' ? POS.reach : A.k === 'combo' ? (A.s ? (A.i & 1 ? POS.swing : POS.back) : A.i & 1 ? POS.raise : POS.wide) : A.s ? POS.swing : A.k === 'leap' || A.k === 'stomp' || A.k === 'pounce' || A.k === 'run' ? POS.knee : POS.raise;
+        /* while it cuts it keeps coming */
+        if (A.k === 'combo' || A.k === 'grab') {
+          const go = clamp((D - 10) * 3, 0, 46);
+          Tn.p.x += f.x * go * dt;
+          Tn.p.z += f.z * go * dt;
+          Tn.p.y += (K.gnd(Tn.p.x, Tn.p.z) - Tn.p.y) * Math.min(1, dt * 6);
+        }
         if (!A.s) Tn.gl = Math.max(Tn.gl, 0.8);
         if (!A.s && A.t > w) {
           A.s = 1;
@@ -1813,13 +2106,15 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
             blade(T0.clone(), a.clone(), rnd(-0.5, 0.5) + (Math.random() < 0.35 ? Math.PI / 2 : 0), 34, 185);
             Snd.at?.('tear', T0, G.cam.position, 1.3, 1.1);
             for (let i = 0; i < 4; i++) tread(Tn.p.x + f.x * (8 + 4 * i) + rn() * 9, Tn.p.y + rnd(5, 22), Tn.p.z + f.z * (8 + 4 * i) + rn() * 9, 13, f.clone());
-          } else if (A.k === 'hurl') {
-            at('faR', T0);
-            for (let i = 0; i < 6; i++) {
-              a.copy(f).applyAxisAngle(UP, (i - 2.5) * 0.36).setY(1.1).normalize();
-              FA.push({ p: T0.clone(), v: a.clone().multiplyScalar(86), t: -i * 0.05 });
-            }
-            Snd.at?.('boom', T0, G.cam.position, 1.1, 0.8);
+          } else if (A.k === 'run') {
+            (Tn.d ??= V3()).copy(f);
+            Tn.st = 'run';
+            Tn.t = Tn.stp = 0;
+            Tn.a = null;
+            foot(1);
+          } else if (A.k === 'pounce') pounce(D, up, f);
+          else if (A.k === 'grab') {
+            if (Tn.gap(S.pos) < 9 && !Hr.dead && Tn.pass()) seize();
           } else if (A.k === 'stomp') {
             Tn.sid = 1;
             foot(1);
@@ -1831,19 +2126,16 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
             Tn.st = 'air';
             Tn.a = null;
             foot(1);
-          } else if (A.k === 'hit') {
-            at('faR', T0);
-            K.wave(T0, 50, 0.3, [2.4, 1.6, 0.8], 1.4);
-            for (let i = 0; i < 3; i++) tread(T0.x + f.x * 5 * i, T0.y - 3 * i, T0.z + f.z * 5 * i, 13, f.clone());
-            if (D < 34 && up > -4 && up < 40) strike2(1.15, 230);
-          }
+          } else if (A.k === 'combo') cutArm(D, up);
           if (Tn.a) Tn.cd = rnd(0.7, 1.5) * (Tn.hp < 50 ? 0.7 : 1);
-        } else if (A.s && A.t > 0.45) Tn.a = null;
+        } else if (A.s && A.k === 'combo' && A.t > 0.2 && A.i < 2 && !Hr.dead) (A.i++), (A.s = 0), (A.t = 0.16);
+        else if (A.s && A.t > 0.45) Tn.a = null;
       }
     }
     tshow(dt, P, kp);
   };
   const strike2 = (n, push) => {
+    if (!Tn.pass()) return;
     a.copy(S.pos).sub(Tn.p).setY(0).normalize();
     const q = Bo.p.clone();
     Bo.p.copy(S.pos).addScaledVector(a, -3);
@@ -1986,6 +2278,14 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       Hr.v.multiplyScalar(0.55);
     }
     aim(dt);
+    /* left alone for five seconds, his wounds close: up to the bar he is in, never a lost one */
+    if (!Bo.rp && !Bo.lock && G.t - (Bo.lh || 0) > 5) {
+      const top = Math.min(100, Math.ceil(Bo.hp / 25 - 1e-6) * 25);
+      if (Bo.hp < top) {
+        Bo.hp = Math.min(top, Bo.hp + dt * 1.3);
+        if (Math.random() < dt * 14) Fx.emit({ p: Bo.p.clone().add(V3(rn() * 0.8, rn() * 1.6, rn() * 0.8)), v: V3(rn(), 3, rn()), s: 0.35, gs: 1.4, type: 0, life: 0.7, a: 0.3, c: [0.9, 0.86, 0.84], drag: 1 });
+      }
+    }
     if (Bo.sub && (Bo.sub.t += dt) > (Bo.sub.last ? 1.6 : 1.4)) Bo.sub = null;
     if (Tn.on) Tn.step(dt);
     if (Bo.lock) return above(dt), shots(dt), blades(dt);
