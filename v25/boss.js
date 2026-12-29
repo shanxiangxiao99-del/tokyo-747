@@ -1074,9 +1074,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         blendDst: THREE.OneMinusSrcAlphaFactor,
         blendSrcAlpha: THREE.ZeroFactor,
         blendDstAlpha: THREE.OneFactor,
-        uniforms: { uL: { value: 1 }, uB: { value: 0 } },
+        uniforms: { uL: { value: 1 }, uB: { value: 0 }, uG: { value: 0 } },
         vertexShader: 'uniform float uB;varying vec2 vP;void main(){vP=vec2(position.x,position.y*2.);vec3 p=position;p.y-=uB*p.x*p.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-        fragmentShader: 'uniform float uL;varying vec2 vP;void main(){float x=abs(vP.x),w=pow(max(1.-x*x,0.),.8);float y=vP.y;float e=smoothstep(w*.34+.02,0.,abs(y-.25*w)),k=smoothstep(w*.95,0.,abs(y))*.5;vec3 c=vec3(9.,7.6,8.4)*e+vec3(2.6,.25,.6)*k;gl_FragColor=vec4(c*uL*w,clamp(k*.75*uL,0.,1.)*w);}',
+        fragmentShader: 'uniform float uL,uG;varying vec2 vP;void main(){float x=abs(vP.x),w=pow(max(1.-x*x,0.),.8);float y=vP.y;float e=smoothstep(w*.34+.02,0.,abs(y-.25*w)),k=smoothstep(w*.95,0.,abs(y))*.5;vec3 c=mix(vec3(9.,7.6,8.4)*e+vec3(2.6,.25,.6)*k,vec3(5.,4.5,3.7)*e+vec3(.95,.6,.24)*k,uG);gl_FragColor=vec4(c*uL*w,clamp(k*.75*uL,0.,1.)*w);}',
       });
     SL = Array.from({ length: 46 }, () => {
       const o = new THREE.Mesh(g, m.clone());
@@ -1099,6 +1099,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     o.scale.set(L, w, 1);
     o.material.uniforms.uB.value = bend;
     o.material.uniforms.uL.value = 1;
+    o.material.uniforms.uG.value = 0;
     o.userData.sl = { t: 0, T };
     return o;
   };
@@ -1113,7 +1114,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     const u = V3().crossVectors(n, UP).normalize();
     if (u.lengthSq() < 0.1) u.set(1, 0, 0);
     u.applyAxisAngle(n, roll);
-    BL.push({ p, n, u, L, v, kill, lite, T, t: 0, l: 9, seen: new Set(), m: mesh(p, n, u, L * 0.5, 5, 99, kill ? 0.25 : 0.55) });
+    const q = { p, n, u, L, v, kill, lite, T, t: 0, l: 9, seen: new Set(), m: mesh(p, n, u, L * 0.5, 5, 99, kill ? 0.25 : 0.55) };
+    BL.push(q);
+    return q;
   };
   /* a net of them: he has to go through one of its holes */
   const net = () => {
@@ -1848,7 +1851,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     at('faR', T0, -0.8);
     f.copy(tp).sub(Tn.p).setY(0).normalize();
     const y = Tn.p.y + clamp(up, 4, 22);
-    blade(Tn.p.clone().setY(y).addScaledVector(f, 5), f.clone(), rnd(-0.45, 0.45), 40, 210, 0, 0, 0.16);
+    blade(Tn.p.clone().setY(y).addScaledVector(f, 5), f.clone(), rnd(-0.45, 0.45), 40, 210, 0, 0, 0.16).m.material.uniforms.uG.value = 1;
     for (let i = -2; i < 3; i++) tread(Tn.p.x + f.x * 14 - f.z * i * 6, y + rn() * 5, Tn.p.z + f.z * 14 + f.x * i * 6, 12, f.clone());
     Snd.at?.('tear', T0, G.cam.position, 1.3, 0.8);
     Snd.at?.('boom', T0, G.cam.position, 0.8, 1.3);
@@ -2103,7 +2106,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
           if (A.k === 'swipe') {
             at('faR', T0);
             a.copy(tp).addScaledVector(tv, 0.22).sub(T0).normalize();
-            blade(T0.clone(), a.clone(), rnd(-0.5, 0.5) + (Math.random() < 0.35 ? Math.PI / 2 : 0), 34, 185);
+            blade(T0.clone(), a.clone(), rnd(-0.5, 0.5) + (Math.random() < 0.35 ? Math.PI / 2 : 0), 34, 185).m.material.uniforms.uG.value = 1;
             Snd.at?.('tear', T0, G.cam.position, 1.3, 1.1);
             for (let i = 0; i < 4; i++) tread(Tn.p.x + f.x * (8 + 4 * i) + rn() * 9, Tn.p.y + rnd(5, 22), Tn.p.z + f.z * (8 + 4 * i) + rn() * 9, 13, f.clone());
           } else if (A.k === 'run') {
