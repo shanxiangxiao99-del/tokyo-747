@@ -931,22 +931,22 @@
   let measuring25 = false;
   // For live encounters capture the current world, without spawning actors.
   async function duet25(scene='shift', detail=true, live=false) {
-    const sizes={shift:1800,red:480,f:360,v:720,asura:600,world:600};
+    const sizes={shift:1800,fuse:2400,red:480,f:360,v:720,asura:600,world:600};
     if (!Object.hasOwn(sizes,scene) || measuring25 || busy || hold || stepping || document.hidden || G.level!==2)
       throw Error('Check scene, idle LAB, foreground and q=2');
     const runId=crypto.randomUUID();
     let n=sizes[scene];
     const ms=new Float64Array(n), prior=!!prof.on,
       key=(k,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{key:k,bubbles:true})),
-      events={shift:[[0,'Shift']],red:[[5,'q'],[65,'r']],f:[[5,'f']],v:[[5,'v']],asura:[],world:[]}[scene],
+      events={shift:[[0,'Shift']],fuse:[[5,'q'],[65,'r']],red:[[5,'q'],[65,'r']],f:[[5,'f']],v:[[5,'v']],asura:[],world:[]}[scene],
       down=new Set(), seen={}, oldRandom=Math.random;
     const encounter=scene==='asura'||scene==='world';
-    if(live && encounter) throw Error('Use a fresh encounter');
+    if(live && (encounter || scene==='fuse')) throw Error('Use a fresh encounter');
     const hidden=()=>{if(document.hidden) interrupted=true;};
     let interrupted=false;
     document.addEventListener('visibilitychange',hidden);
     measuring25=true; busy='duet25';
-    let worst=-1,index=-1,functions={}, changes=0, blue=false;
+    let worst=-1,index=-1,functions={}, changes=0, vio=false;
     try {
       await still(true,true);
       let sd=7;
@@ -1023,8 +1023,16 @@
         }
         if(Bd.L.length>houses) changes+=Bd.L.length-houses;
         houses=Bd.L.length;
-        if(Hr.ao) blue=true;
-        if(blue && !Hr.ao && Hr.cd.r>0) seen.comboCandidate??=i;
+        if(i>=65 && Hr.vb) seen.orbit??=i;
+        if(scene==='fuse'){
+          if(seen.orbit!=null && Hr.vc) seen.last??=i;
+          if(Nk.vio===1 && !vio && seen.last!=null && seen.burst==null){
+            seen.burst=i;
+            n=i+601;
+            if(n>ms.length) throw Error('Insufficient post-burst window');
+          }
+          vio=Nk.vio===1;
+        }
         if(i>=5 && Hr.cd.f>previousF) seen.fCooldown??=i;
         previousF=Hr.cd.f||0;
         if(i>=5 && Hr.dom && Hr.dom!==priorDomain) seen.domain??=i;
@@ -1035,7 +1043,7 @@
         if(i%40===39) await wait(0);
       }
       if(interrupted || document.hidden || (Hr.dead && seen.world==null)) throw Error('Interrupted');
-      const signal={shift:changes>=2,red:seen.comboCandidate!=null,f:seen.fCooldown!=null,v:seen.domain!=null,world:seen.world!=null,asura:seen.asura===0}[scene];
+      const signal={shift:changes>=2,red:seen.orbit!=null,fuse:seen.burst!=null && n===seen.burst+601,f:seen.fCooldown!=null,v:seen.domain!=null,world:seen.world!=null,asura:seen.asura===0}[scene];
       checkpoints.length=Math.floor(n/60);
       const a=ms.slice(0,n).sort(),tail=a.slice(-Math.ceil(n/100));
       const result={schema:10,dead:!!Hr.dead,inputMs:Array.from(inputMs.subarray(0,n)),tickMs:Array.from(tickMs.subarray(0,n)),runId,startAim,initialHouses,checkpoints,scene,signal,build:D.about?.game,picture:Fx.W+"x"+Fx.H,detail,live,seed:7,n,start,end:S.pos.toArray(),changes,seen,
