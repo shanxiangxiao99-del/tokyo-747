@@ -1,7 +1,7 @@
 /* The flight recorder keeps its last six text reports on this device. Nothing is sent automatically; use Z to share a diagnosis by hand. */
 const Bk = {};
 {
-  const VER = '25.3',
+  const VER = '25.4',
     sid = Math.random().toString(36).slice(2, 7);
   let n = 0,
     out = [];

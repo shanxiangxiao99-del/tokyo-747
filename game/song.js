@@ -6,7 +6,8 @@ const Sng = { on: 0 };
   let own = null,
     held = 0,
     low = 0;
-  const loud = () => (Snd.on ? Snd.v : 0) ** 2;
+  /* it has to be heard above falling houses */
+  const loud = () => (Snd.on ? Math.min(1, Snd.v * 1.8) : 0);
   const done = () => {
     if (own) own.pause(), (own.currentTime = 0);
     Sng.on = 0;
@@ -17,7 +18,8 @@ const Sng = { on: 0 };
     const m = G.mode(),
       p = m === 'pause';
     if (m === 'menu') return void (Sng.on && done());
-    if (Hr.on && !Hr.dead && Hr.hp > 0 && Hr.hp < 30) {
+    /* a hard blow takes him from forty to nothing at once: then it begins there */
+    if (Hr.on && Hr.hp < 30) {
       if (!low && !Sng.on) (Sng.on = 1), (own.volume = loud()), own.play().catch(() => (Sng.on = low = 0));
       low = 1;
     } else if (Hr.hp > 40) low = 0;
