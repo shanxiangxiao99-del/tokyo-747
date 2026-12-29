@@ -194,35 +194,32 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     }],
   };
   const BF = {};
-  const fill = (k, ac, n) => {
-    const B = (BF[k] ??= { b: ac.createBuffer(1, ac.sampleRate * NOISE[k][0], ac.sampleRate), i: 0, f: NOISE[k][1]({ a: 0, b: 0 }) }),
-      d = B.b.getChannelData(0),
-      e = Math.min(d.length, B.i + n),
-      r = ac.sampleRate;
-    for (let i = B.i; i < e; i++) d[i] = B.f(i / r, rn() * 2);
+  const fill = (k, n) => {
+    const r = 44100,
+      B = (BF[k] ??= { d: new Float32Array(r * NOISE[k][0]), i: 0, f: NOISE[k][1]({ a: 0, b: 0 }) }),
+      e = Math.min(B.d.length, B.i + n);
+    for (let i = B.i; i < e; i++) B.d[i] = B.f(i / r, rn() * 2);
     B.i = e;
-    return e >= d.length;
+    return e >= B.d.length;
   };
-  let wt = 0;
+  /* behind the loading picture: whoever throws his first one five seconds later must not wait for its thunder */
   Nk.warm = () => {
-    if (wt) return;
-    wt = 1;
-    const go = () => {
-      const n = Wd.audio();
-      if (!n) return void setTimeout(go, 2000);
-      if (fill('gale', n.ac, 9000) && fill('thunder', n.ac, 9000)) return;
-      setTimeout(go, 40);
-    };
-    setTimeout(go, 3000);
+    for (const k in NOISE) fill(k, 1e9);
   };
   const play = (k, g0, dl) => {
     const n = Wd.audio();
     if (!n) return;
     const { ac, mas } = n;
-    fill(k, ac, 1e9);
+    fill(k, 1e9);
+    const B = BF[k];
+    if (!B.b) {
+      B.b = ac.createBuffer(1, B.d.length, 44100);
+      B.b.copyToChannel(B.d, 0);
+      B.d = { length: B.d.length };
+    }
     const s = ac.createBufferSource(),
       g = ac.createGain();
-    s.buffer = BF[k].b;
+    s.buffer = B.b;
     g.gain.value = g0;
     s.connect(g).connect(mas);
     s.start(ac.currentTime + dl);
@@ -400,8 +397,16 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
       else Nk.stop();
     },
   };
+  /* what the wave breaks is broken one thing after the other, in the pictures that follow: everything in the same picture took 50 to 100 ms, and one saw it stop */
+  const JB = [];
+  const work = () => {
+    const T = performance.now();
+    while (JB.length && (JB.length > 40 || performance.now() - T < 3.5)) JB.shift()();
+  };
+  Nk.jobs = JB;
   /* what the wave does where somebody can see it */
   const sweep = (dt, F0, F1, cam) => {
+    work();
     const dx = cam.x - Nk.x,
       dz = cam.z - Nk.z,
       D = Math.hypot(dx, dz) || 1,
@@ -413,7 +418,9 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     if (F1 > D - 900 && F1 < D + 500 && cam.y < 620 && (W2.c = (W2.c || 0) - dt) < 0) {
       W2.c = 0.5;
       const r = F1 - D + 110;
-      Wd.carsHere(cam.x + ux * clamp(r, -420, 420), cam.z + uz * clamp(r, -420, 420), 210);
+      const X = cam.x + ux * clamp(r, -420, 420),
+        Z = cam.z + uz * clamp(r, -420, 420);
+      JB.push(() => Wd.carsHere(X, Z, 210));
     }
     for (const c of Cars.D) {
       if (c.dead || c.nk === W2) continue;
@@ -451,25 +458,27 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
           dd = Math.hypot(c.x - Nk.x, c.z - Nk.z) || 1,
           a = (c.x - Nk.x) / dd,
           b = (c.z - Nk.z) / dd;
-        if (Math.random() < 0.25 + 0.7 * I) Wd.fell(c, a, b, clamp(0.35 + 0.6 * I, 0.3, 1), 12);
+        if (Math.random() < 0.25 + 0.7 * I) JB.push(() => Wd.fell(c, a, b, clamp(0.35 + 0.6 * I, 0.3, 1), 12));
         for (const q of L.slice(0, 5)) {
-          const p = v0.set(q.x - a * q.w * 0.5, GY + 3 + Math.random() * q.h * 0.8, q.z - b * q.d * 0.5);
-          Gt.burst?.('glass', p, { x: a * 30, y: 3, z: b * 30 }, 80, 9, { r: 8 });
-          Gt.burst?.('chunk', p, { x: a * 26, y: 6, z: b * 26 }, 24, 8, { r: 7 });
+          const p = V3(q.x - a * q.w * 0.5, GY + 3 + Math.random() * q.h * 0.8, q.z - b * q.d * 0.5);
+          JB.push(() => {
+            Gt.burst?.('glass', p, { x: a * 30, y: 3, z: b * 30 }, 80, 9, { r: 8 });
+            Gt.burst?.('chunk', p, { x: a * 26, y: 6, z: b * 26 }, 24, 8, { r: 7 });
+          });
         }
       }
-      G.folk?.blast?.(v0.set(x, GY + 1, z), 26, 30);
+      JB.push(() => G.folk?.blast?.(v0.set(x, GY + 1, z), 26, 30));
       /* trees go over as it passes */
       if (cam.y < 260 && Math.abs(F1 - D) < 170)
         for (let k = 0; k < 7; k++) {
           const q = rn() * 300;
-          G.folk?.thud?.(V3(Nk.x + ux * F1 - uz * q, GY + 4, Nk.z + uz * F1 + ux * q), 44, 900, 5);
+          JB.push(() => G.folk?.thud?.(V3(Nk.x + ux * F1 - uz * q, GY + 4, Nk.z + uz * F1 + ux * q), 44, 900, 5));
         }
       for (const q of St.S) {
         if (q.kind === 'pier' || q.y0 > GY + 6 || Math.random() < 0.6) continue;
         const r = Math.hypot(q.x - Nk.x, q.z - Nk.z);
         if (r > F1 || r < F0 - 90 || Math.hypot(q.x - cam.x, q.z - cam.z) > 1600) continue;
-        St.hit(q, V3(q.x - ux * q.rx * 0.6, GY + (q.h - GY) * (0.1 + 0.4 * Math.random()), q.z - uz * q.rz * 0.6), 6, V3(ux * 44, 4, uz * 44), 0.6);
+        JB.push(() => St.hit(q, V3(q.x - ux * q.rx * 0.6, GY + (q.h - GY) * (0.1 + 0.4 * Math.random()), q.z - uz * q.rz * 0.6), 6, V3(ux * 44, 4, uz * 44), 0.6));
         break;
       }
     }
@@ -483,7 +492,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         W2.lm = (W2.lm || 0) + 1;
         const a = (o.cx - Nk.x) / r,
           b = (o.cz - Nk.z) / r;
-        for (let k = 0; k < 3; k++) Br.hit(o, V3(o.cx - a * o.cr * 0.25, o.cy * (0.35 + 0.3 * k), o.cz - b * o.cr * 0.25), 11, V3(a * 70, 0, b * 70), 0.8);
+        for (let k = 0; k < 3; k++) JB.push(() => Br.hit(o, V3(o.cx - a * o.cr * 0.25, o.cy * (0.35 + 0.3 * k), o.cz - b * o.cr * 0.25), 11, V3(a * 70, 0, b * 70), 0.8));
         break;
       }
     for (const q of St.S)
@@ -494,7 +503,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         if ((W2.st = (W2.st || 0) + 1) > 2) break;
         const a = (q.x - Nk.x) / r,
           b = (q.z - Nk.z) / r;
-        for (const k of [0.12, 0.3, 0.55]) St.hit(q, V3(q.x - a * 14 * (1 - k), GY + (q.h - GY) * k, q.z - b * 14 * (1 - k)), 26 - 20 * k, V3(a * 60, 0, b * 60), 0.8);
+        for (const k of [0.12, 0.3, 0.55]) JB.push(() => St.hit(q, V3(q.x - a * 14 * (1 - k), GY + (q.h - GY) * k, q.z - b * 14 * (1 - k)), 26 - 20 * k, V3(a * 60, 0, b * 60), 0.8));
         break;
       }
     /* and you */
@@ -574,15 +583,22 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     if (Nk.own && Fj.on && !w.bill && Nk.F > U.uNk2.value.y + 300) (w.bill = 1), bill();
   };
   const bill = () => {
-    let v = 0;
-    const N = U.uNk.value,
-      P = U.uNk2.value;
-    for (const l of City.grid) for (const r of l || []) for (let k = 0; k < r.n; k++) {
-      const o = k * 4,
-        D = Math.hypot(r.A[o] - N.x, r.A[o + 1] - N.y);
-      if (D < P.y && fr(r.B[o + 2] * 97.31) < 1 - ss1(P.x, P.y, D)) v += r.A[o + 2] * r.A[o + 3] * r.B[o];
-    }
-    Bd.past += v;
+    const N = U.uNk.value.clone(),
+      P = U.uNk2.value.clone(),
+      L = City.grid.filter((l) => l?.length);
+    /* a part of the city in each picture: all of it at once took 30 ms */
+    for (let i = 0; i < L.length; i += 24)
+      JB.push(() => {
+        let v = 0;
+        for (const l of L.slice(i, i + 24))
+          for (const r of l)
+            for (let k = 0; k < r.n; k++) {
+              const o = k * 4,
+                D = Math.hypot(r.A[o] - N.x, r.A[o + 1] - N.y);
+              if (D < P.y && fr(r.B[o + 2] * 97.31) < 1 - ss1(P.x, P.y, D)) v += r.A[o + 2] * r.A[o + 3] * r.B[o];
+            }
+        Bd.past += v;
+      });
   };
   /* ================= the moment it reaches you =================
      sl: the blow. t since it struck, J how hard, x z the way it runs, sg to which side it rolls him. The air throws first, then roars past, and some seconds later it is drawn back */
@@ -696,6 +712,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
   };
   /* everything as it was */
   Nk.stop = () => {
+    Nk.jobs.length = 0;
     Nk.vio = Vi.value = 0;
     Nk.unslam();
     if (!Nk.on && !U.uNk.value.w) return;
@@ -722,6 +739,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
   };
   /* one that was dropped by the fighter: the fire and the cloud go, the ruins stay */
   const calm = () => {
+    Nk.jobs.length = 0;
     Nk.vio = Vi.value = 0;
     if (!U.uNk.value.w) return;
     Nk.on = 0;
@@ -767,6 +785,10 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     const PQ = (Hr.puF = V4(0, 0, 0, 0)),
       gw = mkWall({ uNq: { value: PQ }, uF: { value: 0 }, uSc: { value: 0.32 }, uA0: { value: V3(0.2, 0.18, 0.155) }, uA1: { value: V3(0.42, 0.4, 0.37) } });
     Nk.gw = gw;
+    /* where the violet ball from his hands ends: the same cloud, a quarter as high */
+    const mq = (Hr.pq = { q: V4(0, 0, 0, 0), s: V4(1, 1, 1, 1), g: V4(), h: V4() }),
+      mc = mkCloud({ uNq: { value: mq.q }, uNs: { value: mq.s }, uNg: { value: mq.g }, uNh: { value: mq.h }, uVk: { value: V4(4, 1.9, 3.2, 1) } });
+    Nk.mc = mc;
     Nk.wl = wl;
     const old = Fx.wild;
     Fx.wild = (C) => {
@@ -779,6 +801,7 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         gw.uniforms.uSk.value = 1.1 * PQ.w;
         Fx.run(gw, C);
       }
+      if (mq.q.w > 0) Fx.run(mc, C);
       if (!Q.value.w) return;
       /* what is nearer comes last */
       const c = G.cam.position,

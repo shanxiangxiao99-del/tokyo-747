@@ -852,6 +852,12 @@ const Rf = { n: 0 };
     return r.uid * 1e5 + k;
   };
   Rf.uid = 0;
+  const place = (t) => {
+    Q.setFromAxisAngle(Y, -t.a);
+    S.set(t.s * (t.sx || 1), t.s * t.sy, t.s);
+    M.compose(P.set(t.x, t.y, t.z), Q, S);
+    t.m = new Float32Array(M.elements);
+  };
   const FINE = new Set(['unit', 'dish', 'ant', 'vent', 'plant', 'wash', 'duct', 'awn']);
   const fill = (o) => {
     for (const k in K) K[k].c = 0;
@@ -868,12 +874,7 @@ const Rf = { n: 0 };
         }
         const q = K[t.k];
         if (q.c >= q.n) continue;
-        if (!t.m) {
-          Q.setFromAxisAngle(Y, -t.a);
-          S.set(t.s * (t.sx || 1), t.s * t.sy, t.s);
-          M.compose(P.set(t.x, t.y, t.z), Q, S);
-          t.m = new Float32Array(M.elements);
-        }
+        if (!t.m) place(t);
         q.A.set(t.m, q.c * 16);
         {
           const e = q.c * 3;
@@ -941,6 +942,8 @@ const Rf = { n: 0 };
         if (!L) {
           if (memo.size > 9000) memo.clear();
           memo.set(u, (L = items(r, k)));
+          /* worked out house by house: all of them in the last picture took up to 30 ms */
+          for (const t of L) if (!t.car) place(t);
         }
         if (L.length) job.o.push([L, job.l[job.i - 1][0]]);
       }
