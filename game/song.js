@@ -1,6 +1,6 @@
 /* When Zero is nearly done for, a song starts, and it plays to its end whatever happens then.
    The song he asked for belongs to somebody: it is not in the game, YouTube plays it, in YouTube's own small player, just as it is. Or he drops his own file on the page: then that one is played */
-const Sg = { on: 0, how: '' };
+const Sng = { on: 0, how: '' };
 {
   const ID = 'rxujUNqNUSU',
     HOST = 'https://www.youtube-nocookie.com';
@@ -29,8 +29,8 @@ const Sg = { on: 0, how: '' };
     ok = 1;
     if (m.event === 'onError') no = 1;
     const s = m.event === 'onStateChange' ? m.info : m.info?.playerState;
-    if (s === 1) Sg.run = 1;
-    if (s === 0 && Sg.on && Sg.run) done();
+    if (s === 1) Sng.run = 1;
+    if (s === 0 && Sng.on && Sng.run) done();
   });
   /* got ready while he still has some strength left, so that it is there at once */
   const ready = () => {
@@ -61,52 +61,52 @@ const Sg = { on: 0, how: '' };
   };
   const done = () => {
     if (own) own.a.pause(), (own.a.currentTime = 0);
-    Sg.on = Sg.run = 0;
+    Sng.on = Sng.run = 0;
     away();
   };
-  Sg.stop = done;
+  Sng.stop = done;
   const start = () => {
-    Sg.on = 1;
-    Sg.run = 0;
-    Sg.t = performance.now();
+    Sng.on = 1;
+    Sng.run = 0;
+    Sng.t = performance.now();
     if (own) {
-      Sg.how = 'o';
+      Sng.how = 'o';
       own.a.volume = loud() ** 2;
       own.a.play().catch(() => {});
       return;
     }
     ready();
-    Sg.how = 'y';
+    Sng.how = 'y';
     say('playVideo');
   };
   const poll = () => {
     const m = G.mode ? G.mode() : 'menu',
       p = m === 'pause';
     if (m === 'menu') {
-      if (Sg.on || fr) done();
+      if (Sng.on || fr) done();
       return;
     }
     const inIt = typeof Hr !== 'undefined' && Hr.on && !Hr.dead;
     if (inIt && Hr.hp < 65 && !own) ready();
     if (inIt && Hr.hp > 0 && Hr.hp < 30) {
-      if (!low && !Sg.on) start();
+      if (!low && !Sng.on) start();
       low = 1;
     } else if (Hr.hp > 40) low = 0;
-    if (!Sg.on) return;
-    if (Sg.how === 'y') {
-      if (!Sg.run && !p) {
+    if (!Sng.on) return;
+    if (Sng.how === 'y') {
+      if (!Sng.run && !p) {
         say('playVideo');
         /* the player does not come, or may not play here: then it stays quiet */
-        if (no || performance.now() - Math.max(t0, Sg.t) > 9000) return (no = 1), done();
+        if (no || performance.now() - Math.max(t0, Sng.t) > 9000) return (no = 1), done();
       }
-      if (box && Sg.run && box.style.opacity !== '1') (box.style.visibility = 'visible'), (box.style.opacity = '1');
+      if (box && Sng.run && box.style.opacity !== '1') (box.style.visibility = 'visible'), (box.style.opacity = '1');
       const v = Math.round(100 * loud());
       if (ok && v !== vol) (vol = v), say(v ? 'unMute' : 'mute'), say('setVolume', v);
     } else own.a.volume = loud() ** 2;
     if (p !== !!held) {
       held = p ? 1 : 0;
       if (own) p ? own.a.pause() : own.a.play().catch(() => {});
-      else if (Sg.run) say(p ? 'pauseVideo' : 'playVideo');
+      else if (Sng.run) say(p ? 'pauseVideo' : 'playVideo');
     }
   };
   setInterval(poll, 180);
@@ -132,7 +132,7 @@ const Sg = { on: 0, how: '' };
     if (!f) return;
     const a = new Audio(URL.createObjectURL(f));
     a.preload = 'auto';
-    a.onended = () => Sg.on && done();
+    a.onended = () => Sng.on && done();
     own = { a };
   };
   db(0).then(mine);
@@ -140,7 +140,7 @@ const Sg = { on: 0, how: '' };
   addEventListener('drop', (e) => {
     e.preventDefault();
     const f = [...(e.dataTransfer?.files || [])].find((f) => /^audio\//.test(f.type) || /\.(mp3|m4a|ogg|wav|flac)$/i.test(f.name));
-    if (!f || Sg.on) return;
+    if (!f || Sng.on) return;
     mine(f);
     db(1, f);
     G.toast?.('♪ ' + f.name.slice(0, 40));
