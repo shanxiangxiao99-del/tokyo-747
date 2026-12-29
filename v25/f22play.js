@@ -330,7 +330,8 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     else (S.shake = Math.max(S.shake || 0, k), (Bl.shake = Math.max(Bl.shake || 0, k)));
   };
   Fj.hurt = (n, p, full) => {
-    if (Fj.hero) return Hr.hurt(n, p);
+    /* missiles and shells are a nuisance to him, not his death: that is what the other one is for */
+    if (Fj.hero) return Hr.hurt(n * 0.3, p);
     if (Fj.dead || !Fj.s) return;
     const s = Fj.s,
       F = Fj.flt,
