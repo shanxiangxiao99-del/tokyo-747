@@ -82,6 +82,8 @@ mat3 rot(vec3 a,float t){float c=cos(t),s=sin(t),k=1.-c;return mat3(k*a.x*a.x+c,
       }
       P.see = (c) => {
         F.setFromProjectionMatrix(V.multiplyMatrices(c.projectionMatrix, V.copy(c.matrixWorld).invert()));
+        /* blocks that lie one behind the other in the store and are all in the picture go to the card as one: seventy orders less in every picture */
+        let run = null;
         for (const e of P.B) {
           const n = clamp(P.top - e.o, 0, e.n);
           let on = n > 0;
@@ -95,8 +97,11 @@ mat3 rot(vec3 a,float t){float c=cos(t),s=sin(t),k=1.-c;return mat3(k*a.x*a.x+c,
             on = F.intersectsSphere(s) && s.center.distanceTo(c.position) - s.radius < 1300;
           }
           /* the first one stays, empty: so that the card knows the program from the start */
-          e.m.visible = on || (!e.o && !n);
           e.g.instanceCount = n;
+          e.m.visible = (on && !run) || (!e.o && !n);
+          if (!on) run = null;
+          else if (run) run.instanceCount += n;
+          else run = e.g;
         }
       };
     };
