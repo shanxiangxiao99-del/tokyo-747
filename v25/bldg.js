@@ -1659,7 +1659,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         RT[n] = 0;
         act.push(n);
       }
-    B.rs.length = 0;
+    B.rs.clear();
   };
   /* ---------- pressure wave: walls first, then partitions, floors last, always away from the seat of the explosion ---------- */
   /* everything loose is drawn to one point and goes round it before it gets there. a: how hard, in m/s2 */
@@ -2893,7 +2893,12 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       }
       const h = Math.min(H[o], H[o + 1], H[o + 2]),
         y = X[o + 1] - h - 0.5;
-      if (y < GY + 1 || Bd.pile(X[o], X[o + 2]) > y - 1 || Bd.holds(X[o], X[o + 1] - h * 0.95, X[o + 2], Math.min(H[o], H[o + 2]) * 0.7 + 0.4) || City.hit(X[o], y, X[o + 2]))
+      /* on the street: from there it falls no further, nobody needs to ask again */
+      if (y < GY + 1) {
+        hung.delete(n);
+        continue;
+      }
+      if (Bd.pile(X[o], X[o + 2]) > y - 1 || Bd.holds(X[o], X[o + 1] - h * 0.95, X[o + 2], Math.min(H[o], H[o + 2]) * 0.7 + 0.4) || City.hit(X[o], y, X[o + 2]))
         continue;
       hung.delete(n);
       if (HR[n] < 9) HR[n]++;
@@ -2917,7 +2922,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     const o = n * 3,
       F = Bd.where(X[o], X[o + 1], X[o + 2]);
     if (F && F.B.y0 + F.B.ys[1] < X[o + 1]) {
-      (F.B.rs ??= []).push(n);
+      (F.B.rs ??= new Set()).add(n);
       hung.add(n);
       return;
     }

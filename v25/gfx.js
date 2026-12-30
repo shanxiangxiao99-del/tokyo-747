@@ -46,16 +46,23 @@ const Gx = { v: {} };
   };
   /* a new size means new buffers of hundreds of megabytes: only once the slider has come to rest */
   let tm = 0;
+  const resizeNow = () => {
+    clearTimeout(tm);
+    tm = 0;
+    Gx.size?.();
+  };
   const later = () => {
     clearTimeout(tm);
-    tm = setTimeout(() => Gx.size?.(), 450);
+    tm = setTimeout(resizeNow, 450);
   };
-  let boxes = [];
+  const panels = new Map();
   const draw = () => {
-    for (const b of boxes) b();
+    for (const boxes of panels.values()) for (const b of boxes) b();
   };
   /* fills el with the presets and the sliders */
   Gx.panel = (el, en) => {
+    const boxes = [];
+    panels.set(el, boxes);
     el.textContent = '';
     const p = document.createElement('div');
     p.className = 'pr';
@@ -66,7 +73,7 @@ const Gx = { v: {} };
         Object.assign(Gx.v, { view: 1, refl: 1, cloud: 1, ao: 1, res: 1 }, d);
         keep();
         Gx.apply();
-        Gx.size?.();
+        resizeNow();
         draw();
         if (l !== G.level) Gx.level?.(l);
       };
@@ -123,7 +130,7 @@ const Gx = { v: {} };
       Object.assign(Gx.v, DEF);
       keep();
       Gx.apply();
-      Gx.size?.();
+      resizeNow();
       draw();
     };
     el.append(r);

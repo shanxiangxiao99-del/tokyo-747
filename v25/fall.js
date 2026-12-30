@@ -2245,7 +2245,9 @@ const Fw = { L: [], on: 0 };
     dt = Math.min(dt, 0.034);
     for (const g of [...TPL]) bodyStep(g, dt);
     for (const g of TPL) riders(g);
-    let work = 0;
+    /* did: houses touched in this picture, also those that turned out to be at rest: they cost as much */
+    let work = 0,
+      did = 0;
     /* the test bench counts step by step without waiting for anyone: there all is done here */
     const far = WK.length > 0 && !Fw.sync && WK.every((w) => w.ok);
     for (const W of WK) W.load = 0;
@@ -2278,10 +2280,11 @@ const Fw = { L: [], on: 0 };
         F.at -= dt;
         continue;
       }
-      if (work && performance.now() - T0 + gT > ((F.own || 0) < 0.026 ? (G.phys > 7 ? 2.8 : 4.5) : G.phys > 9 ? 4.2 : 7)) {
+      if ((work || did) && performance.now() - T0 + gT > ((F.own || 0) < 0.026 ? (G.phys > 7 ? 2.8 : 4.5) : G.phys > 9 ? 4.2 : 7)) {
         /* too much at once: the farther ones wait their turn */ F.own = (F.own || 0) + dt;
         continue;
       }
+      did++;
       const dt0 = dt;
       if (F.got) {
         /* what came back from the other core: now it shows */
