@@ -3095,8 +3095,10 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       const V = o.v.length();
       a.copy(S.pos).sub(o.p);
       const l = a.length();
-      if (!Hr.dead) o.v.lerp(a.multiplyScalar(V / (l || 1)), 1 - Math.exp(-dt * 1.35)).setLength(V);
-      if (l < o.R0 * 0.6 || o.t <= 0 || o.p.y < gnd(o.p.x, o.p.z) + 4) {
+      if (!Hr.dead) o.v.lerp(a.multiplyScalar(V / (l || 1)), 1 - Math.exp(-dt * 2.6)).setLength(V);
+      /* it does not circle round him: gone past him once, it goes off */
+      o.lm = Math.min(o.lm ?? 1e9, l);
+      if (l < o.R0 * 0.75 || (o.lm < 420 && l > o.lm + 30) || o.t <= 0 || o.p.y < gnd(o.p.x, o.p.z) + 4) {
         Hr.vc = { p: o.p.clone(), t: 0, T: 1, R: o.R0, dk: 1, foe: 2, red: o.red };
         return 1;
       }
