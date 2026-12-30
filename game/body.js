@@ -774,9 +774,92 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
       });
       lit(sh, B, { map: (a, b) => [0.232 + 0.012 * a, 0.34 + 0.4 * b], off: 0.0135, th: 0.003, nu: 1, nv: 7 }, CORE);
     }
-    return F.out;
+    return By.bind(F.out);
   };
 
+  /* one figure, three orders to the card instead of thirty: all plates, all red lights, all blue lights, each in one piece, and every corner knows which joint it hangs on
+     (the picture of matrices is Hd.Rig, as for the landing gear). The parts themselves stay where they are, with their joints: weapons hang on them, ghosts are made of them.
+     They only are not drawn any more (layers 0) */
+  const BD = new THREE.Matrix4(),
+    joined = new Map();
+  By.bind = (B) => {
+    if (By.q < 1) return B;
+    const g = B.g,
+      BN = [],
+      Q = new Map([[Hd.mat(), []], [B.HOT, []], [B.CORE, []]]);
+    for (const k in B.M) {
+      const i = BN.push(B.M[k]) - 1;
+      for (const o of B.M[k].children) if (o.isMesh && Q.has(o.material)) Q.get(o.material).push([o, i]);
+    }
+    const rig = new Hd.Rig(Math.max(16, BN.length)),
+      A = rig.a,
+      T = [];
+    for (let i = 0; i < BN.length; i++) rig.bone();
+    for (const [mt, L] of Q) {
+      if (!L.length) continue;
+      /* the twin has the same shapes */
+      const key = L.map(([o]) => o.geometry.uuid).join();
+      let q = joined.get(key);
+      if (!q) {
+        q = new THREE.BufferGeometry();
+        const n = L.reduce((s, [o]) => s + o.geometry.attributes.position.count, 0),
+          m = L.reduce((s, [o]) => s + o.geometry.index.count, 0),
+          I = new Uint32Array(m),
+          si = new Uint8Array(n * 4),
+          sw = new Uint8Array(n * 4);
+        for (const k in L[0][0].geometry.attributes) {
+          const a = L[0][0].geometry.attributes[k],
+            d = new a.array.constructor(n * a.itemSize);
+          let w = 0;
+          for (const [o] of L) d.set(o.geometry.attributes[k].array, w), (w += o.geometry.attributes[k].array.length);
+          q.setAttribute(k, new THREE.BufferAttribute(d, a.itemSize, a.normalized));
+        }
+        let v = 0,
+          w = 0;
+        for (const [o, i] of L) {
+          const x = o.geometry.index.array,
+            c = o.geometry.attributes.position.count;
+          for (let j = 0; j < x.length; j++) I[w++] = x[j] + v;
+          for (let j = v; j < v + c; j++) (si[j * 4] = i), (sw[j * 4] = 255);
+          v += c;
+        }
+        q.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+        q.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
+        q.setIndex(new THREE.BufferAttribute(I, 1));
+        joined.set(key, q);
+      }
+      const o = rig.mesh(q, mt, [0, 0, 0], 3);
+      o.castShadow = o.receiveShadow = L[0][0].castShadow;
+      o.frustumCulled = false;
+      o.userData.fz = 1;
+      o.name = 'bound';
+      o.matrixAutoUpdate = false;
+      Object.defineProperty(o, 'visible', { get: () => g.visible, set() {} });
+      const first = !T.length;
+      /* asked once in every picture, after the joints (they were hung up earlier). Counted from his hips: far out on the map a small number is not exact enough */
+      o.updateMatrixWorld = () => {
+        const e = g.matrixWorld.elements,
+          x = e[12],
+          y = e[13],
+          z = e[14];
+        o.matrixWorld.makeTranslation(x, y, z);
+        if (!first) return;
+        for (let i = 0; i < BN.length; i++) {
+          BD.copy(BN[i].matrixWorld);
+          BD.elements[12] -= x;
+          BD.elements[13] -= y;
+          BD.elements[14] -= z;
+          BD.toArray(A, i * 16);
+        }
+        rig.dirty = true;
+      };
+      T.push(o);
+      G.scene.add(o);
+      for (const [p] of L) p.layers.mask = 0;
+    }
+    B.bound = T;
+    return B;
+  };
   /* the same body once more: its own joints and lights, the shapes shared */
   By.twin = (B) => {
     const g = B.g.clone(true),
@@ -794,7 +877,7 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
     for (const k in B.M) M[k] = Z[A.indexOf(B.M[k])];
     g.visible = false;
     G.scene.add(g);
-    return { g, M, HOT, CORE, now: {} };
+    return By.bind({ g, M, HOT, CORE, now: {} });
   };
 
   /* ================= ONE =================
@@ -1006,7 +1089,7 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
       });
       lit(sh, B, { map: (a, b) => [0.215 + 0.018 * a, 0.36 + 0.42 * b], off: 0.012, th: 0.003, nu: 1, nv: 7 }, CORE);
     }
-    return F.out;
+    return By.bind(F.out);
   };
 }
 {
@@ -1253,6 +1336,6 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
       });
       lit(sh, B, { map: (a, b) => [(a - 0.5) * 0.03, 0.36 + 0.16 * b], off: 0.026, th: 0.004, nu: 1, nv: 4 }, CORE);
     }
-    return F.out;
+    return By.bind(F.out);
   };
 }

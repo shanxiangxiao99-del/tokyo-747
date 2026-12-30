@@ -3186,7 +3186,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     return hit;
   };
   /* slabs and panels end up lying flat, a little tilted by what is under them */
-  const lay = (n, k) => {
+  const lay = (n, k, g0) => {
     const o = n * 4,
       i = n * 3,
       a = H[i] < H[i + 1] && H[i] < H[i + 2] ? 0 : H[i + 2] < H[i + 1] ? 2 : 1;
@@ -3194,7 +3194,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       c = B ? B.c : 1,
       s = B ? B.s : 0;
     up.set(a === 0 ? c : a === 2 ? -s : 0, a === 1 ? 1 : 0, a === 0 ? s : a === 2 ? c : 0).applyQuaternion(qq);
-    const g = slope(X[i], X[i + 2]);
+    const g = g0 || slope(X[i], X[i + 2]);
     rr.set(-g.x * 0.6 + (hashI(n, 1) - 0.5) * 0.35, 1, -g.z * 0.6 + (hashI(n, 2) - 0.5) * 0.35).normalize();
     if (up.dot(rr) < 0) up.negate();
     q1.setFromUnitVectors(up, rr);
@@ -3202,6 +3202,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     void o;
   };
   /* how often a flying piece asks what is in its way: what lay between two questions is looked through afterwards (scan) */
+  /* what is worked out only every fourth time would meet its turn far too seldom, and what is remembered is only good for half a second: whoever has not asked for a third of a
+     second asks now, or it falls through a roof (found by Astra, 27.16) */
   let mtS = 3,
     mtL = 2;
   const flyS = (n, dt, tk) => {
@@ -3264,21 +3266,22 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       return;
     }
     g = Math.max(g, Bd.pile(X[i], X[i + 2])) + r;
-    let on = 0;
+    let on = 0,
+      sl = null;
     if (X[i + 1] < g) {
       X[i + 1] = g;
       if (V[i + 1] < -9 && Math.random() < 0.2) land(n, -V[i + 1]);
       V[i + 1] = V[i + 1] < -2 ? -V[i + 1] * 0.18 : 0;
-      const s = slope(X[i], X[i + 2]);
+      const s = (sl = slope(X[i], X[i + 2]));
       V[i] = V[i] * 0.72 + s.x * 0.7;
       V[i + 2] = V[i + 2] * 0.72 + s.z * 0.7;
       on = 1;
-    } else if ((n + fc) % mtS === 0 && X[i + 1] > g + 0.4) on = meetCheck(n, sp, r, px, py, pz) ? 1 : 0;
+    } else if (((n + fc) % mtS === 0 || AGE[n] - (LCA[n] > 0 ? LCA[n] : 0) > 0.34) && X[i + 1] > g + 0.4) on = meetCheck(n, sp, r, px, py, pz) ? 1 : 0;
     if (on) {
       W[i] *= 0.55;
       W[i + 1] *= 0.55;
       W[i + 2] *= 0.55;
-      lay(n, 0.22);
+      lay(n, 0.22, sl);
       if (sp < 2.2) RT[n] += dt * 2;
     }
     Q[o] = qq.x;
@@ -3380,7 +3383,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         W[i + 1] *= k * k;
         W[i + 2] *= k * k;
       }
-    } else if (sp > 1 && (n + fc) % mtL === 0) {
+    } else if (sp > 1 && ((n + fc) % mtL === 0 || AGE[n] - (LCA[n] > 0 ? LCA[n] : 0) > 0.34)) {
       if (meetCheck(n, sp, Math.min(hx, hy, hz), px, py, pz)) {
         tc = 1;
         W[i] *= 0.6;
@@ -3483,7 +3486,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
          during Bd.step, so (G.t*60)|0 is one value for every piece */
       tk = (G.t * 60) | 0,
       near2 = G.phys > 16 ? 500 : G.phys > 9 ? 900 : G.phys > 6 ? 2500 : 28000,
-      far2 = (mtS = G.phys > 16 ? 10 : G.phys > 9 ? 7 : G.phys > 6 ? 5 : 3, mtL = G.phys > 16 ? 7 : G.phys > 9 ? 5 : G.phys > 6 ? 3 : 2, G.phys) > 9 ? 12000 : G.phys > 6 ? 32000 : 160000;
+      far2 = (mtS = G.phys > 9 ? 7 : G.phys > 6 ? 5 : 3, mtL = G.phys > 9 ? 5 : G.phys > 6 ? 3 : 2, G.phys) > 9 ? 12000 : G.phys > 6 ? 32000 : 160000;
     Fw.step(dt);
     for (let s = 0; s < n; s++) {
       for (const w of Bd.waves) waveStep(w, h);
