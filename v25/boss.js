@@ -1560,7 +1560,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
           Bo.hurt(9, a.copy(A.n).negate(), 190);
           return;
         }
-        strike(0.95, 120);
+        strike(Bo.fin ? 0.7 : 0.95, 120);
         Bo.v.multiplyScalar(0.15);
         /* in the later rounds one blow is not enough */
         if (Bo.ph > 1 && !A.two && Math.random() < 0.6) Bo.a = { k: 'rush', t: ATT.rush.w * 0.35, s: 0, two: 1 };

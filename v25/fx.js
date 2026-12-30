@@ -1648,6 +1648,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     for (let i = 0; i < L.length; i++) seenOnly(L[i], f);
   };
   let cut0 = 1;
+  const NO = { L: [], n: -1, t: 0 };
   Fx.frame = (scene, cam, o) => {
     cut0 = first || o.cut;
     Fx.poll();
@@ -1668,6 +1669,21 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
       scene.updateMatrixWorld();
     }
     scene.matrixWorldAutoUpdate = false;
+    /* a heap with nothing in it is not drawn, but it cost as much as a full one: a hundred of them in an ordinary fight. They step aside till something lies in them */
+    if (NO.n !== scene.children.length || (++NO.t & 63) === 0) {
+      NO.n = scene.children.length;
+      NO.L.length = 0;
+      scene.traverse((m) => {
+        if (m.isMesh && (m.isInstancedMesh || m.geometry.isInstancedBufferGeometry)) NO.L.push(m);
+      });
+    }
+    for (const m of NO.L) {
+      const no = (m.isInstancedMesh ? m.count : m.geometry.instanceCount) === 0;
+      if (no === !!m.userData.no) continue;
+      if (no) (m.userData.lm = m.layers.mask), (m.layers.mask = 0);
+      else m.layers.mask = m.userData.lm;
+      m.userData.no = no;
+    }
     Fx.bakeShadow();
     cam.updateMatrixWorld();
     Gt.see(cam);
