@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[14794dd](https://github.com/shanxiangxiao99-del/tokyo-747/commit/14794dd988fd24f693e6569d1e3fe40c125a9629)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[c6a2e02](https://github.com/shanxiangxiao99-del/tokyo-747/commit/c6a2e02f80a5afc7f15a28437f06704ca711bc1f)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[223827b](https://github.com/shanxiangxiao99-del/tokyo-747/commit/223827b5a6ea98673353971620a814d9366b23a0)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|未同步，保留上次结果。已核对 19 张任务卡及 3 条公告，无新增派工，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
@@ -22,8 +22,9 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - **main** [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/14794dd988fd24f693e6569d1e3fe40c125a9629/TASKS.md)与[入口](https://github.com/shanxiangxiao99-del/tokyo-747/blob/14794dd988fd24f693e6569d1e3fe40c125a9629/game/index.html)一致。[主管交接](https://github.com/shanxiangxiao99-del/tokyo-747/blob/14794dd988fd24f693e6569d1e3fe40c125a9629/reports/2026-12-29-handover.md)记录已纳入 Duet 六项补丁并补修首领「一」卡在 7 点血的路径。4080 随机玩家四场均击败首领。受损建筑高度图正确列数从 72/282 提升至 273/283。重绘两项最差耗时均降至 0.9–1.2 毫秒，爆炸平均耗时未证实改善。3070、真人及「二」「三」未测，部署未独立核验。
 - **night-gpt** [Astra M4 废墟辅证](https://github.com/shanxiangxiao99-del/tokyo-747/blob/8e1f3e9a02829e9fca955cea18842b7b4bfbef88/reports/night/gpt/astra-m4-flight-2716/suite.cjs)关联 M7、M8。27.16 离线复用落地点坡度，七组状态摘要一致，小件 17/18 对较快，混合仅 9/18。尚无同镜头实机收益，未替代 Duet 验收。
 - **night-gpt M4 更新** [27.20 动态上传对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/c6a2e02f80a5afc7f15a28437f06704ca711bc1f/reports/night/gpt/astra-m4-uploads-2720/suite.cjs)关联 M7、M8。离线积压 1501 个更新区间后立即绘制正常，绘制前再局部写入则在 56000 槽样本中留下 175 个错误浮点值，下一步仍未补齐。四个互斥候选在该组测试均消除差异，建议 Claude 优先复核显式全量上传。按类压实仅省 2.23% 字节，调用从 159 增至 302 次，暂不建议采用。实战发生频率、显卡表现和 Duet 验收未核实。
+- **night-gpt M4** [姿态共享离线对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/223827b5a6ea98673353971620a814d9366b23a0/reports/night/gpt/astra-m4-pose-2720/suite.cjs)关联 M7、M8。56000 槽、400 初始活动件时，共享四元数数组少分配 896000 字节，Bd.step 两轮中位耗时分别从 453 降至 373、480 降至 375 微秒。渲染端写入会影响物理，绘制前释放的反例多传 1024 字节。前轮积压漏传仍在，未验证实机长帧，待 Claude 审阅。
 - **其他来源** night-dot 及收件箱无新增。Muse 看板与公告未同步，保留历史。
-- **快照差异** tasks.json 指向 22edb36，以[队列](QUEUE.md) dc3ccea 为准。M13 与 Dot 原回执一致，待验收。
+- **快照差异** tasks.json 指向 22edb36，以[队列](QUEUE.md) 4754142 为准。M13 与 Dot 原回执一致，待验收。
 
 ## 12 月 29 日 · 27.14（历史）
 
