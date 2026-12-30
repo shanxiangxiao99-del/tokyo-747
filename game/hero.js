@@ -1134,7 +1134,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       Hr.stop = Hr.ST;
       Hr.act = { k: 'gather', m: 's', t: 0, T: 0.45 };
       wave(S.pos, 420, 0.7, [0.9, 1.3, 1.7], 1.5);
-      clock('halt', 1);
+      clock('halt', 1, true);
       Bl.shake = Math.max(Bl.shake || 0, 0.9);
       Hr.zoom = 0.7;
     },
@@ -1213,8 +1213,20 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     }
     CK.halt = { d: h };
     CK.free = { d: f };
+    // Shared X cues, split from the supplied Za Warudo recording.
+    if (typeof fetch === 'function') for (const key of ['halt', 'free']) {
+      const entry = CK[key];
+      fetch('audio/time-' + key + '.mp3')
+        .then(r => r.ok ? r.arrayBuffer() : null)
+        .then(bytes => {
+          if (!bytes) return;
+          const ac = Wd.audio?.()?.ac || new OfflineAudioContext(1, 1, 44100);
+          return ac.decodeAudioData(bytes).then(buffer => { entry.clip = buffer; });
+        })
+        .catch(() => {}); // The original synthesized cue remains available.
+    }
   };
-  const clock = (k, g0) => {
+  const clock = (k, g0, useClip = false) => {
     const n = Wd.audio?.(),
       B = CK[k];
     if (CK.on) {
@@ -1224,10 +1236,11 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       CK.on = null;
     }
     if (!n || !B) return;
-    if (!B.b) (B.b = n.ac.createBuffer(1, B.d.length, 44100)), B.b.copyToChannel(B.d, 0);
+    const clip = useClip && B.clip;
+    if (!clip && !B.b) (B.b = n.ac.createBuffer(1, B.d.length, 44100)), B.b.copyToChannel(B.d, 0);
     const s = n.ac.createBufferSource(),
       g = n.ac.createGain();
-    s.buffer = B.b;
+    s.buffer = clip || B.b;
     g.gain.value = g0;
     s.connect(g).connect(n.mas);
     s.start();
@@ -1245,7 +1258,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     }
     if (on && (Hr.stop -= dt) <= 0) {
       Hr.stop = 0;
-      clock('free', 1);
+      clock('free', 1, true);
       wave(S.pos, 520, 0.6, [1.5, 1.4, 1.2], 1.8);
       boomS(1, 0.6);
       Snd.play('rubble', 1, 0.8);
