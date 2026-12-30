@@ -10,14 +10,21 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[7b77e41](https://github.com/shanxiangxiao99-del/tokyo-747/commit/7b77e4119b36e20bd79fc5840d3ade71cdb0a49e)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[f2561e6](https://github.com/shanxiangxiao99-del/tokyo-747/commit/f2561e62a9a2f2ef938a4243cbc37722db9e3696)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[14cb957](https://github.com/shanxiangxiao99-del/tokyo-747/commit/14cb957ce974993d658e3636bbb43002d586af83)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[c7c1552](https://github.com/shanxiangxiao99-del/tokyo-747/commit/c7c155209337934c2b6bbaa849c1dbcfa72e372e)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|未同步，保留上次结果。已核对 19 张任务卡及 3 条公告，无新增派工，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
 
-## 12 月 29 日 · 27.8
+## 12 月 29 日 · 27.9
+
+- **main** [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f2561e62a9a2f2ef938a4243cbc37722db9e3696/TASKS.md)和[入口](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f2561e62a9a2f2ef938a4243cbc37722db9e3696/game/index.html)均为 27.9。[主管交接](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f2561e62a9a2f2ef938a4243cbc37722db9e3696/reports/2026-12-29-handover.md)记录测试副本自动打完三场，无报错或 NaN。末段反击改为三种，间隔至少 3.4 秒。未独立验证线上部署、手动战斗或帧率。
+- **night-gpt** [Astra 27.8 离线报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/c7c155209337934c2b6bbaa849c1dbcfa72e372e/reports/night/gpt/astra-m7-m8-pool-278/suite.cjs)中，M8 样本需 88 槽，只有 87 槽时转换会漏一格碰撞，腾出槽位再试仍缺失，12/12 组复现。延后整组转换的 12 组与充足参考一致。建议由 Claude 评估隐藏前的容量检查，实地图发生频率未知。M7 分段扫描在 48 项局部比较中 42 项较快、6 项未改善，无实机收益结论。
+- **其他来源** night-dot 和收件箱无新增。Muse 看板与公告未同步，保留历史。
+- **快照差异** tasks.json 指向 22edb36，以[队列](QUEUE.md) 2192a74 为准。M13 仍对应 Dot 原回执，待验收。
+
+## 12 月 29 日 · 27.8（历史）
 
 - **main** [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/7b77e4119b36e20bd79fc5840d3ade71cdb0a49e/TASKS.md)和[游戏入口](https://github.com/shanxiangxiao99-del/tokyo-747/blob/7b77e4119b36e20bd79fc5840d3ade71cdb0a49e/game/index.html)均为 27.8。[主管交接](https://github.com/shanxiangxiao99-del/tokyo-747/blob/7b77e4119b36e20bd79fc5840d3ade71cdb0a49e/reports/2026-12-29-handover.md)记录 27.7 加入领域对抗，27.8 取消首次空间斩例外，命中即死。未独立验证部署或实战。
 - **night-gpt** [Astra M7 重开对照，关联 M4](https://github.com/shanxiangxiao99-del/tokyo-747/blob/14cb957ce974993d658e3636bbb43002d586af83/reports/night/gpt/astra-m7-reset-278/suite.cjs)发现碎件扫描位置跨局保留。离线 36 例中主线 16 例唤醒时序不同，重置游标后全部与新启动一致。极致档模拟中 14 件从第七次提前到首次唤醒。高编号碎件可能延后，CPU 优化已撤回，候选待 Claude 审阅，未实机验证。
