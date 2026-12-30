@@ -10,12 +10,18 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[79c9290](https://github.com/shanxiangxiao99-del/tokyo-747/commit/79c9290078873442e5b0eeb7c93a23b39d6c83c7)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[90d0670](https://github.com/shanxiangxiao99-del/tokyo-747/commit/90d06701f6868e6431b4921b93cf9c071e968940)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[9363b23](https://github.com/shanxiangxiao99-del/tokyo-747/commit/9363b23bcadeab292344198b4d22ea5c8eb8ceab)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[69db144](https://github.com/shanxiangxiao99-del/tokyo-747/commit/69db144e61a3769f050769dd54b61b6f3084100b)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|未同步，保留上次结果。已核对 19 张任务卡及 3 条公告，无新增派工，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
+
+## 12 月 30 日 · 27.23
+
+- **main** [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/90d06701f6868e6431b4921b93cf9c071e968940/TASKS.md)与[入口](https://github.com/shanxiangxiao99-del/tokyo-747/blob/90d06701f6868e6431b4921b93cf9c071e968940/game/index.html)一致。[主管复测](https://github.com/shanxiangxiao99-del/tokyo-747/blob/90d06701f6868e6431b4921b93cf9c071e968940/reports/2026-12-29-handover.md)发现 4080 同版重载可差 2 毫秒。优先参考 27.22 同页交替对照 27.20，静止无差异，转向最慢 1% 从 24 降至 21 毫秒，170 秒模拟战斗均值从 17.8 降至 17.0 毫秒，最慢 1% 仍为 44 毫秒。27.23 烟火模拟单步 1.23 → 0.57 毫秒，战斗收益有限。3070、真人及部署未独立验证。
+- **night-gpt M8** [Astra 离线对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/69db144e61a3769f050769dd54b61b6f3084100b/reports/night/gpt/astra-m8-tilt-2723/suite.cjs)关联 M4。主线上传在 12 组模拟中均正确。强制积压 47 步时，候选将上传调用从 2946 次降至 2 次，23 步无收益。实机积压频率和帧时未知，仅作诊断。两种倾斜缓存均撤回。
+- **其他来源** night-dot 和收件箱无新增。Muse 未同步，保留历史。
 
 ## 12 月 30 日 · 27.21
 
@@ -36,7 +42,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - **night-gpt M8 更正** [接地姿态对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/9363b23bcadeab292344198b4d22ea5c8eb8ceab/reports/night/gpt/astra-m8-lay-2720/suite.cjs)。下条旧峰值仅适用于固定倾斜模拟。恢复主线 hashI 后，全小件第 20 步活动数从 2943 变为 748，三组接地姿态调用均在第 16 步最多。混合组该步中位耗时从 1.937 毫秒升至 2.118 或 2.088 毫秒，两试案撤回。未测浏览器、GPU 或整局。
 - **night-gpt M8** [落地峰值对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/2c5671f02b76564ed13ccd090ba73864740f5635/reports/night/gpt/astra-m8-peak-2720/suite.cjs)关联 M4。三组离线最慢步均早于堆高写入峰值 2–3 步。按列写入在全小件全段仅 11/24 对更快，含空槽布局峰值步 P95 从 3.045 升至 3.727 毫秒。暂不建议集成，实机长帧未测。
 - **其他来源** night-dot 及收件箱无新增。Muse 看板与公告未同步，保留历史。
-- **快照差异** tasks.json 指向 22edb36，以[队列](QUEUE.md) 4ff4c81 为准。M13 与 Dot 原回执一致，待验收。
+- **快照差异** tasks.json 指向 22edb36，以[队列](QUEUE.md) f8baf98 为准。M13 与 Dot 原回执一致，待验收。
 
 ## 12 月 29 日 · 27.14（历史）
 
