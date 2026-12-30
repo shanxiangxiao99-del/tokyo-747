@@ -316,8 +316,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     const lo = Math.max(0, Math.ceil(Bo.hp / 25 - 1e-6) - 1) * 25,
       /* he does not go before he has made his last cut once */
       least = Bo.ph > 2 && !Bo.rp && (!Bo.w1 || (!Bo.w.z && !Bo.sn)) ? 7 : 0;
-    /* the last of his life he defends with everything: a blow takes less than half, and no single one more than a third of what a bar holds */
-    if (Bo.ph > 2 && !Bo.rp) n = Math.min(n * 0.42, Bo.w.hp * 8);
+    /* the last of his life he defends with everything: a blow takes little more than half, and no single one more than a third of what a bar holds */
+    if (Bo.ph > 2 && !Bo.rp) n = Math.min(n * 0.55, Bo.w.hp * 8);
     if (Hr.on) Hl.dealt('boss', n, jabbed() ? 'jab' : null);
     Bo.lh = G.t;
     Bo.hp = Math.max(lo, Math.min(Bo.hp, least), Bo.hp - n / Bo.w.hp);
