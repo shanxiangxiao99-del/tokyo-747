@@ -182,7 +182,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.tilt = Bo.glow = Bo.hitT = 0;
     Bo.yaw = Math.atan2(c.x, c.z);
     Bo.ph = 1;
-    Bo.tf = Bo.tk = Bo.jb = Bo.gr = Bo.cz = Bo.ar = Bo.ab = Bo.wl = Bo.wr = Bo.sn = Bo.lastS = 0;
+    Bo.tf = Bo.tk = Bo.jb = Bo.gr = Bo.cz = Bo.ar = Bo.ab = Bo.wl = Bo.wr = Bo.sn = Bo.lastS = Bo.fin = Bo.rf = 0;
     dress();
     Bo.lock = 0;
     Bo.sub = null;
@@ -317,7 +317,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       /* he does not go before he has made his last cut once */
       least = Bo.ph > 2 && !Bo.rp && (!Bo.w1 || (!Bo.w.z && !Bo.sn)) ? 7 : 0;
     /* the last of his life he defends with everything: a blow takes little more than half, and no single one more than a third of what a bar holds */
-    if (Bo.ph > 2 && !Bo.rp) n = Math.min(n * 0.55, Bo.w.hp * 8);
+    if (Bo.ph > 2 && !Bo.rp) n = Math.min(n * (Bo.fin ? 0.75 : 0.55), Bo.w.hp * 12);
     if (Hr.on) Hl.dealt('boss', n, jabbed() ? 'jab' : null);
     Bo.lh = G.t;
     Bo.hp = Math.max(lo, Math.min(Bo.hp, least), Bo.hp - n / Bo.w.hp);
@@ -356,7 +356,6 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       Bo.v.y += push * 0.06;
     }
     if (Bo.hp <= lo + 1e-6) broke(lo);
-    else if (Bo.wl && !Bo.wr && Bo.hp < 14 && !Bo.rp) draw2();
   };
   /* the third colour, whole: one bar is gone, whatever was in it */
   Bo.bar = (dir) => {
@@ -386,7 +385,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.hp = Math.max(Bo.hp, 25);
     Bo.gr = G.t + 0.6;
     if (Bo.a?.k !== 'world' && Bo.a?.k !== 'sphere') (Bo.dzn = 1), (Bo.dzt = G.t), (Bo.a = null);
-    if (!Bo.w.z) draw1();
+    /* with the second blade all of his blood comes back: four bars, and now it is about them */
+    if (!Bo.w.z) (Bo.fin = 1), (Bo.gr = G.t + 3), second();
     for (const [r1, t1, c1, p1] of [[60, 0.2, [8, 6, 4], 2.6], [260, 0.7, [4.4, 2.2, 1], 2], [520, 1.3, [2, 0.6, 0.3], 1.4]]) K.wave(Bo.p, r1, t1, c1, p1);
     for (const k of ['plate', 'dark', 'chunk']) Gt.burst(k, Bo.p, V3(0, 10, 0), k === 'plate' ? 260 : 120, 52, { r: 2, s: 0.8 });
     for (let i = 0; i < 90; i++) a.set(rn(), rn(), rn()).normalize(), Fx.emit({ p: Bo.p.clone(), v: a.clone().multiplyScalar(rnd(40, 190)), s: 0.09, type: 2, life: 0.5 + Math.random() * 0.6, a: 2, c: i % 3 ? [3, 1.4, 0.5] : [3, 2.6, 2], drag: 1.6, streak: 0.04 });
@@ -397,10 +397,17 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     tell('ar', `「${Bo.w.zh}」的 [[护甲碎了]]`, `The [[armour]] of ${Bo.w.en} is broken`);
     void dir;
   };
-  /* under the armour he had two blades of his own. The left one he draws when it breaks, the right one when little is left of him, and then he uses both at once */
+  /* he has two blades of his own. The left one he draws when Asura has fallen and he shows what he is, the right one when his armour breaks; with it he is whole again, and uses both at once */
+  const second = () =>
+    later(0.9, () => {
+      if (!Bo.live || Bo.wr) return;
+      /* he does not break off his last cut for it */
+      if (Bo.a?.k === 'world') return second();
+      draw2();
+    });
   const draw1 = () => {
     Bo.wl = 0.01;
-    later(0.9, () => {
+    later(0.15, () => {
       if (!Bo.live) return;
       Bo.sub = { t: 0, z: '出鞘，「昏」', e: 'Unsheathed: DUSK', last: 1 };
       steel('faL', [6, 0.7, 0.3]);
@@ -408,6 +415,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   };
   const draw2 = () => {
     Bo.wr = 0.01;
+    Bo.rf = 1;
+    Bo.gr = G.t + 2.2;
     Bo.nx = 'sun';
     Bo.lastS = G.t;
     Bo.dzn = 0;
@@ -417,7 +426,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.sub = { t: 0, z: '出鞘，「晨」', e: 'Unsheathed: DAWN', last: 1 };
     steel('faR', [7, 5, 2.2]);
     if (!Bo.rp && Bo.p.distanceTo(S.pos) < 80) Hr.v.addScaledVector(a.copy(S.pos).sub(Bo.p).normalize(), 170);
-    tell('w2', `「${Bo.w.zh}」[[拔出第二把刀]]`, `${Bo.w.en} [[draws the second blade]]`);
+    tell('w2', `「${Bo.w.zh}」[[拔出第二把刀，血全部回满]]`, `${Bo.w.en} [[draws the second blade and is whole again]]`);
   };
   const steel = (h, col) => {
     const p = V3(0, -0.4, 0).applyMatrix4(R.M[h].matrixWorld);
@@ -493,6 +502,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   };
   /* they grow out of light in half a second */
   const hold2 = (dt) => {
+    /* his blood comes back within a second and a half */
+    if (Bo.rf && Bo.live) (Bo.hp = Math.min(100, Bo.hp + dt * 60)), Bo.hp >= 100 && (Bo.rf = 0);
     if (!Bo.mR) return;
     for (const [m, k] of [[Bo.mL, 'wl'], [Bo.mR, 'wr']]) {
       if (Bo[k] > 0) Bo[k] = Math.min(1, Bo[k] + dt * (k === 'wl' ? 0.75 : 1.6));
@@ -514,7 +525,11 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Hr.zoom = Math.max(Hr.zoom || 0, 0.8);
     Bl.shake = Math.max(Bl.shake || 0, 1.2);
     if (lo <= 0) return die();
-    if (lo === 75) (Bo.ph = 2), rage(`「${Bo.w.zh}」的 [[限制器失效]]`, `The [[limiter]] of ${Bo.w.en} has failed`, 'd');
+    if (Bo.fin) {
+      /* the end of it: each bar is only a bar. When two are gone the black sun rises once more */
+      if (lo === 50 && Bo.a?.k !== 'sun') (Bo.nx = 'sun'), (Bo.lastS = G.t), (Bo.cd = 0.6);
+      rage(`「${Bo.w.zh}」还剩 [[${['一', '两', '三'][lo / 25 - 1]}管血]]`, `${Bo.w.en}: [[${lo / 25} bar${lo > 25 ? 's' : ''} left]]`, 'f' + lo);
+    } else if (lo === 75) (Bo.ph = 2), rage(`「${Bo.w.zh}」的 [[限制器失效]]`, `The [[limiter]] of ${Bo.w.en} has failed`, 'd');
     else if (lo === 50) {
       Bo.ph = 2;
       if (Bo.rp) 0;
@@ -948,6 +963,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         /* and the first thing he does as what he really is: his words, and the last cut */
         Bo.nx = Bo.w.z ? 'sphere' : 'world';
         Bo.ar = 1;
+        if (!Bo.w.z) draw1();
         Bo.w1 = 0;
         Bo.lastW = G.t;
         Bo.cd = 1.2;
