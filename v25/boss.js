@@ -2363,7 +2363,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         Snd.play('impact', 0.9, 1.4);
       }
       /* every six metres of its way it looks along its whole edge what it meets */
-      if (q.l > 6) {
+      if (q.l > (q.sm ? 13 : 6)) {
         q.l = 0;
         let m = 0;
         const st = q.kill ? 24 : 5.5,
@@ -3281,7 +3281,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
   const quake = (p) => {
     Bl.boom(p.clone(), 40, {});
     Gd.crater(p.clone(), 30, 8);
-    ruin(p.clone(), 200, 9);
+    ruin(p.clone(), 170, 6);
     for (const [r1, t1, c1, p1] of [[120, 0.3, [7, 4, 1.6], 2.6], [330, 0.9, [4, 2.2, 0.8], 2.1], [520, 1.5, [2, 1, 0.4], 1.5]]) K.wave(p, r1, t1, c1, p1);
     for (const [n1, v1, e1] of [['boom', 1.7, 0.3], ['rubble', 1.4, 0.4], ['impact', 1.3, 0.4]]) Snd.play(n1, v1, e1);
     Gs.shock?.(p, 330);
@@ -3296,9 +3296,9 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
             x = p.x + Math.cos(e) * r,
             z = p.z + Math.sin(e) * r,
             q = V3(x, K.gnd(x, z) + 1, z);
-          Gt.burst(j & 1 ? 'chunk' : 'stone', q, V3(Math.cos(e) * 12, 34 - i * 2, Math.sin(e) * 12), 26, 14, { r: 6, s: 1.2 });
+          Gt.burst(j & 1 ? 'chunk' : 'stone', q, V3(Math.cos(e) * 12, 34 - i * 2, Math.sin(e) * 12), j & 1 ? 12 : 22, 14, { r: 6, s: 1.2 });
           if (!(j % 3)) Ash.roll?.(x, z, 9, 7, 18, 0.7);
-          if (j < 3) tread(x, q.y + 5, z, 14, V3(Math.cos(e), 0.2, Math.sin(e)));
+          if (j < 2) tread(x, q.y + 5, z, 14, V3(Math.cos(e), 0.2, Math.sin(e)));
         }
         const l = Math.hypot(S.pos.x - p.x, S.pos.z - p.z),
           h = S.pos.y - K.gnd(S.pos.x, S.pos.z);
@@ -3387,8 +3387,8 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
             g = K.gnd(x, z);
           b.set(x, g + 1, z);
           Gd.crater(b.clone(), 15, 5);
-          Bl.boom(b.clone(), 24, {});
-          Gt.burst('chunk', b, V3(q.x * 14, 30, q.z * 14), 50, 18, { r: 7, s: 1.2 });
+          if (i % 2) Bl.boom(b.clone(), 30, {});
+          Gt.burst('chunk', b, V3(q.x * 14, 30, q.z * 14), 28, 18, { r: 7, s: 1.2 });
           const h = City.top(x, z) - g;
           for (const y of h > 10 ? [0.15, 0.5, 0.85] : [0.4]) tread(x, g + Math.max(4, h * y), z, 17, V3(q.x, 0, q.z));
           Str.strike(b.clone(), 26, 1);

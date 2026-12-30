@@ -2720,13 +2720,13 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     Bl.boom(p.clone(), 34, {});
     /* the houses round about are struck at the foot, the nearest first, and go over away from it */
     for (let r = 0, c1 = 0; r < 3; r++)
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 7 && c1 < 8; i++) {
         const e = ((i + r * 0.5) / 7) * TAU,
           q = 30 + r * 30,
           x = p.x + Math.cos(e) * q,
           z = p.z + Math.sin(e) * q;
         if (City.top(x, z) - gnd(x, z) < 8 || p.y > City.top(x, z) + 45) continue;
-        Q.push({ t: G.t + 0.1 + c1++ * 0.035, x, z, h: GY + 20, l: q + 45, p: p.clone().setY(GY + 6) });
+        Q.push({ t: G.t + 0.1 + c1++ * 0.06, x, z, h: GY + 20, l: q + 45, p: p.clone().setY(GY + 6) });
       }
     /* and a wall of dust runs out from it */
     {
