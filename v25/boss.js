@@ -1971,6 +1971,9 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
               /* the very first one, right after he has changed: it shows what it can do, and leaves him five */
               if (Hr.hp > 5) Hr.hurt((Hr.hp - 5) / 15, null, 1);
               Hr.inv = Math.max(Hr.inv || 0, 2);
+              /* and he lets him breathe */
+              Bo.cd = Math.max(Bo.cd, 5);
+              Bo.lastR = G.t;
             } else if (!q.cg) Hr.hurt(99, null, 1);
             else if (G.t - (Bo.ch || -9) > 0.3) {
               Bo.ch = G.t;
@@ -2420,7 +2423,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       }
       const l = o.p.distanceTo(tp);
       if (hit === 2) o.by ? strike(0.5, 150) : Tn.pass() ? strike2(0.85, 210) : 0;
-      else if (l < 14) sting(0.45 * ss(14, 3, l), o.p, Tn.no.includes('2'));
+      else if (l < 14) sting((o.by ? 0.2 : 0.45) * ss(14, 3, l), o.p, !o.by && Tn.no.includes('2'));
     }
   };
   /* its ring turns by one notch, with a clank that goes through the whole street */
