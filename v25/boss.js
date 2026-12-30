@@ -3342,7 +3342,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
           gold(p, n, UP.clone(), H / 2, w, 0.09, 0);
           gold(p, Tn.ud.clone(), UP.clone(), H / 2, w, 0.09, 0);
           gold(p, V3(1, 0, 1).normalize(), UP.clone(), H / 2, w * 0.6, 0.09, 0);
-          for (let j = 0; j < 7; j++) Fx.emit({ p: hand.clone().setY(hand.y + Math.random() * H).add(V3(rn() * 9, 0, rn() * 9)), v: V3(rn() * 16, 30, rn() * 16), s: rnd(2, 5), gs: 5, type: 4, life: 0.32, a: 0.34, c: [1, 0.42, 0.1], drag: 0 });
+          for (let j = 0; j < 12; j++) Fx.emit({ p: hand.clone().setY(hand.y + Math.random() * H).add(V3(rn() * 12, 0, rn() * 12)), v: V3(rn() * 60, 70, rn() * 60), s: 0.3, type: 2, life: 0.5, a: 2, c: j & 1 ? [3, 1.4, 0.3] : [2.8, 0.6, 0.12], drag: 1, streak: 0.06 });
         }
         if (u > W - 1.6) {
           const q = V3(Tn.p.x + Tn.ud.x * 245, Tn.p.y + 4, Tn.p.z + Tn.ud.z * 245);
@@ -3883,7 +3883,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       const o1 = Tn.p.clone().setY(Tn.p.y + 16),
         r1 = rnd(0.3, 1.2);
       for (const [o, r] of [[Bo.bp.clone(), r1], [o1, -r1]]) {
-        blade(o, tp.clone().addScaledVector(tv, 0.15).sub(o).normalize(), r, 46, 290, 0, 1).one = 1;
+        blade(o, tp.clone().addScaledVector(tv, 0.15).sub(o).normalize(), r, 46, 290, 0, 1)[U.i > 1 ? 'sm' : 'one'] = 1;
         K.wave(o, 70, 0.4, [4, 1.4, 0.6], 1.6);
       }
       later(0.3, () => K.wave(tp.clone(), 90, 0.35, [6, 3, 1.4], 2));

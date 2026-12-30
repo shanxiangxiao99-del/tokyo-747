@@ -3024,7 +3024,8 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     else if (Math.hypot(w.p.x - S.pos.x, w.p.z - S.pos.z) < 850) (Hr.inv = Hr.inf = 0), Hr.hurt(99, w.p, 1);
     else Hr.inv = Math.max(Hr.inv || 0, 3), Hr.hurt(0, w.p);
     wave(w.p, 600, 1.4, w.red ? [8, 2.6, 1.2] : [5, 2.4, 8], 2.4);
-    harm(w.p, 90, 3);
+    /* his own bomb does not hurt him */
+    if (!w.red) harm(w.p, 90, 3);
     if (Nk.on && Nk.own && Nk.t < 14) {
       gone(w.p, 34, 1);
       Bd.shove(w.p, 120, 80);
