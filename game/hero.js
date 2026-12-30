@@ -23,164 +23,8 @@ const Hr = { on: 0, hp: 100, dead: 0, ult: 0, cd: {} },
     gnd = (x, z) => City.ground(x, z);
 
   /* ================= his body =================
-     limbs hang on groups; every part is made of the same hard-surface builder as the aircraft */
+     body.js: By.zero */
   const M = {};
-  /* C: other colours and another face, for the experiments that come after him */
-  const build = (C = {}) => {
-    const M = {},
-      g = new THREE.Group(),
-      mat = Hd.mat(),
-      SUIT = C.SUIT || [0.028, 0.031, 0.036, 0.46, 0.55],
-      PLATE = C.PLATE || [0.075, 0.082, 0.09, 0.34, 0.85],
-      EDGE = C.EDGE || [0.32, 0.33, 0.34, 0.28, 0.95],
-      RUB = [0.012, 0.012, 0.013, 0.82, 0],
-      SKIN = C.SKIN || [0.62, 0.42, 0.035, 0.46, 0.02],
-      MARK = [0.01, 0.01, 0.01, 0.5, 0];
-    const part = (name, parent, p, fn) => {
-      const o = new THREE.Group();
-      o.position.set(...p);
-      (parent || g).add(o);
-      const h = new Hd.Hard();
-      fn(h);
-      const m = new THREE.Mesh(h.geo(false), mat);
-      m.castShadow = m.receiveShadow = true;
-      m.userData.fz = 1;
-      m.frustumCulled = false;
-      o.add(m);
-      M[name] = o;
-      return o;
-    };
-    const glow = (o, geo, x, y, z, k) => {
-      const m = new THREE.Mesh(geo, k);
-      m.position.set(x, y, z);
-      m.frustumCulled = false;
-      m.userData.fz = 1;
-      o.add(m);
-      return m;
-    };
-    const HOT = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 2.2, 0.5) }),
-      CORE = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 5, 8) });
-    /* a disc of the four-part mark that every dummy wears */
-    const mark = (h, p, n, R) => {
-      const N = V3(...n).normalize(),
-        X = V3().crossVectors(Math.abs(N.y) > 0.9 ? V3(1, 0, 0) : UP, N).normalize(),
-        Y = V3().crossVectors(N, X);
-      for (let i = 0; i < 4; i++) {
-        h.mat(i % 2 ? MARK : SKIN);
-        const P = [[p[0] + N.x * 0.002, p[1] + N.y * 0.002, p[2] + N.z * 0.002]];
-        for (let j = 0; j <= 5; j++) {
-          const t = ((i + j / 5) * Math.PI) / 2;
-          P.push([0, 1, 2].map((q) => p[q] + N.getComponent(q) * 0.002 + (X.getComponent(q) * Math.cos(t) + Y.getComponent(q) * Math.sin(t)) * R));
-        }
-        h.face(P);
-      }
-    };
-    /* hips are the origin; he stands 1.92 high, faces -z */
-    const pel = part('pel', null, [0, 0, 0], (h) => {
-      h.mat(SUIT).rev([0, -0.13, 0], [0, 0.13, 0], [[0, 0.03], [0.03, 0.125], [0.12, 0.165], [0.2, 0.152], [0.26, 0.135]], 26, { smooth: true });
-      h.mat(PLATE).rev([0, 0.05, 0], [0, 0.12, 0], [[0, 0.16], [0.008, 0.172], [0.05, 0.166], [0.058, 0.15]], 26);
-      h.mat(EDGE).block([0, 0.085, -0.17], [0.034, 0, 0], [0, 0.022, 0], [0, 0, 0.008]);
-      for (const s of [-1, 1]) {
-        h.mat(PLATE).block([s * 0.15, -0.02, -0.02], [0.018, 0, 0], [0, 0.075, 0], [0, 0, 0.07], 0.3);
-        h.mat(RUB).block([s * 0.166, 0.055, 0.03], [0.02, 0, 0], [0, 0.035, 0], [0, 0, 0.04], 0.2);
-      }
-    });
-    const tor = part('tor', pel, [0, 0.12, 0], (h) => {
-      /* belly of rubber rings, then the chest */
-      h.mat(SUIT).tube([[0, -0.02, 0], [0, 0.08, -0.004], [0, 0.16, -0.006], [0, 0.24, 0]], (s) => 0.142 - 0.014 * Math.sin(s * 13) , 26);
-      h.mat(RUB);
-      for (let i = 0; i < 5; i++) h.rev([0, 0.02 + i * 0.038, -0.004], [0, 0.03 + i * 0.038, -0.004], [[0, 0.13], [0.002, 0.145], [0.008, 0.145], [0.01, 0.13]], 26);
-      h.mat(SUIT).tube([[0, 0.2, 0], [0, 0.27, -0.006], [0, 0.35, -0.012], [0, 0.43, -0.006], [0, 0.49, 0.008], [0, 0.53, 0.016]], (s) => [0.15, 0.172, 0.186, 0.176, 0.125, 0.075][Math.min(5, Math.round(s / 0.066))], 28, { cap: 1 });
-      for (const s of [-1, 1]) {
-        /* breast plates, collar, ribs, shoulder blades */
-        h.mat(PLATE).block([s * 0.092, 0.375, -0.166], [0.083, 0, s * 0.028], [0, 0.074, -0.006], [s * -0.004, 0.002, 0.021], 0.36);
-        h.mat(EDGE).block([s * 0.092, 0.297, -0.166], [0.078, s * 0.012, s * 0.028], [0, 0.0045, 0], [0, 0, 0.016], 0.2);
-        for (let i = 0; i < 3; i++) h.mat(PLATE).block([s * (0.135 - i * 0.012), 0.255 - i * 0.05, -0.095], [0.02, 0, s * 0.05], [0, 0.018, 0], [0.012, 0, -0.02], 0.3);
-        h.mat(PLATE).block([s * 0.095, 0.39, 0.155], [0.075, 0, s * -0.02], [0, 0.095, 0.004], [0, 0, 0.024], 0.34);
-        h.mat(PLATE).block([s * 0.13, 0.505, 0.0], [0.09, s * -0.026, 0], [0, 0.016, 0], [0, 0, 0.07], 0.36);
-      }
-      /* the spine: a row of links */
-      for (let i = 0; i < 9; i++) h.mat(i % 2 ? RUB : EDGE).block([0, 0.03 + i * 0.054, 0.148 + 0.03 * Math.sin(i * 0.42)], [0.021, 0, 0], [0, 0.02, 0], [0, 0, 0.016], 0.3);
-      /* ring round the heart */
-      h.mat(EDGE).rev([0, 0.365, -0.176], [0, 0.365, -0.2], [[0, 0.03], [0.002, 0.05], [0.014, 0.05], [0.018, 0.042], [0.018, 0.034], [0.006, 0.032]], 30);
-      mark(h, [0.196, 0.36, 0.02], [1, 0.05, 0], 0.03);
-      mark(h, [-0.196, 0.36, 0.02], [-1, 0.05, 0], 0.03);
-    });
-    glow(tor, new THREE.CircleGeometry(0.033, 26).rotateY(Math.PI), 0, 0.365, -0.1865, CORE);
-    for (const s of [-1, 1]) glow(tor, new THREE.BoxGeometry(0.004, 0.085, 0.004), s * 0.014, 0.44, -0.176, CORE).rotation.set(-0.16, 0, s * -0.5);
-    const head = part('head', tor, [0, 0.55, 0.008], (h) => {
-      h.mat(RUB).tube([[0, -0.03, 0.006], [0, 0.04, 0.0], [0, 0.09, -0.004]], 0.058, 18);
-      for (let i = 0; i < 3; i++) h.mat(EDGE).rev([0, 0.0 + i * 0.026, 0.003], [0, 0.007 + i * 0.026, 0.002], [[0, 0.055], [0.001, 0.062], [0.006, 0.062], [0.007, 0.055]], 20);
-      /* skull and jaw: the yellow of the dummies */
-      h.mat(SKIN).tube([[0, 0.045, -0.03], [0, 0.075, -0.03], [0, 0.115, -0.018], [0, 0.165, -0.008], [0, 0.215, -0.002], [0, 0.255, 0.002], [0, 0.283, 0.004], [0, 0.297, 0.004]], (s) => { const L = [0.036, 0.058, 0.08, 0.094, 0.1, 0.09, 0.062, 0.006]; const t = Math.min(6.999, (s / 0.255) * 7), i = t | 0; return L[i] + (L[i + 1] - L[i]) * (t - i); }, 30, { cap: 1 });
-      if (C.face) {
-        /* no face at all: a mask in one piece with a ridge down the middle, two fins swept back over the ears */
-        h.mat(PLATE).tube([[0, 0.052, -0.062], [0, 0.085, -0.075], [0, 0.13, -0.07], [0, 0.18, -0.058], [0, 0.23, -0.04], [0, 0.262, -0.022]], (s) => [0.022, 0.05, 0.062, 0.064, 0.056, 0.028][Math.min(5, Math.round(s / 0.045))], 26, { cap: 1 });
-        for (let i = 0; i < 6; i++) h.mat(EDGE).block([0, 0.085 + i * 0.03, -0.133 + i * i * 0.0022], [0.004, 0, 0], [0, 0.014, 0.002 * i], [0, 0, 0.008], 0.3);
-        for (const s of [-1, 1]) {
-          h.mat(MARK).block([s * 0.034, 0.168, -0.121], [0.024, s * 0.006, s * 0.009], [0, 0.006, 0], [0, 0, 0.007], 0.3);
-          for (let i = 0; i < 4; i++) h.mat(i % 2 ? EDGE : PLATE).block([s * (0.094 + i * 0.006), 0.19 + i * 0.03, 0.02 + i * 0.038], [0.006, 0, 0], [0, 0.024 - i * 0.003, 0.01], [0, 0.012, 0.03 - i * 0.003], 0.36);
-        }
-        return;
-      }
-      /* half of him has been repaired in steel */
-      h.mat(PLATE).block([0, 0.092, -0.09], [0.043, 0, 0], [0, 0.021, 0], [0, 0.004, 0.02], 0.4);
-      h.mat(MARK).block([0, 0.112, -0.108], [0.03, 0, 0], [0, 0.0022, 0], [0, 0, 0.004], 0);
-      h.mat(SKIN).block([0, 0.15, -0.106], [0.0115, 0, 0], [0, 0.026, 0.007], [0, 0.002, 0.012], 0.42);
-      h.mat(PLATE).block([0, 0.196, -0.092], [0.075, 0, 0], [0, 0.011, -0.004], [0, 0, 0.02], 0.4);
-      for (const s of [-1, 1]) {
-        h.mat(MARK).block([s * 0.037, 0.174, -0.1], [0.021, 0, s * 0.006], [0, 0.0105, 0], [0, 0, 0.006], 0.4);
-        h.mat(PLATE).rev([s * 0.088, 0.16, 0.005], [s * 0.112, 0.16, 0.005], [[0, 0.035], [0.012, 0.032], [0.02, 0.02], [0.02, 0]], 20);
-      }
-      mark(h, [0, 0.247, -0.0905], [0, 0.42, -1], 0.017);
-      /* crest over the head */
-      for (let i = 0; i < 7; i++) {
-        const t = -0.75 + i * 0.36;
-        h.mat(i % 2 ? RUB : PLATE).block([0, 0.198 + Math.cos(t) * 0.101, 0.002 + Math.sin(t) * 0.101], [0.012, 0, 0], [0, Math.sin(t) * -0.018, Math.cos(t) * 0.018], [0, Math.cos(t) * 0.007, Math.sin(t) * 0.007], 0.3);
-      }
-    });
-    [-1, 1].map((s) => (C.face ? glow(head, new THREE.BoxGeometry(0.03, 0.0045, 0.004), s * 0.034, 0.169, -0.1275, HOT).rotation.set(0, s * -0.36, s * 0.24) : glow(head, new THREE.SphereGeometry(0.0085, 12, 8), s * 0.036, 0.174, -0.1065, HOT)));
-    for (const [n, s] of [['R', 1], ['L', -1]]) {
-      const up = part('ua' + n, tor, [s * 0.215, 0.465, 0.004], (h) => {
-        h.mat(RUB).ball([0, 0, 0], 0.062, 20);
-        h.mat(PLATE).rev([s * -0.02, 0.055, 0], [s * 0.075, -0.05, 0], [[0, 0.03], [0.02, 0.066], [0.06, 0.083], [0.1, 0.08], [0.105, 0.07]], 24, { smooth: true });
-        h.mat(EDGE).rev([s * 0.05, -0.022, 0], [s * 0.075, -0.05, 0], [[0, 0.08], [0.004, 0.085], [0.012, 0.084], [0.014, 0.076]], 24);
-        h.mat(SUIT).tube([[0, -0.03, 0], [s * 0.006, -0.1, 0], [s * 0.004, -0.18, 0], [0, -0.27, 0]], (q) => 0.05 + 0.012 * Math.sin(Math.min(1, q / 0.24) * Math.PI), 20);
-        h.mat(PLATE).block([s * 0.052, -0.155, 0], [0.011, 0, 0], [0, 0.062, 0], [0, 0, 0.034], 0.36);
-      });
-      const lo = part('fa' + n, up, [0, -0.29, 0], (h) => {
-        h.mat(EDGE).cyl([-0.052, 0, 0], [0.052, 0, 0], 0.034, 18);
-        h.mat(SUIT).tube([[0, -0.01, 0], [0, -0.09, 0], [0, -0.18, 0], [0, -0.255, 0]], (q) => 0.045 + 0.011 * Math.sin(Math.min(1, q / 0.15) * 2.2) - q * 0.045, 20);
-        h.mat(PLATE).rev([0, -0.045, 0], [0, -0.225, 0], [[0, 0.05], [0.006, 0.0615], [0.09, 0.06], [0.17, 0.049], [0.18, 0.042]], 22);
-        for (let i = 0; i < 4; i++) h.mat(i % 2 ? RUB : EDGE).block([s * 0.055, -0.08 - i * 0.034, 0], [0.007, 0, 0], [0, 0.011, 0], [0, 0, 0.026], 0.3);
-        /* the hand: a fist */
-        h.mat(RUB).block([0, -0.292, -0.004], [0.026, 0, 0], [0, 0.037, 0], [0, 0, 0.042], 0.4);
-        for (let i = 0; i < 4; i++) h.mat(PLATE).block([s * -0.002, -0.334 + 0.004 * Math.abs(i - 1.4), -0.035 + i * 0.0215], [0.027, 0, 0], [0, 0.014, 0], [0, 0, 0.0095], 0.42);
-        h.mat(PLATE).block([s * -0.022, -0.31, -0.044], [0.013, 0, 0], [0, 0.028, 0], [0, 0, 0.012], 0.42);
-      });
-      glow(lo, new THREE.BoxGeometry(0.004, 0.12, 0.005), s * 0.0605, -0.14, -0.018, CORE);
-      const th = part('th' + n, pel, [s * 0.092, -0.09, 0], (h) => {
-        h.mat(RUB).ball([0, 0, 0], 0.078, 20);
-        h.mat(SUIT).tube([[0, 0, 0], [s * 0.004, -0.13, -0.006], [s * 0.002, -0.28, -0.004], [0, -0.42, 0]], (q) => 0.093 - q * 0.082 + 0.01 * Math.sin(Math.min(1, q / 0.3) * Math.PI), 24);
-        h.mat(PLATE).block([s * 0.012, -0.19, -0.083], [0.05, 0, 0.006], [0, 0.115, 0.008], [0, 0, 0.013], 0.38);
-        h.mat(PLATE).block([s * 0.083, -0.17, 0], [0.012, 0, 0], [0, 0.1, 0], [0, 0, 0.045], 0.36);
-      });
-      const sh = part('sh' + n, th, [0, -0.44, 0], (h) => {
-        h.mat(EDGE).cyl([-0.06, 0, 0.004], [0.06, 0, 0.004], 0.043, 20);
-        h.mat(PLATE).block([0, 0.006, -0.055], [0.04, 0, 0], [0, 0.048, -0.004], [0, 0, 0.014], 0.42);
-        h.mat(SUIT).tube([[0, -0.01, 0], [0, -0.12, 0.012], [0, -0.25, 0.008], [0, -0.38, 0]], (q) => 0.058 + 0.014 * Math.sin(Math.min(1, q / 0.24) * Math.PI) - q * 0.05, 22);
-        h.mat(PLATE).rev([0, -0.13, 0.006], [0, -0.385, 0], [[0, 0.055], [0.008, 0.074], [0.1, 0.068], [0.24, 0.05], [0.25, 0.044]], 22);
-        /* boot */
-        h.mat(RUB).block([0, -0.442, -0.052], [0.042, 0, 0], [0, 0.013, 0], [0, 0, 0.135], 0.3);
-        h.mat(PLATE).block([0, -0.41, -0.05], [0.04, 0, 0], [0, 0.026, 0.004], [0, -0.012, 0.115], 0.42);
-        h.mat(EDGE).block([0, -0.42, -0.165], [0.036, 0, 0], [0, 0.017, 0], [0, 0, 0.016], 0.42);
-      });
-      glow(sh, new THREE.BoxGeometry(0.005, 0.15, 0.004), 0, -0.24, -0.0655, CORE);
-    }
-    g.visible = false;
-    G.scene.add(g);
-    return { g, M, HOT, CORE, now: {} };
-  };
   /* what every limb does: [x, y, z] turns. Poses are mixed, never switched */
   const POSE = {
     hover: { tor: [-0.04, 0, 0], head: [0.02, 0, 0], uaR: [0.1, 0, 0.3], uaL: [0.1, 0, -0.3], faR: [0.42, 0, 0], faL: [0.42, 0, 0], thR: [0.12, 0, 0.07], thL: [0.34, 0, -0.07], shR: [-0.3, 0, 0], shL: [-0.8, 0, 0] },
@@ -833,7 +677,6 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
   };
   /* fighters, helicopters, airliners and tanks near a blow */
   const harm = (p, r, k) => {
-    if (Hr.up > 0) (r *= 1.25), (k *= 1.5);
     if (Hr.on) wallHit(p, r, k);
     Str.strike(p, r, k);
     if (Bo.busy) return;
@@ -954,7 +797,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
   /* ================= skills ================= */
   const SK = [
     ['1', 'seize', 9, '擒拿', 'Seize'],
-    ['2', 'inf', 15, '无下限', 'Infinity'],
+    ['2', 'inf', 26, '无下限', 'Infinity'],
     ['3', 'fall', 18, '陨落', 'Starfall'],
     ['4', 'well', 12, '奇点', 'Singularity'],
     ['q', 'blue', 9, '苍', 'Blue'],
@@ -968,7 +811,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
   /* and what One has, on the same keys */
   const SK1 = [
     ['1', 'seize', 9, '擒拿', 'Seize'],
-    ['2', 'inf', 15, '刃罩', 'Edge veil'],
+    ['2', 'inf', 26, '刃罩', 'Edge veil'],
     ['3', 'fall', 18, '陨落', 'Starfall'],
     ['4', 'rift', 10, '裂地', 'Rift'],
     ['q', 'cuts', 4.5, '斩', 'Cut'],
@@ -981,7 +824,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
   ];
   Hr.SK = SK;
   const kit = () => (Hr.one ? SK1 : SK);
-  const INF = 8,
+  const INF = 16,
     /* Red into Blue, once; then so many seconds of rest */
     BOTH = 300,
     WAKE = 12;
@@ -1080,27 +923,12 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     pulse() {
       Hr.up = WAKE;
       Hr.act = { k: 'gather', t: 0, T: 0.55 };
-      Hr.pu = { p: S.pos.clone(), t: 0, F: 0, L: [], g: 0, s: 0 };
-      street(S.pos.x, S.pos.z);
-      wave(S.pos, 520, 1.5, [1.1, 1.15, 1.25], 1.7);
-      wave(S.pos, 190, 0.5, [2.6, 2.7, 3], 2);
-      wave(S.pos, 60, 0.22, [5, 5, 5.4], 2);
-      Bl.shake = S.shake = 2;
-      Hr.zoom = 0.7;
-      for (const [q, v, e] of [['boom', 1.5, 0.42], ['impact', 1.3, 0.5], ['tear', 0.6, 0.35]]) Snd.play(q, v, e);
-      Nk.gale?.(0.6);
-      for (const m of Rx.M) if (m.tgt === Ic.me && m.p.distanceTo(S.pos) < 420) {
-        m.tgt = { p: m.p.clone().addScaledVector(m.v, 4).add(V3(rn() * 900, 500, rn() * 900)), v: V3() };
-      }
-      Tk.S.length = 0;
-      harm(S.pos, 95, 1.6);
-      Cars.blast?.(S.pos, 34, 30);
-      Gs.shock?.(S.pos, 240);
-      Du.push(S.pos, 120, 60, 0.7);
-      Bd.shove(S.pos, 130, 60);
-      { const g = gnd(S.pos.x, S.pos.z); if (S.pos.y - g < 25) Gd.crater(S.pos.clone().setY(g), 15, 3.4); }
       Hr.hp = Math.min(100, Hr.hp + 12);
-      if (S.pos.y - gnd(S.pos.x, S.pos.z) < 60) Bd.blast(S.pos, 24, 34, UP);
+      /* it happens in him, not to the town: one thin ring close to him, a low sound. No wind, no dust, no broken houses (Kevin: far too much) */
+      wave(S.pos, 3.4, 0.4, Hr.one ? [1.3, 0.4, 0.3] : [1.2, 1.05, 0.7], 0.6);
+      Hr.zoom = Math.max(Hr.zoom || 0, 0.25);
+      Snd.play('impact', 0.5, 0.6);
+      Snd.play('tear', 0.25, 0.5);
     },
     well() {
       /* a point that draws everything in, and then lets go of it all at once. Pressed again it lets go earlier */
@@ -1822,8 +1650,15 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
 
   /* ================= getting in and out ================= */
   Hr.prep = () => {
-    const me = build(),
-      ot = build(Bo.CLOTH);
+    const me = By.zero({});
+    me.g.updateMatrixWorld(true);
+    /* as the enemy (boss.js), and ONE as the one who is played */
+    const twin = By.twin(me);
+    By.q = 0.3;
+    const lo = By.zero({});
+    By.q = 1;
+    G.scene.remove(lo.g);
+    const ot = By.one({});
     ot.g.visible = false;
     ot.CORE.color.setRGB(7, 0.8, 1.4);
     ot.HOT.color.setRGB(9, 1.6, 0.7);
@@ -1831,7 +1666,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     Object.assign(M, me.M);
     Hr.g = me.g;
     arcs = [Mv.arc([0.35, 0.8, 1.9], -0.2, -0.46, 0.16, 0.8), Mv.arc([0.35, 0.8, 1.9], -0.2, -0.46, 0.16, 0.8), Mv.arc([0.35, 0.8, 1.9], -0.2, -0.52, 0.18, 0.9)];
-    me.gh = ghost = Mv.ghost(me.g, [0.25, 0.7, 1.9], 6, 0.3);
+    me.gh = ghost = Mv.ghost(me.g, [0.25, 0.7, 1.9], 6, 0.3, lo.M, me.M);
     ot.gh = Mv.ghost(ot.g, [2.1, 0.25, 0.3], 6, 0.3);
     Mv.darkMake();
     eyeMake();
@@ -1842,7 +1677,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     Hr.cape = capeMake();
     Tk.prep();
     /* what the other experiments share with him */
-    Hr.kit = { build, pose, POSE, wave, smash, ray, solid, gnd, boomS, beam: () => beamMake(1), ball: () => ballMake(1), domes: () => domes, M, waves, crack, wallOf, wallHit, still: () => { for (const m of ring) (m.userData.w = null), (m.visible = false); } };
+    Hr.kit = { twin, pose, POSE, wave, smash, ray, solid, gnd, boomS, beam: () => beamMake(1), ball: () => ballMake(1), domes: () => domes, M, waves, crack, wallOf, wallHit, still: () => { for (const m of ring) (m.userData.w = null), (m.visible = false); } };
     Bo.prep();
   };
   Hr.begin = () => {
@@ -2181,12 +2016,12 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     if (Hr.up > 0) {
       Hr.up = Math.max(0, Hr.up - dt);
       Hr.hp = Math.min(100, Hr.hp + dt * 7);
-      /* one sees it on him: small lightning runs over his body, and the air moves away in rings */
-      for (let i = 0; i < 2; i++) {
-        a.set(rn(), rn() * 1.3, rn()).normalize();
-        Fx.emit({ p: S.pos.clone().addScaledVector(a, 0.55), v: Hr.v.clone().add(V3(rn() * 7, 2 + rn() * 7, rn() * 7)), s: 0.018, type: 2, life: 0.14 + Math.random() * 0.12, a: 1.9, c: Hr.one ? [2.6, 0.7, 0.4] : i ? [2.4, 2.2, 1.5] : [1.2, 1.9, 2.8], drag: 0, streak: 0.04 });
+      /* one sees it on him, but only just: now and then a small light rises from his body, and the lines on it shine (light(), below) */
+      if ((Hr.uq = (Hr.uq || 0) - dt) < 0) {
+        Hr.uq = 0.09;
+        a.set(rn() * 0.7, rn() * 1.5, rn() * 0.7);
+        Fx.emit({ p: S.pos.clone().add(a), v: Hr.v.clone().multiplyScalar(0.9).add(V3(rn() * 0.5, 1.3 + Math.random(), rn() * 0.5)), s: 0.013, type: 2, life: 0.5 + Math.random() * 0.4, a: 1, c: Hr.one ? [1.6, 0.5, 0.35] : [1.7, 1.45, 0.8], drag: 0.6, streak: 0.012 });
       }
-      if ((Hr.uq = (Hr.uq || 0) - dt) < 0) (Hr.uq = 0.8), wave(S.pos, 13, 0.5, Hr.one ? [1.6, 0.5, 0.4] : [0.9, 1.1, 1.4], 0.8);
       if (!Hr.up) Snd.play('tear', 0.4, 1.6);
     }
     Hr.ult = Math.min(100, Hr.ult + dt * 0.55);
@@ -2285,8 +2120,11 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       for (const m of Rx.M) if (m.tgt === Ic.me) m.tgt = { p: m.p.clone().add(V3(0, 5000, 0)), v: V3() };
     }
   };
-  let tr = null,
-    brk = 0,
+  const TRS = [null, null],
+    stream = () => {
+      for (const s of [0, 1]) TRS[s] && ((TRS[s].live = 0), (TRS[s] = null));
+    };
+  let brk = 0,
     sonic = 0;
   const move = (dt) => {
     const A = Hr.act,
@@ -2478,12 +2316,15 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     }
     /* cloud only while he goes through it, and a breath of it while he stays near */
     Hr.cone = Math.max(ss(290, 345, V) * ss(470, 360, V), (Hr.cone || 0) - dt * 1.5);
-    if (V > 140) {
-      tr ??= Rx.trail(1, { life: 2.2, w: 0.22, gr: 0.5, a: 0.34, step: 5, swirl: 0.6, thin: 0.9 });
-      Rx.lay(tr, S.pos, ss(140, 330, V), null);
-    } else if (tr) {
-      tr.live = 0;
-      tr = null;
+    /* what streams off him, as off the wings of a fighter: two white bands from the shoulders. k 1.4: they are seen from close by as well (f22fx.js fades all others near the eye, and so his were never seen) */
+    {
+      const den = ss(48, 130, V) * (0.55 + 0.45 * ss(120, 330, V));
+      if (den > 0.03 && !Hr.dead) {
+        a.copy(S.R).multiplyScalar(0.3);
+        for (const s of [0, 1]) {
+          (TRS[s] ??= Rx.trail(1, { life: 2.6, w: 0.1, gr: 0.42, a: 1.5, step: 4, swirl: 0.35, thin: 0.75, k: 1.4, in: 0.03 })) && Rx.lay(TRS[s], b.copy(S.pos).addScaledVector(a, s ? 1 : -1).addScaledVector(Hr.v, -0.004), den, null);
+        }
+      } else stream();
     }
     /* the air tears past in thin threads: only at the edge of what one sees, never before his face */
     if (V > 260 && Math.random() < dt * 90 * ss(260, 600, V)) {
@@ -2696,7 +2537,9 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     const h = 2.5 + 32 * Hr.heat;
     Hr.mHot.color.setRGB(h, h * (0.2 + 0.16 * Hr.heat), h * (0.04 + 0.08 * Hr.heat));
     const u = 0.7 + 0.3 * Math.sin(G.t * 3) + (Hr.ult >= 100 ? 1.4 + Math.sin(G.t * 9) : 0) + (A?.k === 'fall' ? 5 : 0);
-    Hr.mCore.color.setRGB(1.1 * u, 4.6 * u, 7.4 * u);
+    /* awake, the blue turns to warm white */
+    const w = (Hr.uw = (Hr.uw || 0) + ((Hr.up > 0 ? 1 : 0) - (Hr.uw || 0)) * (1 - Math.exp(-dt * 5)));
+    Hr.mCore.color.setRGB((1.1 + 5.2 * w) * u, (4.6 + 0.6 * w) * u, (7.4 - 4.6 * w) * u);
   };
   const orbs = (dt) => {
     ball.visible = false;
@@ -3372,6 +3215,17 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       boomS(0.8, 1.2);
     }
   };
+  /* it is broken: what ONE does as what he really is goes through it (boss.js) */
+  Hr.shatter = () => {
+    if (!(Hr.inf > 0)) return;
+    Hr.inf = 0;
+    wave(S.pos, 34, 0.35, [1.4, 2.2, 4], 1.8);
+    wave(S.pos, 12, 0.2, [5, 5, 6], 1.6);
+    Gt.burst('glass', S.pos, V3(0, 3, 0), 90, 16, { r: 2 });
+    for (const [n, v, e] of [['glass', 1.1, 1.2], ['impact', 1, 1.4], ['crunch', 0.7, 1.6]]) Snd.play(n, v, e);
+    Bl.shake = Math.max(Bl.shake || 0, 0.9);
+    Hl.ev('无下限被打破');
+  };
   /* something has come as far as it can */
   Hr.touch = (p) => {
     if (!shell) return;
@@ -3446,7 +3300,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     arcs[0].step(M.faR, S.pos, dt, hit, 7, 20);
     arcs[1].step(M.faL, S.pos, dt, hit, 7, 20);
     arcs[2].step(M.shR, S.pos, dt, A?.k === 'jab' && A.i === 2 ? 1 : 0, 8, 22);
-    ghost.step(dt, Hr.up > 0 || A?.k === 'dash' || (A?.k === 'punch' && A.bo && V > 90), 0.03);
+    ghost.step(dt, A?.k === 'dash' || (A?.k === 'punch' && A.bo && V > 90), 0.03);
     if (z?.hot > 0.2)
       for (const [q, col] of A.m === 'r' ? [['faR', [3, 0.5, 0.3]]] : [['faR', [3, 0.5, 0.35]], ['faL', [0.35, 1.1, 3.2]]]) {
         cp1.set(0, -0.36, 0).applyMatrix4(M[q].matrixWorld);

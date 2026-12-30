@@ -89,7 +89,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     R.M.tor.add(wing);
     arcs = [Mv.arc([3.2, 0.55, 0.5], -0.24, -1.7, 0.24), Mv.arc([3.2, 0.55, 0.5], -0.24, -1.25, 0.2, 0.8), Mv.arc([3.2, 0.55, 0.5], -0.22, -0.95, 0.2)];
     R1.gh = ghost = Mv.ghost(R.g, [2.1, 0.3, 0.22], 9, 0.36, lo.M, R1.M);
-    R0 = K.build({});
+    R0 = K.twin;
     R0.g.scale.setScalar(SC);
     R0.g.visible = false;
     R0.gh = Mv.ghost(R0.g, [0.3, 0.8, 2.2], 9, 0.36);
@@ -630,9 +630,14 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     if (best) tp.set(best[0], GY + clamp((best[4] - GY) * rnd(0.3, 0.7), 5, 150), best[1]);
     else tp.set(home.x + rn() * 900, GY + 40, home.z + rn() * 900);
   };
+  /* as what he really is every blow of his goes through Infinity, and breaks it */
+  const keen = () => {
+    if (!(Bo.tf > 0.9) || Bo.rp || !(Hr.inf > 0) || Hr.dead) return;
+    Hr.shatter();
+  };
   /* what would have hit Zero */
   const sting = (n, p, thru) => {
-    if (!Bo.rp) return Hr.hurt(n, p, thru);
+    if (!Bo.rp) return keen(), Hr.hurt(n, p, thru);
     if (!Bo.ra || !Fj.on || Fj.dead) return;
     if (n < 0.3) {
       /* a beam that sweeps over it: not every tenth of a second a whole hit */
@@ -741,6 +746,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   };
   const strike = (n, push) => {
     if (Bo.rp) return;
+    keen();
     if (Hr.inf > 0 && !Hr.dead) return void Hr.touch(Bo.p);
     if (Hr.dead || Hr.inv > 0 || (Hr.act?.k === 'seize' && Hr.act.st)) return;
     a.copy(S.pos).sub(Bo.p).normalize();
@@ -880,8 +886,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     }
     A.t += dt;
     /* two last things: the cut, as it was, and in turn with it the great net, for which he needs far more words */
-    if (A.k === 'world' && A.net === undefined) A.net = Bo.rp ? 0 : (Bo.wn = (Bo.wn || 0) + 1) % 2 === 0 ? 1 : 0;
-    const w = (A.wd = A.net ? 11 : A.vs ? 0.8 : ATT[A.k].w * (Bo.ph > 1 ? 0.85 : 1));
+    if (A.k === 'world' && A.net === undefined) A.net = Bo.rp ? 0 : (Bo.wn = (Bo.wn || 0) + 1) % 3 === 2 ? 1 : Bo.wn % 3 === 0 ? 2 : 0;
+    const w = (A.wd = A.net === 1 ? 11 : A.net === 2 ? 8.5 : A.vs ? 0.8 : ATT[A.k].w * (Bo.ph > 1 ? 0.85 : 1));
     const done = (cd) => {
       Mv.after(Bo, A);
       Bo.a = null;
@@ -989,6 +995,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         Bo.w1 = 1;
         Bo.sub = null;
         const net2 = A.net;
+        if (net2 === 2) return wheel(), done(3.4);
         if (!net2) letGo(Bo.p, n, A.roll, 0);
         /* and once more, crosswise, from where he stands then: one has to get away from both */
         if (!net2) return later(0.5, () => letGo(Bo.p, a.copy(tp).sub(Bo.p).normalize().clone(), A.roll + Math.PI / 2, 0)), done(3);
@@ -1093,6 +1100,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       A.l += V * dt;
       if (near < (Hr.act?.k === 'dash' ? 2.6 : 4.4) && !Hr.dead && !(Hr.inv > 0) && !(Hr.act?.k === 'seize' && Hr.act.st)) {
         Bo.p.copy(tp).addScaledVector(A.n, -1.2);
+        keen();
         if (Hr.inf > 0) return Hr.touch(Bo.p), (Bo.v.copy(A.n).multiplyScalar(-60)), done(1.4);
         A.g = 1;
         A.q = 0;
@@ -1238,6 +1246,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
           /* he has the black flash as well */
           const dk = Bo.dk1 || Math.random() < 0.13 + 0.04 * Bo.ph ? 1 : 0;
           Bo.dk1 = 0;
+          keen();
           if (dk && !(Hr.inf > 0)) Hr.dark(tp.clone(), A.n.clone(), 46, 1);
           strike((A.k === 'rev' ? 0.7 : 0.42) * (dk ? 2 : 1), dk ? 210 : A.k === 'rev' ? 150 : 55);
           slash(tp.clone(), 7);
@@ -1623,6 +1632,13 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     ['四方已合，无处可逃', 'All sides are closed, there is no way out'],
     ['天罗地网', 'THE NET OF HEAVEN'],
   ];
+  const WORD3 = [
+    ['千刃成轮', 'A thousand blades make a wheel'],
+    ['天地在其中转', 'Heaven and earth turn inside it'],
+    ['进者断，退者断', 'Step in: cut. Step back: cut'],
+    ['轮心只有你', 'And at its hub there is only you'],
+    ['万刃轮', 'THE WHEEL OF BLADES'],
+  ];
   /* a black sun stands up behind him: a wheel of blades turns round it, and with the last word it is cut in two */
   const WQ = [];
   let sun = null,
@@ -1674,6 +1690,51 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     u.uR.value = mix(26, 62, ss(0, 0.5, k));
     u.uP.value = 1 / Math.max(0.35, G.expo ** 0.5);
   };
+  /* the wheel: twelve great blades stand up in a ring round Zero, turn, and close on him all at once. Three times, each ring tilted another way, the last one with its blades crossed: one gets out between two of them while they are still far apart.
+     It takes very much, but like the net it does not kill (only the cut does) */
+  const wheel = () => {
+    const E0 = [V3(rn() * 0.5, 1, rn() * 0.5).normalize(), null, null];
+    for (let r = 0; r < 3; r++)
+      later(0.02 + r * 1.15, () => {
+        if (!Bo.live || Hr.dead) return;
+        /* the axle: first upright, then lying, then slanting */
+        const ax = r === 0 ? E0[0] : r === 1 ? V3(rn(), 0.15, rn()).normalize() : V3(rn(), 0.8 + 0.4 * Math.random(), rn()).normalize(),
+          x = V3().crossVectors(Math.abs(ax.y) > 0.9 ? V3(1, 0, 0) : UP, ax).normalize(),
+          y = V3().crossVectors(ax, x),
+          o = tp.clone().addScaledVector(tv, 0.3),
+          R0 = 210;
+        for (let i = 0; i < 12; i++) {
+          const t = (i / 12) * TAU,
+            d0 = x.clone().multiplyScalar(Math.cos(t)).addScaledVector(y, Math.sin(t)),
+            u = ax.clone().applyAxisAngle(d0, r < 2 ? 0 : i % 2 ? 0.6 : -0.6),
+            n = d0.clone().negate(),
+            q = blade(o.clone().addScaledVector(d0, R0), n, 0, 150, 430, 1);
+          q.u.copy(u);
+          q.cg = 1;
+          /* it stands and turns before it comes */
+          q.w8 = 0.85;
+          q.ax = ax;
+          q.o = o;
+          for (const m of [q.m, q.m2]) if (m) {
+              const e = m === q.m ? n : V3().crossVectors(u, n).normalize();
+              m.quaternion.setFromRotationMatrix(m4.makeBasis(u, e, V3().crossVectors(u, e)));
+            }
+        }
+        K.wave(o, R0 * 1.3, 0.8, [4, 0.8, 0.5], -1.8);
+        for (const [n1, v1, e1] of [['tear', 1.3, 0.5 + 0.12 * r], ['impact', 1, 0.6]]) Snd.play(n1, v1, e1);
+        later(0.85, () => {
+          for (const [n1, v1, e1] of [['tear', 1.5, 0.8], ['boom', 1.2, 0.6]]) Snd.play(n1, v1, e1);
+          Bl.shake = S.shake = 1.6;
+        });
+        later(1.28, () => {
+          K.wave(o, 260, 0.6, [6, 3, 2.4], 2);
+          Fx.emit({ p: o.clone(), s: 60, type: 4, life: 0.16, a: 1, c: [1.6, 0.7, 0.6], drag: 0 });
+          for (let i = 0; i < 90; i++) Fx.emit({ p: o.clone(), v: V3(rn(), rn(), rn()).normalize().multiplyScalar(rnd(60, 260)), s: 0.12, type: 2, life: rnd(0.3, 0.9), a: 2, c: [2.2, 1.4, 1.2], drag: 1.2 });
+          Gs.shock?.(o, 160);
+          Bl.shake = 2;
+        });
+      });
+  };
   /* what is to happen a moment later */
   const MQ = [],
     later = (t, f) => MQ.unshift({ t, f });
@@ -1712,7 +1773,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       i = Math.min(4, Math.floor(k * 5));
     if (A.i !== i) {
       A.i = i;
-      const wo = A.net ? WORD2 : WORD;
+      const wo = [WORD, WORD2, WORD3][A.net || 0];
       Bo.sub = { t: 0, z: wo[i][0], e: wo[i][1], last: i === 4 };
       if (!i && !A.me) Bo.cz = 0;
       /* with every line the sky is cut from one end to the other, and houses round about simply come apart */
@@ -1785,7 +1846,14 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         /* or the net, drawn in the air as fine as hair */
         const e = V3().crossVectors(a, UP).normalize().applyAxisAngle(a, A.roll + 0.4),
           h = V3().crossVectors(a, e);
-        if (A.net)
+        if (A.net === 2) {
+          /* the wheel: where its blades will stand, as fine as hair */
+          for (let i = 0; i < 12; i++) {
+            const t = (i / 12) * TAU + A.t * 0.5;
+            mesh(V3(A.tg.x + Math.cos(t) * 230, A.tg.y, A.tg.z + Math.sin(t) * 230), V3(-Math.cos(t), 0, -Math.sin(t)), UP.clone(), 40 + 90 * ss(0, 6, A.t), 0.5, 0.09, 0);
+          }
+        }
+        if (A.net === 1)
           for (let i = -2; i <= 2; i++) {
             mesh(A.tg.clone().addScaledVector(h, i * GAP), a.clone(), e, 140, 0.25, 0.09, 0);
             mesh(A.tg.clone().addScaledVector(e, i * GAP), a.clone(), h, 140, 0.25, 0.09, 0);
@@ -1936,6 +2004,20 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     for (let i = BL.length - 1; i >= 0; i--) {
       const q = BL[i];
       if (!q) break;
+      if (q.w8 > 0) {
+        /* one blade of the wheel, still standing in the ring */
+        q.w8 -= dt;
+        const g = dt * 1.1;
+        for (const v of [q.u, q.n]) v.applyAxisAngle(q.ax, g);
+        q.p.sub(q.o).applyAxisAngle(q.ax, g).add(q.o);
+        for (const m of [q.m, q.m2]) {
+          if (!m) continue;
+          m.position.copy(q.p);
+          m.quaternion.premultiply(q2.setFromAxisAngle(q.ax, g));
+          m.scale.set(q.L * Math.min(1, (0.85 - q.w8) * 4), m === q.m ? 13 : 9, 1);
+        }
+        continue;
+      }
       q.t += dt;
       const V = q.v * dt;
       q.l += V;

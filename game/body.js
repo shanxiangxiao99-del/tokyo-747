@@ -561,6 +561,229 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
     asura: { name: 'asura', len: 1.5, w: [0.6, 1.36], an: [0.3, 0.49, 0.2, 0.09], drop: 0.02, strips: 9, torn: 0.16, band: 0.74, signs: 17, gold: 1, col: [[0.16, 0.012, 0.012], [0.045, 0.03, 0.026], [0.52, 0.33, 0.1]], balls: [['tor', 0, 0.36, 0.02, 0.25], ['tor', 0, 0.16, 0, 0.21], ['pel', 0, 0.02, 0.01, 0.24], ['pel', 0, -0.16, 0.02, 0.265], ...LEGS(1.35)] },
   };
 
+  /* ================= ZERO =================
+     the same dummy as ever: black suit, yellow head, the four-part mark, one half mended in steel. But made like ONE: every plate cut out of the skin it lies on.
+     Where ONE is horns and wings, he is round, broad and smooth: domes on the shoulders, a ring for a heart, nothing that stands out but the low crest on his head */
+  By.zero = (C) => {
+    const F = frame(C),
+      { M, part, lit, HOT, CORE } = F,
+      SU = [0.017, 0.018, 0.021, 0.52, 0.3],
+      RU = [0.03, 0.031, 0.034, 0.62, 0.25],
+      PL = [0.1, 0.106, 0.118, 0.27, 0.8],
+      P2 = [0.045, 0.047, 0.054, 0.33, 0.7],
+      ST = [0.42, 0.43, 0.45, 0.26, 1],
+      YE = [0.63, 0.4, 0.028, 0.34, 0.03],
+      BK = [0.012, 0.012, 0.013, 0.4, 0.1];
+    /* a round thing on a skin. u, v its middle, ru, rv its radii, a0..a1 which part of the turn, r0 where it begins */
+    const disc = (h, S, m, u, v, ru, rv, o = {}) => {
+      const { a0 = 0, a1 = 1, r0 = 0.02 } = o;
+      shell(h, S, m, { nu: Math.max(5, Math.round(26 * (a1 - a0))), nv: 3, ...o, map: (a, b) => {
+        const t = (a0 + (a1 - a0) * a) * TAU,
+          r = r0 + (1 - r0) * b;
+        return [u + Math.cos(t) * ru * r, v + Math.sin(t) * rv * r];
+      } });
+    };
+    /* the mark that every dummy wears */
+    const mark = (h, S, u, v, ru, rv, off) => {
+      disc(h, S, ST, u, v, ru * 1.2, rv * 1.2, { r0: 0.8, off, th: 0.006, bv: 0.002, nu: 28, nv: 1 });
+      for (let i = 0; i < 4; i++) disc(h, S, i & 1 ? BK : YE, u, v, ru, rv, { a0: i / 4 + 0.004, a1: (i + 1) / 4 - 0.004, off, th: 0.003, bv: 0.0012, nu: 7, nv: 3 });
+    };
+    const pel = part('pel', null, [0, 0, 0], (h) => {
+      const H = loft([[0.15, 0.127, 0.1, 0.098, 0, 0], [0.09, 0.142, 0.107, 0.112, 0, 0], [0.02, 0.16, 0.115, 0.136, 0, 0.004], [-0.05, 0.15, 0.104, 0.132, 0, 0.006], [-0.11, 0.09, 0.076, 0.092, 0, 0], [-0.15, 0.032, 0.038, 0.042, 0, 0]]);
+      skin(h, H, SU, 34, 14);
+      /* belt, clasp */
+      shell(h, H, P2, { u: [0.5, 1.5], v: [0.08, 0.23], off: 0.004, th: 0.011, bv: 0.006, rim: 0.004, rm: ST, nu: 40, nv: 2 });
+      shell(h, H, YE, { map: (a, b) => [(a - 0.5) * 0.085, 0.095 + 0.12 * b], off: 0.014, th: 0.008, bv: 0.005, rim: 0.004, rm: ST, nu: 6, nv: 4 });
+      for (const s of [1, -1]) {
+        const Z = mirror(H, s);
+        for (let i = 0; i < 2; i++) shell(h, Z, RU, { map: (a, b) => [0.13 + i * 0.1 + 0.07 * a, 0.06 + 0.19 * b], off: 0.012, th: 0.013, bv: 0.007, nu: 4, nv: 4 });
+        /* the groin: plates that run down to the inside of the leg */
+        shell(h, Z, PL, { map: (a, b) => [0.018 + (0.15 - 0.1 * b) * a, 0.27 + 0.42 * b + 0.07 * a * (1 - b)], off: 0.004, th: 0.01, bv: 0.007, rim: 0.004, rm: ST, nu: 8, nv: 7 });
+        /* hips: two short plates, one over the other */
+        const K = mirror(loft([[0.1, 0.152, 0.122, 0.126, 0, 0], [0.03, 0.178, 0.136, 0.148, 0, 0.002], [-0.05, 0.192, 0.146, 0.16, 0, 0.004], [-0.14, 0.194, 0.148, 0.162, 0, 0.005]]), s);
+        shell(h, K, P2, { map: (a, b) => [0.16 + 0.22 * a, 0.12 + (0.86 - 0.3 * Math.abs(a - 0.5)) * b], off: 0.0, th: 0.01, bv: 0.007, rim: 0.004, rm: ST, nu: 9, nv: 8 });
+        shell(h, K, PL, { map: (a, b) => [0.18 + 0.17 * a, 0.04 + (0.62 - 0.36 * Math.abs(a - 0.5)) * b], off: 0.012, th: 0.012, bv: 0.009, rim: 0.004, rm: YE, nu: 9, nv: 7, up: (a, b) => 0.005 * Math.sin(Math.PI * a) });
+        /* behind */
+        shell(h, Z, PL, { map: (a, b) => [0.34 + 0.145 * a, 0.27 + 0.4 * b - 0.05 * a], off: 0.004, th: 0.01, bv: 0.008, rim: 0.004, rm: ST, nu: 8, nv: 6 });
+      }
+    });
+    const T = loft(
+      [[-0.03, 0.123, 0.096, 0.098, 0, 0], [0.05, 0.122, 0.098, 0.097, 0, -0.003], [0.13, 0.135, 0.107, 0.103, 0, -0.006], [0.22, 0.162, 0.124, 0.12, 0, -0.006], [0.31, 0.187, 0.142, 0.137, 0, -0.004, 0.93], [0.39, 0.196, 0.145, 0.142, 0, 0.0, 0.9], [0.455, 0.178, 0.118, 0.128, 0, 0.006, 0.94], [0.505, 0.12, 0.082, 0.094, 0, 0.012], [0.545, 0.064, 0.058, 0.062, 0, 0.014]],
+      (u, v) => {
+        const f = Math.min(u, 1 - u),
+          lo = 1 - ss(0.34, 0.46, v);
+        return -0.007 * Math.exp(-((f / 0.018) ** 2)) * lo - 0.0045 * lo * (1 - ss(0.1, 0.16, f)) * Math.max(0, Math.cos(v * 46)) ** 6 - 0.006 * Math.exp(-(((f - 0.5) / 0.03) ** 2)) + 0.006 * Math.exp(-(((f - 0.1) / 0.06) ** 2) - ((v - 0.68) / 0.1) ** 2);
+      },
+    );
+    const tor = part('tor', pel, [0, 0.12, 0], (h) => {
+      skin(h, T, SU, 42, 28);
+      for (const s of [1, -1]) {
+        const Z = mirror(T, s);
+        /* belly: four pairs, closely one over the other */
+        for (let i = 0; i < 4; i++) shell(h, Z, P2, { map: (a, b) => [0.01 + (0.112 - i * 0.003) * a, 0.1 + i * 0.086 + 0.076 * b + 0.02 * a * a], off: 0.002, th: 0.0095, bv: 0.007, nu: 7, nv: 4, up: (a, b) => 0.003 * Math.sin(Math.PI * a) });
+        /* flank: two long plates that follow the ribs */
+        for (let i = 0; i < 2; i++) shell(h, Z, PL, { map: (a, b) => [0.14 + 0.19 * a, 0.17 + i * 0.145 + 0.12 * b + 0.09 * a], off: 0.003, th: 0.01, bv: 0.008, rim: 0.004, rm: ST, nu: 9, nv: 5 });
+        /* the breast: one smooth, full plate each side */
+        shell(h, Z, PL, { map: (a, b) => [0.055 * (1 - ss(0.25, 0.75, b)) * (1 - a) + 0.014 + (0.225 - 0.04 * b) * a, 0.505 + 0.345 * b - (0.055 * Math.sin(a * 2.5) - 0.06 * a) * (1 - b)], off: 0.006, th: 0.017, bv: 0.015, rim: 0.005, rm: ST, nu: 16, nv: 13, up: (a, b) => 0.007 * Math.sin(Math.PI * a) * Math.sin(Math.PI * b) });
+        /* a yellow line that runs from the middle up over the shoulder */
+        shell(h, Z, YE, { map: (a, b) => [0.066 + 0.085 * a, 0.762 + 0.05 * a + 0.02 * b], off: 0.0225, th: 0.004, bv: 0.002, nu: 9, nv: 1 });
+        shell(h, Z, P2, { map: (a, b) => [0.03 + 0.2 * a, 0.437 + 0.06 * b - 0.05 * Math.sin(a * 2.5) + 0.06 * a], off: 0.004, th: 0.01, bv: 0.006, nu: 10, nv: 3 });
+        /* the back */
+        shell(h, Z, PL, { map: (a, b) => [0.32 + 0.155 * a, 0.5 + 0.36 * b - 0.11 * (1 - a) * (1 - b)], off: 0.005, th: 0.015, bv: 0.012, rim: 0.005, rm: ST, nu: 11, nv: 10, up: (a, b) => 0.007 * Math.sin(Math.PI * a) * Math.sin(Math.PI * b) });
+        for (let i = 0; i < 3; i++) shell(h, Z, P2, { map: (a, b) => [0.37 + 0.105 * a, 0.15 + i * 0.112 + 0.095 * b - 0.05 * (1 - a)], off: 0.002, th: 0.0095, bv: 0.007, nu: 6, nv: 4 });
+        /* on top */
+        shell(h, Z, P2, { map: (a, b) => [0.1 + 0.28 * a, 0.86 + 0.08 * b], off: 0.003, th: 0.01, bv: 0.007, rim: 0.004, rm: ST, nu: 10, nv: 3 });
+      }
+      for (let i = 0; i < 11; i++) shell(h, T, i & 1 ? RU : ST, { map: (a, b) => [0.5 + (a - 0.5) * 0.052, 0.06 + i * 0.073 + 0.06 * b], off: 0.004, th: 0.014, bv: 0.007, nu: 4, nv: 3 });
+      /* a ring round the foot of the neck */
+      shell(h, T, PL, { u: [0.5, 1.5], v: [0.905, 0.985], off: 0.003, th: 0.015, bv: 0.008, rim: 0.004, rm: YE, nu: 36, nv: 3 });
+      /* the breastbone: one narrow plate from the heart to the belly */
+      shell(h, T, PL, { map: (a, b) => [(a - 0.5) * (0.034 + 0.05 * b), 0.462 + 0.13 * b], off: 0.005, th: 0.012, bv: 0.007, rim: 0.004, rm: ST, nu: 5, nv: 6 });
+      /* the ring round his heart */
+      disc(h, T, ST, 0, 0.655, 0.056, 0.092, { r0: 0.72, off: 0.012, th: 0.015, bv: 0.005, nu: 34, nv: 2 });
+      disc(h, T, BK, 0, 0.655, 0.042, 0.069, { r0: 0.6, off: 0.012, th: 0.007, bv: 0.002, nu: 34, nv: 1 });
+      for (const i of [1, 3]) disc(h, T, YE, 0, 0.655, 0.0265, 0.0435, { r0: 0.12, a0: (i + 0.08) / 4, a1: (i + 0.92) / 4, off: 0.013, th: 0.005, bv: 0.0015, nu: 9, nv: 4 });
+      for (let i = 0; i < 12; i++) disc(h, T, ST, 0, 0.655, 0.0395, 0.065, { r0: 0.8, a0: i / 12 + 0.02, a1: i / 12 + 0.055, off: 0.017, th: 0.004, bv: 0.0012, nu: 2, nv: 1 });
+    });
+    /* his heart is the mark as well: two quarters of it shine */
+    for (const q of [0, 2]) lit(tor, T, { map: (a, b) => { const t = ((q + 0.08 + 0.84 * a) / 4) * TAU, r = 0.12 + 0.88 * b; return [Math.cos(t) * 0.0265 * r, 0.655 + Math.sin(t) * 0.0435 * r]; }, off: 0.014, th: 0.005, bv: 0.0015, nu: 9, nv: 4 }, CORE);
+    for (const s of [1, -1]) {
+      const Z = mirror(T, s);
+      lit(tor, Z, { map: (a, b) => [0.05 + 0.15 * a, 0.488 + 0.007 * b - 0.053 * Math.sin(a * 2.5) + 0.06 * a], off: 0.0165, nu: 9, nv: 1 }, CORE);
+      lit(tor, Z, { map: (a, b) => [0.462 + 0.006 * b, 0.55 + 0.27 * a], off: 0.012, nu: 6, nv: 1 }, CORE);
+    }
+    const SK = loft([[0.0, 0.05, 0.05, 0.05, 0, 0.0], [0.05, 0.05, 0.052, 0.05, 0, -0.004], [0.085, 0.056, 0.066, 0.064, 0, -0.008], [0.13, 0.073, 0.082, 0.09, 0, -0.004], [0.18, 0.085, 0.092, 0.104, 0, 0], [0.22, 0.084, 0.092, 0.104, 0, 0.003], [0.255, 0.069, 0.077, 0.088, 0, 0.006], [0.28, 0.04, 0.046, 0.052, 0, 0.008], [0.289, 0.006, 0.006, 0.008, 0, 0.009]]);
+    /* the face of a dummy, but a good one: brow, straight nose, cheeks, a closed mouth, a firm chin */
+    const gs = (x, m, w) => Math.exp(-(((x - m) / w) ** 2));
+    const FA = loft([[0.034, 0.03, 0.082, 0.05, 0, -0.012], [0.056, 0.05, 0.094, 0.05, 0, -0.01], [0.09, 0.064, 0.098, 0.05, 0, -0.008], [0.13, 0.073, 0.101, 0.05, 0, -0.006], [0.165, 0.081, 0.1, 0.05, 0, -0.003], [0.195, 0.086, 0.1, 0.05, 0, 0], [0.225, 0.082, 0.094, 0.05, 0, 0.003], [0.255, 0.066, 0.076, 0.05, 0, 0.006], [0.276, 0.044, 0.05, 0.05, 0, 0.008]], (u, v) => {
+      const f = Math.min(u, 1 - u);
+      return (
+        0.0135 * gs(f, 0, 0.017) * ss(0.3, 0.36, v) * (1 - ss(0.36, 0.6, v) * 0.72) * (1 - ss(0.6, 0.72, v)) +
+        0.003 * gs(f, 0.026, 0.012) * gs(v, 0.345, 0.035) -
+        0.0115 * gs(f, 0.078, 0.042) * gs(v, 0.535, 0.055) +
+        0.0055 * gs(f, 0.07, 0.07) * gs(v, 0.645, 0.045) +
+        0.0045 * gs(f, 0.115, 0.045) * gs(v, 0.42, 0.07) -
+        0.005 * gs(f, 0.12, 0.035) * gs(v, 0.24, 0.09) +
+        0.0055 * gs(f, 0, 0.055) * gs(v, 0.262, 0.022) +
+        0.0052 * gs(f, 0, 0.045) * gs(v, 0.205, 0.022) -
+        0.004 * gs(f, 0, 0.06) * gs(v, 0.234, 0.008) +
+        0.006 * gs(f, 0, 0.05) * gs(v, 0.08, 0.06)
+      );
+    });
+    const head = part('head', tor, [0, 0.55, 0.008], (h) => {
+      skin(h, SK, BK, 32, 22);
+      for (let i = 0; i < 4; i++) shell(h, SK, i & 1 ? ST : RU, { u: [0.5, 1.5], v: [0.0 + i * 0.036, 0.03 + i * 0.036], off: 0.001, th: 0.007, bv: 0.003, nu: 24, nv: 1 });
+      /* the yellow: face, skull */
+      shell(h, FA, YE, { map: (a, b) => [(a - 0.5) * 0.54, 0.02 + 0.96 * b], off: 0.002, th: 0.006, bv: 0.004, nu: 60, nv: 52 });
+      for (const s of [1, -1]) {
+        const Z = mirror(SK, s),
+          Y = mirror(FA, s);
+        shell(h, Z, YE, { map: (a, b) => [0.262 + 0.225 * a, 0.33 + 0.62 * b], off: 0.004, th: 0.008, bv: 0.004, nu: 12, nv: 14 });
+        shell(h, Z, YE, { map: (a, b) => [0.03 + 0.225 * a, 0.86 + 0.09 * b], off: 0.006, th: 0.006, bv: 0.003, nu: 8, nv: 3 });
+        /* a dark band over the eyes, drawn out to the temples */
+        shell(h, Y, BK, { map: (a, b) => [0.018 + 0.21 * a, 0.535 + 0.05 * a + (b - 0.5) * (0.075 + 0.075 * Math.sin(Math.PI * Math.min(1, 0.1 + a * 0.75)))], off: 0.0075, th: 0.004, bv: 0.003, nu: 14, nv: 5 });
+        /* the ears: a ring, the mark in it */
+        const E = loft([[0.105, 0.02, 0.03, 0.03, 0.066, 0.004], [0.125, 0.026, 0.036, 0.036, 0.068, 0.004], [0.16, 0.03, 0.041, 0.041, 0.07, 0.004], [0.195, 0.027, 0.037, 0.037, 0.07, 0.004], [0.215, 0.018, 0.028, 0.028, 0.068, 0.004]]);
+        const EE = mirror(E, s);
+        shell(h, EE, PL, { map: (a, b) => [0.03 + 0.44 * a, 0.04 + 0.92 * b], off: 0, th: 0.008, bv: 0.006, rim: 0.004, rm: ST, nu: 10, nv: 8 });
+        disc(h, EE, ST, 0.25, 0.5, 0.13, 0.27, { r0: 0.7, off: 0.008, th: 0.005, bv: 0.002, nu: 24, nv: 1 });
+        disc(h, EE, BK, 0.25, 0.5, 0.09, 0.19, { off: 0.008, th: 0.003, bv: 0.002, nu: 20, nv: 2 });
+      }
+      /* the jaw is steel, and so is the left side of his forehead: that is where he was mended */
+      shell(h, FA, PL, { map: (a, b) => [(a - 0.5) * (0.5 - 0.17 * b), 0.0 + (0.175 + 0.24 * ss(0.12, 0.5, Math.abs(a - 0.5))) * b], off: 0.0115, th: 0.006, bv: 0.004, rim: 0.003, rm: ST, nu: 44, nv: 16 });
+      shell(h, mirror(FA, -1), ST, { map: (a, b) => [0.045 + 0.16 * a, 0.665 + 0.06 * a + (0.25 - 0.09 * a) * b], off: 0.0075, th: 0.0035, bv: 0.002, nu: 8, nv: 6 });
+      for (const [u, v] of [[0.062, 0.7], [0.062, 0.88], [0.185, 0.755], [0.185, 0.885]]) disc(h, mirror(FA, -1), BK, u, v, 0.008, 0.017, { off: 0.0105, th: 0.002, bv: 0.0006, nu: 10, nv: 1 });
+      mark(h, mirror(FA, 1), 0.075, 0.79, 0.026, 0.056, 0.0075);
+      /* the crest: low links from the brow to the neck */
+      for (let i = 0; i < 8; i++) {
+        const v0 = 0.7 + i * 0.075;
+        const m = v0 < 0.955 ? 0 : 1;
+        const S = SK;
+        if (!m) shell(h, S, i & 1 ? RU : ST, { map: (a, b) => [(a - 0.5) * 0.045 * (1 + 0.6 * ss(0.8, 0.95, v0)), v0 + 0.062 * b], off: 0.008, th: 0.013, bv: 0.005, nu: 3, nv: 3 });
+      }
+      for (let i = 0; i < 7; i++) shell(h, SK, i & 1 ? RU : ST, { map: (a, b) => [0.5 + (a - 0.5) * 0.05, 0.93 - i * 0.082 - 0.068 * (1 - b)], off: 0.007, th: 0.014, bv: 0.006, nu: 3, nv: 3 });
+    });
+    M.head.scale.setScalar(1.05);
+    for (const s of [1, -1]) lit(head, mirror(FA, s), { map: (a, b) => [0.04 + 0.095 * a, 0.532 + 0.055 * a + (b - 0.5) * 0.062 * Math.sin(Math.PI * Math.min(1, 0.16 + a * 0.84)) ** 0.7], off: 0.013, th: 0.003, bv: 0.0014, nu: 12, nv: 4 });
+    for (const [n, s] of [['R', 1], ['L', -1]]) {
+      const U = mirror(loft([[0.045, 0.03, 0.04, 0.04, 0.0, 0], [0.01, 0.054, 0.058, 0.058, 0.004, 0], [-0.05, 0.057, 0.061, 0.06, 0.008, 0], [-0.12, 0.049, 0.058, 0.053, 0.006, -0.002], [-0.19, 0.042, 0.05, 0.045, 0.002, 0], [-0.25, 0.037, 0.04, 0.039, 0, 0], [-0.29, 0.035, 0.037, 0.037, 0, 0]]), s);
+      const up = part('ua' + n, tor, [s * 0.215, 0.465, 0.004], (h) => {
+        skin(h, U, SU, 24, 16);
+        /* the shoulder: a full round dome over a dark one, with the mark on its outside */
+        const D = mirror(loft([[0.084, 0.024, 0.03, 0.03, -0.024, 0], [0.072, 0.066, 0.072, 0.072, -0.008, 0], [0.036, 0.09, 0.094, 0.093, 0.004, 0], [-0.02, 0.098, 0.099, 0.097, 0.01, 0], [-0.08, 0.09, 0.09, 0.088, 0.011, 0], [-0.135, 0.074, 0.075, 0.073, 0.009, 0]]), s);
+        shell(h, D, P2, { map: (a, b) => [-0.01 + 0.52 * a, 0.45 + (0.53 - 0.14 * Math.abs(a - 0.5)) * b], off: -0.012, th: 0.011, bv: 0.008, rim: 0.005, rm: YE, nu: 18, nv: 7 });
+        shell(h, D, PL, { map: (a, b) => [-0.035 + 0.57 * a, 0.07 + (0.645 - 0.12 * Math.abs(a - 0.5)) * b], off: 0.0, th: 0.014, bv: 0.011, rim: 0.006, rm: ST, nu: 22, nv: 13 });
+        mark(h, D, 0.25, 0.4, 0.066, 0.17, 0.0115);
+        /* upper arm */
+        shell(h, U, PL, { map: (a, b) => [0.03 + 0.44 * a, 0.52 + 0.32 * b], off: 0.004, th: 0.01, bv: 0.008, rim: 0.004, rm: ST, nu: 11, nv: 7, up: (a, b) => 0.004 * Math.sin(Math.PI * a) });
+        for (let i = 0; i < 3; i++) shell(h, U, RU, { u: [0.53, 0.97], v: [0.5 + i * 0.12, 0.6 + i * 0.12], off: 0.001, th: 0.007, bv: 0.005, nu: 8, nv: 2 });
+      });
+      const L = mirror(loft([[0.03, 0.034, 0.037, 0.037, 0, 0], [-0.03, 0.044, 0.048, 0.046, 0.002, 0], [-0.08, 0.048, 0.052, 0.048, 0.002, 0], [-0.14, 0.041, 0.045, 0.041, 0, 0], [-0.2, 0.032, 0.036, 0.033, 0, 0], [-0.25, 0.027, 0.033, 0.031, 0, 0]]), s);
+      const lo = part('fa' + n, up, [0, -0.29, 0], (h) => {
+        skin(h, L, SU, 24, 14);
+        const E = loft([[0.052, 0.012, 0.012, 0.012, 0, 0.018], [0.036, 0.037, 0.037, 0.045, 0, 0.012], [0.0, 0.048, 0.046, 0.058, 0, 0.008], [-0.036, 0.042, 0.04, 0.049, 0, 0.008], [-0.052, 0.016, 0.014, 0.018, 0, 0.012]]);
+        shell(h, E, PL, { map: (a, b) => [0.5 + (a - 0.5) * 0.6, 0.06 + 0.88 * b], off: 0, th: 0.01, bv: 0.008, rim: 0.004, rm: ST, nu: 12, nv: 8 });
+        /* a full bracer in two halves, a yellow band at the wrist, three ribs outside */
+        shell(h, L, PL, { map: (a, b) => [-0.01 + 0.52 * a, 0.25 + 0.55 * b - 0.05 * Math.sin(Math.PI * a) * (1 - b)], off: 0.005, th: 0.013, bv: 0.01, rim: 0.005, rm: ST, nu: 14, nv: 11, up: (a, b) => 0.005 * Math.sin(Math.PI * a) * (1 - b) });
+        shell(h, L, P2, { map: (a, b) => [0.53 + 0.44 * a, 0.29 + 0.5 * b], off: 0.004, th: 0.009, bv: 0.007, rim: 0.004, rm: ST, nu: 10, nv: 8 });
+        for (let i = 0; i < 3; i++) shell(h, L, ST, { map: (a, b) => [0.205 + 0.09 * a, 0.335 + i * 0.06 + 0.036 * b], off: 0.021, th: 0.005, bv: 0.003, nu: 4, nv: 2 });
+        shell(h, L, YE, { u: [0.5, 1.5], v: [0.825, 0.885], off: 0.004, th: 0.009, bv: 0.004, nu: 24, nv: 1 });
+        shell(h, L, P2, { u: [0.5, 1.5], v: [0.905, 0.99], off: 0.003, th: 0.009, bv: 0.004, nu: 24, nv: 2 });
+        hand(h, s, 1.03, 0.5, SU, P2, ST);
+      });
+      lit(lo, L, { map: (a, b) => [0.245 + 0.014 * a, 0.545 + 0.21 * b], off: 0.0185, th: 0.0025, nu: 1, nv: 5 }, CORE);
+      const H = mirror(loft([[0.05, 0.05, 0.07, 0.07, -0.01, 0], [0.0, 0.079, 0.091, 0.093, 0, 0.002], [-0.08, 0.087, 0.098, 0.096, 0.004, 0], [-0.17, 0.082, 0.095, 0.085, 0.004, -0.002], [-0.27, 0.068, 0.078, 0.07, 0.002, 0], [-0.36, 0.056, 0.061, 0.059, 0, 0], [-0.44, 0.051, 0.054, 0.054, 0, 0.002]]), s);
+      const th = part('th' + n, pel, [s * 0.092, -0.09, 0], (h) => {
+        skin(h, H, SU, 28, 18);
+        shell(h, H, PL, { map: (a, b) => [-0.14 + 0.325 * a, 0.27 + 0.54 * b - 0.06 * Math.abs(a - 0.45)], off: 0.005, th: 0.013, bv: 0.012, rim: 0.005, rm: ST, nu: 14, nv: 13, up: (a, b) => 0.006 * Math.sin(Math.PI * a) * Math.sin(Math.PI * b) });
+        shell(h, H, P2, { map: (a, b) => [0.222 + 0.2 * a, 0.24 + 0.5 * b + 0.05 * a], off: 0.004, th: 0.011, bv: 0.009, rim: 0.004, rm: ST, nu: 10, nv: 11 });
+        shell(h, H, YE, { map: (a, b) => [0.285 + 0.018 * a, 0.36 + 0.27 * b], off: 0.0145, th: 0.004, bv: 0.002, nu: 1, nv: 7 });
+        for (let i = 0; i < 4; i++) shell(h, H, RU, { u: [0.45, 0.84], v: [0.34 + i * 0.11, 0.43 + i * 0.11], off: 0.001, th: 0.007, bv: 0.005, nu: 9, nv: 2 });
+      });
+      const B = mirror(loft([[0.02, 0.049, 0.052, 0.052, 0, 0.002], [-0.05, 0.054, 0.053, 0.063, 0.002, 0.004], [-0.12, 0.057, 0.053, 0.071, 0.002, 0.008], [-0.2, 0.049, 0.048, 0.059, 0.001, 0.008], [-0.29, 0.038, 0.04, 0.043, 0, 0.004], [-0.37, 0.034, 0.038, 0.04, 0, 0.002], [-0.41, 0.036, 0.041, 0.045, 0, 0.002]]), s);
+      const sh = part('sh' + n, th, [0, -0.44, 0], (h) => {
+        skin(h, B, SU, 26, 16);
+        /* the knee: round, with a yellow line across */
+        const E = loft([[0.078, 0.02, 0.026, 0.02, 0, -0.014], [0.055, 0.044, 0.05, 0.034, 0, -0.01], [0.01, 0.055, 0.061, 0.042, 0, -0.005], [-0.035, 0.05, 0.056, 0.04, 0, -0.002], [-0.062, 0.028, 0.036, 0.028, 0, 0]]);
+        shell(h, E, PL, { map: (a, b) => [(a - 0.5) * 0.54, 0.13 + 0.8 * b], off: 0.002, th: 0.012, bv: 0.01, rim: 0.004, rm: ST, nu: 14, nv: 11 });
+        shell(h, E, YE, { map: (a, b) => [(a - 0.5) * 0.3, 0.44 + 0.1 * b], off: 0.0125, th: 0.004, bv: 0.002, nu: 8, nv: 1 });
+        /* shin and calf */
+        shell(h, B, PL, { map: (a, b) => [(a - 0.5) * 0.56, 0.23 + 0.62 * b + 0.05 * Math.abs(a - 0.5) * (1 - b)], off: 0.005, th: 0.013, bv: 0.011, rim: 0.005, rm: ST, nu: 14, nv: 14, up: (a, b) => 0.007 * Math.sin(Math.PI * a) * (1 - 0.5 * b) });
+        shell(h, B, P2, { map: (a, b) => [0.31 + 0.38 * a, 0.18 + 0.56 * b], off: 0.004, th: 0.012, bv: 0.01, rim: 0.004, rm: ST, nu: 11, nv: 11, up: (a, b) => 0.004 * Math.sin(Math.PI * a) });
+        for (let i = 0; i < 2; i++) shell(h, B, i ? ST : RU, { u: [0.5, 1.5], v: [0.885 + i * 0.055, 0.93 + i * 0.055], off: 0.004, th: 0.009, bv: 0.004, nu: 24, nv: 1 });
+        /* the boot: a sole, an upper of four plates, a strong toe */
+        const Z = By.horn([[0, -0.425, 0.07], [0, -0.415, 0.015], [0, -0.427, -0.055], [0, -0.443, -0.12], [0, -0.448, -0.178]], (v) => 0.043 * (1 - 0.08 * Math.sin(v * 5) - 0.5 * ss(0.8, 1, v) ** 2) * (0.25 + 0.75 * ss(-0.02, 0.14, v)), (v) => 0.039 * (1 - 0.45 * ss(0.2, 0.9, v)) * (0.3 + 0.7 * ss(-0.02, 0.14, v)) * (1 - 0.35 * ss(0.85, 1, v)) + 0.002, [1, 0, 0]);
+        skin(h, Z, RU, 22, 18);
+        const top = Z(0.25, 0.4)[1] > Z(0.75, 0.4)[1] ? 0 : 0.5;
+        for (let i = 0; i < 3; i++) shell(h, Z, i === 1 ? P2 : PL, { u: [0.01 + top, 0.49 + top], v: [0.3 + i * 0.165, 0.49 + i * 0.175], off: 0.002 + 0.002 * (2 - i), th: 0.008, bv: 0.005, rim: 0.003, rm: ST, nu: 10, nv: 4 });
+        shell(h, Z, YE, { u: [0.02 + top, 0.48 + top], v: [0.83, 0.985], off: 0.002, th: 0.008, bv: 0.006, nu: 10, nv: 5 });
+        shell(h, Z, PL, { u: [0.02 + top, 0.48 + top], v: [0.03, 0.2], off: 0.002, th: 0.009, bv: 0.006, rim: 0.003, rm: ST, nu: 10, nv: 4 });
+      });
+      lit(sh, B, { map: (a, b) => [0.232 + 0.012 * a, 0.34 + 0.4 * b], off: 0.0135, th: 0.003, nu: 1, nv: 7 }, CORE);
+    }
+    return F.out;
+  };
+
+  /* the same body once more: its own joints and lights, the shapes shared */
+  By.twin = (B) => {
+    const g = B.g.clone(true),
+      A = [],
+      Z = [],
+      M = {},
+      HOT = B.HOT.clone(),
+      CORE = B.CORE.clone();
+    B.g.traverse((o) => A.push(o));
+    g.traverse((o) => {
+      Z.push(o);
+      if (o.material === B.HOT) o.material = HOT;
+      if (o.material === B.CORE) o.material = CORE;
+    });
+    for (const k in B.M) M[k] = Z[A.indexOf(B.M[k])];
+    g.visible = false;
+    G.scene.add(g);
+    return { g, M, HOT, CORE, now: {} };
+  };
+
   /* ================= ONE =================
      slender, white like china over black; every plate has a thin border of dull gold. A closed mask with two narrow eyes, six horns swept back like a crown, wings on the shoulders */
   By.one = (C) => {
