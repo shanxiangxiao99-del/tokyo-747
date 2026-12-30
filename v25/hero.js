@@ -2388,7 +2388,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       if (den > 0.03 && !Hr.dead) {
         a.copy(S.R).multiplyScalar(0.3);
         for (const s of [0, 1]) {
-          (TRS[s] ??= Rx.trail(1, { life: 3.4, w: 0.12, gr: 0.62, a: 1.5, step: 3.5, swirl: 1.5, thin: 0.6, k: 1.4, in: 0.09, own: 1 })) && Rx.lay(TRS[s], b.copy(S.pos).addScaledVector(a, s ? 1 : -1).addScaledVector(Hr.v, -0.004), den, null);
+          (TRS[s] ??= Rx.trail(1, { life: 3.4, w: 0.12, gr: 0.5, a: 2.3, step: 3.5, swirl: 1.2, thin: 0.55, k: 1.4, in: 0.03, own: 1 })) && Rx.lay(TRS[s], b.copy(S.pos).addScaledVector(a, s ? 1 : -1).addScaledVector(Hr.v, -0.004), den, null);
         }
       } else stream();
     }
