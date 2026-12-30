@@ -89,7 +89,7 @@ void main(){vec2 u;float l=seen(u);vec3 d=vW-uCam;float D=length(d);d/=D;vec4 iq
    float e=smoothstep(-.12*vH.y,.02*vH.y,p.y)*smoothstep(hh,hh*.25,p.y)*smoothstep(0.,.16,s-x*.62)*smoothstep(1.,.45,s)*smoothstep(1.,.8,x);
    float q=e*smoothstep(.42-.16*F,.68,n)*F*dt*3.4;c+=(1.-al)*sc*q;al+=(1.-al)*q;}
   else{/* thin skirt where the flow breaks the speed of sound */
-   float s=p.z/vH.z,R=vH.x*mix(.2,.97,pow(clamp(s,0.,1.),.62)),r=length(p.xy*vec2(1.,vH.x/vH.y));float n=T3(vec3(atan(p.y,p.x)*.4,s*.7-uT*1.4,sd)).r*.6+T3(vec3(p.xy*.11,p.z*.12-uT*3.)).g*.4;
+   float s=p.z/vH.z,R=(vH.x-(.35+.9*s)*.62)*mix(.2,1.,pow(clamp(s,0.,1.),.62)),r=length(p.xy*vec2(1.,vH.x/vH.y));float n=T3(vec3(atan(p.y,p.x)*.4,s*.7-uT*1.4,sd)).r*.6+T3(vec3(p.xy*.11,p.z*.12-uT*3.)).g*.4;
    float e=smoothstep(.62,.05,abs(r-R)/(.35+.9*s))*smoothstep(0.,.12,s)*smoothstep(1.,.9,s);
    float q=e*smoothstep(.36,.7,n)*F*dt*.75;c+=(1.-al)*sc*q;al+=(1.-al)*q;}
  }
@@ -231,14 +231,17 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
       if (L.length > T.n) L.length = T.n;
     } else h.d = dens;
   };
-  const trails = (dt) => {
+  const trails = (dt0) => {
+    /* while time stands still the bands behind Zero still spread and fade: they are his */
+    const own = Hr.on && Hr.stop > 0 ? dt0 / Hr.WK : dt0;
     let any = 0;
     const W = V3(-3 + (Fx.wx || 0), 0, -2 + (Fx.wz || 0));
     for (const T of Rx.T) {
       if (!T.on) continue;
       const o = T.o2,
         L = T.P,
-        n = T.n;
+        n = T.n,
+        dt = o.own ? own : dt0;
       any = 1;
       for (const p of L) {
         p.t += dt;
