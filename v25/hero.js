@@ -2561,7 +2561,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       if (A.k === 'seize') hands(A, dt), (on = A.on | 0);
       if (A.k === 'throw' && !A.d && A.t > 0.16) {
         A.d = 1;
-        O.push({ k: 'red', t: 1.3, p: S.pos.clone().addScaledVector(AIM, 2.4).add(V3(0, 0.4, 0)), v: AIM.clone().multiplyScalar(470).addScaledVector(Hr.v, 0.4) });
+        O.push({ k: 'red', t: 1.1, p: S.pos.clone().addScaledVector(AIM, 2.4).add(V3(0, 0.4, 0)), v: AIM.clone().multiplyScalar(470).addScaledVector(Hr.v, 0.4) });
         wave(S.pos.clone().addScaledVector(AIM, 3), 40, 0.3, [4.6, 0.5, 0.3], 1.8);
         lampOn(S.pos.clone().addScaledVector(AIM, 6), 60, 5, 0.6, 0.3);
         Snd.play('boom', 1, 1.2);
@@ -2660,7 +2660,11 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       let hit = 0;
       for (let j = 0; j < n && !hit; j++) {
         o.p.addScaledVector(o.v, dt / n);
-        if (solid(o.p.x, o.p.y, o.p.z)) hit = 1;
+        /* it goes off at whatever it passes within six metres of, not only at what is right in its way */
+        const vl = Math.hypot(o.v.x, o.v.z) || 1,
+          ox = (-o.v.z / vl) * 6,
+          oz = (o.v.x / vl) * 6;
+        if (solid(o.p.x, o.p.y, o.p.z) || (o.t < 1 && (solid(o.p.x + ox, o.p.y, o.p.z + oz) || solid(o.p.x - ox, o.p.y, o.p.z - oz)))) hit = 1;
         /* into the blue point: that is the third colour, there and at once */
         if (Hr.ao && !(Hr.cd.both > 0) && Hr.ao.p.distanceToSquared(o.p) < 300) hit = 2;
         for (const s of Ic.L) if (s && !s.dead && s.p.distanceToSquared(o.p) < 500) hit = 1;
@@ -2713,6 +2717,26 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     const R = 140;
     /* first it swells, blinding, then it lets go: O holds the ball for that third of a second, and the second blow */
     O.push({ k: 'burst', t: 0.34, T: 0.34, p: p.clone(), n: n.clone() });
+    /* the houses round about are struck at the foot, the nearest first, and go over away from it */
+    for (let r = 0, c1 = 0; r < 3; r++)
+      for (let i = 0; i < 7; i++) {
+        const e = ((i + r * 0.5) / 7) * TAU,
+          q = 30 + r * 30,
+          x = p.x + Math.cos(e) * q,
+          z = p.z + Math.sin(e) * q;
+        if (City.top(x, z) - gnd(x, z) < 8 || p.y > City.top(x, z) + 45) continue;
+        Q.push({ t: G.t + 0.1 + c1++ * 0.035, x, z, h: GY + 20, l: q + 45, p: p.clone().setY(GY + 6) });
+      }
+    /* and a wall of dust runs out from it */
+    {
+      const g1 = gnd(p.x, p.z);
+      if (p.y - g1 < 90)
+        for (let i = 0; i < 22; i++) {
+          const e = (i / 22) * TAU + rn() * 0.2,
+            u = rnd(40, 78);
+          Ash.puff(p.x + Math.cos(e) * 9, g1 + 3 + Math.random() * 9, p.z + Math.sin(e) * 9, Math.cos(e) * u + n.x * 14, 6 + Math.random() * 16, Math.sin(e) * u + n.z * 14, 7 + Math.random() * 6, 12, 5 + Math.random() * 5, 0.85, 1.1, 0.2, 1);
+        }
+    }
     wave(p, 300, 0.6, [5.4, 0.7, 0.35], 2.4);
     wave(p, 120, 0.3, [7, 3, 2], 2.4);
     Gs.shock?.(p, 200);
