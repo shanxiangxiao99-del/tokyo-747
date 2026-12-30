@@ -2902,7 +2902,8 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   const wide = new THREE.PerspectiveCamera(),
     fru = new THREE.Frustum(),
     fM = new THREE.Matrix4(),
-    seen = { p: V3(1e9, 0, 0), q: new THREE.Quaternion(), f: 0, a: 0, l: 0, t: 0.12, g: 70, at: 0 },
+    /* what the list was made for: the houses, and the trees. Seven megabytes each, so not both in the same picture if it can be helped */
+    SEEN = [0, 1].map(() => ({ p: V3(1e9, 0, 0), q: new THREE.Quaternion(), f: 0, a: 0, l: 0, t: 0.12, g: 70, at: 0 })),
     now = { p: V3(), q: new THREE.Quaternion(), w: 0, v: 0, on: 0 };
   let GOES = 70 /* m the camera may go, */,
     TURNS = 0.12; /* and the angle it may turn, before the list is made anew */
@@ -2922,8 +2923,22 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     TURNS = clamp(now.w * 0.14, 0.12, 0.42);
     GOES = clamp(now.v * 0.14, 70, 220);
   };
-  const gather = (cam) => {
-    const L = G.q.lod,
+  /* is list n used up? k: how much of what it was made for may be used */
+  const due = (n, cam, c, k) => {
+    const e = SEEN[n],
+      g = e.g * k;
+    return (
+      e.p.distanceToSquared(cam) > g * g ||
+      Math.abs(e.q.dot(c.quaternion)) < Math.cos((e.t * k) / 2) ||
+      (e.t > TURNS * 1.6 && TURNS < 0.2 && Math.abs(G.t - e.at) > 0.6 + n * 0.1) ||
+      c.fov > e.f * (1 + 0.03 * k) ||
+      Math.abs(c.aspect - e.a) > 0.01 ||
+      e.l !== G.q.lod
+    );
+  };
+  const gather = (cam, part) => {
+    const seen = SEEN[part],
+      L = G.q.lod,
       p = cam.position,
       h0 = (cam.fov * DEG) / 2,
       w0 = Math.atan(Math.tan(h0) * cam.aspect),
@@ -2951,7 +2966,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       wide.updateMatrixWorld();
       fru.setFromProjectionMatrix(fM.multiplyMatrices(wide.projectionMatrix, wide.matrixWorldInverse));
     }
-    for (const F of City.flow) {
+    if (!part) for (const F of City.flow) {
       const V = F.V;
       V.length = 0;
       for (const c of F.L) {
@@ -2994,7 +3009,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       F.g.instanceCount = n;
       if (F.z) F.z.instanceCount = z;
     }
-    {
+    else {
       const { g, iA, iS, V } = City.wood;
       V.length = 0;
       for (const t of City.trees) {
@@ -3025,27 +3040,39 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     }
   };
   City.pools = [];
+  const wood0 = V3(1e9, 0, 0);
+  let woodN = -1,
+    woodI = 0;
   City.lod = (cam, c) => {
     unbond();
     for (const o of City.pools) o.visible = o.count > 0;
     City.farTrees.uNr0.value = G.q.trees;
     City.farTrees.uFr0.value = G.q.ftree + 900;
     pace(cam, c);
-    if (
-      seen.p.distanceToSquared(cam) > seen.g * seen.g ||
-      Math.abs(seen.q.dot(c.quaternion)) < Math.cos(seen.t / 2) ||
-      (seen.t > TURNS * 1.6 && TURNS < 0.2 && Math.abs(G.t - seen.at) > 0.6) ||
-      c.fov > seen.f * 1.03 ||
-      Math.abs(c.aspect - seen.a) > 0.01 ||
-      seen.l !== G.q.lod
-    )
-      gather(c);
+    {
+      /* a little before it is needed, in turns; both at once only when both are used up */
+      const h = due(0, cam, c, 1),
+        w = due(1, cam, c, 1);
+      if (h) gather(c, 0);
+      if (w) gather(c, 1);
+      if (!h && !w) {
+        if (due(0, cam, c, 0.75)) gather(c, 0);
+        else if (due(1, cam, c, 0.75)) gather(c, 1);
+      }
+    }
     /* A tree well beyond every threshold is already at the saturated LOD.
        Its exact distance cannot affect any property set below. */
     const saturated = Math.max(G.q.trees, 1100) + 500 + 1e-7,
       dy = cam.y * 0.6,
       finiteCam = Number.isFinite(cam.x) && Number.isFinite(cam.y) && Number.isFinite(cam.z);
-    for (const t of City.trees) {
+    /* a quarter of the woods in each picture: a few metres on the way to a border four kilometres off. All of them after a jump, and until the first round is done */
+    const TR = City.trees,
+      leap = wood0.distanceToSquared(cam) > 14400 || woodN !== TR.length;
+    if (leap || (woodI & 3) === 3) wood0.copy(cam);
+    woodN = TR.length;
+    woodI++;
+    for (let ti = leap ? 0 : woodI & 3, step = leap ? 1 : 4; ti < TR.length; ti += step) {
+      const t = TR[ti];
       const dx = t.cx - cam.x, dz = t.cz - cam.z,
         d = finiteCam && (Math.abs(dx) > saturated || Math.abs(dz) > saturated || Math.abs(dy) > saturated)
           ? saturated
