@@ -1973,6 +1973,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
               Hr.inv = Math.max(Hr.inv || 0, 2);
               /* and he lets him breathe */
               Bo.cd = Math.max(Bo.cd, 5);
+              Hr.ht = G.t - 3;
               Bo.lastR = G.t;
             } else if (!q.cg) Hr.hurt(99, null, 1);
             else if (G.t - (Bo.ch || -9) > 0.3) {
@@ -3138,6 +3139,24 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     if (Bo.dk <= 0.01) return void (dome.visible = dome.userData.floor.visible = false);
     const R0 = RAIN * 1.08 * (1 - (1 - Bo.dk) ** 3);
     if (Bo.dm) Bo.dm.R = R0;
+    {
+      /* the seam between the two spaces runs across the whole sky, towards the one who loses */
+      const u = dome.userData.u,
+        c1 = G.cam,
+        his = Hr.dom && Hr.dom.m !== dome && A?.vs ? (Bo.dm ? (Hr.dom.vs > 0 ? 45 - 175 * (1 - Hr.dom.vs / 1.3) : -999) : 150 - 105 * Math.min(1, A.t / 0.8)) : null,
+        mine = Hr.dom && Hr.dom.m !== dome && Bo.dm?.vs > 0 ? -130 + 280 * (1 - Bo.dm.vs / 1.1) : null,
+        k = his ?? mine;
+      if (k === null) u.uSw.value = 0;
+      else {
+        if (!u.uSw.value) {
+          a.copy(Bo.p).sub(c1.position).setY(0).normalize();
+          b.set(1, 0, 0).applyQuaternion(c1.quaternion);
+          u.uSp.value.copy(a).addScaledVector(b, a.dot(b) < 0 ? -1.3 : 1.3).add(V3(0, 0.25, 0)).normalize();
+        }
+        u.uSw.value = 1;
+        u.uSo.value = u.uSp.value.dot(c1.position) + k;
+      }
+    }
     Hr.space(dome, on ? (dome.userData.c ??= V3()).copy(Bo.dm?.p || Bo.p) : dome.userData.c, R0, on ? Math.min(1, Bo.dk * 1.7) : Bo.dk * (1 + (1 - Bo.dk) * 3));
   };
   Bo.step = (dt) => {

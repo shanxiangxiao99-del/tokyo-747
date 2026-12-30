@@ -601,7 +601,7 @@ void main(){float r=length(vP),a=atan(vP.y,vP.x);if(r>4.4)discard;float hole=smo
     const N3 = `float h(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+1.),f.x),f.y),f.z);}
 float fb(vec3 p){return n(p)*.52+n(p*2.1+3.)*.28+n(p*4.3+7.)*.14+n(p*8.9+1.)*.06;}`;
     domeMake = (tint) => {
-      const du = { uT: G.u.uT, uP: { value: 1 }, uK: { value: tint }, uIn: { value: 1 }, uCr: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 1, 0, 0)) } };
+      const du = { uT: G.u.uT, uP: { value: 1 }, uK: { value: tint }, uIn: { value: 1 }, uSw: { value: 0 }, uSp: { value: V3(1, 0, 0) }, uSo: { value: 0 }, uCr: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 1, 0, 0)) } };
       /* it covers the sky behind it as well: otherwise the sea and the thin high cloud are still added to it afterwards */
       const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
       const dome = new THREE.Mesh(
@@ -611,13 +611,16 @@ float fb(vec3 p){return n(p)*.52+n(p*2.1+3.)*.28+n(p*4.3+7.)*.14+n(p*8.9+1.)*.06
           side: THREE.DoubleSide,
           uniforms: du,
           defines: { K: tint },
-          vertexShader: 'varying vec3 vO,vV,vN;void main(){vec4 p=modelMatrix*vec4(position,1.);vO=position;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}',
-          fragmentShader: `uniform float uT,uP;uniform vec4 uCr[6];varying vec3 vO,vV,vN;${N3}
+          vertexShader: 'varying vec3 vO,vV,vN,vW;void main(){vec4 p=modelMatrix*vec4(position,1.);vW=p.xyz;vO=position;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}',
+          fragmentShader: `uniform float uT,uP,uSw,uSo;uniform vec3 uSp;uniform vec4 uCr[6];varying vec3 vO,vV,vN,vW;${N3}
 vec3 cr(vec3 q){vec3 o=vec3(0.);for(int i=0;i<6;i++){float w=uCr[i].w;if(w<=0.)continue;float a=acos(clamp(dot(q,uCr[i].xyz),-1.,1.)),R=.16+.5*w;if(a>R)continue;
  /* broken glass: the edges between cells, thinner and rarer outwards */
  vec3 p=q*(22.+14.*fract(float(i)*.37)),c=floor(p);float d1=9.,d2=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=c+vec3(x,y,z),r=g+vec3(h(g),h(g+17.),h(g+41.))-p;float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
  float e=smoothstep(.055,.0,sqrt(d2)-sqrt(d1))*smoothstep(R,R*.3,a);o+=vec3(e,exp(-a*a*90.)*w,0.);}return o;}
-void main(){vec3 q=normalize(vO),V=normalize(vV);float c=abs(dot(normalize(vN),V)),r=pow(1.-c,3.);vec3 ck=cr(q),col;float al;
+void main(){vec3 q=normalize(vO),V=normalize(vV);
+ /* two spaces in one place: only one side of the sky is this one's, with a torn, burning seam (uSp, uSo: the plane; boss.js moves it) */
+ float se=0.;if(uSw>0.){float s=dot(vW,uSp)-uSo+(fb(q*7.+vec3(0.,uT*1.6,0.))-.5)*74.;if(s<0.)discard;se=exp(-s*.16)*2.2+exp(-s*.035)*.35;}
+ float c=abs(dot(normalize(vN),V)),r=pow(1.-c,3.);vec3 ck=cr(q),col;float al;
  if(gl_FrontFacing){/* from outside */
   float b=fb(q*4.+uT*.15),t=smoothstep(.05,.0,abs(b-.5));
 #if K==0
@@ -656,7 +659,7 @@ void main(){vec3 q=normalize(vO),V=normalize(vV);float c=abs(dot(normalize(vN),V
 #else
  vec3 cc=vec3(5.,2.2,1.4);
 #endif
- col+=cc*(ck.x*1.1+ck.y*.16);
+ col+=cc*(ck.x*1.1+ck.y*.16)+vec3(5.,4.2,6.)*se;
  gl_FragColor=vec4(col*uP,al*clamp(uP,0.,1.));}`,
         }),
       );
@@ -672,8 +675,8 @@ void main(){vec3 q=normalize(vO),V=normalize(vV);float c=abs(dot(normalize(vN),V
           polygonOffsetFactor: -4,
           polygonOffsetUnits: -8,
           vertexShader: 'varying vec3 vW;varying vec2 vP;void main(){vec4 p=modelMatrix*vec4(position,1.);vW=p.xyz;vP=position.xz;gl_Position=projectionMatrix*viewMatrix*p;}',
-          fragmentShader: `uniform float uT,uP;varying vec3 vW;varying vec2 vP;${N3}
-void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1.-max(V.y,0.),4.);
+          fragmentShader: `uniform float uT,uP,uSw,uSo;uniform vec3 uSp;varying vec3 vW;varying vec2 vP;${N3}
+void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)discard;float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1.-max(V.y,0.),4.);
  /* rings run over it from the middle, small waves */
  float a=n(vec3(vW.xz*.11,uT*.35)),b=n(vec3(vW.xz*.42,uT*.7));float w=sin(r*70.-uT*5.)*exp(-r*2.4)*.5+(a+b*.5-.75);
 #if K==0
