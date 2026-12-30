@@ -2717,6 +2717,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     const R = 140;
     /* first it swells, blinding, then it lets go: O holds the ball for that third of a second, and the second blow */
     O.push({ k: 'burst', t: 0.34, T: 0.34, p: p.clone(), n: n.clone() });
+    Bl.boom(p.clone(), 34, {});
     /* the houses round about are struck at the foot, the nearest first, and go over away from it */
     for (let r = 0, c1 = 0; r < 3; r++)
       for (let i = 0; i < 7; i++) {
@@ -2733,8 +2734,8 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       if (p.y - g1 < 90)
         for (let i = 0; i < 22; i++) {
           const e = (i / 22) * TAU + rn() * 0.2,
-            u = rnd(40, 78);
-          Ash.puff(p.x + Math.cos(e) * 9, g1 + 3 + Math.random() * 9, p.z + Math.sin(e) * 9, Math.cos(e) * u + n.x * 14, 6 + Math.random() * 16, Math.sin(e) * u + n.z * 14, 7 + Math.random() * 6, 12, 5 + Math.random() * 5, 0.85, 1.1, 0.2, 1);
+            u = rnd(46, 96);
+          Ash.puff(p.x + Math.cos(e) * 9, g1 + 3 + Math.random() * 9, p.z + Math.sin(e) * 9, Math.cos(e) * u + n.x * 14, 6 + Math.random() * 16, Math.sin(e) * u + n.z * 14, 9 + Math.random() * 8, 14, 7 + Math.random() * 6, 0.95, 1.1, 0.2, 1);
         }
     }
     wave(p, 300, 0.6, [5.4, 0.7, 0.35], 2.4);
