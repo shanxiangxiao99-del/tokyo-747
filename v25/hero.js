@@ -380,6 +380,7 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
       const l = w.length(),
         k0 = l > 1 ? (Math.min(l, 24) + 9 * Math.log(1 + Math.max(0, l - 24) / 40)) / l : 1;
       w.multiplyScalar(k0);
+      By.lee(w, M);
       const wl = w.length();
       ac.copy(v0).sub(Hr.v).multiplyScalar(1 / dt);
       if (ac.length() > 60) ac.setLength(60);

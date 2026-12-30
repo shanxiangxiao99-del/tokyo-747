@@ -317,6 +317,16 @@ const By = { q: 1 };
     }
   };
 
+  /* flying backwards his own body keeps the wind off the cape: without this it was pressed into a bundle at his shoulder */
+  By.lee = (w, M) => {
+    const e = M.tor.matrixWorld.elements,
+      l = Math.hypot(e[8], e[10]) || 1,
+      n = Math.hypot(e[8], e[9], e[10]) || 1,
+      q = Math.max(0, -(w.x * e[8] + w.z * e[10]) / l) * 0.82 * ss(0.35, 0.8, l / n);
+    w.x += (e[8] / l) * q;
+    w.z += (e[10] / l) * q;
+  };
+
   /* ================= capes =================
      the same cloth as Zero's (hero.js), but it hangs on whoever is given to it. It is worked out in the measure of a man; sc: how much bigger the wearer is, sl: how much slower his time goes
      (cloth as big as a house swings slowly). o: M joints, at() where his hips are, vel() how he flies, an: [half width, height, depth, bow] of the seam, w: [width above, below], len, col */
@@ -443,6 +453,7 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
       const l = w.length(),
         k0 = l > 1 ? (Math.min(l, 24) + 9 * Math.log(1 + Math.max(0, l - 24) / 40)) / l : 1;
       w.multiplyScalar(k0);
+      By.lee(w, M);
       const wl = w.length();
       ac.copy(v0).sub(wv).multiplyScalar(1 / dt);
       if (ac.length() > 60) ac.setLength(60);
