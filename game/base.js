@@ -792,12 +792,14 @@ vec3 aerial(vec3 c,vec3 ro,vec3 p){vec3 d=p-ro;float L=length(d);vec3 T=airT(ro,
 float cloudSh(vec3 p){float t=(1700.-p.y)/max(uSun.y,.16);vec2 q=p.xz+uSun.xz*min(t,9000.)+vec2(uT*6.,0.);float b=T3(vec3(q/22000.,.37)).b,c=T3(vec3(q/4200.,.4)).r;return 1.-.6*smoothstep(.02,.22,c*.8+b*.5-(1.18-uCov));}
 /* how much of the way from the eye to w leads through the burning air: only then can that hide what is at w. The clouds of the sky lie behind it all and hide no dust */
 float hidB(vec3 w){if(uHb0.w<=0.)return 0.;vec3 d=w-uCam;d+=vec3(lessThan(abs(d),vec3(1e-3)))*2e-3;vec3 a=(uHb0.xyz-uCam)/d,b=(uHb1.xyz-uCam)/d,n=min(a,b),m=max(a,b);return smoothstep(0.,.03,min(min(m.x,m.y),min(m.z,1.))-max(max(n.x,n.y),max(n.z,0.)));}
-float sunVis(vec3 p,vec3 n){
+/* without the shadows of the clouds, which change so slowly that dust can take them at its corners */
+float sunSh(vec3 p,vec3 n){
   if(uSunC.g<1e-6)return 0.;
   vec2 u=huv(p.xz+n.xz*6.5);float s=1.;
   if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)s=smoothstep(-1.2,2.,p.y-TSH(u).r+.6*n.y);
   if(uPsOn>.5){vec4 q=uPsM*vec4(p+n*.35,1.);q.xyz/=q.w;if(all(greaterThan(q.xyz,vec3(.002)))&&all(lessThan(q.xyz,vec3(.998)))){float a=0.;for(int i=uZ;i<4;i++){vec2 o=vec2(float(i%2)-.5,float(i/2)-.5)/1400.;vec4 d=TPS(q.xy+o);float z=dot(d,vec4(255./256./16777216.,255./256./65536.,255./256./256.,255./256.));a+=step(q.z-.0006,z);}s*=a*.25;}}
-  return s*cloudSh(p);}
+  return s;}
+float sunVis(vec3 p,vec3 n){float s=sunSh(p,n);return s<=0.?0.:s*cloudSh(p);}
 float skyAO(vec3 p,vec3 n){vec2 u=huv(p.xz+n.xz*7.);float a=textureLod(tHm,u,2.5).r,b=textureLod(tHm,u,4.).r,c=textureLod(tHm,u,6.).r;
   /* even at the foot of tall towers some sky and a lot of light off the opposite walls arrives */return .46+.54/(1.+max(0.,a-p.y)/20.+max(0.,b-p.y)/38.+max(0.,c-p.y)/100.);}
 vec3 dynL(vec3 p,vec3 n){vec3 s=vec3(0.);
@@ -828,6 +830,17 @@ const VG =
   G.glsl.slice(G.glsl.indexOf('float h1('), G.glsl.indexOf('float gL=-9.')) +
   `float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 `;
+/* the same light for a vertex shader: what G.mat puts before it has uCam, uT, uNt, uHaze, uWx and the noise already */
+G.vlit =
+  `uniform sampler2D uSky,tHm,tSh,tPs;uniform highp sampler3D tN3;uniform vec3 uSun,uSunC,uNbc,uLc[4];uniform float uCov,uPsOn;uniform mat4 uPsM;uniform vec4 uHb0,uHb1,uNb,uL[4],uSp,uSd,uOp,uOq;uniform int uZ;
+#define PI 3.14159265
+#define T3(p) textureLod(tN3,p,0.)
+#define TSK(p) textureLod(uSky,p,0.)
+#define TSH(p) textureLod(tSh,p,0.)
+#define TPS(p) textureLod(tPs,p,0.)
+const vec2 HX=vec2(-25076.);const float HS=49152.;
+vec2 huv(vec2 p){return(p-HX)/HS;}
+` + G.glsl.slice(G.glsl.indexOf('vec3 skyL('), G.glsl.indexOf('vec3 bounce('));
 /* the free camera looks at uSee.xyz: whatever stands in between is cut off below the line of sight. Returns the greatest height allowed at p; r: half the width of the thing */
 const VH =
   'uniform vec3 uCam;uniform float uT,uNt,uHaze;uniform vec4 uSee,uWx,uWv,uQk;\n' +

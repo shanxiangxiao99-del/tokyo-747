@@ -754,8 +754,21 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
       v: new Float32Array(PM * 4),
     };
   const pg = new THREE.InstancedBufferGeometry();
-  pg.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-  pg.setIndex([0, 1, 2, 0, 2, 3]);
+  /* four by four fields: firelight, haze and the shadows of clouds are worked out at the corners and run evenly between them. A thousand great puffs one over the other did that for
+     every pixel of every one of them: five milliseconds of the card's fourteen after a crash. The shadows of the houses stay as fine as they were */
+  {
+    const n = 4,
+      P = [],
+      I = [];
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) P.push((i / n) * 2 - 1, (j / n) * 2 - 1, 0);
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        const a = j * (n + 1) + i;
+        I.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1);
+      }
+    pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    pg.setIndex(I);
+  }
   const at = {};
   for (const k in pp) {
     at[k] = new THREE.InstancedBufferAttribute(pp[k], 4);
@@ -765,20 +778,23 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
   let pm;
   const mkP = () => {
     pm = G.mat(
-      `attribute vec4 iP,iC,iM,iV;varying vec4 vC;varying vec4 vM;varying vec2 vQ;varying vec3 vP;varying vec4 vS;
+      G.vlit +
+        `uniform float uHid;attribute vec4 iP,iC,iM,iV;varying vec4 vC;varying vec4 vM;varying vec2 vQ;varying vec3 vP;varying vec4 vS;varying vec4 vL;varying vec3 vT,vA,vD;varying float vH;flat varying float vN;
  void main(){vQ=position.xy;vC=iC;vM=iM;/* in the middle of a cloud of dust one sees more than a brown sheet: the puffs right in front of the eye are thin, from outside they are as thick as ever */if(iM.w<.5)vC.a*=mix(.22,1.,smoothstep(.75,2.6,length(iP.xyz-uCam)/max(iP.w,1.)));vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);vec2 q=position.xy;
   if(iM.w>1.5&&iM.w<2.5){vec3 d=iV.xyz;float l=length(d)+1e-4;d/=l;vec3 s=normalize(cross(d,iP.xyz-uCam));float w=max(iP.w,length(iP.xyz-uCam)*.0007);vP=iP.xyz+s*q.x*w+d*q.y*(w+l*iV.w);}
   else{float c=cos(iM.x),s=sin(iM.x);q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);vP=iP.xyz+(r*q.x+u*q.y)*iP.w;}
+  vL=vec4(1.,0.,0.,0.);vT=vec3(1.);vA=vec3(0.);vH=uHid*hidB(vP);vN=0.;
+  vD=vec3(0.);if(iM.w<1.5){vL.x=cloudSh(vP);/* a flame smaller than the puff it stands in, or a searchlight: too fine for the corners, every pixel asks for itself */if(uSp.w>0.||uNb.w>0.)vN=1.;for(int i=0;i<4;i++)if(uL[i].w<iP.w*.4&&dot(uLc[i],vec3(1.))>0.){vec3 e=uL[i].xyz-iP.xyz;float m=iP.w*1.5;if(dot(e,e)<m*m)vN=1.;}/* the colour of all lamps together, and from where most of it comes: which side of the billow it falls on is for the pixel */if(vN<.5){float m=1e-6;for(int i=0;i<4;i++){vec3 d=uL[i].xyz-vP;float r=dot(d,d);vec3 k=uLc[i]*.3/(r+uL[i].w*uL[i].w);float g=dot(k,vec3(.27,.6,.13));vL.yzw+=k;vD+=d*inversesqrt(r+1.)*g;m+=g;}vD/=m;}vT=airT(uCam,vP);vA=aerial(vec3(0.),uCam,vP);}
   gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);vS=gl_Position;}`,
-      `varying vec4 vC,vM,vS;varying vec2 vQ;varying vec3 vP;uniform sampler2D tZ,tC;uniform float uHid;uniform vec2 uNF;uniform float uFire;
- void main(){vec2 u=vS.xy/vS.w*.5+.5;float hid=mix(1.,textureLod(tC,u,0.).a,uHid*hidB(vP));float z=textureLod(tZ,u,0.).r;float l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));float r=length(vQ);float ty=vM.w;if(r>1.&&(ty<1.5||ty>2.5))discard;
+      `varying vec4 vL;varying vec3 vT,vA,vD;varying float vH;flat varying float vN;varying vec4 vC,vM,vS;varying vec2 vQ;varying vec3 vP;uniform sampler2D tZ,tC;uniform float uHid;uniform vec2 uNF;uniform float uFire;
+ void main(){vec2 u=vS.xy/vS.w*.5+.5;float hid=mix(1.,textureLod(tC,u,0.).a,vH);float z=textureLod(tZ,u,0.).r;float l=2.*uNF.x*uNF.y/(uNF.y+uNF.x-(z*2.-1.)*(uNF.y-uNF.x));float r=length(vQ);float ty=vM.w;if(r>1.&&(ty<1.5||ty>2.5))discard;
   if(ty>1.5&&ty<2.5){/* a glowing crumb: a bright head, a tail that gets thin and red, and it cools as it flies */float y=vQ.y*.5+.5,wd=mix(.16,1.,y*y),a=smoothstep(wd,wd*.15,abs(vQ.x))*smoothstep(0.,.75,y)*smoothstep(1.,.9,y),ht=clamp(vC.a*(.35+.65*y),0.,1.);if(l<vS.w)discard;vec3 k=vC.rgb*mix(vec3(1.,.42,.12),vec3(1.,.92,.8),ht*ht);gl_FragColor=vec4(k*uFire*vC.a*a*(.35+.65*ht)*mix(1.,.62,uNt)*mix(1.,hid,.6),0.);return;}
   if(ty>3.5){float a=exp(-r*r*5.)-.0067;if(l<vS.w-6.)discard;gl_FragColor=vec4(vC.rgb*uFire*vC.a*max(a,0.),0.);return;}
   vec3 q=vec3(vQ*.32+vM.y*7.,vM.y*3.+vM.z*.22);float n=T3(q).r*.55+T3(q*2.7).g*.4+T3(q*6.1).g*.18;float d=smoothstep(0.,.45,(1.-r)*1.15+(n-.66)*1.45)*smoothstep(1.,.62,r+(T3(q*1.7+.4).g-.5)*.62);float a=vC.a*d*(length(dFdx(vP))<1.6*length(dFdx(vQ))?smoothstep(-.3,.05,l-vS.w):clamp((l-vS.w)/12.+.3,0.,1.))*hid;if(a<.003)discard;
   vec3 V=normalize(vP-uCam),rt=normalize(cross(V,vec3(0,1,0))),up=cross(rt,V),N=normalize(rt*vQ.x*.8+up*vQ.y*.8-V*sqrt(max(1.-r*r,0.))+vec3(0.,(n-.6)*1.1,0.));
-  float sv=sunVis(vP,vec3(0.));vec3 c=vC.rgb*(uSunC*sv*(.1+.19*max(dot(N,uSun)*.5+.5,0.)+.25*pow(max(dot(V,uSun),0.),6.)*(1.-a*.6))+(uAmb*(.13+.1*N.y)+uSide*.15)+dynL(vP,N)*.3+uNt*uNt*vec3(.021,.0155,.0105));
+  float sv=sunSh(vP,vec3(0.))*vL.x;vec3 c=vC.rgb*(uSunC*sv*(.1+.19*max(dot(N,uSun)*.5+.5,0.)+.25*pow(max(dot(V,uSun),0.),6.)*(1.-a*.6))+(uAmb*(.13+.1*N.y)+uSide*.15)+(vN>.5?dynL(vP,N)*.3:vL.yzw*(.25+.75*max(dot(N,vD),0.)))+uNt*uNt*vec3(.021,.0155,.0105));
   if(ty>.5&&ty<1.5){float h=clamp((1.-vM.z*1.35)*(.25+.75*smoothstep(.42,.8,T3(q*3.3-.2).r*.6+n*.45))+(n-.6)*2.1-r*.45,0.,1.3);c+=mix(vec3(1.,.11,.01),vec3(1.,.62,.22),smoothstep(.3,1.,h))*pow(h,2.8)*uFire*1.8;}
-  c*=mix(.5,1.35,smoothstep(.45,.9,n))*(.72+.4*smoothstep(-.8,.8,N.y));gl_FragColor=vec4(aerial(c,uCam,vP)*a,a);}`,
+  c*=mix(.5,1.35,smoothstep(.45,.9,n))*(.72+.4*smoothstep(-.8,.8,N.y));/* aerial(), with the two halves of it from the corners */{float f=1.-vT.g;c=mix(c,vec3(dot(c,vec3(.27,.6,.13))),.45*f*f);c=c*vT+vA;}gl_FragColor=vec4(c*a,a);}`,
       { tr: !0, dw: !1, u: { tZ: F.tZ, tC: F.tC, uHid: (Fx.uHid = { value: 0 }), uNF: F.uNF, uFire: F.uFire } },
     );
     pm.depthTest = !1;
