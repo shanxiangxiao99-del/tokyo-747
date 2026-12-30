@@ -766,7 +766,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       if (tied && Bo.hl > (Bo.ph === 1 ? 3 : Bo.ph === 2 ? 2.4 : 1.8)) return loose1(D);
       /* he sees the heavy fist or the dash coming: he is not there any more, and behind Zero. Not every time */
       const q = Hr.act;
-      if (Bo.st === 'free' && q && ((q.k === 'punch' && q.bo && !q.d) || q.k === 'dash') && D < 46 && Hr.v.dot(f) < -110 && G.t - (Bo.dg ?? -99) > (Bo.ph === 1 ? 12 : Bo.ph === 2 ? 9 : 6) && (!A || (!A.s && A.k !== 'world' && !A.vs))) {
+      if (Bo.st === 'free' && q && ((q.k === 'punch' && q.bo && !q.d) || (q.k === 'dash' && Hr.v.dot(f) < -110)) && D < 70 && G.t - (Bo.dg ?? -99) > (Bo.ph === 1 ? 12 : Bo.ph === 2 ? 9 : 6) && (!A || (!A.s && A.k !== 'world' && !A.vs))) {
         Bo.dg = G.t;
         Bo.a = { k: 'rev', t: 0, s: 0 };
         for (const m of beams) m.visible = false;
@@ -1039,7 +1039,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
           const e = (i / 7) * TAU + A.i * 0.45,
             n = V3(Math.cos(e), Math.sin(e) * tl, Math.sin(e)).normalize(),
             u = V3(-Math.sin(e), Math.cos(e) * tl, Math.cos(e)).normalize();
-          mesh(Bo.p.clone().addScaledVector(n, r), n, u, r * 0.52, 1.5 + 0.5 * A.i, 0.2, 0.3);
+          mesh(Bo.p.clone().addScaledVector(n, r), n, u, r * 0.56, 2.6 + 0.9 * A.i, 0.26, 0.3);
           b.copy(Bo.p).addScaledVector(n, r);
           if (K.solid(b.x, b.y, b.z)) part(b, n, 0.9);
         }

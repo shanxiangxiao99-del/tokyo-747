@@ -1398,6 +1398,8 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   };
   const zone = (dt) => {
     const w = Hr.dom;
+    /* of two shells the wide one is painted first, or the near one hides it */
+    dome.renderOrder = Bo.dk > 0.01 ? 5.5 : 6;
     if (Bo.dm?.vs > 0 && dt > 0) {
       grind(Bo.dm, w, dt);
       /* thrown out of his own he does not answer with another at once */
