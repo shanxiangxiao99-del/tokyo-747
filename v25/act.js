@@ -359,8 +359,14 @@ const Mv = {};
       R0 = Mv.mix(o3, Mv.mix(o3, Q.hover, Q.idle, a), Q.idl2, b);
     if (go < 0.01) return R0;
     /* one fist ahead, and the faster he gets the more both arms lie back */
-    const k = ss(270, 400, V);
+    /* from the one to the other he changes in a third of a second, and the arm goes out at the side, not down through the wind */
+    X.fw = V > (X.fw ? 290 : 330) ? 1 : 0;
+    const d = Math.min(0.06, Math.max(0, G.t - (X.ft ?? G.t)));
+    X.ft = G.t;
+    X.fk = (X.fk || 0) + Math.max(-d / 0.4, Math.min(d / 0.4, X.fw - (X.fk || 0)));
+    const k = ss(0, 1, X.fk);
     for (const j of N) for (let i = 0; i < 3; i++) R0[j][i] += (X.fly[j][i] + (Q.dive[j][i] - X.fly[j][i]) * k - R0[j][i]) * go;
+    if (X.fly !== Q.dive) R0.uaR[2] += go * 5.2 * k * (1 - k);
     return R0;
   };
   /* how long ago the last of several blows was: N counts them down */
