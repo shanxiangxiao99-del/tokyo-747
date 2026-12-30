@@ -95,6 +95,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     R0.g.visible = false;
     R0.gh = Mv.ghost(R0.g, [0.3, 0.8, 2.2], 9, 0.36);
     Tn.make();
+    thornMake();
   };
   const hide = () => {
     for (const m of [...beams, ...orb, ...SL]) m.visible = false;
@@ -3172,6 +3173,56 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     Bo.p.copy(q);
     foot(0);
   };
+  /* everything of its own shines like hot gold */
+  const gold = (...q) => {
+    const o = mesh(...q);
+    o.material.uniforms.uG.value = 1;
+    return o;
+  };
+  const gbl = (...q) => {
+    const o = blade(...q);
+    o.sm = 1;
+    o.m.material.uniforms.uG.value = 1;
+    return o;
+  };
+  /* thorns of stone: a few great splinters that wait below the street. Up in a tenth of a second, they stand for a moment and fall to pieces */
+  const TH0 = [];
+  const thornMake = () => {
+    const mt = new THREE.MeshStandardMaterial({ color: 0x6a635b, roughness: 0.96, metalness: 0 });
+    for (let i = 0; i < 7; i++) {
+      const g0 = new THREE.ConeGeometry(7, 1, 9, 22, true).translate(0, 0.5, 0),
+        P = g0.attributes.position,
+        s = i * 5.7;
+      for (let j = 0; j < P.count; j++) {
+        T0.fromBufferAttribute(P, j);
+        const e = Math.atan2(T0.z, T0.x),
+          y = T0.y * 24,
+          k = 0.86 + 0.3 * Math.abs(Math.sin(e * 2 + s + y * 0.21)) + 0.16 * Math.sin(e * 5 + y * 0.9 + s) + 0.1 * Math.sin(y * 2.3 + s * 3);
+        P.setXYZ(j, T0.x * k + 2.2 * Math.sin(T0.y * 3.1 + s) * T0.y, T0.y, T0.z * k + 2.2 * Math.cos(T0.y * 2.6 + s) * T0.y);
+      }
+      const g1 = g0.toNonIndexed();
+      g1.computeVertexNormals();
+      const m = new THREE.Mesh(g1, mt);
+      m.castShadow = true;
+      m.frustumCulled = m.visible = false;
+      m.userData.fz = 1;
+      G.scene.add(m);
+      TH0.push({ m, t: 9, h: 0, p: V3() });
+    }
+  };
+  const thorns = (dt) => {
+    for (const o of TH0) {
+      if (o.t > 8) continue;
+      o.t += dt;
+      const u = Math.min(1, o.t / 0.13);
+      o.m.position.y = o.p.y - o.h * (1 - (1 - (1 - u) ** 3));
+      if (o.t < 1.15) continue;
+      o.t = 9;
+      o.m.visible = false;
+      for (const y of [0.1, 0.32, 0.58, 0.8]) b.copy(o.p).setY(o.p.y + o.h * y), Gt.burst(y < 0.5 ? 'chunk' : 'stone', b, V3(0, 4, 0), y < 0.5 ? 34 : 70, 10, { r: 7 * (1 - y), s: 1.4 });
+      Snd.at?.('rubble', o.p, G.cam.position, 0.9, 0.7);
+    }
+  };
   const since = (k, s) => G.t - (Tn.tm?.[k] ?? -99) > s;
   /* great blows: they take nearly everything and break Infinity, but kill nobody by themselves (only the last cut of ONE does) */
   const heavy = (m, push) => {
@@ -3204,7 +3255,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       for (let i = 0; i < 4; i++) {
         const e = w.s + (i / 4) * TAU,
           u = x.clone().multiplyScalar(Math.cos(e)).addScaledVector(UP, Math.sin(e));
-        mesh(w.p.clone().addScaledVector(u, 6.5), V3().crossVectors(n0, u), u, 7, 3, 0.08, 0.3);
+        gold(w.p.clone().addScaledVector(u, 6.5), V3().crossVectors(n0, u), u, 7, 3, 0.08, 0.3);
       }
       Fx.emit({ p: w.p.clone(), s: 13, type: 4, life: 0.05, a: 0.5, c: [1, 0.6, 0.2], drag: 0 });
     }
@@ -3287,15 +3338,16 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         Tn.ug = 0.05;
         if (H > 6) {
           const p = hand.clone().setY(hand.y + H / 2),
-            w = 7 + 9 * ss(1.7, 5.2, u) + 2 * Math.sin(G.t * 31);
-          mesh(p, n, UP.clone(), H / 2, w, 0.09, 0);
-          mesh(p, Tn.ud.clone(), UP.clone(), H / 2, w, 0.09, 0);
+            w = 9 + 26 * ss(1.7, 5.2, u) + 3 * Math.sin(G.t * 31);
+          gold(p, n, UP.clone(), H / 2, w, 0.09, 0);
+          gold(p, Tn.ud.clone(), UP.clone(), H / 2, w, 0.09, 0);
+          gold(p, V3(1, 0, 1).normalize(), UP.clone(), H / 2, w * 0.6, 0.09, 0);
           for (let j = 0; j < 7; j++) Fx.emit({ p: hand.clone().setY(hand.y + Math.random() * H).add(V3(rn() * 9, 0, rn() * 9)), v: V3(rn() * 16, 30, rn() * 16), s: rnd(2, 5), gs: 5, type: 4, life: 0.32, a: 0.34, c: [1, 0.42, 0.1], drag: 0 });
         }
         if (u > W - 1.6) {
           const q = V3(Tn.p.x + Tn.ud.x * 245, Tn.p.y + 4, Tn.p.z + Tn.ud.z * 245);
-          mesh(q, n, Tn.ud.clone(), 245, u > W - 0.75 ? 2.4 : 0.9, 0.09, 0);
-          mesh(q.clone().setY(S.pos.y), n, Tn.ud.clone(), 245, 0.6, 0.09, 0);
+          gold(q, n, Tn.ud.clone(), 245, u > W - 0.75 ? 2.4 : 0.9, 0.09, 0);
+          gold(q.clone().setY(S.pos.y), n, Tn.ud.clone(), 245, 0.6, 0.09, 0);
         }
       }
       return [Mv.seq(lg, u, [0, POS.knee, 1.6, POS.knee, 2.3, POS.up, 4.9, POS.up, 5.7, POS.raise, W, POS.raise]), 7];
@@ -3305,8 +3357,8 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       const e = (k * k * Math.PI) / 2,
         u1 = UP.clone().multiplyScalar(Math.cos(e)).addScaledVector(Tn.ud, Math.sin(e)),
         n1 = Tn.ud.clone().multiplyScalar(Math.cos(e)).addScaledVector(UP, -Math.sin(e));
-      mesh(hand.clone().addScaledVector(u1, 240), n1, u1, 240, 34, 0.16, 0);
-      mesh(hand.clone().addScaledVector(u1, 240), n, u1, 240, 14, 0.12, 0);
+      gold(hand.clone().addScaledVector(u1, 240), n1, u1, 240, 34, 0.16, 0);
+      gold(hand.clone().addScaledVector(u1, 240), n, u1, 240, 14, 0.12, 0);
     } else if (!Tn.us) {
       Tn.us = 1;
       Bo.sub = null;
@@ -3329,7 +3381,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
           const h = City.top(x, z) - g;
           for (const y of h > 10 ? [0.15, 0.5, 0.85] : [0.4]) tread(x, g + Math.max(4, h * y), z, 17, V3(q.x, 0, q.z));
           Str.strike(b.clone(), 26, 1);
-          mesh(V3(x, g + 45, z), n, UP.clone(), 50, 8, 0.5, 0);
+          gold(V3(x, g + 45, z), n, UP.clone(), 50, 8, 0.5, 0);
         });
       a.copy(S.pos).sub(p0);
       const al = a.dot(q),
@@ -3377,6 +3429,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     }
     lumps(dt0);
     if (Tn.wh) disc(dt0);
+    thorns(dt0);
     if (Tn.hold > 0) grip(dt0, f);
     if (Tn.st === 'in') {
       /* it climbs out of the ground */
@@ -3490,9 +3543,9 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
           const r = 70;
           for (let i = 0; i < 12; i++) {
             const e = (i / 12) * TAU + G.t;
-            mesh(V3(Tn.p.x + Math.cos(e) * r, g0 + 2.5, Tn.p.z + Math.sin(e) * r), V3(Math.cos(e), 0, Math.sin(e)), V3(-Math.sin(e), 0, Math.cos(e)), 19, 1.6, 0.07, 0);
+            gold(V3(Tn.p.x + Math.cos(e) * r, g0 + 2.5, Tn.p.z + Math.sin(e) * r), V3(Math.cos(e), 0, Math.sin(e)), V3(-Math.sin(e), 0, Math.cos(e)), 19, 1.6, 0.07, 0);
           }
-          if (h > 30) mesh(V3(Tn.p.x, g0 + h / 2, Tn.p.z), V3(1, 0, 0), UP.clone(), h / 2, 0.7, 0.07, 0);
+          if (h > 30) gold(V3(Tn.p.x, g0 + h / 2, Tn.p.z), V3(1, 0, 0), UP.clone(), h / 2, 0.7, 0.07, 0);
         }
       }
       if (Tn.from && Math.hypot(Tn.p.x - Tn.from.x, Tn.p.z - Tn.from.z) > Tn.far) (Tn.v.x *= Math.exp(-dt * 5)), (Tn.v.z *= Math.exp(-dt * 5));
@@ -3694,7 +3747,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
                 for (let i = 0; i < 9; i++) {
                   const e = ((i + 0.5 * r) / 9) * TAU,
                     n = V3(Math.cos(e), 0, Math.sin(e));
-                  blade(Tn.p.clone().setY(y + (r ? 5 : -2)).addScaledVector(n, 9), n, r ? 0.22 : -0.16, 11, 165, 0, 1).sm = 1;
+                  gbl(Tn.p.clone().setY(y + (r ? 5 : -2)).addScaledVector(n, 9), n, r ? 0.22 : -0.16, 11, 165, 0, 1);
                 }
                 for (let i = 0; i < 5; i++) tread(Tn.p.x + rn() * 44, y + rn() * 8, Tn.p.z + rn() * 44, 12, f.clone());
                 Snd.at?.('tear', Tn.p, G.cam.position, 1.4, 0.7 + 0.2 * r);
@@ -3725,14 +3778,18 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
                 const x = tp.x + tv.x * 0.42 + rn() * 7,
                   z = tp.z + tv.z * 0.42 + rn() * 7,
                   g = K.gnd(x, z);
-                mesh(V3(x, g + 70, z), V3(1, 0, 0), UP.clone(), 70, 0.5, 0.5, 0);
+                gold(V3(x, g + 65, z), V3(1, 0, 0), UP.clone(), 65, 0.7, 0.5, 0);
                 Gt.burst('stone', V3(x, g + 0.5, z), V3(0, 7, 0), 20, 6, { r: 4 });
                 later(0.5, () => {
                   /* stone that shoots up out of the ground as high as a tower */
-                  const e = Math.random() * TAU,
-                    p = V3(x, g + 74, z);
-                  mesh(p, V3(Math.cos(e), 0, Math.sin(e)), UP.clone(), 78, 9, 0.34, 0);
-                  mesh(p, V3(-Math.sin(e), 0, Math.cos(e)), UP.clone(), 78, 9, 0.34, 0);
+                  const o = TH0.find((o) => o.t > 8) || TH0[0];
+                  o.t = 0;
+                  o.h = rnd(120, 150);
+                  o.p.set(x, g - 1, z);
+                  o.m.position.set(x, g - o.h, z);
+                  o.m.scale.set(rnd(0.9, 1.25), o.h, rnd(0.9, 1.25));
+                  o.m.rotation.set(rn() * 0.12, Math.random() * TAU, rn() * 0.12);
+                  o.m.visible = true;
                   b.set(x, g + 1, z);
                   Gd.crater(b.clone(), 9, 3);
                   Gt.burst('chunk', b, V3(0, 62, 0), 60, 16, { r: 4, s: 1.3 });
@@ -3759,7 +3816,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
             for (let i = 0; i < 2; i++) {
               const s1 = rnd(-1, 1),
                 o = V3(Tn.p.x + f.x * 6 - f.z * 17 * s1, Tn.p.y + rnd(5, 27), Tn.p.z + f.z * 6 + f.x * 17 * s1);
-              blade(o, a.copy(tp).addScaledVector(tv, Math.min(0.5, D / 420)).sub(o).normalize().clone(), rnd(-1.5, 1.5), 21, 235, 0, 1).sm = 1;
+              gbl(o, a.copy(tp).addScaledVector(tv, Math.min(0.5, D / 420)).sub(o).normalize().clone(), rnd(-1.5, 1.5), 21, 235, 0, 1);
             }
             Snd.at?.('tear', Tn.p, G.cam.position, 1, 0.9 + 0.04 * A.i);
           }

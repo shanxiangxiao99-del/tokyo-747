@@ -559,7 +559,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
         k = w ? ss(w.R + 3, w.R - 12, G.cam.position.distanceTo(w.p)) * ss(10, 60, w.R) : 0;
       if (k < 0.01) {
         /* while he says the words for his last cut the day goes out, red */
-        const A = Bo.live && (Bo.a?.k === 'world' || Bo.a?.k === 'sun') && !Bo.a.s ? Bo.a.t / (Bo.a.net ? 7 : 4.2) : 0,
+        const A = Bo.live && (Bo.a?.k === 'world' || Bo.a?.k === 'sun') && !Bo.a.s ? Bo.a.t / (Bo.a.net ? 7 : 4.2) : Bo.live && Bo.giant?.st === 'ult' ? Bo.giant.t / 4.5 : 0,
           q = (Hr.dim = Math.max(Math.min(1, A), (Hr.dim || 0) - 0.02));
         if (q < 0.01) return null;
         Hr.dusk = 1 - 0.42 * ss(0, 1, q);
