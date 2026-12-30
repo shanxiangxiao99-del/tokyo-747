@@ -601,7 +601,7 @@ void main(){float r=length(vP),a=atan(vP.y,vP.x);if(r>4.4)discard;float hole=smo
     const N3 = `float h(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+1.),f.x),f.y),f.z);}
 float fb(vec3 p){return n(p)*.52+n(p*2.1+3.)*.28+n(p*4.3+7.)*.14+n(p*8.9+1.)*.06;}`;
     domeMake = (tint) => {
-      const du = { uT: G.u.uT, uP: { value: 1 }, uK: { value: tint }, uIn: { value: 1 }, uCr: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 1, 0, 0)) } };
+      const du = { uT: G.u.uT, uP: { value: 1 }, uK: { value: tint }, uIn: { value: 1 }, uSw: { value: 0 }, uSp: { value: V3(1, 0, 0) }, uSo: { value: 0 }, uCr: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 1, 0, 0)) } };
       /* it covers the sky behind it as well: otherwise the sea and the thin high cloud are still added to it afterwards */
       const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
       const dome = new THREE.Mesh(
@@ -611,13 +611,16 @@ float fb(vec3 p){return n(p)*.52+n(p*2.1+3.)*.28+n(p*4.3+7.)*.14+n(p*8.9+1.)*.06
           side: THREE.DoubleSide,
           uniforms: du,
           defines: { K: tint },
-          vertexShader: 'varying vec3 vO,vV,vN;void main(){vec4 p=modelMatrix*vec4(position,1.);vO=position;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}',
-          fragmentShader: `uniform float uT,uP;uniform vec4 uCr[6];varying vec3 vO,vV,vN;${N3}
+          vertexShader: 'varying vec3 vO,vV,vN,vW;void main(){vec4 p=modelMatrix*vec4(position,1.);vW=p.xyz;vO=position;vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}',
+          fragmentShader: `uniform float uT,uP,uSw,uSo;uniform vec3 uSp;uniform vec4 uCr[6];varying vec3 vO,vV,vN,vW;${N3}
 vec3 cr(vec3 q){vec3 o=vec3(0.);for(int i=0;i<6;i++){float w=uCr[i].w;if(w<=0.)continue;float a=acos(clamp(dot(q,uCr[i].xyz),-1.,1.)),R=.16+.5*w;if(a>R)continue;
  /* broken glass: the edges between cells, thinner and rarer outwards */
  vec3 p=q*(22.+14.*fract(float(i)*.37)),c=floor(p);float d1=9.,d2=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=c+vec3(x,y,z),r=g+vec3(h(g),h(g+17.),h(g+41.))-p;float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
  float e=smoothstep(.055,.0,sqrt(d2)-sqrt(d1))*smoothstep(R,R*.3,a);o+=vec3(e,exp(-a*a*90.)*w,0.);}return o;}
-void main(){vec3 q=normalize(vO),V=normalize(vV);float c=abs(dot(normalize(vN),V)),r=pow(1.-c,3.);vec3 ck=cr(q),col;float al;
+void main(){vec3 q=normalize(vO),V=normalize(vV);
+ /* two spaces in one place: only one side of the sky is this one's, with a torn, burning seam (uSp, uSo: the plane; boss.js moves it) */
+ float se=0.;if(uSw>0.){float s=dot(vW,uSp)-uSo+(fb(q*7.+vec3(0.,uT*1.6,0.))-.5)*74.;if(s<0.)discard;se=exp(-s*.55)*1.6+exp(-s*.11)*.2;}
+ float c=abs(dot(normalize(vN),V)),r=pow(1.-c,3.);vec3 ck=cr(q),col;float al;
  if(gl_FrontFacing){/* from outside */
   float b=fb(q*4.+uT*.15),t=smoothstep(.05,.0,abs(b-.5));
 #if K==0
@@ -656,7 +659,7 @@ void main(){vec3 q=normalize(vO),V=normalize(vV);float c=abs(dot(normalize(vN),V
 #else
  vec3 cc=vec3(5.,2.2,1.4);
 #endif
- col+=cc*(ck.x*1.1+ck.y*.16);
+ col+=cc*(ck.x*1.1+ck.y*.16)+vec3(6.,2.3,1.5)*se;
  gl_FragColor=vec4(col*uP,al*clamp(uP,0.,1.));}`,
         }),
       );
@@ -672,8 +675,8 @@ void main(){vec3 q=normalize(vO),V=normalize(vV);float c=abs(dot(normalize(vN),V
           polygonOffsetFactor: -4,
           polygonOffsetUnits: -8,
           vertexShader: 'varying vec3 vW;varying vec2 vP;void main(){vec4 p=modelMatrix*vec4(position,1.);vW=p.xyz;vP=position.xz;gl_Position=projectionMatrix*viewMatrix*p;}',
-          fragmentShader: `uniform float uT,uP;varying vec3 vW;varying vec2 vP;${N3}
-void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1.-max(V.y,0.),4.);
+          fragmentShader: `uniform float uT,uP,uSw,uSo;uniform vec3 uSp;varying vec3 vW;varying vec2 vP;${N3}
+void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)discard;float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1.-max(V.y,0.),4.);
  /* rings run over it from the middle, small waves */
  float a=n(vec3(vW.xz*.11,uT*.35)),b=n(vec3(vW.xz*.42,uT*.7));float w=sin(r*70.-uT*5.)*exp(-r*2.4)*.5+(a+b*.5-.75);
 #if K==0
@@ -1116,7 +1119,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       const p = S.pos.clone();
       street(p.x, p.z);
       /* into somebody else's: the two grind against each other, and the older one goes to pieces */
-      if (Bo.dm && Bo.dm.p.distanceTo(p) < Bo.dm.R + DR) crack(Bo.dm, V3(0, 0.6, 0.8), 999);
+      if (Bo.dm && Bo.dm.p.distanceTo(p) < Bo.dm.R + DR) Bo.dm.vs = 1.1;
       for (const c1 of dome.userData.u.uCr.value) c1.w = 0;
       Hr.dom = wallOf({ p, t: 0, b: 0, R: 0 }, dome, () => (Hr.dom.t = Math.max(Hr.dom.t, DT)));
       Hr.act = { k: 'gather', m: 'd', t: 0, T: 0.9 };
@@ -1254,7 +1257,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Fx.uStp.value = k > 0 ? 3 + 2500 * k * k + 9e4 * k ** 8 : 0;
   };
   const use = (k) => {
-    if (Hr.frz > 0) return;
+    if (Hr.frz > 0 || Hr.gp > 0) return;
     /* One: Cut and Burn together are his last cut. The two keys within a moment of each other */
     if (Hr.one && (k === 'q' || k === 'r')) {
       const o = k === 'q' ? 'r' : 'q';
@@ -1286,7 +1289,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   /* the fists: right, left, and a kick that throws. Held down, he draws back for the heavy one; the longer, the harder */
   const jab = () => {
     const A = Hr.act;
-    if (Hr.dead || Hr.frz > 0 || Hr.wd || (A && A.k !== 'jab' && A.k !== 'dash' && A.k !== 'throw' && A.k !== 'gather')) return;
+    if (Hr.dead || Hr.frz > 0 || Hr.gp > 0 || Hr.wd || (A && A.k !== 'jab' && A.k !== 'dash' && A.k !== 'throw' && A.k !== 'gather')) return;
     if (A?.k === 'jab' && A.t < 0.2) return void (Hr.nx = 1);
     Hr.nx = 0;
     const i = G.t - (Hr.jt || -9) < 0.8 ? ((Hr.ji || 0) + 1) % 3 : 0;
@@ -1302,7 +1305,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
     Snd.play('tear', 0.22, 2.6);
   };
   const dodge = (n) => {
-    if (Hr.dead || (Hr.cd.dash || 0) > 0 || ['fall', 'violet', 'seize'].includes(Hr.act?.k)) return;
+    if (Hr.dead || Hr.gp > 0 || (Hr.cd.dash || 0) > 0 || ['fall', 'violet', 'seize'].includes(Hr.act?.k)) return;
     Hr.cd.dash = 0.9;
     Hl.skill('dash');
     Hr.dd = n;
@@ -1375,10 +1378,43 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       for (const c1 of w.m.userData.u.uCr.value) if (c1.w > 0) c1.w = Math.max(0.3, c1.w - dt * 0.06);
     }
   };
+  /* two spaces in one place. For a second they grind against each other, sparks and splinters between the shells; then the older one bursts. w: the one that loses, o: the other */
+  const grind = (w, o, dt) => {
+    w.vs -= dt;
+    const u = o ? o.R : w.R * 0.8;
+    for (let i = 0; i < 9; i++) {
+      d.set(rn(), Math.random() * 0.6 - 0.05, rn()).normalize();
+      const q = rnd(Math.min(u, w.R), Math.max(u, w.R));
+      b.copy(w.p).addScaledVector(d, q);
+      if (b.y < gnd(b.x, b.z)) continue;
+      Fx.emit({ p: b.clone(), v: V3(rn() * 90, rn() * 90, rn() * 90), s: 0.12, type: 2, life: 0.35 + Math.random() * 0.4, a: 2, c: i & 1 ? [0.7, 1.3, 3] : [3, 0.8, 0.5], drag: 1, streak: 0.05 });
+      if (!i) Fx.emit({ p: b.clone(), s: 14, type: 4, life: 0.08, a: 1, c: Math.random() < 0.5 ? [0.5, 0.8, 1] : [1, 0.4, 0.3], drag: 0 });
+    }
+    Bl.shake = Math.max(Bl.shake || 0, 1.1);
+    if ((w.vt = (w.vt || 0) - dt) < 0 && w.hp > 12) {
+      w.vt = 0.14;
+      d.set(rn(), Math.random() * 0.7, rn()).normalize();
+      crack(w, d.clone(), 6);
+      wave(w.p, w.R, 0.3, w === Hr.dom ? [3.4, 0.7, 0.5] : [0.8, 1.4, 3], 0.9);
+    }
+    if (w.vs <= 0) d.set(0, 0.6, 0.8), crack(w, d.clone(), 999);
+  };
   const zone = (dt) => {
     const w = Hr.dom;
+    /* of two shells the wide one is painted first, or the near one hides it */
+    dome.renderOrder = Bo.dk > 0.01 ? 5.5 : 6;
+    if (Bo.dm?.vs > 0 && dt > 0) {
+      grind(Bo.dm, w, dt);
+      /* thrown out of his own he does not answer with another at once */
+      if (!Bo.dm) Bo.lastK = Bo.lastR = G.t;
+    }
     if (!w) return void (dome.visible = dome.userData.floor.visible = false);
     w.t += dt;
+    if (w.vs > 0 && w.t < DT && dt > 0) {
+      grind(w, Bo.dm, dt);
+      /* burst from within: nothing falls on him, and part of the strength is left for the next one */
+      if (w.hp <= 0) (w.lost = 1), (Hr.ult2 = Math.max(Hr.ult2, 45));
+    }
     const p = w.p,
       out = ss(0, 0.75, w.t),
       end = w.t - DT;
@@ -1461,7 +1497,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       for (const c0 of Cars.D) if (c0.mode === 1 && Math.hypot(c0.x - p.x, c0.z - p.z) < DR) c0.vy = -60;
       for (const t of [...Tk.L]) if (!t.dead && Math.hypot(t.p.x - p.x, t.p.z - p.z) < DR) tankHurt(t, 9, t.p);
       for (const s of Ic.L) if (s && !s.dead && s.p.distanceTo(p) < DR * 1.4) down(s);
-      Bo.drop(p, DR);
+      if (!w.lost) Bo.drop(p, DR);
       const g = p.clone().setY(gnd(p.x, p.z));
       wave(g, DR * 2.2, 1.1, [2.4, 2.2, 2.6], 1.8);
       Gs.shock?.(g, DR);
@@ -1812,7 +1848,7 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
   Hr.begin = () => {
     Hr.wear(Hr.one);
     Hr.on = 1;
-    Hr.up = Hr.frz = 0;
+    Hr.up = Hr.frz = Hr.gp = 0;
     Hr.wd = null;
     const g = Math.max(City.top(S.pos.x, S.pos.z), 0) + 130;
     S.pos.y = Math.max(150, g);
@@ -2262,6 +2298,12 @@ void main(){float r=length(vP);vec3 V=normalize(cameraPosition-vW);float f=pow(1
       Hr.frz -= dt;
       Hr.v.set(0, 0, 0);
       if (Hr.frz <= 0) clock('free', 0.9);
+      return;
+    }
+    if (Hr.gp > 0) {
+      /* in ONE's hand (boss.js puts him there) */
+      Hr.gp -= dt;
+      Hr.v.set(0, 0, 0);
       return;
     }
     Hr.ft = fast ? (Hr.ft || 0) + dt : 0;
@@ -3379,6 +3421,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       go = ss(30, 130, fw);
     let P = Mv.rest(go, V, POSE);
     if (A) P = A.k === 'jab' ? [POSE.punch, POSE.jab, POSE.kick][A.i] : A.k === 'wind' ? POSE.wind : A.k === 'seize' ? (A.st ? POSE.choke : POSE.fly) : A.k === 'punch' ? POSE.punch : A.k === 'throw' || A.k === 'violet' ? POSE.throw : A.k === 'slam' ? POSE.slam : A.k === 'gather' || (A.k === 'fall' && A.st < 2) ? POSE.gather : P;
+    if (Hr.gp > 0) P = Mv.P.hurt;
     const z = A ? Mv.zero(A, POSE) : null;
     Mv.sway(NOW, Hr.v, Hr.g.quaternion, dt);
     Hr.yw = (Hr.yw || 0) + ((dt > 0 ? Math.atan2(Math.sin(Hr.yaw - (Hr.y0 ?? Hr.yaw)), Math.cos(Hr.yaw - (Hr.y0 ?? Hr.yaw))) / dt : 0) - (Hr.yw || 0)) * (1 - Math.exp(-dt * 9));

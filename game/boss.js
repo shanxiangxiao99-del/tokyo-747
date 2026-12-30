@@ -106,6 +106,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.fo = null;
     for (const q of arcs || []) q.off();
     ghost?.off();
+    for (const o of lump) (o.on = 0), (o.m.visible = false);
     if (tr) (tr.live = 0), (tr = null);
   };
   Bo.begin = () => {
@@ -190,6 +191,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.sw = 3;
     Bo.os = Bo.dz = Bo.arm = 0;
     Bo.dzt = -99;
+    Bo.hl = Bo.hz = Bo.fr = Bo.cuts = 0;
+    Bo.lastK = Bo.dg = -99;
     R.g.visible = true;
     tr = Rx.trail(1, { life: 3, w: 0.5, gr: 0.8, a: 0.5, step: 6, swirl: 0.6, thin: 0.9 });
   };
@@ -199,7 +202,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   Bo.stun = (t, n) => {
     if (!Bo.live || Bo.lock || Bo.gt || Bo.dm || Bo.st === 'held' || Bo.st === 'dazed' || Bo.st === 'turn' || Bo.a?.k === 'rev' || Bo.a?.k === 'world') return;
     /* after a whole row of blows he has learned: for a while he stands them and strikes back */
-    if (G.t < (Bo.arm || 0)) return;
+    if (G.t < (Bo.arm || 0) || G.t < (Bo.fr || 0)) return;
     Bo.st = 'stag';
     Bo.a = null;
     Bo.th = t;
@@ -259,6 +262,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       return;
     }
     if (G.t < Bo.gr || Bo.st === 'turn') return;
+    if (G.t < (Bo.fr || 0)) push = 0;
     /* quick blows, again and again: he reads them. Then they only ring on his arms, and he is behind the one who throws them */
     if (jabbed()) {
       if (G.t < Bo.arm) {
@@ -429,6 +433,25 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     if (!Bo.rp && Bo.p.distanceTo(S.pos) < 60) Hr.v.addScaledVector(a.copy(S.pos).sub(Bo.p).normalize(), 130);
     Bo.cd = Math.min(Bo.cd, 0.9);
   };
+  /* thrown about for too long he tears himself loose, and strikes back at once. For a while nothing holds him then */
+  const loose1 = (D) => {
+    Bo.hl = Bo.jb = 0;
+    Bo.st = 'free';
+    Bo.a = null;
+    Bo.dzn = Bo.th = 0;
+    Bo.v.set(0, 0, 0);
+    Bo.fr = G.t + 2.6;
+    Bo.arm = G.t + 2;
+    Bo.glow = 2;
+    Bo.nx = D < 26 ? (Math.random() < 0.5 ? 'whirl' : 'grip') : Bo.ph > 1 && Math.random() < 0.5 ? 'dance' : 'grip';
+    Bo.cd = 0.18;
+    if (Hr.on) Hl.ev('boss 挣脱');
+    for (const [r1, t1, c1, p1] of [[34, 0.2, [6, 3, 2.4], 2], [110, 0.5, [3.4, 0.8, 0.5], 1.7]]) K.wave(Bo.p, r1, t1, c1, p1);
+    Gt.burst('dark', Bo.p, V3(0, 8, 0), 60, 30, { r: 2 });
+    for (const [n1, v1, e1] of [['impact', 1.2, 0.8], ['tear', 0.9, 0.6]]) Snd.play(n1, v1, e1);
+    Bl.shake = Math.max(Bl.shake || 0, 1.2);
+    if (D < 34) strike(0.32, 150);
+  };
   /* the blows that reach all round (skills of Zero) */
   Bo.near = (p, r, k) => {
     if (!Bo.live) return;
@@ -455,7 +478,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     if (Bo.live && Tn.up() && Tn.gap(p) < R) Tn.slow = 0.12;
     if (!Bo.live || Bo.lock || Bo.dm || Bo.st === 'turn' || Bo.a?.k === 'world') return;
     const D = a.copy(p).sub(Bo.p).length();
-    if (D > R || Bo.st === 'held') return;
+    if (D > R || Bo.st === 'held' || G.t < (Bo.fr || 0)) return;
     Bo.v.multiplyScalar(Math.exp(-dt * 2.5)).addScaledVector(a, ((210 * k) / (D || 1)) * dt);
     Bo.st = 'thrown';
     Bo.a = null;
@@ -466,6 +489,23 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   Bo.hold = (p, R1, dt) => {
     if (Bo.live && Tn.up() && Tn.gap(p) < R1) (Tn.slow = 0.3), Tn.hurt(dt * 8, UP);
     if (!Bo.live || Bo.lock || Bo.st === 'held' || Bo.st === 'turn' || Bo.p.distanceTo(p) > R1) return;
+    /* two spaces in one place: they grind against each other, and nobody holds anybody */
+    if (Bo.dm || Bo.a?.vs) return;
+    if (G.t - (Bo.hzt || -9) > 1) Bo.hz = 0;
+    Bo.hzt = G.t;
+    if ((Bo.hz = (Bo.hz || 0) + dt) > 2.2 && Bo.w.rain && Bo.ph > 1 && !Bo.rp && G.t - (Bo.lastK ?? -99) > 45) {
+      /* he answers with his own: it opens inside Zero's and bursts it */
+      Bo.hz = 0;
+      Bo.lastK = Bo.lastR = G.t;
+      Bo.st = 'free';
+      Bo.th = Bo.dzn = 0;
+      Bo.v.set(0, 0, 0);
+      Bo.a = { k: 'rain', t: 0, s: 0, vs: 1 };
+      Bo.sub = { t: 0, z: '这里归我', e: 'This place is mine', last: 1 };
+      Snd.play('tear', 1, 0.6);
+      if (Hr.on) Hl.ev('boss 用领域顶零的领域');
+      return;
+    }
     Bo.v.multiplyScalar(Math.exp(-dt * 4)).add(V3(0, 7 * dt, 0));
     Bo.st = 'thrown';
     Bo.a = null;
@@ -648,6 +688,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     dance: { w: 0.45 },
     fan: { w: 0.8 },
     rev: { w: 0.16 },
+    whirl: { w: 0.4 },
+    grip: { w: 0.6 },
+    hurl: { w: 1 },
     world: { w: 7 },
   };
   const pick = (D) => {
@@ -671,6 +714,10 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     L.push('rush', 'rush');
     for (const k of Bo.w.at) if (D > (k === 'cut' ? 14 : 38)) L.push(k);
     if (D > 24) L.push('mesh', 'mesh', 'mesh');
+    /* near: a turn with blades all round him. A hand at the throat, and into the next house. Pieces of the street */
+    if (D < 30) L.push('whirl', 'whirl', 'whirl', 'grip');
+    if (D < 260) L.push('grip', 'grip');
+    if (D > 34 && !Bo.w.z && !Tn.on && Bo.p.y - K.gnd(Bo.p.x, Bo.p.z) < 160) L.push('hurl', 'hurl');
     /* blades from everywhere: only when he is angry, and not twice running */
     if (Bo.w.rain && Bo.ph > 1 && D < 88 && !Hr.dom && !Tn.on && G.t - (Bo.lastR || -99) > 34) return (Bo.lastR = G.t), 'rain';
     /* the last thing he has: only as what he really is */
@@ -713,6 +760,20 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     const see = Bo.rp || -f.dot(S.F) > 0.74;
     Bo.os = see ? 0 : (Bo.os || 0) + dt;
     Bo.dz = Math.max(0, (Bo.dz || 0) - dt * 4);
+    if (!Bo.rp && !Hr.dead) {
+      const tied = (Bo.st === 'stag' || Bo.st === 'thrown') && !Bo.dzn && !(Hr.dom && Bo.hzt > G.t - 0.2);
+      Bo.hl = tied ? (Bo.hl || 0) + dt : Math.max(0, (Bo.hl || 0) - dt * 0.4);
+      if (tied && Bo.hl > (Bo.ph === 1 ? 3 : Bo.ph === 2 ? 2.4 : 1.8)) return loose1(D);
+      /* he sees the heavy fist or the dash coming: he is not there any more, and behind Zero. Not every time */
+      const q = Hr.act;
+      if (Bo.st === 'free' && q && ((q.k === 'punch' && q.bo && !q.d) || (q.k === 'dash' && Hr.v.dot(f) < -110)) && D < 70 && G.t - (Bo.dg ?? -99) > (Bo.ph === 1 ? 12 : Bo.ph === 2 ? 9 : 6) && (!A || (!A.s && A.k !== 'world' && !A.vs))) {
+        Bo.dg = G.t;
+        Bo.a = { k: 'rev', t: 0, s: 0 };
+        for (const m of beams) m.visible = false;
+        if (Hr.on) Hl.ev('boss 闪开');
+        return;
+      }
+    }
     if (Bo.st === 'turn') {
       /* the shell bursts: he hangs there, grows, the blades open behind him */
       Bo.th -= dt;
@@ -818,11 +879,11 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     A.t += dt;
     /* two last things: the cut, as it was, and in turn with it the great net, for which he needs far more words */
     if (A.k === 'world' && A.net === undefined) A.net = Bo.rp ? 0 : (Bo.wn = (Bo.wn || 0) + 1) % 2 === 0 ? 1 : 0;
-    const w = (A.wd = A.net ? 11 : ATT[A.k].w * (Bo.ph > 1 ? 0.85 : 1));
+    const w = (A.wd = A.net ? 11 : A.vs ? 0.8 : ATT[A.k].w * (Bo.ph > 1 ? 0.85 : 1));
     const done = (cd) => {
       Mv.after(Bo, A);
       Bo.a = null;
-      Bo.cd = (Bo.rp ? 0.2 : 1) * cd * (Tn.on ? 1.5 : 1) * (Bo.ph === 1 ? 0.95 : Bo.ph === 2 ? 0.66 : 0.42) + Math.random() * 0.4;
+      Bo.cd = (Bo.rp ? 0.2 : 1) * cd * (Tn.on ? 1.5 : 1) * (Bo.ph === 1 ? 0.7 : Bo.ph === 2 ? 0.55 : 0.4) + Math.random() * 0.35;
       for (const m of beams) m.visible = false;
     };
     if (A.s === 0) {
@@ -847,9 +908,41 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
           Fx.emit({ p: c.clone(), v: Bo.p.clone().sub(c).multiplyScalar(3), s: 0.05, type: 2, life: 0.3, a: 1.8, c: [2.4, 1, 0.3], drag: 0, streak: 0.05 });
         }
       }
+      if (A.k === 'hurl') {
+        /* three pieces of the street come up and hang round him */
+        if (!A.w) {
+          A.w = 1;
+          let i = 0;
+          for (const o of lump) {
+            if (o.on) continue;
+            const e = (i / 3) * TAU + 0.6;
+            Object.assign(o, { on: 1, by: 1, i, t: -(w + 0.05 + 0.3 * i), r: 3 });
+            o.v.set(0, 0, 0);
+            o.p.set(Bo.p.x + Math.cos(e) * 13, 0, Bo.p.z + Math.sin(e) * 13);
+            o.p.y = K.gnd(o.p.x, o.p.z);
+            o.m.scale.setScalar(o.r * 0.8);
+            o.m.visible = true;
+            Gd.crater(o.p.clone(), 5, 1.6);
+            Gt.burst('stone', o.p, V3(0, 15, 0), 60, 12, { r: 3 });
+            i++;
+          }
+          A.N = i;
+          Snd.at?.('rubble', Bo.p, G.cam.position, 1.1, 0.7);
+          Snd.at?.('crunch', Bo.p, G.cam.position, 1, 0.5);
+        }
+      }
       if (A.t < w) return;
       A.s = 1;
       A.t = 0;
+      if (A.k === 'grip') {
+        A.n = tp.clone().addScaledVector(tv, Math.min(0.25, D / 700)).sub(Bo.p).normalize();
+        A.L = Math.min(460, D + 60);
+        A.l = 0;
+        K.wave(Bo.p, 34, 0.35, [2.4, 0.6, 0.5], 1.2);
+        Snd.at?.('tear', Bo.p, G.cam.position, 1.1, 0.9);
+        return;
+      }
+      if (A.k === 'whirl' || A.k === 'hurl') return void (A.h = 0);
       if (A.k === 'rush') {
         /* he aims at where Zero will be */
         A.n = tp.clone().addScaledVector(tv, Math.min(0.2, D / 900)).sub(Bo.p).normalize();
@@ -894,7 +987,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         Bo.w1 = 1;
         Bo.sub = null;
         const net2 = A.net;
-        if (!net2) letGo(Bo.p, n, A.roll, 0);
+        if (!net2) (Bo.cuts = (Bo.cuts || 0) + 1), letGo(Bo.p, n, A.roll, 0);
         /* and once more, crosswise, from where he stands then: one has to get away from both */
         if (!net2) return later(0.5, () => letGo(Bo.p, a.copy(tp).sub(Bo.p).normalize().clone(), A.roll + Math.PI / 2, 0)), done(3);
         /* three great nets, each turned against the one before: one has to find the hole in every one of them */
@@ -932,7 +1025,86 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       else if (A.k === 'fall') A.to = tp.clone();
       return;
     }
-    if (A.k === 'rush') {
+    if (A.k === 'whirl') {
+      /* three rings of edges, each wider than the last */
+      Bo.glow = 1.5;
+      want(f.x * 46, f.y * 46, f.z * 46, dt, 5);
+      plow(dt, 0);
+      if ((A.h -= dt) <= 0) {
+        if ((A.i = (A.i || 0) + 1) > 3) return done(0.9);
+        A.h = 0.19;
+        const r = 5 + 7 * A.i,
+          tl = rnd(-0.35, 0.35);
+        for (let i = 0; i < 7; i++) {
+          const e = (i / 7) * TAU + A.i * 0.45,
+            n = V3(Math.cos(e), Math.sin(e) * tl, Math.sin(e)).normalize(),
+            u = V3(-Math.sin(e), Math.cos(e) * tl, Math.cos(e)).normalize();
+          mesh(Bo.p.clone().addScaledVector(n, r), n, u, r * 0.56, 2.6 + 0.9 * A.i, 0.26, 0.3);
+          b.copy(Bo.p).addScaledVector(n, r);
+          if (K.solid(b.x, b.y, b.z)) part(b, n, 0.9);
+        }
+        K.wave(Bo.p, r * 1.7, 0.25, [3.4, 0.9, 0.6], 1.3);
+        Snd.at?.('tear', Bo.p, G.cam.position, 1.2, 1.1 + 0.25 * A.i);
+        Bl.shake = Math.max(Bl.shake || 0, 0.6);
+        if (!A.x && D < r + 5 && Math.abs(tp.y - Bo.p.y) < 13) (A.x = 1), strike(0.62, 170);
+      }
+    } else if (A.k === 'hurl') {
+      Bo.glow = 1.2;
+      want(-f.z * 18 * Bo.side, 3, f.x * 18 * Bo.side, dt, 3);
+      plow(dt, 0);
+      if (A.t > 0.25 + 0.3 * (A.N || 0)) done(1.3);
+    } else if (A.k === 'grip') {
+      Bo.glow = 1.3;
+      if (A.g) {
+        /* by the throat: he looks at him, turns, and lets go of him with all his strength */
+        const t = (A.q += dt);
+        Bo.v.set(0, 0, 0);
+        if (Hr.dead || !(Hr.gp > 0)) return done(1);
+        a.copy(A.n).setY(0).normalize();
+        S.pos.copy(Bo.p).addScaledVector(a, 1.15).setY(Bo.p.y + 0.28);
+        Hr.v.set(0, 0, 0);
+        if (t < 0.52) return;
+        /* where to? If there is a wall near, through it */
+        let best = 1e9;
+        d.copy(A.n).setY(-0.7).normalize();
+        for (let i = 0; i < 10; i++) {
+          const e = (i / 10) * TAU;
+          b.set(Math.cos(e), -0.16, Math.sin(e)).normalize();
+          const l = K.ray(S.pos, b, 170, c) || 1e9;
+          if (l > 9 && l < best) (best = l), d.copy(b);
+        }
+        const n = d.clone();
+        Hr.gp = 0;
+        strike(1, 0);
+        Hr.v.copy(n).multiplyScalar(270);
+        K.wave(S.pos, 90, 0.4, [3, 0.9, 0.6], 1.7);
+        K.boomS(1.2, 0.6);
+        return done(1.5);
+      }
+      const V = 330 + 20 * Bo.ph;
+      /* he corrects his way a little */
+      A.n.lerp(f, Math.min(1, dt * 1.6)).normalize();
+      Bo.v.copy(A.n).multiplyScalar(V);
+      a.copy(tp).sub(Bo.p);
+      const t = clamp(a.dot(A.n), 0, V * dt),
+        near = a.addScaledVector(A.n, -t).length();
+      A.l += V * dt;
+      if (near < (Hr.act?.k === 'dash' ? 2.6 : 4.4) && !Hr.dead && !(Hr.inv > 0) && !(Hr.act?.k === 'seize' && Hr.act.st)) {
+        Bo.p.copy(tp).addScaledVector(A.n, -1.2);
+        if (Hr.inf > 0) return Hr.touch(Bo.p), (Bo.v.copy(A.n).multiplyScalar(-60)), done(1.4);
+        A.g = 1;
+        A.q = 0;
+        Hr.act = null;
+        Hr.gp = 0.7;
+        Bo.v.set(0, 0, 0);
+        Snd.play('impact', 1, 1.2);
+        Snd.play('crunch', 0.6, 1.4);
+        Bl.shake = Math.max(Bl.shake || 0, 1);
+        return;
+      }
+      plow(dt, 0);
+      if (A.l > A.L) Bo.v.multiplyScalar(0.2), done(1.2);
+    } else if (A.k === 'rush') {
       Bo.glow = 1;
       const V = 270 + 30 * Bo.ph;
       Bo.v.copy(A.n).multiplyScalar(V);
@@ -1118,6 +1290,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
           Bo.dzn = 1;
           Bo.dzt = G.t;
         });
+        if (A.vs && Hr.dom) Hr.dom.vs = 1.3;
         K.wave(Bo.p, RAIN * 1.6, 0.9, [3.4, 0.5, 0.4], 1.8);
         for (const [n1, v1, e1] of [['impact', 1.2, 0.45], ['tear', 0.9, 0.4], ['boom', 1.1, 0.45]]) Snd.play(n1, v1, e1);
         Bl.shake = Math.max(Bl.shake || 0, 1.4);
@@ -1794,7 +1967,15 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
           if (!(Hr.inv > 0)) {
             Hr.inf = 0;
             /* only the cut itself kills at once. An edge of the great net leaves him with next to nothing, but alive */
-            if (!q.cg) Hr.hurt(99, null, 1);
+            if (!q.cg && Bo.cuts === 1) {
+              /* the very first one, right after he has changed: it shows what it can do, and leaves him five */
+              if (Hr.hp > 5) Hr.hurt((Hr.hp - 5) / 15, null, 1);
+              Hr.inv = Math.max(Hr.inv || 0, 2);
+              /* and he lets him breathe */
+              Bo.cd = Math.max(Bo.cd, 5);
+              Hr.ht = G.t - 3;
+              Bo.lastR = G.t;
+            } else if (!q.cg) Hr.hurt(99, null, 1);
             else if (G.t - (Bo.ch || -9) > 0.3) {
               Bo.ch = G.t;
               if (Hr.hp > 5) Hr.hurt(Math.min(65, Hr.hp - 5) / 15, null, 1);
@@ -2007,6 +2188,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       if (A.k === 'cut' && A.s && A.i % 3 === 0 && A.N > 0) sy = TAU * ss(0.1, 0.85, 1 - A.h / (0.52 - 0.05 * Bo.ph));
       else if (A.k === 'dance' && !A.m && A.w1 > 0 && A.i % 4 === 1) sy = -TAU * ss(0, 0.95, 1 - A.w1 / (0.3 - 0.03 * Bo.ph));
       else if (A.k === 'crown' && A.s && A.N >= 0) sy = TAU * ss(0.3, 0.95, 1 - A.h / 0.5);
+      else if (A.k === 'whirl' && A.s) sy = -2 * TAU * ss(0, 0.62, A.t);
       else if (A.k === 'fan' && !A.s) sy = -TAU * ss(0.2, 0.9, u);
       else if (A.k === 'line' && !A.s) sx = -TAU * ss(0.2, 0.88, u);
       else if (A.k === 'fall' && !A.s) sy = 2 * TAU * ss(0.05, 0.95, u);
@@ -2185,6 +2367,18 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       if (!o.on) continue;
       o.t += dt;
       if (o.t < 0) {
+        if (o.by) {
+          /* they hang round ONE; when he is struck meanwhile they fall */
+          if (Bo.a?.k !== 'hurl') (o.t = 0), o.v.set(rn() * 6, -4, rn() * 6);
+          else {
+            const e = (o.i / 3) * TAU + G.t * 1.6;
+            a.set(Bo.p.x + Math.cos(e) * 9, Bo.p.y + 3.5 + 1.2 * Math.sin(G.t * 2 + o.i * 2), Bo.p.z + Math.sin(e) * 9);
+            o.p.lerp(a, 1 - Math.exp(-dt * 5));
+          }
+          o.m.position.copy(o.p);
+          o.m.rotation.y += dt * 1.8;
+          continue;
+        }
         /* still in its hand */
         at('faL', o.p, -0.42);
         o.m.position.copy(o.p);
@@ -2229,8 +2423,8 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         Cars.blast?.(o.p, 16, 20);
       }
       const l = o.p.distanceTo(tp);
-      if (hit === 2) Tn.pass() ? strike2(0.85, 210) : 0;
-      else if (l < 14) sting(0.45 * ss(14, 3, l), o.p, Tn.no.includes('2'));
+      if (hit === 2) o.by ? strike(0.5, 150) : Tn.pass() ? strike2(0.85, 210) : 0;
+      else if (l < 14) sting((o.by ? 0.2 : 0.45) * ss(14, 3, l), o.p, !o.by && Tn.no.includes('2'));
     }
   };
   /* its ring turns by one notch, with a clank that goes through the whole street */
@@ -2835,7 +3029,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
             /* the left hand goes into the ground and comes out with a piece of it */
             const o = lump.find((o) => !o.on);
             if (o) {
-              Object.assign(o, { on: 1, t: -0.95 });
+              Object.assign(o, { on: 1, by: 0, t: -0.95, r: 4.2 });
               o.v.set(0, 0, 0);
               o.m.visible = true;
               o.m.scale.setScalar(o.r);
@@ -2945,6 +3139,24 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     if (Bo.dk <= 0.01) return void (dome.visible = dome.userData.floor.visible = false);
     const R0 = RAIN * 1.08 * (1 - (1 - Bo.dk) ** 3);
     if (Bo.dm) Bo.dm.R = R0;
+    {
+      /* the seam between the two spaces runs across the whole sky, towards the one who loses */
+      const u = dome.userData.u,
+        c1 = G.cam,
+        his = Hr.dom && Hr.dom.m !== dome && A?.vs ? (Bo.dm ? (Hr.dom.vs > 0 ? 45 - 175 * (1 - Hr.dom.vs / 1.3) : -999) : 150 - 105 * Math.min(1, A.t / 0.8)) : null,
+        mine = Hr.dom && Hr.dom.m !== dome && Bo.dm?.vs > 0 ? -130 + 280 * (1 - Bo.dm.vs / 1.1) : null,
+        k = his ?? mine;
+      if (k === null) u.uSw.value = 0;
+      else {
+        if (!u.uSw.value) {
+          a.copy(Bo.p).sub(c1.position).setY(0).normalize();
+          b.set(1, 0, 0).applyQuaternion(c1.quaternion);
+          u.uSp.value.copy(a).addScaledVector(b, a.dot(b) < 0 ? -1.3 : 1.3).add(V3(0, 0.25, 0)).normalize();
+        }
+        u.uSw.value = 1;
+        u.uSo.value = u.uSp.value.dot(c1.position) + k;
+      }
+    }
     Hr.space(dome, on ? (dome.userData.c ??= V3()).copy(Bo.dm?.p || Bo.p) : dome.userData.c, R0, on ? Math.min(1, Bo.dk * 1.7) : Bo.dk * (1 + (1 - Bo.dk) * 3));
   };
   Bo.step = (dt) => {
@@ -3059,6 +3271,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     }
     if (Bo.sub && (Bo.sub.t += dt) > (Bo.sub.last ? 1.6 : 1.4)) Bo.sub = null;
     if (Tn.on) Tn.step(dt);
+    else lumps(dt);
     if (Bo.lock) return above(dt), shots(dt), blades(dt);
     fight(dt);
     if (!Bo.live) return;

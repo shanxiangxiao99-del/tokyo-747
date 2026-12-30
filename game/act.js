@@ -486,6 +486,24 @@ const Mv = {};
         R.hot = 0.8;
         break;
       }
+      case 'whirl':
+        /* wound up like a spring, then round twice with both arms out */
+        R.P = A.s ? Mv.seq(o1, A.t, [0, Q.a1, 0.12, past(Q.open), 0.45, past(Q.open), 0.62, Q.a1]) : Mv.seq(o1, u, [0, Q.gd, 1, past(Q.a0, 1.15)]);
+        R.k = A.s ? 18 : 14;
+        break;
+      case 'grip':
+        /* the hand open and far ahead; then his arm holds him up; then he throws him over */
+        R.P = A.g ? Mv.seq(o1, A.q, [0, X.choke, 0.34, X.choke, 0.5, Q.h0]) : A.s ? Q.z1 : Mv.seq(o1, u, [0, Q.gd, 1, past(Q.z0, 1.15)]);
+        R.k = A.g ? 13 : 15;
+        break;
+      case 'hurl': {
+        /* he lifts them with both hands, and throws them one after the other */
+        const q = A.s ? (A.t + 0.0) % 0.3 : 0,
+          r = A.s && (A.t / 0.3) % 2 < 1;
+        R.P = A.s ? Mv.seq(o1, q, [0, r ? Q.h1 : Q.h1L, 0.1, past(r ? Q.h1 : Q.h1L), 0.28, r ? Q.h0L : Q.h0]) : Mv.seq(o1, u, [0, Q.low, 0.25, Q.low, 0.8, Q.up, 1, Q.h0]);
+        R.k = A.s ? 15 : 9;
+        break;
+      }
       case 'slam':
       case 'fall':
         R.P = !A.s ? Mv.seq(o1, u, [0, Q.curl, 0.5, Q.up, 0.9, Q.c0]) : A.t < 0.5 && A.k === 'fall' ? Q.c0 : X.fly;
@@ -497,7 +515,7 @@ const Mv = {};
     return R;
   };
   /* what is left of a move when it is over: he does not drop his arms at once */
-  const AFTER = { cut: [null, 0.45], world: [Q.c1, 0.9], web: [Q.open, 0.55], line: [Q.c1, 0.6], fan: [Q.up, 0.6], slam: [Q.land, 0.75], fall: [Q.land, 1.05], dance: [null, 0.35], rev: [null, 0.35], rush: [Q.a1, 0.35], spear: [Q.bow2, 0.3], beam: [Q.low, 0.35] };
+  const AFTER = { whirl: [Q.a1, 0.4], grip: [Q.h1, 0.55], hurl: [Q.h1, 0.5], cut: [null, 0.45], world: [Q.c1, 0.9], web: [Q.open, 0.55], line: [Q.c1, 0.6], fan: [Q.up, 0.6], slam: [Q.land, 0.75], fall: [Q.land, 1.05], dance: [null, 0.35], rev: [null, 0.35], rush: [Q.a1, 0.35], spear: [Q.bow2, 0.3], beam: [Q.low, 0.35] };
   Mv.after = (Bo, A) => {
     const f = AFTER[A.k];
     if (!f) return;
