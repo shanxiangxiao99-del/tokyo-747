@@ -290,6 +290,33 @@ const By = { q: 1 };
 
   By.I = { loft, skin, shell, horn: By.horn, frame, mirror, hand };
 
+  /* a cape never comes round in front of the body it hangs on. Before the plane of his back only the two sides are free, and there only a little.
+     P: the cloth (measure of a man, from his hips), k from..to. The more he lies flat, the less it counts: then his back is above, and the cloth lies on it */
+  const bc = V3();
+  By.back = (P, O, from, to, M, hip, sc) => {
+    const e = M.tor.matrixWorld.elements,
+      l = Math.hypot(e[8], e[10]) || 1,
+      n = Math.hypot(e[8], e[9], e[10]) || 1,
+      wt = ss(0.35, 0.8, l / n);
+    if (wt < 0.01) return;
+    const X = e[8] / l,
+      Z = e[10] / l;
+    bc.setFromMatrixPosition(M.tor.matrixWorld).sub(hip).divideScalar(sc);
+    const c0 = bc.x * X + bc.z * Z;
+    for (let k = from; k < to; k += 3) {
+      const d = P[k] * X + P[k + 2] * Z - c0,
+        sd = Math.abs((P[k] - bc.x) * Z - (P[k + 2] - bc.z) * X),
+        lim = 0.07 - 0.42 * ss(0.26, 0.75, sd);
+      if (d >= lim) continue;
+      const q = (lim - d) * 0.5 * wt;
+      P[k] += X * q;
+      P[k + 2] += Z * q;
+      /* pushed, not thrown */
+      O[k] += X * q * 0.8;
+      O[k + 2] += Z * q * 0.8;
+    }
+  };
+
   /* ================= capes =================
      the same cloth as Zero's (hero.js), but it hangs on whoever is given to it. It is worked out in the measure of a man; sc: how much bigger the wearer is, sl: how much slower his time goes
      (cloth as big as a house swings slowly). o: M joints, at() where his hips are, vel() how he flies, an: [half width, height, depth, bow] of the seam, w: [width above, below], len, col */
@@ -481,6 +508,7 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
               P[k + 1] = QB[s + 1] + dy * e;
               P[k + 2] = QB[s + 2] + dz * e;
             }
+          By.back(P, O, U3, n * 3, M, o.at(), sc);
         }
         const z = P[(n - 1) * 3];
         if (!isFinite(z) || Math.abs(z) > 8) return C.reset();

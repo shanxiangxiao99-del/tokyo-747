@@ -309,13 +309,34 @@ const Mv = {};
       f = Math.max(0, A[2]),
       b = Math.max(0, -A[2]),
       sd = A[5] - A[0],
+      /* he hangs in the air like a swimmer treads water; flying, the legs never lie together: one is ahead, and they change places slowly */
+      T = G.t + (s.ph ??= Math.random() * 9),
+      id = Math.max(0, 1 - Math.hypot(x, y, z) / 14),
+      w1 = Math.sin(T * 1.25),
+      w2 = Math.sin(T * 1.25 - 1.9),
+      w3 = Math.sin(T * 0.72 + 0.6),
+      go2 = Math.min(1, f * 1.4),
+      cr = Math.tanh(2.2 * Math.sin(T * 0.55)),
       o = Mv.mix(o4, P, P, 0),
       a = (j, i, v) => (o[j][i] += v * k);
     a('tor', 0, -0.2 * f + 0.22 * b + 0.3 * br - 0.26 * go + 0.1 * up - 0.12 * dn);
     a('tor', 1, 0.16 * sx + 0.26 * A[3]);
     a('tor', 2, -0.2 * sx + 0.16 * sd);
     a('head', 0, 0.16 * f - 0.16 * b - 0.2 * br + 0.2 * go);
-    a('head', 1, -0.12 * sx + 0.2 * A[3]);
+    a('head', 1, -0.12 * sx + 0.2 * A[3] - 0.07 * id * w3);
+    a('tor', 1, 0.09 * id * w3 + 0.1 * go2 * cr);
+    a('tor', 2, 0.05 * id * w1);
+    a('tor', 0, 0.035 * id * w2);
+    a('thR', 0, id * 0.15 * w1 + go2 * (0.2 * cr + 0.03 * Math.sin(T * 7)));
+    a('thL', 0, id * 0.15 * w2 - go2 * (0.2 * cr + 0.03 * Math.sin(T * 7 + 2)));
+    a('shR', 0, id * 0.17 * (w2 - 0.6) - go2 * (0.24 + 0.24 * cr));
+    a('shL', 0, id * 0.17 * (w1 - 0.6) - go2 * (0.24 - 0.24 * cr));
+    a('uaR', 2, id * 0.08 * (0.6 + w1));
+    a('uaL', 2, -id * 0.08 * (0.6 + w2));
+    a('uaR', 0, id * 0.09 * w3 - go2 * 0.1 * cr);
+    a('uaL', 0, -id * 0.09 * w3 + go2 * 0.1 * cr);
+    a('faR', 0, id * 0.12 * w2);
+    a('faL', 0, id * 0.12 * w1);
     for (const [n, m] of [['R', 1], ['L', -1]]) {
       a('ua' + n, 0, -0.35 * f + 0.4 * b + 0.75 * br - 0.55 * go - 0.12 * up + 0.2 * dn);
       a('ua' + n, 2, m * (0.5 * br - 0.12 * up + 0.42 * dn + 0.16 * go) - 0.2 * sx);
@@ -330,8 +351,8 @@ const Mv = {};
   /* standing in the air: never the same for long. go: how much he flies instead, V how fast */
   Mv.rest = (go, V, X, ph = 0) => {
     const t = G.t + ph,
-      a = ss(-0.35, 0.55, Math.sin(t * 0.37)),
-      b = ss(0.1, 0.85, Math.sin(t * 0.23 + 1.7)),
+      a = ss(-0.45, 0.65, Math.sin(t * 0.62)),
+      b = ss(0, 0.9, Math.sin(t * 0.41 + 1.7)),
       R0 = Mv.mix(o3, Mv.mix(o3, Q.hover, Q.idle, a), Q.idl2, b);
     if (go < 0.01) return R0;
     /* one fist ahead, and the faster he gets the more both arms lie back */
