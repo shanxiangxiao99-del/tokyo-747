@@ -4095,26 +4095,17 @@ const Br = { L: [], C: [], n: 0, ev: null },
     fr++;
     thud = 6;
     pits = 2;
-    const n = Math.min(4, Math.ceil(dt / (G.phys > 9 && Br.C.length > 30 ? 0.034 : 0.0205))),
+    const n = Math.min(4, Math.ceil(dt / (G.phys > 9 ? 0.034 : 0.0205))),
       h = dt / n;
     for (let q = 0; q < n; q++) {
-      const Tq = performance.now();
       for (const o of Br.L)
         if (o.chk > 0 && (o.chk -= h * 9) <= 0) {
           o.chk = 0;
           /* one thing after the other */
           if (check(o)) o.chk = 1 + Math.random();
         }
-      const T0 = performance.now();
       if (BQ.length) bore(h);
-      const T1 = performance.now();
       if (nS) stepS(h);
-      const T2 = performance.now();
-      Br.tt ??= { ck: 0, bo: 0, s: 0, l: 0, at: 0, n: 0 };
-      Br.tt.ck += T0 - Tq;
-      Br.tt.bo += T1 - T0;
-      Br.tt.s += T2 - T1;
-      Br.tt.n++;
       if (Br.C.length) {
         for (let k = 0, m = Br.C.length; k < m; k++) if (!Br.C[k].dead) stepL(Br.C[k], h);
         let k = 0;
@@ -4124,7 +4115,6 @@ const Br = { L: [], C: [], n: 0, ev: null },
             for (let j = 0; j < c.n; j++) if (c.o.ow[c.id[j]] === c.k && c.o.st[c.id[j]] === 1) gone(c.o, c.id[j]);
         Br.C.length = k;
       }
-      Br.tt.l += performance.now() - T2;
     }
     if (hung.length) hang();
     Br.n = nS;
