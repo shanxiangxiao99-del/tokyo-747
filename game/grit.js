@@ -94,7 +94,7 @@ mat3 rot(vec3 a,float t){float c=cos(t),s=sin(t),k=1.-c;return mat3(k*a.x*a.x+c,
               x1 = Math.max(b[3], q[3]), y1 = Math.max(b[4], q[4]), z1 = Math.max(b[5], q[5]);
             s.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
             s.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 6;
-            on = F.intersectsSphere(s) && s.center.distanceTo(c.position) - s.radius < 1300;
+            on = F.intersectsSphere(s) && s.center.distanceTo(c.position) - s.radius < 1300 && !(Fx.shut.on && s.center.distanceTo(Fx.shut.p) - s.radius > Fx.shut.r);
           }
           /* the first one stays, empty: so that the card knows the program from the start */
           e.g.instanceCount = n;

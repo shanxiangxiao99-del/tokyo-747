@@ -9,7 +9,10 @@ const Fl = { on: !1, src: [], acc: 0, t: 0 };
     TY = M / TX,
     CELL = q > 1 ? 2.1 : q ? 2.8 : 4.8,
     HZ = 1 / 60,
-    JAC = q > 1 ? 26 : q ? 20 : 14;
+    /* turns of the pressure solve. 26, 20 and 14 plain Jacobi turns before; with Chebyshev's weights 12 leave less than half the error of those 26 (tried in numbers over sixty steps
+       with houses in the way, at the card's half precision), 10 and 8 are better than the 20 and 14 were */
+    JAC = q > 1 ? 12 : q ? 10 : 8,
+    RHO = q > 1 ? 0.98 : 0.97;
   const LN = N / 2,
     LM = M / 2,
     LX = q > 1 ? 8 : q ? 8 : 7,
@@ -34,6 +37,7 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
     V2,
     P0,
     P1,
+    P2,
     D,
     S0,
     S1,
@@ -54,7 +58,9 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
       o = { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: !1 };
     const near = { ...o, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RedFormat };
     [V, V2, S0, S1, S2, C] = Array.from({ length: 6 }, () => Fx.rt(w, h, o));
-    [P0, P1, D] = Array.from({ length: 3 }, () => Fx.rt(w, h, near));
+    /* pressure, and beside it whether a house stands in the cell: one look instead of two */
+    [P0, P1, P2] = Array.from({ length: 3 }, () => Fx.rt(w, h, { ...near, format: THREE.RGFormat }));
+    D = Fx.rt(w, h, near);
     O = Fx.rt(w, h, near);
     [L0, L1] = [0, 1].map(() => Fx.rt(LN * LX, LN * LY, o));
     Fl.rt = [V, S0, L0];
@@ -72,6 +78,8 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
       tS: { value: null },
       tT: { value: null },
       tP: { value: null },
+      tQ: { value: null },
+      uW: { value: 1 },
       tO: { value: null },
       tC: { value: null },
       tL: { value: null },
@@ -100,8 +108,9 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
         `uniform sampler2D tV,tS,tC,tO;void main(){ivec3 c=cellAt();if(c.y>=M)discard;vec3 p=vec3(c)+.5;if(F3(tO,c).r>.5){gl_FragColor=vec4(0.);return;}
    vec3 v0=F3(tV,c).xyz,q=p-v0*uDt/uO.w*.5;q=p-S3(tV,q).xyz*uDt/uO.w;vec3 v=outb(q)?mix(v0,uWind,.2)*.96:S3(tV,q).xyz;vec4 s=F3(tS,c);vec3 w=uO.xyz+p*uO.w;
    v.y+=uDt*(34.*min(s.r,1.5)-5.2*s.b/(1.+s.b*.6)*(1.-min(s.r*2.,1.)));
-   float g0=F3(tC,c-ivec3(1,0,0)).w,g1=F3(tC,c+ivec3(1,0,0)).w,h0=F3(tC,c-ivec3(0,1,0)).w,h1a=F3(tC,c+ivec3(0,1,0)).w,k0=F3(tC,c-ivec3(0,0,1)).w,k1=F3(tC,c+ivec3(0,0,1)).w;vec3 g=vec3(g1-g0,h1a-h0,k1-k0);g/=length(g)+.02;vec3 cu=F3(tC,c).xyz;v+=cross(g,cu)*uDt*(5.+7.*min(s.r,1.));
-   vec3 n=T3(w*.013+vec3(0.,-uT*.05,uT*.02)).rgb-vec3(.5,.55,.5),n2=T3(w*.041+vec3(uT*.07,-uT*.12,0.)).gbr-vec3(.55,.5,.5);v+=(n*26.+n2*22.)*uDt*min(s.r*1.4+s.g*.25,1.2);
+   /* where nothing turns there is nothing to add, and where nothing burns and no soot hangs the noise is not needed */
+   vec3 cu=F3(tC,c).xyz;if(dot(cu,cu)>0.){float g0=F3(tC,c-ivec3(1,0,0)).w,g1=F3(tC,c+ivec3(1,0,0)).w,h0=F3(tC,c-ivec3(0,1,0)).w,h1a=F3(tC,c+ivec3(0,1,0)).w,k0=F3(tC,c-ivec3(0,0,1)).w,k1=F3(tC,c+ivec3(0,0,1)).w;vec3 g=vec3(g1-g0,h1a-h0,k1-k0);g/=length(g)+.02;v+=cross(g,cu)*uDt*(5.+7.*min(s.r,1.));}
+   float nk=min(s.r*1.4+s.g*.25,1.2);if(nk>0.){vec3 n=T3(w*.013+vec3(0.,-uT*.05,uT*.02)).rgb-vec3(.5,.55,.5),n2=T3(w*.041+vec3(uT*.07,-uT*.12,0.)).gbr-vec3(.55,.5,.5);v+=(n*26.+n2*22.)*uDt*nk;}
    v+=(uWind-v)*uDt*(.06+.25*smoothstep(FN*.5-9.,FN*.5,max(abs(p.x-FN*.5),abs(p.z-FN*.5))));v*=1.-uDt*.12;
    for(int i=uZ;i<uSn;i++){float k=sw(w,i);if(k>0.){vec3 d=normalize(w-uSa[i].xyz+1e-3);v=mix(v,uSb[i].xyz+d*uSb[i].w,min(1.,k*uDt*22.));}}
    float l=length(v);if(l>150.)v*=150./l;gl_FragColor=vec4(v,0.);}`,
@@ -113,16 +122,28 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
    float d=.5*(VV(ivec3(1,0,0),x)-VV(ivec3(-1,0,0),x)+(c.y==M-1?F3(tV,c).y:VV(ivec3(0,1,0),y))-(c.y==0?0.:VV(ivec3(0,-1,0),y))+VV(ivec3(0,0,1),z)-VV(ivec3(0,0,-1),z));
    vec4 s=F3(tS,c);/* burning gas expands */d-=min(s.a,1.6)*smoothstep(.12,.3,s.r)*uO.w*2.3;gl_FragColor=vec4(d,0.,0.,1.);}`,
     );
+    /* the first turn reads what is a house and writes it beside the pressure; the others have both in one look. Neighbours: the next texel, or the next slice */
+    p(
+      'jac0',
+      `uniform sampler2D tP,tT,tO;float g(ivec3 c,ivec3 o,float m){ivec3 k=c+o;if(k.x<0||k.z<0||k.x>=N||k.z>=N||k.y>=M)return 0.;if(k.y<0||F3(tO,k).r>.5)return m;return F3(tP,k).r;}
+   void main(){ivec3 c=cellAt();float m=F3(tP,c).r;gl_FragColor=vec4((g(c,ivec3(1,0,0),m)+g(c,ivec3(-1,0,0),m)+g(c,ivec3(0,1,0),m)+g(c,ivec3(0,-1,0),m)+g(c,ivec3(0,0,1),m)+g(c,ivec3(0,0,-1),m)-F3(tT,c).r)/6.,F3(tO,c).r,0.,1.);}`,
+    );
+    const near6 = `ivec2 f=ivec2(gl_FragCoord.xy),t=f/N;ivec3 c=ivec3(f.x-t.x*N,t.x+t.y*TX,f.y-t.y*N);
+   vec2 e=texelFetch(tP,f,0).rg;`,
+      six = `vec2 xp=c.x==N-1?vec2(0.):texelFetch(tP,f+ivec2(1,0),0).rg,xm=c.x==0?vec2(0.):texelFetch(tP,f-ivec2(1,0),0).rg,zp=c.z==N-1?vec2(0.):texelFetch(tP,f+ivec2(0,1),0).rg,zm=c.z==0?vec2(0.):texelFetch(tP,f-ivec2(0,1),0).rg,
+    yp=c.y==M-1?vec2(0.):texelFetch(tP,t.x==TX-1?f+ivec2(-N*(TX-1),N):f+ivec2(N,0),0).rg,ym=c.y==0?vec2(0.,1.):texelFetch(tP,t.x==0?f+ivec2(N*(TX-1),-N):f-ivec2(N,0),0).rg;
+   #define PP(q) (q.g>.5?e.r:q.r)
+`;
     p(
       'jac',
-      `uniform sampler2D tP,tT,tO;float g(ivec3 c,ivec3 o,float m){ivec3 k=c+o;if(k.x<0||k.z<0||k.x>=N||k.z>=N||k.y>=M)return 0.;if(k.y<0||F3(tO,k).r>.5)return m;return F3(tP,k).r;}
-   void main(){ivec3 c=cellAt();if(c.y>=M)discard;float m=F3(tP,c).r;gl_FragColor=vec4((g(c,ivec3(1,0,0),m)+g(c,ivec3(-1,0,0),m)+g(c,ivec3(0,1,0),m)+g(c,ivec3(0,-1,0),m)+g(c,ivec3(0,0,1),m)+g(c,ivec3(0,0,-1),m)-F3(tT,c).r)/6.,0.,0.,1.);}`,
+      `uniform sampler2D tP,tQ,tT;uniform float uW;void main(){${near6}
+   if(e.g>.5){gl_FragColor=vec4(e,0.,1.);return;}${six}   float o=texelFetch(tQ,f,0).r;gl_FragColor=vec4(uW*((PP(xp)+PP(xm)+PP(yp)+PP(ym)+PP(zp)+PP(zm)-texelFetch(tT,f,0).r)/6.-o)+o,0.,0.,1.);}`,
     );
     p(
       'prj',
-      `uniform sampler2D tV,tP,tO;float g(ivec3 c,ivec3 o,float m){ivec3 k=c+o;if(k.x<0||k.z<0||k.x>=N||k.z>=N||k.y>=M)return 0.;if(k.y<0||F3(tO,k).r>.5)return m;return F3(tP,k).r;}
-   void main(){ivec3 c=cellAt();if(c.y>=M)discard;if(F3(tO,c).r>.5){gl_FragColor=vec4(0.);return;}float m=F3(tP,c).r;vec3 v=F3(tV,c).xyz-.5*vec3(g(c,ivec3(1,0,0),m)-g(c,ivec3(-1,0,0),m),g(c,ivec3(0,1,0),m)-g(c,ivec3(0,-1,0),m),g(c,ivec3(0,0,1),m)-g(c,ivec3(0,0,-1),m));
-   if(F3(tO,c+ivec3(1,0,0)).r>.5)v.x=min(v.x,0.);if(F3(tO,c-ivec3(1,0,0)).r>.5)v.x=max(v.x,0.);if(F3(tO,c+ivec3(0,0,1)).r>.5)v.z=min(v.z,0.);if(F3(tO,c-ivec3(0,0,1)).r>.5)v.z=max(v.z,0.);if(c.y==0||F3(tO,c-ivec3(0,1,0)).r>.5)v.y=max(v.y,0.);if(F3(tO,c+ivec3(0,1,0)).r>.5)v.y=min(v.y,0.);gl_FragColor=vec4(v,0.);}`,
+      `uniform sampler2D tV,tP;void main(){${near6}
+   if(e.g>.5){gl_FragColor=vec4(0.);return;}${six}   vec3 v=texelFetch(tV,f,0).xyz-.5*vec3(PP(xp)-PP(xm),PP(yp)-PP(ym),PP(zp)-PP(zm));
+   if(xp.g>.5)v.x=min(v.x,0.);if(xm.g>.5)v.x=max(v.x,0.);if(zp.g>.5)v.z=min(v.z,0.);if(zm.g>.5)v.z=max(v.z,0.);if(ym.g>.5)v.y=max(v.y,0.);if(yp.g>.5)v.y=min(v.y,0.);gl_FragColor=vec4(v,0.);}`,
     );
     /* heat, soot, dust and fuel are moved with an error-correcting scheme so detail survives */
     p(
@@ -136,8 +157,8 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
     p(
       'ad3',
       SR +
-        `uniform vec3 uSk;uniform sampler2D tV,tS,tT,tC,tO;void main(){ivec3 c=cellAt();if(c.y>=M)discard;if(F3(tO,c).r>.5){gl_FragColor=vec4(0.);return;}vec3 p=vec3(c)+.5,q=p-S3(tV,p-F3(tV,c).xyz*uDt/uO.w*.5).xyz*uDt/uO.w;vec4 s=F3(tT,c);
-   if(!outb(q)){vec4 k=s+.5*(F3(tS,c)-F3(tC,c));ivec3 b=ivec3(floor(q-.5));vec4 lo=vec4(1e9),hi=vec4(-1e9);for(int i=uZ;i<8;i++){vec4 e=F3(tS,b+ivec3(i&1,(i>>1)&1,i>>2));lo=min(lo,e);hi=max(hi,e);}s=clamp(k,lo,hi);}
+        `uniform vec3 uSk;uniform sampler2D tV,tS,tT,tC,tO;void main(){ivec3 c=cellAt();if(c.y>=M)discard;if(F3(tO,c).r>.5){gl_FragColor=vec4(0.);return;}vec3 p=vec3(c)+.5;vec4 s=F3(tT,c),s0=F3(tS,c),s2=F3(tC,c);/* nothing here and nothing that came from here: the air stays clean */if(any(greaterThan(s+s0+s2,vec4(0.)))){vec3 q=p-S3(tV,p-F3(tV,c).xyz*uDt/uO.w*.5).xyz*uDt/uO.w;
+   if(!outb(q)){vec4 k=s+.5*(s0-s2);ivec3 b=ivec3(floor(q-.5));vec4 lo=vec4(1e9),hi=vec4(-1e9);for(int i=uZ;i<8;i++){vec4 e=F3(tS,b+ivec3(i&1,(i>>1)&1,i>>2));lo=min(lo,e);hi=max(hi,e);}s=clamp(k,lo,hi);}}
    vec3 w=uO.xyz+p*uO.w;for(int i=uZ;i<uSn;i++){float k=sw(w,i);if(k>0.)s+=uSc[i]*k*uDt;}
    float b=s.a*smoothstep(.08,.24,s.r)*min(1.,uDt*2.7);s.a-=b;s.r+=b*2.3;s.g+=b*uSk.x;
    float e=smoothstep(.0,.9,s.r);s.r-=uDt*uSk.y*(.06+s.r*.2+s.r*s.r*s.r*s.r*.42)*(1.-.4*smoothstep(.4,2.,s.g));s.g*=1.-uDt*(.16+(uSk.y-1.)*.5);s.b*=1.-uDt*(.14+(uSk.y-1.)*.45);s.a*=1.-uDt*(.12+(uSk.y-1.)*.6);s.r=min(s.r,2.4);void(e);
@@ -223,7 +244,7 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
     );
     U.uO.value.set(Fl.o.x, Fl.o.y, Fl.o.z, CELL);
     const o = R.getRenderTarget();
-    for (const t of [V, V2, S0, S1, S2, C, P0, P1, D, L0, L1]) clr(t);
+    for (const t of [V, V2, S0, S1, S2, C, P0, P1, P2, D, L0, L1]) clr(t);
     R.setRenderTarget(o);
     Fl.on = !0;
     Fl.t = 0;
@@ -284,13 +305,22 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
     go('curl', C, { tV: V });
     go('vel', V2, { tV: V, tS: S0, tC: C, tO: O });
     go('div', D, { tV: V2, tS: S0, tO: O });
-    for (let i = 0; i < JAC; i++) {
-      go('jac', P1, { tP: P0, tT: D, tO: O });
+    /* P1 is the turn before, P0 the last one */
+    {
+      go('jac0', P1, { tP: P0, tT: D, tO: O });
       const t = P0;
       P0 = P1;
       P1 = t;
     }
-    go('prj', V, { tV: V2, tP: P0, tO: O });
+    for (let i = 1, w = 2 / (2 - RHO * RHO); i < JAC; i++, w = 1 / (1 - (RHO * RHO * w) / 4)) {
+      U.uW.value = w;
+      go('jac', P2, { tP: P0, tQ: P1, tT: D });
+      const t = P1;
+      P1 = P0;
+      P0 = P2;
+      P2 = t;
+    }
+    go('prj', V, { tV: V2, tP: P0 });
     go('ad1', S1, { tV: V, tS: S0 });
     go('ad2', S2, { tV: V, tS: S1 });
     go('ad3', V2, { tV: V, tS: S0, tT: S1, tC: S2, tO: O });

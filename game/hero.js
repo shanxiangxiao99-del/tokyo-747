@@ -1712,6 +1712,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     Hr.cape = capeMake();
     Tk.prep();
     /* what the other experiments share with him */
+    Fx.domes = domes;
     Hr.kit = { lampOn: (...q) => lampOn(...q), twin, pose, POSE, wave, smash, ray, solid, gnd, boomS, beam: () => beamMake(1), ball: () => ballMake(1), domes: () => domes, M, waves, crack, wallOf, wallHit, still: () => { for (const m of ring) (m.userData.w = null), (m.visible = false); } };
     Bo.prep();
   };

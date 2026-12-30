@@ -3039,6 +3039,32 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       g.instanceCount = n;
     }
   };
+  /* only what stands in the ball p, R is drawn, till City.open: the lists are sorted from near to far, so they are simply cut off after the last part that reaches into it */
+  const CUT = [];
+  City.shut = (p, R) => {
+    const cut = (g, n) => {
+      if (n >= g.instanceCount) return;
+      CUT.push(g, g.instanceCount);
+      g.instanceCount = n;
+    };
+    for (const F of City.flow) {
+      let e = 0;
+      for (const c of F.V) if (Math.hypot(c.cx - p.x, c.cz - p.z) - c.s.radius < R) e = Math.max(e, c.r.fo + c.r.fn);
+      cut(F.g, e);
+      if (F.z) cut(F.z, e);
+    }
+    let n = 0,
+      e = 0;
+    for (const t of City.wood.V) {
+      n += t.n;
+      if (Math.hypot(t.cx - p.x, t.cz - p.z) - t.s.radius < R) e = n;
+    }
+    cut(City.wood.g, e);
+  };
+  City.open = () => {
+    for (let i = 0; i < CUT.length; i += 2) CUT[i].instanceCount = CUT[i + 1];
+    CUT.length = 0;
+  };
   City.pools = [];
   const wood0 = V3(1e9, 0, 0);
   let woodN = -1,

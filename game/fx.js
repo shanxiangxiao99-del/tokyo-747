@@ -1654,6 +1654,34 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     const L = o.children;
     for (let i = 0; i < L.length; i++) seenOnly(L[i], f);
   };
+  /* Inside a closed space (his domain, Zero's V) nothing of the world outside can be seen: from within, its wall hides everything. All the same the whole town, the woods, the sights
+     and the roads were drawn behind it, and those were the slowest pictures of a fight. While the wall is shut and the eye is inside, what lies wholly outside is left out.
+     Not from the shadow map: what stands outside still throws its shadow in */
+  const SHUT = (Fx.shut = { on: 0, in: 0, p: V3(), r: 0 });
+  {
+    const see = THREE.Frustum.prototype.intersectsSphere;
+    THREE.Frustum.prototype.intersectsSphere = function (s) {
+      if (SHUT.in && !this.shade) {
+        const q = SHUT.r + s.radius;
+        if (s.center.distanceToSquared(SHUT.p) > q * q) return false;
+      }
+      return see.call(this, s);
+    };
+  }
+  const shut = (scene, cam) => {
+    SHUT.on = 0;
+    for (const m of Fx.domes || []) {
+      const u = m.userData.u,
+        R = m.scale.x;
+      /* a wall one can't see through anywhere: whole, not fading, not torn by another space */
+      if (!m.visible || !m.parent || !m.material.depthWrite || !(u.uP.value >= 1) || u.uSw.value > 0 || R < 20) continue;
+      if (m.position.distanceTo(cam.position) > R * 0.985 - 2 || (SHUT.on && SHUT.r <= R)) continue;
+      SHUT.on = 1;
+      SHUT.p.copy(m.position);
+      SHUT.r = R;
+    }
+    if (SHUT.on) for (const l of scene.children) if (l.isLight && l.shadow) l.shadow._frustum.shade = 1;
+  };
   let cut0 = 1;
   const NO = { L: [], C: [], E: new Set(), n: -1, c: -1, t: 0, k: 0 },
     heaps = (o, L) => {
@@ -1704,6 +1732,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     }
     Fx.bakeShadow();
     cam.updateMatrixWorld();
+    shut(scene, cam);
     Gt.see(cam);
     /* the town: four thousand things that never move. Nobody has to ask each of them in every picture where it stands. Only when something new has come, and now and then to be sure */
     {
@@ -1765,7 +1794,9 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     R.setRenderTarget(A);
     R.setClearColor(0, 0);
     R.clear();
+    if (SHUT.on) (SHUT.in = 1), City.shut(SHUT.p, SHUT.r);
     R.render(scene, cam);
+    if (SHUT.on) (SHUT.in = 0), City.open();
     if (TQ.deep) {
       TQ.deep = TQ.on = 0;
       const gl = R.getContext();
