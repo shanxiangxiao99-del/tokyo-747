@@ -73,7 +73,7 @@ const Fx = {};
   float wo(vec3 p,float n){p*=n;vec3 i=floor(p),f=p-i;float d=9.;for(int q=uZ;q<27;q++){vec3 g=vec3(q%3-1,(q/3)%3-1,q/9-1),o=g+h3(i+g,n)-f;d=min(d,dot(o,o));}return 1.-min(sqrt(d),1.);}
   float gn(vec3 p,float n){p*=n;vec3 i=floor(p),f=p-i,u=f*f*f*(f*(f*6.-15.)+10.);float r=0.;for(int q=uZ;q<8;q++){vec3 g=vec3(q&1,(q>>1)&1,q>>2);vec3 w=mix(1.-u,u,g);r+=w.x*w.y*w.z*dot(h3(i+g,n)*2.-1.,f-g);}return r;}
   void main(){vec3 p=vec3(vUv,z);float pf=0.,a=1.;float q=4.;for(int i=uZ;i<5;i++){pf+=a*gn(p,q);a*=.55;q*=2.;}pf=clamp(pf*.62+.5,0.,1.);
-   float w1=wo(p,4.)*.625+wo(p,8.)*.25+wo(p,16.)*.125,w2=wo(p,8.)*.5+wo(p,16.)*.32+wo(p,32.)*.18;
+   float w8=wo(p,8.),w16=wo(p,16.);float w1=wo(p,4.)*.625+w8*.25+w16*.125,w2=w8*.5+w16*.32+wo(p,32.)*.18;
    float pw=clamp((pf-(w1-1.))/(1.-(w1-1.)),0.,1.);pw=mix(pf,w1,.55)*.5+pw*.5;gl_FragColor=vec4(clamp((pw-.35)*2.,0.,1.),w2,pf,1.);}`,
       { z: { value: 0 } },
     );
@@ -632,7 +632,7 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;vec2 d=vec2(float(x),float(y))*e;vec3 q=tm(textureLod(tB,vUv+d,0.).rgb);m1+=q;m2+=q*q;mn=min(mn,q);mx=max(mx,q);nb=max(nb,max(q.r,max(q.g,q.b)));if(x*y==0){float zz=TZ(vUv+d);if(zz<z){z=zz;o=d;}}}
  /* one lone dot far brighter than all eight round it is a lamp that only this picture happened to meet */{float t=max(c.r,max(c.g,c.b)),l=nb*2.6+.06;if(t>l&&lz(z)>250.)c*=l/t;}
  m1/=9.;m2=sqrt(max(m2/9.-m1*m1,vec3(0.)));
- float L=lz(z);vec2 uc=vUv+o;vec3 w=wpos(uc,min(z,.9999999));vec4 p=uPV*vec4(w,1.);vec2 h=vUv+(p.xy/p.w*.5+.5-uc);
+ float L=lz(z);if(uK<.5){c=mix(c,m1,uK*.12);gl_FragColor=vec4(min(c,vec3(.998)),z>=FAR?uNF.y:L);return;}vec2 uc=vUv+o;vec3 w=wpos(uc,min(z,.9999999));vec4 p=uPV*vec4(w,1.);vec2 h=vUv+(p.xy/p.w*.5+.5-uc);
  vec4 H=old(h);float want=p.w;bool jet=false;
  /* the aircraft and what is in it fly along: they were elsewhere in the world a moment ago */
  if(uOn>.5&&L<400.){vec3 l=(uJi*vec4(w,1.)).xyz;if(abs(l.x)<36.&&l.y>-7.&&l.y<16.&&abs(l.z)<42.){vec4 pj=uJp*vec4(l,1.);vec2 hj=vUv+(pj.xy/pj.w*.5+.5-uc);vec4 G2=old(hj);if(abs(G2.a-pj.w)/pj.w+dot(abs(G2.rgb-m1),vec3(.5))<abs(H.a-want)/want+dot(abs(H.rgb-m1),vec3(.5))){H=G2;h=hj;want=pj.w;jet=true;}}}
@@ -644,7 +644,7 @@ void main(){vec2 e=1./uRes;vec3 c=tm(textureLod(tB,vUv,0.).rgb),m1=c,m2=c*c,mn=c
  /* did the very same thing stand at this spot a moment ago, at the distance it should have? If not, it moves by itself (a piece in the air, a falling storey, a car close by), or it is so fine that only every other picture meets it: a twig, a mast, a rail.
     Of the first only this picture should count, the second would then flash. So the past is not thrown away there but held tightly to what lies round it, and the new picture weighs more. Only what stood right in front is dropped at once */
  float ha=textureLod(tQ,(floor(h*uRes)+.5)/uRes,0.).a,df=abs(log(max(ha,.2)/max(want,.2))),lm=min(L<900.?.3:9.,ac>.02?mix(.3,.06,ac):9.),mis=z<FAR?smoothstep(lm,lm*1.6,df):0.;
- float ok=step(0.,h.x)*step(0.,h.y)*step(h.x,1.)*step(h.y,1.)*step(.001,H.a);if(z<FAR&&(H.a<want*.72-2.||ha<want*.6-2.))ok=0.;
+ float ok=(want>0.?1.:0.)*step(0.,h.x)*step(0.,h.y)*step(h.x,1.)*step(h.y,1.)*step(.001,H.a);if(z<FAR&&(H.a<want*.72-2.||ha<want*.6-2.))ok=0.;
  if(z>=FAR&&(H.a<uNF.y*.5||(ac<=0.&&ha<uNF.y*.5)))ok=0.;
  /* it must lie within what is round here now; far off, where single lamps and leaves come and go, it is trusted more */
  float far=jet?0.:smoothstep(180.,700.,L)*(1.-.35*ac)*(1.-mis),g=mix(1.15,1.7,far)*(1.-.25*mis);vec3 a=max(m1-m2*g,mn-far*.02),b=min(m1+m2*g,mx+far*.02);vec3 k=clamp(hc,a,b);float mv=length((h-vUv)*uRes);hc=mix(k,hc,far*.62*smoothstep(-26.,-5.,-mv));

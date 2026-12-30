@@ -36,6 +36,9 @@ const Bu = { n: 0, live: 0 };
     hi = -1,
     nlo = 1e9,
     nhi = -1,
+    /* those that are just lying down */
+    lo1 = 1e9,
+    hi1 = -1,
     msh = null,
     rod = null,
     at = null,
@@ -588,6 +591,8 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
       if (k > hi) hi = k;
       if (ST[k] === 2) {
         A1[j + 3] = Math.min(1, A1[j + 3] + dt1 * 6);
+        if (k < lo1) lo1 = k;
+        if (k > hi1) hi1 = k;
         if (A1[j + 3] >= 1) {
           ST[k] = 0;
           act[i] = act[--na];
@@ -729,6 +734,8 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
       ST[k] = 1;
       TT[k] = 0.1;
       A1[k * 4 + 3] = 0;
+      if (k < lo1) lo1 = k;
+      if (k > hi1) hi1 = k;
       FL[k] = -99;
       drop3(near);
     }
@@ -755,9 +762,11 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
     };
     lo = Math.min(lo, nlo);
     hi = Math.max(hi, nhi);
-    for (let i = 0; i < 4; i++) i < 2 ? up(at[i], lo, hi) : up(at[i], nlo, nhi);
-    lo = nlo = 1e9;
-    hi = nhi = -1;
+    up(at[0], lo, hi);
+    up(at[1], Math.min(lo1, nlo), Math.max(hi1, nhi));
+    for (let i = 2; i < 4; i++) up(at[i], nlo, nhi);
+    lo = nlo = lo1 = 1e9;
+    hi = nhi = hi1 = -1;
     msh.geometry.instanceCount = top;
     msh.visible = top > 0;
     if (rd) {
