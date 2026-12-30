@@ -10,9 +10,9 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[14794dd](https://github.com/shanxiangxiao99-del/tokyo-747/commit/14794dd988fd24f693e6569d1e3fe40c125a9629)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[e4ebb39](https://github.com/shanxiangxiao99-del/tokyo-747/commit/e4ebb39d0ed7fc2ef0c533c3c33a6e029bdad5e1)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[2c5671f](https://github.com/shanxiangxiao99-del/tokyo-747/commit/2c5671f02b76564ed13ccd090ba73864740f5635)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[9363b23](https://github.com/shanxiangxiao99-del/tokyo-747/commit/9363b23bcadeab292344198b4d22ea5c8eb8ceab)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|未同步，保留上次结果。已核对 19 张任务卡及 3 条公告，无新增派工，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
@@ -28,9 +28,10 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - **night-gpt M8** [宽件接地对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/5d84662e1e71e1bb3b429abbd08536191cf9bba8/reports/night/gpt/astra-m8-corners-2720/suite.cjs)关联 M4。延后计算角点横向坐标的 late 方案在含宽件的 90 对离线测试中有 70 对较快，但旋转组反序 P95 从 5.57 升至 7.09 毫秒。双楼倒塌模拟中两候选共 5760 次逐步对照一致。Astra 撤回 normal，仅建议对 late 做实机对照，未证实长帧改善。
 - **night-gpt M8** [堆高与坡度查询](https://github.com/shanxiangxiao99-del/tokyo-747/blob/cf55ca36fa37d098c27709142e382a41a101b92a/reports/night/gpt/astra-m8-slope-2720/suite.cjs)关联 M4。直接偏移格号在格线附近会取错邻格。四个候选各通过 216530 次离线查询对照，但两项仅测查询。起伏废墟中 guard 的 Bd.step 中位耗时下降，P95 却从 3.680 升至 3.818、从 5.070 升至 5.941 毫秒。Astra 建议保留原算法，未测实机长帧。
 - **night-gpt M8** [堆高即时写入对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fee2a8dd6f7a10e39e9d9d21676222f9a7ba1514/reports/night/gpt/astra-m8-heap-2720/suite.cjs)关联 M4。离线密集混合场景中，63.08% 的高度查询读到本步已改写的值，含重复查询。仅在延后写入的实验组，第 14 步首次出现 3619 个位置分量差异。两种即时写入优化虽加快单函数，但完整 Bd.step 混合空槽组两轮均较慢，Astra 撤回两方案。未测实机。
+- **night-gpt M8 更正** [接地姿态对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/9363b23bcadeab292344198b4d22ea5c8eb8ceab/reports/night/gpt/astra-m8-lay-2720/suite.cjs)。下条旧峰值仅适用于固定倾斜模拟。恢复主线 hashI 后，全小件第 20 步活动数从 2943 变为 748，三组接地姿态调用均在第 16 步最多。混合组该步中位耗时从 1.937 毫秒升至 2.118 或 2.088 毫秒，两试案撤回。未测浏览器、GPU 或整局。
 - **night-gpt M8** [落地峰值对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/2c5671f02b76564ed13ccd090ba73864740f5635/reports/night/gpt/astra-m8-peak-2720/suite.cjs)关联 M4。三组离线最慢步均早于堆高写入峰值 2–3 步。按列写入在全小件全段仅 11/24 对更快，含空槽布局峰值步 P95 从 3.045 升至 3.727 毫秒。暂不建议集成，实机长帧未测。
 - **其他来源** night-dot 及收件箱无新增。Muse 看板与公告未同步，保留历史。
-- **快照差异** tasks.json 指向 22edb36，以[队列](QUEUE.md) 3e03a3d 为准。M13 与 Dot 原回执一致，待验收。
+- **快照差异** tasks.json 指向 22edb36，以[队列](QUEUE.md) 4ff4c81 为准。M13 与 Dot 原回执一致，待验收。
 
 ## 12 月 29 日 · 27.14（历史）
 
