@@ -361,7 +361,11 @@ const By = { q: 1 };
         link(i + 1, j, 1), link(i, j + 1, 1), link(i + 1, j + 1, 0.5), link(i - 1, j + 1, 0.5), link(i + 2, j, 0.14), link(i, j + 2, 0.14);
         if (i < U - 1 && j < V - 1) I.push(id(i, j), id(i, j + 1), id(i + 1, j), id(i + 1, j), id(i, j + 1), id(i + 1, j + 1));
       }
+    /* threads between two points of the collar never move: they are left out. How much each end gives is worked out once, not in every pass */
+    for (let q = L.length; q--;) if (L[q][0] < U * 3 && L[q][1] < U * 3) L.splice(q, 1);
     const nl = L.length,
+      EA = Float64Array.from(L, (q) => (q[0] < U * 3 ? 0 : q[1] < U * 3 ? q[3] : q[3] / 2)),
+      EB = Float64Array.from(L, (q) => (q[1] < U * 3 ? 0 : q[0] < U * 3 ? q[3] : q[3] / 2)),
       LA = Int32Array.from(L, (q) => q[0]),
       LB = Int32Array.from(L, (q) => q[1]),
       L0 = Float64Array.from(L, (q) => q[2]),
@@ -439,6 +443,7 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
         }
       v0.copy(o.vel()).multiplyScalar(sl / sc);
     };
+    const SI = new Float64Array(U);
     let half = 0;
     C.step = (dt0) => {
       if (!(dt0 > 0)) return;
@@ -447,7 +452,7 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
       else if (G.cam && G.cam.position.distanceTo(o.at()) > 34 * sc) return void (half = dt0);
       const dt = Math.min(dt0, 0.05) / sl;
       anchors();
-      const N = Math.max(1, Math.min(G.rdt > 0.022 ? 2 : 3, Math.ceil(dt * 120))),
+      const N = Math.max(1, Math.min(G.rdt > 0.022 ? 2 : 3, Math.ceil(dt * 110))),
         h = dt / N,
         U3 = U * 3;
       wv.copy(o.vel()).multiplyScalar(sl / sc);
@@ -466,11 +471,12 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
         const T = (G.t + q * h * sl) / sl,
           dr = Math.exp(-h * 1.5),
           NA = na.array;
+        for (let i = 0; i < U; i++) SI[i] = Math.sin(i * 0.9 + T * 2.3);
         for (let j = 1; j < V; j++)
           for (let i = 0; i < U; i++) {
             const k = id(i, j) * 3,
               t = j / V,
-              f = Math.sin(T * (5 + wl * 0.75) - j * 0.62 + Math.sin(i * 0.9 + T * 2.3)) * (0.18 + 0.34 * t),
+              f = Math.sin(T * (5 + wl * 0.75) - j * 0.62 + SI[i]) * (0.18 + 0.34 * t),
               g2 = Math.sin(T * (3.1 + wl * 0.4) + i * 1.1 - j * 0.4) * 0.24,
               nx = NA[k],
               ny = NA[k + 1],
@@ -498,16 +504,19 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
           for (let q = 0; q < nl; q++) {
             const x = LA[q],
               y = LB[q],
-              ia = x < U3 ? 0 : 1,
-              ib = y < U3 ? 0 : 1;
-            if (ia + ib === 0) continue;
-            const dx = P[y] - P[x],
+              dx = P[y] - P[x],
               dy = P[y + 1] - P[x + 1],
               dz = P[y + 2] - P[x + 2],
               l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6,
-              e = (((l - L0[q]) / l) * LK[q]) / (ia + ib);
-            if (ia) (P[x] += dx * e), (P[x + 1] += dy * e), (P[x + 2] += dz * e);
-            if (ib) (P[y] -= dx * e), (P[y + 1] -= dy * e), (P[y + 2] -= dz * e);
+              e = (l - L0[q]) / l,
+              ea = e * EA[q],
+              eb = e * EB[q];
+            P[x] += dx * ea;
+            P[x + 1] += dy * ea;
+            P[x + 2] += dz * ea;
+            P[y] -= dx * eb;
+            P[y + 1] -= dy * eb;
+            P[y + 2] -= dz * eb;
           }
           if (it % 3 !== 2) continue;
           for (let k = U3; k < n * 3; k += 3)

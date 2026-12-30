@@ -543,7 +543,8 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
   };
   let near = 0;
   Bu.step = (dt) => {
-    bud = PF;
+    /* when every slot is in the air a new one only takes the place of one that is still flying: then few of them, and those that fly go on flying */
+    bud = na > MX * 0.85 ? Math.min(PF, 700) : PF;
     rbud = LV > 1 ? 420 : LV ? 260 : 50;
     thuds = 5;
     pokes = 3;
@@ -568,30 +569,60 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
       putR(k);
     }
     if (!na || !(dt > 0)) return;
-    const n = dt > 0.024 ? 2 : 1;
-    for (let q = 0; q < n; q++) go(dt / n);
+    const n = dt > (G.phys > 9 ? 0.07 : 0.024) ? 2 : 1;
+    for (let q = 0; q < n; q++) go(dt / n, q, dt);
   };
-  const go = (dt) => {
+  /* all of them move in every picture. What pulls and stops them is worked out in every picture only near the eye, farther off in every second or fourth
+     one: sixteen thousand of them cost ten milliseconds after a great blast */
+  const go = (dt1, q, dt0) => {
     let i = na;
+    const cp = G.cam.position,
+      cx = cp.x,
+      cz = cp.z,
+      R1 = G.phys > 6 ? 6400 : 25600,
+      R2 = G.phys > 6 ? 40000 : 160000;
     while (i--) {
       const k = act[i],
         j = k * 4;
       if (k < lo) lo = k;
       if (k > hi) hi = k;
       if (ST[k] === 2) {
-        A1[j + 3] = Math.min(1, A1[j + 3] + dt * 6);
+        A1[j + 3] = Math.min(1, A1[j + 3] + dt1 * 6);
         if (A1[j + 3] >= 1) {
           ST[k] = 0;
           act[i] = act[--na];
         }
         continue;
       }
+      const dx = A0[j] - cx,
+        dz = A0[j + 2] - cz,
+        sz = A2[j] * 2.5,
+        /* how large it looks counts: a chip as long as a finger is far off sooner than a block */
+        d2 = (dx * dx + dz * dz) / (sz > 0.3 ? (sz < 1 ? sz * sz : 1) : 0.09);
+      let dt = dt1,
+        hv = dt1,
+        far = 0;
+      if (d2 > R1) {
+        /* one step for the whole picture */
+        if (q) continue;
+        dt = dt0;
+        far = d2 > R2 ? 3 : 1;
+        if ((k + fr) & far) {
+          A0[j] += VX[k] * dt;
+          A0[j + 1] += VY[k] * dt;
+          A0[j + 2] += VZ[k] * dt;
+          A0[j + 3] += WW[k] * dt;
+          TT[k] += dt;
+          continue;
+        }
+        hv = dt * (far + 1);
+      }
       TT[k] += dt;
       let vx = VX[k],
-        vy = VY[k] - GR * dt,
+        vy = VY[k] - GR * hv,
         vz = VZ[k];
       const sp = Math.sqrt(vx * vx + vy * vy + vz * vz),
-        f = 1 / (1 + DR[k] * sp * dt);
+        f = 1 / (1 + DR[k] * sp * hv);
       vx *= f;
       vy *= f;
       vz *= f;
@@ -602,7 +633,7 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
         y = y0 + vy * dt,
         z = z0 + vz * dt;
       A0[j + 3] += WW[k] * dt;
-      if (((k + fr) & 3) === 0 && TT[k] > 0.05 && (sp > 3 || y > FL[k] + 2)) {
+      if (((k + fr) & (far > 1 ? 7 : 3)) === 0 && TT[k] > 0.05 && (sp > 3 || y > FL[k] + 2)) {
         let h = Br.at(x, y, z),
           yb = y0;
         if (!h && vy < -4 && (h = Br.at(x, y - vy * dt * 2, z))) yb = y - vy * dt * 2;
@@ -627,7 +658,7 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
               continue;
             }
           }
-        } else if (((k + fr) & 7) === 0 && y < 660) {
+        } else if (((k + fr) & (far > 1 ? 15 : 7)) === 0 && y < 660) {
           const c = City.hit(x, y, z);
           if (c) {
             if (c.b[4] - y < 1.6 && vy <= 0) FL[k] = c.b[4];

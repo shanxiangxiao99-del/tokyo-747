@@ -1718,12 +1718,10 @@ const Fw = { L: [], on: 0 };
         y = 0,
         z = 0,
         s = 0;
-      for (const [q, e] of [
-        [p, (1 - fu) * (1 - fv)],
-        [p + 1, fu * (1 - fv)],
-        [p + K.a, (1 - fu) * fv],
-        [p + K.a + 1, fu * fv],
-      ]) {
+      /* no lists here: this runs for every foot of every house in every picture, and what is thrown away has to be swept up */
+      for (let k = 0; k < 4; k++) {
+        const q = p + (k & 1) + (k & 2 ? K.a : 0),
+          e = (k & 1 ? fu : 1 - fu) * (k & 2 ? fv : 1 - fv);
         x += e * (K.P[q * 3] - K.R[q * 3]);
         y += e * (K.P[q * 3 + 1] - K.R[q * 3 + 1]);
         z += e * (K.P[q * 3 + 2] - K.R[q * 3 + 2]);

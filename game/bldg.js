@@ -3482,8 +3482,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       /* fly/flyS meet-check phase: G.t only moves in main.js, never
          during Bd.step, so (G.t*60)|0 is one value for every piece */
       tk = (G.t * 60) | 0,
-      near2 = G.phys > 9 ? 900 : G.phys > 6 ? 2500 : 28000,
-      far2 = (mtS = G.phys > 9 ? 7 : G.phys > 6 ? 5 : 3, mtL = G.phys > 9 ? 5 : G.phys > 6 ? 3 : 2, G.phys) > 9 ? 12000 : G.phys > 6 ? 32000 : 160000;
+      near2 = G.phys > 16 ? 500 : G.phys > 9 ? 900 : G.phys > 6 ? 2500 : 28000,
+      far2 = (mtS = G.phys > 16 ? 10 : G.phys > 9 ? 7 : G.phys > 6 ? 5 : 3, mtL = G.phys > 16 ? 7 : G.phys > 9 ? 5 : G.phys > 6 ? 3 : 2, G.phys) > 9 ? 12000 : G.phys > 6 ? 32000 : 160000;
     Fw.step(dt);
     for (let s = 0; s < n; s++) {
       for (const w of Bd.waves) waveStep(w, h);
@@ -3511,7 +3511,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             /* far away: worked out every second or fourth time; in between it glides on, so nothing is seen to step */
             /* and a long picture is one step for them, not two: working twice as much because the last picture was slow made the next one slower still (24.49) */
             if (s) continue;
-            const m = d2 > far2 && (dt < 0.026 || (G.phys > 9 && d2 > 48000)) ? 4 : 2;
+            const m = d2 > far2 && (dt < 0.026 || (G.phys > 9 && d2 > (G.phys > 16 ? 22000 : 48000))) ? 4 : 2;
             if ((k + fc) & (m - 1)) {
               X[o] += V[o] * dt;
               X[o + 1] += V[o + 1] * dt;
