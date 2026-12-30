@@ -1690,7 +1690,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     u.uR.value = mix(26, 62, ss(0, 0.5, k));
     u.uP.value = 1 / Math.max(0.35, G.expo ** 0.5);
   };
-  /* the wheel: twelve great blades stand in a ring round Zero, turn, and close on him all at once. Three times, each ring tilted another way: one gets out along its axle, never in its plane.
+  /* the wheel: twelve great blades stand up in a ring round Zero, turn, and close on him all at once. Three times, each ring tilted another way, the last one with its blades crossed: one gets out between two of them while they are still far apart.
      It takes very much, but like the net it does not kill (only the cut does) */
   const wheel = () => {
     const E0 = [V3(rn() * 0.5, 1, rn() * 0.5).normalize(), null, null];
@@ -1706,16 +1706,19 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         for (let i = 0; i < 12; i++) {
           const t = (i / 12) * TAU,
             d0 = x.clone().multiplyScalar(Math.cos(t)).addScaledVector(y, Math.sin(t)),
-            u = V3().crossVectors(ax, d0).normalize(),
+            u = ax.clone().applyAxisAngle(d0, r < 2 ? 0 : i % 2 ? 0.6 : -0.6),
             n = d0.clone().negate(),
-            q = blade(o.clone().addScaledVector(d0, R0), n, 0, 128, 470, 1);
+            q = blade(o.clone().addScaledVector(d0, R0), n, 0, 150, 430, 1);
           q.u.copy(u);
           q.cg = 1;
           /* it stands and turns before it comes */
           q.w8 = 0.85;
           q.ax = ax;
           q.o = o;
-          for (const m of [q.m, q.m2]) if (m) m.quaternion.setFromRotationMatrix(m4.makeBasis(u, m === q.m ? n : ax, V3().crossVectors(u, m === q.m ? n : ax)));
+          for (const m of [q.m, q.m2]) if (m) {
+              const e = m === q.m ? n : V3().crossVectors(u, n).normalize();
+              m.quaternion.setFromRotationMatrix(m4.makeBasis(u, e, V3().crossVectors(u, e)));
+            }
         }
         K.wave(o, R0 * 1.3, 0.8, [4, 0.8, 0.5], -1.8);
         for (const [n1, v1, e1] of [['tear', 1.3, 0.5 + 0.12 * r], ['impact', 1, 0.6]]) Snd.play(n1, v1, e1);
@@ -1725,6 +1728,8 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         });
         later(1.28, () => {
           K.wave(o, 260, 0.6, [6, 3, 2.4], 2);
+          Fx.emit({ p: o.clone(), s: 60, type: 4, life: 0.16, a: 1, c: [1.6, 0.7, 0.6], drag: 0 });
+          for (let i = 0; i < 90; i++) Fx.emit({ p: o.clone(), v: V3(rn(), rn(), rn()).normalize().multiplyScalar(rnd(60, 260)), s: 0.12, type: 2, life: rnd(0.3, 0.9), a: 2, c: [2.2, 1.4, 1.2], drag: 1.2 });
           Gs.shock?.(o, 160);
           Bl.shake = 2;
         });
@@ -1845,7 +1850,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
           /* the wheel: where its blades will stand, as fine as hair */
           for (let i = 0; i < 12; i++) {
             const t = (i / 12) * TAU + A.t * 0.5;
-            mesh(V3(A.tg.x + Math.cos(t) * 230, A.tg.y, A.tg.z + Math.sin(t) * 230), V3(-Math.cos(t), 0, -Math.sin(t)), V3(-Math.sin(t), 0, Math.cos(t)), 62, 0.4, 0.09, 0);
+            mesh(V3(A.tg.x + Math.cos(t) * 230, A.tg.y, A.tg.z + Math.sin(t) * 230), V3(-Math.cos(t), 0, -Math.sin(t)), UP.clone(), 40 + 90 * ss(0, 6, A.t), 0.5, 0.09, 0);
           }
         }
         if (A.net === 1)
@@ -2009,7 +2014,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
           if (!m) continue;
           m.position.copy(q.p);
           m.quaternion.premultiply(q2.setFromAxisAngle(q.ax, g));
-          m.scale.set(q.L * Math.min(1, (0.85 - q.w8) * 4), m === q.m ? 9 : 5, 1);
+          m.scale.set(q.L * Math.min(1, (0.85 - q.w8) * 4), m === q.m ? 13 : 9, 1);
         }
         continue;
       }
