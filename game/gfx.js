@@ -26,7 +26,7 @@ const Gx = { v: {} };
   Object.assign(Gx.v, DEF);
   try {
     const o = JSON.parse(localStorage.getItem('tk-gx') || '{}');
-    for (const k in DEF) if (isFinite(o[k])) Gx.v[k] = clamp(+o[k], T[k][2], T[k][3]);
+    for (const k in DEF) if (Number.isFinite(o[k])) Gx.v[k] = clamp(o[k], T[k][2], T[k][3]);
   } catch {}
   const base = {};
   Gx.apply = () => {

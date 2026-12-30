@@ -845,6 +845,8 @@ vec4 isl4(vec2 p){vec4 r=vec4(-99.,0.,0.,0.);vec2 u=(p-uIs.xy)/uIs.z,v=(p-uIs2.x
 const part8 = (a, lo, n, gap = 512) => {
   const L = a.updateRanges,
     r = L[L.length - 1];
+  /* a short list in one go: eight parcels of a few hundred bytes cost the card more than the whole of it once (four hundred parcels in every picture of a fight) */
+  if (a.array.length <= 12288) gap = 1e9;
   a._updateRange.count = -1;
   if (r && ((lo <= r.start + r.count + gap && lo + n >= r.start - gap) || L.length > 7)) {
     const e = Math.max(r.start + r.count, lo + n);

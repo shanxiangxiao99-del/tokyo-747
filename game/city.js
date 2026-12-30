@@ -2902,19 +2902,43 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   const wide = new THREE.PerspectiveCamera(),
     fru = new THREE.Frustum(),
     fM = new THREE.Matrix4(),
-    seen = { p: V3(1e9, 0, 0), q: new THREE.Quaternion(), f: 0, a: 0, l: 0 },
-    GOES = 70 /* m the camera may go, */,
-    TURNS = 0.12; /* and half the angle it may turn, before the list is made anew */
+    seen = { p: V3(1e9, 0, 0), q: new THREE.Quaternion(), f: 0, a: 0, l: 0, t: 0.12, g: 70, at: 0 },
+    now = { p: V3(), q: new THREE.Quaternion(), w: 0, v: 0, on: 0 };
+  let GOES = 70 /* m the camera may go, */,
+    TURNS = 0.12; /* and the angle it may turn, before the list is made anew */
+  /* two hundred thousand houses and more trees than that, fourteen megabytes, sorted and sent anew: in a fight, with the camera flying round, that was done in every single picture
+     (285 times in 30 s). The faster it turns or flies, the wider the list is made, so that it lasts for about a seventh of a second; when it has come to rest it is made narrow again */
+  const pace = (cam, c) => {
+    const dt = clamp(G.rdt || 0.016, 0.004, 0.1);
+    if (now.on) {
+      const w = (2 * Math.acos(Math.min(1, Math.abs(now.q.dot(c.quaternion))))) / dt,
+        v = now.p.distanceTo(cam) / dt;
+      now.w = Math.max(w > 40 ? 0 : w, now.w * Math.exp(-dt * 4));
+      now.v = Math.max(v > 4000 ? 0 : v, now.v * Math.exp(-dt * 4));
+    }
+    now.on = 1;
+    now.q.copy(c.quaternion);
+    now.p.copy(cam);
+    TURNS = clamp(now.w * 0.14, 0.12, 0.42);
+    GOES = clamp(now.v * 0.14, 70, 220);
+  };
   const gather = (cam) => {
     const L = G.q.lod,
       p = cam.position,
-      h = (cam.fov * DEG) / 2 + TURNS + 0.02,
-      w = Math.atan(Math.tan((cam.fov * DEG) / 2) * cam.aspect) + TURNS + 0.02;
+      h0 = (cam.fov * DEG) / 2,
+      w0 = Math.atan(Math.tan(h0) * cam.aspect),
+      /* not so wide that it would become the whole town */
+      T = Math.min(TURNS, Math.max(0.12, 1.37 - Math.max(w0, h0))),
+      h = h0 + T + 0.02,
+      w = w0 + T + 0.02;
     seen.p.copy(p);
     seen.q.copy(cam.quaternion);
     seen.f = cam.fov;
     seen.a = cam.aspect;
     seen.l = L;
+    seen.t = T;
+    seen.g = GOES;
+    seen.at = G.t;
     const all = h > 1.4 || w > 1.4;
     if (!all) {
       wide.fov = (h * 2) / DEG;
@@ -3006,9 +3030,11 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     for (const o of City.pools) o.visible = o.count > 0;
     City.farTrees.uNr0.value = G.q.trees;
     City.farTrees.uFr0.value = G.q.ftree + 900;
+    pace(cam, c);
     if (
-      seen.p.distanceToSquared(cam) > GOES * GOES ||
-      Math.abs(seen.q.dot(c.quaternion)) < Math.cos(TURNS / 2) ||
+      seen.p.distanceToSquared(cam) > seen.g * seen.g ||
+      Math.abs(seen.q.dot(c.quaternion)) < Math.cos(seen.t / 2) ||
+      (seen.t > TURNS * 1.6 && TURNS < 0.2 && Math.abs(G.t - seen.at) > 0.6) ||
       c.fov > seen.f * 1.03 ||
       Math.abs(c.aspect - seen.a) > 0.01 ||
       seen.l !== G.q.lod

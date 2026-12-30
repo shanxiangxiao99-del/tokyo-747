@@ -421,8 +421,8 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
  float t=uT;vec2 wd=(vec2(vn(p.xz*.009),vn(p.xz*.009+40.))-.5)*30.,q=p.xz+wd;float gust=(.55+1.1*fb(p.xz*.0016+t*.004))*(1.+.85*uWv.z);
  vec2 s=wv(q+vec2(t*2.1,t*1.4),dx,dy,310.)*.1*(1.-smoothstep(1500.,6000.,tw));mat2 r1=mat2(.8,.6,-.6,.8),r2=mat2(.35,.94,-.94,.35);
  vec2 a=wv(r1*q+vec2(-t*1.6,t*1.1),r1*dx,r1*dy,83.);s+=vec2(dot(a,vec2(.8,-.6)),dot(a,vec2(.6,.8)))*.25;
- if(tw<3500.){a=wv(r2*q+vec2(t*1.2,-t*.8),r2*dx,r2*dy,19.);s+=vec2(dot(a,vec2(.35,-.94)),dot(a,vec2(.94,.35)))*.27*smoothstep(3500.,900.,tw);}
- if(tw<900.){mat2 r3=mat2(-.5,.866,-.866,-.5);a=wv(r3*q+vec2(t*.7,t*.5),r3*dx,r3*dy,5.3);s+=vec2(dot(a,vec2(-.5,-.866)),dot(a,vec2(.866,-.5)))*.22*smoothstep(900.,200.,tw);}
+ if(tw<3500.){a=wv(r2*q+vec2(t*1.2,-t*.8),r2*dx,r2*dy,19.);s+=vec2(dot(a,vec2(.35,-.94)),dot(a,vec2(.94,.35)))*.27*smoothstep(-3500.,-900.,-(tw));}
+ if(tw<900.){mat2 r3=mat2(-.5,.866,-.866,-.5);a=wv(r3*q+vec2(t*.7,t*.5),r3*dx,r3*dy,5.3);s+=vec2(dot(a,vec2(-.5,-.866)),dot(a,vec2(.866,-.5)))*.22*smoothstep(-900.,-200.,-(tw));}
 #ifdef TK_ATMOSPHERE
  // Fold unresolved wave slopes into a wider sun lobe instead of bright,
  // flickering dots. Keep wind-driven choppiness during rain.
@@ -434,18 +434,18 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
 #ifdef TK_ATMOSPHERE
  s2*=wind*wind+.46*unresolved;
 #endif
- float foam=0.,fn=fb(p.xz*.16);if(uFq.w>.5){vec2 fu=(p.xz-uFq.xy)*uFq.z+.5;float ed=smoothstep(0.,.05,min(min(fu.x,1.-fu.x),min(fu.y,1.-fu.y)));if(ed>0.){vec4 w=textureLod(tFm,fu,0.)*ed;float fd=mix(.75,vn(p.xz*1.9+uT*.4),smoothstep(900.,120.,tw));foam=smoothstep(.02,1.,w.r*(.35+fn*1.1)*(.55+.75*fd));s+=w.gb;}}
+ float foam=0.,fn=fb(p.xz*.16);if(uFq.w>.5){vec2 fu=(p.xz-uFq.xy)*uFq.z+.5;float ed=smoothstep(0.,.05,min(min(fu.x,1.-fu.x),min(fu.y,1.-fu.y)));if(ed>0.){vec4 w=textureLod(tFm,fu,0.)*ed;float fd=mix(.75,vn(p.xz*1.9+uT*.4),smoothstep(-900.,-120.,-(tw)));foam=smoothstep(.02,1.,w.r*(.35+fn*1.1)*(.55+.75*fd));s+=w.gb;}}
  /* the shallows round the island: swell gets steeper, breaks and runs up the beach */
  float dp=99.,cl=0.;{vec4 q=isl4(p.xz);if(q.r>-90.){dp=max(-q.r,0.);vec2 e=vec2(16.,0.);vec2 g=vec2(isl4(p.xz+e.xy).r-isl4(p.xz-e.xy).r,isl4(p.xz+e.yx).r-isl4(p.xz-e.yx).r);cl=smoothstep(3.,9.,length(g));g=normalize(g+1e-4);
-  float ph=dp*1.15+uT*.32+(fb(p.xz*.02)-.5)*2.6,w=fract(ph),br=smoothstep(4.6,1.4,dp)*smoothstep(-.1,.5,dp)*(1.-cl);s-=g*br*.5*(smoothstep(0.,.12,w)-smoothstep(.12,.45,w))*smoothstep(2600.,500.,tw);
-  float fr=smoothstep(.0,.05,w)*smoothstep(.5,.06,w)*br*(.55+.9*fn),sw=smoothstep(.55,.0,dp)*(.45+.55*sin(uT*.8+fb(p.xz*.013)*14.));float rk=cl*smoothstep(3.2,.2,dp-1.3*vn(p.xz*.11+uT*.22))*(.4+.6*fn);
+  float ph=dp*1.15+uT*.32+(fb(p.xz*.02)-.5)*2.6,w=fract(ph),br=smoothstep(-4.6,-1.4,-(dp))*smoothstep(-.1,.5,dp)*(1.-cl);s-=g*br*.5*(smoothstep(0.,.12,w)-smoothstep(.12,.45,w))*smoothstep(-2600.,-500.,-(tw));
+  float fr=smoothstep(.0,.05,w)*smoothstep(-.5,-.06,-(w))*br*(.55+.9*fn),sw=smoothstep(-.55,-.0,-(dp))*(.45+.55*sin(uT*.8+fb(p.xz*.013)*14.));float rk=cl*smoothstep(-3.2,-.2,-(dp-1.3*vn(p.xz*.11+uT*.22)))*(.4+.6*fn);
   foam=max(foam,clamp((max(fr,max(sw,rk)))*(.5+.8*vn(p.xz*1.3+uT*.3)),0.,1.));}}
  /* the ocean beach in the south-west: its line is the one of lax.js. Swell from the open sea steepens, breaks from one end to the other, runs out as foam */
- if(p.x<-21900.&&p.x>-22900.&&abs(p.z-17700.)<5250.){float u=(p.z-17000.)*.001,m=-.018*u+.036*cos(u*.9),D=(-21900.-9.*u*u+40.*sin(u*.9)-p.x)/sqrt(1.+m*m)-104.-5.*sin(p.z/46.)-9.*sin(p.z/310.),en=smoothstep(5250.,4500.,abs(p.z-17700.));
-  if(D<700.){dp=mix(30.,max(D*.055,0.),en);vec2 g=normalize(vec2(-1.,m));float ph=D/36.+uT*.094+(fb(vec2(p.z*.0032,uT*.008))-.5)*2.2,w=fract(ph),id=floor(ph),pe=smoothstep(.34,.62,vn(vec2(p.z*.0065+id*3.7,id*11.3+uT*.035))),br=smoothstep(168.,96.,D)*smoothstep(-1.,6.,D)*en*mix(pe,1.,smoothstep(70.,25.,D)),sw=smoothstep(330.,120.,D)*en;
-   s-=g*sw*.42*(smoothstep(0.,.13,w)-smoothstep(.13,.5,w))*smoothstep(3000.,600.,tw);
-   float lip=smoothstep(.0,.035,w)*smoothstep(.17,.05,w),tr=smoothstep(.02,.1,w)*smoothstep(.95,.16,w)*(.24+.7*smoothstep(.42,.62,vn(p.xz*vec2(.3,.13)+vec2(uT*.05,0.))*.6+vn(p.xz*.9)*.4)),run=smoothstep(9.,.5,D)*(.5+.4*sin(uT*.46+fb(vec2(p.z*.011,9.))*11.));
-   foam=max(foam,clamp(max(max(lip*1.25,tr)*br,run*en)*(.62+.6*vn(p.xz*1.4+uT*.3))*mix(1.,.35+1.1*smoothstep(.36,.62,vn(p.xz*vec2(1.1,.5)+uT*.12)*.65+vn(p.xz*2.7)*.35),smoothstep(700.,120.,tw)*smoothstep(3.,20.,D)),0.,1.));}}
+ if(p.x<-21900.&&p.x>-22900.&&abs(p.z-17700.)<5250.){float u=(p.z-17000.)*.001,m=-.018*u+.036*cos(u*.9),D=(-21900.-9.*u*u+40.*sin(u*.9)-p.x)/sqrt(1.+m*m)-104.-5.*sin(p.z/46.)-9.*sin(p.z/310.),en=smoothstep(-5250.,-4500.,-(abs(p.z-17700.)));
+  if(D<700.){dp=mix(30.,max(D*.055,0.),en);vec2 g=normalize(vec2(-1.,m));float ph=D/36.+uT*.094+(fb(vec2(p.z*.0032,uT*.008))-.5)*2.2,w=fract(ph),id=floor(ph),pe=smoothstep(.34,.62,vn(vec2(p.z*.0065+id*3.7,id*11.3+uT*.035))),br=smoothstep(-168.,-96.,-(D))*smoothstep(-1.,6.,D)*en*mix(pe,1.,smoothstep(-70.,-25.,-(D))),sw=smoothstep(-330.,-120.,-(D))*en;
+   s-=g*sw*.42*(smoothstep(0.,.13,w)-smoothstep(.13,.5,w))*smoothstep(-3000.,-600.,-(tw));
+   float lip=smoothstep(.0,.035,w)*smoothstep(-.17,-.05,-(w)),tr=smoothstep(.02,.1,w)*smoothstep(-.95,-.16,-(w))*(.24+.7*smoothstep(.42,.62,vn(p.xz*vec2(.3,.13)+vec2(uT*.05,0.))*.6+vn(p.xz*.9)*.4)),run=smoothstep(-9.,-.5,-(D))*(.5+.4*sin(uT*.46+fb(vec2(p.z*.011,9.))*11.));
+   foam=max(foam,clamp(max(max(lip*1.25,tr)*br,run*en)*(.62+.6*vn(p.xz*1.4+uT*.3))*mix(1.,.35+1.1*smoothstep(.36,.62,vn(p.xz*vec2(1.1,.5)+uT*.12)*.65+vn(p.xz*2.7)*.35),smoothstep(-700.,-120.,-(tw))*smoothstep(3.,20.,D)),0.,1.));}}
  vec3 N=normalize(vec3(-s.x,1.,-s.y));float ndv=max(dot(-rd,N),.015);vec3 R=reflect(rd,N);R.y=abs(R.y)+.055*(1.-ndv)*(1.-ndv);R=normalize(R);float Fr=.02+.98*pow(1.-ndv,5.)*.86;
  vec3 ref=skyL(R);float hit=0.;
  {float m=max(3.,tw*.012);vec3 rr=normalize(vec3(R.x,max(R.y,.012),R.z));if(uOp.y>.01)for(int i=uZ;i<int(float(SSR)*uOp.y);i++){vec3 y=p+rr*m;vec4 k=uVP*vec4(y,1.);if(k.w<=0.)break;vec2 u=k.xy/k.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float zz=TZ(u).r;float l=lz(zz);if(k.w>l&&zz<FAR){if(k.w-l<m*.16+9.&&wpos(u,zz).y>.3){hit=smoothstep(0.,.07,min(min(u.x,1.-u.x),min(u.y,1.-u.y)));ref=mix(ref,TA(u).rgb,hit);}break;}m*=1.17;if(m>9000.)break;}
@@ -465,7 +465,7 @@ vec3 sea(vec3 ro,vec3 rd,float tw,vec3 p,vec2 dx,vec2 dy){
  }
  float sv=sunVis(p+vec3(0.,.5,0.),vec3(0.));vec3 H=normalize(uSun-rd);vec2 hs=H.xz/max(H.y,.05)+s;float gl=exp(-dot(hs,hs)/(2.*s2*3.))/(4.*PI*s2*3.*pow(max(H.y,.05),4.)*max(ndv,.09));
  vec3 body=vec3(.011,.032,.041)/PI*(uSunC*max(uSun.y,0.)*sv*1.4+uAmb*1.6);
- /* near the shore the bottom shines through: green and turquoise */{vec2 bk=bank(p.xz);float sh=smoothstep(-95.,-4.,bk.x)*(.35+.65*bk.y);sh*=.62+.6*fb(p.xz*.012);body=mix(body,mix(vec3(.014,.085,.08),vec3(.09,.17,.125),smoothstep(-26.,-2.,bk.x)*bk.y)*(uSunC*max(uSun.y,0.)*sv+uAmb)/PI,clamp(sh,0.,1.)*.85);foam=max(foam,bk.y*smoothstep(-22.,-3.,bk.x)*(.5+.5*sin(bk.x*.42+uT*.9+vn(p.xz*.05)*8.))*smoothstep(.45,.72,vn(p.xz*.9+uT*.2)*.6+vn(p.xz*2.9)*.4)*.75*smoothstep(1800.,500.,tw));}
+ /* near the shore the bottom shines through: green and turquoise */{vec2 bk=bank(p.xz);float sh=smoothstep(-95.,-4.,bk.x)*(.35+.65*bk.y);sh*=.62+.6*fb(p.xz*.012);body=mix(body,mix(vec3(.014,.085,.08),vec3(.09,.17,.125),smoothstep(-26.,-2.,bk.x)*bk.y)*(uSunC*max(uSun.y,0.)*sv+uAmb)/PI,clamp(sh,0.,1.)*.85);foam=max(foam,bk.y*smoothstep(-22.,-3.,bk.x)*(.5+.5*sin(bk.x*.42+uT*.9+vn(p.xz*.05)*8.))*smoothstep(.45,.72,vn(p.xz*.9+uT*.2)*.6+vn(p.xz*2.9)*.4)*.75*smoothstep(-1800.,-500.,-(tw)));}
 #ifdef TK_ATMOSPHERE
  body*=mix(vec3(.48,.92,1.26),vec3(.76,1.08,1.36),clamp(gust-.62,0.,1.));
  Fr*=.94;
