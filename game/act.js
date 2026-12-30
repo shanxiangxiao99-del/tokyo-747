@@ -170,7 +170,7 @@ const Mv = {};
   Mv.great = (A, w, P) => {
     const k = A.k,
       odd = A.i & 1,
-      [W, H] = k === 'toss' ? [P.lift, P.tossed] : k === 'grab' ? [P.wide, P.reach] : k === 'combo' ? (odd ? [P.raise, P.swing] : [P.wide, P.back]) : k === 'swipe' ? [P.raise, P.swing] : k === 'stomp' ? [P.knee, P.swing] : [P.knee, P.up],
+      [W, H] = k === 'toss' ? [P.lift, P.tossed] : k === 'grab' ? [P.wide, P.reach] : k === 'combo' ? (odd ? [P.raise, P.swing] : [P.wide, P.back]) : k === 'swipe' || k === 'wheel' ? [P.raise, P.swing] : k === 'arms' ? (odd ? [P.raise, P.swing] : [P.wide, P.back]) : k === 'sweep' ? [P.wide, P.back] : k === 'spikes' ? [P.raise, P.smash] : k === 'volley' ? [P.lift, P.tossed] : k === 'stomp' ? [P.knee, P.swing] : [P.knee, P.up],
       o = (GR.o ??= Mv.blank()),
       t = A.t;
     for (const j of N) rest[j] ??= [0, 0, 0];
@@ -178,7 +178,7 @@ const Mv = {};
     if (!A.s) {
       const u = Math.min(1.1, t / w);
       /* first a little the other way, then back as far as it goes, and a moment before the blow the hips already turn */
-      over(g1, P.stand, W, k === 'combo' && A.i ? 0.55 : -0.12);
+      over(g1, P.stand, W, (k === 'combo' || k === 'arms') && A.i ? 0.55 : -0.12);
       over(g2, P.stand, W, 1.14);
       GR.P = Mv.seq(o, u, [0, g1, 0.16, g1, 0.72, g2, 0.9, g2, 1.1, W]);
       GR.k = 7 + 2.5 * u;
@@ -443,16 +443,25 @@ const Mv = {};
         R.P = !A.s ? Mv.seq(o1, u, [0, Q.sign, 0.5, Q.a0, 1, Q.b0]) : A.N === 2 ? Q.a1 : A.N === 1 ? Q.b1 : Q.open;
         R.k = A.s ? 16 : 12;
         break;
+      case 'sun':
+        /* the two blades: apart, crossed over his head, and brought down */
+        R.P = last ? Q.c1 : Mv.seq(o1, u, [0, Q.sign, 0.1, Q.open, 0.24, Q.open, 0.36, Q.cross, 0.5, Q.up, 0.86, Q.up, 0.95, past(Q.c0)]);
+        R.k = last ? 22 : 8;
+        break;
+      case 'trio':
+      case 'lock':
       case 'web':
         R.P = last ? Q.open : Mv.seq(o1, u, [0, Q.sign, 0.3, Q.sign, 0.65, Q.cross]);
         R.k = last ? 20 : 11;
         break;
+      case 'plunge':
       case 'line':
         R.P = last ? Q.c1 : Mv.seq(o1, u, [0, Q.low, 0.25, Q.low, 0.6, Q.high, 0.92, past(Q.c0)]);
         R.k = last ? 21 : 11;
         break;
       case 'fan':
       case 'crown':
+      case 'orbit':
       case 'drop':
       case 'moon':
         if (A.k === 'crown' && A.s) {

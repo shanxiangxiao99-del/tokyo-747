@@ -173,8 +173,8 @@ void main(){vec3 p=position.xyz,e=p-uCam;float D=length(e);vec3 s=cross(aD.xyz,e
 void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1.-x*x;bool va=vK>.5&&vK<1.5;if(ch<=0.&&va)discard;
  /* folds measured in metres along it and across it, so that nothing is drawn out as it widens */
  vec3 q=vec3(vC.z,x*vC.w*1.6,vC.w*.7+uT*.25);float n=T3(q*.034+.37).b*.5+T3(q*.081).r*.5,f=T3(q*.2+.11).g;
- float a;if(va)a=vC.y*ch*ch*(.5+.9*n);else{/* smoke: the rim is torn, the middle is thick */float r=abs(x)+(n-.5)*.95+(f-.5)*.45;a=vC.y*smoothstep(1.,.25,r);}
- a*=clamp((l-vS.w)/max(vC.w*.6,.05)+.5,0.,1.)*(vK>1.3&&vK<1.5?smoothstep(1.2,9.,vS.w):smoothstep(5.,75.,vS.w));if(a<.002)discard;a=1.-exp(-a);
+ float a;if(va&&vK>1.3){/* the vapour behind Zero: torn into wisps, thin places and gaps in it, the rim eaten away */float w1=T3(vec3(vC.z*.045,x*vC.w*.35,uT*.12)).b,w2=T3(vec3(vC.z*.16,x*vC.w*.9,3.+uT*.3)).r;float g=smoothstep(.22,.62,w1*.62+w2*.38);a=vC.y*pow(max(ch,0.),1.3)*(.12+.88*g)*(.6+1.5*w2);}else if(va)a=vC.y*ch*ch*(.5+.9*n);else{/* smoke: the rim is torn, the middle is thick */float r=abs(x)+(n-.5)*.95+(f-.5)*.45;a=vC.y*smoothstep(1.,.25,r);}
+ a*=clamp((l-vS.w)/max(vC.w*.6,.05)+.5,0.,1.)*(vK>1.3&&vK<1.5?smoothstep(1.5,10.,vS.w):smoothstep(5.,75.,vS.w));if(a<.002)discard;a=1.-exp(-a);
  vec3 V=normalize(vW-uCam);float fw=pow(max(dot(V,uSun),0.),6.);vec3 c=(uSunC*(.3+.55*fw+.12*(f-.4))+uAmb*.45+uSide*.28+uBolt.z*vec3(.6,.7,1.)*.3)*(vK>2.5?.34:vK>1.5?.06:.82);
  float h=mix(1.,textureLod(tC,u,0.).a,uHid*hidB(vW));gl_FragColor=vec4(aerial(c,uCam,vW)*a*h,a*h);}`,
         { tr: true, dw: false, side: THREE.DoubleSide, u: { tZ: Fx.U.tZ, tC: Fx.U.tC, uHid: Fx.uHid, uNF: Fx.U.uNF, uFire: Fx.U.uFire } },
