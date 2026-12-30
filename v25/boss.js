@@ -460,12 +460,23 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       const m = new THREE.Mesh(h.geo(false), Hd.mat()),
         l = new THREE.MeshBasicMaterial({ color: new THREE.Color(...lit), fog: false });
       l.toneMapped = false;
+      /* the line of light along it: ten short pieces, one shape */
+      const LP = [],
+        LI = [];
       for (let i = 0; i < 10; i++) {
         const [, y0, z0] = P(i / 10),
           [, y1, z1] = P((i + 1) / 10),
-          o = new THREE.Mesh(new THREE.BoxGeometry(0.0035, Math.hypot(y1 - y0, z1 - z0) * 0.98, 0.0035), l);
-        o.position.set(0, (y0 + y1) / 2, (z0 + z1) / 2 + w0 * 0.2);
-        o.rotation.x = Math.atan2(z1 - z0, y1 - y0);
+          g = new THREE.BoxGeometry(0.0035, Math.hypot(y1 - y0, z1 - z0) * 0.98, 0.0035);
+        g.rotateX(Math.atan2(z1 - z0, y1 - y0)).translate(0, (y0 + y1) / 2, (z0 + z1) / 2 + w0 * 0.2);
+        const n = LP.length / 3;
+        LP.push(...g.attributes.position.array);
+        for (const q of g.index.array) LI.push(q + n);
+      }
+      {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3));
+        g.setIndex(LI);
+        const o = new THREE.Mesh(g, l);
         o.userData.fz = 1;
         o.frustumCulled = false;
         m.add(o);
