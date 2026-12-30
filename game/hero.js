@@ -2316,7 +2316,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     /* through the wall of sound: a cone of cloud and a bang */
     if (V > 343 && !sonic) {
       sonic = 1;
-      wave(S.pos, 46, 0.42, [0.9, 0.95, 1], 1);
+      if (!(Hr.stop > 0)) wave(S.pos, 46, 0.42, [0.9, 0.95, 1], 1);
       boomS(0.9, 0.7);
       Bl.shake = Math.max(Bl.shake || 0, 0.7);
       if (S.pos.y - gnd(S.pos.x, S.pos.z) < 130) Gs.shock?.(S.pos, 70);
@@ -2328,19 +2328,20 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       Du.push(S.pos, 3 + V / 90, V * 0.12, 0.3);
     }
     /* cloud only while he goes through it, and a breath of it while he stays near */
-    Hr.cone = Math.max(ss(290, 345, V) * ss(470, 360, V), (Hr.cone || 0) - dt * 1.5);
+    /* and none while time stands still: there it would hang round him and hide everything */
+    Hr.cone = Hr.stop > 0 ? 0 : Math.max(ss(300, 345, V) * ss(400, 350, V), (Hr.cone || 0) - dt * 3.5);
     /* what streams off him, as off the wings of a fighter: two white bands from the shoulders. k 1.4: they are seen from close by as well (f22fx.js fades all others near the eye, and so his were never seen) */
     {
       const den = ss(48, 130, V) * (0.55 + 0.45 * ss(120, 330, V));
       if (den > 0.03 && !Hr.dead) {
         a.copy(S.R).multiplyScalar(0.3);
         for (const s of [0, 1]) {
-          (TRS[s] ??= Rx.trail(1, { life: 2.6, w: 0.1, gr: 0.42, a: 1.5, step: 4, swirl: 0.35, thin: 0.75, k: 1.4, in: 0.03 })) && Rx.lay(TRS[s], b.copy(S.pos).addScaledVector(a, s ? 1 : -1).addScaledVector(Hr.v, -0.004), den, null);
+          (TRS[s] ??= Rx.trail(1, { life: 2.6, w: 0.1, gr: 0.36, a: 1.3, step: 4, swirl: 0.35, thin: 0.75, k: 1.4, own: 1 })) && Rx.lay(TRS[s], b.copy(S.pos).addScaledVector(a, s ? 1 : -1).addScaledVector(Hr.v, -0.004), den, null);
         }
       } else stream();
     }
     /* the air tears past in thin threads: only at the edge of what one sees, never before his face */
-    if (V > 260 && Math.random() < dt * 90 * ss(260, 600, V)) {
+    if (V > 260 && !(Hr.stop > 0) && Math.random() < dt * 90 * ss(260, 600, V)) {
       const t = Math.random() * TAU,
         q = rnd(5, 15);
       a.copy(Hr.v).divideScalar(V);
@@ -3354,7 +3355,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     if (l < 50) return;
     mq.setFromUnitVectors(a.set(0, 0, -1), b.copy(Hr.v).divideScalar(l));
     a.copy(S.pos).addScaledVector(b, 0.6);
-    Rx.mist(a, mq, 3.1, 3.1, 3.4, 1.5 * Hr.cone, 4.7, 3);
+    Rx.mist(a, mq, 2.5, 2.5, 2.4, 0.6 * Hr.cone, 4.7, 3);
   };
 
   /* ================= who comes =================
