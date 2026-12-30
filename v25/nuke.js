@@ -404,6 +404,13 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     while (JB.length && (JB.length > 40 || performance.now() - T < 3.5)) JB.shift()();
   };
   Nk.jobs = JB;
+  /* is it where the wave has just come through? A small one by itself, so that the browser soon runs it at full speed */
+  const swept = (c, a, b) => {
+    const x = c.x - Nk.x,
+      z = c.z - Nk.z,
+      q = x * x + z * z;
+    return q <= b * b && (a <= 0 || q >= a * a);
+  };
   /* what the wave does where somebody can see it */
   const sweep = (dt, F0, F1, cam) => {
     work();
@@ -424,8 +431,8 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
     }
     for (const c of Cars.D) {
       if (c.dead || c.nk === W2) continue;
+      if (!swept(c, F0 - 60, F1)) continue;
       const r = Math.hypot(c.x - Nk.x, c.z - Nk.z);
-      if (r > F1 || r < F0 - 60) continue;
       c.nk = W2;
       const a = (c.x - Nk.x) / r,
         b = (c.z - Nk.z) / r,

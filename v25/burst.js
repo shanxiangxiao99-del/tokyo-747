@@ -595,7 +595,9 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
       }
       const dx = A0[j] - cx,
         dz = A0[j + 2] - cz,
-        d2 = dx * dx + dz * dz;
+        sz = A2[j] * 2.5,
+        /* how large it looks counts: a chip as long as a finger is far off sooner than a block */
+        d2 = (dx * dx + dz * dz) / (sz > 0.3 ? (sz < 1 ? sz * sz : 1) : 0.09);
       let dt = dt1,
         hv = dt1,
         far = 0;

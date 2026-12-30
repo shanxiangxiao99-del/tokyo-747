@@ -227,7 +227,9 @@ vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatri
     fr++;
     /* the slots of those who lie still are free again */
     fly = Math.min(fly, Du.live || 0);
-    const cp = G.cam.position;
+    const cp = G.cam.position,
+      /* much is falling: those who run look ahead half as often and twice as far */
+      rare = G.phys > 6;
     for (const e of L) {
       const o = e.o,
         far = Math.hypot(o.cx - cp.x, o.cy - cp.y, o.cz - cp.z) - o.cr > 900;
@@ -294,11 +296,11 @@ vec4 p=instanceMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(instanceMatri
             g.go = 2.5 + Math.random() * 5;
           }
         } else if (g.st === 2) {
-          if ((n + fr) % 4 === 0) {
-            let ok = ahead(o, g, 0.9);
+          if ((n + fr) % (rare ? 8 : 4) === 0) {
+            let ok = ahead(o, g, rare ? 1.6 : 0.9);
             for (let q = 0; q < 3 && !ok; q++) {
               g.a += (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 1.2);
-              ok = ahead(o, g, 0.9);
+              ok = ahead(o, g, rare ? 1.6 : 0.9);
             }
             if (!ok) {
               g.st = 3;
