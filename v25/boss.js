@@ -273,12 +273,14 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       }
       if (G.t - (Bo.jt || -9) > 2.6) Bo.jb = 0;
       Bo.jt = G.t;
-      if (++Bo.jb >= (Bo.ph === 1 ? 5 : Bo.ph === 2 ? 4 : 3) && Bo.st !== 'held' && Bo.st !== 'dazed') {
+      /* one answer, then a pause: in the last bar he did nothing else any more but step behind Zero (19 times in 27 seconds) */
+      if (++Bo.jb >= (Bo.ph === 1 ? 5 : Bo.ph === 2 ? 4 : 3) && Bo.st !== 'held' && Bo.st !== 'dazed' && G.t - (Bo.rvt ?? -9) > 3.4) {
+        Bo.rvt = G.t;
         Bo.jb = 0;
         Bo.arm = G.t + 4;
         push = 0;
         Bo.st = 'free';
-        Bo.a = { k: 'rev', t: 0, s: 0 };
+        Bo.a = { k: Math.random() < 0.6 ? 'rev' : Math.random() < 0.6 ? 'whirl' : 'grip', t: 0, s: 0 };
       }
     }
     if (Bo.st === 'dazed') n *= 1.35;
