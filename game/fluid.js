@@ -334,10 +334,13 @@ bool outb(vec3 p){return any(lessThan(p,vec3(.02)))||p.x>FN-.02||p.z>FN-.02||p.y
   Fl.draw = (C0) => {
     if (!Fl.on) return;
     const o = R.getRenderTarget();
+    /* a slow picture used to be cut into two or three steps of thirty-five full passes each, which made the next one slower still. Now one longer step
+       (never more than a thirtieth of a second at once), and two only when it is really late */
     let n = 0;
-    while (Fl.acc >= HZ && n++ < 3) {
-      step(HZ);
-      Fl.acc -= HZ;
+    while (Fl.acc >= HZ && n++ < 2) {
+      const h = Fl.acc >= HZ * 1.6 ? Math.min(Fl.acc, HZ * 2.1) : HZ;
+      step(h);
+      Fl.acc -= h;
     }
     if (Fl.acc > HZ) Fl.acc = 0;
     if (Fl.want !== undefined) {
