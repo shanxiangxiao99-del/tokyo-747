@@ -89,7 +89,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     R.M.tor.add(wing);
     arcs = [Mv.arc([3.2, 0.55, 0.5], -0.24, -1.7, 0.24), Mv.arc([3.2, 0.55, 0.5], -0.24, -1.25, 0.2, 0.8), Mv.arc([3.2, 0.55, 0.5], -0.22, -0.95, 0.2)];
     R1.gh = ghost = Mv.ghost(R.g, [2.1, 0.3, 0.22], 9, 0.36, lo.M, R1.M);
-    R0 = K.build({});
+    R0 = K.twin;
     R0.g.scale.setScalar(SC);
     R0.g.visible = false;
     R0.gh = Mv.ghost(R0.g, [0.3, 0.8, 2.2], 9, 0.36);
