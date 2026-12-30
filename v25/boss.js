@@ -333,7 +333,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     /* he is saying his words: nothing moves him. The first time nothing stops him either; later enough of it at once breaks them off */
     if (says) {
       push = 0;
-      if (Bo.w1 && (Bo.cz += n) > 46) {
+      /* the black sun can't be broken off at all the first time, and later only with very much */
+      const sn = Bo.a.k === 'sun';
+      if ((sn ? Bo.sn : Bo.w1) && (Bo.cz += n) > (sn ? 110 : 46)) {
         Bo.cz = 0;
         Bo.a = null;
         Bo.sub = null;
@@ -356,6 +358,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       Bo.v.y += push * 0.06;
     }
     if (Bo.hp <= lo + 1e-6) broke(lo);
+    /* he can't go before he has used both blades at once: then he does it now */
+    else if (Bo.fin && !Bo.sn && !Bo.rf && Bo.hp <= least && Bo.a?.k !== 'sun' && Bo.nx !== 'sun') (Bo.nx = 'sun'), (Bo.lastS = G.t), (Bo.cd = Math.min(Bo.cd, 0.5));
   };
   /* the third colour, whole: one bar is gone, whatever was in it */
   Bo.bar = (dir) => {
