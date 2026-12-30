@@ -502,8 +502,9 @@ void main(){float z=TZ(vUv).r;vec3 ro=uCam,w=wpos(vUv,z);float D=length(w-ro);ve
         for (let k = 0; k < 3; k++) JB.push(() => Br.hit(o, V3(o.cx - a * o.cr * 0.25, o.cy * (0.35 + 0.3 * k), o.cz - b * o.cr * 0.25), 11, V3(a * 70, 0, b * 70), 0.8));
         break;
       }
-    for (const q of St.S)
-      if (q.nk !== W2 && q.h > 90 && q.kind === 'steel') {
+    /* the tall steel things of the town are looked up once for every blast, not all of its bridges and piers in every picture */
+    for (const q of (W2.tall ??= St.S.filter((s) => s.h > 90 && s.kind === 'steel')))
+      if (q.nk !== W2) {
         const r = Math.hypot(q.x - Nk.x, q.z - Nk.z);
         if (r > F1 || r > U.uNk2.value.y || r < F0 - 300) continue;
         q.nk = W2;

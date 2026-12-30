@@ -1410,11 +1410,17 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       count = cx * cy * cz;
     if (count < 2) return;
     const hx = H[a] / cx, hy = H[a + 1] / cy, hz = H[a + 2] / cz;
-    for (let x = 0; x < cx; x++)
+    let made = 0;
+    parts: for (let x = 0; x < cx; x++)
       for (let y = 0; y < cy; y++)
         for (let z = 0; z < cz; z++) {
           const m = slot();
-          if (m < 0 || m === n) return;
+          if (m < 0 || m === n) {
+            /* no room for all of its parts: then these are what is left of it. Before, the whole piece stayed there as well */
+            if (made) break parts;
+            return;
+          }
+          made++;
           const lx = (cx > 1 ? x * 2 - 1 : 0) * hx,
             ly = (cy > 1 ? y * 2 - 1 : 0) * hy,
             lz = (cz > 1 ? z * 2 - 1 : 0) * hz,

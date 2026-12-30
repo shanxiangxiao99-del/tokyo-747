@@ -122,11 +122,14 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
       BL = [['tor', 0, 0.36, 0.02, 0.185], ['tor', 0, 0.16, 0, 0.165], ['pel', 0, 0, 0, 0.18], ['thR', 0, -0.14, 0, 0.115], ['thR', 0, -0.32, 0, 0.1], ['thL', 0, -0.14, 0, 0.115], ['thL', 0, -0.32, 0, 0.1], ['shR', 0, -0.12, 0, 0.09], ['shR', 0, -0.32, 0, 0.08], ['shL', 0, -0.12, 0, 0.09], ['shL', 0, -0.32, 0, 0.08]],
       BP = BL.map(() => V3());
     /* the threads and the balls of his body as plain rows of numbers: the same cloth for a quarter of the time (24.48) */
+    /* threads within the collar never move */
+    for (let q = L.length; q--;) if (L[q][0] < U && L[q][1] < U) L.splice(q, 1);
     const nl = L.length,
+      EA = new Float64Array(L.length),
+      EB = new Float64Array(L.length),
       LA = new Int32Array(nl),
       LB = new Int32Array(nl),
       L0 = new Float64Array(nl),
-      LK = new Float64Array(nl),
       QB = new Float64Array(BL.length * 4);
     {
       let q = 0;
@@ -134,32 +137,30 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
         LA[q] = i * 3;
         LB[q] = j * 3;
         L0[q] = l0;
-        LK[q++] = kk;
+        const ia = i < U ? 0 : 1,
+          ib = j < U ? 0 : 1;
+        EA[q] = ia ? kk / (ia + ib) : 0;
+        EB[q] = ib ? kk / (ia + ib) : 0;
+        q++;
       }
     }
     const pull = () => {
-      const U3 = U * 3;
       for (let q = 0; q < nl; q++) {
         const x = LA[q],
           y = LB[q],
-          ia = x < U3 ? 0 : 1,
-          ib = y < U3 ? 0 : 1;
-        if (ia + ib === 0) continue;
-        const dx = P[y] - P[x],
+          dx = P[y] - P[x],
           dy = P[y + 1] - P[x + 1],
           dz = P[y + 2] - P[x + 2],
           l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6,
-          e = (((l - L0[q]) / l) * LK[q]) / (ia + ib);
-        if (ia) {
-          P[x] += dx * e;
-          P[x + 1] += dy * e;
-          P[x + 2] += dz * e;
-        }
-        if (ib) {
-          P[y] -= dx * e;
-          P[y + 1] -= dy * e;
-          P[y + 2] -= dz * e;
-        }
+          e = (l - L0[q]) / l,
+          ea = e * EA[q],
+          eb = e * EB[q];
+        P[x] += dx * ea;
+        P[x + 1] += dy * ea;
+        P[x + 2] += dz * ea;
+        P[y] -= dx * eb;
+        P[y + 1] -= dy * eb;
+        P[y + 2] -= dz * eb;
       }
     };
     const keepOut = () => {

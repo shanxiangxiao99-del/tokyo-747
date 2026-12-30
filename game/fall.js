@@ -923,7 +923,7 @@ const Fw = { L: [], on: 0 };
         let q = cap * 9.81 * f;
         /* it does not spring back */
         if (pv.y > 0.03) q *= 0.12;
-        const vh = Math.hypot(pv.x, pv.z),
+        const vh = Math.sqrt(pv.x * pv.x + pv.z * pv.z),
           mu = (0.55 * q) / (vh + 0.25);
         force(-pv.x * mu, q, -pv.z * mu);
         N += q;
