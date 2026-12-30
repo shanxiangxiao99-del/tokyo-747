@@ -10,14 +10,20 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[f416817](https://github.com/shanxiangxiao99-del/tokyo-747/commit/f416817c6ecbe20493340ae31543be38b05dcbe7)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[8b6a8df](https://github.com/shanxiangxiao99-del/tokyo-747/commit/8b6a8df2e2e3b9ed92e74b4754a7caf7aba2167a)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
 |[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[5fb0132](https://github.com/shanxiangxiao99-del/tokyo-747/commit/5fb013218c24eac16cb364ccd20f531197b6b1f3)|GitHub 分支已读|
-|Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|已核对 19 张任务卡及 3 条公告，无新增派工，156 件为公告口径，转述增量待核实|
+|Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|未同步，保留上次结果。已核对 19 张任务卡及 3 条公告，无新增派工，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
 
-## 12 月 29 日 · 26.4
+## 12 月 29 日 · 27.6
+
+- **main** [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/8b6a8df2e2e3b9ed92e74b4754a7caf7aba2167a/TASKS.md)与[游戏入口](https://github.com/shanxiangxiao99-del/tokyo-747/blob/8b6a8df2e2e3b9ed92e74b4754a7caf7aba2167a/game/index.html)版本一致。未独立验证线上部署。
+- **Claude 交接** [27.5–27.6 记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/8b6a8df2e2e3b9ed92e74b4754a7caf7aba2167a/reports/2026-12-29-handover.md)包含动作调整。4080 连续光束受击测试中，原先 39 秒出现 3–4 次的 250–280 毫秒长帧在 27.5 的 117 秒内未再出现，但仍有 714、174、112 毫秒单帧，714 毫秒原因未明。未独立复测。
+- **其他来源** 两个夜班分支未变。收件箱增量未能完整核验。Muse 看板和公告未同步，保留原队列与回执。
+
+## 12 月 29 日 · 26.4（历史）
 
 - **main** [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f416817c6ecbe20493340ae31543be38b05dcbe7/TASKS.md)和[版本页](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f416817c6ecbe20493340ae31543be38b05dcbe7/game/index.html)均为 26.4。[Claude 交接](https://github.com/shanxiangxiao99-del/tokyo-747/blob/f416817c6ecbe20493340ae31543be38b05dcbe7/reports/2026-12-29-handover.md)记录两端已更新，含黑闪、Duet 五项、Muse 两项倒塌调整和 Dot 的 TAA 历史权重修正。25 毫秒倒塌上限未采用。未独立核验两端部署、3070 Ti 或完整 boss 战。
 - **4080 对照** 画质 2，冲刺 26 秒，各三轮。26.3 → 26.4 平均帧耗时 24.1–25.0 → 22.6–24.6 毫秒，1% Low 16–18 → 9–16 FPS。一次出现 558 毫秒长帧，原因未明。报告定位慢帧等待在 Fx.frame。房间相邻帧上跳超过 15 厘米的比例由 0.73% 降至 0.70%。
