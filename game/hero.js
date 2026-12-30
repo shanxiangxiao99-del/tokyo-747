@@ -380,6 +380,7 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
       const l = w.length(),
         k0 = l > 1 ? (Math.min(l, 24) + 9 * Math.log(1 + Math.max(0, l - 24) / 40)) / l : 1;
       w.multiplyScalar(k0);
+      By.lee(w, M);
       const wl = w.length();
       ac.copy(v0).sub(Hr.v).multiplyScalar(1 / dt);
       if (ac.length() > 60) ac.setLength(60);
@@ -424,7 +425,7 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
         }
         for (let it = 0; it < 6; it++) {
           pull();
-          if (it % 3 === 2) keepOut();
+          if (it % 3 === 2) keepOut(), By.back(P, O, U * 3, n * 3, M, S.pos, 1);
         }
         /* a thread that has run wild is laid back instead of tearing the picture */
         if (!isFinite(P[(n - 1) * 3]) || Math.abs(P[(n - 1) * 3]) > 6) return C.reset();
@@ -3363,6 +3364,11 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     q1.setFromAxisAngle(a.set(1, 0, 0), Hr.tilt);
     Hr.g.quaternion.copy(q0).multiply(q1);
     Hr.g.position.copy(S.pos);
+    /* standing in the air he rises and sinks a little */
+    if (!Hr.dead && !(Hr.frz > 0)) {
+      Hr.bb = (Hr.bb || 0) + ((Hr.v.length() < 9 && S.pos.y > gnd(S.pos.x, S.pos.z) + 3 ? 1 : 0) - (Hr.bb || 0)) * 0.05;
+      Hr.g.position.y += Hr.bb * (0.075 * Math.sin(G.t * 1.35) + 0.03 * Math.sin(G.t * 2.3));
+    }
     Hr.g.updateMatrixWorld(true);
   };
   const body = (dt) => {

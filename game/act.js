@@ -309,20 +309,44 @@ const Mv = {};
       f = Math.max(0, A[2]),
       b = Math.max(0, -A[2]),
       sd = A[5] - A[0],
+      /* he hangs in the air like a swimmer treads water; flying, the legs never lie together: one is ahead, and they change places slowly */
+      T = G.t + (s.ph ??= Math.random() * 9),
+      id = Math.max(0, 1 - Math.hypot(x, y, z) / 14),
+      w1 = Math.sin(T * 1.25),
+      w2 = Math.sin(T * 1.25 - 1.9),
+      w3 = Math.sin(T * 0.72 + 0.6),
+      go2 = Math.min(1, f * 1.4),
+      cr = Math.tanh(2.2 * Math.sin(T * 0.55)),
+      /* lying along his way at speed there is nothing left to trail: the legs are stretched */
+      li = (s.li = (s.li || 0) + (ss(45, 120, z) - (s.li || 0)) * e),
+      sl = 1 - 0.85 * li,
       o = Mv.mix(o4, P, P, 0),
       a = (j, i, v) => (o[j][i] += v * k);
-    a('tor', 0, -0.2 * f + 0.22 * b + 0.3 * br - 0.26 * go + 0.1 * up - 0.12 * dn);
+    a('tor', 0, -0.2 * f * sl + 0.22 * b + 0.3 * br - 0.26 * go + 0.1 * up - 0.12 * dn);
     a('tor', 1, 0.16 * sx + 0.26 * A[3]);
     a('tor', 2, -0.2 * sx + 0.16 * sd);
     a('head', 0, 0.16 * f - 0.16 * b - 0.2 * br + 0.2 * go);
-    a('head', 1, -0.12 * sx + 0.2 * A[3]);
+    a('head', 1, -0.12 * sx + 0.2 * A[3] - 0.07 * id * w3);
+    a('tor', 1, 0.09 * id * w3 + 0.1 * go2 * cr);
+    a('tor', 2, 0.05 * id * w1);
+    a('tor', 0, 0.035 * id * w2);
+    a('thR', 0, id * 0.15 * w1 + go2 * (0.2 * sl * cr + 0.04 * li * cr + 0.03 * Math.sin(T * 7)));
+    a('thL', 0, id * 0.15 * w2 - go2 * (0.2 * sl * cr + 0.04 * li * cr + 0.03 * Math.sin(T * 7 + 2)));
+    a('shR', 0, id * 0.17 * (w2 - 0.6) - go2 * (0.24 + 0.24 * cr) * (sl + 0.25 * li));
+    a('shL', 0, id * 0.17 * (w1 - 0.6) - go2 * (0.24 - 0.24 * cr) * (sl + 0.25 * li));
+    a('uaR', 2, id * 0.08 * (0.6 + w1));
+    a('uaL', 2, -id * 0.08 * (0.6 + w2));
+    a('uaR', 0, id * 0.09 * w3 - go2 * 0.1 * cr);
+    a('uaL', 0, -id * 0.09 * w3 + go2 * 0.1 * cr);
+    a('faR', 0, id * 0.12 * w2);
+    a('faL', 0, id * 0.12 * w1);
     for (const [n, m] of [['R', 1], ['L', -1]]) {
-      a('ua' + n, 0, -0.35 * f + 0.4 * b + 0.75 * br - 0.55 * go - 0.12 * up + 0.2 * dn);
+      a('ua' + n, 0, (-0.35 * f - 0.55 * go) * sl + 0.4 * b + 0.75 * br - 0.12 * up + 0.2 * dn);
       a('ua' + n, 2, m * (0.5 * br - 0.12 * up + 0.42 * dn + 0.16 * go) - 0.2 * sx);
       a('fa' + n, 0, 0.35 * br + 0.2 * dn - 0.15 * go);
-      a('th' + n, 0, -0.34 * f + 0.4 * b + 0.75 * br - 0.42 * go - 0.18 * up + 0.42 * dn + m * (0.2 * sd - 0.12 * A[3]));
+      a('th' + n, 0, (-0.34 * f - 0.42 * go) * sl + 0.4 * b + 0.75 * br - 0.18 * up + 0.42 * dn + m * (0.2 * sd - 0.12 * A[3]));
       a('th' + n, 2, -0.3 * sx + m * 0.05 * dn);
-      a('sh' + n, 0, -0.32 * f - 0.25 * b - 0.35 * br - 0.5 * go + 0.18 * up - 0.7 * dn - 0.2 * Math.abs(sx));
+      a('sh' + n, 0, (-0.32 * f - 0.5 * go) * sl - 0.25 * b - 0.35 * br + 0.18 * up - 0.7 * dn - 0.2 * Math.abs(sx));
       if (o['sh' + n][0] > 0) o['sh' + n][0] = 0;
     }
     return o;
@@ -330,13 +354,19 @@ const Mv = {};
   /* standing in the air: never the same for long. go: how much he flies instead, V how fast */
   Mv.rest = (go, V, X, ph = 0) => {
     const t = G.t + ph,
-      a = ss(-0.35, 0.55, Math.sin(t * 0.37)),
-      b = ss(0.1, 0.85, Math.sin(t * 0.23 + 1.7)),
+      a = ss(-0.45, 0.65, Math.sin(t * 0.62)),
+      b = ss(0, 0.9, Math.sin(t * 0.41 + 1.7)),
       R0 = Mv.mix(o3, Mv.mix(o3, Q.hover, Q.idle, a), Q.idl2, b);
     if (go < 0.01) return R0;
     /* one fist ahead, and the faster he gets the more both arms lie back */
-    const k = ss(170, 330, V);
+    /* from the one to the other he changes in a third of a second, and the arm goes out at the side, not down through the wind */
+    X.fw = V > (X.fw ? 290 : 330) ? 1 : 0;
+    const d = Math.min(0.06, Math.max(0, G.t - (X.ft ?? G.t)));
+    X.ft = G.t;
+    X.fk = (X.fk || 0) + Math.max(-d / 0.4, Math.min(d / 0.4, X.fw - (X.fk || 0)));
+    const k = ss(0, 1, X.fk);
     for (const j of N) for (let i = 0; i < 3; i++) R0[j][i] += (X.fly[j][i] + (Q.dive[j][i] - X.fly[j][i]) * k - R0[j][i]) * go;
+    if (X.fly !== Q.dive) R0.uaR[2] += go * 5.2 * k * (1 - k);
     return R0;
   };
   /* how long ago the last of several blows was: N counts them down */
@@ -440,7 +470,7 @@ const Mv = {};
         R.k = A.s ? 9 : 11;
         break;
       case 'rush':
-        R.P = A.s ? X.fly : Mv.seq(o1, u, [0, Q.gd, 0.3, Q.coil, 0.8, Q.coil, 1, past(Q.coil)]);
+        R.P = A.s ? X.fly : Mv.seq(o1, u, [0, Q.gd, 0.25, Mv.mix(o4, Q.gd, Q.coil, 0.7), 1, past(Q.coil, 1.2)]);
         R.k = A.s ? 16 : 11;
         break;
       case 'dance':

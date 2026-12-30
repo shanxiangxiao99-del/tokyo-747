@@ -290,6 +290,43 @@ const By = { q: 1 };
 
   By.I = { loft, skin, shell, horn: By.horn, frame, mirror, hand };
 
+  /* a cape never comes round in front of the body it hangs on. Before the plane of his back only the two sides are free, and there only a little.
+     P: the cloth (measure of a man, from his hips), k from..to. The more he lies flat, the less it counts: then his back is above, and the cloth lies on it */
+  const bc = V3();
+  By.back = (P, O, from, to, M, hip, sc) => {
+    const e = M.tor.matrixWorld.elements,
+      l = Math.hypot(e[8], e[10]) || 1,
+      n = Math.hypot(e[8], e[9], e[10]) || 1,
+      wt = ss(0.35, 0.8, l / n);
+    if (wt < 0.01) return;
+    const X = e[8] / l,
+      Z = e[10] / l;
+    bc.setFromMatrixPosition(M.tor.matrixWorld).sub(hip).divideScalar(sc);
+    const c0 = bc.x * X + bc.z * Z;
+    for (let k = from; k < to; k += 3) {
+      const d = P[k] * X + P[k + 2] * Z - c0,
+        sd = Math.abs((P[k] - bc.x) * Z - (P[k + 2] - bc.z) * X),
+        lim = 0.07 - 0.42 * ss(0.26, 0.75, sd);
+      if (d >= lim) continue;
+      const q = (lim - d) * 0.5 * wt;
+      P[k] += X * q;
+      P[k + 2] += Z * q;
+      /* pushed, not thrown */
+      O[k] += X * q * 0.8;
+      O[k + 2] += Z * q * 0.8;
+    }
+  };
+
+  /* flying backwards his own body keeps the wind off the cape: without this it was pressed into a bundle at his shoulder */
+  By.lee = (w, M) => {
+    const e = M.tor.matrixWorld.elements,
+      l = Math.hypot(e[8], e[10]) || 1,
+      n = Math.hypot(e[8], e[9], e[10]) || 1,
+      q = Math.max(0, -(w.x * e[8] + w.z * e[10]) / l) * 0.82 * ss(0.35, 0.8, l / n);
+    w.x += (e[8] / l) * q;
+    w.z += (e[10] / l) * q;
+  };
+
   /* ================= capes =================
      the same cloth as Zero's (hero.js), but it hangs on whoever is given to it. It is worked out in the measure of a man; sc: how much bigger the wearer is, sl: how much slower his time goes
      (cloth as big as a house swings slowly). o: M joints, at() where his hips are, vel() how he flies, an: [half width, height, depth, bow] of the seam, w: [width above, below], len, col */
@@ -416,6 +453,7 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
       const l = w.length(),
         k0 = l > 1 ? (Math.min(l, 24) + 9 * Math.log(1 + Math.max(0, l - 24) / 40)) / l : 1;
       w.multiplyScalar(k0);
+      By.lee(w, M);
       const wl = w.length();
       ac.copy(v0).sub(wv).multiplyScalar(1 / dt);
       if (ac.length() > 60) ac.setLength(60);
@@ -481,6 +519,7 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
               P[k + 1] = QB[s + 1] + dy * e;
               P[k + 2] = QB[s + 2] + dz * e;
             }
+          By.back(P, O, U3, n * 3, M, o.at(), sc);
         }
         const z = P[(n - 1) * 3];
         if (!isFinite(z) || Math.abs(z) > 8) return C.reset();
