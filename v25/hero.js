@@ -619,7 +619,7 @@ vec3 cr(vec3 q){vec3 o=vec3(0.);for(int i=0;i<6;i++){float w=uCr[i].w;if(w<=0.)c
  float e=smoothstep(.055,.0,sqrt(d2)-sqrt(d1))*smoothstep(R,R*.3,a);o+=vec3(e,exp(-a*a*90.)*w,0.);}return o;}
 void main(){vec3 q=normalize(vO),V=normalize(vV);
  /* two spaces in one place: only one side of the sky is this one's, with a torn, burning seam (uSp, uSo: the plane; boss.js moves it) */
- float se=0.;if(uSw>0.){float s=dot(vW,uSp)-uSo+(fb(q*7.+vec3(0.,uT*1.6,0.))-.5)*74.;if(s<0.)discard;se=exp(-s*.16)*2.2+exp(-s*.035)*.35;}
+ float se=0.;if(uSw>0.){float s=dot(vW,uSp)-uSo+(fb(q*7.+vec3(0.,uT*1.6,0.))-.5)*74.;if(s<0.)discard;se=exp(-s*.55)*1.6+exp(-s*.11)*.2;}
  float c=abs(dot(normalize(vN),V)),r=pow(1.-c,3.);vec3 ck=cr(q),col;float al;
  if(gl_FrontFacing){/* from outside */
   float b=fb(q*4.+uT*.15),t=smoothstep(.05,.0,abs(b-.5));
@@ -659,7 +659,7 @@ void main(){vec3 q=normalize(vO),V=normalize(vV);
 #else
  vec3 cc=vec3(5.,2.2,1.4);
 #endif
- col+=cc*(ck.x*1.1+ck.y*.16)+vec3(5.,4.2,6.)*se;
+ col+=cc*(ck.x*1.1+ck.y*.16)+vec3(6.,2.3,1.5)*se;
  gl_FragColor=vec4(col*uP,al*clamp(uP,0.,1.));}`,
         }),
       );
