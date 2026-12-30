@@ -3468,7 +3468,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       while (i < q && now[i] === was[i]) i++;
       if (i === q) continue;
       for (; i < q; i++) was[i] = now[i];
-      if (from >= 0 && c - to <= C * 3) to = q;
+      if (from >= 0 && c - to <= C * 10) to = q;
       else {
         if (from >= 0) a.addUpdateRange(from * 2, (to - from) * 2);
         from = c;
