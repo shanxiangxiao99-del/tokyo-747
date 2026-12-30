@@ -215,7 +215,7 @@ diffuseColor.rgb=k*(.72+.5*we)*mix(1.,.45,hem);}`,
       if (!(dt > 0)) return;
       dt = Math.min(dt, 0.05);
       anchors();
-      const N = Math.max(1, Math.min(3, Math.ceil(dt * 120))),
+      const N = Math.max(1, Math.min(3, Math.ceil(dt * 110))),
         h = dt / N;
       /* the air that comes towards him, no more than cloth can stand; and the jerk when he takes off or stops */
       w.copy(Hr.v).multiplyScalar(-1);

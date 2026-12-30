@@ -3459,17 +3459,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       Bd.fin = 1;
     }
   };
-  Bd.tt = {};
-  let tkl = 0;
-  Bd.tk = (n) => {
-    const t = performance.now();
-    if (n) Bd.tt[n] = (Bd.tt[n] || 0) + t - tkl;
-    tkl = t;
-  };
   Bd.step = (dt) => {
-    Bd.tk(0);
     if (Bd.lean.size && dt > 0) leanStep(dt);
-    Bd.tk('lean');
     if (!Bd.L.length) {
       Bd.waves.length = 0;
       return;
@@ -3481,7 +3472,6 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       Bd.follow(S.pos.x, S.pos.z);
       if (Bd.L.length > 60) thin();
     }
-    Bd.tk('thin');
     Bd.shm = Math.min(9500, Bd.act * 1.6);
     fc++;
     if (Bd.foc && S.wreck && fc % 10 === 0) Bd.foc.lerp(Wr.focus(t1), 0.1);
@@ -3492,10 +3482,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       /* fly/flyS meet-check phase: G.t only moves in main.js, never
          during Bd.step, so (G.t*60)|0 is one value for every piece */
       tk = (G.t * 60) | 0,
-      near2 = G.phys > 9 ? 900 : G.phys > 6 ? 2500 : 28000,
-      far2 = (mtS = G.phys > 9 ? 7 : G.phys > 6 ? 5 : 3, mtL = G.phys > 9 ? 5 : G.phys > 6 ? 3 : 2, G.phys) > 9 ? 12000 : G.phys > 6 ? 32000 : 160000;
+      near2 = G.phys > 16 ? 500 : G.phys > 9 ? 900 : G.phys > 6 ? 2500 : 28000,
+      far2 = (mtS = G.phys > 16 ? 10 : G.phys > 9 ? 7 : G.phys > 6 ? 5 : 3, mtL = G.phys > 16 ? 7 : G.phys > 9 ? 5 : G.phys > 6 ? 3 : 2, G.phys) > 9 ? 12000 : G.phys > 6 ? 32000 : 160000;
     Fw.step(dt);
-    Bd.tk('fw');
     for (let s = 0; s < n; s++) {
       for (const w of Bd.waves) waveStep(w, h);
       /* in-place compaction, same order and predicate as the old
@@ -3508,9 +3497,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         }
         Bd.waves.length = wn;
       }
-      Bd.tk('waves');
       for (const B of Bd.L) for (const F of B.falls) if (!F.done && !F.fw) fallStep(F, h);
-      Bd.tk('falls');
       for (let i = act.length - 1; i >= 0; i--) {
         const k = act[i];
         if (k === undefined) continue;
@@ -3524,7 +3511,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             /* far away: worked out every second or fourth time; in between it glides on, so nothing is seen to step */
             /* and a long picture is one step for them, not two: working twice as much because the last picture was slow made the next one slower still (24.49) */
             if (s) continue;
-            const m = d2 > far2 && (dt < 0.026 || (G.phys > 9 && d2 > 48000)) ? 4 : 2;
+            const m = d2 > far2 && (dt < 0.026 || (G.phys > 9 && d2 > (G.phys > 16 ? 22000 : 48000))) ? 4 : 2;
             if ((k + fc) & (m - 1)) {
               X[o] += V[o] * dt;
               X[o + 1] += V[o + 1] * dt;
@@ -3544,7 +3531,6 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         }
       }
     }
-    Bd.tk('pieces');
     /* A single budget per picture, NOT per physics substep. Oldest
        landings first, so a shower of new landings cannot starve them. */
     if (dt > 0 && crkFirst >= 0) {
@@ -3559,13 +3545,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         if (rested && ST[c] === 2) settle(c);
       }
     }
-    Bd.tk('crack');
     trim();
-    Bd.tk('trim');
     Md.step(dt);
-    Bd.tk('md');
     hang();
-    Bd.tk('hang');
     Bd.busy = act.length;
     const To = performance.now();
     for (let i = 0; i < (fdt > 0.024 ? 5 : 12) && opq.length && performance.now() - To < (G.phys > 9 ? 1 : 2); i++) {
@@ -3573,7 +3555,6 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         B = opq.pop();
       Bd.open(B, c);
     }
-    Bd.tk('open');
     Bd.ct = (Bd.ct || 0) - dt;
     if (Bd.ct <= 0) {
       Bd.ct = 0.07;
@@ -3598,7 +3579,6 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         if (B.chk || (B.on && B.left && (!B.on.left || (B.on.fell && Bd.top0(B.on, B.x, B.z) < B.y0 - 2.5)))) check(B);
       }
     }
-    Bd.tk('check');
     if (Bd.fresh) {
       Bd.fresh = 0;
       for (const k of NOW) {
@@ -3632,7 +3612,6 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           }
         if (up2) break;
       }
-    Bd.tk('fresh');
     Bd.fin = 0;
     if (up2 || Bd.dirty) {
       const P = Bd.at.iP.array,
