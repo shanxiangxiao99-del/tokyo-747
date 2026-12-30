@@ -1014,7 +1014,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       if (tied && Bo.hl > (Bo.ph === 1 ? 3 : Bo.ph === 2 ? 2.4 : 1.8)) return loose1(D);
       /* he sees the heavy fist or the dash coming: he is not there any more, and behind Zero. Not every time */
       const q = Hr.act;
-      if (Bo.st === 'free' && q && ((q.k === 'punch' && q.bo && !q.d) || (q.k === 'dash' && Hr.v.dot(f) < -110)) && D < 70 && G.t - (Bo.dg ?? -99) > (Bo.ph === 1 ? 12 : Bo.ph === 2 ? 9 : 6) && (!A || (!A.s && A.k !== 'world' && !A.vs))) {
+      if (Bo.st === 'free' && q && ((q.k === 'punch' && q.bo && !q.d) || (q.k === 'dash' && Hr.v.dot(f) < -110)) && D < 70 && G.t - (Bo.dg ?? -99) > (Bo.ph === 1 ? 12 : Bo.ph === 2 ? 9 : 6) && (!A || (!A.s && A.k !== 'world' && A.k !== 'sun' && !A.vs))) {
         Bo.dg = G.t;
         Bo.a = { k: 'rev', t: 0, s: 0 };
         for (const m of beams) m.visible = false;
