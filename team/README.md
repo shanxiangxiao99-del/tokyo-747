@@ -10,12 +10,17 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[e4ebb39](https://github.com/shanxiangxiao99-del/tokyo-747/commit/e4ebb39d0ed7fc2ef0c533c3c33a6e029bdad5e1)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[79c9290](https://github.com/shanxiangxiao99-del/tokyo-747/commit/79c9290078873442e5b0eeb7c93a23b39d6c83c7)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
 |[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[9363b23](https://github.com/shanxiangxiao99-del/tokyo-747/commit/9363b23bcadeab292344198b4d22ea5c8eb8ceab)|GitHub 分支已读|
 |Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|未同步，保留上次结果。已核对 19 张任务卡及 3 条公告，无新增派工，156 件为公告口径，转述增量待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
+
+## 12 月 30 日 · 27.21
+
+- **main** [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/79c9290078873442e5b0eeb7c93a23b39d6c83c7/TASKS.md)与[入口](https://github.com/shanxiangxiao99-del/tokyo-747/blob/79c9290078873442e5b0eeb7c93a23b39d6c83c7/game/index.html)版本一致。[主管交接](https://github.com/shanxiangxiao99-del/tokyo-747/blob/79c9290078873442e5b0eeb7c93a23b39d6c83c7/reports/2026-12-29-handover.md)记录可见列表和着色器参数上传优化。4080 极致画质、完整城市无敌人，三轮各 4.5 秒，静止 10.3 → 7.8 毫秒，转向 10.0 → 8.1 毫秒，最慢 1% 约 24 → 15 毫秒。测试使用提交副本，线上部署未独立核验。3070、真人操作未测。
+- **其他来源** 两个夜班分支和收件箱无新增。Muse 看板与公告未同步，保留上次结果。
 
 ## 12 月 30 日 · 27.20
 
