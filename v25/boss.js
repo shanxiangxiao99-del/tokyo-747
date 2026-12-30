@@ -208,6 +208,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     if (k === 'sun') Bo.sn = 1;
     else if (k === 'world' || k === 'sphere') Bo.w1 = 1;
   };
+  /* and what that is: 0 when he owes nothing */
+  const owed = () => (Bo.ph < 3 || Bo.rp || Bo.rf || Bo.ar > 0 || Bo.hp > 7.001 ? 0 : Bo.fin && !Bo.sn ? 'sun' : !Bo.w1 ? (Bo.w.z ? 'sphere' : 'world') : 0);
   Bo.stun = (t, n) => {
     if (!Bo.live || Bo.lock || Bo.gt || Bo.dm || Bo.st === 'held' || Bo.st === 'dazed' || Bo.st === 'turn' || Bo.a?.k === 'rev' || Bo.a?.k === 'world') return;
     /* after a whole row of blows he has learned: for a while he stands them and strikes back */
@@ -284,8 +286,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       }
       if (G.t - (Bo.jt || -9) > 2.6) Bo.jb = 0;
       Bo.jt = G.t;
-      /* one answer, then a pause: in the last bar he did nothing else any more but step behind Zero (19 times in 27 seconds) */
-      if (++Bo.jb >= (Bo.ph === 1 ? 5 : Bo.ph === 2 ? 4 : 3) && Bo.st !== 'held' && Bo.st !== 'dazed' && G.t - (Bo.rvt ?? -9) > 3.4) {
+      /* not in the middle of his words: he threw them away for it, and at seven he had to begin them again, for as long as somebody went on striking.
+         One answer, then a pause: in the last bar he did nothing else any more but step behind Zero (19 times in 27 seconds) */
+      if (++Bo.jb >= (Bo.ph === 1 ? 5 : Bo.ph === 2 ? 4 : 3) && Bo.st !== 'held' && Bo.st !== 'dazed' && Bo.a?.k !== 'world' && Bo.a?.k !== 'sun' && G.t - (Bo.rvt ?? -9) > 3.4) {
         Bo.rvt = G.t;
         Bo.jb = 0;
         Bo.arm = G.t + 4;
@@ -658,7 +661,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.fr = G.t + 2.6;
     Bo.arm = G.t + 2;
     Bo.glow = 2;
-    Bo.nx = D < 26 ? (Math.random() < 0.5 ? 'whirl' : 'grip') : Bo.ph > 1 && Math.random() < 0.5 ? 'dance' : 'grip';
+    Bo.nx = owed() || (D < 26 ? (Math.random() < 0.5 ? 'whirl' : 'grip') : Bo.ph > 1 && Math.random() < 0.5 ? 'dance' : 'grip');
     Bo.cd = 0.18;
     if (Hr.on) Hl.ev('boss 挣脱');
     for (const [r1, t1, c1, p1] of [[34, 0.2, [6, 3, 2.4], 2], [110, 0.5, [3.4, 0.8, 0.5], 1.7]]) K.wave(Bo.p, r1, t1, c1, p1);
