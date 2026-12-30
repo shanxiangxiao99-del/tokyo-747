@@ -2834,7 +2834,60 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       o.frustumCulled = !0;
       n++;
     }
+    bond();
     return (City.stillN = n);
+  };
+  /* all roads on stilts are one piece for the card, and all rails: a hundred orders in every picture became two. Each still has its own mesh, which is what breaks (struct.js
+     empties a stretch of its index): from that moment it is drawn by itself again, and its place in the great one is empty */
+  const BND = [];
+  const bond = () => {
+    if (BND.length) return;
+    const Q = new Map();
+    for (const o of City.group.children) {
+      const g = o.geometry;
+      if (o.isInstancedMesh || !g?.attributes.aR || !g.attributes.aS || !g.index || !o.visible || o.castShadow) continue;
+      Q.has(o.material) ? Q.get(o.material).push(o) : Q.set(o.material, [o]);
+    }
+    for (const [mt, L] of Q) {
+      if (L.length < 4) continue;
+      const q = new THREE.BufferGeometry(),
+        n = L.reduce((a, o) => a + o.geometry.attributes.position.count, 0),
+        I = new THREE.BufferAttribute(new Uint32Array(L.reduce((a, o) => a + o.geometry.index.count, 0)), 1),
+        B = { I, L: [] };
+      for (const [k, z] of [['position', 3], ['normal', 3], ['aR', 4], ['aS', 1], ['uv', 2]]) {
+        const d = new Float32Array(n * z);
+        let w = 0;
+        for (const o of L) d.set(o.geometry.attributes[k].array, w), (w += o.geometry.attributes[k].array.length);
+        q.setAttribute(k, new THREE.BufferAttribute(d, z));
+      }
+      let v = 0,
+        w = 0;
+      for (const o of L) {
+        const x = o.geometry.index;
+        for (let j = 0; j < x.count; j++) I.array[w + j] = x.array[j] + v;
+        B.L.push({ o, x, v: x.version, a: w, n: x.count, out: 0 });
+        o.layers.mask = 0;
+        w += x.count;
+        v += o.geometry.attributes.position.count;
+      }
+      q.setIndex(I);
+      const m = new THREE.Mesh(q, mt);
+      m.frustumCulled = m.matrixAutoUpdate = !1;
+      m.renderOrder = L[0].renderOrder;
+      City.group.add(m);
+      BND.push(B);
+    }
+  };
+  const unbond = () => {
+    for (const B of BND)
+      for (const e of B.L) {
+        if (e.out || (e.x.version === e.v && e.o.visible && e.o.parent)) continue;
+        e.out = 1;
+        e.o.layers.mask = 1;
+        B.I.array.fill(0, e.a, e.a + e.n);
+        B.I.addUpdateRange(e.a, e.n);
+        B.I.needsUpdate = !0;
+      }
   };
   /* house k of chunk r has gone (or come back): the same place in the long list */
   City.mark = (r, k) => {
@@ -2949,6 +3002,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   };
   City.pools = [];
   City.lod = (cam, c) => {
+    unbond();
     for (const o of City.pools) o.visible = o.count > 0;
     City.farTrees.uNr0.value = G.q.trees;
     City.farTrees.uFr0.value = G.q.ftree + 900;
