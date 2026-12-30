@@ -677,7 +677,6 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
   };
   /* fighters, helicopters, airliners and tanks near a blow */
   const harm = (p, r, k) => {
-    if (Hr.up > 0) (r *= 1.25), (k *= 1.5);
     if (Hr.on) wallHit(p, r, k);
     Str.strike(p, r, k);
     if (Bo.busy) return;
@@ -926,7 +925,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       Hr.act = { k: 'gather', t: 0, T: 0.55 };
       Hr.hp = Math.min(100, Hr.hp + 12);
       /* it happens in him, not to the town: one thin ring close to him, a low sound. No wind, no dust, no broken houses (Kevin: far too much) */
-      wave(S.pos, 9, 0.45, Hr.one ? [1.3, 0.4, 0.3] : [1.2, 1.05, 0.7], 0.8);
+      wave(S.pos, 3.4, 0.4, Hr.one ? [1.3, 0.4, 0.3] : [1.2, 1.05, 0.7], 0.6);
       Hr.zoom = Math.max(Hr.zoom || 0, 0.25);
       Snd.play('impact', 0.5, 0.6);
       Snd.play('tear', 0.25, 0.5);
