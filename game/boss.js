@@ -191,7 +191,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.sw = 3;
     Bo.os = Bo.dz = Bo.arm = 0;
     Bo.dzt = -99;
-    Bo.hl = Bo.hz = Bo.fr = Bo.cuts = 0;
+    Bo.hl = Bo.hz = Bo.fr = 0;
     Bo.lastK = Bo.dg = -99;
     R.g.visible = true;
     tr = Rx.trail(1, { life: 3, w: 0.5, gr: 0.8, a: 0.5, step: 6, swirl: 0.6, thin: 0.9 });
@@ -987,7 +987,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         Bo.w1 = 1;
         Bo.sub = null;
         const net2 = A.net;
-        if (!net2) (Bo.cuts = (Bo.cuts || 0) + 1), letGo(Bo.p, n, A.roll, 0);
+        if (!net2) letGo(Bo.p, n, A.roll, 0);
         /* and once more, crosswise, from where he stands then: one has to get away from both */
         if (!net2) return later(0.5, () => letGo(Bo.p, a.copy(tp).sub(Bo.p).normalize().clone(), A.roll + Math.PI / 2, 0)), done(3);
         /* three great nets, each turned against the one before: one has to find the hole in every one of them */
@@ -1967,15 +1967,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
           if (!(Hr.inv > 0)) {
             Hr.inf = 0;
             /* only the cut itself kills at once. An edge of the great net leaves him with next to nothing, but alive */
-            if (!q.cg && Bo.cuts === 1) {
-              /* the very first one, right after he has changed: it shows what it can do, and leaves him five */
-              if (Hr.hp > 5) Hr.hurt((Hr.hp - 5) / 15, null, 1);
-              Hr.inv = Math.max(Hr.inv || 0, 2);
-              /* and he lets him breathe */
-              Bo.cd = Math.max(Bo.cd, 5);
-              Hr.ht = G.t - 3;
-              Bo.lastR = G.t;
-            } else if (!q.cg) Hr.hurt(99, null, 1);
+            if (!q.cg) Hr.hurt(99, null, 1);
             else if (G.t - (Bo.ch || -9) > 0.3) {
               Bo.ch = G.t;
               if (Hr.hp > 5) Hr.hurt(Math.min(65, Hr.hp - 5) / 15, null, 1);
