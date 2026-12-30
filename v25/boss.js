@@ -1665,7 +1665,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         blendDstAlpha: THREE.OneFactor,
         uniforms: { uL: { value: 1 }, uB: { value: 0 }, uG: { value: 0 } },
         vertexShader: 'uniform float uB;varying vec2 vP;void main(){vP=vec2(position.x,position.y*2.);vec3 p=position;p.y-=uB*p.x*p.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-        fragmentShader: 'uniform float uL,uG;varying vec2 vP;void main(){float x=abs(vP.x),w=pow(max(1.-x*x,0.),.8);float y=vP.y;float e=smoothstep(w*.34+.02,0.,abs(y-.25*w)),k=smoothstep(w*.95,0.,abs(y))*.5;vec3 c=mix(vec3(9.,7.6,8.4)*e+vec3(2.6,.25,.6)*k,vec3(5.,4.5,3.7)*e+vec3(.95,.6,.24)*k,uG);gl_FragColor=vec4(c*uL*w,clamp(k*.75*uL,0.,1.)*w);}',
+        fragmentShader: 'uniform float uL,uG;varying vec2 vP;void main(){float x=abs(vP.x),w=pow(max(1.-x*x,0.),.8);float y=vP.y;float e=smoothstep(w*.34+.02,0.,abs(y-.25*w)),k=smoothstep(w*.95,0.,abs(y))*.5;vec3 c=mix(vec3(9.,7.6,8.4)*e+vec3(2.6,.25,.6)*k,vec3(5.,4.5,3.7)*e+vec3(.95,.6,.24)*k,min(uG,1.));if(uG>1.5)c=vec3(9.5,4.4,1.)*e+vec3(3.4,.8,.08)*k;gl_FragColor=vec4(c*uL*w,clamp(k*.75*uL,0.,1.)*w);}',
       });
     SL = Array.from({ length: 120 }, () => {
       const o = new THREE.Mesh(g, m.clone());
@@ -3176,30 +3176,41 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
   /* everything of its own shines like hot gold */
   const gold = (...q) => {
     const o = mesh(...q);
-    o.material.uniforms.uG.value = 1;
+    o.material.uniforms.uG.value = 2;
     return o;
   };
   const gbl = (...q) => {
     const o = blade(...q);
     o.sm = 1;
-    o.m.material.uniforms.uG.value = 1;
+    o.m.material.uniforms.uG.value = 2;
     return o;
   };
   /* thorns of stone: a few great splinters that wait below the street. Up in a tenth of a second, they stand for a moment and fall to pieces */
   const TH0 = [];
   const thornMake = () => {
-    const mt = new THREE.MeshStandardMaterial({ color: 0x6a635b, roughness: 0.96, metalness: 0 });
+    const mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
     for (let i = 0; i < 7; i++) {
-      const g0 = new THREE.ConeGeometry(7, 1, 9, 22, true).translate(0, 0.5, 0),
+      const g0 = new THREE.ConeGeometry(6.4, 1, 34, 46, true).translate(0, 0.5, 0),
         P = g0.attributes.position,
-        s = i * 5.7;
+        s = i * 5.7,
+        /* ridges: sharp where two slopes meet, as in broken rock */
+        rg = (x) => 1 - Math.abs(Math.sin(x)),
+        C = new Float32Array(P.count * 3);
       for (let j = 0; j < P.count; j++) {
         T0.fromBufferAttribute(P, j);
         const e = Math.atan2(T0.z, T0.x),
-          y = T0.y * 24,
-          k = 0.86 + 0.3 * Math.abs(Math.sin(e * 2 + s + y * 0.21)) + 0.16 * Math.sin(e * 5 + y * 0.9 + s) + 0.1 * Math.sin(y * 2.3 + s * 3);
-        P.setXYZ(j, T0.x * k + 2.2 * Math.sin(T0.y * 3.1 + s) * T0.y, T0.y, T0.z * k + 2.2 * Math.cos(T0.y * 2.6 + s) * T0.y);
+          y = T0.y * 130,
+          q1 = rg(e * 2 + s + 0.05 * y + 0.8 * Math.sin(y * 0.07 + s)),
+          q2 = rg(e * 4 - 0.11 * y + s * 2 + Math.sin(e * 3 + y * 0.13)),
+          q3 = rg(e * 9 + y * 0.42 + s) * rg(y * 0.31 + e * 3),
+          k = 0.62 + 0.42 * q1 + 0.24 * q2 + 0.16 * q3 + 0.07 * Math.sin(y * 1.7 + e * 13) + 0.05 * Math.sin(y * 3.1 - e * 21),
+          w = 0.55 + 0.5 * k * k - 0.22 * (1 - q3) + 0.1 * Math.sin(y * 0.5 + e);
+        P.setXYZ(j, T0.x * k + 2.4 * Math.sin(T0.y * 3.1 + s) * T0.y, T0.y + 0.008 * Math.sin(e * 7 + s), T0.z * k + 2.4 * Math.cos(T0.y * 2.6 + s) * T0.y);
+        C[j * 3] = 0.235 * w;
+        C[j * 3 + 1] = 0.215 * w;
+        C[j * 3 + 2] = 0.19 * w;
       }
+      g0.setAttribute('color', new THREE.BufferAttribute(C, 3));
       const g1 = g0.toNonIndexed();
       g1.computeVertexNormals();
       const m = new THREE.Mesh(g1, mt);
