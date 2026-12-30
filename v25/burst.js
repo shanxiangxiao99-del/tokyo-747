@@ -543,7 +543,8 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
   };
   let near = 0;
   Bu.step = (dt) => {
-    bud = PF;
+    /* when every slot is in the air a new one only takes the place of one that is still flying: then few of them, and those that fly go on flying */
+    bud = na > MX * 0.85 ? Math.min(PF, 700) : PF;
     rbud = LV > 1 ? 420 : LV ? 260 : 50;
     thuds = 5;
     pokes = 3;
@@ -568,7 +569,7 @@ void bar(out vec3 p,out vec3 n){float t=position.x,ty=floor(a3.w),sd=fract(a3.w)
       putR(k);
     }
     if (!na || !(dt > 0)) return;
-    const n = dt > (G.phys > 9 ? 0.04 : 0.024) ? 2 : 1;
+    const n = dt > (G.phys > 9 ? 0.07 : 0.024) ? 2 : 1;
     for (let q = 0; q < n; q++) go(dt / n, q, dt);
   };
   /* all of them move in every picture. What pulls and stops them is worked out in every picture only near the eye, farther off in every second or fourth
