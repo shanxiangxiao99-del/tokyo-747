@@ -797,7 +797,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
   /* ================= skills ================= */
   const SK = [
     ['1', 'seize', 9, '擒拿', 'Seize'],
-    ['2', 'inf', 15, '无下限', 'Infinity'],
+    ['2', 'inf', 26, '无下限', 'Infinity'],
     ['3', 'fall', 18, '陨落', 'Starfall'],
     ['4', 'well', 12, '奇点', 'Singularity'],
     ['q', 'blue', 9, '苍', 'Blue'],
@@ -811,7 +811,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
   /* and what One has, on the same keys */
   const SK1 = [
     ['1', 'seize', 9, '擒拿', 'Seize'],
-    ['2', 'inf', 15, '刃罩', 'Edge veil'],
+    ['2', 'inf', 26, '刃罩', 'Edge veil'],
     ['3', 'fall', 18, '陨落', 'Starfall'],
     ['4', 'rift', 10, '裂地', 'Rift'],
     ['q', 'cuts', 4.5, '斩', 'Cut'],
@@ -824,7 +824,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
   ];
   Hr.SK = SK;
   const kit = () => (Hr.one ? SK1 : SK);
-  const INF = 8,
+  const INF = 16,
     /* Red into Blue, once; then so many seconds of rest */
     BOTH = 300,
     WAKE = 12;
@@ -2120,8 +2120,11 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       for (const m of Rx.M) if (m.tgt === Ic.me) m.tgt = { p: m.p.clone().add(V3(0, 5000, 0)), v: V3() };
     }
   };
-  let tr = null,
-    brk = 0,
+  const TRS = [null, null],
+    stream = () => {
+      for (const s of [0, 1]) TRS[s] && ((TRS[s].live = 0), (TRS[s] = null));
+    };
+  let brk = 0,
     sonic = 0;
   const move = (dt) => {
     const A = Hr.act,
@@ -2313,12 +2316,15 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     }
     /* cloud only while he goes through it, and a breath of it while he stays near */
     Hr.cone = Math.max(ss(290, 345, V) * ss(470, 360, V), (Hr.cone || 0) - dt * 1.5);
-    if (V > 140) {
-      tr ??= Rx.trail(1, { life: 2.2, w: 0.22, gr: 0.5, a: 0.34, step: 5, swirl: 0.6, thin: 0.9 });
-      Rx.lay(tr, S.pos, ss(140, 330, V), null);
-    } else if (tr) {
-      tr.live = 0;
-      tr = null;
+    /* what streams off him, as off the wings of a fighter: two white bands from the shoulders. k 1.4: they are seen from close by as well (f22fx.js fades all others near the eye, and so his were never seen) */
+    {
+      const den = ss(48, 130, V) * (0.55 + 0.45 * ss(120, 330, V));
+      if (den > 0.03 && !Hr.dead) {
+        a.copy(S.R).multiplyScalar(0.3);
+        for (const s of [0, 1]) {
+          (TRS[s] ??= Rx.trail(1, { life: 2.6, w: 0.1, gr: 0.42, a: 1.5, step: 4, swirl: 0.35, thin: 0.75, k: 1.4, in: 0.03 })) && Rx.lay(TRS[s], b.copy(S.pos).addScaledVector(a, s ? 1 : -1).addScaledVector(Hr.v, -0.004), den, null);
+        }
+      } else stream();
     }
     /* the air tears past in thin threads: only at the edge of what one sees, never before his face */
     if (V > 260 && Math.random() < dt * 90 * ss(260, 600, V)) {
@@ -3208,6 +3214,17 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       wave(S.pos, 60, 0.4, [0.7, 1.2, 1.8], 1.4);
       boomS(0.8, 1.2);
     }
+  };
+  /* it is broken: what ONE does as what he really is goes through it (boss.js) */
+  Hr.shatter = () => {
+    if (!(Hr.inf > 0)) return;
+    Hr.inf = 0;
+    wave(S.pos, 34, 0.35, [1.4, 2.2, 4], 1.8);
+    wave(S.pos, 12, 0.2, [5, 5, 6], 1.6);
+    Gt.burst('glass', S.pos, V3(0, 3, 0), 90, 16, { r: 2 });
+    for (const [n, v, e] of [['glass', 1.1, 1.2], ['impact', 1, 1.4], ['crunch', 0.7, 1.6]]) Snd.play(n, v, e);
+    Bl.shake = Math.max(Bl.shake || 0, 0.9);
+    Hl.ev('无下限被打破');
   };
   /* something has come as far as it can */
   Hr.touch = (p) => {

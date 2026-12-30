@@ -136,7 +136,7 @@ void main(){vec2 u;float l=seen(u);vec3 d=vW-uCam;float D=length(d);d/=D;vec3 ro
     Fx.extra.push(XM);
   };
   /* ================= trails ================= */
-  const NL = 6,
+  const NL = 8,
     LL = LV > 1 ? 170 : 110,
     NS = 40,
     LS = 44,
@@ -174,7 +174,7 @@ void main(){vec2 u;float l=seen(u),x=vC.x*1.25;if(vS.w>l+vC.w)discard;float ch=1
  /* folds measured in metres along it and across it, so that nothing is drawn out as it widens */
  vec3 q=vec3(vC.z,x*vC.w*1.6,vC.w*.7+uT*.25);float n=T3(q*.034+.37).b*.5+T3(q*.081).r*.5,f=T3(q*.2+.11).g;
  float a;if(va)a=vC.y*ch*ch*(.5+.9*n);else{/* smoke: the rim is torn, the middle is thick */float r=abs(x)+(n-.5)*.95+(f-.5)*.45;a=vC.y*smoothstep(1.,.25,r);}
- a*=clamp((l-vS.w)/max(vC.w*.6,.05)+.5,0.,1.)*smoothstep(5.,75.,vS.w);if(a<.002)discard;a=1.-exp(-a);
+ a*=clamp((l-vS.w)/max(vC.w*.6,.05)+.5,0.,1.)*(vK>1.3&&vK<1.5?smoothstep(1.2,9.,vS.w):smoothstep(5.,75.,vS.w));if(a<.002)discard;a=1.-exp(-a);
  vec3 V=normalize(vW-uCam);float fw=pow(max(dot(V,uSun),0.),6.);vec3 c=(uSunC*(.3+.55*fw+.12*(f-.4))+uAmb*.45+uSide*.28+uBolt.z*vec3(.6,.7,1.)*.3)*(vK>2.5?.34:vK>1.5?.06:.82);
  float h=mix(1.,textureLod(tC,u,0.).a,uHid*hidB(vW));gl_FragColor=vec4(aerial(c,uCam,vW)*a*h,a*h);}`,
         { tr: true, dw: false, side: THREE.DoubleSide, u: { tZ: Fx.U.tZ, tC: Fx.U.tC, uHid: Fx.uHid, uNF: Fx.U.uNF, uFire: Fx.U.uFire } },
