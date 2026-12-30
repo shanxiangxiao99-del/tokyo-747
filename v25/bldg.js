@@ -339,6 +339,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       ra = (ra + 1) % RQ.length;
       if (ST[i] === 3 && !crkQueued[i]) return i;
     }
+    /* how often there was no room for another piece: only counted, for the tests */
+    Bd.nr = (Bd.nr || 0) + 1;
     return -1;
   };
   const roomLeft = () => MAXP * 0.86 - Bd.busy - Bd.stand;
@@ -429,6 +431,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     ST[n] = st;
     TY[n] = ty;
     AGE[n] = RT[n] = HR[n] = 0;
+    /* a new piece knows nothing of the one that had this place before (found by Astra: it could be taken for one that had just come through a roof) */
+    LCA[n] = -1;
     MS[n] = su * sy * sv * rho;
     OWN[n] = [B, c];
     if (st === 1) Bd.stand++;
@@ -1443,7 +1447,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           MS[m] = MS[n] / count;
           ST[m] = 2;
           TY[m] = ty;
-          AGE[m] = RT[m] = 0;
+          AGE[m] = RT[m] = HR[m] = 0;
+          LCA[m] = -1;
           OWN[m] = B ? [B, -1] : null;
           act.push(m);
           used = Math.max(used, m + 1);
@@ -3734,6 +3739,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     LIM,
   };
   Bd.reset = () => {
+    /* the next game looks for loose pieces from the beginning again (Astra) */
+    scan = 0;
+    Bd.nr = 0;
     Bd.lean.clear();
     Bd.foc = null;
     Fw.reset();
