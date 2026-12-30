@@ -512,7 +512,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   const c1 = V3();
   const ray1 = (i, t) => {
     const e = -0.35 + (i / 25) * (Math.PI + 0.7),
-      r = 13 + 6 * (i % 2) + 1.5 * Math.sin(t * 3 + i);
+      r = 21 + 9 * (i % 2) + 1.5 * Math.sin(t * 3 + i);
     d.copy(tp).sub(Bo.p).setY(0).normalize();
     c1.set(-d.z * Math.cos(e), Math.sin(e), d.x * Math.cos(e));
     b.copy(Bo.p).addScaledVector(d, -5).addScaledVector(c1, r);
@@ -533,7 +533,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       const o = SW[i];
       o.t += dt;
       if (o.t < 0) {
-        tint(mesh(o.p.clone(), V3().crossVectors(o.u, UP).normalize(), o.u.clone(), 5.5, 1.2, 0.03, 0), 1);
+        d.copy(tp).sub(o.p).normalize();
+        tint(mesh(o.p.clone(), V3().crossVectors(o.u, d).normalize(), o.u.clone(), 10, 2.6, 0.03, 0), 1);
         continue;
       }
       if (!o.n) {
@@ -542,7 +543,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         if (i % 3 === 0) Snd.at?.('tear', o.p, G.cam.position, 0.8, 2.1 + 0.5 * Math.random());
       }
       o.p.addScaledVector(o.n, 360 * dt);
-      tint(mesh(o.p.clone(), V3().crossVectors(o.n, UP).normalize(), o.n.clone(), 8, 1.5, 0.03, 0), 1);
+      tint(mesh(o.p.clone(), V3().crossVectors(o.n, UP).normalize(), o.n.clone(), 13, 2.4, 0.03, 0), 1);
+      tint(mesh(o.p.clone(), UP.clone().addScaledVector(o.n, -o.n.y).normalize(), o.n.clone(), 13, 2.4, 0.03, 0), 1);
       let end = o.t > 1.6;
       if (K.solid(o.p.x, o.p.y, o.p.z)) (end = 1), Bd.blast(o.p.clone(), 8, 26, o.n.clone()), Gt.burst('stone', o.p, o.n.clone().multiplyScalar(-14), 20, 9, { r: 1.5 });
       if (!Bo.rp && !Hr.dead && o.p.distanceTo(S.pos) < 5.5) (end = 1), G.t - (Bo.nh || -9) > 0.2 && ((Bo.nh = G.t), sting(0.4 * Bo.w.k, null));
@@ -552,16 +554,16 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       const o = CR[i];
       o.t += dt;
       a.copy(tp).sub(o.p).normalize();
-      if (o.t > 0.22) o.v.lerp(a.multiplyScalar(215), 1 - Math.exp(-dt * 3.4)).setLength(215);
+      if (o.t > 0.22) o.v.lerp(a.multiplyScalar(215), 1 - Math.exp(-dt * (o.t > 0.6 ? 7.5 : 3.6))).setLength(215);
       o.p.addScaledVector(o.v, dt);
       const n = o.v.clone().normalize(),
         u = V3().crossVectors(n, UP).normalize().applyAxisAngle(n, 0.5 * Math.sin(o.t * 9));
-      tint(mesh(o.p.clone(), n, u, 13, 8, 0.05, 0.75), 3);
-      if ((o.h -= dt) < 0) (o.h = 0.04), tint(mesh(o.p.clone(), n.clone(), u.clone(), 11, 5, 0.3, 0.75), 3);
+      tint(mesh(o.p.clone(), n, u, 17, 11, 0.05, 0.75), 3);
+      if ((o.h -= dt) < 0) (o.h = 0.04), tint(mesh(o.p.clone(), n.clone(), u.clone(), 15, 6, 0.36, 0.75), 3);
       if ((o.x -= dt) < 0) (o.x = 0.08), tread(o.p.x, o.p.y, o.p.z, 12, n.clone());
       const hit = !Bo.rp && !Hr.dead && o.p.distanceTo(S.pos) < 9;
       if (hit) sting(0.6 * Bo.w.k, null), Hr.inf > 0 || drink(), Hr.v.addScaledVector(n, 45);
-      if (hit || o.t > 2.6) CR.splice(i, 1);
+      if (hit || o.t > 3.2) CR.splice(i, 1);
     }
   };
   /* they grow out of light in half a second */
@@ -1140,7 +1142,15 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         if ((A.h = (A.h || 0) - dt) < 0) {
           A.h = 0.045;
           const n = Math.floor(26 * ss(0, 0.8, A.t / w));
-          for (let i = 0; i < n; i++) ray1(i, A.t), tint(mesh(b.clone(), d.clone(), c1.clone(), 5.5, 1.1, 0.075, 0), 1);
+          for (let i = 0; i < n; i++) ray1(i, A.t), tint(mesh(b.clone(), V3().crossVectors(c1, d).normalize(), c1.clone(), 10, 2.6, 0.075, 0), 1);
+          /* the day gathers behind him */
+          K.lampOn(Bo.p, 260, 3 * (A.t / w), 2.3 * (A.t / w), 1.1 * (A.t / w));
+          for (let i = 0; i < 4; i++) {
+            const e = Math.random() * TAU,
+              r = rnd(40, 70);
+            a.set(-d.z * Math.cos(e), Math.sin(e), d.x * Math.cos(e)).multiplyScalar(r);
+            Fx.emit({ p: Bo.p.clone().add(a), v: a.clone().multiplyScalar(-1.7), s: 0.14, type: 2, life: 0.5, a: 1.9, c: [2.8, 2.1, 0.9], drag: 0, streak: 0.06 });
+          }
         }
       }
       if (A.k === 'spear') {
@@ -1291,6 +1301,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
               const q = blade(o.clone(), tp.clone().addScaledVector(tv, 0.16).sub(o).normalize(), rnd(-1.5, 1.5), 22, 330, 0, 1);
               q.sm = q.dr = 1;
               tint(q.m, 3);
+              K.wave(o, 30, 0.3, [3.4, 0.2, 0.2], 1.6);
               Snd.at?.('tear', o, G.cam.position, 1.1, 1.2);
             });
           });
@@ -1303,8 +1314,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         for (const [n1, v1, e1] of [['tear', 1.6, 0.6], ['boom', 1.4, 0.45], ['impact', 1.3, 0.5]]) Snd.play(n1, v1, e1);
         Bl.shake = Math.max(Bl.shake || 0, 2);
         Bl.flash = Math.max(Bl.flash || 0, 0.08);
-        tint(mesh(p0.clone().addScaledVector(n, 310), UP.clone(), n.clone(), 320, 30, 0.32, 0), 1);
-        tint(mesh(p0.clone().addScaledVector(n, 310), s1, n.clone(), 320, 16, 0.32, 0), 1);
+        tint(mesh(p0.clone().addScaledVector(n, 310), UP.clone(), n.clone(), 320, 46, 0.42, 0), 1);
+        tint(mesh(p0.clone().addScaledVector(n, 310), s1, n.clone(), 320, 26, 0.42, 0), 1);
         for (let i = 0; i < 13; i++)
           later(0.01 + i * 0.028, () => {
             const q = p0.clone().addScaledVector(n, 18 + i * 46),
