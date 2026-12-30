@@ -2243,11 +2243,8 @@ const Fw = { L: [], on: 0 };
     if (!Fw.L.length || !(dt > 0)) return;
     shn++;
     dt = Math.min(dt, 0.034);
-    HT(0);
     for (const g of [...TPL]) bodyStep(g, dt);
-    HT('Fbody');
     for (const g of TPL) riders(g);
-    HT('Friders');
     let work = 0;
     /* the test bench counts step by step without waiting for anyone: there all is done here */
     const far = WK.length > 0 && !Fw.sync && WK.every((w) => w.ok);
@@ -2289,11 +2286,8 @@ const Fw = { L: [], on: 0 };
       if (F.got) {
         /* what came back from the other core: now it shows */
         F.got = 0;
-        HT(0);
         turn(F, dt);
-        HT('Fturn');
         after(F, F.sd, F.br);
-        HT('Fafter');
         if (!F.up) continue;
       }
       /* what does not fit into this step is not lost: or a house that had to wait falls in slow motion */
@@ -2302,20 +2296,15 @@ const Fw = { L: [], on: 0 };
       F.own = Math.min(0.1, want - dt);
       F.t += dt;
       F.gl = 10;
-      HT(0);
       if (F.base && !(F.tp && !F.tp.j)) foot(F);
-      HT('Ffoot');
       if (F.dirty) {
         F.wk = 1;
         refresh(F);
       }
-      HT('Frefresh');
       F.at -= dt;
       if (F.at <= 0) {
         const e = Math.min(0.1, 0.05 + Math.max(0, -F.at));
-        HT(0);
         loads(F, Math.max(e, dt));
-        HT('Floads');
         /* keep the remainder: resetting to e quantised the period
            up to the frame grid (4 frames = 0.067 s at 60/30 fps),
            so dm/release timing ran ~25% slow against the 0.05 dt
@@ -2325,7 +2314,6 @@ const Fw = { L: [], on: 0 };
         /* only while it moves: two that lie side by side kept each other awake for good */
         if (F.fall && F.sp > 0.05 && (F.k9 = (F.k9 || 0) + 1) % 4 === 0) tear(F);
         if (F.sp > 0.05 || F.mx > 0.01) for (const T of tiers(B)) if (!T.F?.up) Fw.touch(T);
-        HT('Ftear');
         /* does anything hang, move or creak at all? */
         let a = F.sp > 0.03 || F.crit > 0.02 ? 1 : 0;
         for (let i = F.M; i < F.n && !a; i++) if (F.w[i] && F.sT[i] < 1) a = 1;
@@ -2341,17 +2329,13 @@ const Fw = { L: [], on: 0 };
       work += F.nc - F.j0 * F.per;
       if (F.wob > 0) F.wob = Math.max(0, F.wob - dt);
       if (far) {
-        HT(0);
         send(F, dt);
-        HT('Fsend');
         dt = dt0;
         continue;
       }
-      HT(0);
       turn(F, dt0);
       F.sd = dt;
       after(F, dt, move(F, dt));
-      HT('Fhere');
       dt = dt0;
     }
     /* those that did not get their turn. Not those behind him or far off */
@@ -2375,7 +2359,6 @@ const Fw = { L: [], on: 0 };
       glide(F, d);
     }
     gT = performance.now() - T1;
-    HT(0);
     for (const W of WK) if (W.q.length) {
       W.w.postMessage({ b: W.q }, W.tr);
       W.q = [];

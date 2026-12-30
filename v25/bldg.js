@@ -3430,6 +3430,47 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   };
   /* ---------- every frame ---------- */
   const NOW = ['iA', 'iB', 'iC', 'iD'];
+  /* what has changed goes to the card, and nothing else. All six lists whole were five megabytes in every picture of a collapse, copied twice on the way; no clock in here showed it.
+     A copy of what the card has is kept and compared, two numbers at a time, sixty-four pieces in one go: whoever writes into the lists need not say so. Nothing else may send them */
+  const HAS = new Map();
+  const send = (a, n) => {
+    let h = HAS.get(a);
+    if (!h) HAS.set(a, (h = { now: new Float64Array(a.array.buffer, a.array.byteOffset, a.array.length >> 1), was: new Float64Array(a.array.length >> 1) })), h.was.set(h.now), (h.all = 1);
+    const { now, was } = h,
+      z = a.itemSize,
+      C = 32 * z,
+      e = Math.min(now.length, Math.ceil((n * z) / 2));
+    if (h.all) {
+      /* the first time: everything */
+      h.all = 0;
+      was.set(now);
+      a.clearUpdateRanges();
+      a.needsUpdate = !0;
+      return;
+    }
+    let from = -1,
+      to = 0,
+      any = 0;
+    for (let c = 0; c < e; c += C) {
+      const q = Math.min(c + C, e);
+      let i = c;
+      while (i < q && now[i] === was[i]) i++;
+      if (i === q) continue;
+      for (; i < q; i++) was[i] = now[i];
+      if (from >= 0 && c - to <= C * 3) to = q;
+      else {
+        if (from >= 0) a.addUpdateRange(from * 2, (to - from) * 2);
+        from = c;
+        to = q;
+      }
+      any = 1;
+    }
+    if (!any) return;
+    a.addUpdateRange(from * 2, (to - from) * 2);
+    /* nobody has fetched them for a while (nothing of this kind is in the picture) */
+    if (a.updateRanges.length > 1500) a.clearUpdateRanges();
+    a.needsUpdate = !0;
+  };
   let fc = 0;
   Bd.act = ACT0;
   Bd.shm = G.level > 1 ? 9500 : 5000;
@@ -3584,12 +3625,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
     if (Bd.fresh) {
       Bd.fresh = 0;
-      for (const k of NOW) {
-        const a = Bd.at[k];
-        a._updateRange.offset = 0;
-        a._updateRange.count = used * 4;
-        a.needsUpdate = !0;
-      }
+      for (const k of NOW) send(Bd.at[k], used);
       for (const m of Bd.m) m.geometry.instanceCount = used;
       /* the pieces of blocks and of low houses are drawn apart, each time through the whole list: not at all where there are none of the kind */
       Bd.m[0].visible = !!tall;
@@ -3598,9 +3634,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
     if (Bd.tF) {
       Bd.tF = 0;
-      Bd.tm._updateRange.offset = 0;
-      Bd.tm._updateRange.count = used;
-      Bd.tm.needsUpdate = !0;
+      send(Bd.tm, used);
     }
     let up2 = act.length || Bd.fin;
     /* the falls scan only matters when nothing else already forces the
@@ -3631,12 +3665,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         R[a + 2] = Q[a + 2];
         R[a + 3] = Q[a + 3];
       }
-      for (const k of ['iP', 'iQ']) {
-        const a = Bd.at[k];
-        a._updateRange.offset = 0;
-        a._updateRange.count = used * 4;
-        a.needsUpdate = !0;
-      }
+      send(Bd.at.iP, used);
+      send(Bd.at.iQ, used);
     }
     Bd.ht = (Bd.ht || 0) - dt;
     if (Bd.dirty && Bd.ht <= 0) {

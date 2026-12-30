@@ -880,10 +880,3 @@ G.mat = (vs, fs, o = {}) => {
   MATS.push(m);
   return m;
 };
-
-var HTT = {}, HTL = 0;
-function HT(n) {
-  const t = performance.now();
-  if (n) HTT[n] = (HTT[n] || 0) + t - HTL;
-  HTL = t;
-}

@@ -2062,14 +2062,10 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     if (G.cam) AIM.set(Fj.mx || 0, Fj.my || 0, 0.5).unproject(G.cam).sub(G.cam.position).normalize();
     /* the line of sight starts at the camera, his eyes are somewhere else: both meet on what is aimed at */
     if (!Hr.dead) {
-      HT(0);
       const D = ray(G.cam.position, AIM, 1600, w0) || 1600;
-      HT('ray');
       if (D > 12) AIM.copy(w0).sub(EY).normalize();
     }
-    HT(0);
     hold(dt);
-    HT('hold');
     if (Hr.dead) return lie(dt);
     const dw = Hr.stop > 0 ? dt * Hr.WK : dt;
     /* breath: left in peace for a while, he is whole again */
@@ -2119,66 +2115,30 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       DO.punch(0.35 + 0.65 * c0);
     }
     if (Hr.nx && !Hr.act) jab();
-    HT(0);
     move(dt);
-    HT('move');
-    HT(0);
     walls(dt);
-    HT('walls');
-    HT(0);
     act(dt);
-    HT('act');
-    HT(0);
     gust(dw);
-    HT('gust');
-    HT(0);
     owes(dt);
-    HT('owes');
-    HT(0);
     freight(dt, dw);
-    HT('freight');
-    HT(0);
     orbs(dw);
-    HT('orbs');
-    HT(0);
     well(dw);
-    HT('well');
-    HT(0);
     zone(dw);
-    HT('zone');
     doomStep();
-    HT(0);
     waves(dt);
-    HT('waves');
-    HT(0);
     infinity(dt);
-    HT('infinity');
-    HT(0);
     Tk.step(dw);
-    HT('Tk.step');
-    HT(0);
     law(dw);
-    HT('law');
-    HT(0);
     body(dt);
-    HT('body');
-    HT(0);
     charge();
-    HT('charge');
-    HT(0);
     rays();
-    HT('rays');
-    HT(0);
     Bo.step(dw);
-    HT('Bo.step');
     /* with nobody to fight his edges have to move all the same */
     if (Hr.one && Bo.bf !== G.t) Bo.arms(dw);
     if ((Hr.chT -= dw) < 0) Hr.ch = 0;
     Hr.chk = Math.max(0, (Hr.chk || 0) - dt * 5);
     if (Hr.capeNew) (Hr.capeNew = 0), Hr.cape.reset();
-    HT(0);
     Hr.cape.step(dt);
-    HT('Hr.cape.step');
     Hr.cape.set();
   };
   const lie = (dt) => {
