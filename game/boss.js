@@ -99,7 +99,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   };
   const hide = () => {
     for (const m of [...beams, ...orb, ...SL]) m.visible = false;
-    BL.length = Bo.nx = 0;
+    BL.length = Bo.nx = SW.length = CR.length = Bo.nt = 0;
     Bo.calm?.();
     Bo.sp = null;
     if (dome) dome.visible = dome.userData.floor.visible = false;
@@ -504,6 +504,68 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     R1.M.faR.add(Bo.mR);
     R1.M.faL.add(Bo.mL);
   };
+  const tint = (o, g) => {
+    if (o) o.material.uniforms.uG.value = g;
+    return o;
+  };
+  /* where the i-th sword of light stands behind him: b its middle, c1 the way it points, d across */
+  const c1 = V3();
+  const ray1 = (i, t) => {
+    const e = -0.35 + (i / 25) * (Math.PI + 0.7),
+      r = 21 + 9 * (i % 2) + 1.5 * Math.sin(t * 3 + i);
+    d.copy(tp).sub(Bo.p).setY(0).normalize();
+    c1.set(-d.z * Math.cos(e), Math.sin(e), d.x * Math.cos(e));
+    b.copy(Bo.p).addScaledVector(d, -5).addScaledVector(c1, r);
+  };
+  const SW = [],
+    CR = [];
+  /* what DUSK takes from him becomes his: up to the end of the bar he is in */
+  const drink = () => {
+    if (Bo.rf) return;
+    Bo.hp = Math.min(Math.min(100, Math.ceil(Bo.hp / 25 - 1e-6) * 25), Bo.hp + 1.6);
+    for (let i = 0; i < 14; i++) {
+      a.copy(S.pos).add(V3(rn() * 3, rn() * 3, rn() * 3));
+      Fx.emit({ p: a.clone(), v: Bo.p.clone().sub(a).multiplyScalar(1.6), s: 0.08, type: 2, life: 0.55, a: 1.8, c: [2.6, 0.15, 0.12], drag: 0, streak: 0.05 });
+    }
+  };
+  const steels = (dt) => {
+    for (let i = SW.length - 1; i >= 0; i--) {
+      const o = SW[i];
+      o.t += dt;
+      if (o.t < 0) {
+        d.copy(tp).sub(o.p).normalize();
+        tint(mesh(o.p.clone(), V3().crossVectors(o.u, d).normalize(), o.u.clone(), 10, 2.6, 0.03, 0), 1);
+        continue;
+      }
+      if (!o.n) {
+        const l = o.p.distanceTo(tp);
+        o.n = tp.clone().addScaledVector(tv, Math.min(0.6, l / 360)).add(V3(rn() * 9, rn() * 9, rn() * 9)).sub(o.p).normalize();
+        if (i % 3 === 0) Snd.at?.('tear', o.p, G.cam.position, 0.8, 2.1 + 0.5 * Math.random());
+      }
+      o.p.addScaledVector(o.n, 360 * dt);
+      tint(mesh(o.p.clone(), V3().crossVectors(o.n, UP).normalize(), o.n.clone(), 13, 2.4, 0.03, 0), 1);
+      tint(mesh(o.p.clone(), UP.clone().addScaledVector(o.n, -o.n.y).normalize(), o.n.clone(), 13, 2.4, 0.03, 0), 1);
+      let end = o.t > 1.6;
+      if (K.solid(o.p.x, o.p.y, o.p.z)) (end = 1), Bd.blast(o.p.clone(), 8, 26, o.n.clone()), Gt.burst('stone', o.p, o.n.clone().multiplyScalar(-14), 20, 9, { r: 1.5 });
+      if (!Bo.rp && !Hr.dead && o.p.distanceTo(S.pos) < 5.5) (end = 1), G.t - (Bo.nh || -9) > 0.2 && ((Bo.nh = G.t), sting(0.4 * Bo.w.k, null));
+      if (end) SW.splice(i, 1);
+    }
+    for (let i = CR.length - 1; i >= 0; i--) {
+      const o = CR[i];
+      o.t += dt;
+      a.copy(tp).sub(o.p).normalize();
+      if (o.t > 0.22) o.v.lerp(a.multiplyScalar(215), 1 - Math.exp(-dt * (o.t > 0.6 ? 7.5 : 3.6))).setLength(215);
+      o.p.addScaledVector(o.v, dt);
+      const n = o.v.clone().normalize(),
+        u = V3().crossVectors(n, UP).normalize().applyAxisAngle(n, 0.5 * Math.sin(o.t * 9));
+      tint(mesh(o.p.clone(), n, u, 17, 11, 0.05, 0.75), 3);
+      if ((o.h -= dt) < 0) (o.h = 0.04), tint(mesh(o.p.clone(), n.clone(), u.clone(), 15, 6, 0.36, 0.75), 3);
+      if ((o.x -= dt) < 0) (o.x = 0.08), tread(o.p.x, o.p.y, o.p.z, 12, n.clone());
+      const hit = !Bo.rp && !Hr.dead && o.p.distanceTo(S.pos) < 9;
+      if (hit) sting(0.6 * Bo.w.k, null), Hr.inf > 0 || drink(), Hr.v.addScaledVector(n, 45);
+      if (hit || o.t > 3.2) CR.splice(i, 1);
+    }
+  };
   /* they grow out of light in half a second */
   const hold2 = (dt) => {
     /* his blood comes back within a second and a half */
@@ -837,6 +899,10 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     plunge: { w: 0.6 },
     lock: { w: 0.45 },
     sun: { w: 11 },
+    dusk: { w: 0.5 },
+    night: { w: 0.7 },
+    dawn: { w: 0.95 },
+    swords: { w: 1.25 },
     dance: { w: 0.45 },
     fan: { w: 0.8 },
     rev: { w: 0.16 },
@@ -875,6 +941,12 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       if (D < 220 && Bo.ph > 1) L.push('trio', 'trio');
       if (D < 260 && !low && G.t - (Bo.lastP || -99) > 9) L.push('plunge', 'plunge');
     }
+    /* what each blade can do by itself: DUSK drinks blood, DAWN is light */
+    if (Bo.wl && !Bo.w.z && D < 420) {
+      L.push('dusk', 'dusk', 'dusk');
+      if (G.t - (Bo.lastN || -99) > 13) L.push('night', 'night', 'night');
+    }
+    if (Bo.wr && !Bo.w.z) L.push('dawn', 'dawn', 'dawn', 'swords', 'swords', 'swords');
     /* with both blades in his hands: the black sun */
     if (Bo.wr && !Hr.dom && !Hr.hv && !Hr.vc && G.t - (Bo.lastS || -99) > 62) return (Bo.lastS = G.t), 'sun';
     if (D > 34 && !Bo.w.z && !Tn.on && Bo.p.y - K.gnd(Bo.p.x, Bo.p.z) < 160) L.push('hurl', 'hurl');
@@ -1056,6 +1128,31 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       plow(dt, 0);
       if (A.k === 'world') (A.o = Bo.p), (A.tg = tp), (A.tv = tv), chant(A, w, dt, D);
       if (A.k === 'sun') sunrise(A, w, dt);
+      if (A.k === 'dawn') {
+        /* the line lies fixed for the last third of a second */
+        if (A.t < w - 0.34 || !A.n) (A.n = tp.clone().addScaledVector(tv, 0.5).sub(Bo.p)).normalize();
+        if ((A.h = (A.h || 0) - dt) < 0) {
+          A.h = 0.05;
+          tint(mesh(Bo.p.clone().addScaledVector(A.n, 300), V3().crossVectors(A.n, UP).normalize(), A.n.clone(), 300, 0.5 + 1.2 * (A.t / w) ** 3, 0.08, 0), 1);
+        }
+      }
+      if (A.k === 'swords') {
+        /* they come up behind him one after the other, like the rays of a sun */
+        if (!A.w) (A.w = 1), (Bo.sub = { t: 0, z: '晨 · 万剑', e: 'DAWN: ten thousand swords', last: 0 });
+        if ((A.h = (A.h || 0) - dt) < 0) {
+          A.h = 0.045;
+          const n = Math.floor(26 * ss(0, 0.8, A.t / w));
+          for (let i = 0; i < n; i++) ray1(i, A.t), tint(mesh(b.clone(), V3().crossVectors(c1, d).normalize(), c1.clone(), 10, 2.6, 0.075, 0), 1);
+          /* the day gathers behind him */
+          K.lampOn(Bo.p, 260, 3 * (A.t / w), 2.3 * (A.t / w), 1.1 * (A.t / w));
+          for (let i = 0; i < 4; i++) {
+            const e = Math.random() * TAU,
+              r = rnd(40, 70);
+            a.set(-d.z * Math.cos(e), Math.sin(e), d.x * Math.cos(e)).multiplyScalar(r);
+            Fx.emit({ p: Bo.p.clone().add(a), v: a.clone().multiplyScalar(-1.7), s: 0.14, type: 2, life: 0.5, a: 1.9, c: [2.8, 2.1, 0.9], drag: 0, streak: 0.06 });
+          }
+        }
+      }
       if (A.k === 'spear') {
         /* fire gathers between his hands and is drawn out, longer and longer, into an arrow */
         if (!A.w) (A.w = 1), Bo.sub = { t: 0, z: '燃尽', e: 'Burn it all', last: 1 };
@@ -1163,11 +1260,86 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         Bo.sn = 1;
         Bo.sub = null;
         const p = A.sp.clone();
-        Hr.sunfall(p, a.copy(tp).sub(p).normalize().multiplyScalar(150).clone(), 62, putSun);
+        Hr.sunfall(p, a.copy(tp).sub(p).normalize().multiplyScalar(185).clone(), 86, putSun);
+        /* and both blades, crosswise from one end of the sky to the other, a breath before it */
+        const n = tp.clone().sub(Bo.p).normalize();
+        for (const [r1, g1] of [[0.62, 1], [-0.62, 3]]) {
+          const q = blade(Bo.p.clone().addScaledVector(n, 6), n.clone(), r1, 950, 520, 1);
+          q.cg = 1;
+          tint(q.m, g1);
+          tint(q.m2, g1);
+        }
         for (const [r1, t1, c1, p1] of [[160, 0.3, [9, 3, 1.4], 2.6], [520, 0.9, [6, 1.4, 0.6], 2.2], [1100, 1.8, [2.6, 0.5, 0.3], 1.5]]) K.wave(p, r1, t1, c1, p1);
         for (const [n1, v1, e1] of [['boom', 1.6, 0.32], ['tear', 1.5, 0.35], ['impact', 1.5, 0.4]]) Snd.play(n1, v1, e1);
         Bl.shake = S.shake = 2.4;
         return done(7);
+      } else if (A.k === 'dusk') {
+        /* three crescents: thrown wide, they come round after him */
+        for (let i = 0; i < 3; i++)
+          later(0.02 + i * 0.24, () => {
+            if (!Bo.live || Hr.dead) return;
+            const n = tp.clone().sub(Bo.p).normalize(),
+              e = [-1, 1, 0][i] * 0.95;
+            CR.push({ p: Bo.p.clone().addScaledVector(n, 4), v: n.applyAxisAngle(UP, e).add(V3(0, i === 2 ? 0.75 : 0.1, 0)).normalize().multiplyScalar(190), t: 0, h: 0, x: 0 });
+            Snd.at?.('tear', Bo.p, G.cam.position, 1.3, 0.7 + 0.12 * i);
+          });
+        return done(1.6);
+      } else if (A.k === 'night') {
+        /* the light goes out. Out of the dark they come, from all sides; before each of them something glints */
+        Bo.lastN = G.t;
+        Bo.nt = G.t + 4.2;
+        Bo.sub = { t: 0, z: '昏 · 夜幕', e: 'DUSK: nightfall', last: 0 };
+        K.wave(Bo.p, 420, 0.9, [2.4, 0.2, 0.2], -1.8);
+        for (const [n1, v1, e1] of [['boom', 1.2, 0.28], ['tear', 0.9, 0.3]]) Snd.play(n1, v1, e1);
+        for (let i = 0; i < 11; i++)
+          later(0.55 + i * 0.3, () => {
+            if (!Bo.live || Hr.dead) return;
+            const o = V3(rn(), rn() * 0.6 + 0.12, rn()).normalize().multiplyScalar(62).add(tp);
+            Fx.emit({ p: o.clone(), s: 7, type: 4, life: 0.34, a: 0.8, c: [1, 0.1, 0.08], drag: 0 });
+            later(0.34, () => {
+              if (!Bo.live || Hr.dead) return;
+              const q = blade(o.clone(), tp.clone().addScaledVector(tv, 0.16).sub(o).normalize(), rnd(-1.5, 1.5), 22, 330, 0, 1);
+              q.sm = q.dr = 1;
+              tint(q.m, 3);
+              K.wave(o, 30, 0.3, [3.4, 0.2, 0.2], 1.6);
+              Snd.at?.('tear', o, G.cam.position, 1.1, 1.2);
+            });
+          });
+        return done(3.2);
+      } else if (A.k === 'dawn') {
+        const p0 = Bo.p.clone(),
+          n = A.n.clone(),
+          s1 = V3().crossVectors(n, UP).normalize();
+        for (const [r1, t1, c1, p1] of [[70, 0.25, [8, 6, 3], 2.4], [260, 0.7, [5, 3.6, 1.6], 2]]) K.wave(p0, r1, t1, c1, p1);
+        for (const [n1, v1, e1] of [['tear', 1.6, 0.6], ['boom', 1.4, 0.45], ['impact', 1.3, 0.5]]) Snd.play(n1, v1, e1);
+        Bl.shake = Math.max(Bl.shake || 0, 2);
+        Bl.flash = Math.max(Bl.flash || 0, 0.08);
+        tint(mesh(p0.clone().addScaledVector(n, 310), UP.clone(), n.clone(), 320, 46, 0.42, 0), 1);
+        tint(mesh(p0.clone().addScaledVector(n, 310), s1, n.clone(), 320, 26, 0.42, 0), 1);
+        for (let i = 0; i < 13; i++)
+          later(0.01 + i * 0.028, () => {
+            const q = p0.clone().addScaledVector(n, 18 + i * 46),
+              g = K.gnd(q.x, q.z);
+            tread(q.x, q.y, q.z, 15, n.clone());
+            if (q.y - g < 60) {
+              const h = V3(q.x, g + 1, q.z);
+              tint(mesh(h.clone().setY(g + 32), s1, UP.clone(), 36, 9, 0.4, 0), 1);
+              Gt.burst('stone', h, V3(0, 34, 0), 34, 14, { r: 5 });
+              if (i % 3 === 0) Gd.crater(h.clone(), 11, 3), Bl.boom(h.clone(), 18, {});
+            }
+          });
+        /* how far is he from the line */
+        a.copy(tp).sub(p0);
+        const al = a.dot(n);
+        if (!Bo.rp && al > 0 && al < 630 && a.addScaledVector(n, -al).length() < 11) sting(1.15, null), Hr.v.addScaledVector(n, 130);
+        return done(2);
+      } else if (A.k === 'swords') {
+        Bo.sub = null;
+        for (let i = 0; i < 26; i++) {
+          ray1(i, w);
+          SW.push({ p: b.clone(), u: c1.clone(), n: null, t: -0.05 - i * 0.055 });
+        }
+        return done(2.6);
       } else if (A.k === 'orbit') {
         for (let i = 0; i < 9; i++)
           later(0.05 + i * 0.12, () => {
@@ -1696,7 +1868,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         blendDstAlpha: THREE.OneFactor,
         uniforms: { uL: { value: 1 }, uB: { value: 0 }, uG: { value: 0 } },
         vertexShader: 'uniform float uB;varying vec2 vP;void main(){vP=vec2(position.x,position.y*2.);vec3 p=position;p.y-=uB*p.x*p.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-        fragmentShader: 'uniform float uL,uG;varying vec2 vP;void main(){float x=abs(vP.x),w=pow(max(1.-x*x,0.),.8);float y=vP.y;float e=smoothstep(w*.34+.02,0.,abs(y-.25*w)),k=smoothstep(w*.95,0.,abs(y))*.5;vec3 c=mix(vec3(9.,7.6,8.4)*e+vec3(2.6,.25,.6)*k,vec3(5.,4.5,3.7)*e+vec3(.95,.6,.24)*k,min(uG,1.));if(uG>1.5)c=vec3(9.5,4.4,1.)*e+vec3(3.4,.8,.08)*k;gl_FragColor=vec4(c*uL*w,clamp(k*.75*uL,0.,1.)*w);}',
+        fragmentShader: 'uniform float uL,uG;varying vec2 vP;void main(){float x=abs(vP.x),w=pow(max(1.-x*x,0.),.8);float y=vP.y;float e=smoothstep(w*.34+.02,0.,abs(y-.25*w)),k=smoothstep(w*.95,0.,abs(y))*.5;vec3 c=mix(vec3(9.,7.6,8.4)*e+vec3(2.6,.25,.6)*k,vec3(5.,4.5,3.7)*e+vec3(.95,.6,.24)*k,min(uG,1.));if(uG>1.5)c=vec3(9.5,4.4,1.)*e+vec3(3.4,.8,.08)*k;if(uG>2.5)c=vec3(8.,.5,.28)*e+vec3(1.9,.03,.06)*k;gl_FragColor=vec4(c*uL*w,clamp(k*.75*uL,0.,1.)*w);}',
       });
     SL = Array.from({ length: 120 }, () => {
       const o = new THREE.Mesh(g, m.clone());
@@ -2130,7 +2302,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     const k = A.t / w,
       i = Math.min(4, Math.floor(k * 5));
     A.sp ??= V3();
-    const R2 = 4 + 58 * ss(0.12, 0.95, k),
+    const R2 = 4 + 82 * ss(0.12, 0.95, k),
       sp = A.sp.copy(Bo.p).setY(Bo.p.y + 14 + R2 * 1.7);
     if (A.i !== i) {
       A.i = i;
@@ -2387,7 +2559,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
           if (G.t - (Bo.nh || -9) > 0.3) (Bo.nh = G.t), sting(Bo.rp ? 0.6 * Bo.w.k : Math.min(1.45 * Bo.w.k, Hr.hp > 12 ? (Hr.hp - 4) / 15 : 9), null);
         } else if (q.sm) {
           /* one of many: they do not add up within a quarter of a second */
-          if (G.t - (Bo.nh || -9) > 0.24) (Bo.nh = G.t), sting(0.42 * Bo.w.k, null);
+          if (G.t - (Bo.nh || -9) > 0.24) (Bo.nh = G.t), sting(0.42 * Bo.w.k, null), q.dr && !(Hr.inf > 0) && drink();
         } else sting(0.6 * Bo.w.k, null);
         if (!Bo.rp) Hr.v.addScaledVector(q.n, 25);
         slash(b.copy(tp), 5);
@@ -2641,6 +2813,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     else R.CORE.color.setRGB(6 * u, (0.34 + 1.6 * z) * u, (0.26 + 0.3 * z) * u);
     if (!Bo.w.z) R.HOT.color.setRGB(6 + 9 * Bo.glow, 0.5 + 2 * Bo.glow + 1.6 * z, 0.35 + 0.8 * Bo.glow);
     hold2(dt);
+    steels(dt);
     if (wing.visible) {
       const k1 = wing.userData.k * (0.85 + 0.15 * Math.sin(G.t * 1.7)) * (A?.k === 'world' ? 1.25 : k ? 0.4 : 1);
       for (const o of wing.children) {

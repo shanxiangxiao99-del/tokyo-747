@@ -559,7 +559,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
         k = w ? ss(w.R + 3, w.R - 12, G.cam.position.distanceTo(w.p)) * ss(10, 60, w.R) : 0;
       if (k < 0.01) {
         /* while he says the words for his last cut the day goes out, red */
-        const A = Bo.live && (Bo.a?.k === 'world' || Bo.a?.k === 'sun') && !Bo.a.s ? Bo.a.t / (Bo.a.net ? 7 : 4.2) : Bo.live && Bo.giant?.st === 'ult' ? Bo.giant.t / 4.5 : 0,
+        const A = Bo.live && (Bo.a?.k === 'world' || Bo.a?.k === 'sun') && !Bo.a.s ? Bo.a.t / (Bo.a.net ? 7 : 4.2) : Bo.live && Bo.giant?.st === 'ult' ? Bo.giant.t / 4.5 : Bo.live && Bo.nt > G.t ? 1 : 0,
           q = (Hr.dim = Math.max(Math.min(1, A), (Hr.dim || 0) - 0.02));
         if (q < 0.01) return null;
         Hr.dusk = 1 - 0.42 * ss(0, 1, q);
@@ -2891,7 +2891,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
   /* Zero as the enemy: his ball, and the great one that hangs over the town */
   Hr.shoot = (p, v) => O.push({ k: 'violet', foe: 1, t: 5, R0: 20, gr: 2, p, v, g: 0, l: 0 });
   /* the black sun of ONE: the same great ball, but it follows him, is drawn by the other file (red(p, R, k)), and ends in the bomb */
-  Hr.sunfall = (p, v, R, red) => O.push({ k: 'violet', foe: 1, t: 6.5, R0: R, gr: 0, p, v, g: 1, l: 0, red });
+  Hr.sunfall = (p, v, R, red) => O.push({ k: 'violet', foe: 1, t: 8, R0: R, gr: 0, p, v, g: 1, l: 0, red });
   Hr.sphere = (p, at) => {
     const q = at.clone();
     q.y = Math.max(gnd(q.x, q.z), GY) + 430;
@@ -3039,9 +3039,9 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     Hr.vc = null;
     if (!w.foe) Hr.inv = Math.max(Hr.inv || 0, 3);
     else if (w.foe === 2) {
-      /* the black sun: it takes nearly everything within six hundred metres, but only the last cut kills at once */
-      if (!Hr.dead && w.p.distanceTo(S.pos) < 620) {
-        if (!(Hr.inv > 0)) Hr.shatter(), Hr.hp > 5 && Hr.hurt(Math.min(75, Hr.hp - 5) / 15, null, 1);
+      /* the black sun: it takes nearly everything within eight hundred and fifty metres, but only the last cut kills at once */
+      if (!Hr.dead && w.p.distanceTo(S.pos) < 850) {
+        if (!(Hr.inv > 0)) Hr.shatter(), Hr.hp > 5 && Hr.hurt(Math.min(92, Hr.hp - 5) / 15, null, 1);
         Hr.v.addScaledVector(a.copy(S.pos).sub(w.p).normalize(), 260);
       }
       Hr.inv = Math.max(Hr.inv || 0, 4);
@@ -3050,6 +3050,7 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     else Hr.inv = Math.max(Hr.inv || 0, 3), Hr.hurt(0, w.p);
     wave(w.p, 600, 1.4, w.red ? [8, 2.6, 1.2] : [5, 2.4, 8], 2.4);
     /* his own bomb does not hurt him */
+    if (w.red) Bo.gr = Math.max(Bo.gr || 0, G.t + 2.5);
     if (!w.red) harm(w.p, 90, 3);
     if (Nk.on && Nk.own && Nk.t < 14) {
       gone(w.p, 34, 1);
@@ -3095,8 +3096,10 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
       const V = o.v.length();
       a.copy(S.pos).sub(o.p);
       const l = a.length();
-      if (!Hr.dead) o.v.lerp(a.multiplyScalar(V / (l || 1)), 1 - Math.exp(-dt * 0.9)).setLength(V);
-      if (l < o.R0 * 0.6 || o.t <= 0 || o.p.y < gnd(o.p.x, o.p.z) + 4) {
+      if (!Hr.dead) o.v.lerp(a.multiplyScalar(V / (l || 1)), 1 - Math.exp(-dt * 2.6)).setLength(V);
+      /* it does not circle round him: gone past him once, it goes off */
+      o.lm = Math.min(o.lm ?? 1e9, l);
+      if (l < o.R0 * 0.75 || (o.lm < 420 && l > o.lm + 30) || o.t <= 0 || o.p.y < gnd(o.p.x, o.p.z) + 4) {
         Hr.vc = { p: o.p.clone(), t: 0, T: 1, R: o.R0, dk: 1, foe: 2, red: o.red };
         return 1;
       }

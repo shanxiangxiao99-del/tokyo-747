@@ -455,6 +455,8 @@ const Mv = {};
         R.k = last ? 20 : 11;
         break;
       case 'plunge':
+      case 'dusk':
+      case 'dawn':
       case 'line':
         R.P = last ? Q.c1 : Mv.seq(o1, u, [0, Q.low, 0.25, Q.low, 0.6, Q.high, 0.92, past(Q.c0)]);
         R.k = last ? 21 : 11;
@@ -462,6 +464,8 @@ const Mv = {};
       case 'fan':
       case 'crown':
       case 'orbit':
+      case 'night':
+      case 'swords':
       case 'drop':
       case 'moon':
         if (A.k === 'crown' && A.s) {
