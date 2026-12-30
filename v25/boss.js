@@ -2536,6 +2536,9 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     up: { tor: [-0.15, 0, 0], head: [-0.2, 0, 0], uaR: [2.7, 0, 0.35], uaL: [2.7, 0, -0.35], faR: [0.4, 0, 0], faL: [0.4, 0, 0], thR: [0.7, 0, 0.12], thL: [0.5, 0, -0.12], shR: [-1.2, 0, 0], shL: [-1, 0, 0] },
   };
   Object.assign(POS, {
+    /* a leap: pushed off with a stretched leg; coming down, the blade far behind the head and the feet reaching for the ground */
+    push: { tor: [-0.42, 0.2, 0], head: [0.1, -0.1, 0], uaR: [-0.7, 0, 0.55], uaL: [1.3, 0, -0.45], faR: [0.35, 0, 0], faL: [0.9, 0, 0], thR: [-0.5, 0, 0.1], thL: [0.95, 0, -0.1], shR: [-0.15, 0, 0], shL: [-1.35, 0, 0] },
+    drop: { tor: [0.36, -0.4, 0], head: [-0.35, 0.3, 0], uaR: [3.0, 0, 0.3], uaL: [1.45, 0, -0.55], faR: [1.25, 0, 0], faL: [0.5, 0, 0], thR: [0.6, 0, 0.14], thL: [0.12, 0, -0.14], shR: [-0.55, 0, 0], shL: [-0.3, 0, 0] },
     lunge: { tor: [-0.35, 0.3, 0], head: [0.35, -0.2, 0], uaR: [-1.1, 0, 0.55], uaL: [0.9, 0, -0.4], faR: [0.3, 0, 0], faL: [1.2, 0, 0], thR: [0.9, 0, 0.1], thL: [-0.7, 0, -0.1], shR: [-0.7, 0, 0], shL: [-0.5, 0, 0] },
     wide: { tor: [0.05, -0.9, 0], head: [0, 0.8, 0], uaR: [1.2, 0, 1.25], uaL: [0.5, 0, -0.7], faR: [0.35, 0, 0], faL: [1, 0, 0], thR: [-0.3, 0, 0.18], thL: [0.5, 0, -0.18], shR: [-0.25, 0, 0], shL: [-0.45, 0, 0] },
     back: { tor: [-0.2, 0.95, 0.05], head: [0.2, -0.75, 0], uaR: [1.45, 0, -0.75], uaL: [-0.3, 0, -0.7], faR: [0.1, 0, 0], faL: [0.6, 0, 0], thR: [0.5, 0, 0.18], thL: [-0.35, 0, -0.18], shR: [-0.45, 0, 0], shL: [-0.2, 0, 0] },
@@ -2728,7 +2731,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
       else if (Tn.t > 1.7 || City.cls(Tn.p.x, Tn.p.z) <= 0) (Tn.st = 'free'), (Tn.cd = 0.5);
     } else if (Tn.st === 'air') {
       /* a leap: where it comes down no street is left */
-      P = Tn.v.y > 0 ? POS.up : POS.raise;
+      P = Mv.seq((Tn.lg ??= Mv.blank()), 0.5 - clamp(Tn.v.y / 120, -0.5, 0.5), [0, POS.push, 0.16, POS.push, 0.4, POS.up, 0.64, POS.raise, 1, POS.drop]);
       Tn.v.y -= 62 * dt;
       if (Tn.from && Math.hypot(Tn.p.x - Tn.from.x, Tn.p.z - Tn.from.z) > Tn.far) (Tn.v.x *= Math.exp(-dt * 5)), (Tn.v.z *= Math.exp(-dt * 5));
       Tn.p.addScaledVector(Tn.v, dt);
@@ -2755,7 +2758,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     } else {
       const A = Tn.a;
       if (!A) Tn.bt = Tn.tx = Tn.tz = 0;
-      Tn.bob += ((Tn.bt || 0) - Tn.bob) * (1 - Math.exp(-dt * 7));
+      Tn.bob += ((Tn.bt || 0) - Tn.bob) * (1 - Math.exp(-dt * (A && !A.s ? 13 : 7)));
       if (!A) {
         const go = D > 22 ? clamp((D - 16) * 1.1, 8, 58) : 0;
         Tn.v.lerp(T0.copy(f).multiplyScalar(go), 1 - Math.exp(-dt * 3));
@@ -2777,6 +2780,27 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         WK.head[1] = -0.2 * s1 * k;
         WK.faR[0] = 0.5 + 0.35 * Math.max(0, -s1) * k;
         WK.faL[0] = 0.5 + 0.35 * Math.max(0, s1) * k;
+        {
+          /* waiting it does not turn to stone: it breathes, shifts its weight from one foot to the other, and the blade comes up and sinks again */
+          const id = 1 - ss(2, 11, V),
+            t = G.t,
+            br = Math.sin(t * 1.25),
+            sh = Math.sin(t * 0.55),
+            u = ss(-0.2, 0.9, Math.sin(t * 0.8 + 1));
+          WK.tor[0] += id * (0.055 * br - 0.1);
+          WK.tor[1] += id * 0.17 * sh;
+          WK.tor[2] += id * 0.05 * sh;
+          WK.head[0] += id * (0.1 - 0.05 * br);
+          WK.head[1] -= id * (0.15 * sh - 0.07 * Math.sin(t * 0.9));
+          WK.uaR[0] += id * (0.5 * u + 0.05 * br);
+          WK.uaR[2] = 0.32 + id * (0.22 * u + 0.05 * br);
+          WK.faR[0] += id * 0.35 * u;
+          WK.uaL[0] += id * (0.2 - 0.12 * sh);
+          WK.uaL[2] = -0.32 - id * (0.12 + 0.06 * br);
+          WK.faL[0] += id * (0.45 + 0.2 * Math.sin(t * 0.8 - 1));
+          Tn.bt = id * (-0.75 + 0.3 * br);
+          Tn.tz = id * 0.028 * sh;
+        }
         P = WK;
         kp = 14;
         if (V > 3 && (Tn.stp -= dt) < 0) {
