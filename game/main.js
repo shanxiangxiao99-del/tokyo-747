@@ -520,7 +520,7 @@
     if (t - penT < (now === 2 ? 0 : now ? 250 : 700)) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `27.19 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `27.20 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -532,7 +532,7 @@
     /* loaded anew while it was still loading: nothing has died */
     if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
     /* the note is from an older version: the page was exchanged, nothing has died */
-    if (cur.split(' ')[0] !== '27.19') cur = '';
+    if (cur.split(' ')[0] !== '27.20') cur = '';
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
@@ -565,7 +565,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：27.19 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：27.20 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -1207,7 +1207,7 @@
   G.mode = () => mode;
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 27.19',
+    ver: '版本 27.20',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -4762,10 +4762,20 @@
         night.k = k;
         /* wreckage, the fighter and rubble bring new materials along: looked up again */
         night.m ??= (() => {
-          const s = new Set();
-          scene.traverse((o) => {
-            for (const m of o.material ? [].concat(o.material) : []) if (m.isMeshStandardMaterial) s.add(m);
-          });
+          const look = (o, s, no) => {
+              if (o === no) return s;
+              const q = o.material;
+              if (Array.isArray(q)) {
+                for (const m of q) if (m.isMeshStandardMaterial) s.add(m);
+              } else if (q?.isMeshStandardMaterial) s.add(q);
+              for (const c of o.children) look(c, s, no);
+              return s;
+            },
+            /* two thirds of all things are the town's: those are only looked through again when the town itself has more or fewer of them */
+            T = City.group,
+            tn = T.children.length + (S.wreck ? 1e5 : 0) + (Fj.on ? 2e5 : 0);
+          if (night.tn !== tn) (night.tn = tn), (night.ts = look(T, new Set()));
+          const s = look(scene, new Set(night.ts), T);
           for (const m of s) m.userData.e0 ??= m.envMapIntensity;
           return [...s];
         })();
@@ -4933,7 +4943,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 27.19  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 27.20  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

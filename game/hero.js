@@ -2433,6 +2433,8 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     if (gone || (!A.st && A.t > 2)) return void (Hr.act = null);
     if (!A.st) {
       if (q.p.distanceTo(S.pos) > (big ? 4.5 : 11)) return;
+      /* not while he shows what he really is: no other blow reaches him then either. Taken out of it he never got his armour nor his blades, and stayed at seven for good */
+      if (big && Bo.st === 'turn') return;
       A.st = 1;
       A.t0 = A.t;
       Hr.v.multiplyScalar(0.05);

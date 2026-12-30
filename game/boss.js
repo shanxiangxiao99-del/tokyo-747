@@ -201,11 +201,21 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
 
   /* ================= blows on him ================= */
   /* held by a quick blow: the next one finds him where he is */
+  /* at seven he only waits to do his two last things once. Whoever breaks one of them off there has met it: he needs not begin it again and again before he may fall */
+  const met = () => {
+    if (Bo.ph < 3 || Bo.hp > 7.001) return;
+    const k = Bo.a?.k;
+    if (k === 'sun') Bo.sn = 1;
+    else if (k === 'world' || k === 'sphere') Bo.w1 = 1;
+  };
+  /* and what that is: 0 when he owes nothing */
+  const owed = () => (Bo.ph < 3 || Bo.rp || Bo.rf || Bo.ar > 0 || Bo.hp > 7.001 ? 0 : Bo.fin && !Bo.sn ? 'sun' : !Bo.w1 ? (Bo.w.z ? 'sphere' : 'world') : 0);
   Bo.stun = (t, n) => {
     if (!Bo.live || Bo.lock || Bo.gt || Bo.dm || Bo.st === 'held' || Bo.st === 'dazed' || Bo.st === 'turn' || Bo.a?.k === 'rev' || Bo.a?.k === 'world') return;
     /* after a whole row of blows he has learned: for a while he stands them and strikes back */
     if (G.t < (Bo.arm || 0) || G.t < (Bo.fr || 0)) return;
     Bo.st = 'stag';
+    met();
     Bo.a = null;
     Bo.th = t;
     Bo.v.copy(n).multiplyScalar(26);
@@ -214,6 +224,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
   /* by the neck, in Zero's hand */
   Bo.take = () => {
     Bo.st = 'held';
+    met();
     Bo.a = null;
     Bo.v.set(0, 0, 0);
     for (const m of beams) m.visible = false;
@@ -275,8 +286,9 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       }
       if (G.t - (Bo.jt || -9) > 2.6) Bo.jb = 0;
       Bo.jt = G.t;
-      /* one answer, then a pause: in the last bar he did nothing else any more but step behind Zero (19 times in 27 seconds) */
-      if (++Bo.jb >= (Bo.ph === 1 ? 5 : Bo.ph === 2 ? 4 : 3) && Bo.st !== 'held' && Bo.st !== 'dazed' && G.t - (Bo.rvt ?? -9) > 3.4) {
+      /* not in the middle of his words: he threw them away for it, and at seven he had to begin them again, for as long as somebody went on striking.
+         One answer, then a pause: in the last bar he did nothing else any more but step behind Zero (19 times in 27 seconds) */
+      if (++Bo.jb >= (Bo.ph === 1 ? 5 : Bo.ph === 2 ? 4 : 3) && Bo.st !== 'held' && Bo.st !== 'dazed' && Bo.a?.k !== 'world' && Bo.a?.k !== 'sun' && G.t - (Bo.rvt ?? -9) > 3.4) {
         Bo.rvt = G.t;
         Bo.jb = 0;
         Bo.arm = G.t + 4;
@@ -360,6 +372,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     if (Bo.hp <= lo + 1e-6) broke(lo);
     /* he can't go before he has used both blades at once: then he does it now */
     else if (Bo.fin && !Bo.sn && !Bo.rf && Bo.hp <= least && Bo.a?.k !== 'sun' && Bo.nx !== 'sun') (Bo.nx = 'sun'), (Bo.lastS = G.t), (Bo.cd = Math.min(Bo.cd, 0.5));
+    /* and the same for his last words, when they were broken off or never begun: without them he stayed at seven, however long one struck him */
+    else if (least && !Bo.w1 && !Bo.rf && Bo.hp <= least && !/^(world|sphere|sun)$/.test(Bo.nx || Bo.a?.k)) (Bo.nx = Bo.w.z ? 'sphere' : 'world'), (Bo.lastW = G.t), (Bo.cd = Math.min(Bo.cd, 0.5));
   };
   /* the third colour, whole: one bar is gone, whatever was in it */
   Bo.bar = (dir) => {
@@ -647,7 +661,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     Bo.fr = G.t + 2.6;
     Bo.arm = G.t + 2;
     Bo.glow = 2;
-    Bo.nx = D < 26 ? (Math.random() < 0.5 ? 'whirl' : 'grip') : Bo.ph > 1 && Math.random() < 0.5 ? 'dance' : 'grip';
+    Bo.nx = owed() || (D < 26 ? (Math.random() < 0.5 ? 'whirl' : 'grip') : Bo.ph > 1 && Math.random() < 0.5 ? 'dance' : 'grip');
     Bo.cd = 0.18;
     if (Hr.on) Hl.ev('boss 挣脱');
     for (const [r1, t1, c1, p1] of [[34, 0.2, [6, 3, 2.4], 2], [110, 0.5, [3.4, 0.8, 0.5], 1.7]]) K.wave(Bo.p, r1, t1, c1, p1);
@@ -712,6 +726,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     }
     Bo.v.multiplyScalar(Math.exp(-dt * 4)).add(V3(0, 7 * dt, 0));
     Bo.st = 'thrown';
+    met();
     Bo.a = null;
     Bo.th = Math.max(Bo.th || 0, 0.25);
     for (const m of beams) m.visible = false;
@@ -999,7 +1014,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       if (tied && Bo.hl > (Bo.ph === 1 ? 3 : Bo.ph === 2 ? 2.4 : 1.8)) return loose1(D);
       /* he sees the heavy fist or the dash coming: he is not there any more, and behind Zero. Not every time */
       const q = Hr.act;
-      if (Bo.st === 'free' && q && ((q.k === 'punch' && q.bo && !q.d) || (q.k === 'dash' && Hr.v.dot(f) < -110)) && D < 70 && G.t - (Bo.dg ?? -99) > (Bo.ph === 1 ? 12 : Bo.ph === 2 ? 9 : 6) && (!A || (!A.s && A.k !== 'world' && !A.vs))) {
+      if (Bo.st === 'free' && q && ((q.k === 'punch' && q.bo && !q.d) || (q.k === 'dash' && Hr.v.dot(f) < -110)) && D < 70 && G.t - (Bo.dg ?? -99) > (Bo.ph === 1 ? 12 : Bo.ph === 2 ? 9 : 6) && (!A || (!A.s && A.k !== 'world' && A.k !== 'sun' && !A.vs))) {
         Bo.dg = G.t;
         Bo.a = { k: 'rev', t: 0, s: 0 };
         for (const m of beams) m.visible = false;

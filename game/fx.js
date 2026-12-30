@@ -138,6 +138,7 @@ const Fx = {};
   /* redraw one patch of the height map after something has fallen */
   const SN = 8,
     todo = new Set();
+  let RCH = [];
   Fx.rebake = (x0, z0, x1, z1) => {
     const k = G.q.hm / HS,
       H = Fx.hm,
@@ -146,33 +147,39 @@ const Fx = {};
       w = Math.min(G.q.hm - a, Math.ceil((x1 - x0) * k) + 1),
       h = Math.min(G.q.hm - b, Math.ceil((z1 - z0) * k) + 1);
     if (w < 1 || h < 1) return;
-    const off = [],
+    /* four thousand parts of the town: only those that reach into the patch are shown to the renderer at all. Before, all of them were switched off, asked and switched on again.
+       How far each one reaches is noted once: they never change after loading. The sights and the houses that were hit are always in: Three.js gives the list
+       of those houses a sphere of one metre in the middle of the map as soon as it has been drawn once, and by that they would be missing (no shadow, no roof against the rain) */
+    const on = [],
+      ALL = City.hScene.children,
       o = R.getRenderTarget();
-    for (const m of City.hScene.children) {
-      const s = m.geometry.boundingSphere;
-      if (
-        s &&
-        s.radius > 0 &&
-        m.geometry.attributes.iA &&
-        (s.center.x + s.radius < x0 ||
-          s.center.x - s.radius > x1 ||
-          s.center.z + s.radius < z0 ||
-          s.center.z - s.radius > z1)
-      ) {
-        m.visible = !1;
-        off.push(m);
+    if (RCH.length !== ALL.length * 4) {
+      RCH = new Float64Array(ALL.length * 4);
+      for (let i = 0; i < ALL.length; i++) {
+        const g = ALL[i].geometry,
+          s = g.boundingSphere,
+          q = g !== Bd.hg && s && s.radius > 0 && g.attributes.iA;
+        RCH[i * 4] = q ? s.center.x - s.radius : -Infinity;
+        RCH[i * 4 + 1] = q ? s.center.x + s.radius : Infinity;
+        RCH[i * 4 + 2] = q ? s.center.z - s.radius : -Infinity;
+        RCH[i * 4 + 3] = q ? s.center.z + s.radius : Infinity;
       }
     }
+    for (let i = 0, e = 0; i < ALL.length; i++, e += 4) if (!(RCH[e + 1] < x0 || RCH[e] > x1 || RCH[e + 3] < z0 || RCH[e + 2] > z1)) on.push(ALL[i]);
     H.scissor.set(a, b, w, h);
     H.scissorTest = !0;
     R.setRenderTarget(H);
     R.setClearColor(0, 1);
     R.clear();
-    top();
-    R.render(City.hScene, Fx.hCam);
+    City.hScene.children = on;
+    try {
+      top();
+      R.render(City.hScene, Fx.hCam);
+    } finally {
+      City.hScene.children = ALL;
+    }
     H.scissorTest = !1;
     H.scissor.set(0, 0, G.q.hm, G.q.hm);
-    for (const m of off) m.visible = !0;
     R.setRenderTarget(o);
     /* only the pieces of the shadow map this patch can throw its shadow on: from the patch itself away from the sun, as far as the highest house reaches */
     const s = G.u.uSun.value,
@@ -1648,7 +1655,19 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     for (let i = 0; i < L.length; i++) seenOnly(L[i], f);
   };
   let cut0 = 1;
-  const NO = { L: [], n: -1, t: 0 };
+  const NO = { L: [], C: [], E: new Set(), n: -1, c: -1, t: 0, k: 0 },
+    heaps = (o, L) => {
+      if (o.isMesh && (o.isInstancedMesh || o.geometry.isInstancedBufferGeometry)) L.push(o);
+      for (const c of o.children) if (c !== City.group) heaps(c, L);
+      return L;
+    },
+    hollow = (m) => {
+      const no = (m.isInstancedMesh ? m.count : m.geometry.instanceCount) === 0;
+      if (no === !!m.userData.no) return no;
+      if (no) (m.userData.lm = m.layers.mask), (m.layers.mask = 0);
+      else m.layers.mask = m.userData.lm;
+      return (m.userData.no = no);
+    };
   Fx.frame = (scene, cam, o) => {
     cut0 = first || o.cut;
     Fx.poll();
@@ -1673,16 +1692,15 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     if (NO.n !== scene.children.length || (++NO.t & 63) === 0) {
       NO.n = scene.children.length;
       NO.L.length = 0;
-      scene.traverse((m) => {
-        if (m.isMesh && (m.isInstancedMesh || m.geometry.isInstancedBufferGeometry)) NO.L.push(m);
-      });
+      heaps(scene, NO.L);
     }
-    for (const m of NO.L) {
-      const no = (m.isInstancedMesh ? m.count : m.geometry.instanceCount) === 0;
-      if (no === !!m.userData.no) continue;
-      if (no) (m.userData.lm = m.layers.mask), (m.layers.mask = 0);
-      else m.layers.mask = m.userData.lm;
-      m.userData.no = no;
+    for (const m of NO.L) hollow(m);
+    /* the town holds nine tenths of them (4,786 of 5,276) and hardly one of those is ever empty. They are asked one time in 64, and only those found empty then in every picture, so
+       that nothing is missing when something lies in them again */
+    for (const m of NO.E) if (!hollow(m)) NO.E.delete(m);
+    if ((NO.k++ & 63) === 0) {
+      if (NO.c !== City.group.children.length || (NO.k & 1023) === 1) (NO.c = City.group.children.length), (NO.C = heaps(City.group, []));
+      for (const m of NO.C) if (hollow(m)) NO.E.add(m);
     }
     Fx.bakeShadow();
     cam.updateMatrixWorld();
@@ -1690,10 +1708,15 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     /* the town: four thousand things that never move. Nobody has to ask each of them in every picture where it stands. Only when something new has come, and now and then to be sure */
     {
       const g = City.group;
-      if (g.children.length !== town || (++townN & 255) === 0) {
+      if (g.children.length !== town) {
         town = g.children.length;
         THREE.Object3D.prototype.updateMatrixWorld.call(g, true);
         g.updateMatrixWorld = () => {};
+      } else {
+        /* to be sure: each of them once in 256 pictures, a few in every picture and not all five thousand in one */
+        const n = Math.ceil(town / 256),
+          e = Math.min(town, (townN = townN * n < town ? townN : 0) * n + n);
+        for (let i = townN++ * n; i < e; i++) g.children[i].updateMatrixWorld(true);
       }
     }
     VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);

@@ -3719,11 +3719,14 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         grow();
         continue;
       }
-      for (let l = 0; l < B.nz; l++)
-        for (let i = 0; i < B.nx; i++) {
+      const { cs, nx, ny, nz } = B,
+        mv = B.F?.mv,
+        N = nx * nz;
+      for (let l = 0; l < nz; l++)
+        for (let i = 0; i < nx; i++) {
           let t = 0;
-          for (let j = B.ny - 1; j >= 0; j--)
-            if (B.cs[(j * B.nz + l) * B.nx + i] && !B.F?.mv[(j * B.nz + l) * B.nx + i]) {
+          for (let j = ny - 1, c = (j * nz + l) * nx + i; j >= 0; j--, c -= N)
+            if (cs[c] && !(mv && mv[c])) {
               t = B.ys[j + 1];
               break;
             }
@@ -3731,8 +3734,16 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           if (!t || k >= 4090) continue;
           const u = -B.w / 2 + (i + 0.5) * B.su,
             v = -B.d / 2 + (l + 0.5) * B.sv;
-          A.set([B.x + B.c * u - B.s * v, B.z + B.s * u + B.c * v, B.su + 0.3, B.sv + 0.3], k * 4);
-          B2.set([t, B.a, 0.5, 8], k * 4);
+          /* no lists made for it: two for every column of every house that was hit */
+          const o = k * 4;
+          A[o] = B.x + B.c * u - B.s * v;
+          A[o + 1] = B.z + B.s * u + B.c * v;
+          A[o + 2] = B.su + 0.3;
+          A[o + 3] = B.sv + 0.3;
+          B2[o] = t;
+          B2[o + 1] = B.a;
+          B2[o + 2] = 0.5;
+          B2[o + 3] = 8;
           Y[k] = B.y0;
           k++;
         }
