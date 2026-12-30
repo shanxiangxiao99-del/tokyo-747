@@ -439,11 +439,15 @@ vec3 k=gl_FrontFacing?mix(ou,ed,m):mix(nn,nn*.35,max(bd,h1));k*=(.74+.46*we)*(1.
         }
       v0.copy(o.vel()).multiplyScalar(sl / sc);
     };
+    let half = 0;
     C.step = (dt0) => {
       if (!(dt0 > 0)) return;
+      /* far from the eye every second picture is enough for cloth: between them it simply goes with him */
+      if (half) (dt0 += half), (half = 0);
+      else if (G.cam && G.cam.position.distanceTo(o.at()) > 34 * sc) return void (half = dt0);
       const dt = Math.min(dt0, 0.05) / sl;
       anchors();
-      const N = Math.max(1, Math.min(3, Math.ceil(dt * 120))),
+      const N = Math.max(1, Math.min(G.rdt > 0.022 ? 2 : 3, Math.ceil(dt * 120))),
         h = dt / N,
         U3 = U * 3;
       wv.copy(o.vel()).multiplyScalar(sl / sc);
