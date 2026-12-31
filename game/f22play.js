@@ -168,6 +168,7 @@ const Fj = { on: 0, s: null, hp: 3, view: 0, tgt: null, lock: 0, msl: 8, bmb: 12
     if (!Fj.on) return;
     Hr.end();
     Fj.on = 0;
+    if (BL) BL.hidden = true;
     Fj.ac.g.visible = false;
     for (const t of Fj.s?.tip || []) if (t) t.live = 0;
     for (const o of B) o.m.visible = false;

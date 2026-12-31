@@ -318,7 +318,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         Hr.chT = 3;
         Hr.chk = 1;
         spark(Bo.p, dir, 30, [2.4, 2, 1.5]);
-        Gt.burst('plate', Bo.p, V3(dir.x * 26, 12, dir.z * 26), 26, 18, { r: 1.2 });
+        Gt.burst('mail', Bo.p, V3(dir.x * 26, 12, dir.z * 26), 60, 18, { r: 1.2 });
         Snd.play('impact', 0.8, 2.4);
       }
       if (Bo.ar <= 0) bare(dir);
@@ -340,7 +340,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       Hr.chT = 3;
       Hr.chk = 1;
       spark(Bo.p, dir, 26, [1, 0.62, 0.95]);
-      Gt.burst('plate', Bo.p, V3(dir.x * 20, 9, dir.z * 20), 16, 14, { r: 1 });
+      Gt.burst('mail', Bo.p, V3(dir.x * 20, 9, dir.z * 20), 40, 14, { r: 1 });
     }
     /* he is saying his words: nothing moves him. The first time nothing stops him either; later enough of it at once breaks them off */
     if (says) {
@@ -388,7 +388,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       if (Bo.ar <= 0.02) return bare(dir);
       Bo.hitT = 1;
       K.wave(Bo.p, 140, 0.5, [4.4, 2.6, 1], 2);
-      Gt.burst('plate', Bo.p, V3(0, 10, 0), 140, 40, { r: 2, s: 0.8 });
+      Gt.burst('mail', Bo.p, V3(0, 10, 0), 260, 40, { r: 2, s: 1.3 });
       Snd.play('crunch', 1.3, 0.8);
       Snd.play('impact', 1.2, 1.1);
       return;
@@ -406,7 +406,8 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
     /* with the second blade all of his blood comes back: four bars, and now it is about them */
     if (!Bo.w.z) (Bo.fin = 1), (Bo.gr = G.t + 3), second();
     for (const [r1, t1, c1, p1] of [[60, 0.2, [8, 6, 4], 2.6], [260, 0.7, [4.4, 2.2, 1], 2], [520, 1.3, [2, 0.6, 0.3], 1.4]]) K.wave(Bo.p, r1, t1, c1, p1);
-    for (const k of ['plate', 'dark', 'chunk']) Gt.burst(k, Bo.p, V3(0, 10, 0), k === 'plate' ? 260 : 120, 52, { r: 2, s: 0.8 });
+    Gt.burst('mail', Bo.p, V3(0, 10, 0), 900, 52, { r: 2, s: 1.5 });
+    Gt.burst('dark', Bo.p, V3(0, 10, 0), 120, 52, { r: 2, s: 0.8 });
     for (let i = 0; i < 90; i++) a.set(rn(), rn(), rn()).normalize(), Fx.emit({ p: Bo.p.clone(), v: a.clone().multiplyScalar(rnd(40, 190)), s: 0.09, type: 2, life: 0.5 + Math.random() * 0.6, a: 2, c: i % 3 ? [3, 1.4, 0.5] : [3, 2.6, 2], drag: 1.6, streak: 0.04 });
     for (const [n1, v1, e1] of [['crunch', 1.4, 0.6], ['impact', 1.4, 0.7], ['glass', 1, 0.6], ['boom', 1.1, 0.6]]) Snd.play(n1, v1, e1);
     Gs.shock?.(Bo.p, 130);
@@ -1039,7 +1040,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
         Bo.tq = 0.34 - 0.2 * k1;
         K.wave(Bo.p, 60 + 90 * k1, 0.4, [3, 0.5, 0.35], -1.4);
         Snd.play('tear', 0.4 + 0.5 * k1, 0.5 + k1);
-        Gt.burst('plate', Bo.p, V3(0, 6, 0), 12, 22, { r: 1 });
+        Gt.burst('mail', Bo.p, V3(0, 6, 0), 20, 22, { r: 1 });
       }
       for (let i = 0; i < 5; i++) {
         a.set(rn(), rn(), rn()).normalize();

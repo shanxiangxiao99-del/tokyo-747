@@ -984,7 +984,7 @@ void main(){vec3 m=TT(vUv),o=m;vec4 d=vec4(lz(vUv+vec2(-1,-1)*e),lz(vUv+vec2(1,-
    vec4 k2=T3(vec3(p.xy/R*.86+sd*2.3,p.z/R*.3-ru*4.3));
    /* tongues: broad folds, torn by finer ones, the finest only at the rim. What is thin and far up is soot, not light */
    float q=e*1.2+.06+(m.b-.47)*mix(3.05,2.05,sm)+(k.g-.48)*mix(2.15,1.75,sm)+(k2.g-.48)*1.-s*s*.92-s*.1+.12*F+mix(.3,.2,sm)*smoothstep(.34,.0,s)-smoothstep(0.,R,-p.z)*1.7,f=smoothstep(.03,.36,q);if(f<=0.)continue;
-   float T=clamp((q-.07)*1.12*(1.24-s*.86),0.,1.3),w=dt/R;vec3 g=mix(vec3(.5,.03,.002),vec3(1.,.17,.014),smoothstep(.08,.46,T));g=mix(g,vec3(1.,.36,.06),smoothstep(.45,.86,T));g=mix(g,vec3(1.,.62,.24),smoothstep(.9,1.25,T));
+   float T=clamp((q-.07)*1.12*(1.24-s*.86),0.,1.3),w=dt/R*smoothstep(.15,1.4,(t0+(float(i)+j)*dt)/R);/* the eye in the middle of a great flame: what burns right before it is let through. Smoke is drawn after the flames; it hid their glow everywhere but on what stood near, and that looked like cut out of orange paper */vec3 g=mix(vec3(.5,.03,.002),vec3(1.,.17,.014),smoothstep(.08,.46,T));g=mix(g,vec3(1.,.36,.06),smoothstep(.45,.86,T));g=mix(g,vec3(1.,.62,.24),smoothstep(.9,1.25,T));
    c+=(1.-al)*g*T*T*(.3+1.5*T)*w*1.3;al+=(1.-al)*(1.-exp(-f*w*(.5+1.1*smoothstep(.45,.05,T))));}
   c*=1.35/(1.+dot(c,vec3(.45,.6,.3))*.8);float h=mix(1.,textureLod(tC,u,0.).a,uHid*hidB(vW));gl_FragColor=vec4(c*uFire*(.2+.24*F)*mix(1.,.6,uNt)*h,al*.7*h);}`,
       {

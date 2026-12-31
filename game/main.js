@@ -252,7 +252,9 @@
         ['C', 'Hold to look back'],
         ['1 2 3 4', 'Other views'],
         ['T', 'Slow motion'],
-        ['G F', 'Gear, flaps (automatic)'],
+        ['F', 'Flares'],
+        ['U', 'Call the fighters'],
+        ['G J', 'Gear, flaps (automatic)'],
         ['Space B', 'Brakes / speed brake'],
         ['X', 'Fire extinguisher'],
         ['L H', 'Time of day / hide display'],
@@ -520,7 +522,7 @@
     if (t - penT < (now === 2 ? 0 : now ? 250 : 700)) return;
     penT = t;
     const m = performance.memory;
-    G.save('tk-cur', `27.25 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
+    G.save('tk-cur', `27.26 ${new Date().toLocaleTimeString('en-US')} ${s} ${['快', '高', '极致'][G.level]} 内存${m ? ((m.usedJSHeapSize / 1e6) | 0) + '/' + ((m.jsHeapSizeLimit / 1e6) | 0) : '?'} 页面开了${(t / 1e3) | 0}秒`);
   };
   Fx.pen = pen;
   addEventListener('pagehide', () => {
@@ -532,7 +534,7 @@
     /* loaded anew while it was still loading: nothing has died */
     if (/加载 .*开了1?\d秒$/.test(cur)) cur = '';
     /* the note is from an older version: the page was exchanged, nothing has died */
-    if (cur.split(' ')[0] !== '27.25') cur = '';
+    if (cur.split(' ')[0] !== '27.26') cur = '';
     if (cur) {
       G.save('tk-bb', '网页整个死掉：' + cur);
       Bk.dead('网页整个死掉：' + cur, 0);
@@ -565,7 +567,7 @@
         const mb = performance.memory ? (performance.memory.usedJSHeapSize / 1e6) | 0 : 0;
         G.save(
           'tk-bb',
-          `显卡程序死掉：27.25 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
+          `显卡程序死掉：27.26 ${new Date().toLocaleTimeString('en-US')} 第${k}次 ${mode}${S.wreck ? ' 撞后' + (G.t - (S.hitT || 0)).toFixed(2) + '秒' : ''} ${S.why || ''} ${G.skyP?.k} ${['快', '高', '极致'][G.level]} ${Fx.W}×${Fx.H} 内存${mb}｜${Fx.box.at}｜${Fx.boxText(e.statusMessage)}`,
         );
         Bk.dead(G.load('tk-bb', ''), 1);
         /* it died of one certain thing while loading: leave that out next time */
@@ -1207,7 +1209,7 @@
   G.mode = () => mode;
   G.diag = () => ({
     ok: mode !== 'load',
-    ver: '版本 27.25',
+    ver: '版本 27.26',
     q: ['快', '高', '极致'][G.level],
     gpu: (pfText(), gpuN),
     scl,
@@ -1292,6 +1294,7 @@
   const hold = () => {
     const p = S.impact.pt,
       f = S.pos.clone().addScaledVector(S.F, 10);
+    cc.fy = cc.up = 0;
     cc.p.copy(f);
     const d = cam.position.clone().sub(f),
       h = Math.hypot(d.x, d.z);
@@ -2422,12 +2425,35 @@
       tmp.y = Math.max(tmp.y, GY + 4);
       if (!rep || S.wreck) cc.p.lerp(tmp, k9 * 0.8);
       else cc.p.copy(tmp);
-      const r = (cc.r || 110) * zoom,
-        el = clamp(Math.atan2(cc.u || 26, cc.r || 110) + look.y * 1.1, -0.05, 1.45),
+      /* cc.r is how far away on the ground, cc.u how high. Taken for the whole way, the place came out nearer and lower than the one that had been looked for: on the roof next door */
+      const r = Math.hypot(cc.r || 110, cc.u || 26) * zoom;
+      {
+        /* a house stands in the way: the eye goes up, slowly, until it sees over it, and comes down again when it has fallen */
+        let w = cc.up || 0;
+        if (S.wreck && !look.on && !look.x && !look.y && zoom === 1) {
+          w = 0;
+          const e0 = Math.atan2(cc.u || 26, cc.r || 110);
+          for (let i = 2; i < 10; i++) {
+            const l = (cc.r || 110) * i * 0.1,
+              q = City.top(cc.p.x + Math.cos(cc.a) * l, cc.p.z + Math.sin(cc.a) * l) + 3 - cc.p.y;
+            w = Math.max(w, Math.atan2(q, l) - e0);
+          }
+          w = Math.min(w, Math.max(0, 1.15 - e0));
+        }
+        if (cut || !S.wreck) cc.up = 0;
+        /* a house on its way down no longer counts as a height, but it is still there: nobody sinks into it. The eye waits till it lies on the ground */
+        if (w >= (cc.up || 0) - 0.01) cc.ut = G.t;
+        cc.up = (cc.up || 0) + clamp(w - (cc.up || 0), G.t - (cc.ut || 0) > 6 ? -dt * 0.12 : 0, dt * 0.6);
+      }
+      const el = clamp(Math.atan2(cc.u || 26, cc.r || 110) + cc.up + look.y * 1.1, -0.05, 1.45),
         x = cc.p.x + Math.cos(cc.a + look.x) * Math.cos(el) * r,
         z = cc.p.z + Math.sin(cc.a + look.x) * Math.cos(el) * r;
       tmp.set(x, cc.p.y + Math.sin(el) * r, z);
-      const g = City.top(x, z) + 5;
+      let g = City.top(x, z) + 5;
+      if (cut || !S.wreck || g >= (cc.fy || 0)) (cc.fy = g), (cc.ft = G.t);
+      else if (look.on || look.x || look.y || zoom !== 1) cc.fy = g;
+      else if (G.t - cc.ft > 6) cc.fy = Math.max(g, cc.fy - dt * 7);
+      g = cc.fy;
       if (tmp.y < g) tmp.y = g;
       if (cut) c.position.copy(tmp);
       else c.position.lerp(tmp, 1 - Math.exp(-dt * (look.on ? 12 : 3.2)));
@@ -3344,7 +3370,7 @@
         TL.done = S.impact;
         TL.w = G.t;
       }
-      if (crashT > 14 && TL.sv !== S.impact) {
+      if (crashT > 14 && TL.c && TL.sv !== S.impact) {
         TL.sv = S.impact;
         if (TL.c.loss > (+G.load('tk-loss', 0) || 0)) G.save('tk-loss', Math.round(TL.c.loss));
         if (TL.c.far > (+G.load('tk-far', 0) || 0)) G.save('tk-far', Math.round(TL.c.far));
@@ -4943,7 +4969,7 @@ safe('战斗机画', () => Ic.show(still() ? 0 : Ic.dd || 0));
       av = a.reduce((x, y) => x + y, 0) / n,
       w = PF.worst;
     return [
-      '版本 27.25  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
+      '版本 27.26  ' + ['快', '高', '极致'][G.level] + '  ' + Fx.W + '×' + Fx.H,
       G.enhanced ? '增强材质 ' + Surfaces.count + '/4' : '原版画面',
       gpuN,
       '帧率 ' + ((1000 / av) | 0) + '  最慢1% ' + ((1000 / (a[Math.floor(n * 0.99)] || av)) | 0),

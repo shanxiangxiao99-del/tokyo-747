@@ -134,7 +134,7 @@ const Wd = { on: '', t: 0, auto: 0, dead: 0 };
     const n = howl + roar + deep + hiss > 0.002 ? audio() : Au.n;
     if (!n) return;
     const t = n.ac.currentTime,
-      s = (p, v) => p.setTargetAtTime(v, t, 0.25);
+      s = (p, v) => p.setTargetAtTime(v || 0, t, 0.25);
     s(n.howl.g, howl);
     s(n.howl.f, f);
     s(n.roar.g, roar);

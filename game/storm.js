@@ -181,7 +181,10 @@ const Vk = { q: 0 };
       w.k = 0;
       Wd.foc(v0);
       const a = S.alive && S.V > 30 ? Math.atan2(S.vel.z, S.vel.x) : Math.atan2(G.cam.getWorldDirection(v1).z, v1.x);
-      let b = null,
+      /* far outside the city it starts at the edge of it */
+      v0.x = Math.max(-14000, Math.min(14000, v0.x));
+      v0.z = Math.max(-12000, Math.min(12000, v0.z));
+      let b = [v0.x, v0.z],
         m = -1;
       for (let i = 0; i < 50; i++) {
         const q = a + rn() * 1.8,

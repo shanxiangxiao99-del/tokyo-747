@@ -27,6 +27,8 @@ const Gt = { n: 0 };
     chunk: [8, 42, 0.14, 4.6],
     plate: [9, 30, 0.24, 4.2],
     bar: [10, 26, 0.3, 2.4],
+    /* splinters of a suit of armour: hard, small, white and black, a few red */
+    mail: [11, 34, 0.034, 2.6],
   };
   /* the whole flight of a speck, worked out from how it was thrown */
   const HEAD = `attribute vec4 aA,aB,aC,aD;uniform float uGp;
@@ -109,16 +111,20 @@ mat3 rot(vec3 a,float t){float c=cos(t),s=sin(t),k=1.-c;return mat3(k*a.x*a.x+c,
     const m = (Gt.m = new THREE.Mesh(
       g,
       G.mat(
-        `${HEAD}varying vec3 vP,vN;varying vec2 vK;
-void main(){${FLY}vK=vec2(kd,h1(vec2(sd*7.3,2.)));
+        `${HEAD}varying vec3 vP,vN,vL,vK;
+void main(){${FLY}vK=vec3(kd,h1(vec2(sd*7.3,2.)),0.);
  vec3 v=position*(.5+.95*h1(vec2(sd*3.1,float(gl_VertexID)))),n;
  bool fl=(kd>1.5&&kd<3.5)||kd>5.5&&kd<6.5;
  if(fl){v.y*=.04;v.y+=(v.x*v.x*(h1(vec2(sd,4.))-.4)+v.z*v.z*(h1(vec2(sd,5.))-.5))*.8;n=vec3(0.,1.,0.);}
- else{if(kd>4.5&&kd<5.5)v*=vec3(2.6,.35,.4);else if(kd>3.5&&kd<4.5)v*=vec3(1.7,.5,.6);else if(kd>8.5&&kd<9.5)v*=vec3(1.15,.2,1.);else if(kd>9.5)v*=vec3(3.2,.055,.055);else v.y*=.72;n=normalize((kd>8.5&&kd<9.5?position*vec3(1.,4.,1.):position)+1e-3);}
+ else{if(kd>4.5&&kd<5.5)v*=vec3(2.6,.35,.4);else if(kd>3.5&&kd<4.5)v*=vec3(1.7,.5,.6);
+ /* a piece of floor or of armour is a slab: the same six corners, but three on top and three below, so that it has a rim. Pinched to an edge all round it looked like paper */
+ else if(kd>7.5&&(kd<9.5||kd>10.5)){vec3 ap=abs(position);float sg=position.x+position.y+position.z,e=float(gl_VertexID),an=(ap.y>.5?2.094:ap.z>.5?4.189:0.)+(sg<0.?2.0944+mix(.12,1.,h1(vec2(sd*2.9,3.))):0.)+(h1(vec2(sd*5.3,e))-.5)*.5,rr=.62+.6*h1(vec2(sd*3.1,e));
+  v=vec3(cos(an)*rr*1.12,sg*(kd>10.5?.2:kd<8.5?.62:min(.5,.1/s+.05))*(.82+.36*h1(vec2(sd*1.7,e))),sin(an)*rr);}
+ else if(kd>9.5)v*=vec3(3.2,.055,.055);else v.y*=.72;n=normalize(position+1e-3);}
  vec3 ax=normalize(vec3(h1(vec2(sd,1.)),h1(vec2(sd,2.)),h1(vec2(sd,3.)))-.5+1e-3);
  mat3 M=rot(ax,sd*40.+tt*(5.+22.*h1(vec2(sd,6.)))),L=rot(vec3(0.,1.,0.),sd*40.);
- v=mix(M*v,L*v,ld);vN=mix(M*n,L*n,ld);vP=p+v*s;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
-        `varying vec3 vP,vN;varying vec2 vK;
+ vL=v*s;vK.z=(kd>8.5&&kd<9.5)?sign(v.y):0.;v=mix(M*v,L*v,ld);vN=mix(M*n,L*n,ld);vP=p+v*s;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+        `varying vec3 vP,vN,vL,vK;
 void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float k=vK.x,r=vK.y;vec3 a,R=reflect(V,n);float sp=0.,pw=30.;
  if(k<1.5)a=mix(vec3(.3,.285,.26),vec3(.6,.57,.52),r);
  else if(k<2.5){a=r<.42?vec3(.74,.75,.75):r<.74?vec3(.46,.48,.5):r<.92?vec3(.25,.29,.13):vec3(.09);sp=r<.42?.12:.55;}
@@ -127,8 +133,11 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
  else if(k<5.5)a=mix(vec3(.25,.16,.08),vec3(.5,.36,.2),r);
  else if(k<6.5)a=mix(vec3(.07,.12,.025),vec3(.2,.24,.06),r);
  else if(k<7.5)a=mix(vec3(.3,.12,.08),vec3(.45,.25,.17),r);
- else if(k<9.5){a=mix(vec3(.3,.29,.27),vec3(.56,.54,.5),fract(r*7.3));a=r>.86?vec3(.62,.58,.5):r<.07?vec3(.36,.2,.14):a;a*=.72+.5*vn(vP.xz*5.+vP.y*7.);n=normalize(mix(n,normalize(cross(dFdx(vP),dFdy(vP))),.8));if(dot(n,V)>0.)n=-n;}
- else a=vec3(.13,.07,.045);
+ else if(k<9.5){a=mix(vec3(.3,.29,.27),vec3(.56,.54,.5),fract(r*7.3));a=r>.86?vec3(.62,.58,.5):r<.07?vec3(.36,.2,.14):a;n=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(n,V)>0.)n=-n;
+  /* smooth above and below, broken and full of pebbles at the rim */
+  float rim=k>8.5?1.-step(.97,abs(vK.z)):1.;vec3 fa=abs(cross(dFdx(vL),dFdy(vL)));vec2 q=(fa.y>max(fa.x,fa.z)?vL.xz:fa.x>fa.z?vL.zy:vL.xy)+vK.z*.31;float g=vn(q*(9.+rim*26.)+vK.y*17.);a*=mix(.8+.3*vn(q*3.+vK.y*40.)+.12*g,.62+.34*g+.3*vn(q*131.)*smoothstep(.02,.004,length(fwidth(q)))+.16*vn(q*7.),rim);}
+ else if(k<10.5)a=vec3(.13,.07,.045);
+ else{a=r<.62?vec3(.72,.71,.69):r<.9?vec3(.05,.05,.055):vec3(.4,.03,.03);sp=.5;pw=60.;n=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(n,V)>0.)n=-n;R=reflect(V,n);}
  float sv=sunVis(vP,n);vec3 c=litv(a,vP,n,1.,sv);if(sp>0.)c+=uSunC*sv*pow(max(dot(R,uSun),0.),pw)*sp+skyL(vec3(R.x,max(R.y,.02),R.z))*sp*.35;
  gl_FragColor=vec4(aerial(c,uCam,vP),1.);}`,
         { side: THREE.DoubleSide, u: { uGp: Gt.u } },

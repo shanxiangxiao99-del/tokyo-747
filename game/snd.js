@@ -838,10 +838,27 @@ const Snd = { on: G.load('tk-snd', '1') === '1', v: clamp(+G.load('tk-vol', '.5'
     o.stop(t + 0.58);
   };
   /* pausing the game stops every sound at once; starting over cuts off what is still ringing */
+  let fz = 0;
   Snd.freeze = (v) => {
+    fz = v ? 1 : 0;
     if (!ac) return;
     v ? ac.suspend?.() : ac.resume?.();
   };
+  /* While the sound stands still (paused, or the browser has not let it start yet) its clock does too, and every wish for a new loudness is put behind all the others of that same moment and
+     none is ever carried out: some thirty in every picture. After a few minutes that alone took three milliseconds of each. Of one moment only the last wish counts */
+  if (window.AudioParam) {
+    const P = AudioParam.prototype,
+      f = P.setTargetAtTime,
+      last = new WeakMap();
+    P.setTargetAtTime = function (v, t, k) {
+      if (last.get(this) === t) this.cancelScheduledValues(t);
+      else last.set(this, t);
+      return f.call(this, v, t, k);
+    };
+  }
+  /* and when the browser held it back at first, the next click or key lets it go */
+  for (const e of ['pointerdown', 'keydown'])
+    addEventListener(e, () => ac && !fz && ac.state === 'suspended' && ac.resume().catch(() => {}), !0);
   Snd.hush = () => {
     for (const s of LV)
       try {
