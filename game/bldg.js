@@ -206,7 +206,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
 #endif
  vec3 wl=vec3(c*l.x-s*l.z,l.y,s*l.x+c*l.z),wn=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);vP=iP.xyz+rq(wl,iQ);vN=rq(wn,iQ);
  vec4 qi=vec4(-iQ.xyz,iQ.w);vec3 e=rq(uCam-iP.xyz,qi);vE=ctr+vec3(c*e.x+s*e.z,e.y,-s*e.x+c*e.z);vJ=vec4(iP.w,ty>.5&&ty<1.5?1.:0.,fract(iD.w+.001),iC.w);
- gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);/* a loose slab right before the eye: he was thrown into a falling house and saw nothing but concrete */vec3 en=abs(vE-ctr)-z*.5;if(z.x<=0.||iP.y>seeY(iP.xz,6.,60.)||(1.-abs(iQ.w)>.0003&&length(max(en,0.))<2.2))gl_Position=vec4(2.,2.,2.,1.);}`;
+ gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);/* a loose slab right before the eye: he was thrown into a falling house and saw nothing but concrete */vec3 en=abs(vE-ctr)-z*.5;if(z.x<=0.||iP.y>seeY(iP.xz,6.,60.)||(1.-abs(iQ.w)>.0003&&length(max(en,0.))<3.2))gl_Position=vec4(2.,2.,2.,1.);}`;
   /* cut faces look into the rooms: slab edges with bars, plaster walls, furniture, ceiling lights */
   const PC = `
  soot=max(soot,vJ.z*smoothstep(.2,.75,fb(vP.xz*.35+vP.y*.3)+vJ.z*.35));

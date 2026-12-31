@@ -112,7 +112,7 @@ mat3 rot(vec3 a,float t){float c=cos(t),s=sin(t),k=1.-c;return mat3(k*a.x*a.x+c,
       g,
       G.mat(
         `${HEAD}varying vec3 vP,vN,vL,vK;
-void main(){${FLY}vK=vec3(kd,h1(vec2(sd*7.3,2.)),0.);
+void main(){${FLY}/* a lump the size of a hand, a hand's breadth from the eye, is a wall: what flies by that close gets small. What lies on the ground stays */if(kd>3.5)s*=mix(smoothstep(.2,2.6,D),1.,ld);vK=vec3(kd,h1(vec2(sd*7.3,2.)),0.);
  vec3 v=position*(.5+.95*h1(vec2(sd*3.1,float(gl_VertexID)))),n;
  bool fl=(kd>1.5&&kd<3.5)||kd>5.5&&kd<6.5;
  if(fl){v.y*=.04;v.y+=(v.x*v.x*(h1(vec2(sd,4.))-.4)+v.z*v.z*(h1(vec2(sd,5.))-.5))*.8;n=vec3(0.,1.,0.);}
