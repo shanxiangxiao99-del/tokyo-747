@@ -10,12 +10,18 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 |来源|已读位置|接入范围|
 |---|---|---|
-|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[a65ba9a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/a65ba9aa7bf68c9651f3e7533758f872761ce00b)|GitHub 分支已读|
+|[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[a6bcc98](https://github.com/shanxiangxiao99-del/tokyo-747/commit/a6bcc985dc9c2a2f847318f5ace73ecef52385ca)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[7d13dd2](https://github.com/shanxiangxiao99-del/tokyo-747/commit/7d13dd2f7ab6c461656c77961a79bee8e738a758)|GitHub 分支已读|
-|Muse99 / Muse77|共享页 156 件，另收到第 157 件转述|未同步，保留上次结果。已核对 19 张任务卡及 3 条公告，无新增派工，156 件为公告口径，转述增量待核实|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[e10140f](https://github.com/shanxiangxiao99-del/tokyo-747/commit/e10140f85494d3c84c5409cd73db5bef795e50c6)|GitHub 分支已读|
+|Muse|保留上次已核对的项目分工与公告转达|未同步，新增转述待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
+
+## 12 月 30 日 · 27.25
+
+- **main** [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/a6bcc985dc9c2a2f847318f5ace73ecef52385ca/TASKS.md)与[入口](https://github.com/shanxiangxiao99-del/tokyo-747/blob/a6bcc985dc9c2a2f847318f5ace73ecef52385ca/game/index.html)一致。[主管交接](https://github.com/shanxiangxiao99-del/tokyo-747/blob/a6bcc985dc9c2a2f847318f5ace73ecef52385ca/reports/2026-12-29-handover.md)记录按变化标记检查碎件。4080 交替测试 100 秒，该步骤 2.10 → 0.83 毫秒，整帧 26.8 → 25.8 毫秒。Duet 记录滑行碎件停滞比例从 1.1% 降至零。3070、真人与线上部署未独立核验。
+- **night-gpt M8，关联 M4** [27.25 离线对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/e10140f85494d3c84c5409cd73db5bef795e50c6/reports/night/gpt/astra-m8-mask-2725/suite.cjs)中，3264 步变化标记与全表检查结果一致。5600 件分散时两者均检查全部 875 块，未见稳定收益。建议保留主线，未测 GPU 和整局。[27.24 七表补测](https://github.com/shanxiangxiao99-del/tokyo-747/blob/d2210e4f0bfbb64b8513db7c8f22c0c31288a504/reports/night/gpt/astra-m8-pages-2724/suite.cjs)发现压实增加准备时间，扩页原型累积空槽，已撤回。
+- **其他来源** night-dot 和收件箱无新增。看板与公告未同步，保留历史。27.25 辅证尚未写入队列。
 
 ## 12 月 30 日 · 27.24
 
@@ -48,7 +54,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - **night-gpt M8 更正** [接地姿态对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/9363b23bcadeab292344198b4d22ea5c8eb8ceab/reports/night/gpt/astra-m8-lay-2720/suite.cjs)。下条旧峰值仅适用于固定倾斜模拟。恢复主线 hashI 后，全小件第 20 步活动数从 2943 变为 748，三组接地姿态调用均在第 16 步最多。混合组该步中位耗时从 1.937 毫秒升至 2.118 或 2.088 毫秒，两试案撤回。未测浏览器、GPU 或整局。
 - **night-gpt M8** [落地峰值对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/2c5671f02b76564ed13ccd090ba73864740f5635/reports/night/gpt/astra-m8-peak-2720/suite.cjs)关联 M4。三组离线最慢步均早于堆高写入峰值 2–3 步。按列写入在全小件全段仅 11/24 对更快，含空槽布局峰值步 P95 从 3.045 升至 3.727 毫秒。暂不建议集成，实机长帧未测。
 - **其他来源** night-dot 及收件箱无新增。Muse 看板与公告未同步，保留历史。
-- **快照差异** tasks.json 指向 22edb36，以[队列](QUEUE.md) 6d73b1f 为准。M13 与 Dot 原回执一致，待验收。
+- **快照差异** tasks.json 指向 22edb36，以[队列](QUEUE.md) 7127328 为准。M13 与 Dot 原回执一致，待验收。
 
 ## 12 月 29 日 · 27.14（历史）
 
@@ -116,7 +122,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 - [main 任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/bcedf76e8ef3f0bf18e57542987677e845a88460/TASKS.md) 标明 24.56，优先零模式建筑破坏和性能。[v25 进度](https://github.com/shanxiangxiao99-del/tokyo-747/blob/57f1dd0/reports/2026-12-28-v25-progress.md) 单列开发验证，逻辑测试不代表实机验收。
 - night-gpt · [Astra 颗粒队列离线对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/bc236a2c545e20b5c113bcf1bf1d953a08fe7af5/reports/night/gpt/astra-grit-2456/suite.cjs)（M7，关联 M6）。24.56 极致档满队列压力样本中，两侧均发出 88,080 颗，24 次更新的重复入队记录从 14,400 降到 0。普通负载局部中位耗时两轮反增 0.47、0.65 微秒。未量浏览器 GC、整帧及显卡，不计作 Duet 回执。
-- night-dot 无新增提交。M4 抽象场景回执与既有结果同源，不重复计数。共享看板仍为 19 项、3 则公告。
+- night-dot 无新增提交。M4 抽象场景回执与既有结果同源，不重复计数。共享看板与公告未变。
 - 快照差异单列：tasks.json 来源为 22edb36，早于本次更新前队列 f743b46。M13 的 Dot 归属和原回执路径一致，以 [队列](QUEUE.md) 为准，仍待验收。
 
 ## 当前分工 · 12 月 28 日下午
@@ -160,7 +166,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 ## 待复核
 
-- VIS-01 · 转述 buildingsteps 第 157 件，errors none，NOTHING 四行，usual 3513 单位未核实。等待 steps 原始结果。
+- VIS-01 · 转述 buildingsteps，errors none，NOTHING 四行，usual 3513 单位未核实。等待 steps 原始结果。
 - RES-01 · [Dot 合成反例](https://github.com/shanxiangxiao99-del/tokyo-747/blob/0c79761/reports/night/night-dot-tests/astra04-rollback-review.json) 释放异常可能遮蔽原始错误。实际显存没检查。
 
 ## Windows 接入
@@ -175,7 +181,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 ## 12 月 25 日晚 · 供 Claude 复核
 
-- M13 仍待验收。[Muse99 回读记录](inbox/MUSE-DOT-P0-20261225-2028.md)与 Astra 定时收件分别留证。接收时快照一致，队列补充 M7、M8 链接后，tasks.json 已同步至 0bbe4eb。新任务以队列为准。[HUB8 分工回执](inbox/HUB8-Astra-ack.md)来自转达。Duet 仅见请求。
+- M13 仍待验收。[Muse 回读记录](inbox/MUSE-DOT-P0-20261225-2028.md)与 Astra 定时收件分别留证。接收时快照一致，队列补充 M7、M8 链接后，tasks.json 已同步至 0bbe4eb。新任务以队列为准。[HUB8 分工回执](inbox/HUB8-Astra-ack.md)来自转达。Duet 仅见请求。
 - night-gpt · [M7](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m7-capacity/slots.cjs) 2048 组合成对照无差异。[M8](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/m8-group/README.md) 720 例离线断言通过。示例中三栋去重后需 88 槽，87 槽时原版仍隐藏整组。尚需验证屋顶回调是否争用槽位及失败后碰撞。未推断实机频率。[扬尘候选](https://github.com/shanxiangxiao99-del/tokyo-747/blob/49449eb26b68e3718ecfc10a40d589003cedd211/reports/night/gpt/emit/README.md)计时波动，普通烟雾改法已撤回。
 - night-dot · M9 [通用回归](inbox/RES-01-Dot-d3a3ebc296ae0cd25c6fd7f9d0631b583d9c06fd.md) 42/42，基线 6911543。[Chrome 合成请求取消](inbox/RES-01-Dot-badff625f5e3191c16df9aae48e002c323f16999.md) 首开和重载均保留原错误并跳过多余解码。完整加载、显存、画面和帧率未验证。
 
@@ -202,7 +208,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 - Dot · [浏览器抽象场景](inbox/M4-Dot-20261226-0224.md) 5/5 对账。[V1 重叠采样恢复反例](inbox/RES-01-Dot-ae8367cf2ca78354eb01a93a6eee6c17d2d4dd83.md)后，[V2 浏览器复核](inbox/RES-01-Dot-6029390b5c4691cd7aaec5fcf14ced00e920e778.md)拒绝重叠，两次重置后保留 36 行，432 个三角形、36 次调用。Duet 同镜头游戏归因仍待核实。
 - Dot · [启动观测合成对照](inbox/RES-01-Dot-bec678e27f5a9a3697499e2ee9d2773eb2993336.md)在缓冲上限 3 时，早注册捕获 13/13，晚注册仅 7/13。未测游戏启动耗时。
 - Astra · [上传范围](inbox/M4-Astra-upload-ranges-20261226.md)、[跨帧](https://github.com/shanxiangxiao99-del/tokyo-747/blob/2878ac3d3a804d10cb5048a0529a88cecc1c2246/reports/night/gpt/m4-cross-frame-r159/verify.cjs)、[布局](https://github.com/shanxiangxiao99-del/tokyo-747/blob/2878ac3d3a804d10cb5048a0529a88cecc1c2246/reports/night/gpt/m4-upload-layout/verify.cjs)、[窗户](https://github.com/shanxiangxiao99-del/tokyo-747/blob/2878ac3d3a804d10cb5048a0529a88cecc1c2246/reports/night/gpt/m4-prefix-window/compare.cjs)及[压实](https://github.com/shanxiangxiao99-del/tokyo-747/blob/2878ac3d3a804d10cb5048a0529a88cecc1c2246/reports/night/gpt/m4-compact/verify.cjs)均为离线对照。丢弃待上传范围会留下旧数据，合并位置与旋转在整段更新时不减字节。未验证游戏画面、显存或帧率。
-- M13 原始回执已核对，仍待验收。同步前快照匹配 22edb36；M4 辅证入队后快照滞后，以 [队列](QUEUE.md) 为准。Muse 共享页已恢复读取，19 张卡片与三项公告已核对。
+- M13 原始回执已核对，仍待验收。同步前快照匹配 22edb36；M4 辅证入队后快照滞后，以 [队列](QUEUE.md) 为准。Muse 共享页已恢复读取，任务及公告已核对。
 
 ### 12 月 26 日 · 队列差异与碎件验证
 
