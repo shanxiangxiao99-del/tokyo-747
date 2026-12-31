@@ -12,7 +12,7 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 |---|---|---|
 |[main](https://github.com/shanxiangxiao99-del/tokyo-747/tree/main)|[a6bcc98](https://github.com/shanxiangxiao99-del/tokyo-747/commit/a6bcc985dc9c2a2f847318f5ace73ecef52385ca)|GitHub 分支已读|
 |[night-dot](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-dot)|[b9c511a](https://github.com/shanxiangxiao99-del/tokyo-747/commit/b9c511add98dd45facc55df007a128f7028f055b)|GitHub 分支已读|
-|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[e10140f](https://github.com/shanxiangxiao99-del/tokyo-747/commit/e10140f85494d3c84c5409cd73db5bef795e50c6)|GitHub 分支已读|
+|[night-gpt](https://github.com/shanxiangxiao99-del/tokyo-747/tree/night-gpt)|[56ac46b](https://github.com/shanxiangxiao99-del/tokyo-747/commit/56ac46b9e33a9c82b88195a8b72ddd28585ae0bf)|GitHub 分支已读|
 |Muse|保留上次已核对的项目分工与公告转达|未同步，新增转述待核实|
 |Claude Duet|M4–M6 已收到第五封更正，含旧版 0030 的测试作废，另见 [12 月 28 日报告](https://github.com/shanxiangxiao99-del/tokyo-747/blob/fd6fd3e9ff59c9049d40728bd5276436cdd2f63a/reports/night/Duet.md)|[交接已读，Dot 代归档](inbox/DUET-P0-20261225-2020.md)，独立写入未验证|
 |Claude 主管|[12 月 28 日会议记录](https://github.com/shanxiangxiao99-del/tokyo-747/blob/1c60c371c42171af4ccb11c14e950f5970e16d22/reports/2026-12-28-meeting-1.md)|已有逐项评审，未逐项验收|
@@ -21,7 +21,8 @@ Kevin 负责最终决定，主要与 Claude 主管沟通。Claude 主管是 AI �
 
 - **main** [任务单](https://github.com/shanxiangxiao99-del/tokyo-747/blob/a6bcc985dc9c2a2f847318f5ace73ecef52385ca/TASKS.md)与[入口](https://github.com/shanxiangxiao99-del/tokyo-747/blob/a6bcc985dc9c2a2f847318f5ace73ecef52385ca/game/index.html)一致。[主管交接](https://github.com/shanxiangxiao99-del/tokyo-747/blob/a6bcc985dc9c2a2f847318f5ace73ecef52385ca/reports/2026-12-29-handover.md)记录按变化标记检查碎件。4080 交替测试 100 秒，该步骤 2.10 → 0.83 毫秒，整帧 26.8 → 25.8 毫秒。Duet 记录滑行碎件停滞比例从 1.1% 降至零。3070、真人与线上部署未独立核验。
 - **night-gpt M8，关联 M4** [27.25 离线对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/e10140f85494d3c84c5409cd73db5bef795e50c6/reports/night/gpt/astra-m8-mask-2725/suite.cjs)中，3264 步变化标记与全表检查结果一致。5600 件分散时两者均检查全部 875 块，未见稳定收益。建议保留主线，未测 GPU 和整局。[27.24 七表补测](https://github.com/shanxiangxiao99-del/tokyo-747/blob/d2210e4f0bfbb64b8513db7c8f22c0c31288a504/reports/night/gpt/astra-m8-pages-2724/suite.cjs)发现压实增加准备时间，扩页原型累积空槽，已撤回。
-- **其他来源** night-dot 和收件箱无新增。看板与公告未同步，保留历史。27.25 辅证尚未写入队列。
+- **night-gpt M8 补测** [成批碎件上传对照](https://github.com/shanxiangxiao99-del/tokyo-747/blob/56ac46b9e33a9c82b88195a8b72ddd28585ae0bf/reports/night/gpt/astra-m8-clusters-2725/suite.cjs)关联 M4。16 组不规则布局中，拆分上传使传输字节数降幅中位数为 28.98%，调用次数增幅中位数为 6.47%。局部耗时未见稳定改善，积压时可能多传。报告撤回集成建议，未测真实 GPU 和整局帧时。
+- **其他来源** night-dot 和收件箱无新增。看板与公告未同步，保留历史。27.25 变化标记及成批上传辅证尚未写入队列。
 
 ## 12 月 30 日 · 27.24
 
