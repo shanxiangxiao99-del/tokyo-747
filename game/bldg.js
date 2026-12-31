@@ -58,6 +58,9 @@ const Bd = { L: [], busy: 0, fires: [] };
     else crkLast = a;
     crkQueued[n] = 0;
   };
+  /* which sixty-four pieces something was written about since the lists were last sent: 1 what they are (iA to iD), 2 where they are (iP, iQ), 4 when their windows went (iT).
+     Whoever writes says so with Bd.mk[n >> 6] |= bit. Should somebody forget, a sixteenth of all is gone through in every picture as well (send) */
+  const MK = (Bd.mk = new Uint8Array((MAXP >> 6) + 1).fill(7));
   let head = 0,
     used = 0,
     /* are there pieces of low houses, of blocks */
@@ -312,10 +315,12 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     A[o + 1] = b;
     A[o + 2] = c;
     A[o + 3] = d;
+    MK[i >> 6] |= 3;
   };
   /* its windows give now */
   const crack = (n, t = G.t) => {
     Bd.tm.array[n] = t;
+    MK[n >> 6] |= 4;
     Bd.tF = 1;
   };
   const FR = new Int32Array(MAXP),
@@ -385,6 +390,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     const n = slot();
     if (n < 0) return -1;
     used = Math.max(used, n + 1);
+    MK[n >> 6] = 7;
     if (B.st < 0.5) low = 1;
     else tall = 1;
     const T = Bd.at,
@@ -445,6 +451,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (ST[n] !== 0 && fn < MAXP) FR[fn++] = n;
     ST[n] = 0;
     Bd.at.iD.array[n * 4] = 0;
+    MK[n >> 6] |= 1;
     Bd.fresh = 1;
   };
   Bd.hid = [];
@@ -1163,6 +1170,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           o = k * 3;
         if (TY[k] === 4 && ST[k] === 1) {
           A[k * 4 + 3] = 2;
+          MK[k >> 6] |= 2;
           continue;
         }
         if (q && (TY[k] === 6 || TY[k] === 5)) {
@@ -1215,6 +1223,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     W[o] = rn() * 4 * k;
     W[o + 1] = rn() * 3 * k;
     W[o + 2] = rn() * 4 * k;
+    MK[n >> 6] |= 2;
     if (TY[n] === 4 && Bd.at.iP.array[n * 4 + 3] < 0.8) {
       Bd.at.iP.array[n * 4 + 3] = 0.8;
       crack(n);
@@ -1854,6 +1863,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             k = clamp(1.35 - d / (w.r * 2.1), 0, 1);
           if (P[n * 4 + 3] < k) {
             P[n * 4 + 3] = k * (0.55 + 0.45 * Math.random());
+            MK[n >> 6] |= 2;
             crack(n, G.t + Math.max(0, d - w.r) * 0.0072);
             Bd.fresh = 1;
             if ((i === 0 || l === 0 || i === B.nx - 1 || l === B.nz - 1) && q++ < 46) {
@@ -2570,6 +2580,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       t0.set(F.rel[i * 3], F.rel[i * 3 + 1], F.rel[i * 3 + 2])
         .applyQuaternion(F.q)
         .add(F.p);
+      MK[n >> 6] |= 2;
       X[o] = t0.x;
       X[o + 1] = t0.y;
       X[o + 2] = t0.z;
@@ -2696,6 +2707,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           const P = Bd.at.iP.array;
           if (P[n * 4 + 3] < 0.5) crack(n);
           P[n * 4 + 3] = Math.max(P[n * 4 + 3], 0.5 + 0.5 * Math.random());
+          MK[n >> 6] |= 2;
           Bd.fresh = 1;
         }
       }
@@ -2761,6 +2773,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       t0.set(F.rel[i * 3], F.rel[i * 3 + 1], F.rel[i * 3 + 2])
         .applyQuaternion(F.q)
         .add(F.p);
+      MK[n >> 6] |= 2;
       X[o] = t0.x;
       X[o + 1] = t0.y;
       X[o + 2] = t0.z;
@@ -2923,6 +2936,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     /* no room survives such a fall as a room: an empty box on the heap looks like cardboard. What lies there is what it was made of */
     if (TY[n] === 0 && H[n * 3] * H[n * 3 + 1] * H[n * 3 + 2] > 0.5) return powder(n, 2.5);
     ST[n] = 3;
+    MK[n >> 6] |= 2;
     RQ[rb2] = n;
     rb2 = (rb2 + 1) % RQ.length;
     const o = n * 3,
@@ -3444,7 +3458,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   /* what has changed goes to the card, and nothing else. All six lists whole were five megabytes in every picture of a collapse, copied twice on the way; no clock in here showed it.
      A copy of what the card has is kept and compared, two numbers at a time, sixty-four pieces in one go: whoever writes into the lists need not say so. Nothing else may send them */
   const HAS = new Map();
-  const send = (a, n) => {
+  const send = (a, n, bit) => {
     let h = HAS.get(a);
     if (!h) HAS.set(a, (h = { now: new Float64Array(a.array.buffer, a.array.byteOffset, a.array.length >> 1), was: new Float64Array(a.array.length >> 1) })), h.was.set(h.now), (h.all = 1);
     const { now, was } = h,
@@ -3462,7 +3476,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     let from = -1,
       to = 0,
       any = 0;
-    for (let c = 0; c < e; c += C) {
+    for (let c = 0, b = 0; c < e; c += C, b++) {
+      if (!(MK[b] & bit)) continue;
       const q = Math.min(c + C, e);
       let i = c;
       while (i < q && now[i] === was[i]) i++;
@@ -3482,6 +3497,9 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     /* then the whole list, and said so: an empty list of ranges means everything too, but the next change before it is fetched made it mean that change alone (found by Astra) */
     if (a.updateRanges.length > 1500) a.clearUpdateRanges(), a.addUpdateRange(0, a.array.length);
     a.needsUpdate = !0;
+  };
+  const sent = (bit) => {
+    for (let c = 0; c << 6 < used; c++) MK[c] &= ~bit;
   };
   let fc = 0;
   Bd.act = ACT0;
@@ -3558,6 +3576,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         const k = act[i];
         if (k === undefined) continue;
         if (ST[k] === 2) {
+          MK[k >> 6] |= 2;
           const o = k * 3,
             dx = X[o] - cp.x,
             dz = X[o + 2] - cp.z,
@@ -3635,9 +3654,11 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         if (B.chk || (B.on && B.left && (!B.on.left || (B.on.fell && Bd.top0(B.on, B.x, B.z) < B.y0 - 2.5)))) check(B);
       }
     }
+    for (let c = fc & 15; c < MK.length; c += 16) MK[c] = 7;
     if (Bd.fresh) {
       Bd.fresh = 0;
-      for (const k of NOW) send(Bd.at[k], used);
+      for (const k of NOW) send(Bd.at[k], used, 1);
+      sent(1);
       for (const m of Bd.m) m.geometry.instanceCount = used;
       /* the pieces of blocks and of low houses are drawn apart, each time through the whole list: not at all where there are none of the kind */
       Bd.m[0].visible = !!tall;
@@ -3646,7 +3667,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     }
     if (Bd.tF) {
       Bd.tF = 0;
-      send(Bd.tm, used);
+      send(Bd.tm, used, 4);
+      sent(4);
     }
     let up2 = act.length || Bd.fin;
     /* the falls scan only matters when nothing else already forces the
@@ -3665,20 +3687,24 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (up2 || Bd.dirty) {
       const P = Bd.at.iP.array,
         R = Bd.at.iQ.array;
-      for (let i = 0; i < used; i++) {
-        if (ST[i] < 2) continue;
-        const a = i * 4,
-          b = i * 3;
-        P[a] = X[b];
-        P[a + 1] = X[b + 1];
-        P[a + 2] = X[b + 2];
-        R[a] = Q[a];
-        R[a + 1] = Q[a + 1];
-        R[a + 2] = Q[a + 2];
-        R[a + 3] = Q[a + 3];
+      for (let c = 0; c << 6 < used; c++) {
+        if (!(MK[c] & 2)) continue;
+        for (let i = c << 6, e = Math.min(used, i + 64); i < e; i++) {
+          if (ST[i] < 2) continue;
+          const a = i * 4,
+            b = i * 3;
+          P[a] = X[b];
+          P[a + 1] = X[b + 1];
+          P[a + 2] = X[b + 2];
+          R[a] = Q[a];
+          R[a + 1] = Q[a + 1];
+          R[a + 2] = Q[a + 2];
+          R[a + 3] = Q[a + 3];
+        }
       }
-      send(Bd.at.iP, used);
-      send(Bd.at.iQ, used);
+      send(Bd.at.iP, used, 2);
+      send(Bd.at.iQ, used, 2);
+      sent(2);
     }
     Bd.ht = (Bd.ht || 0) - dt;
     if (Bd.dirty && Bd.ht <= 0) {
@@ -3848,6 +3874,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     refill();
     OWN.fill(null);
     Bd.at.iD.array.fill(0);
+    MK.fill(7);
     used = 0;
     head = 0;
     Bd.stand = 0;

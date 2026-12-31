@@ -1141,9 +1141,10 @@ const Sh = { k: {}, L: [] };
                 A[o + 2] += b.vz * dt0;
               } else {
                 wm(A, i * 16, b);
-                part8(IM, i * 16, 16);
                 b.wi = i;
               }
+              /* told to the card in both cases. The gliding ones only got there when a neighbour was worked out: alone they stood still for up to three pictures and then jumped */
+              part8(IM, i * 16, 16);
               if (b.f > 0 && Sh.hot.length < 60) Sh.hot.push(b);
               continue;
             }

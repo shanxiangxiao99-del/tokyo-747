@@ -561,6 +561,7 @@ const Fw = { L: [], on: 0 };
     const n = B.cs[c] === 1 ? B.id[c] : -1;
     if (n >= 0) {
       Bd.at.iP.array[n * 4 + 3] = Math.max(Bd.at.iP.array[n * 4 + 3], 0.7 + 0.25 * Math.random());
+      Bd.mk[n >> 6] |= 2;
       Bd.fresh = 1;
     }
     const ox = p.x - B.x,
@@ -1851,7 +1852,7 @@ const Fw = { L: [], on: 0 };
       const hy = ty - by,
         shx = tx - bx,
         shz = tz - bz,
-        sh = Math.hypot(shx, shz) / h0;
+        sh = Math.sqrt(shx * shx + shz * shz) / h0;
       if (d > 0.7 && !mv[c]) {
         mv[c] = 1;
         if (!F.fall) begin(F);
@@ -1859,11 +1860,18 @@ const Fw = { L: [], on: 0 };
       }
       /* crushed, or torn out of shape */
       const hr = hy / h0,
+        /* its four edges, reckoned here and not in a call: every number handed over was put in a box of its own first, half a megabyte of boxes in every picture of a street coming down */
+        e1x = P[n5] - P[n4], e1y = P[n5 + 1] - P[n4 + 1], e1z = P[n5 + 2] - P[n4 + 2],
+        e2x = P[n6] - P[n4], e2y = P[n6 + 1] - P[n4 + 1], e2z = P[n6 + 2] - P[n4 + 2],
+        e3x = P[n1] - P[n0], e3y = P[n1 + 1] - P[n0 + 1], e3z = P[n1 + 2] - P[n0 + 2],
+        e4x = P[n2] - P[n0], e4y = P[n2 + 1] - P[n0 + 1], e4z = P[n2 + 2] - P[n0 + 2],
+        w0 = Math.sqrt(e3x * e3x + e3y * e3y + e3z * e3z) / B.su,
+        w1 = Math.sqrt(e4x * e4x + e4y * e4y + e4z * e4z) / B.sv,
         wide = Math.max(
-          Math.abs(Math.hypot(P[n5] - P[n4], P[n5 + 1] - P[n4 + 1], P[n5 + 2] - P[n4 + 2]) / B.su - 1),
-          Math.abs(Math.hypot(P[n6] - P[n4], P[n6 + 1] - P[n4 + 1], P[n6 + 2] - P[n4 + 2]) / B.sv - 1),
-          Math.abs(Math.hypot(P[n1] - P[n0], P[n1 + 1] - P[n0 + 1], P[n1 + 2] - P[n0 + 2]) / B.su - 1),
-          Math.abs(Math.hypot(P[n2] - P[n0], P[n2 + 1] - P[n0 + 1], P[n2 + 2] - P[n0 + 2]) / B.sv - 1),
+          Math.abs(Math.sqrt(e1x * e1x + e1y * e1y + e1z * e1z) / B.su - 1),
+          Math.abs(Math.sqrt(e2x * e2x + e2y * e2y + e2z * e2z) / B.sv - 1),
+          Math.abs(w0 - 1),
+          Math.abs(w1 - 1),
         );
       if (cs[c] !== 3) {
         if (!(F.tp && j >= F.tp.j - 1) && (hr < 0.62 || (mv[c] && by < GY + 1.2 && vy < -2.5))) {
@@ -1887,9 +1895,7 @@ const Fw = { L: [], on: 0 };
         }
       } else {
         /* a floor on its own: goes where its four corners go */
-        const w0 = Math.hypot(P[n1] - P[n0], P[n1 + 1] - P[n0 + 1], P[n1 + 2] - P[n0 + 2]) / B.su,
-          w1 = Math.hypot(P[n2] - P[n0], P[n2 + 1] - P[n0 + 1], P[n2 + 2] - P[n0 + 2]) / B.sv,
-          alone = !((u && cs[c - 1]) || (u < nx - 1 && cs[c + 1]) || (l && cs[c - nx]) || (l < nz - 1 && cs[c + nx]));
+        const alone = !((u && cs[c - 1]) || (u < nx - 1 && cs[c + 1]) || (l && cs[c - nx]) || (l < nz - 1 && cs[c + nx]));
         if (Math.abs(w0 - 1) > 0.32 || Math.abs(w1 - 1) > 0.32 || (alone && Math.random() < dt * 3) || d > 60 || (F.lt > 1.5 && Math.random() < dt * 4) || (mv[c] && F.fo && (by < GY + 1.2 || F.fo.t > 6) && Math.random() < dt * 1.5)) {
           const n = B.id[c];
           cs[c] = 0;
@@ -1902,14 +1908,21 @@ const Fw = { L: [], on: 0 };
           }
           continue;
         }
-        UX.set(P[n1] - P[n0] + P[n3] - P[n2], P[n1 + 1] - P[n0 + 1] + P[n3 + 1] - P[n2 + 1], P[n1 + 2] - P[n0 + 2] + P[n3 + 2] - P[n2 + 2]).normalize();
-        UZ.set(P[n2] - P[n0] + P[n3] - P[n1], P[n2 + 1] - P[n0 + 1] + P[n3 + 1] - P[n1 + 1], P[n2 + 2] - P[n0 + 2] + P[n3 + 2] - P[n1 + 2]).normalize();
+        UX.x = e3x + P[n3] - P[n2];
+        UX.y = e3y + P[n3 + 1] - P[n2 + 1];
+        UX.z = e3z + P[n3 + 2] - P[n2 + 2];
+        UX.normalize();
+        UZ.x = e4x + P[n3] - P[n1];
+        UZ.y = e4y + P[n3 + 1] - P[n1 + 1];
+        UZ.z = e4z + P[n3 + 2] - P[n1 + 2];
+        UZ.normalize();
         UY.crossVectors(UZ, UX);
         if (UY.lengthSq() < 0.05) UY.set(0, 1, 0);
         quatOf(B, q0);
         const n = B.id[c],
           o = n * 3,
           e = n * 4;
+        Bd.mk[n >> 6] |= 2;
         iP[e] = (X[o] = bx) + ex;
         iP[e + 1] = (X[o + 1] = by + 0.15) + ey;
         iP[e + 2] = (X[o + 2] = bz) + ez;
@@ -1938,8 +1951,12 @@ const Fw = { L: [], on: 0 };
         burst(F, c, 2.5 + Math.min(5, Math.abs(vy) * 0.2));
         continue;
       }
-      UX.set(P[n1] - P[n0] + P[n3] - P[n2] + P[n5] - P[n4] + P[n7] - P[n6], P[n1 + 1] - P[n0 + 1] + P[n3 + 1] - P[n2 + 1] + P[n5 + 1] - P[n4 + 1] + P[n7 + 1] - P[n6 + 1], P[n1 + 2] - P[n0 + 2] + P[n3 + 2] - P[n2 + 2] + P[n5 + 2] - P[n4 + 2] + P[n7 + 2] - P[n6 + 2]).normalize();
-      UY.set(shx, hy, shz);
+      UX.x = e3x + P[n3] - P[n2] + e1x + P[n7] - P[n6];
+      UX.y = e3y + P[n3 + 1] - P[n2 + 1] + e1y + P[n7 + 1] - P[n6 + 1];
+      UX.z = e3z + P[n3 + 2] - P[n2 + 2] + e1z + P[n7 + 2] - P[n6 + 2];
+      UY.x = shx;
+      UY.y = hy;
+      UY.z = shz;
       quatOf(B, q0);
       const mxx = (bx + tx) / 2,
         myy = (by + ty) / 2,
@@ -1956,6 +1973,7 @@ const Fw = { L: [], on: 0 };
         if (n < 0) continue;
         const o = n * 3,
           e = n * 4;
+        Bd.mk[n >> 6] |= 2;
         iP[e] = (X[o] = mxx) + ex;
         iP[e + 1] = (X[o + 1] = myy) + ey;
         iP[e + 2] = (X[o + 2] = mzz) + ez;
@@ -1977,7 +1995,7 @@ const Fw = { L: [], on: 0 };
       const E = B.el.get(c);
       if (!E) continue;
       const u0 = -B.w / 2 + u * B.su,
-        w0 = -B.d / 2 + l * B.sv,
+        v0 = -B.d / 2 + l * B.sv,
         y0 = B.ys[j];
       /* the eight corners are read once for the room, not once for every piece of it */
       const p0x = P[n0], p0y = P[n0 + 1], p0z = P[n0 + 2],
@@ -1992,14 +2010,15 @@ const Fw = { L: [], on: 0 };
         if (ST[n] !== 1) continue;
         const e = n * 4,
           o = n * 3,
-          fu = clamp((iC[e] + iD[e] * 0.5 - u0) / B.su, -0.1, 1.1),
-          fy = clamp((iC[e + 1] + iD[e + 1] * 0.5 - y0) / h0, -0.05, 1.05),
-          fv = clamp((iC[e + 2] + iD[e + 2] * 0.5 - w0) / B.sv, -0.1, 1.1),
+          fu = Math.min(1.1, Math.max(-0.1, (iC[e] + iD[e] * 0.5 - u0) / B.su)),
+          fy = Math.min(1.05, Math.max(-0.05, (iC[e + 1] + iD[e + 1] * 0.5 - y0) / h0)),
+          fv = Math.min(1.1, Math.max(-0.1, (iC[e + 2] + iD[e + 2] * 0.5 - v0) / B.sv)),
           gu = 1 - fu,
           gv = 1 - fv;
         let lo, hi;
         lo = (p0x * gu + p1x * fu) * gv + (p2x * gu + p3x * fu) * fv;
         hi = (p4x * gu + p5x * fu) * gv + (p6x * gu + p7x * fu) * fv;
+        Bd.mk[n >> 6] |= 2;
         iP[e] = (X[o] = lo + (hi - lo) * fy) + ex;
         lo = (p0y * gu + p1y * fu) * gv + (p2y * gu + p3y * fu) * fv;
         hi = (p4y * gu + p5y * fu) * gv + (p6y * gu + p7y * fu) * fv;
@@ -2078,6 +2097,7 @@ const Fw = { L: [], on: 0 };
               if (ST[n] !== 1) continue;
               const e = n * 4,
                 o = n * 3;
+              Bd.mk[n >> 6] |= 2;
               X[o] = iP[e] += x;
               X[o + 1] = iP[e + 1] += y;
               X[o + 2] = iP[e + 2] += z;
@@ -2085,6 +2105,7 @@ const Fw = { L: [], on: 0 };
           } else if (id[c] >= 0) {
             const e = id[c] * 4,
               o = id[c] * 3;
+            Bd.mk[id[c] >> 6] |= 2;
             X[o] = iP[e] += x;
             X[o + 1] = iP[e + 1] += y;
             X[o + 2] = iP[e + 2] += z;
