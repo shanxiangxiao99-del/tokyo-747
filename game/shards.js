@@ -821,6 +821,169 @@ const Sh = { k: {}, L: [] };
       go('cart', a * 0.45);
     };
   };
+  /* A hundred and thirty kinds of small things were a hundred and thirty orders to the card, more than all the rest of a picture together (and again as many for the shadows).
+     All kinds of one material become one mesh here: their corners one after the other, each with the number of its kind's first place (kd); where the things are stands in one
+     picture (tMI, four points each: the matrix, and in its three empty corners the colour); one order draws them all (WEBGL_multi_draw). Browsers without it go on as before */
+  const FU = { L: [], t: null, D: null, w: 256, row: null };
+  Sh.fuse = (R) => {
+    const gl = R.getContext(),
+      mx = gl.getExtension('WEBGL_multi_draw'),
+      by = new Map();
+    if (!mx || !mx.multiDrawArraysInstancedWEBGL || window.noFuse) return;
+    for (const k in Sh.k) {
+      const K = Sh.k[k],
+        g = K.m.geometry,
+        mt = K.m.material,
+        A = g.attributes;
+      if (K.u || Array.isArray(mt) || mt.transparent || !A.color || A.color.itemSize !== 3 || A.position.isInterleavedBufferAttribute || Object.keys(A).some((q) => !['position', 'normal', 'color', 'uv'].includes(q)))
+        continue;
+      const id = mt.uuid + (K.m.castShadow ? 1 : 0) + (A.uv && mt.map ? 'u' : '');
+      by.has(id) ? by.get(id).push(K) : by.set(id, [K]);
+    }
+    let N = 0;
+    for (const [id, L] of by) {
+      if (L.length < 3) {
+        by.delete(id);
+        continue;
+      }
+      for (const K of L) (K.b0 = N), (N += K.n);
+    }
+    if (!N) return;
+    const PER = FU.w / 4,
+      H = Math.ceil(N / PER),
+      D = (FU.D = new Float32Array(FU.w * H * 4)),
+      t = (FU.t = new THREE.DataTexture(D, FU.w, H, THREE.RGBAFormat, THREE.FloatType));
+    t.minFilter = t.magFilter = THREE.NearestFilter;
+    t.generateMipmaps = !1;
+    t.needsUpdate = !0;
+    R.initTexture(t);
+    FU.gl = gl;
+    FU.R = R;
+    FU.row = new Uint8Array(H);
+    const put = (m) => {
+      const f = m.onBeforeCompile,
+        key = m.customProgramCacheKey.bind(m);
+      return [
+        (s, r) => {
+          f.call(m, s, r);
+          s.uniforms.tMI = { value: t };
+          s.vertexShader =
+            '#define USE_INSTANCING\n#define USE_INSTANCING_COLOR\nuniform highp sampler2D tMI;attribute float kd;mat4 instanceMatrix;vec3 instanceColor;\n' +
+            s.vertexShader.replace(
+              /void\s+main\s*\(\s*\)\s*\{/,
+              (q) =>
+                q +
+                `{int mk=int(kd+.5)+gl_InstanceID;ivec2 mc=ivec2((mk%${PER})*4,mk/${PER});vec4 m0=texelFetch(tMI,mc,0),m1=texelFetch(tMI,mc+ivec2(1,0),0),m2=texelFetch(tMI,mc+ivec2(2,0),0),m3=texelFetch(tMI,mc+ivec2(3,0),0);instanceColor=vec3(m0.w,m1.w,m2.w);m0.w=m1.w=m2.w=0.;instanceMatrix=mat4(m0,m1,m2,m3);}`,
+            );
+        },
+        () => 'fu' + key(),
+      ];
+    };
+    for (const L of by.values()) {
+      const m0 = L[0].m.material,
+        uv = !!(L[0].m.geometry.attributes.uv && m0.map),
+        G0 = L.map((K) => (K.m.geometry.index ? K.m.geometry.toNonIndexed() : K.m.geometry)),
+        n = G0.reduce((a, g) => a + g.attributes.position.count, 0),
+        P = new Float32Array(n * 3),
+        Q = new Float32Array(n * 3),
+        C = new Float32Array(n * 3),
+        U = uv ? new Float32Array(n * 2) : null,
+        B = new Float32Array(n),
+        first = [],
+        cnt = [];
+      let o = 0;
+      L.forEach((K, i) => {
+        const A = G0[i].attributes,
+          c = A.position.count;
+        for (let j = 0; j < c; j++) {
+          const q = (o + j) * 3;
+          for (const [a, T] of [[A.position, P], [A.normal, Q], [A.color, C]]) (T[q] = a.getX(j)), (T[q + 1] = a.getY(j)), (T[q + 2] = a.getZ(j));
+          if (U) (U[(o + j) * 2] = A.uv.getX(j)), (U[(o + j) * 2 + 1] = A.uv.getY(j));
+          B[o + j] = K.b0;
+        }
+        first.push(o);
+        cnt.push(c);
+        o += c;
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(Q, 3));
+      g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+      if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+      g.setAttribute('kd', new THREE.BufferAttribute(B, 1));
+      const m = m0.clone();
+      if (m0.uniforms) m.uniforms = m0.uniforms;
+      [m.onBeforeCompile, m.customProgramCacheKey] = put(m0);
+      const M = new THREE.Mesh(g, m);
+      M.frustumCulled = !1;
+      M.castShadow = L[0].m.castShadow;
+      M.receiveShadow = !0;
+      if (M.castShadow) {
+        const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+        [d.onBeforeCompile, d.customProgramCacheKey] = put(d);
+        M.customDepthMaterial = d;
+      }
+      M.isMI = !0;
+      M.mx = mx;
+      M.mf = new Int32Array(L.length);
+      M.mc = new Int32Array(L.length);
+      M.mi = new Int32Array(L.length);
+      M.mn = 0;
+      G.scene.add(M);
+      L.forEach((K, i) => {
+        const old = K.m,
+          f = { count: 0, geometry: old.geometry, material: m0, castShadow: old.castShadow };
+        f.instanceMatrix = { array: D.subarray(K.b0 * 16, (K.b0 + K.n) * 16), updateRanges: [], _updateRange: { count: -1 }, needsUpdate: !1 };
+        G.scene.remove(old);
+        old.dispose();
+        K.m = f;
+        K.fu = M;
+      });
+      FU.L.push({ M, L, first, cnt });
+    }
+  };
+  /* before a picture: what has moved goes over, and how many there are of each */
+  Sh.flush = () => {
+    if (!FU.t) return;
+    const row = FU.row,
+      PER = FU.w / 4;
+    let any = 0;
+    for (const { M, L, first, cnt } of FU.L) {
+      let n = 0;
+      for (let i = 0; i < L.length; i++) {
+        const K = L[i],
+          I = K.m.instanceMatrix;
+        if (K.m.count > 0) {
+          M.mf[n] = first[i];
+          M.mc[n] = cnt[i];
+          M.mi[n++] = K.m.count;
+        }
+        if (!I.needsUpdate) continue;
+        I.needsUpdate = !1;
+        any = 1;
+        for (const r of I.updateRanges) row.fill(1, ((K.b0 + r.start / 16) / PER) | 0, (((K.b0 + (r.start + r.count - 1) / 16) / PER) | 0) + 1);
+        I.updateRanges.length = 0;
+      }
+      M.mn = n;
+      M.visible = n > 0;
+    }
+    if (!any) return;
+    const gl = FU.gl,
+      w = FU.w;
+    FU.R.state.bindTexture(gl.TEXTURE_2D, FU.R.properties.get(FU.t).__webglTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !1);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !1);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    for (let y = 0; y < row.length; y++) {
+      if (!row[y]) continue;
+      let e = y + 1;
+      /* two rows that have not changed in between are cheaper sent than a new order */
+      while (e < row.length && (row[e] || row[e + 1] || row[e + 2])) e++;
+      row.fill(0, y, e);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, e - y, gl.RGBA, gl.FLOAT, FU.D, y * w * 4);
+      y = e - 1;
+    }
+  };
   Sh.clear = () => {
     for (const k in Sh.k) {
       Sh.k[k].L.length = 0;
@@ -898,8 +1061,19 @@ const Sh = { k: {}, L: [] };
       );
       part8(K.u, i * 4, 4);
     }
-    K.m.setColorAt(i, c0.copy(o.c || c0.setRGB(1, 1, 1)));
-    part8(K.m.instanceColor, i * 3, 3);
+    c0.copy(o.c || c0.setRGB(1, 1, 1));
+    if (K.fu) {
+      const IM = K.m.instanceMatrix,
+        A = IM.array,
+        q = i * 16;
+      A[q + 3] = c0.r;
+      A[q + 7] = c0.g;
+      A[q + 11] = c0.b;
+      part8(IM, q, 16);
+    } else {
+      K.m.setColorAt(i, c0);
+      part8(K.m.instanceColor, i * 3, 3);
+    }
     K.d = !0;
     (K.cd ??= new Uint8Array(K.n))[i] = 0;
     return b;
@@ -993,6 +1167,7 @@ const Sh = { k: {}, L: [] };
   };
   let fr = 0;
   Sh.live = 0;
+  /* 3, 7 and 11 are not touched: nought, or the colour (fuse) */
   const wm = (a, o, b) => {
     const c1 = Math.cos(b.a),
       s1 = Math.sin(b.a),
@@ -1004,15 +1179,12 @@ const Sh = { k: {}, L: [] };
     a[o] = c2 * c3 * s;
     a[o + 1] = (c1 * s3 + s1 * c3 * s2) * s;
     a[o + 2] = (s1 * s3 - c1 * c3 * s2) * s;
-    a[o + 3] = 0;
     a[o + 4] = -c2 * s3 * s;
     a[o + 5] = (c1 * c3 - s1 * s3 * s2) * s;
     a[o + 6] = (s1 * c3 + c1 * s3 * s2) * s;
-    a[o + 7] = 0;
     a[o + 8] = s2 * s;
     a[o + 9] = -s1 * c2 * s;
     a[o + 10] = c1 * c2 * s;
-    a[o + 11] = 0;
     a[o + 12] = b.x;
     a[o + 13] = b.y;
     a[o + 14] = b.z;
@@ -1071,7 +1243,8 @@ const Sh = { k: {}, L: [] };
     /* eight thousand things in the air at once: those that fit into these milliseconds are worked out, the others glide on and come first next time (never longer than a tenth of a
        second; each keeps count of the time it was not asked, so none falls slower than the rest) */
     const T0 = performance.now(),
-      room = Fw.sync ? 1e9 : 3;
+      room = Fw.sync ? 1e9 : 3,
+      many = Sh.live > 2000;
     let late = 0,
       ask = 0;
     const cx = G.cam.position.x,
@@ -1133,12 +1306,12 @@ const Sh = { k: {}, L: [] };
         }
         lv++;
         const dt = (b.pt += dt0);
-        if (b.t > 0.3 && dt < 0.1) {
+        if (b.t > 0.3 && dt < 0.18) {
           const dx = b.x - cx,
             dz = b.z - cz;
           /* what is further off is worked out every second or fourth time, and glides on in between, so that nothing is seen to step */
           const q = dx * dx + dz * dz;
-          if (late || ((q > 3600 || busy) && (i + fr) & (q > 25600 || (busy > 1 && q > 900) ? 3 : 1))) {
+          if ((dt < 0.1 || (many && q > 90000)) && (late || ((q > 3600 || busy) && (i + fr) & (many && q > 90000 ? 7 : q > 25600 || (many && q > 2500) || (busy > 1 && q > 900) ? 3 : 1)))) {
             const o = i * 16 + 12;
             if (b.wi === i) {
               A[o] += b.vx * dt0;

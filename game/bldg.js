@@ -206,7 +206,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
 #endif
  vec3 wl=vec3(c*l.x-s*l.z,l.y,s*l.x+c*l.z),wn=vec3(c*n.x-s*n.z,n.y,s*n.x+c*n.z);vP=iP.xyz+rq(wl,iQ);vN=rq(wn,iQ);
  vec4 qi=vec4(-iQ.xyz,iQ.w);vec3 e=rq(uCam-iP.xyz,qi);vE=ctr+vec3(c*e.x+s*e.z,e.y,-s*e.x+c*e.z);vJ=vec4(iP.w,ty>.5&&ty<1.5?1.:0.,fract(iD.w+.001),iC.w);
- gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);if(z.x<=0.||iP.y>seeY(iP.xz,6.,60.))gl_Position=vec4(2.,2.,2.,1.);}`;
+ gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);/* a loose slab right before the eye: he was thrown into a falling house and saw nothing but concrete */vec3 en=abs(vE-ctr)-z*.5;if(z.x<=0.||iP.y>seeY(iP.xz,6.,60.)||(1.-abs(iQ.w)>.0003&&length(max(en,0.))<2.2))gl_Position=vec4(2.,2.,2.,1.);}`;
   /* cut faces look into the rooms: slab edges with bars, plaster walls, furniture, ceiling lights */
   const PC = `
  soot=max(soot,vJ.z*smoothstep(.2,.75,fb(vP.xz*.35+vP.y*.3)+vJ.z*.35));
@@ -3533,6 +3533,26 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     if (a.updateRanges.length > 1500) a.clearUpdateRanges(), a.addUpdateRange(0, a.array.length);
     a.needsUpdate = !0;
   };
+  /* where things are and how they are turned: the sixty-fours with something in the air have all changed, nobody needs to compare them */
+  const sendAll = (a, n, bit) => {
+    const C = 64 * a.itemSize,
+      e = Math.min(a.array.length, n * a.itemSize);
+    let from = -1,
+      to = 0;
+    for (let c = 0, b = 0; c < e; c += C, b++) {
+      if (!(MK[b] & bit)) continue;
+      if (from >= 0 && c - to <= C * 10) to = Math.min(c + C, e);
+      else {
+        if (from >= 0) a.addUpdateRange(from, to - from);
+        from = c;
+        to = Math.min(c + C, e);
+      }
+    }
+    if (from < 0) return;
+    a.addUpdateRange(from, to - from);
+    if (a.updateRanges.length > 1500) a.clearUpdateRanges(), a.addUpdateRange(0, a.array.length);
+    a.needsUpdate = !0;
+  };
   const sent = (bit) => {
     for (let c = 0; c << 6 < used; c++) MK[c] &= ~bit;
   };
@@ -3595,7 +3615,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       far2 = (mtS = G.phys > 9 ? 7 : G.phys > 6 ? 5 : 3, mtL = G.phys > 9 ? 5 : G.phys > 6 ? 3 : 2, G.phys) > 9 ? 12000 : G.phys > 6 ? 32000 : 160000;
     Fw.step(dt);
     const T0 = performance.now(),
-      room = Fw.sync ? 1e9 : 3.5;
+      room = Fw.sync ? 1e9 : 3.5,
+      many = act.length > 1500;
     let late = 0,
       ask = 0;
     for (let s = 0; s < n; s++) {
@@ -3626,10 +3647,11 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             /* far away: worked out every second or fourth time; in between it glides on, so nothing is seen to step */
             /* and a long picture is one step for them, not two: working twice as much because the last picture was slow made the next one slower still (24.49) */
             if (s) continue;
-            const m = d2 > far2 && (dt < 0.026 || (G.phys > 9 && d2 > (G.phys > 16 ? 22000 : 48000))) ? 4 : 2,
+            /* with thousands in the air: beyond 50 m every fourth picture, beyond 300 m every eighth. In 80 ms a piece falls 3 cm off its straight way, in 160 ms 12: less than a point there */
+            const m = many ? (d2 > 90000 ? 8 : d2 > 2500 ? 4 : 2) : d2 > far2 && (dt < 0.026 || (G.phys > 9 && d2 > (G.phys > 16 ? 22000 : 48000))) ? 4 : 2,
               w = GL[k];
             /* and when all of it is too much for one picture, the rest glides too, a tenth of a second at the most */
-            if ((late || (k + fc) & (m - 1)) && w + dt < 0.12) {
+            if ((late || (k + fc) & (m - 1)) && w + dt < (m > 4 ? 0.2 : 0.12)) {
               X[o] += V[o] * dt;
               X[o + 1] += V[o + 1] * dt;
               X[o + 2] += V[o + 2] * dt;
@@ -3757,8 +3779,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           R[a + 3] = Q[a + 3];
         }
       }
-      send(Bd.at.iP, used, 2);
-      send(Bd.at.iQ, used, 2);
+      sendAll(Bd.at.iP, used, 2);
+      sendAll(Bd.at.iQ, used, 2);
       sent(2);
     }
     Bd.ht = (Bd.ht || 0) - dt;

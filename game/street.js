@@ -14,20 +14,19 @@ const Str = { F: [], n: 0, off: 0 };
     SN = 58,
     SX = -25600,
     SC = 900;
-  const plan = (i, j) => {
-    const key = j * SN + i;
-    let P = plans.get(key);
-    if (P) return P;
-    const g = City.plan(i, j);
+  /* a district takes 10 to 70 ms, and one flew into a new one with every few hundred metres: it is worked out in slices now (JP), a row of streets at a time */
+  const planG = function* (i, j) {
+    const key = j * SN + i,
+      g = City.plan(i, j);
     if (!g) return null;
-    P = { paths: [], props: [], wires: [], trees: [] };
-    plans.set(key, P);
+    const P = { paths: [], props: [], wires: [], trees: [] };
     const { X, Z, r, bw, bd } = g,
       ok = (x, z) => {
         const c = City.cls(x, z);
         return (c === 1 || c === 5) && !City.bare?.(x, z, 3);
       };
     if (Math.hypot(X + 1500, Z + 1000) > 15500) return P;
+    yield;
     const M = Math.ceil(620 / bw),
       N = Math.ceil(620 / bd),
       pr = (k, x, z, a, s = 1) => P.props.push({ k, x, z, a, s, id: P.props.length, key });
@@ -100,8 +99,8 @@ const Str = { F: [], n: 0, off: 0 };
             pr(k, x + Math.cos(a) * i * 0.62, z + Math.sin(a) * i * 0.62, a + Math.PI / 2 + (hs(t + i, 3) - 0.5) * 0.4);
       }
     };
-    for (let q = -M; q <= M; q++) line(!0, q);
-    for (let q = -N; q <= N; q++) line(!1, q);
+    for (let q = -M; q <= M; q++) line(!0, q), yield;
+    for (let q = -N; q <= N; q++) line(!1, q), yield;
     /* avenues along the edge of the district: pavement, lamps, trees, signals */
     for (const e of g.nb) {
       const dx = e[1],
@@ -163,6 +162,21 @@ const Str = { F: [], n: 0, off: 0 };
       }
     }
     return P;
+  };
+  let JP = null;
+  const planned = (key, P) => {
+    if (P) plans.set(key, P);
+    return P;
+  };
+  const plan = (i, j) => {
+    const key = j * SN + i,
+      P = plans.get(key);
+    if (P) return P;
+    const g = JP && JP.key === key ? JP.g : planG(i, j);
+    if (JP && JP.key === key) JP = null;
+    let q;
+    while (!(q = g.next()).done);
+    return planned(key, q.value);
   };
   /* ================= geometry of the small things ================= */
   const TK = {},
@@ -564,7 +578,6 @@ const Str = { F: [], n: 0, off: 0 };
     const o = [],
       i0 = Math.floor((x - SX) / SC),
       j0 = Math.floor((z - SX) / SC);
-    let made = 0;
     for (let j = -1; j < 2; j++)
       for (let i = -1; i < 2; i++) {
         const a = i0 + i,
@@ -575,11 +588,12 @@ const Str = { F: [], n: 0, off: 0 };
           sz = City.seeds[k * 4 + 1];
         if (Math.hypot(sx - x, sz - z) > R + 760) continue;
         if (!plans.has(k)) {
-          if (made >= 1 && !Str.now) {
+          if (!Str.now) {
+            if (!City.plan(a, b)) continue;
+            JP ??= { key: k, g: planG(a, b) };
             Str.late = 1;
             continue;
           }
-          made++;
         }
         const P = plan(a, b);
         if (P) o.push(P);
@@ -1631,7 +1645,26 @@ const Str = { F: [], n: 0, off: 0 };
     ease();
     if (BLOW.length) blows();
     if (!crashed) FT += dt;
-    if (Math.hypot(c.x - cx, c.z - cz) > 26 || Str.late) gather(c.x, c.z);
+    /* how fast the eye moves: whoever rushes past at 300 m/s does not miss the bicycles, and need not have them laid out anew in every picture */
+    if (dt > 0) {
+      const v = Math.min(900, Math.hypot(c.x - (Str.lx ?? c.x), c.z - (Str.lz ?? c.z)) / dt);
+      Str.v = (Str.v || 0) + (v - (Str.v || 0)) * Math.min(1, dt * 6);
+      Str.lx = c.x;
+      Str.lz = c.z;
+    }
+    let got = 0;
+    if (JP) {
+      const t = performance.now();
+      while (JP && performance.now() - t < 1) {
+        const q = JP.g.next();
+        if (q.done) {
+          planned(JP.key, q.value);
+          JP = null;
+          got = 1;
+        }
+      }
+    }
+    if (Math.hypot(c.x - cx, c.z - cz) > (Str.v > 60 ? clamp(Str.v * 0.3, 26, 110) : 26) || (Str.late && (got || !JP))) gather(c.x, c.z);
     if (Str.pl) {
       Str.pl = 0;
       place();

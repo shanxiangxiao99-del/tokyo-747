@@ -1715,6 +1715,7 @@ void main(){vec2 u=vS.xy/vS.w*.5+.5;float z=textureLod(tZ,u,0.).r,l=2.*uNF.x*uNF
     };
   Fx.frame = (scene, cam, o) => {
     cut0 = first || o.cut;
+    Sh.flush();
     Fx.poll();
     if (ASK.length) build(cam);
     Fx.calls = R.info.render.calls;

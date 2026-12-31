@@ -2992,6 +2992,12 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     OLD.q.copy(e.q);
     for (const k of ['f', 'a', 'l', 't', 'g', 'at']) OLD[k] = e[k];
   };
+  JOB.back = (n) => {
+    const e = SEEN[n];
+    e.p.copy(OLD.p);
+    e.q.copy(OLD.q);
+    for (const k of ['f', 'a', 'l', 't', 'g', 'at']) e[k] = OLD[k];
+  };
   JOB.use = (cam, c) => {
     const n = JOB.part,
       e = SEEN[n];
@@ -3182,12 +3188,14 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
         b = used(1, cam, c),
         /* what is being filled was made for later: is it good for now, or no longer? The other one goes on being drawn, so that is asked of what was before (JOB.p) */
         J = JOB;
+      let hot = 0;
       if (J.on) {
         const o = J.part ? b : a;
         /* it has run past even the new one: once more, and at once */
         if (o > 1.6) gather(c, J.part);
         else {
           const u = J.use(cam, c);
+          if (u >= 1 && !J.part) hot = 1;
           /* the old one is used up: the rest in one go. Otherwise as much as keeps pace, and never less than half a megabyte */
           pour(u >= 1 ? 1e12 : Math.max(131072, J.all * clamp((u - J.u0) / Math.max(0.08, 0.85 - J.u0), 0, 1) - J.done));
         }
@@ -3197,7 +3205,9 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           w = used(1, cam, c),
           k = h >= w ? 0 : 1,
           u = Math.max(h, w);
-        if (h >= 1 && w >= 1) gather(c, 0), gather(c, 1);
+        /* both used up: the houses now, the woods in the next picture. For one picture nobody misses a far wood, but seventeen megabytes at once one feels */
+        if (h >= 1) gather(c, 0);
+        else if (hot);
         else if (u >= 1) gather(c, k);
         else if (u > 0.4) {
           J.keep(k);
@@ -3206,10 +3216,12 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
           pour(Math.max(131072, 0));
         }
       } else if ((J.part ? used(0, cam, c) : used(1, cam, c)) >= 1) {
-        /* the other list is used up while this one is being filled: this one first, then that */
-        const q = J.part ? 0 : 1;
-        pour(1e12);
-        gather(c, q);
+        if (J.part) {
+          /* the houses are used up while the woods are being filled: the houses at once, the woods keep their old list and begin again */
+          J.back(1);
+          J.on = 0;
+          gather(c, 0);
+        }
       }
     }
     /* A tree well beyond every threshold is already at the saturated LOD.

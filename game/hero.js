@@ -3720,7 +3720,8 @@ void main(){float r=length(vP);if(r>5.99)discard;float an=atan(vP.y,vP.x);vec3 B
     kit().forEach(([k, , t, a1, a2], i) => {
       const u = cells[i].children[1],
         q = k === 'x' ? 1 - Hr.ult / 100 : k === 'v' ? 1 - Hr.ult2 / 100 : t ? (Hr.cd[k] || 0) / t : 0;
-      u.style.transform = `scaleY(${clamp(q, 0, 1).toFixed(3)})`;
+      const us = clamp(q, 0, 1).toFixed(3);
+      if (u.us !== us) u.style.transform = `scaleY(${(u.us = us)})`;
       if (k === 'x') cells[i].classList.toggle('on', Hr.ult >= 100);
       if (k === 'v') cells[i].classList.toggle('on', Hr.ult2 >= 100);
       if (uz !== zh) cells[i].children[3].textContent = zh ? a1 : a2;
