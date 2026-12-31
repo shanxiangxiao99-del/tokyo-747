@@ -599,8 +599,8 @@ void fl;
     const w = Bd.where(p.x + n.x * 2, p.y, p.z + n.z * 2) || Bd.where(p.x, p.y, p.z) || Bd.where(p.x - n.x * 3, p.y - 3, p.z - n.z * 3);
     if (w && Fw.can(w.B)) {
       const l = Math.hypot(n.x, n.z) || 1;
-      Fw.fell(w.B, p.y, n.x / l, n.z / l, big ? 0.42 : 0.22, big ? 1.8 : 0.7);
-      if (w.B.F) Fw.noteHit(w.B.F, n.x / l, n.z / l, big ? 0.05 : 0.04);
+      Fw.wound(w.B, p, big ? 19 : 9, big ? 0.9 : 0.75);
+      if (w.B.F) Fw.noteHit(w.B.F, n.x / l, n.z / l, big ? 0.04 : 0.025);
     }
     for (const o of [...Br.near(p.x, p.z, big ? 30 : 14)]) {
       const l = Math.hypot(o.cx - p.x, o.cy - p.y, o.cz - p.z) - o.cr;

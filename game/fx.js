@@ -39,6 +39,7 @@ const Fx = {};
       ...o,
     });
   Fx.init = (r) => {
+    Fx.R = r;
     R = r;
     R.autoClear = !1;
     R.info.autoReset = !1;

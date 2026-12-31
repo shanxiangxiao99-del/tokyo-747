@@ -795,7 +795,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
           Bd.blast(a, 9, 24 + V * 0.05, b.clone());
           for (const o of Br.near(a.x, a.z, 3)) if (Br.at(a.x, a.y, a.z)) Br.hit(o, a.clone(), 4, Bo.v.clone().multiplyScalar(0.4), 1.5);
           const w = Bd.where(a.x, a.y, a.z);
-          if (w && Fw.can(w.B) && Math.random() < (hard ? 0.6 : 0.25)) Fw.fell(w.B, a.y, b.x, b.z, 0.2, 0.6);
+          if (w) Fw.wound(w.B, a, hard ? 7 : 5, 0.6);
           Snd.at?.('crunch', a, G.cam.position, 0.9, 0.75);
           Bo.v.multiplyScalar(0.94);
         }
@@ -1629,7 +1629,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
           Bd.blast(c, 6, 16, A.n.clone());
           Cars.blast?.(c, 4, 12);
           const w2 = Bd.where(c.x + A.n.x, c.y + A.n.y, c.z + A.n.z);
-          if (w2 && Fw.can(w2.B) && Math.random() < 0.25) Fw.fell(w2.B, c.y, A.n.x, A.n.z, 0.08, 0.2);
+          if (w2 && Math.random() < 0.3) Fw.wound(w2.B, c, 4, 0.6);
         }
         Fx.emit({ p: c.clone(), s: 2.4, type: 4, life: 0.09, a: 1.2, c: [1, 0.5, 0.95], drag: 0 });
       }
@@ -1769,7 +1769,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
           Bd.blast(b, 9, 26, V3(0, -1, 0));
           Bd.poke(b.clone(), V3(0, -190, 0), 290, 2.8, 1);
           const w3 = Bd.where(b.x, b.y - 2, b.z);
-          if (w3 && Fw.can(w3.B) && Math.random() < 0.1) Fw.fell(w3.B, b.y - 6, rn(), rn(), 0.2, 0.5);
+          if (w3 && Math.random() < 0.2) Fw.wound(w3.B, b, 7, 0.6);
         } else slash(b.set(x, y, z), rnd(9, 26));
         if (Math.random() < 0.4) Snd.at?.('tear', b, G.cam.position, 0.5, 1.7 + Math.random() * 0.8);
       }
@@ -1975,7 +1975,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       Rx.blast(o.p, V3(), 7);
       Bd.blast(o.p, 11, 32, a.clone());
       const w = Bd.where(o.p.x + a.x * 2, o.p.y, o.p.z + a.z * 2);
-      if (w && Math.random() < 0.4) Hr.owe(w.B, o.p.y, a);
+      if (w) Fw.wound(w.B, o.p, 7, 0.6);
       const l = o.p.distanceTo(tp);
       if (l < 9) sting((hit === 2 ? 0.4 : 0.25 * ss(9, 2, l)) * Bo.w.k, o.p);
     }
@@ -2048,7 +2048,7 @@ const Bo = { live: 0, on: 0, no: 0, L: [] };
       Str.strike(b, 6, 1);
       Cars.blast?.(b, 7, 24);
       const w = Bd.where(x, g + 6, z) || (K.solid(x, g + 6, z) && (Bd.blast(b.clone().setY(g + 6), 8, 26, UP), Bd.where(x, g + 6, z)));
-      if (w) Hr.owe(w.B, g + 8, o.n);
+      if (w) Fw.wound(w.B, V3(x, g + 6, z), 6, 0.6);
       if (Math.random() < 0.4) Snd.at?.('crunch', b, G.cam.position, 0.8, 0.9);
       if (o.me) {
         if (!o.hit && Bo.live && Math.hypot(Bo.p.x - x, Bo.p.z - z) < 11 && Bo.p.y - g < 60) (o.hit = 1), Bo.hit(26, o.n.clone().setY(0.8).normalize(), 150);
@@ -2234,7 +2234,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         const q = V3(x, K.gnd(x, z) + h * rnd(0.35, 0.8), z);
         slash(q, 46);
         const w = Bd.where(q.x, q.y, q.z);
-        if (w) Hr.owe(w.B, q.y, V3(rn(), 0.1, rn()).normalize());
+        if (w) Fw.wound(w.B, q, 11, 0.8);
       }
       K.boomS(0.9 + 0.12 * i, 0.32 + 0.04 * i);
       Snd.play('impact', 0.8 + 0.15 * i, 0.5 + 0.12 * i);
@@ -2340,7 +2340,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         const q = V3(x, K.gnd(x, z) + h * rnd(0.3, 0.7), z),
           w2 = Bd.where(q.x, q.y, q.z);
         slash(q, 40);
-        if (w2) Hr.owe(w2.B, q.y, V3(rn(), 0.1, rn()).normalize());
+        if (w2) Fw.wound(w2.B, q, 11, 0.8);
       }
     }
     Bo.glow = 1 + 1.6 * k;
@@ -2422,7 +2422,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     }
     if (m > 1) {
       const w = Bd.where(p.x, p.y, p.z);
-      if (w && Fw.can(w.B) && Math.random() < 0.12) Fw.fell(w.B, p.y, n.x, n.z, 0.12, 0.4);
+      if (w && Math.random() < 0.3) Fw.wound(w.B, p, 5, 0.6);
     }
     if (p.y < K.gnd(p.x, p.z) + 5) Bl.mark(p.clone().setY(K.gnd(p.x, p.z)), 2.5);
   };
@@ -2606,8 +2606,9 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
                 lx = q.n.x * 0.4 - q.u.x * e,
                 lz = q.n.z * 0.4 - q.u.z * e,
                 l = Math.hypot(lx, lz) || 1;
-              Fw.fell(w.B, b.y, lx / l, lz / l, q.kill ? 0.75 : 0.42, 1.1);
-            } else if (q.kill) Hr.owe(w.B, b.y, q.n);
+              if (q.kill) Fw.fell(w.B, b.y, lx / l, lz / l, 0.75, 1.1);
+              else Fw.wound(w.B, b, 9, 0.8);
+            } else if (q.kill) Hr.owe(w.B, b.y, q.n, 1);
             Snd.at?.('crunch', b, G.cam.position, 0.9, 0.7);
           }
         }
@@ -3011,7 +3012,7 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
         Bd.blast(o.p, 15, 46, a.clone());
         Bd.poke(o.p.clone(), a.clone().multiplyScalar(150), 300, 4, 1);
         const w = Bd.where(o.p.x + a.x * 3, o.p.y, o.p.z + a.z * 3);
-        if (w) Hr.owe(w.B, o.p.y, a);
+        if (w) Fw.wound(w.B, o.p, 12, 0.8);
         Str.strike(o.p.clone(), 14, 1);
         Cars.blast?.(o.p, 16, 20);
       }
@@ -3303,7 +3304,8 @@ void main(){float cs=cos(uA),sn=sin(uA);vec2 q=vec2(cs*vP.x+sn*vP.y,-sn*vP.x+cs*
     Bd.poke(T1.clone(), n.clone().multiplyScalar(130), 300, 4, 1);
     for (const o of Br.near(x, z, 3)) if (Br.at(x, y, z)) Br.hit(o, T1.clone(), 5, n.clone().multiplyScalar(60), 1.6);
     const w = Bd.where(x, y, z);
-    if (w) Hr.owe(w.B, y, n);
+    /* once his foot goes through it, one with his whole weight behind it several times: that is too much for any house */
+    if (w) (Fw.wound(w.B, T1, r, 0.8), (w.B.trod = (w.B.trod || 0) + 1) > 3) && Hr.owe(w.B, y, n, 1);
     Snd.at?.('crunch', T1, G.cam.position, 1, 0.55);
     return 1;
   };

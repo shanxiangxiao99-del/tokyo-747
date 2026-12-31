@@ -161,6 +161,8 @@ const Fw = { L: [], on: 0 };
     /* what every room has to carry when all is well, and how much more it can take */
     const sf = [1.75, 1.95, 3, 2.25][B.tp ?? 1] * (B.st > 5.5 ? 1.25 : 1);
     F.sf = sf;
+    /* what a struck house can bear beyond that: beams and floors hang on to what still stands (real frames lose a third of a storey and stay up). A deadly blow (fell) takes it away */
+    F.rs = 2.2;
     let above = tierW(B);
     for (let j = ny - 1; j >= 0; j--) {
       let c = 0;
@@ -400,6 +402,7 @@ const Fw = { L: [], on: 0 };
               E = cs[c] === 2 ? B.el.get(c) : null;
             cap += cp[c] * (cs[c] === 2 ? (E ? 0.2 + 0.8 * Math.min(1, E.e.length / Math.max(1, E.n0)) : 0.2) : 1);
           }
+        cap *= F.rs;
         if (tot > cap * 1.03 && tot / (cap + 1) > worst) {
           worst = tot / (cap + 1);
           wj = j;
@@ -420,7 +423,7 @@ const Fw = { L: [], on: 0 };
           b1 = b0 + (a + 1) * 3,
           vy = (P[t * 3 + 1] - O[t * 3 + 1] + P[(t + a + 1) * 3 + 1] - O[(t + a + 1) * 3 + 1] - (P[b0] - O[b0] + P[b1] - O[b1])) / (2 * F.h),
           dy = w[t] ? 1 + Math.max(0, -vy - 0.35) * 1.1 : 1;
-        let cc = cp[c];
+        let cc = cp[c] * F.rs;
         if (cs[c] === 2) {
           const E = B.el.get(c);
           cc *= E ? 0.2 + 0.8 * Math.min(1, E.e.length / Math.max(1, E.n0)) : 0.2;
@@ -583,6 +586,7 @@ const Fw = { L: [], on: 0 };
   Fw.fell = (B, y, dx, dz, k = 0.6, push = 0) => {
     const F = Fw.touch(B);
     if (!F) return 0;
+    F.rs = 1;
     const { N, nx, nz } = F,
       L = [];
     let j0 = 0;
@@ -611,6 +615,34 @@ const Fw = { L: [], on: 0 };
     F.wob = 6;
     F.live = 1;
     F.lo = 0;
+    F.dirty = 1;
+    B.chk = 1;
+    return n;
+  };
+  /* a wound: only what stands within r of p loses its columns, in the storeys it reaches. Whether the house bears that, its loads say (see loads), nobody else */
+  Fw.wound = (B, p, r, k = 0.7) => {
+    if (!B || !Fw.can(B)) return 0;
+    const F = Fw.touch(B);
+    if (!F) return 0;
+    const { N, nx } = F,
+      dx = p.x - B.x,
+      dz = p.z - B.z,
+      u0 = B.c * dx + B.s * dz + B.w / 2,
+      v0 = -B.s * dx + B.c * dz + B.d / 2,
+      y0 = p.y - B.y0;
+    let n = 0;
+    for (let j = 0; j < F.ny; j++) {
+      const h = Math.max(0, B.ys[j] - y0, y0 - B.ys[j + 1]);
+      if (h >= r * 0.6) continue;
+      for (let i = 0; i < N; i++) {
+        const c = j * N + i;
+        if (!B.cs[c] || F.bk[c]) continue;
+        const u = ((i % nx) + 0.5) * B.su - u0,
+          v = (((i / nx) | 0) + 0.5) * B.sv - v0,
+          d = Math.hypot(Math.max(0, Math.abs(u) - B.su / 2), Math.max(0, Math.abs(v) - B.sv / 2), h);
+        if (d < r && Math.random() < k * (1 - (0.7 * d) / r)) buckle(F, c), n++;
+      }
+    }
     F.dirty = 1;
     B.chk = 1;
     return n;

@@ -2622,31 +2622,64 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       });
     });
     /* what stands in sight is put together, nearest first, into one long list: the whole town is drawn in three calls instead of a thousand */
-    const dyn = (n, k) => {
-      const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k);
-      a.setUsage(THREE.DynamicDrawUsage);
-      return a;
+    /* a list that is made anew in every sharp turn. Seven megabytes in one go held the picture up for 7 to 12 ms, six times a second (measured on the 4080). So there are two of each on
+       the card: one is drawn while the other is filled, a megabyte per picture, and only when it is full they change places. at: where the new one is put together */
+    const pair = (n, at, mk) => {
+      const P = { n, at, on: 0, b: null, gs: [mk(), mk()] };
+      P.open = () => {
+        const gl = Fx.R.getContext();
+        P.gl = gl;
+        P.b = [0, 1].map((i) => {
+          const o = {};
+          for (const k in at) {
+            const b = gl.createBuffer(),
+              z = at[k].length / n,
+              a = new THREE.GLBufferAttribute(b, gl.FLOAT, z, 4, n);
+            gl.bindBuffer(gl.ARRAY_BUFFER, b);
+            gl.bufferData(gl.ARRAY_BUFFER, at[k].byteLength, gl.DYNAMIC_DRAW);
+            a.isInstancedBufferAttribute = !0;
+            a.meshPerAttribute = 1;
+            a.normalized = !1;
+            for (const g of P.gs[i]) g.setAttribute(k, a);
+            o[k] = b;
+          }
+          return o;
+        });
+      };
+      /* a stretch of the lists (a to e, in pieces) to list i */
+      P.put = (i, a, e) => {
+        const gl = P.gl;
+        for (const k in at) {
+          const z = at[k].length / n;
+          gl.bindBuffer(gl.ARRAY_BUFFER, P.b[i][k]);
+          gl.bufferSubData(gl.ARRAY_BUFFER, a * z * 4, at[k], a * z, (e - a) * z);
+        }
+      };
+      return P;
     };
     [0, 1].forEach((t) => {
       const L = City.chunks.filter((c) => c.t === t),
         n = L.reduce((a, c) => a + c.n, 0),
-        at = { iA: dyn(n, 4), iB: dyn(n, 4), iY: dyn(n, 1) },
-        mk = (mat, ro) => {
+        geo = () => {
           const g = new THREE.InstancedBufferGeometry();
           g.setAttribute('position', base.p);
           g.setAttribute('normal', base.n);
           g.setAttribute('aK', base.k);
           g.setIndex(base.i);
-          for (const k in at) g.setAttribute(k, at[k]);
           g.instanceCount = 0;
+          return g;
+        },
+        P = pair(n, { iA: new Float32Array(n * 4), iB: new Float32Array(n * 4), iY: new Float32Array(n) }, () => (t ? [geo(), geo()] : [geo()])),
+        mk = (g, mat, ro) => {
           const m = new THREE.Mesh(g, mat);
           m.frustumCulled = !1;
           m.matrixAutoUpdate = !1;
           m.renderOrder = ro;
           City.group.add(m);
-          return g;
+          return m;
         };
-      City.flow.push({ L, V: [], at, g: mk(mats[t], -2e5 + t), z: t ? mk(zm, -4e5) : null });
+      for (const c of L) (c.r.o = [-1, -1]), (c.r.k = [0, 0]), (c.r.ft = t);
+      City.flow.push({ L, V: [], W: [], P, m: mk(P.gs[0][0], mats[t], -2e5 + t), mz: t ? mk(P.gs[0][1], zm, -4e5) : null, g: P.gs[0][0], z: t ? P.gs[0][1] : null });
     });
     City.finish = () => {
       const r = inst(base, City.prox.flat()),
@@ -2783,19 +2816,18 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     });
     {
       /* the far ones of the whole town in one call */
-      const fg = new THREE.InstancedBufferGeometry(),
-        iA = dyn(nt, 4),
-        iS = dyn(nt, 1);
-      fg.setAttribute('position', fq0);
-      fg.setIndex([0, 1, 2, 0, 2, 3]);
-      fg.setAttribute('iA', iA);
-      fg.setAttribute('iS', iS);
-      fg.instanceCount = 0;
-      const f = new THREE.Mesh(fg, fm);
+      const P = pair(Math.max(1, nt), { iA: new Float32Array(Math.max(1, nt) * 4), iS: new Float32Array(Math.max(1, nt)) }, () => {
+        const fg = new THREE.InstancedBufferGeometry();
+        fg.setAttribute('position', fq0);
+        fg.setIndex([0, 1, 2, 0, 2, 3]);
+        fg.instanceCount = 0;
+        return [fg];
+      });
+      const f = new THREE.Mesh(P.gs[0][0], fm);
       f.frustumCulled = !1;
       f.matrixAutoUpdate = !1;
       City.group.add(f);
-      City.wood = { g: fg, iA, iS, V: [] };
+      City.wood = { g: P.gs[0][0], P, m: f, V: [], W: [] };
     }
     City.ntrees = nt;
     bins.length = 0;
@@ -2892,12 +2924,18 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
   /* house k of chunk r has gone (or come back): the same place in the long list */
   City.mark = (r, k) => {
     r.g.attributes.iA.needsUpdate = !0;
-    const o = r.fo;
-    if (o === undefined || o < 0 || k >= r.fn) return;
-    const a = City.flow[r.ft].at.iA;
-    for (let i = 0; i < 4; i++) a.array[(o + k) * 4 + i] = r.A[k * 4 + i];
-    a.addUpdateRange((o + k) * 4, 4);
-    a.needsUpdate = !0;
+    if (!r.o) return;
+    const P = City.flow[r.ft].P;
+    if (!P.b) return;
+    /* in the list that is drawn, and in the one that is being filled as far as it has got (what comes later is copied from here anyway) */
+    for (let i = 0; i < 2; i++) {
+      const o = r.o[i];
+      if (o < 0 || k >= r.k[i] || (i !== P.on && o + k >= P.w)) continue;
+      const gl = P.gl;
+      if (i !== P.on) for (let q = 0; q < 4; q++) P.at.iA[(o + k) * 4 + q] = r.A[k * 4 + q];
+      gl.bindBuffer(gl.ARRAY_BUFFER, P.b[i].iA);
+      gl.bufferSubData(gl.ARRAY_BUFFER, (o + k) * 16, r.A, k * 4, 4);
+    }
   };
   const wide = new THREE.PerspectiveCamera(),
     fru = new THREE.Frustum(),
@@ -2909,45 +2947,79 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     TURNS = 0.12; /* and the angle it may turn, before the list is made anew */
   /* two hundred thousand houses and more trees than that, fourteen megabytes, sorted and sent anew: in a fight, with the camera flying round, that was done in every single picture
      (285 times in 30 s). The faster it turns or flies, the wider the list is made, so that it lasts for about a seventh of a second; when it has come to rest it is made narrow again */
+  const axis = V3(),
+    dq = new THREE.Quaternion(),
+    go = V3();
   const pace = (cam, c) => {
     const dt = clamp(G.rdt || 0.016, 0.004, 0.1);
     if (now.on) {
       const w = (2 * Math.acos(Math.min(1, Math.abs(now.q.dot(c.quaternion))))) / dt,
-        v = now.p.distanceTo(cam) / dt;
+        v = now.p.distanceTo(cam) / dt,
+        jump = w > 40 || v > 4000;
       now.w = Math.max(w > 40 ? 0 : w, now.w * Math.exp(-dt * 4));
       now.v = Math.max(v > 4000 ? 0 : v, now.v * Math.exp(-dt * 4));
+      /* which way it is turning and flying: the next list is made for where it will be when that is ready */
+      dq.copy(now.q).invert().premultiply(c.quaternion);
+      const k = jump ? 0 : ((dq.w < 0 ? -2 : 2) * w) / Math.max(1e-6, 2 * Math.hypot(dq.x, dq.y, dq.z));
+      axis.lerp(go.set(dq.x * k, dq.y * k, dq.z * k), jump ? 1 : 0.35);
+      now.s ??= V3();
+      jump ? now.s.set(0, 0, 0) : now.s.lerp(go.copy(cam).sub(now.p).divideScalar(dt), 0.35);
     }
     now.on = 1;
     now.q.copy(c.quaternion);
     now.p.copy(cam);
-    TURNS = clamp(now.w * 0.14, 0.12, 0.42);
-    GOES = clamp(now.v * 0.14, 70, 220);
+    TURNS = clamp(now.w * 0.16, 0.12, 0.46);
+    GOES = clamp(now.v * 0.16, 70, 240);
   };
-  /* is list n used up? k: how much of what it was made for may be used */
-  const due = (n, cam, c, k) => {
-    const e = SEEN[n],
-      g = e.g * k;
-    return (
-      e.p.distanceToSquared(cam) > g * g ||
-      Math.abs(e.q.dot(c.quaternion)) < Math.cos((e.t * k) / 2) ||
-      (e.t > TURNS * 1.6 && TURNS < 0.2 && Math.abs(G.t - e.at) > 0.6 + n * 0.1) ||
-      c.fov > e.f * (1 + 0.03 * k) ||
-      Math.abs(c.aspect - e.a) > 0.01 ||
-      e.l !== G.q.lod
+  /* how much of what list n was made for is used up: 1 all of it, 9 it is no good at all */
+  const used = (n, cam, c) => {
+    const e = SEEN[n];
+    if (c.fov > e.f * 1.03 || Math.abs(c.aspect - e.a) > 0.01 || e.l !== G.q.lod) return 9;
+    return Math.max(
+      e.p.distanceTo(cam) / e.g,
+      (2 * Math.acos(Math.min(1, Math.abs(e.q.dot(c.quaternion))))) / e.t,
+      /* it has come to rest: a narrow one again, when there is time */
+      e.t > TURNS * 1.6 && TURNS < 0.2 && Math.abs(G.t - e.at) > 0.6 + n * 0.1 ? 0.5 : 0,
     );
   };
-  const gather = (cam, part) => {
+  /* what is being filled now */
+  const JOB = { on: 0, part: 0, F: 0, i: 0, n: 0, all: 0, done: 0, u0: 0 };
+  /* what the list that is still drawn was made for: SEEN speaks of the new one from the moment that is begun */
+  const OLD = { p: V3(), q: new THREE.Quaternion(), f: 0, a: 0, l: 0, t: 1, g: 1, at: 0 };
+  JOB.keep = (n) => {
+    const e = SEEN[n];
+    OLD.p.copy(e.p);
+    OLD.q.copy(e.q);
+    for (const k of ['f', 'a', 'l', 't', 'g', 'at']) OLD[k] = e[k];
+  };
+  JOB.use = (cam, c) => {
+    const n = JOB.part,
+      e = SEEN[n];
+    SEEN[n] = OLD;
+    const u = used(n, cam, c);
+    SEEN[n] = e;
+    return u;
+  };
+  City.job = JOB;
+  /* which parts of the town go into the list, nearest first */
+  const pick = (cam, part, ahead) => {
     const seen = SEEN[part],
       L = G.q.lod,
-      p = cam.position,
+      p = seen.p.copy(cam.position),
       h0 = (cam.fov * DEG) / 2,
       w0 = Math.atan(Math.tan(h0) * cam.aspect),
       /* not so wide that it would become the whole town */
       T = Math.min(TURNS, Math.max(0.12, 1.37 - Math.max(w0, h0))),
       h = h0 + T + 0.02,
       w = w0 + T + 0.02;
-    seen.p.copy(p);
     seen.q.copy(cam.quaternion);
+    if (ahead) {
+      const a = axis.length(),
+        k = Math.min(a * 0.06, T * 0.55);
+      if (a > 1e-4) seen.q.premultiply(dq.setFromAxisAngle(go.copy(axis).divideScalar(a), k));
+      const v = now.s ? now.s.length() : 0;
+      if (v > 1) p.addScaledVector(now.s, Math.min(0.06, (GOES * 0.55) / v));
+    }
     seen.f = cam.fov;
     seen.a = cam.aspect;
     seen.l = L;
@@ -2962,82 +3034,112 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
       wide.far = cam.far;
       wide.updateProjectionMatrix();
       wide.position.copy(p);
-      wide.quaternion.copy(cam.quaternion);
+      wide.quaternion.copy(seen.q);
       wide.updateMatrixWorld();
       fru.setFromProjectionMatrix(fM.multiplyMatrices(wide.projectionMatrix, wide.matrixWorldInverse));
     }
+    const inside = (c) => {
+      if (all) return !0;
+      const s = c.s.radius;
+      c.s.radius = s + GOES;
+      const i = fru.intersectsSphere(c.s);
+      c.s.radius = s;
+      return i;
+    };
+    JOB.all = JOB.done = 0;
     if (!part) for (const F of City.flow) {
-      const V = F.V;
-      V.length = 0;
+      const W = F.W,
+        b = 1 - F.P.on;
+      W.length = 0;
       for (const c of F.L) {
-        c.r.fo = -1;
-        c.d = Math.hypot(c.cx - p.x, c.cz - p.z);
-        if (!all) {
-          const s = c.s.radius;
-          c.s.radius = s + GOES;
-          const i = fru.intersectsSphere(c.s);
-          c.s.radius = s;
-          if (!i) continue;
-        }
-        V.push(c);
+        c.r.o[b] = -1;
+        c.e = Math.hypot(c.cx - p.x, c.cz - p.z);
+        if (inside(c)) W.push(c);
       }
-      V.sort((a, b) => a.d - b.d);
-      let n = 0,
-        z = 0;
-      const { iA, iB, iY } = F.at,
-        A = iA.array,
-        B = iB.array,
-        Y = iY.array;
-      for (const c of V) {
-        const r = c.r,
-          k = c.d < L ? c.n : Math.ceil(c.n * mix(1, 0.28, ss(L, L + 7000, c.d))),
-          e = k === c.n;
-        A.set(e ? r.A : r.A.subarray(0, k * 4), n * 4);
-        B.set(e ? r.B : r.B.subarray(0, k * 4), n * 4);
-        Y.set(e ? r.Y : r.Y.subarray(0, k), n);
-        r.fo = n;
-        r.fn = k;
-        r.ft = c.t;
+      W.sort((a, b) => a.e - b.e);
+      let n = 0;
+      F.zn = 0;
+      for (const c of W) {
+        const k = c.e < L ? c.n : Math.ceil(c.n * mix(1, 0.28, ss(L, L + 7000, c.e)));
+        c.r.o[b] = n;
+        c.r.k[b] = k;
         n += k;
-        if (c.d < 4200) z = n;
+        if (c.e < 4200) F.zn = n;
       }
-      for (const a of [iA, iB, iY]) {
-        a.clearUpdateRanges();
-        a.addUpdateRange(0, n * a.itemSize);
-        a.needsUpdate = !0;
-      }
-      F.g.instanceCount = n;
-      if (F.z) F.z.instanceCount = z;
+      F.P.w = 0;
+      F.n = n;
+      JOB.all += n * 9;
     }
     else {
-      const { g, iA, iS, V } = City.wood;
-      V.length = 0;
+      const F = City.wood,
+        W = F.W;
+      W.length = 0;
       for (const t of City.trees) {
-        t.d = Math.hypot(t.cx - p.x, t.cz - p.z, p.y * 0.6) - 500;
-        if (t.d < G.q.trees - GOES || t.d > G.q.ftree + GOES) continue;
-        if (!all) {
-          const s = t.s.radius;
-          t.s.radius = s + GOES;
-          const i = fru.intersectsSphere(t.s);
-          t.s.radius = s;
-          if (!i) continue;
-        }
-        V.push(t);
+        t.e = Math.hypot(t.cx - p.x, t.cz - p.z, p.y * 0.6) - 500;
+        if (t.e < G.q.trees - GOES || t.e > G.q.ftree + GOES) continue;
+        if (inside(t)) W.push(t);
       }
-      V.sort((a, b) => a.d - b.d);
+      W.sort((a, b) => a.e - b.e);
       let n = 0;
-      for (const t of V) {
-        iA.array.set(t.iA.array, n * 4);
-        iS.array.set(t.iS.array, n);
-        n += t.n;
-      }
-      for (const a of [iA, iS]) {
-        a.clearUpdateRanges();
-        a.addUpdateRange(0, n * a.itemSize);
-        a.needsUpdate = !0;
-      }
-      g.instanceCount = n;
+      for (const t of W) n += t.n;
+      F.P.w = 0;
+      F.n = n;
+      JOB.all += n * 5;
     }
+    JOB.on = 1;
+    JOB.part = part;
+    JOB.F = JOB.i = 0;
+  };
+  /* so many numbers of it to the card (four bytes each) */
+  const pour = (room) => {
+    const part = JOB.part,
+      FS = part ? [City.wood] : City.flow,
+      z = part ? 5 : 9;
+    for (; JOB.F < FS.length && room > 0; JOB.F++, JOB.i = 0) {
+      const F = FS[JOB.F],
+        P = F.P,
+        W = F.W,
+        b = 1 - P.on,
+        from = P.w;
+      if (!P.b) P.open();
+      for (; JOB.i < W.length && room > 0; JOB.i++) {
+        const c = W[JOB.i],
+          n = P.w;
+        if (part) {
+          P.at.iA.set(c.iA.array, n * 4);
+          P.at.iS.set(c.iS.array, n);
+          P.w += c.n;
+          room -= c.n * z;
+        } else {
+          const r = c.r,
+            k = r.k[b],
+            e = k === c.n;
+          P.at.iA.set(e ? r.A : r.A.subarray(0, k * 4), n * 4);
+          P.at.iB.set(e ? r.B : r.B.subarray(0, k * 4), n * 4);
+          P.at.iY.set(e ? r.Y : r.Y.subarray(0, k), n);
+          P.w += k;
+          room -= k * z;
+        }
+      }
+      if (P.w > from) P.put(b, from, P.w), (JOB.done += (P.w - from) * z);
+      if (JOB.i < W.length) return;
+    }
+    if (JOB.F < FS.length) return;
+    /* full: now it is the one that is drawn */
+    JOB.on = 0;
+    for (const F of FS) {
+      const P = F.P,
+        b = (P.on = 1 - P.on),
+        g = P.gs[b];
+      [F.V, F.W] = [F.W, F.V];
+      F.g = F.m.geometry = g[0];
+      F.g.instanceCount = F.n;
+      if (F.mz) (F.z = F.mz.geometry = g[1]), (F.z.instanceCount = F.zn);
+    }
+  };
+  const gather = (cam, part) => {
+    pick(cam, part);
+    pour(1e12);
   };
   /* only what stands in the ball p, R is drawn, till City.open: the lists are sorted from near to far, so they are simply cut off after the last part that reaches into it */
   const CUT = [];
@@ -3049,7 +3151,7 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     };
     for (const F of City.flow) {
       let e = 0;
-      for (const c of F.V) if (Math.hypot(c.cx - p.x, c.cz - p.z) - c.s.radius < R) e = Math.max(e, c.r.fo + c.r.fn);
+      for (const c of F.V) if (Math.hypot(c.cx - p.x, c.cz - p.z) - c.s.radius < R) e = Math.max(e, c.r.o[F.P.on] + c.r.k[F.P.on]);
       cut(F.g, e);
       if (F.z) cut(F.z, e);
     }
@@ -3076,14 +3178,38 @@ void quadAt(vec3 b,vec3 c,float r,float hv){vec2 o=-uSunV.xz/max(uSunV.y,.2);flo
     City.farTrees.uFr0.value = G.q.ftree + 900;
     pace(cam, c);
     {
-      /* a little before it is needed, in turns; both at once only when both are used up */
-      const h = due(0, cam, c, 1),
-        w = due(1, cam, c, 1);
-      if (h) gather(c, 0);
-      if (w) gather(c, 1);
-      if (!h && !w) {
-        if (due(0, cam, c, 0.75)) gather(c, 0);
-        else if (due(1, cam, c, 0.75)) gather(c, 1);
+      const a = used(0, cam, c),
+        b = used(1, cam, c),
+        /* what is being filled was made for later: is it good for now, or no longer? The other one goes on being drawn, so that is asked of what was before (JOB.p) */
+        J = JOB;
+      if (J.on) {
+        const o = J.part ? b : a;
+        /* it has run past even the new one: once more, and at once */
+        if (o > 1.6) gather(c, J.part);
+        else {
+          const u = J.use(cam, c);
+          /* the old one is used up: the rest in one go. Otherwise as much as keeps pace, and never less than half a megabyte */
+          pour(u >= 1 ? 1e12 : Math.max(131072, J.all * clamp((u - J.u0) / Math.max(0.08, 0.85 - J.u0), 0, 1) - J.done));
+        }
+      }
+      if (!J.on) {
+        const h = used(0, cam, c),
+          w = used(1, cam, c),
+          k = h >= w ? 0 : 1,
+          u = Math.max(h, w);
+        if (h >= 1 && w >= 1) gather(c, 0), gather(c, 1);
+        else if (u >= 1) gather(c, k);
+        else if (u > 0.4) {
+          J.keep(k);
+          J.u0 = u;
+          pick(c, k, 1);
+          pour(Math.max(131072, 0));
+        }
+      } else if ((J.part ? used(0, cam, c) : used(1, cam, c)) >= 1) {
+        /* the other list is used up while this one is being filled: this one first, then that */
+        const q = J.part ? 0 : 1;
+        pour(1e12);
+        gather(c, q);
       }
     }
     /* A tree well beyond every threshold is already at the saturated LOD.

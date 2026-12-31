@@ -21,6 +21,7 @@ const Sh = { k: {}, L: [] };
       this.z0 = this.el = this.oi = this.own = 0;
       this.on = null;
       this.wi = -1;
+      this.pt = 0;
       this.sg = NaN;
     }
     get x() {
@@ -872,7 +873,7 @@ const Sh = { k: {}, L: [] };
     b.s = s;
     b.st = o.st || 1;
     b.z0 = o.park ? 3 : 0;
-    b.t = 0;
+    b.t = b.pt = 0;
     b.g0 = GY;
     b.fl = -99;
     b.f = o.fire || 0;
@@ -1048,7 +1049,7 @@ const Sh = { k: {}, L: [] };
       const b = rid[i + 1];
       if (b.own !== rid || b.z0 !== 5) continue;
       b.z0 = b.el = b.own = 0;
-      b.t = 0;
+      b.t = b.pt = 0;
       b.fl = -99;
       b.vx = v.x * 0.6 + rn() * 2.4;
       b.vy = v.y * 0.8 - Math.random();
@@ -1067,6 +1068,12 @@ const Sh = { k: {}, L: [] };
     const busy = G.phys > 9 ? 2 : G.phys > 5 ? 1 : 0;
     Sh.hot.length = 0;
     fr++;
+    /* eight thousand things in the air at once: those that fit into these milliseconds are worked out, the others glide on and come first next time (never longer than a tenth of a
+       second; each keeps count of the time it was not asked, so none falls slower than the rest) */
+    const T0 = performance.now(),
+      room = Fw.sync ? 1e9 : 3;
+    let late = 0,
+      ask = 0;
     const cx = G.cam.position.x,
       cz = G.cam.position.z,
       W = Wr.wall,
@@ -1098,7 +1105,7 @@ const Sh = { k: {}, L: [] };
           if (b.el && b.z0 === 2 && ((i + fr) & (wk && near(b) ? 3 : 15)) === 0 && !held(b)) {
             b.z0 = b.el = 0;
             cd[i] = 0;
-            b.t = 0;
+            b.t = b.pt = 0;
             b.on = null;
             b.fl = -99;
             b.vx = rn() * 1.6;
@@ -1125,32 +1132,30 @@ const Sh = { k: {}, L: [] };
           continue;
         }
         lv++;
-        let dt = dt0;
-        {
+        const dt = (b.pt += dt0);
+        if (b.t > 0.3 && dt < 0.1) {
           const dx = b.x - cx,
             dz = b.z - cz;
           /* what is further off is worked out every second or fourth time, and glides on in between, so that nothing is seen to step */
           const q = dx * dx + dz * dz;
-          if ((q > 3600 || busy) && b.t > 0.3) {
-            const m = q > 25600 || (busy > 1 && q > 900) ? 3 : 1;
-            if ((i + fr) & m) {
-              const o = i * 16 + 12;
-              if (b.wi === i) {
-                A[o] += b.vx * dt0;
-                A[o + 1] += b.vy * dt0;
-                A[o + 2] += b.vz * dt0;
-              } else {
-                wm(A, i * 16, b);
-                b.wi = i;
-              }
-              /* told to the card in both cases. The gliding ones only got there when a neighbour was worked out: alone they stood still for up to three pictures and then jumped */
-              part8(IM, i * 16, 16);
-              if (b.f > 0 && Sh.hot.length < 60) Sh.hot.push(b);
-              continue;
+          if (late || ((q > 3600 || busy) && (i + fr) & (q > 25600 || (busy > 1 && q > 900) ? 3 : 1))) {
+            const o = i * 16 + 12;
+            if (b.wi === i) {
+              A[o] += b.vx * dt0;
+              A[o + 1] += b.vy * dt0;
+              A[o + 2] += b.vz * dt0;
+            } else {
+              wm(A, i * 16, b);
+              b.wi = i;
             }
-            dt *= m + 1;
+            /* told to the card in both cases. The gliding ones only got there when a neighbour was worked out: alone they stood still for up to three pictures and then jumped */
+            part8(IM, i * 16, 16);
+            if (b.f > 0 && Sh.hot.length < 60) Sh.hot.push(b);
+            continue;
           }
         }
+        b.pt = 0;
+        if ((++ask & 63) === 0 && performance.now() - T0 > room) late = 1;
         b.t += dt;
         const sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz),
           d = 1 - Math.min(0.3, ((9.81 * sp) / (vt * vt)) * dt);

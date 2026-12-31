@@ -1092,9 +1092,21 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         );
       E.men = null;
     }
+    const full = clamp(((Sh.live + Sh.nw) / (G.level > 1 ? 9000 : 6000) - 0.6) * 1.6, 0, 0.7);
     for (let i = 0; i < E.it.length; i += 2) {
       const b = E.it[i + 1];
       if (b.own !== B || b.z0 !== 3) continue;
+      /* thousands in the air already: some of the furniture goes to splinters at once, those fly on the graphics card and cost the picture nothing */
+      if (full > 0 && Math.random() < full) {
+        Gt.burst(i % 4 ? 'wood' : 'dark', b, { x: vx * 0.7, y: Math.abs(vy) * 0.5 + 2, z: vz * 0.7 }, 5, 3 + sp * 0.4, { r: 0.9 });
+        b.s = 0;
+        b.z0 = 2;
+        b.el = 0;
+        Sh.k[E.it[i]].d = !0;
+        continue;
+      }
+      Sh.nw++;
+      b.pt = 0;
       b.z0 = 0;
       b.t = 0;
       b.vx = vx * (0.5 + Math.random() * 0.6) + rn() * sp;
@@ -1837,6 +1849,24 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
           if (B.cs[c]) fn(c, mid(B, c, t0).distanceTo(p), i, j, l);
         }
   };
+  /* what a wave has reached and what is still to be done to it. A great blast took six hundred rooms in one picture, with everything in them (twenty thousand things, 50 to 70 ms):
+     the front runs on as before, but the rooms go one after the other, as many as fit into a few milliseconds, so none is lost and the picture does not stop */
+  const HW = [];
+  let hw = 0;
+  const hurtAll = () => {
+    if (hw >= HW.length) return;
+    const t = performance.now(),
+      room = Fw.sync ? 1e9 : HW.length - hw > 3000 ? 6 : HW.length - hw > 900 ? 4 : 2.5;
+    let n = 0;
+    while (hw < HW.length) {
+      const q = HW[hw++],
+        B = q[0];
+      if (B.left && B.cs[q[1]]) hurt(B, q[1], q[2], q[3], q[4], q[5]);
+      if ((++n & 3) === 0 && performance.now() - t > room) break;
+    }
+    if (hw >= HW.length) HW.length = hw = 0;
+    else if (hw > 4000) HW.splice(0, hw), (hw = 0);
+  };
   const waveStep = (w, dt) => {
     const f0 = w.f;
     w.f += dt * 105;
@@ -1849,7 +1879,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         reach(B, w.p, R, (c, d) => {
           if (d > R || (d <= f0 && f0 > 0)) return;
           const k = 1 - d / w.r;
-          hurt(B, c, w.p, w.pw * (0.3 + 0.7 * k), k + (hashI(c, 3, (B.sd * 997) | 0) - 0.5) * 0.3, w.dir);
+          HW.push([B, c, w.p, w.pw * (0.3 + 0.7 * k), k + (hashI(c, 3, (B.sd * 997) | 0) - 0.5) * 0.3, w.dir]);
           B.burn = Math.max(B.burn, 0.5);
         });
     if (w.f >= w.r && !w.gl) {
@@ -1909,7 +1939,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         const F = Fw.touch(B);
         if (F) Fw.noteHit(F, dx, dz, clamp((v / 200) * (0.035 + 0.1 * hit), 0.02, 0.13));
       }
-      if (Fw.can(B)) Fw.fell(B, y, dx, dz, clamp(0.16 + 0.42 * hit * Math.min(1.25, 0.5 + slim * 0.5), 0.12, 0.66), push);
+      /* only where a good part of the storey is gone does the rest follow at once. Less than that is a hole, and the loads decide */
+      const deep = hit < 0.3 ? 0 : clamp(0.1 + 0.6 * (hit - 0.2) * Math.min(1.25, 0.5 + slim * 0.5), 0.1, 0.66);
+      if (Fw.can(B) && deep) Fw.fell(B, y, dx, dz, deep, push);
+      if (deep < 0.2) continue;
       /* whatever else belongs to the same tower and stands higher goes the same way */
       for (const T of Bd.L) {
         if (T === B || T.ln || !T.left || T.y0 < y - 4 || T.y0 < GY + 6) continue;
@@ -3229,6 +3262,8 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
   /* how often a flying piece asks what is in its way: what lay between two questions is looked through afterwards (scan) */
   /* what is worked out only every fourth time would meet its turn far too seldom, and what is remembered is only good for half a second: whoever has not asked for a third of a
      second asks now, or it falls through a roof (found by Astra, 27.16) */
+  /* how long a piece has glided since it was last worked out */
+  const GL = new Float32Array(MAXP);
   let mtS = 3,
     mtL = 2;
   const flyS = (n, dt, tk) => {
@@ -3559,6 +3594,10 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
       near2 = G.phys > 16 ? 500 : G.phys > 9 ? 900 : G.phys > 6 ? 2500 : 28000,
       far2 = (mtS = G.phys > 9 ? 7 : G.phys > 6 ? 5 : 3, mtL = G.phys > 9 ? 5 : G.phys > 6 ? 3 : 2, G.phys) > 9 ? 12000 : G.phys > 6 ? 32000 : 160000;
     Fw.step(dt);
+    const T0 = performance.now(),
+      room = Fw.sync ? 1e9 : 3.5;
+    let late = 0,
+      ask = 0;
     for (let s = 0; s < n; s++) {
       for (const w of Bd.waves) waveStep(w, h);
       /* in-place compaction, same order and predicate as the old
@@ -3582,22 +3621,37 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
             dz = X[o + 2] - cp.z,
             d2 = dx * dx + dz * dz,
             fo = Bd.foc;
-          if (d2 > near2 && (G.phys > 7 || !fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
+          if (AGE[k] === 0) GL[k] = 0;
+          if (AGE[k] > 0.15 && d2 > near2 && (G.phys > 7 || !fo || (X[o] - fo.x) ** 2 + (X[o + 2] - fo.z) ** 2 > 40000)) {
             /* far away: worked out every second or fourth time; in between it glides on, so nothing is seen to step */
             /* and a long picture is one step for them, not two: working twice as much because the last picture was slow made the next one slower still (24.49) */
             if (s) continue;
-            const m = d2 > far2 && (dt < 0.026 || (G.phys > 9 && d2 > (G.phys > 16 ? 22000 : 48000))) ? 4 : 2;
-            if ((k + fc) & (m - 1)) {
+            const m = d2 > far2 && (dt < 0.026 || (G.phys > 9 && d2 > (G.phys > 16 ? 22000 : 48000))) ? 4 : 2,
+              w = GL[k];
+            /* and when all of it is too much for one picture, the rest glides too, a tenth of a second at the most */
+            if ((late || (k + fc) & (m - 1)) && w + dt < 0.12) {
               X[o] += V[o] * dt;
               X[o + 1] += V[o + 1] * dt;
               X[o + 2] += V[o + 2] * dt;
+              GL[k] = w + dt;
               continue;
             }
-            X[o] -= V[o] * dt * (m - 1);
-            X[o + 1] -= V[o + 1] * dt * (m - 1);
-            X[o + 2] -= V[o + 2] * dt * (m - 1);
-            fly(k, dt * m, tk);
-          } else fly(k, h, tk);
+            X[o] -= V[o] * w;
+            X[o + 1] -= V[o + 1] * w;
+            X[o + 2] -= V[o + 2] * w;
+            GL[k] = 0;
+            fly(k, w + dt, tk);
+            if ((++ask & 63) === 0 && performance.now() - T0 > room) late = 1;
+          } else {
+            const w = GL[k];
+            if (w > 0) {
+              X[o] -= V[o] * w;
+              X[o + 1] -= V[o + 1] * w;
+              X[o + 2] -= V[o + 2] * w;
+              GL[k] = 0;
+            }
+            fly(k, w + h, tk);
+          }
         }
         if (ST[k] !== 2 && act[i] === k) {
           act[i] = act[act.length - 1];
@@ -3606,6 +3660,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
         }
       }
     }
+    hurtAll();
     /* A single budget per picture, NOT per physics substep. Oldest
        landings first, so a shower of new landings cannot starve them. */
     if (dt > 0 && crkFirst >= 0) {
@@ -3832,6 +3887,7 @@ void main(){float c=cos(iB.y),s=sin(iB.y),ty=floor(iD.w+.001);vec3 z=iD.xyz,h0=i
     Bd.wk.clear();
     Bd.waves.length = 0;
     opq.length = 0;
+    HW.length = hw = 0;
     crkFirst = crkLast = -1;
     crkQueued.fill(0);
     if (!Bd.L.length && !Bd.hid.length) return;

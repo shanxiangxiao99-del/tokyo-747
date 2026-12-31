@@ -99,7 +99,7 @@ body:has(#menu:not([hidden])) #perf button{pointer-events:auto}
 </div>
 <div id="menu" hidden><div>
   <h1 data-k="title">东京 747</h1><p class="sub" data-k="sub"></p>
-  <div id="new"><b>版本 27.26</b><ul><li><b>整个游戏从头到尾查了一遍</b>：每个模式、零的每一招、十种极端天气、三个机场、「一」从头打到结局。发现坏的都修了，下面就是</li><li><b>碎块不再像纸片</b>：楼板碎块以前边缘薄成一条线，现在有厚度、有粗糙的断口。块数没变</li><li><b>「一」的甲片</b>：打掉的是小而硬的碎甲，不再是大张的白板</li><li><b>站在火里</b>：近处的东西不再变成一片橙色剪影</li><li><b>玩久了变慢，修好了</b>：声音停着的时候，指令会越积越多，几分钟后一直拖慢画面</li><li><b>全城大火</b>：在城外很远开它会出错，修好了</li><li><b>撞完和重放的镜头</b>：不再贴在旁边的楼顶上，也不会跟着倒下的楼沉进去</li><li>开完 F-22 回来，“已破坏”那行字不再留在屏幕上。英文按键表补全</li><li><b>楼塌得多的时候快一点</b>：以前每帧把五万多块碎片的清单从头到尾比一遍，现在只看动过的那几格。那一步从 2.1 毫秒降到 0.8 毫秒，整帧大约快 4%</li><li><b>远处的小碎片不再一停一跳</b>：有些碎片在天上会停一两帧再跳过去，25.0 起就有。Duet 和我各自找到了同一个错</li><li><b>灰尘省了一到两成</b>：站在大团灰尘里最吃显卡，火光、雾气、云影现在按每团灰的 25 个角来算，中间平滑过渡。新旧两张图逐点比，差不到 0.6%，肉眼看不出来。楼的影子还是一点一点算，跟以前一样细</li><li><b>领域里只画领域里的</b>：「一」的领域和零的 V 合上以后，外面整座城反正看不见，现在不再白画，绘制少了三四成，画面一个点都不差</li><li><b>火和灰尘的气体算得又准又省</b>：算的趟数从 26 减到 12，误差反而只有一半。爆炸会翻出更圆的蘑菇头，比以前大一点点</li><li>这两样主要帮显卡弱一点的电脑</li><li><b>转镜头再匀一点</b>：楼和树错开在不同的帧里重排，不挤在同一帧</li><li><b>更正</b>：27.21 说每帧从 10 毫秒变成 8 毫秒，那次量错了，真实是打架时快 4% 左右</li><li><b>转镜头更顺</b>：以前打架转镜头，几乎每一帧都把二十万栋楼和三十多万棵树重新排一遍再传给显卡，现在转得越快就一次多排一点，隔几帧才排一次</li><li><b>画面少说废话</b>：几百种材质共用的灯光、天气，同一帧里以前每换一种就重发一遍，现在只发一次。画面一个点都不差。两样加起来，打架时平均快 4% 左右（4080）</li><li><b>碎块不会停在旧位置</b>（Astra 找到的）；海面和画面设置各修一处（Dot 做的）</li><li><b>「一」不会再打不死</b>：他显出原身的时候按 1 抓住他，他的血就永远停在 7。现在那几秒抓不住他，血见底以后他会马上放完最后两招，不会念到一半又忘掉</li><li><b>残楼的影子回来了</b>：被打过、还站着的楼，影子大多不见了，也挡不了雨，修好了</li><li><b>楼塌时少一点小顿</b></li><li><b>再省一点</b>：核爆时不再每一帧把全城的桥和墩子查一遍；零的披风算得更快，样子不变</li><li><b>碎块不会变成两份</b>：碎块多到放不下的时候，裂开的那块会留下一份重复的，修好了</li><li><b>城市一起塌的时候顺很多</b>：以前每一帧把五万多个碎块的资料整个重新送一遍给显卡，现在只送动过的。同样炸一片城，每帧从大约 43 毫秒降到 24 到 33 毫秒（4080）</li><li><b>747 驾驶舱镜头</b>：从 27.0 起每出一版就往前挪一点点，改回原位（Duet 找到的）</li><li><b>转头更干净</b>：快速回头时，不再混进身后的旧画面；打开时少算一些云（Dot 做的）</li><li><b>碎块不再穿过屋顶</b>：很卡的时候，远处掉下来的碎块会漏过屋顶，修好了（Astra 找到的）</li><li><b>画得更省</b>：零、「一」、修罗每个人以前要分三十次画，现在三次；全城的高架路和铁轨从九十多次变成两次。样子不变，打断了照样断</li><li><b>打斗更顺</b>：地上的细碎屑合在一起画，每一帧少发九十条画图命令，画面一模一样</li><li><b>灰尘和火焰不再越卡越卡</b>：以前画面一慢，灰尘就要多算两三遍，结果更慢</li><li><b>大地标塌下来顺多了</b>：核爆以后、巨大建筑垮掉的时候，一万六千颗小碎渣同时在飞，以前就是这里最卡。现在从每秒 27 到 30 帧变成 40 到 46 帧（4080），碎渣一颗没少</li><li><b>里面逃跑的假人</b>：几百个一起跑也不再拖慢画面</li><li><b>披风算得更快</b>，样子不变</li><li><b>废墟里更顺</b>：楼塌了一大片、碎块满天飞的时候，每一帧少算很多没用的东西；画质和碎块数量都没减</li><li><b>「一」最后一关的冲刺轻一点</b>：撞一下从 26 点血变成大约 19 点，他还是一样耐打</li><li><b>碎块更可靠</b>：换用旧位置的碎块不会带着上一块的记录（Astra 找到的）</li><li><b>两把神器各有自己的技能</b>。「昏」打中你他会回血：<b>蚀月</b>，三道弯月拐着弯追你；<b>夜幕</b>，天黑下来，刀从四面飞来。「晨」：<b>破晓</b>，一道光直劈六百米；<b>万剑</b>，二十六把光剑在他背后排成扇形，一把接一把射向你</li><li><b>「晨昏归一」更厉害</b>：黑日更大更快，先来一个横贯天空的十字斩，再核爆，八百五十米以内都逃不掉</li><li><b>「一」拔刀了</b>：打倒修罗，他左手先抽出「昏」；护甲碎掉，右手抽出「晨」，<b>血条直接回满四管</b>，马上放终极杀招<b>「晨昏归一」</b>：黑日在他头顶越长越大，砸下来追着你，最后核爆。最后这一关非常耐打</li><li><b>修罗多了八招</b>：横扫、震吼、飞轮、地刺、连抛三块石；两个大招「天降踏地」「千臂斩」；血少时放终极杀招<b>「劫火·开天」</b>，五百米长的火刃劈下来，往旁边躲</li><li><b>组合技「双绝」</b>：修罗把「一」扔过来，两个人从两边一起砍</li><li><b>「一」再多四招</b>：环刃、三影、重压、十字锁</li><li><b>「一」更耐打</b>：原身的护甲难打掉得多</li><li><b>赫（R）更炸</b>：球更大，带红色电光，炸开推倒一圈楼</li><li><b>左键蓄满力，百分之百黑闪</b></li><li><b>「一」的领域真的锁住你</b>：撞不出去，只能用 V 对撞、用 F 打穿，或者撑到结束</li><li><b>按住滚轮，鼠标就出来</b>，松开回到游戏</li><li><b>尾气更自然</b>：像水汽，淡淡的，有断有续</li><li><b>尾气回来了</b>：零平时飞就拖着两条白色尾迹，像战斗机，越快越浓</li><li><b>无下限（2）从 8 秒变成 16 秒</b>；歇的时间也长一点。「一」显出原身以后，他的招都能把它打碎</li><li><b>「一」的第三个大招「万刃轮」</b>：十二把巨刃围住你，转起来，一起往中间收，连着三轮；从刀和刀中间冲出去。碰到掉很多血，不会马上死</li><li><b>时停里冲刺</b>：那团云和横线不再挡住画面</li><li><b>零重新做了一遍</b>：和「一」一样精致，还是黑加黄，胸口是假人的四格标志，两格会发光；半边额头和下巴是修补的钢</li><li><b>G「反转」安静多了</b>：不再掀起灰尘、吹倒城市，只有一圈小光、身上飘起几点光，胸口的光由蓝变暖白</li><li><b>「一」不再一直重复同一招</b>：被快拳连打时，他会换着用闪到背后、回旋斩、掐住你</li><li><b>领域对撞</b>：「一」开着领域时你按 V，能把他的顶碎；你开领域困住他两秒多，他也会开自己的来顶你的。后开的赢</li><li><b>「一」会还手了</b>：新招回旋斩、掐住摔出去、掷石；被连打太久会挣脱；重拳冲过来他会闪到你背后</li><li><b>空间斩碰到就死</b>：每一刀都一样，变身后的第一刀也是</li><li><b>动作再顺一轮</b>：零快飞时身体拉直、一拳在前；停在空中会轻轻浮动；披风不再穿到身体前面</li><li><b>修罗更活</b>：等的时候会呼吸、换脚、抬刀；跳起来会蹬腿、收膝，落地一刀劈进地里</li><li><b>打「一」不再一顿一顿</b>：挨打时画面会停四分之一秒，是血条的动画弄的，修好了</li><li><b>动作更活</b>：零和「一」出拳先蓄力、甩过头、再收回架势；往前飞腿往后飘，刹车往后仰、张开手，上升绷直，下落收膝；被打飞手脚会乱甩</li><li><b>「一」和修罗重新做了一遍</b>：盔甲贴着身体，有金边、面具、角和手指；「一」是白金红的披风，修罗是三张脸、火焰冠、粗绳腰带和暗红大披风，披风都会随风飘</li><li><b>修罗真的在走路</b>：脚踩住地面再迈下一步，落地会屈膝；学会你的招式才升起盾牌</li><li><b>地标变巨大</b>：东京塔一公里高，自由女神五百多米，天安门差不多一公里宽；新来六座：大金字塔、罗马斗兽场、比萨斜塔、天坛祈年殿、泰姬陵、帕特农神庙</li><li><b>「一」的两个大招</b>：必死空间斩还在，两刀交叉；新的<b>天罗地网</b>要吟唱 11 秒，然后三张三百米宽的大网一张接一张压过来，每张方向不同，只能从网眼里钻过去；碰到会掉到残血，但不会马上死，马上死的只有必死空间斩。三招轮着放</li><li><b>「一」的平 A</b>：几乎不吟唱，连着甩出小网和一道长斩；碰到掉很多血，但不会马上死</li><li><b>「一」的原身</b>：血条下面多一条金色护甲，先打碎它，破甲以后才是真血</li><li><b>新招式</b>：天坠斩（从天上一刀一刀劈下来）、刃环（一圈刀往里收）、刃轮（往四面甩刀）；「二」会停住你的时间，「三」会放 Murasaki 和空中的大紫球</li><li><b>G 反转</b>：12 秒里自动快速回血，拳脚和所有技能对敌人的伤害多六成，黑闪概率大涨，挨打只掉六成血，飞得更快；歇 45 秒</li><li><b>高楼断开</b>：上半截不会再突然挪一下（Duet 做的）</li><li><b>楼要塌之前</b>：快撑不住的那一层先爆玻璃、掉灰</li><li><b>不会再停住</b>：打下直升机或客机时整个游戏会停，修好了（Duet 找到的）</li><li><b>F-22 狗斗</b>：对面放一次热焰弹要等 25 秒才能再放，光被锁定不会放</li><li><b>修罗不会跳丢了</b>：以前他越跳越远，能跳到几十万公里外；现在离你太远会从你附近的地里钻出来</li><li><b>动作重做</b>：修罗出手先沉腰、往后拧，再甩出去，手臂荡过头才收回来，走路有重心；「一」起步、停下、换招都有过渡，连着挨打也不会一直抖</li><li><b>领域</b>：谁被关在里面，谁就慢慢掉血；坦克和战机也撑不住</li><li><b>E 抓取</b>：战机、直升机、坦克、炮弹都能抓来扔，导弹会掉头飞向你看的地方</li><li><b>敌人标志</b>：「一」和「修罗」头上有名字和距离，被楼挡住也看得见</li><li><b>伤害重调</b>：「一」的拳脚和斩击疼了将近一倍，坦克和战机的导弹只剩三成</li><li><b>时停</b>：有了自己的声音，齿轮一格一格走；改成 4 秒，时停里打的伤害变小；「一」显出原身后会自己挣脱</li><li><b>黑闪</b>：连着按左键有概率打出来，黑色闪电往四面炸开，范围很大，一下能震碎前面一排楼；「一」也会打出黑闪</li><li><b>打开快很多</b>：从第二次打开起，等待时间少了四成</li><li><b>动作重做</b>：「一」、修罗和零都会蓄力、挥出去、再收回来，挥手有刀光，瞬移留残影，有转身和空翻</li><li><b>终极（Q + R）</b>：紫球升到半空悬着，天黑下来，越跳越快，最后在空中核爆；放一次要歇 300 秒</li><li><b>音乐</b>：暂停停住，回主菜单或者死了就停；放完一遍以后，血到 20 才再放</li><li><b>超人模式安静了</b>：没有导弹警告、锁定的响声，也没人喊放热焰弹</li><li><b>紫球（F）重做</b>：大两倍多，一路挖穿一公里多的楼，街上犁出一条沟，尽头是一朵小蘑菇云</li><li><b>苍加赫融合的紫球</b>更大，尽头才是真的核爆</li><li><b>斩断一切的那一刀</b>从正面看是一整道光；领域的墙顶着 Shift 就能一点点撞破</li><li><b>新按键</b>：Q 苍，R 赫，2 无下限（什么都碰不到你，过几秒自己关），F 发射 Murasaki，G 反转（12 秒回血、变强、黑闪更多）</li><li><b>把赫打进苍里</b>：两颗球绕在一起合成 Murasaki，飞出去，然后紫色核爆</li><li><b>「一」难打多了</b>：四段血条，会看穿连按左键。第二段打完他叫出「修罗」：它用身体打，狂奔、跳起来追你、长刀三连斩、抓住你扔出去、挖起地面砸你；挨过的招会适应，伤口会愈合，无下限用多了也会被看穿。得先打倒它。最后一段他显出原身，还会吟唱一刀斩断一切，碰到就死</li><li><b>「一」新招</b>：领域之后接一支大火箭；没人打他，他会自己愈合</li><li><b>流畅多了</b>：冲刺连撞几百栋楼也稳</li><li><b>领域是关着的</b>：进不来也出不去，把墙撞破才行</li><li><b>冲刺撞过的每一栋楼</b>都会一层一层塌掉</li><li><b>街上全是假人</b>，撞到会散架；飞机撞进楼里，里面的假人也会断手断脚</li><li><b>血条在地图下面</b>；放出「一」以后，地图上有一个小红点</li><li><b>天气里可以放出「一」</b>：他自己在城里拆楼，靠近了会打你。用 F-22 拦他，也可以用超人打</li></ul></div>
+  <div id="new"><b>版本 27.27</b><ul><li><b>大楼没那么脆了</b>：穿过去只留下一个洞，楼还站着，靠剩下的柱子撑住。柱子真的撑不住了，它才倒。只有空间斩和最重的几招能一下弄倒一栋</li><li><b>碎片更多</b>：穿楼的时候会飞出更多楼板、石块、玻璃和钢筋</li><li><b>打「一」更顺</b>：以前镜头一转快，整座城的名单要一次送给显卡，每秒顿好几下；一次大爆炸要在同一帧里拆开几百个房间。现在都分成很多小份，一帧做一点。画质没降，块数没减</li><li><b>整个游戏从头到尾查了一遍</b>：每个模式、零的每一招、十种极端天气、三个机场、「一」从头打到结局。发现坏的都修了，下面就是</li><li><b>碎块不再像纸片</b>：楼板碎块以前边缘薄成一条线，现在有厚度、有粗糙的断口。块数没变</li><li><b>「一」的甲片</b>：打掉的是小而硬的碎甲，不再是大张的白板</li><li><b>站在火里</b>：近处的东西不再变成一片橙色剪影</li><li><b>玩久了变慢，修好了</b>：声音停着的时候，指令会越积越多，几分钟后一直拖慢画面</li><li><b>全城大火</b>：在城外很远开它会出错，修好了</li><li><b>撞完和重放的镜头</b>：不再贴在旁边的楼顶上，也不会跟着倒下的楼沉进去</li><li>开完 F-22 回来，“已破坏”那行字不再留在屏幕上。英文按键表补全</li><li><b>楼塌得多的时候快一点</b>：以前每帧把五万多块碎片的清单从头到尾比一遍，现在只看动过的那几格。那一步从 2.1 毫秒降到 0.8 毫秒，整帧大约快 4%</li><li><b>远处的小碎片不再一停一跳</b>：有些碎片在天上会停一两帧再跳过去，25.0 起就有。Duet 和我各自找到了同一个错</li><li><b>灰尘省了一到两成</b>：站在大团灰尘里最吃显卡，火光、雾气、云影现在按每团灰的 25 个角来算，中间平滑过渡。新旧两张图逐点比，差不到 0.6%，肉眼看不出来。楼的影子还是一点一点算，跟以前一样细</li><li><b>领域里只画领域里的</b>：「一」的领域和零的 V 合上以后，外面整座城反正看不见，现在不再白画，绘制少了三四成，画面一个点都不差</li><li><b>火和灰尘的气体算得又准又省</b>：算的趟数从 26 减到 12，误差反而只有一半。爆炸会翻出更圆的蘑菇头，比以前大一点点</li><li>这两样主要帮显卡弱一点的电脑</li><li><b>转镜头再匀一点</b>：楼和树错开在不同的帧里重排，不挤在同一帧</li><li><b>更正</b>：27.21 说每帧从 10 毫秒变成 8 毫秒，那次量错了，真实是打架时快 4% 左右</li><li><b>转镜头更顺</b>：以前打架转镜头，几乎每一帧都把二十万栋楼和三十多万棵树重新排一遍再传给显卡，现在转得越快就一次多排一点，隔几帧才排一次</li><li><b>画面少说废话</b>：几百种材质共用的灯光、天气，同一帧里以前每换一种就重发一遍，现在只发一次。画面一个点都不差。两样加起来，打架时平均快 4% 左右（4080）</li><li><b>碎块不会停在旧位置</b>（Astra 找到的）；海面和画面设置各修一处（Dot 做的）</li><li><b>「一」不会再打不死</b>：他显出原身的时候按 1 抓住他，他的血就永远停在 7。现在那几秒抓不住他，血见底以后他会马上放完最后两招，不会念到一半又忘掉</li><li><b>残楼的影子回来了</b>：被打过、还站着的楼，影子大多不见了，也挡不了雨，修好了</li><li><b>楼塌时少一点小顿</b></li><li><b>再省一点</b>：核爆时不再每一帧把全城的桥和墩子查一遍；零的披风算得更快，样子不变</li><li><b>碎块不会变成两份</b>：碎块多到放不下的时候，裂开的那块会留下一份重复的，修好了</li><li><b>城市一起塌的时候顺很多</b>：以前每一帧把五万多个碎块的资料整个重新送一遍给显卡，现在只送动过的。同样炸一片城，每帧从大约 43 毫秒降到 24 到 33 毫秒（4080）</li><li><b>747 驾驶舱镜头</b>：从 27.0 起每出一版就往前挪一点点，改回原位（Duet 找到的）</li><li><b>转头更干净</b>：快速回头时，不再混进身后的旧画面；打开时少算一些云（Dot 做的）</li><li><b>碎块不再穿过屋顶</b>：很卡的时候，远处掉下来的碎块会漏过屋顶，修好了（Astra 找到的）</li><li><b>画得更省</b>：零、「一」、修罗每个人以前要分三十次画，现在三次；全城的高架路和铁轨从九十多次变成两次。样子不变，打断了照样断</li><li><b>打斗更顺</b>：地上的细碎屑合在一起画，每一帧少发九十条画图命令，画面一模一样</li><li><b>灰尘和火焰不再越卡越卡</b>：以前画面一慢，灰尘就要多算两三遍，结果更慢</li><li><b>大地标塌下来顺多了</b>：核爆以后、巨大建筑垮掉的时候，一万六千颗小碎渣同时在飞，以前就是这里最卡。现在从每秒 27 到 30 帧变成 40 到 46 帧（4080），碎渣一颗没少</li><li><b>里面逃跑的假人</b>：几百个一起跑也不再拖慢画面</li><li><b>披风算得更快</b>，样子不变</li><li><b>废墟里更顺</b>：楼塌了一大片、碎块满天飞的时候，每一帧少算很多没用的东西；画质和碎块数量都没减</li><li><b>「一」最后一关的冲刺轻一点</b>：撞一下从 26 点血变成大约 19 点，他还是一样耐打</li><li><b>碎块更可靠</b>：换用旧位置的碎块不会带着上一块的记录（Astra 找到的）</li><li><b>两把神器各有自己的技能</b>。「昏」打中你他会回血：<b>蚀月</b>，三道弯月拐着弯追你；<b>夜幕</b>，天黑下来，刀从四面飞来。「晨」：<b>破晓</b>，一道光直劈六百米；<b>万剑</b>，二十六把光剑在他背后排成扇形，一把接一把射向你</li><li><b>「晨昏归一」更厉害</b>：黑日更大更快，先来一个横贯天空的十字斩，再核爆，八百五十米以内都逃不掉</li><li><b>「一」拔刀了</b>：打倒修罗，他左手先抽出「昏」；护甲碎掉，右手抽出「晨」，<b>血条直接回满四管</b>，马上放终极杀招<b>「晨昏归一」</b>：黑日在他头顶越长越大，砸下来追着你，最后核爆。最后这一关非常耐打</li><li><b>修罗多了八招</b>：横扫、震吼、飞轮、地刺、连抛三块石；两个大招「天降踏地」「千臂斩」；血少时放终极杀招<b>「劫火·开天」</b>，五百米长的火刃劈下来，往旁边躲</li><li><b>组合技「双绝」</b>：修罗把「一」扔过来，两个人从两边一起砍</li><li><b>「一」再多四招</b>：环刃、三影、重压、十字锁</li><li><b>「一」更耐打</b>：原身的护甲难打掉得多</li><li><b>赫（R）更炸</b>：球更大，带红色电光，炸开推倒一圈楼</li><li><b>左键蓄满力，百分之百黑闪</b></li><li><b>「一」的领域真的锁住你</b>：撞不出去，只能用 V 对撞、用 F 打穿，或者撑到结束</li><li><b>按住滚轮，鼠标就出来</b>，松开回到游戏</li><li><b>尾气更自然</b>：像水汽，淡淡的，有断有续</li><li><b>尾气回来了</b>：零平时飞就拖着两条白色尾迹，像战斗机，越快越浓</li><li><b>无下限（2）从 8 秒变成 16 秒</b>；歇的时间也长一点。「一」显出原身以后，他的招都能把它打碎</li><li><b>「一」的第三个大招「万刃轮」</b>：十二把巨刃围住你，转起来，一起往中间收，连着三轮；从刀和刀中间冲出去。碰到掉很多血，不会马上死</li><li><b>时停里冲刺</b>：那团云和横线不再挡住画面</li><li><b>零重新做了一遍</b>：和「一」一样精致，还是黑加黄，胸口是假人的四格标志，两格会发光；半边额头和下巴是修补的钢</li><li><b>G「反转」安静多了</b>：不再掀起灰尘、吹倒城市，只有一圈小光、身上飘起几点光，胸口的光由蓝变暖白</li><li><b>「一」不再一直重复同一招</b>：被快拳连打时，他会换着用闪到背后、回旋斩、掐住你</li><li><b>领域对撞</b>：「一」开着领域时你按 V，能把他的顶碎；你开领域困住他两秒多，他也会开自己的来顶你的。后开的赢</li><li><b>「一」会还手了</b>：新招回旋斩、掐住摔出去、掷石；被连打太久会挣脱；重拳冲过来他会闪到你背后</li><li><b>空间斩碰到就死</b>：每一刀都一样，变身后的第一刀也是</li><li><b>动作再顺一轮</b>：零快飞时身体拉直、一拳在前；停在空中会轻轻浮动；披风不再穿到身体前面</li><li><b>修罗更活</b>：等的时候会呼吸、换脚、抬刀；跳起来会蹬腿、收膝，落地一刀劈进地里</li><li><b>打「一」不再一顿一顿</b>：挨打时画面会停四分之一秒，是血条的动画弄的，修好了</li><li><b>动作更活</b>：零和「一」出拳先蓄力、甩过头、再收回架势；往前飞腿往后飘，刹车往后仰、张开手，上升绷直，下落收膝；被打飞手脚会乱甩</li><li><b>「一」和修罗重新做了一遍</b>：盔甲贴着身体，有金边、面具、角和手指；「一」是白金红的披风，修罗是三张脸、火焰冠、粗绳腰带和暗红大披风，披风都会随风飘</li><li><b>修罗真的在走路</b>：脚踩住地面再迈下一步，落地会屈膝；学会你的招式才升起盾牌</li><li><b>地标变巨大</b>：东京塔一公里高，自由女神五百多米，天安门差不多一公里宽；新来六座：大金字塔、罗马斗兽场、比萨斜塔、天坛祈年殿、泰姬陵、帕特农神庙</li><li><b>「一」的两个大招</b>：必死空间斩还在，两刀交叉；新的<b>天罗地网</b>要吟唱 11 秒，然后三张三百米宽的大网一张接一张压过来，每张方向不同，只能从网眼里钻过去；碰到会掉到残血，但不会马上死，马上死的只有必死空间斩。三招轮着放</li><li><b>「一」的平 A</b>：几乎不吟唱，连着甩出小网和一道长斩；碰到掉很多血，但不会马上死</li><li><b>「一」的原身</b>：血条下面多一条金色护甲，先打碎它，破甲以后才是真血</li><li><b>新招式</b>：天坠斩（从天上一刀一刀劈下来）、刃环（一圈刀往里收）、刃轮（往四面甩刀）；「二」会停住你的时间，「三」会放 Murasaki 和空中的大紫球</li><li><b>G 反转</b>：12 秒里自动快速回血，拳脚和所有技能对敌人的伤害多六成，黑闪概率大涨，挨打只掉六成血，飞得更快；歇 45 秒</li><li><b>高楼断开</b>：上半截不会再突然挪一下（Duet 做的）</li><li><b>楼要塌之前</b>：快撑不住的那一层先爆玻璃、掉灰</li><li><b>不会再停住</b>：打下直升机或客机时整个游戏会停，修好了（Duet 找到的）</li><li><b>F-22 狗斗</b>：对面放一次热焰弹要等 25 秒才能再放，光被锁定不会放</li><li><b>修罗不会跳丢了</b>：以前他越跳越远，能跳到几十万公里外；现在离你太远会从你附近的地里钻出来</li><li><b>动作重做</b>：修罗出手先沉腰、往后拧，再甩出去，手臂荡过头才收回来，走路有重心；「一」起步、停下、换招都有过渡，连着挨打也不会一直抖</li><li><b>领域</b>：谁被关在里面，谁就慢慢掉血；坦克和战机也撑不住</li><li><b>E 抓取</b>：战机、直升机、坦克、炮弹都能抓来扔，导弹会掉头飞向你看的地方</li><li><b>敌人标志</b>：「一」和「修罗」头上有名字和距离，被楼挡住也看得见</li><li><b>伤害重调</b>：「一」的拳脚和斩击疼了将近一倍，坦克和战机的导弹只剩三成</li><li><b>时停</b>：有了自己的声音，齿轮一格一格走；改成 4 秒，时停里打的伤害变小；「一」显出原身后会自己挣脱</li><li><b>黑闪</b>：连着按左键有概率打出来，黑色闪电往四面炸开，范围很大，一下能震碎前面一排楼；「一」也会打出黑闪</li><li><b>打开快很多</b>：从第二次打开起，等待时间少了四成</li><li><b>动作重做</b>：「一」、修罗和零都会蓄力、挥出去、再收回来，挥手有刀光，瞬移留残影，有转身和空翻</li><li><b>终极（Q + R）</b>：紫球升到半空悬着，天黑下来，越跳越快，最后在空中核爆；放一次要歇 300 秒</li><li><b>音乐</b>：暂停停住，回主菜单或者死了就停；放完一遍以后，血到 20 才再放</li><li><b>超人模式安静了</b>：没有导弹警告、锁定的响声，也没人喊放热焰弹</li><li><b>紫球（F）重做</b>：大两倍多，一路挖穿一公里多的楼，街上犁出一条沟，尽头是一朵小蘑菇云</li><li><b>苍加赫融合的紫球</b>更大，尽头才是真的核爆</li><li><b>斩断一切的那一刀</b>从正面看是一整道光；领域的墙顶着 Shift 就能一点点撞破</li><li><b>新按键</b>：Q 苍，R 赫，2 无下限（什么都碰不到你，过几秒自己关），F 发射 Murasaki，G 反转（12 秒回血、变强、黑闪更多）</li><li><b>把赫打进苍里</b>：两颗球绕在一起合成 Murasaki，飞出去，然后紫色核爆</li><li><b>「一」难打多了</b>：四段血条，会看穿连按左键。第二段打完他叫出「修罗」：它用身体打，狂奔、跳起来追你、长刀三连斩、抓住你扔出去、挖起地面砸你；挨过的招会适应，伤口会愈合，无下限用多了也会被看穿。得先打倒它。最后一段他显出原身，还会吟唱一刀斩断一切，碰到就死</li><li><b>「一」新招</b>：领域之后接一支大火箭；没人打他，他会自己愈合</li><li><b>流畅多了</b>：冲刺连撞几百栋楼也稳</li><li><b>领域是关着的</b>：进不来也出不去，把墙撞破才行</li><li><b>冲刺撞过的每一栋楼</b>都会一层一层塌掉</li><li><b>街上全是假人</b>，撞到会散架；飞机撞进楼里，里面的假人也会断手断脚</li><li><b>血条在地图下面</b>；放出「一」以后，地图上有一个小红点</li><li><b>天气里可以放出「一」</b>：他自己在城里拆楼，靠近了会打你。用 F-22 拦他，也可以用超人打</li></ul></div>
   <button class="go" id="m_tour"><b data-k="tour"></b><span data-k="tour2"></span></button>
   <button class="go" id="m_free"><b data-k="free"></b><span data-k="free2"></span></button>
   <button class="go" id="m_land"><b data-k="land"></b><span data-k="land2"></span></button>
@@ -139,114 +139,114 @@ addEventListener('load', () => {
   if (!window.tkAgain) try { sessionStorage.removeItem('tk-again') } catch {}
 });
 </script>
-<script src="three.min.js?v=27.26"></script>
-<script src="base.js?v=27.26"></script>
-<script src="gfx.js?v=27.26"></script>
-<script src="surfaces.js?v=27.26"></script>
-<script src="signs.js?v=27.26"></script>
-<script src="room.js?v=27.26"></script>
-<script src="beach.js?v=27.26"></script>
-    <script src="shore.js?v=27.26"></script>
-    <script src="knot.js?v=27.26"></script>
-    <script src="green.js?v=27.26"></script>
-    <script src="city.js?v=27.26"></script>
-<script src="live.js?v=27.26"></script>
-<script src="town.js?v=27.26"></script>
-<script src="land.js?v=27.26"></script>
-<script src="wonder.js?v=27.26"></script>
-<script src="sights.js?v=27.26"></script>
-<script src="mall.js?v=27.26"></script>
-<script src="places.js?v=27.26"></script>
-<script src="apt.js?v=27.26"></script>
-<script src="hnd.js?v=27.26"></script>
-<script src="lax.js?v=27.26"></script>
-<script src="yyz.js?v=27.26"></script>
-<script src="dawn.js?v=27.26"></script>
-<script src="fx.js?v=27.26"></script>
-<script src="env.js?v=27.26"></script>
-<script src="hard.js?v=27.26"></script>
-<script src="gear.js?v=27.26"></script>
-<script src="skin.js?v=27.26"></script>
-<script src="guts.js?v=27.26"></script>
-<script src="jet.js?v=27.26"></script>
-<script src="damage.js?v=27.26"></script>
-<script src="human.js?v=27.26"></script>
-<script src="folk.js?v=27.26"></script>
-<script src="wreck.js?v=27.26"></script>
-<script src="dummy.js?v=27.26"></script>
-<script src="cabin.js?v=27.26"></script>
-<script src="glass.js?v=27.26"></script>
-<script src="grit.js?v=27.26"></script>
-<script src="shards.js?v=27.26"></script>
-<script src="frag.js?v=27.26"></script>
-<script src="loose.js?v=27.26"></script>
-<script src="office.js?v=27.26"></script>
-<script src="bldg.js?v=27.26"></script>
-<script src="fall.js?v=27.26"></script>
-<script src="mound.js?v=27.26"></script>
-<script src="fluid.js?v=27.26"></script>
-<script src="sim.js?v=27.26"></script>
-<script src="pit.js?v=27.26"></script>
-<script src="deck.js?v=27.26"></script>
-<script src="kit.js?v=27.26"></script>
-<script src="panel.js?v=27.26"></script>
-<script src="aisle.js?v=27.26"></script>
-<script src="over.js?v=27.26"></script>
-<script src="side.js?v=27.26"></script>
-<script src="efis.js?v=27.26"></script>
-<script src="eye.js?v=27.26"></script>
-<script src="fling.js?v=27.26"></script>
-    <script src="beam.js?v=27.26"></script>
-<script src="pops.js?v=27.26"></script>
-<script src="ash.js?v=27.26"></script>
-<script src="hud.js?v=27.26"></script>
-<script src="snd.js?v=27.26"></script>
-<script src="blast.js?v=27.26"></script>
-<script src="cars.js?v=27.26"></script>
-<script src="street.js?v=27.26"></script>
-<script src="roof.js?v=27.26"></script>
-<script src="ground.js?v=27.26"></script>
-<script src="loads.js?v=27.26"></script>
-<script src="fuel.js?v=27.26"></script>
-<script src="walk.js?v=27.26"></script>
-<script src="crew.js?v=27.26"></script>
-<script src="rescue.js?v=27.26"></script>
-<script src="struct.js?v=27.26"></script>
-<script src="break.js?v=27.26"></script>
-<script src="burst.js?v=27.26"></script>
-<script src="guests.js?v=27.26"></script>
-<script src="fleet.js?v=27.26"></script>
-<script src="f22.js?v=27.26"></script>
-<script src="f22b.js?v=27.26"></script>
-<script src="f22pit.js?v=27.26"></script>
-<script src="f22fx.js?v=27.26"></script>
-<script src="f22tone.js?v=27.26"></script>
-<script src="f22ai.js?v=27.26"></script>
-<script src="f22play.js?v=27.26"></script>
-<script src="tank.js?v=27.26"></script>
-<script src="act.js?v=27.26"></script>
-<script src="body.js?v=27.26"></script>
-<script src="hero.js?v=27.26"></script>
-<script src="boss.js?v=27.26"></script>
-<script src="hlog.js?v=27.26"></script>
-<script src="song.js?v=27.26"></script>
-<script src="gauge.js?v=27.26"></script>
-<script src="rain.js?v=27.26"></script>
-<script src="wild.js?v=27.26"></script>
-<script src="nuke.js?v=27.26"></script>
-<script src="storm.js?v=27.26"></script>
-<script src="news.js?v=27.26"></script>
-<script src="trouble.js?v=27.26"></script>
-<script src="test.js?v=27.26"></script>
-<script src="stunt.js?v=27.26"></script>
-<script src="air.js?v=27.26"></script>
-<script src="feel.js?v=27.26"></script>
-<script src="ride.js?v=27.26"></script>
-<script src="atc.js?v=27.26"></script>
-<script src="lines.js?v=27.26"></script>
-<script src="warn.js?v=27.26"></script>
-<script src="diag.js?v=27.26"></script>
-<script src="box.js?v=27.26"></script>
-<script src="main.js?v=27.26"></script>
+<script src="three.min.js?v=27.27"></script>
+<script src="base.js?v=27.27"></script>
+<script src="gfx.js?v=27.27"></script>
+<script src="surfaces.js?v=27.27"></script>
+<script src="signs.js?v=27.27"></script>
+<script src="room.js?v=27.27"></script>
+<script src="beach.js?v=27.27"></script>
+    <script src="shore.js?v=27.27"></script>
+    <script src="knot.js?v=27.27"></script>
+    <script src="green.js?v=27.27"></script>
+    <script src="city.js?v=27.27"></script>
+<script src="live.js?v=27.27"></script>
+<script src="town.js?v=27.27"></script>
+<script src="land.js?v=27.27"></script>
+<script src="wonder.js?v=27.27"></script>
+<script src="sights.js?v=27.27"></script>
+<script src="mall.js?v=27.27"></script>
+<script src="places.js?v=27.27"></script>
+<script src="apt.js?v=27.27"></script>
+<script src="hnd.js?v=27.27"></script>
+<script src="lax.js?v=27.27"></script>
+<script src="yyz.js?v=27.27"></script>
+<script src="dawn.js?v=27.27"></script>
+<script src="fx.js?v=27.27"></script>
+<script src="env.js?v=27.27"></script>
+<script src="hard.js?v=27.27"></script>
+<script src="gear.js?v=27.27"></script>
+<script src="skin.js?v=27.27"></script>
+<script src="guts.js?v=27.27"></script>
+<script src="jet.js?v=27.27"></script>
+<script src="damage.js?v=27.27"></script>
+<script src="human.js?v=27.27"></script>
+<script src="folk.js?v=27.27"></script>
+<script src="wreck.js?v=27.27"></script>
+<script src="dummy.js?v=27.27"></script>
+<script src="cabin.js?v=27.27"></script>
+<script src="glass.js?v=27.27"></script>
+<script src="grit.js?v=27.27"></script>
+<script src="shards.js?v=27.27"></script>
+<script src="frag.js?v=27.27"></script>
+<script src="loose.js?v=27.27"></script>
+<script src="office.js?v=27.27"></script>
+<script src="bldg.js?v=27.27"></script>
+<script src="fall.js?v=27.27"></script>
+<script src="mound.js?v=27.27"></script>
+<script src="fluid.js?v=27.27"></script>
+<script src="sim.js?v=27.27"></script>
+<script src="pit.js?v=27.27"></script>
+<script src="deck.js?v=27.27"></script>
+<script src="kit.js?v=27.27"></script>
+<script src="panel.js?v=27.27"></script>
+<script src="aisle.js?v=27.27"></script>
+<script src="over.js?v=27.27"></script>
+<script src="side.js?v=27.27"></script>
+<script src="efis.js?v=27.27"></script>
+<script src="eye.js?v=27.27"></script>
+<script src="fling.js?v=27.27"></script>
+    <script src="beam.js?v=27.27"></script>
+<script src="pops.js?v=27.27"></script>
+<script src="ash.js?v=27.27"></script>
+<script src="hud.js?v=27.27"></script>
+<script src="snd.js?v=27.27"></script>
+<script src="blast.js?v=27.27"></script>
+<script src="cars.js?v=27.27"></script>
+<script src="street.js?v=27.27"></script>
+<script src="roof.js?v=27.27"></script>
+<script src="ground.js?v=27.27"></script>
+<script src="loads.js?v=27.27"></script>
+<script src="fuel.js?v=27.27"></script>
+<script src="walk.js?v=27.27"></script>
+<script src="crew.js?v=27.27"></script>
+<script src="rescue.js?v=27.27"></script>
+<script src="struct.js?v=27.27"></script>
+<script src="break.js?v=27.27"></script>
+<script src="burst.js?v=27.27"></script>
+<script src="guests.js?v=27.27"></script>
+<script src="fleet.js?v=27.27"></script>
+<script src="f22.js?v=27.27"></script>
+<script src="f22b.js?v=27.27"></script>
+<script src="f22pit.js?v=27.27"></script>
+<script src="f22fx.js?v=27.27"></script>
+<script src="f22tone.js?v=27.27"></script>
+<script src="f22ai.js?v=27.27"></script>
+<script src="f22play.js?v=27.27"></script>
+<script src="tank.js?v=27.27"></script>
+<script src="act.js?v=27.27"></script>
+<script src="body.js?v=27.27"></script>
+<script src="hero.js?v=27.27"></script>
+<script src="boss.js?v=27.27"></script>
+<script src="hlog.js?v=27.27"></script>
+<script src="song.js?v=27.27"></script>
+<script src="gauge.js?v=27.27"></script>
+<script src="rain.js?v=27.27"></script>
+<script src="wild.js?v=27.27"></script>
+<script src="nuke.js?v=27.27"></script>
+<script src="storm.js?v=27.27"></script>
+<script src="news.js?v=27.27"></script>
+<script src="trouble.js?v=27.27"></script>
+<script src="test.js?v=27.27"></script>
+<script src="stunt.js?v=27.27"></script>
+<script src="air.js?v=27.27"></script>
+<script src="feel.js?v=27.27"></script>
+<script src="ride.js?v=27.27"></script>
+<script src="atc.js?v=27.27"></script>
+<script src="lines.js?v=27.27"></script>
+<script src="warn.js?v=27.27"></script>
+<script src="diag.js?v=27.27"></script>
+<script src="box.js?v=27.27"></script>
+<script src="main.js?v=27.27"></script>
 </body>
 </html>

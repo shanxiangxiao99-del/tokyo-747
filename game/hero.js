@@ -632,8 +632,8 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     const w = Bd.where(p.x + n.x * 2, p.y, p.z + n.z * 2) || Bd.where(p.x, p.y, p.z);
     if (w && k > 0.8 && Fw.can(w.B)) {
       const l = Math.hypot(n.x, n.z) || 1;
-      Fw.fell(w.B, p.y, n.x / l, n.z / l, 0.26 * k, 0.9 * k);
-      if (w.B.F) Fw.noteHit(w.B.F, n.x / l, n.z / l, 0.045);
+      Fw.wound(w.B, p, r * 0.75, 0.4 + 0.3 * k);
+      if (w.B.F) Fw.noteHit(w.B.F, n.x / l, n.z / l, 0.03);
     }
     for (const o of [...Br.near(p.x, p.z, r)]) {
       if (Math.hypot(o.cx - p.x, o.cy - p.y, o.cz - p.z) - o.cr > r * 0.6) continue;
@@ -787,7 +787,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
           for (const q of Br.near(HIT.x, HIT.z, 2)) if (Br.at(a.x, a.y, a.z)) Br.hit(q, a.clone(), 1.6 * k, n.clone().multiplyScalar(26), 0.9 * k);
           Cars.blast?.(HIT, 3, 9 * k);
           const w = Bd.where(a.x, a.y, a.z);
-          if (w && bn % 8 === 0 && Fw.can(w.B)) Fw.fell(w.B, a.y, n.x, n.z, 0.05 * k, 0.15);
+          if (w && bn % 4 === 0) Fw.wound(w.B, a, 3 + 1.5 * k, 0.6);
           pay(0.5 * k);
         }
       }
@@ -1462,7 +1462,7 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     }
     if (w.t > 2.6) Hr.pu = null;
   };
-  /* houses he has gone through: none of them stays as it was. Each comes down, storey after storey, as soon as there is room for one more */
+  /* houses that got a deadly blow: they come down, storey after storey, as soon as there is room for one more. All others are only struck, and their own loads decide */
   const OW = new Map();
   let ot = 0;
   /* the house in whose walls this place lies, whether anything is left there or not */
@@ -1479,9 +1479,10 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
     return null;
   };
   Hr.houseAt = houseAt;
-  const owe = (B, y, n) => {
+  const owe = (B, y, n, kill) => {
     if (!B || B.gone) return;
     Hl.house(B, y);
+    if (!kill) return void (B.chk = 1);
     const e = OW.get(B);
     if (e) return void (e.n = Math.min(3, e.n + 0.2));
     if (OW.size < 60) OW.set(B, { n: 3, t: G.t + 0.05, y, x: n.x, z: n.z, i: 0 });
@@ -1676,7 +1677,8 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
       Bd.poke(b.clone(), c.clone().multiplyScalar(170 * k), 300, 4, 1);
       const w = Bd.where(b.x, b.y, b.z) || Bd.where(e.x, b.y, e.z);
       if (w && Fw.can(w.B)) {
-        Fw.fell(w.B, b.y, dx, dz, 0.5 * k, 1.6 * k);
+        if (k > 0.8) Fw.fell(w.B, b.y, dx, dz, 0.5 * k, 1.6 * k);
+        else Fw.wound(w.B, b, 13, 0.75);
         if (w.B.F) Fw.noteHit(w.B.F, dx, dz, 0.05);
       }
       if (i % 2) Snd.at?.('boom', b, G.cam.position, 0.6, 0.7 + Math.random() * 0.4);
@@ -2351,7 +2353,12 @@ void main(){if(uSw>0.&&dot(vW,uSp)-uSo+(n(vec3(vW.xz*.06,uT*1.6))-.5)*50.<0.)dis
           brk = 0.02 + 5 / Math.max(60, V);
           b.copy(Hr.v).divideScalar(V);
           Bd.poke(a.clone(), Hr.v.clone().multiplyScalar(0.5), Math.min(330, 120 + V * 0.6), 2 + 1.2 * k, 1);
-          Bd.blast(a, 7 + 7 * k, 14 + 26 * k, b.clone());
+          /* a hole as wide as a man at that speed tears it, not half the house (Kevin: a small wound must not bring a tower down) */
+          Bd.blast(a, 3.4 + 4 * k, 20 + 22 * k, b.clone());
+          {
+            const f = b.clone().multiplyScalar(18 + V * 0.12);
+            for (const [q, m] of [['chunk', 70], ['plate', 34], ['stone', 210], ['glass', 130], ['bar', 12]]) Gt.burst(q, a, f, m * Math.min(1.6, 0.5 + k), 11 + 7 * k, { r: 3 + 2 * k });
+          }
           for (const o of Br.near(a.x, a.z, 3)) if (Br.at(a.x, a.y, a.z)) (Br.hit(o, a.clone(), 3 + 2 * k, Hr.v.clone().multiplyScalar(0.4), 1.4), Br.bore(o, a.clone(), Hr.v.clone(), 2, 21000));
           Du.push(a, 5 + 4 * k, 26 + 20 * k, 0.7);
           if (V > 90) owe(houseAt(a.x, a.y, a.z), a.y, b);

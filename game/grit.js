@@ -135,7 +135,7 @@ void main(){vec3 n=normalize(vN),V=normalize(vP-uCam);if(dot(n,V)>0.)n=-n;float 
  else if(k<7.5)a=mix(vec3(.3,.12,.08),vec3(.45,.25,.17),r);
  else if(k<9.5){a=mix(vec3(.3,.29,.27),vec3(.56,.54,.5),fract(r*7.3));a=r>.86?vec3(.62,.58,.5):r<.07?vec3(.36,.2,.14):a;n=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(n,V)>0.)n=-n;
   /* smooth above and below, broken and full of pebbles at the rim */
-  float rim=k>8.5?1.-step(.97,abs(vK.z)):1.;vec3 fa=abs(cross(dFdx(vL),dFdy(vL)));vec2 q=(fa.y>max(fa.x,fa.z)?vL.xz:fa.x>fa.z?vL.zy:vL.xy)+vK.z*.31;float g=vn(q*(9.+rim*26.)+vK.y*17.);a*=mix(.8+.3*vn(q*3.+vK.y*40.)+.12*g,.62+.34*g+.3*vn(q*131.)*smoothstep(.02,.004,length(fwidth(q)))+.16*vn(q*7.),rim);}
+  float rim=k>8.5?1.-step(.97,abs(vK.z)):1.;vec3 fa=abs(cross(dFdx(vL),dFdy(vL)));vec2 q=(fa.y>max(fa.x,fa.z)?vL.xz:fa.x>fa.z?vL.zy:vL.xy)+vK.z*.31;float g=vn(q*(9.+rim*26.)+vK.y*17.);a*=mix(.8+.3*vn(q*3.+vK.y*40.)+.12*g,.62+.34*g+.3*vn(q*131.)*(1.-smoothstep(.004,.02,length(fwidth(q))))+.16*vn(q*7.),rim);}
  else if(k<10.5)a=vec3(.13,.07,.045);
  else{a=r<.62?vec3(.72,.71,.69):r<.9?vec3(.05,.05,.055):vec3(.4,.03,.03);sp=.5;pw=60.;n=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(n,V)>0.)n=-n;R=reflect(V,n);}
  float sv=sunVis(vP,n);vec3 c=litv(a,vP,n,1.,sv);if(sp>0.)c+=uSunC*sv*pow(max(dot(R,uSun),0.),pw)*sp+skyL(vec3(R.x,max(R.y,.02),R.z))*sp*.35;
