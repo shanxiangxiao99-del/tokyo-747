@@ -21,7 +21,8 @@ const Sh = { k: {}, L: [] };
       this.z0 = this.el = this.oi = this.own = 0;
       this.on = null;
       this.wi = -1;
-      this.pt = 0;
+      this.pt = this.ak = 0;
+      this.rh = -99;
       this.sg = NaN;
     }
     get x() {
@@ -1036,7 +1037,8 @@ const Sh = { k: {}, L: [] };
     b.s = s;
     b.st = o.st || 1;
     b.z0 = o.park ? 3 : 0;
-    b.t = b.pt = 0;
+    b.t = b.pt = b.ak = 0;
+    b.rh = -99;
     b.g0 = GY;
     b.fl = -99;
     b.f = o.fire || 0;
@@ -1367,21 +1369,26 @@ const Sh = { k: {}, L: [] };
               b.z += W.nz * (0.1 - u);
             }
           }
-          if ((i + fr) % 8 === 0) b.g0 = Sh.floor(b.x, b.z);
-          if (b.y > GY + 0.6 && sp > 2 && (i + fr) % 8 === 0) {
+          /* asked in every eighth picture. But whoever glided in just those was never asked, and fell through roofs: after a third of a second he asks now (ak: how long ago it was) */
+          const ak = (b.ak += dt),
+            ask8 = (i + fr) % 8 === 0 || ak > 0.3;
+          if (ask8) (b.ak = 0), (b.g0 = Sh.floor(b.x, b.z));
+          if (b.y > GY + 0.6 && sp > 2 && ask8) {
             const h = City.hit(b.x, b.y, b.z);
             if (h) {
               Sh.onHit?.(b, h, sp);
               const top = h.b[4] - b.y;
-              if (top < 1.6 && b.vy <= 0) {
-                g = rf = h.b[4];
+              /* or it was still above this very roof when it was last asked */
+              if (b.vy <= 0 && (top < 1.6 || (top < 0.5 - b.vy * ak && City.hit(b.x - b.vx * ak, h.b[4] - 0.2, b.z - b.vz * ak)?.b === h.b))) {
+                g = rf = b.rh = h.b[4];
               } else {
+                b.rh = -99;
                 b.x = ox;
                 b.z = oz;
                 b.vx *= -0.25;
                 b.vz *= -0.25;
               }
-            } else if (Vs.nb) {
+            } else if ((b.rh = -99) && Vs.nb) {
               let q = Br.at(b.x, b.y, b.z);
               /* it may have gone through since the last look */
               for (let e = 3; !q && e < 8 && b.vy < -2; e += 3) if ((q = Br.at(b.x, b.y - b.vy * dt * e, b.z))) b.y -= b.vy * dt * e;
@@ -1402,11 +1409,13 @@ const Sh = { k: {}, L: [] };
               }
             }
           }
+          /* the roof it has come down on is there in between as well, until it has left it (rh): or it sank into it from one look to the next */
+          if (rf === -99 && b.rh > 0 && b.y > b.rh - 1.8) g = rf = b.rh;
           if (g === GY) g = b.g0 ?? GY;
           /* over water there is no street to lie on: it sinks */
           if (b.y < GY + 22 && Sh.pile && (b.g0 ?? GY) >= 0) g = Math.max(g, Sh.pile(b.x, b.z));
           if (bl && b.y > GY + 2.5) {
-            if ((i + fr) % 6 === 0) b.fl = Bd.floor(b.x, b.y, b.z);
+            if (ask8 || (i + fr) % 6 === 0) b.fl = Bd.floor(b.x, b.y, b.z);
             if (b.fl > g && b.y > b.fl - 1.2) g = b.fl;
           }
           const r = K.r * Math.min(b.s, 1.6);
