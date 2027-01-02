@@ -1224,7 +1224,7 @@ const Sh = { k: {}, L: [] };
       if (b.own !== rid || b.z0 !== 5) continue;
       b.z0 = b.el = b.own = 0;
       b.t = b.pt = 0;
-      b.fl = -99;
+      b.fl = b.rh = -99;
       b.vx = v.x * 0.6 + rn() * 2.4;
       b.vy = v.y * 0.8 - Math.random();
       b.vz = v.z * 0.6 + rn() * 2.4;
@@ -1282,7 +1282,8 @@ const Sh = { k: {}, L: [] };
             cd[i] = 0;
             b.t = b.pt = 0;
             b.on = null;
-            b.fl = -99;
+            /* the roof it remembers has gone with the house: or it lay down in the air again, at the height where that roof had been */
+            b.fl = b.rh = -99;
             b.vx = rn() * 1.6;
             b.vy = -0.4;
             b.vz = rn() * 1.6;
